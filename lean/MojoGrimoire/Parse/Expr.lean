@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.CollectionArguments
+import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
@@ -56,10 +57,13 @@ def Term.toExpr : Term → Expr
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
 operator is such a value only before a `member` (#238). Any other value
-is `message`. -/
+is `message`. A call `f[a](…)` is one of a value only when `f` is no
+function with parameters in brackets, and is then outside the subset
+(`outsideValueCall`). -/
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
+  | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
@@ -100,6 +104,17 @@ single token, so only a primary expression reads a run. -/
 def stringRest (s : String) : List Token → String × List Token
   | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
   | toks => (s, toks)
+
+/-- The declaration that brackets after the place `p` name, as `applied`
+reads them (`appliedPlace`). After a member they name a method only when a
+call follows: in `m.cells[i, j]` they hold indices (#1740). -/
+def appliedCallee (p : Place) (applied : P (Option Place)) : P (Option Place) := do
+  let st ← get
+  let q ← applied
+  if p matches .var _ then return q
+  if ← atSym "(" then return q
+  set st
+  return none
 
 mutual
 /-- Reads an expression. -/
@@ -211,10 +226,10 @@ def chain (fuel : Nat) : P Term :=
 
 /-- Reads the postfix forms after the term `t` in source order. The method
 `x.cast[DType.int8]()` is the conversion `Int8(x)` (#1028). A name
-indexed by more than one expression and called is a call of an instance
-of a generic function with its type arguments written (`instanceName`,
-#1333); with one, it stays an index until the generic functions are
-known (`MojoGrimoire.Parse.explicitCalls`). -/
+with arguments in brackets that are no index, `f[A, B]`, is the name of an
+instance of `f` (`MojoGrimoire.Parse.appliedPlace`, #1333); with one, it
+stays an index until the generic functions are
+known (`MojoGrimoire.Parse.explicitCall`). -/
 def trailers (fuel : Nat) (t : Term) : P Term :=
   match fuel with
   | 0 => fail "an expression too long"
@@ -236,8 +251,11 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         else trailers n (.expr (.method p f args))
       else
         trailers n (.place (.field p f))
-    else if ← acceptSym "[" then
+    else if ← atSym "[" then
       let p ← t.asPlace "an index into a value that is not a place"
+      if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
+        return ← trailers n (.place q)
+      let _ ← next
       if ← atIndexName then return ← trailers n (.place (.index p (indices (← argList n [] "]"))))
       let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
@@ -249,12 +267,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let some i := start
           | expectSym "]"; return ← trailers n (.expr (.method p "__getitem__" []))
         if ← acceptSym "," then
-          let rest ← argList n [] "]"
-          if let .place (.var g) := t.toExpr then
-            if ← acceptSym "(" then
-              let args ← argList n
-              return ← trailers n (.expr (.call (instanceName g ((i :: rest).map typeArgText)) args))
-          return ← trailers n (.place (.index p (indexOf i rest)))
+          return ← trailers n (.place (.index p (indexOf i (← argList n [] "]"))))
         expectSym "]"
         trailers n (.place (.index p i))
     else if ← atSym "^" then
@@ -299,6 +312,12 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
+    | some (.ident "comptime") =>
+      let _ ← next
+      expectSym "("
+      let e ← expr n
+      expectSym ")"
+      pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
@@ -368,7 +387,7 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+  | n + 1 => ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the

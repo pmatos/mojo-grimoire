@@ -52,6 +52,11 @@ def keyPlace : Place → Keyed Place
 
 /-- The expression `e` with its keys. -/
 def keyExpr : Expr → Keyed Expr
+  -- The value of an `Optional` is a place only where one is stored to or a
+  -- part of it is meant.
+  | .place (.deref _ (.method p m es)) => do
+    let p ← keyPlace p
+    pure (.method p m (← keyExprs es))
   | .place p => do pure (.place (← keyPlace p))
   | .transfer p => do pure (.transfer (← keyPlace p))
   | .copy p => do pure (.copy (← keyPlace p))
@@ -60,6 +65,15 @@ def keyExpr : Expr → Keyed Expr
     let a ← keyExpr a
     let c ← keyExpr c
     pure (.call "$if" [c, a, ← keyExpr b])
+  | .call "+=" [.place p, e] => do
+    let p ← keyPlace p
+    pure (.call "+=" [.place p, ← keyExpr e])
+  | .call "-=" [.place p, e] => do
+    let p ← keyPlace p
+    pure (.call "-=" [.place p, ← keyExpr e])
+  | .call "*=" [.place p, e] => do
+    let p ← keyPlace p
+    pure (.call "*=" [.place p, ← keyExpr e])
   | .call f es => do pure (.call f (← keyExprs es))
   | .method p m es => do
     let p ← keyPlace p

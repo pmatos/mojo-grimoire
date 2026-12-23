@@ -110,25 +110,6 @@ def originNames (views : List Name) : Nat → P (List Name)
       expectSym "]"
       pure [x]
 
-/-- Reads the bounds of a type parameter after its `:`, traits joined by
-`&`. -/
-def bounds : Nat → P (List Name)
-  | 0 => fail "a bound too long"
-  | n + 1 => do
-    let k ← name
-    if ← acceptSym "&" then pure (k :: (← bounds n)) else pure [k]
-
-/-- Reads the type parameters of a function after its `[`, each a name
-with its bounds, if any, up to the `]` (#1333). -/
-def typeParams : Nat → P (List (Name × List Name))
-  | 0 => fail "a parameter list too long"
-  | n + 1 => do
-    let t ← name
-    let bs ← if ← acceptSym ":" then bounds n else pure []
-    if ← acceptSym "," then pure ((t, bs) :: (← typeParams n)) else
-      expectSym "]"
-      pure [(t, bs)]
-
 /-- The name of an initializer whose parameters after `out self` are
 keyword-only, `ps`: `copyInitName` for the copy initializer, `*, copy: Self`,
 `moveInitName` for the move initializer, `*, deinit move: Self` (#1594), and
@@ -144,7 +125,8 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
 `raises`. A function or a method may take type parameters, which it
-leaves in the parser's state (`PState.typeParams`), and the default
+leaves in the parser's state (`PState.typeParams`), or other parameters in
+brackets and claims, which go to `PState.signatures`, and the default
 values and the markers of its parameters go to `PState.defaults` and
 `PState.markers`. -/
 def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
@@ -153,9 +135,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
              paramMarkers := {} }
   let line ← curLine
   let f ← if selfTy.isSome then memberName else nonDiscardName
-  if ← acceptSym "[" then
-    let tps ← typeParams fuel
-    modify fun s => { s with typeParams := tps }
+  let ctps ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params selfTy (f == "__init__") fuel true
   let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
@@ -192,14 +173,18 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
     fail "function may not have multiple 'out' arguments"
   if arrow && ps.any (·.conv == .out) then
     fail "functions must not declare both an 'out' argument and a return type"
-  let body ← withLocals names (withCtx (block true fuel))
-  writerMisused writers body
-  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
+  let claims ← ctClaims fuel
   let owner := match selfTy with
     | some (.struct s) => some s
     | _ => none
-  let d : Declared := ⟨owner, line, fd, raises, m⟩
   let earlier := (← get).declared.countP fun d => d.owner == owner && d.decl.name == f
+  if (plainTypeParams? ctps).isNone || !claims.isEmpty then
+    modify fun s => { s with typeParams := [] }
+    addSignature (signatureKey owner f earlier) { params := ctps, claims }
+  let body ← withLocals names (withCtx (block true fuel))
+  writerMisused writers body
+  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
+  let d : Declared := ⟨owner, line, fd, raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }

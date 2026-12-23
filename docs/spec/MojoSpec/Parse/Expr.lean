@@ -89,6 +89,12 @@ argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
 :::
 
+:::readable MojoGrimoire.Parse.appliedCallee
+*Rule: brackets after a member.* The brackets in $`p.m[\mathit{args}](e^*)` hold
+arguments of the method $`m` where the arguments read as such. When no call follows,
+as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
+:::
+
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
 *Definition: expressions.*
 
@@ -104,6 +110,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
+ & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
@@ -151,6 +158,12 @@ that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. A comma may follow the last element.
 `Span(e)` makes a view of the list, the array or the view $`e`.
+
+$`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
+after a name that hold several arguments, a type, or an argument with the
+name of its parameter are the arguments of a declaration with parameters
+(`appliedPlace`); a single value there is an index until the declarations
+are known.
 :::
 
 ```pins
@@ -178,25 +191,25 @@ MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 6135192513113375561
+MojoGrimoire.Parse.trailers 4144977764334828824
 
-MojoGrimoire.Parse.primary 13529147659843616559
+MojoGrimoire.Parse.primary 5842738856503990214
 
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 6354453140167829346
 
-MojoGrimoire.Parse.Term.asPlace 18039537431953373862
+MojoGrimoire.Parse.Term.asPlace 10520492180480624947
 
-MojoGrimoire.Parse.annotation 8346892147807966860
+MojoGrimoire.Parse.annotation 9790645418385936934
 
 
 MojoGrimoire.Parse.atListField 520547771868577349
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 279753113013874409
+MojoGrimoire.Parse.writtenIndex 8760256275202080923
 
 
 MojoGrimoire.Parse.arith 6809656276786568183

@@ -18,12 +18,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 The syntax of a function's declaration, which a method shares.
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.bounds MojoGrimoire.Parse.typeParams MojoGrimoire.Parse.funDecl
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames MojoGrimoire.Parse.funDecl
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
-\mathit{fun} & ::= & \mathsf{def}~f~([\mathit{tparam}^+])^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~\mathit{block} \\
-\mathit{tparam} & ::= & T~(:~K~(\&~K)^*)^? \\
+\mathit{fun} & ::= & \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block} \\
 \mathit{param} & ::= & \mathit{conv}^?~x~(:\mathit{type})^?~(=~e)^? \\
 \mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit} \\
 \mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
@@ -55,8 +54,10 @@ parameters, the result and the body. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
 in the type of the second, so the brackets denote a subscript.
 A function or a method may take type parameters, each a name with the
-traits that bound it (`typeParams`, `bounds`), which make it generic; the
-program records them with the function, or with the method's struct.
+traits that bound it, which make it generic; the
+program records them with the function, or with the method's struct. Other
+parameters in brackets and a claim after `where` are recorded in the same way
+(`addSignature`).
 A parameter of type `Some[Writer]`, or of a type parameter bounded by
 `Writer` alone, is a `String` parameter, as `String` is the subset's only
 `Writer`, and such a type parameter makes no function generic
@@ -102,22 +103,20 @@ that a call with one positional argument can run: it has a parameter after
 ```pins
 MojoGrimoire.Parse.conv 4740833896655282638
 
-MojoGrimoire.Parse.params 18151906461572481400
+MojoGrimoire.Parse.params 275757284596989191
+
 
 
 
 MojoGrimoire.Parse.originNames 14657050793379829614
 
-MojoGrimoire.Parse.bounds 8568786737113364919
-
-MojoGrimoire.Parse.typeParams 18372649594283099984
-
-MojoGrimoire.Parse.funDecl 1223963396239444836
+MojoGrimoire.Parse.funDecl 16703067780716747197
 
 MojoGrimoire.Parse.keywordInit 16924574830394306281
 
 
-MojoGrimoire.Parse.marker 5872973394124650418
+MojoGrimoire.Parse.marker 5953661962670448488
+
 
 MojoGrimoire.Parse.MethodDecorator 15226193887309229663
 

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Keywords
 
 /-!
@@ -179,7 +180,11 @@ and `*` among them, `markers`, stand under its name, `S.m` for a method;
 those of the later declarations of an overloaded name under their internal
 names (`overloadName`, #1740). In a program of several files, the name of a
 declaration ends in the number of its file, after `mark`, which no name of
-the files holds before a digit (#1817). -/
+the files holds before a digit (#1817). A declaration whose parameters in
+brackets are more than such type parameters has them in `signatures`, under
+its name or `S.m` for a method (`signatureKey`), with the claims of its
+`where`; `constants` holds the constants of the file and of its structs and
+traits (#1814). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -188,6 +193,8 @@ structure Program where
   defaults : List (Name × List (Name × Expr)) := []
   markers : List (Name × Markers) := []
   mark : String := ""
+  signatures : List (Name × CtSig) := []
+  constants : List CtConst := []
   deriving BEq
 
 /-- The name `n` of a declaration as its file writes it, without the number

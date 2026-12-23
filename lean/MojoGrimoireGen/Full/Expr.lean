@@ -134,7 +134,7 @@ def defaultValue (env : Env) (t : Ty) : Nat → Expr
       | none => .int 0
     | t => match elemTys? t with
       | some ts => tupleLit (ts.map fun et => defaultValue env et fuel)
-      | none => .int 0
+      | none => if (heldTy? t).isSome then .list t [] else .int 0
 
 /-- The elements `es` of the types `ts`, of which the last is a value of its
 own when all of them are places. -/
@@ -165,7 +165,10 @@ def leaf (env : Env) (t : Ty) : Nat → GC Expr
       | _ => match elemTys? t with
         | some ts => firstOf [transferOf env t, implicitOf env t, copyOf env t,
             do pure (some (tupleLit (withValue env ts (← leaves env ts fuel))))]
-        | none => pure none
+        | none => match heldTy? t with
+          | some u => firstOf [transferOf env t, implicitOf env t, copyOf env t,
+              do pure (some (.list t [← leaf env u fuel]))]
+          | none => pure none
     match found with
     | some e => pure e
     | none => pure (defaultValue env t env.fuel)

@@ -39,7 +39,7 @@ outside this definition.
 
 MojoGrimoire.Parse.pickDecl? 3282122261680140395
 
-MojoGrimoire.Parse.declarePick 273874939177006302
+MojoGrimoire.Parse.declarePick 12012525101262549824
 
 MojoGrimoire.Parse.inferRounds 13222999660738620418
 

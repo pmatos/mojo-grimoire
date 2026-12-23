@@ -40,7 +40,7 @@ private def badCall (c : String) : Bool := runWith f [c] == none
 #guard badCall "f(*, a=1)"
 
 /-- Whether the subscript `s[i]` is a syntax error. -/
-private def badIndex (i : String) : Bool := runWith [] ["s = 1", s!"print(s[{i}])"] == none
+private def badIndex (i : String) : Bool := runWith [] ["var s = 1", s!"print(s[{i}])"] == none
 
 -- The indices of a subscript, where a positional one may follow a keyword.
 #guard badIndex "i=1, i=2"

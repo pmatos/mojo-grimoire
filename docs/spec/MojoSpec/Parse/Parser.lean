@@ -58,7 +58,8 @@ $$`\begin{array}{lcl}
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
- & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid \mathit{name} \mid n \\
+ & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
+ & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
@@ -83,7 +84,9 @@ returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
 declaration, and so are a parameter with the convention `ref`, `out` or
 `deinit`, a function type with no `thin`, and an effect written twice.
 
-The size $`n` of an array is an integer literal. When a local value
+The size $`n` of an array is an integer literal, or a value known at compile
+time. A name with arguments in brackets is the type that a declaration with
+parameters makes of them, and a name after a type is a member of it. When a local value
 hides `List` or `Array`, the brackets denote a subscript on that
 value, as described under expressions. A type used as an index operand
 has the same spelling, `String` included. Any other name is the
@@ -121,7 +124,7 @@ MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
 MojoGrimoire.Parse.namedType 11020201862319995994
 
-MojoGrimoire.Parse.ty 1797723756214888821
+MojoGrimoire.Parse.ty 4330121004402276372
 
 
 MojoGrimoire.Parse.typeArgument 9038783554731112051
@@ -134,13 +137,14 @@ MojoGrimoire.Parse.bindingName 17561934242619284808
 
 MojoGrimoire.Parse.expressionKeywords 3671478587881352742
 
-MojoGrimoire.Parse.fnParams 11120780242165440330
+MojoGrimoire.Parse.fnParams 7441559404389569740
 
 MojoGrimoire.Parse.fnConv 6252249467066680369
 
 MojoGrimoire.Parse.fnEffects 11281004091498224776
 
-MojoGrimoire.Parse.typeArgs 17027188181172712301
+MojoGrimoire.Parse.typeArgs 9390011043050911691
+
 
 MojoGrimoire.Parse.appliedGenerics 10322195547544613556
 
