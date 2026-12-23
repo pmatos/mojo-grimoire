@@ -113,9 +113,10 @@ compile-time code does what the same code would do at run time.
 9. **What proves a claim** at a place is: the `where` of the function and of
    its struct; the condition of each `comptime if` or `elif` whose branch
    holds the place; the opposite `not c` of the conditions before it, in an
-   `elif` or `else` branch; and each `comptime assert` before it in the same
-   block or in one around it (`where_forward*`, `where_in_*`,
-   `where_after_assert`, `where_assert_in_block`). A run-time `if` proves
+   `elif` or `else` branch, where an `and` or an `or` tells less (point 11);
+   and each `comptime assert` before it in the same block or in one around it
+   (`where_forward*`, `where_in_*`, `where_after_assert`,
+   `where_assert_in_block`). A run-time `if` proves
    nothing, nor does a `comptime if` whose branch returned, for what follows
    it (`where_in_rt_if`, `where_after_if_return`, `narrow_conf_after`).
    `conforms_to(T, Writable)` is such a claim, and with it proved a `T` can
@@ -131,17 +132,40 @@ compile-time code does what the same code would do at run time.
       with a false part or with parts that contradict each other, and an
       `or` with only false parts. The opposite of a whole `and` or `or` is
       not used in this way. Where the known claims contradict each other,
-      everything is proved.
+      everything is proved, as under `n == 0` and `n == 2`
+      (`prove_contradict_eq`).
+    - Equalities are followed: `m == n` and `n == 0` prove `m == 0`, and
+      `m == 0` makes `m == 1` false. But it does not prove `m != 1`
+      (`prove_eq_*`).
+    - A known `a or b` does not prove `a or b or c` (`prove_or_more`).
     - Nothing more: `n < m` does not prove `n <= m`, `n >= 5` does not prove
       `n >= 3`, `n == 3` does not prove `n > 2`, `n - m > 0` does not prove
       `n > m`, and `not (n < 2)` does not prove `n >= 2`. So after
       `comptime if n <= 0:` the `else` does not know `n > 0`
       (`where_in_else`).
 
-    A script that applies this rule gave the right one of the three results
-    for 299 of 300 fresh random claims under one or two `comptime if`. In the
-    other, the compiler does not see that `x and not x` is false when `x` is
-    an `or`. `prove_random_*` are 42 more.
+11. **After an `and` or an `or`**, an `else` or `elif` branch does not know
+    the opposite of the condition. It knows that the condition is *denied*
+    (`prove_else_*`):
+    - The denied claim is false, but its opposite is not proved.
+    - With `a or b` each part is denied. With `a and b` a part is denied once
+      the other is true, and then as if it were the whole condition. An `and`
+      that holds an `or` tells nothing before that, and that this `or` is
+      known does not make it true here; a known part of it does.
+    - That `a` is denied proves `not a` for a `Bool`, and `n != m` for an `a`
+      of the form `n == m`. It does not prove the opposite of `n < m` or
+      `n > 0`, of `not b` or of `n != m`. But that `not (n > 0)` is denied
+      proves `n > 0`.
+    - It contradicts a claim known to hold, and then everything is proved.
+
+    The model, which applies points 9 to 11, gave the right one of the three
+    results for 1,359 of 1,360 random claims under `if`, `elif`, `else` and
+    `assert`, 400 of them fresh, and for 299 of 300 under nested `comptime if`
+    alone. In one of the two others, the compiler does not see that
+    `x and not x` is false when `x` is an `or`. In the other, an `else` after
+    `n < 0` and `n < 2` does not know `not (n < 0)`. Two `Bool`s compared with
+    `==` differ too: when `b == c` is known to be false, the compiler reports
+    it as not proved. `prove_random_*` are 42 more.
 
 ## Probes
 
@@ -173,9 +197,8 @@ none. The model's change needs a class, or a ruling, for each
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 395 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 430 probes.
 
-The forms `f[True, 3]` and `f["a", 3]` are left out: the model reads them but
-prints an argument that is no name and no integer as `?`, which fails its
-check that a printed program reads back. The model's change has to give
-such arguments a form of their own.
+The probes leave out the forms `f[True, 3]` and `f["a", 3]`, which the model
+could not print when they were written. The Lean tests in
+`MojoGrimoireTest/Print/Comptime.lean` have them.

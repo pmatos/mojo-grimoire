@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Check.Errors
 
 /-!
 An excluded construct, and why a text is no program of the subset: a
@@ -21,11 +22,13 @@ structure Outside where
   deriving DecidableEq, Repr
 
 /-- Why the text of a `.mojo` file is no program of the subset: a syntax
-error, or a construct outside the subset. -/
+error, or a construct outside the subset; or an error of its compile-time
+code, which is found while the program without it is made (#1814). -/
 inductive ReadError where
   | syntax (e : SyntaxError)
   | outside (o : Outside)
-  deriving DecidableEq, Repr
+  | rejected (r : Check.Rejection)
+  deriving BEq
 
 /-- What a free function with an `out` parameter named `self` is. -/
 def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
@@ -47,10 +50,6 @@ def outsideShadow (n : Name) : String := s!"a type argument applied to the struc
 
 /-- What the function `f` of the program used as a value is. -/
 def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value"
-
-/-- What a constant, a statement of compile time or a parameter in brackets
-that takes no plain type is (#1814). -/
-def outsideComptime : String := "code that runs at compile time"
 
 /-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
 def outsideValueCall : String := "a field or method of the result of a call of a value"

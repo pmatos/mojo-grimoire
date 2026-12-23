@@ -64,7 +64,9 @@ variable or `(expression temporary)`, of such a type parameter, whose
 bound does not give `Deinitable`, left where it would be destroyed: the
 human ruled on 2026-12-16 that both are classes of their own (#1333).
 `unexpectedKeyword` is an argument given by the keyword `name` that fills
-no parameter, a class of its own by the ruling of 2026-12-21 (#1740). -/
+no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
+`unclassed` is an error of compile-time code, `what`, whose class is not
+chosen yet (#1814). -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownStruct (name : Name)
@@ -116,6 +118,7 @@ inductive CheckError where
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
+  | unclassed (what : String)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,

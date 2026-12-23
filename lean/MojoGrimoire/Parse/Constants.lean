@@ -113,7 +113,8 @@ def constNames : Nat → Name → P Name
 
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
-and records it. -/
+and records it. A string literal alone on the line after it is its docstring,
+and the end of that line is left. -/
 def constDecl (owner : Option Name) (before fuel : Nat) : P Unit := do
   let x ← constNames fuel (← nonDiscardName)
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
@@ -121,6 +122,9 @@ def constDecl (owner : Option Name) (before fuel : Nat) : P Unit := do
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
   let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
   modify fun st => { st with constants := st.constants ++ [c] }
+  if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
+    let _ ← next
+    let _ ← next
 
 /-- Reads a constant in a block after its `comptime`. -/
 def ctConstant (fuel : Nat) : P Stmt := do

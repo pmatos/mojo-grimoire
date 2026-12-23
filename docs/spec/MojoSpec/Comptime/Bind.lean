@@ -1,0 +1,47 @@
+import VersoManual
+import MojoGrimoire.Comptime.Bind
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Arguments in brackets and their parameters: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.Suffix MojoGrimoire.Comptime.suffixes MojoGrimoire.Comptime.nameParts MojoGrimoire.Comptime.BracketArg.isOpen
+*Definition: open arguments.* In `P[3, _]` the `_` leaves its parameter
+open, and `*` leaves open all that follow. A name such as `P[3].T` is read from
+its left: `P`, then its arguments, then its member.
+:::
+
+:::readable MojoGrimoire.Comptime.assignArgs
+*Rule: which parameter an argument in brackets fills.* Arguments without a
+name fill the parameters in order, but for those after `*` and those before
+`//`. `x=e` fills the parameter `x`. The arguments left over go to the variadic
+parameter, and are `arityMismatch` when there is none. A name that no
+parameter has is an error, and so is a parameter filled twice.
+:::
+
+:::readable MojoGrimoire.Comptime.meaningText MojoGrimoire.Comptime.settledTy
+*Definition: instances.* The arguments of a declaration, by the normal forms
+of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.Suffix 1107022202462447702
+
+MojoGrimoire.Comptime.suffixes 11953044838979467221
+
+MojoGrimoire.Comptime.nameParts 18200656224511378878
+
+MojoGrimoire.Comptime.BracketArg.isOpen 4110545501225550809
+
+MojoGrimoire.Comptime.assignArgs 5237683836352701938
+
+MojoGrimoire.Comptime.meaningText 9409402468307116489
+
+MojoGrimoire.Comptime.settledTy 8379256043737842544
+```

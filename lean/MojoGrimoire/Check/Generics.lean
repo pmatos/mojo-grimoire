@@ -71,13 +71,13 @@ def boundNames (prog : Program) : Nat → List Name → List Name
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
-   "Absable", "Defaultable", "KeyElement"]
+   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 /-- The traits of the prelude that `Bool` conforms to. -/
 def boolTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Defaultable",
-   "KeyElement"]
+   "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
@@ -87,7 +87,8 @@ def stringTraits : List Name :=
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
 inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
-so; a number, `Bool` and `String` the prelude's traits they conform to. -/
+so, and a struct also `Movable` and `Deinitable`; a number, `Bool` and `String` the prelude's
+traits they conform to, and a list those that its elements give it. -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   k == "AnyType" || match t with
   | .num _ => intTraits.contains k
@@ -96,8 +97,13 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   | .struct s => match findStruct prog s with
     | some sd => !sd.trait &&
       ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
-        (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit))
+        (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
+        (!sd.archetype && (k == "Movable" || k == "Deinitable")))
     | none => false
+  | .list u | .array u _ =>
+    ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
+      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
+      ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
