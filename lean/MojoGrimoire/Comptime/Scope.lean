@@ -160,18 +160,6 @@ structure State where
   sizes : List (String × Nat) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
-  /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
-  conforms : List (String × Name × Name) := []
-  /-- The traits that a claim gives to the archetype of a type parameter. -/
-  widened : List (Name × Name) := []
-  /-- For each `if` of the program that the first pass has read, by its number
-  (`numbered`), whether its condition is known there, and what it is. -/
-  decided : List (Nat × Option Bool) := []
-  /-- The branches that a `comptime if` does not choose, each with the place of
-  its body. -/
-  unchosen : List (Name × List Stmt) := []
-  /-- The parameters in brackets of the function being read. -/
-  own : List Name := []
   /-- What surrounds the functions inside others, by their names in `source`. -/
   envs : List (Name × Env) := []
   /-- The variables that each closure refers to, by the name of its struct. -/
@@ -195,6 +183,18 @@ structure State where
   /-- The functions inside the functions being read: the one around each, its
   name, and the types of its parameters. -/
   nestedTypes : List (Name × Name × List Ty) := []
+  /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
+  conforms : List (String × Name × Name) := []
+  /-- The traits that a claim gives to the archetype of a type parameter. -/
+  widened : List (Name × Name) := []
+  /-- For each `if` of the program that the first pass has read, by its number
+  (`numbered`), whether its condition is known there, and what it is. -/
+  decided : List (Nat × Option Bool) := []
+  /-- The branches that a `comptime if` does not choose, each with the place of
+  its body. -/
+  unchosen : List (Name × List Stmt) := []
+  /-- The parameters in brackets of the function being read. -/
+  own : List Name := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

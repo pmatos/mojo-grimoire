@@ -21,10 +21,6 @@ It marks a program that holds one of these as outside the subset
   value, such as an `Int`, captured by `mut` or `ref`.
 - A function with default values used as a value of a function type.
 
-Two things differ:
-
-- Where a closure captures `x` by `imm` and also captures a closure that changes
-  `x`, its body may not change `x` in Mojo. The specification lets it.
-- When `var g = f` is the last use of a closure `f`, or a closure is put in a list
-  or a tuple, Mojo runs the move initializers of what the closure holds fewer
-  times than the specification says.
+One thing differs: when `var g = f` is the last use of a closure `f`, or a
+closure is put in a tuple or an `Optional`, Mojo does not run the move
+initializers of what the closure holds as often as the specification says.

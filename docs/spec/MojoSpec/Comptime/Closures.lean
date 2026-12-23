@@ -47,7 +47,9 @@ change what it captures by `imm`, though a closure in it does.
 *Definition: closures.* A `def` with a capture list makes a value: a struct whose
 fields are its `var` captures, and whose call runs the body. In the body a field
 is a part of the closure, and what the closure refers to is a parameter. It can be
-copied implicitly when each field can. Its copies refer to the same variables.
+copied implicitly when each field can. When each field is `Copyable` so is the
+closure, but only a function that takes it with that bound can copy it: the
+closure itself has no method `copy`. Its copies refer to the same variables.
 A closure is made in these steps:
 
 - what `var x` captures is passed as to a `var` parameter: `x` itself at its last
@@ -100,7 +102,7 @@ MojoGrimoire.Comptime.takenBy 7734564553379544954
 
 MojoGrimoire.Comptime.closureInit 1997320442335964163
 
-MojoGrimoire.Comptime.declareClosure 4127355693113796378
+MojoGrimoire.Comptime.declareClosure 8558441667633033900
 
 MojoGrimoire.Comptime.usesFor 12580651421088989288
 

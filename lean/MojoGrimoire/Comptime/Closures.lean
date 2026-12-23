@@ -232,13 +232,17 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let kept := cs.filter (!·.way.refers)
   let out := (← get).out
   let trivial := cs.all (isTrivial out ·.ty)
-  let copied := kept.all (madeImplicitly out ·.ty)
+  let copying : Copying := if kept.all (madeImplicitly out ·.ty) then .implicit
+    else if kept.all (conformsTo out ·.ty "Copyable") then .explicit else .none
   let sd (call : FunDecl) : StructDecl :=
     { name := c, fields := kept.map fun v => (v.name, .struct (typeName (paramFor v.name)))
-      copying := if copied then .implicit else .none
+      copying
       fieldwiseInit := false, init := some (closureInit c cs owned), deinit := none, methods := [call]
       registerPassable := trivial
-      conformances := if trivial then [trivialTrait] else if copied then ["ImplicitlyCopyable"] else [] }
+      conformances := if trivial then [trivialTrait] else match copying with
+        | .implicit => ["ImplicitlyCopyable"]
+        | .explicit => ["Copyable"]
+        | .none => [] }
   modify fun st => { st with
     closures := (c, taken.map fun t => (t.param, t.conv, t.ty)) :: st.closures
     passes := (key, taken.zipIdx.map fun (t, index) => { param := t.param, closure := c, index }) :: st.passes

@@ -12,15 +12,6 @@
     "closures-types/th_list": 937,
     "closures-types/ty_t23": 937,
     "closures-types/ty_t28": 937,
-    "closures-types/vm_List_imm_x": 937,
-    "closures-types/vm_List_mut_x": 937,
-    "closures-types/vm_List_ref_x": 937,
-    "closures-types/vm_List_var_xX": 937,
-    "closures-types/vt_assign_value": 937,
-    "closures-types/vt_copyable_arg": 937,
-    "closures-types/vt_copyable_arg_move": 937,
-    "closures-types/vt_copyable_bound": 937,
-    "closures-types/vt_list_copy": 937,
-    "closures-types/vt_list_dotcopy": 937
+    "closures-types/vt_assign_value": 937
   }
 }

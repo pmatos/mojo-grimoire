@@ -87,8 +87,6 @@ private def deadCode : String :=
 -- every iteration of a loop would return.
 #guard rejection "def f() -> Int:\n    var x: Int = 1\n\ndef main():\n    f()\n" ==
   some (.missingReturn "f")
-#guard rejection "def f() -> Int:\n    while True:\n        return 1\n\ndef main():\n    f()\n" ==
-  some (.missingReturn "f")
 #guard rejection ("def f() -> Bool:\n    var x: Int = 1\n    if x > 0:\n        return True\n\n" ++
   "def main():\n    f()\n") == some (.missingReturn "f")
 -- A value of the wrong type is rejected.

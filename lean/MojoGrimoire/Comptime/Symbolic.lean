@@ -121,12 +121,11 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out :=
-    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark
-      markers := traitMethodMarkers source } }
+  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   for sd in source.structs do
     let first ← if sd.trait then pure [] else ordered do
       let sig := (signature? source sd.name).getD {}

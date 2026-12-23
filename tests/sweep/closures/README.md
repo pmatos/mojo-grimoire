@@ -123,7 +123,9 @@ to.
      (`cc_imm_copy`, `cc_mut_copy`, `cc_ref_copy`).
    - It can be copied implicitly when each of its `var` fields can, else
      a copy is `implicitCopy` (`cc_nocopy*`, `dt_copy_f_M`). It has no
-     `copy` method, `notCopyable` (`cc_dot_copy*`).
+     `copy` method, `notCopyable` (`cc_dot_copy*`, `cy_no_method`). When each
+     field is `Copyable`, a function that takes it with that bound can copy it
+     all the same, and so can a list of it (`cy_*`).
    - It can be put in a list, a tuple, an `Optional`, a struct
      (`st_*`), and captured, by any convention, by another closure
      (`ne_*`). A closure of references that is copied into another still
@@ -214,32 +216,34 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
   `f` captures `x` as `X` says.
 - `cc_*`, `dt_*`, `st_*`: the closure copied, moved, discarded, stored;
   `rr_*`: a reference as the result; `rai_*`: raising.
+- `cy_*`: a closure that a function with the bound `Copyable` copies.
 - `wi_*`: closures with `with` blocks and dictionaries.
 - `r_*`: the random functions.
 
 ## Status
 
-Steps 1 to 4 of the loop are done. The model agrees with 927 of the first
-980 probes of the two folders. `Comptime/Closures` and the modules beside it
+Steps 1 to 4 of the loop are done. The model agrees with 1,006 of the 1,026
+probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The others are in the `behind.json` of their folder:
+The other 20 are in the `behind.json` of their folder:
 
-- 37 use a form that the model reads as a syntax error: 31 build a list with
-  a constructor such as `List[Int](length=3, fill=0)` (#1829), and the
-  others hold a form that the compiler rejects with no class, or a `lambda`
-  whose body stands on the next line.
-- 10 differ in the settled rules, and most of them without a closure too:
+- 5 use a form that the model reads as a syntax error, and the compiler gives
+  another error: a convention or a type in a capture list
+  (`cl_deinit`, `cl_out`, `cl_typed`, `de_q15`) and a struct inside a function
+  (`de_struct_inside`).
+- 9 differ in the settled rules, and most of them without a closure too:
   when a value that is given to an owner at its last use runs its move
-  initializer (`cc_copy_last_use`, `cc_copy_later`, `vt_assign_value`,
-  `st_*`), a list of two functions (`th_list`), and which error a type as
-  an argument is (`ty_t28`).
+  initializer (`cc_copy_last_use`, `cc_copy_later`, `mk_copy_beside_outer`,
+  `vt_assign_value`, `st_opt`, `st_tuple`), what a discarded closure keeps
+  alive in a loop (`dt_loop_discard`), a list of two functions (`th_list`), and
+  which error a type as an argument is (`ty_t28`).
 - 6 are outside the subset or lack a member: a reference as the result to a
   variable that is used by value (`rr_mut_x_ret_x`, `rr_ref_x_ret_x`), a
-  function with default values as a `thin` value (`de_q55`), a closure that
-  changes a variable that another captured by `var`, as ruled above
+  closure that changes a variable that another captured by `var`, as ruled above
   (`sc_nested_mut_in_var`), an `Error` captured by `var`
-  (`sc_except_default`), and `ty_t23`.
+  (`sc_except_default`), a decorator on a nested function (`fk_decorated`), and
+  `ty_t23`.
 
 Step 5 ran fresh programs of the generator above on the compiler and the
 model: 3,000 functions in 96 programs, and 200 programs that break the rule

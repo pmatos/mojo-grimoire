@@ -44,9 +44,9 @@ def plainTrait (tr : StructDecl) : StructDecl :=
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
-      markers := traitMethodMarkers source } }
+    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark } }
   requestPlain r "main"
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   pure (← get).out
 

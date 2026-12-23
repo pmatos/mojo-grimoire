@@ -3,6 +3,7 @@ import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
 import MojoGrimoire.Parse.MathSource
+import MojoGrimoire.Parse.ListSource
 import MojoGrimoire.Parse.SortSource
 
 /-!
@@ -190,12 +191,13 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
-  | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2) <|>
-    mathSource g ts <|> assertSource g ts
+  | "arrayFilled", [.array _ n] => some (filledArraySource n)
+  | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
+      sortFunction? g (ts.length == 2) <|> mathSource g ts <|> assertSource g ts
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
-the type of the pairs of `T`, the functions of numbers of that type, and
-what the texts of `sort` name. -/
+the type of the pairs of `T`, the functions of numbers of that type, what
+the texts of `sort` name, and the type of the elements of an array `T`. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
@@ -205,6 +207,9 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
     | _ => [("Part", "sort_part"), ("Less", "sort_less"), ("Insert", "sort_insert"), ("Merge", "sort_merge")].map (fun (x, g) =>
           (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++
         [("Swap", .struct (functionName "sort_swap" [Print.tyText t])), ("L", t), ("Order", ts.getLastD .unknown)]
+  let numbers := match t with
+    | .array u _ => ("Element", u) :: numbers
+    | _ => numbers
   ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
     numbers
