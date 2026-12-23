@@ -84,5 +84,5 @@ MojoGrimoire.Core.floatOfText 5922401261535300332
 
 MojoGrimoire.Core.ScalarFloat.ofDecimal 135655897137932107
 
-MojoGrimoire.Core.textRepr 6475095310786626606
+MojoGrimoire.Core.textRepr 14659432664099544836
 ```

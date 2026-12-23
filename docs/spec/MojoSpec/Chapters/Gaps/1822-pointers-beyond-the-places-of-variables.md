@@ -24,7 +24,7 @@ types and origins, and when they are valid. It has none of these
 - A parameter `ref [o] a: T` with an origin that the function names, an
   origin parameter `[o: Origin[mut=m]]`, and a parameter of the type `Pointer`
   with no argument in brackets.
-- An index into what a call or an operator gives, such as `(p + 1)[]` and
-  `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
+- An index into what an operator on a pointer gives, such as `(p + 1)[]`
+  ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
 - The origin of a literal, `origin_of(3)`, which the compiler rejects as
   `escapingReference`.

@@ -69,17 +69,13 @@ def main():
   them, one as a value of a conditional expression,
   `String(from_utf8_lossy=b)`, and bytes given as a list literal
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
-- A struct that `join` or `format` writes, by its own writer or, with
-  `{!r}`, as its representation, such as `",".join([P(1)])` for a
-  writable struct `P`
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A subscript or a transfer of an operator's result, such as `(a + 2)[0]`
-  or `(a + 2)^`. Its members can be read
+- A transfer of an operator's result, `(a + 2)^`. Its members and its
+  elements can be read
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Overloads of `print`, `len` or `range`, or of a method that an operator,
   a subscript, a test, a call of a value or a copy calls
