@@ -19,7 +19,7 @@
     "tracking": 177,
     "report": null,
     "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-23: checked read-only: no issue on modular/modular reports this (searches for `finally`, a crash of `try` and `except`, \"compiler crash\" and \"segfault\", and the titles of the newest issues). This is the crash of issue-1821-finally-exit-crash.json: on the pin the first five frames of the two stacks inside the compiler are the same (0x8f116a, 0x8d7b48, 0xc8f453, 0x84a992, 0x347e4a), and both drafts list the same changes that crash or build. That draft now holds this program too, so one report covers both, and this draft need not be filed."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",

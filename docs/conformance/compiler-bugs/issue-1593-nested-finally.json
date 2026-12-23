@@ -18,8 +18,10 @@
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "related": [
+      "https://github.com/modular/modular/issues/7818"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-23: checked read-only: no issue on modular/modular reports this (searches for `finally`, \"compiler crash\" and \"segfault\", and the titles of the newest issues). modular/modular#7818, open, has the same shape, a `try` with a `finally` inside a `finally` where both bodies may raise, but there the program also takes a reference in the inner `finally` and is rejected as uninitialized; no crash is reported."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",

@@ -19,7 +19,7 @@
     "tracking": 177,
     "report": null,
     "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-23: checked read-only: no issue on modular/modular reports this (searches for \"tuple segfault\", a crash of a tuple field, \"compiler crash\" and \"segfault\", and the titles of the newest issues)."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",

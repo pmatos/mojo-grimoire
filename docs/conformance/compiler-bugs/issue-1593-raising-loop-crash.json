@@ -18,8 +18,10 @@
   "target": "new report",
   "tracking": 177,
   "report": null,
-  "related": [],
-  "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. No search of modular/modular for a duplicate was made from the cloud. issue-1593-nested-finally.json and issue-1821-finally-exit-crash.json are other crashes around `try`, in other passes."
+  "related": [
+   "https://github.com/modular/modular/issues/7813"
+  ],
+  "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. issue-1593-nested-finally.json and issue-1821-finally-exit-crash.json are other crashes around `try`, in other passes. 2026-12-23: checked read-only: no issue on modular/modular reports this (searches for a crash of `try` and `except`, \"compiler crash\" and \"segfault\", and the titles of the newest issues). modular/modular#7813, closed on 2026-12-01 and fixed before the pin, was another crash of a `try` whose only raise never runs, there under `if False`."
  },
  "notes": [
   "2026-12-22: the human asked that likely compiler bugs found by the threads be reported under #177 as before. So this has a draft and no decision-log entry.",
