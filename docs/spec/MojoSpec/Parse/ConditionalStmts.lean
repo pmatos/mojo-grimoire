@@ -37,11 +37,7 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 ```pins
 
-MojoGrimoire.Parse.valueConditional? 4661564389708029647
-
-MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
-
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
 MojoGrimoire.Parse.BodyScope.lowerStmt 4741826240230243631
 

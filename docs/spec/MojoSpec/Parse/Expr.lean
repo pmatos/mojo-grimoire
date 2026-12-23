@@ -172,7 +172,7 @@ MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
 MojoGrimoire.Parse.stringRest 18255458067004723072
 
-MojoGrimoire.Parse.expr 15177541071817879316
+MojoGrimoire.Parse.expr 2395104475267093591
 
 MojoGrimoire.Parse.orRest 7078733576157587827
 
@@ -225,7 +225,7 @@ MojoGrimoire.Parse.braces 380603128862363132
 
 MojoGrimoire.Parse.assignRest 11619950056637455950
 
-MojoGrimoire.Parse.valueExpr 13561527008748332595
+MojoGrimoire.Parse.valueExpr 10462749370801925516
 
 MojoGrimoire.Parse.comparand 5296520794195784176
 

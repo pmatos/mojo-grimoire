@@ -101,4 +101,6 @@ MojoGrimoire.Core.unmetMethod? 1544517118334691843
 MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
+
+MojoGrimoire.Core.assertCall 16067737951693089794
 ```

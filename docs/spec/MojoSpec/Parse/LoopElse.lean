@@ -80,11 +80,13 @@ MojoGrimoire.Parse.loopParts 6745480045505592616
 
 MojoGrimoire.Parse.leaves 12441046680588906289
 
-MojoGrimoire.Parse.joinElse 9886817489272671513
+MojoGrimoire.Parse.joinElse 4033599117638800607
 
 MojoGrimoire.Parse.Stmt.joinElses 8992724331511116827
 
 MojoGrimoire.Parse.blockJoinElses 1912438602878849054
 
 MojoGrimoire.Parse.joinLoopElses 6267525978716403
+
+MojoGrimoire.Parse.ownNames 16265787924217533303
 ```

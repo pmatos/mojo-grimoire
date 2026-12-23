@@ -32,6 +32,49 @@ place directly: a variable, what a returned reference points to, or a field or
 an element of one that no setter writes and whose index runs no call.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.keepSecond MojoGrimoire.Parse.BodyScope.literalChain?
+*Definition: the second operand of a chain.* The second operand of a chain of
+comparisons becomes a value of its own, even when the first comparison is
+false: a variable at its last use moves into it, and any other place is copied.
+A value that an operation made, and `b^`, stay as they are. A chain in which
+every comparison is one of literals is a constant, and makes no such value.
+:::
+
+:::readable MojoGrimoire.Parse.elementsOf
+*Definition: the types of elements.* The elements of a literal expect the type
+of the elements of the list or the array that it is to be, or each the type at
+its place in a tuple.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.giveArm MojoGrimoire.Parse.madeByCall
+*Rule: the value of an arm.* An arm that names a place gives its value as an
+assignment takes it: a variable at its last use moves, and any other place
+is copied. This holds also where the conditional is only borrowed. The value
+that a call or an operation makes in an arm, and one that converts, is moved
+once into the value of the conditional.
+:::
+
+:::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
+*Rule: evaluating a comprehension.* `[e for x in xs if c]` is a hidden variable
+and the statements that the comprehension abbreviates, which run before the
+statement that holds it:
+
+```
+var h = X()
+for x in xs:
+    if c:
+        h.append(e)
+```
+
+The clauses nest in the order of the text. `X` is the type expected of the
+comprehension, if there is one: any type that makes a value without an
+argument and has the method `append`. A type without the method is
+`missingMethod`. An element `[]` is `invalidType`, whatever is expected.
+With no type expected, `X` is `List[T]`, where `T` is the
+type that `var y = e` gives `y`. The parameter of a call, an operand, an
+arm of a conditional and the element of another comprehension expect no type.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
@@ -48,5 +91,29 @@ MojoGrimoire.Parse.hiddenName 1428133267957771077
 
 MojoGrimoire.Parse.BodyScope.heldValue 7175709301072156641
 
-MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
+MojoGrimoire.Parse.BodyScope.typeOf 12840571249260478125
+
+MojoGrimoire.Parse.BodyScope.keepSecond 16097748303618103375
+
+MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
+
+MojoGrimoire.Parse.elementsOf 4948928353019047182
+
+MojoGrimoire.Parse.BodyScope.giveArm 15209844368666801602
+
+MojoGrimoire.Parse.madeByCall 6748596588528376571
+
+MojoGrimoire.Parse.emptyValue 5802110229557791313
+
+MojoGrimoire.Parse.appends 8056997196147903162
+
+MojoGrimoire.Parse.dryRun 4306499214311671483
+
+MojoGrimoire.Parse.BodyScope.assignTo 15105818386524008525
+
+MojoGrimoire.Parse.valueConditional? 10886063446458344723
+
+MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
+
+MojoGrimoire.Parse.storesDirectly 2565414235657849039
 ```
