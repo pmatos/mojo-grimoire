@@ -66,7 +66,7 @@ $$`\begin{array}{lcl}
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
- & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, 1] \\
+ & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, n] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
 \end{array}`
 

@@ -50,8 +50,8 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
-:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.readingResult
-*The operations on a hasher and on a table.* Each reads its arguments before it releases
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult
+*The operations on a hasher, on a table and on vectors.* Each reads its arguments before it releases
 the values last used there. The one that takes a value into a hasher then
 changes the hasher in its place.
 :::
@@ -79,11 +79,13 @@ MojoGrimoire.Interp.writingResult 11519594899530389852
 
 MojoGrimoire.Interp.printStmt 7778132899526204794
 
-MojoGrimoire.Interp.builtinResult 4889393434282851775
+MojoGrimoire.Interp.builtinResult 7186227033881980507
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
 MojoGrimoire.Interp.hashIntoResult 2416932260659689415
 
-MojoGrimoire.Interp.readingResult 2503194443928757822
+MojoGrimoire.Interp.readingResult 8337430720738119578
+
+MojoGrimoire.Interp.computedResult 1067385663069257696
 ```

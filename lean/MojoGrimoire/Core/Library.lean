@@ -72,6 +72,10 @@ def bitFunctions : List Name :=
 /-- The functions of the library that a program must import. -/
 def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
 
+/-- The functions of `std.memory` that are operations on vectors (#1813). Only
+a program that imports one has it. -/
+def memoryFunctions : List Name := ["bitcast", "pack_bits"]
+
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=

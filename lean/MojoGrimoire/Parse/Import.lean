@@ -29,6 +29,7 @@ def importable : List (String × List Name) :=
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1)),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
+   ("std.memory", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.sys", buildFunctions ++ machineFunctions),

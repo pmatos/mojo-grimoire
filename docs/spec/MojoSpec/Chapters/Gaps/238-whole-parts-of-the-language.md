@@ -4,8 +4,9 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- `SIMD` vectors of more than one lane and `DType` as a value
-  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+- `DType` as a value, and of `SIMD` vectors the types whose element type or
+  number of lanes is inferred or computed, the functions of `std.math`, and
+  the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - `Set`, the operators `in` and `not in`, and of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop

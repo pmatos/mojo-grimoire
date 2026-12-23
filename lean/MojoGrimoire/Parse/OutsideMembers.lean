@@ -45,9 +45,19 @@ def unmodelledNumberMembers : List Name :=
 number is. -/
 def outsideNumberMember (m : Name) : String := s!"the member `{m}` of a number"
 
+/-- The exclusion of the member `m` of a vector whose type is the struct `s`,
+when it is one that inference did not find an operation for, and that the struct
+does not declare (`vectorDecl`, #1813). -/
+def vectorMemberOutside (s m : Name) : Option String :=
+  let declared := ["__getitem__", "__setitem__", "__len__", "__bool__", "__eq__", "__ne__", "__contains__", "write_to"]
+  if isVectorName s && (unmodelledNumberMembers.contains m && !declared.contains m || m == "dtype") then
+    some s!"the member `{m}` of a vector" else none
+
 /-- The exclusion of a conversion `T(…)` to a number type of several values,
-which gives a SIMD vector's lanes, or names them (#1331). -/
+which gives a SIMD vector's lanes, or names them (#1331), and of an operation on
+vectors with a result that the model does not have (#1813). -/
 def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option String :=
+  if f == vectorOutside then some "a vector with values missing, or an operation with arguments not written out" else
   if args.length > 1 && (numberCallee? prog f).isSome then
     some "a number made of several values" else none
 

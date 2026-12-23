@@ -26,9 +26,10 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing` and
 `std.bit` that the section on types of the library lists, the constants `pi`,
-`tau` and `e` of `std.math`, the names of `std.ffi` that the section on C
-functions lists, and the questions about the build of `std.sys`, which the
-chapter on compile-time code describes. Those stand in inner modules of
+`tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the
+names of `std.ffi` that the section on C functions lists, and the questions
+about the build of `std.sys`, which the chapter on compile-time code describes.
+Those stand in inner modules of
 `std.sys` too. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.
 :::
@@ -36,8 +37,8 @@ imports have more forms and rules of their own.
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole
 file, also before the line that imports it. `Hasher`, `DictEntry` and the
-names of `std.math`, `std.testing`, `std.bit`, `std.ffi` and `std.sys` are known
-only in a file that imports them. The other names above are known in every
+names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi` and
+`std.sys` are known only in a file that imports them. The other names above are known in every
 file.
 :::
 

@@ -140,6 +140,10 @@ def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
       return "." ++ x ++ (← typeSuffix value type n)
     return ""
 
+/-- Whether a call follows the brackets that the tokens `ts` start with. -/
+def called (ts : List Token) : Bool :=
+  (closedBrackets 0 ts).any fun (_, rest) => rest.head?.any (·.tok == .sym "(")
+
 /-- Whether an index in brackets that a unit of a text names is next,
 `[byte=0:2]` (#1820). -/
 def atUnitIndex : P Bool := do
@@ -150,7 +154,8 @@ def atUnitIndex : P Bool := do
 /-- The place that the brackets after the place `p` name, when they are
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
-none before the arguments of a call, `f[](x)`. The name of a unit, as in
+none before the arguments of a call, `f[](x)`, or those of an operation on
+vectors, `v.slice[4]()` (`vectorParameters`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -159,7 +164,8 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
-    let ordinary : Bool := !empty && match index.run { st with toks := st.toks.drop 1 } with
+    let operation := vectorParameters.contains x && called st.toks
+    let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
     if ordinary || (← atUnitIndex) then return none
