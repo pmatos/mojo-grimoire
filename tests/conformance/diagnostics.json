@@ -78,6 +78,7 @@
     {"pattern": "^no matching function in call to '.*'$", "class": "noMatchingInit"},
     {"pattern": "^ambiguous call to '.*'$", "class": "ambiguousCall"},
     {"pattern": "^ambiguous call to '.*', each candidate requires [0-9]+ implicit conversions?, disambiguate with an explicit cast$", "class": "ambiguousCall"},
+    {"pattern": "^context manager of type '.*' defines a consuming __enter__ method as well as an __exit__ method;.*$", "class": "consumingManager"},
     {"pattern": "^'.*' does not implement the '.*' method$", "class": "missingMethod"},
     {"pattern": "^'.*' has '__setitem__' but no '__getitem__' method$", "class": "missingMethod"},
     {"pattern": "^cannot construct '.*' with itself, you can remove the constructor call$", "class": "noMatchingInit"},

@@ -91,8 +91,8 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   if !builtinName prog f then none
   else if f == "len" then
     match args.get with
-    | [(e, some t)] => (tupleTypes? prog t).map fun _ =>
-      (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int)
+    | [(e, some t)] => if isAppliedTy t && (declaredMethod prog (some t) "__len__").isSome
+      then some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int) else none
     | _ => none
   else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)
   else none

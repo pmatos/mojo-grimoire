@@ -163,7 +163,7 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
     let (st, env) ← Stmt.compsOutside sc env k st
-    let st := bindCalls sc.prog env st
+    let st := bindCalls sc.prog env (env.entering sc.prog st)
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let (st', env') := inferSimpleStmt sc.prog sc.result env st
     foundTyped k (Stmt.ownTypedOutside sc env st')

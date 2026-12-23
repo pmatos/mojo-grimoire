@@ -31,11 +31,13 @@ a setter.
   getter that changes it, `r` one that returns a reference, and `o`, `w`, `k`
   and `m` give something that has a subscript itself. `g_*` is one form each,
   `n_*` a subscript of a subscript, and `x_*` are random programs.
+- `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
+  `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
 
 ## Status
 
-The model agrees with 225 of the 279 probes, and `behind.json` lists the
+The model agrees with 237 of the 291 probes, and `behind.json` lists the
 other 54. It reads a part of a late subscript as rule 4 says. Most of the
 others change one (rule 5), which the model rejects as `immutablePlace` or
 `notAList`, or move a part out with `^`, which it leaves out of the subset.

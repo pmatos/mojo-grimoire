@@ -248,7 +248,7 @@ made, which a `var self` or `deinit self` takes with no copy, and which dies
 whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. The model now agrees with 422 of the
-580 probes here, and with 225 of the 279 in struct-subscripts. The others are
+580 probes here, and with 237 of the 291 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over
