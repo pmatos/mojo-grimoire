@@ -57,7 +57,7 @@ def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Nam
   | .nil => pure ()
   | .cons x _ u ps => do
     checkTyNames prog sd t false u
-    match x with
+    match typeParamName? x with
     | some x =>
       if seen.contains x then throw ⟨sd.name, .duplicate x⟩
       checkParamNames prog sd t (x :: seen) ps

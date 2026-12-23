@@ -1,0 +1,41 @@
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def es(s: String) -> String:
+    print("es", s)
+    return s
+
+
+struct M(Copyable, Movable):
+    var v: Int
+    def __init__(out self, v: Int):
+        self.v = v
+    def __getitem__(self, i: Int, s: String) -> Int:
+        print("get", i, s)
+        return self.v + i
+    def __setitem__(mut self, i: Int, s: String, w: Int):
+        print("set", i, s, w)
+        self.v = w
+
+
+struct G(Copyable, Movable):
+    var v: Int
+    def __init__(out self, v: Int):
+        self.v = v
+    def __getitem__(self, i: Int, s: String) -> String:
+        return s
+    def __setitem__(mut self, i: Int, s: String, w: Int):
+        print("set", i, s, w)
+        self.v = w
+
+
+def f(a: Int, b: Int, c: Int):
+    print(a, b, c)
+
+
+def main():
+#each
+    $body
+#end
