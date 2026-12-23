@@ -107,7 +107,6 @@ inductive CheckError where
   | invalidConvention (name : Name)
   | invalidSelf (name : Name)
   | notAMethod (name : Name)
-  | noInitializer (struct : Name)
   | uninitializedUse (p : Place)
   | implicitCopy (ty : Ty)
   | notCopyable (ty : Ty)
