@@ -27,8 +27,8 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
     M (List (Name × Meaning)) := do
   let mut bound : List (Name × Meaning) := []
   let plain := sig.params.filter (·.kind == .either)
-  if (plain.dropWhile (·.default.isNone)).any (·.default.isNone) then
-    addError (.unclassed "a parameter with no default value after one that has one")
+  if let some p := (plain.dropWhile (·.default.isNone)).find? (·.default.isNone) then
+    addError (.invalidParameter p.name)
   for p in sig.params do
     let sc : Scope := { names := bound ++ outer, within := declScope key, static := true }
     if bound.any (·.1 == p.name) then addError (.duplicate p.name)
@@ -38,7 +38,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
     let m ← match t with
       | none => do
         let bounds ← boundsOf r sc p
-        if p.bounds.isEmpty then addError (.unclassed "a parameter with no type")
+        if p.bounds.isEmpty then addError (.invalidParameter p.name)
         let st ← get
         let sd := boundedType st.out key p.name bounds
         let i := st.out.structs.length
@@ -54,9 +54,10 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
   pure bound
 
 /-- The claims of the signature `sig`, whose parameters are `bound`, after the
-checks of its default values and of the claims. -/
+checks of its default values and of the claims, which may not name an argument
+of the function, one of `args`. -/
 def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (Name × Meaning))
-    (facts : List Claim) : M (List Claim) := do
+    (facts : List Claim) (args : List Param := []) : M (List Claim) := do
   let sc : Scope := { names := bound ++ outer, within := declScope key, static := true, facts }
   for (p, i) in sig.params.zipIdx do
     if let some e := p.default then
@@ -65,7 +66,7 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
         addError e
         pure (.type .unknown)
   let claims ← sig.claims.mapM fun c => do
-    let c ← r.expr sc c
+    let c ← r.expr (sc.dynamics (args.map (·.name))) c
     addExtra (.ifElse c [.pass] [])
     conditionClaim c
   pure (← withFacts sc claims).facts
@@ -291,14 +292,14 @@ def declared (r : Reader) : M Program := do
         if let some fd := sd.init then body (.init i) fd names facts []
         if let some b := sd.deinit then body (.deinit i) (deinitDecl sd.name b) names facts []
         for (o, k) in ms.zipIdx do
-          let facts ← declaredClaims r o.key o.sig o.params names facts
+          let facts ← declaredClaims r o.key o.sig o.params names facts o.source.params
           body (.method i k) o.source (o.params ++ names) facts (o.params.map (·.1))
         order := order ++ (← ordered declareChecks)
       order := order ++ [d]
     | .func i =>
       order := order ++ (beforeFuns[i]?).getD []
       let some o := funs'[i]? | pure ()
-      let facts ← declaredClaims r o.key o.sig o.params [] []
+      let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
       let nth (fds : List FunDecl) (y : Name) := (fds.take i).countP (·.name == y)
       copyDefaults r (overloadName o.source.name (nth source.funs o.source.name))
         (overloadName o.name (nth (← get).out.funs o.name)) o.params

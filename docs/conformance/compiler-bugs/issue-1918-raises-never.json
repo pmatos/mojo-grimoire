@@ -1,0 +1,39 @@
+{
+  "issue": 1918,
+  "title": "a function declared `raises Never` does not convert to the type of a function that does not raise",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def a() raises Never -> Int:\n    return 4\n\ndef b() -> Int:\n    return 4\n\ndef main():\n    print(a(), b())\n    var g: def() thin -> Int = b\n    print(g())\n    var h: def() thin -> Int = a\n    print(h())\n",
+  "compiler": "rejects `h`: cannot implicitly convert 'def a() raises Never thin -> Int' value to 'def() thin -> Int' in 'var' initializer; without the last two lines it prints 4 4 and 4",
+  "fixed": "proposed, not ruled: accepts it, and prints 4 4, 4 and 4",
+  "model": "has no typed errors yet; the probe `ft_never` of tests/sweep/typed-errors/ is recorded with the rejection",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A `raises Never` function does not convert to a non-raising function type\n\n### Bug description\n\nThe [manual](https://mojolang.org/docs/manual/errors/#functions-that-never-raise) says that `raises Never` \"is equivalent to writing a plain non-raising function\". Calls treat the two alike. The function types are not alike: a value of the first does not convert to the type of the second.\n\n### Steps to reproduce\n\n```mojo\ndef a() raises Never -> Int:\n    return 4\n\ndef b() -> Int:\n    return 4\n\ndef main():\n    print(a(), b())\n    var g: def() thin -> Int = b\n    print(g())\n    var h: def() thin -> Int = a\n    print(h())\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `4 4`, `4` and `4`.\n\n### Actual behavior\n\n```\nerror: cannot implicitly convert 'def a() raises Never thin -> Int' value to 'def() thin -> Int' in 'var' initializer\n```\n\nThe other direction works: a function that does not raise converts to `def() raises X thin -> Int` for the error types tried.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7624"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: modular/modular#7624, open, asks that a function that raises a typed error convert to a plain `raises` type; a comment there says that the error type of a function that does not raise is `Never`. It does not mention this conversion, but the same change could cover both."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the typed error probes of #1918 (`ft_never`)."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the manual calls the two forms equivalent; whether that covers function types is Modular's call"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the rejection, at the default level and with -O0; no newer nightly was run"
+  }
+}

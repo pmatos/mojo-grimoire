@@ -9,28 +9,65 @@ without letting an outer struct reuse the padding of an inner one.
 
 namespace MojoGrimoire.Core
 
-/-- The two alignments of the types in the subset. -/
-inductive Alignment where
-  | byte
-  | word
+/-- An alignment is a power of two of bytes, given by its exponent. -/
+structure Alignment where
+  exponent : Nat
+  deriving DecidableEq, Repr
+
+namespace Alignment
 
 /-- The distance between successive aligned offsets, in bytes. -/
-def Alignment.bytes : Alignment → Nat
-  | .byte => 1
-  | .word => 8
+def bytes (a : Alignment) : Nat := 2 ^ a.exponent
+
+/-- The alignment of a value that may start anywhere. -/
+def byte : Alignment := ⟨0⟩
+
+/-- The alignment of a machine word, eight bytes. -/
+def word : Alignment := ⟨3⟩
+
+/-- The greater of two alignments. An offset that it accepts is accepted
+by both. -/
+def sup (a b : Alignment) : Alignment := ⟨max a.exponent b.exponent⟩
+
+theorem bytes_pos (a : Alignment) : 0 < a.bytes := Nat.two_pow_pos _
+
+theorem bytes_sup (a b : Alignment) : (a.sup b).bytes = max a.bytes b.bytes := by
+  simp only [bytes, sup]
+  rcases Nat.le_total a.exponent b.exponent with h | h
+  · rw [Nat.max_eq_right h, Nat.max_eq_right (Nat.pow_le_pow_right (by decide) h)]
+  · rw [Nat.max_eq_left h, Nat.max_eq_left (Nat.pow_le_pow_right (by decide) h)]
+
+/-- An offset aligned for the greater of two alignments is aligned for each. -/
+theorem of_sup {a b : Alignment} {n : Nat} (h : n % (a.sup b).bytes = 0) :
+    n % a.bytes = 0 ∧ n % b.bytes = 0 := by
+  have both (c : Alignment) (le : c.exponent ≤ (a.sup b).exponent) : n % c.bytes = 0 :=
+    Nat.mod_eq_zero_of_dvd (Nat.dvd_trans (Nat.pow_dvd_pow 2 le) (Nat.dvd_of_mod_eq_zero h))
+  exact ⟨both a (Nat.le_max_left _ _), both b (Nat.le_max_right _ _)⟩
 
 /-- The first offset at or beyond `n` that meets this alignment. -/
-def Alignment.roundUp (a : Alignment) (n : Nat) : Nat :=
-  match a with
-  | .byte => n
-  | .word => (n + 7) / 8 * 8
+def roundUp (a : Alignment) (n : Nat) : Nat := (n + (a.bytes - 1)) / a.bytes * a.bytes
 
 /-- The padding is sufficient, and no smaller padding suffices. -/
-theorem Alignment.roundUp_least (a : Alignment) (n : Nat) :
+theorem roundUp_least (a : Alignment) (n : Nat) :
     n ≤ a.roundUp n ∧ a.roundUp n % a.bytes = 0 ∧
     ∀ k, n ≤ k → k % a.bytes = 0 → a.roundUp n ≤ k := by
-  cases a <;> simp only [roundUp, bytes] <;> refine ⟨by omega, by omega, ?_⟩ <;>
-    intro k _ _ <;> omega
+  have pos := a.bytes_pos
+  refine ⟨?_, Nat.mul_mod_left _ _, fun k le aligned => ?_⟩
+  · have split := Nat.div_add_mod (n + (a.bytes - 1)) a.bytes
+    have small := Nat.mod_lt (n + (a.bytes - 1)) pos
+    rw [Nat.mul_comm] at split
+    unfold roundUp
+    omega
+  · obtain ⟨q, rfl⟩ := Nat.dvd_of_mod_eq_zero aligned
+    unfold roundUp
+    rw [Nat.mul_comm a.bytes q]
+    apply Nat.mul_le_mul_right
+    rw [Nat.mul_comm] at le
+    apply Nat.le_of_lt_succ
+    rw [Nat.div_lt_iff_lt_mul pos, Nat.succ_mul]
+    omega
+
+end Alignment
 
 /-- The stride and alignment of a complete value. A stride of zero
 still carries its alignment. -/
@@ -41,11 +78,22 @@ structure Layout where
 
 namespace Layout
 
+/-- The layout of a number of `2 ^ k` bytes, which is its own alignment. -/
+def number (k : Nat) : Layout := ⟨2 ^ k, ⟨k⟩, Nat.mod_self _⟩
+
 /-- The layout of an `Int`. -/
-def int : Layout := ⟨8, .word, rfl⟩
+def int : Layout := number 3
 
 /-- The layout of a `Bool`, including in an array. -/
-def bool : Layout := ⟨1, .byte, rfl⟩
+def bool : Layout := number 0
+
+/-- A pointer, and what is no more than one, takes one word: a thin
+function, an `ArcPointer` and an `OwnedPointer`. -/
+def pointer : Layout := number 3
+
+/-- A view of a text or of the elements of a list: where they start, and
+how many there are. -/
+def view : Layout := ⟨16, .word, rfl⟩
 
 /-- A `String` occupies three aligned words regardless of its UTF-8 length. -/
 def string : Layout := ⟨24, .word, rfl⟩
@@ -71,15 +119,12 @@ theorem array_element (element : Layout) {i count : Nat} (inside : i < count) :
 for the empty struct. -/
 def fieldAlignment : List Layout → Alignment
   | [] => .byte
-  | f :: fs => match f.alignment with
-    | .word => .word
-    | .byte => fieldAlignment fs
+  | f :: fs => f.alignment.sup (fieldAlignment fs)
 
 /-- Each new field contributes its alignment to the maximum. -/
 theorem fieldAlignment_cons (f : Layout) (fs : List Layout) :
-    (fieldAlignment (f :: fs)).bytes = max f.alignment.bytes (fieldAlignment fs).bytes := by
-  simp only [fieldAlignment]
-  cases f.alignment <;> cases fieldAlignment fs <;> rfl
+    (fieldAlignment (f :: fs)).bytes = max f.alignment.bytes (fieldAlignment fs).bytes :=
+  Alignment.bytes_sup _ _
 
 /-- The offset just after the fields, before any tail padding. -/
 def endOf (start : Nat) : List Layout → Nat
@@ -142,14 +187,30 @@ theorem aligned_for_field {fields : List Layout} {field : Layout} (mem : field �
   induction fields with
   | nil => cases mem
   | cons f fs ih =>
-    rw [fieldAlignment_cons] at aligned
-    have both (a b : Alignment) (h : start % max a.bytes b.bytes = 0) :
-        start % a.bytes = 0 ∧ start % b.bytes = 0 := by
-      cases a <;> cases b <;> simp [Alignment.bytes] at h ⊢ <;> omega
-    obtain ⟨head, tail⟩ := both f.alignment (fieldAlignment fs) aligned
+    obtain ⟨head, tail⟩ := Alignment.of_sup aligned
     rcases List.mem_cons.mp mem with rfl | rest
     · exact head
     · exact ih rest tail
+
+/-- The layout of an optional value: what it holds, then a flag of one
+byte. When `spare` holds, a value of that type leaves a pattern of its
+bytes unused, which stands for no value, and there is no flag. -/
+def optional (held : Layout) (spare : Bool) : Layout :=
+  if spare then held else aggregate [held, bool]
+
+/-- What an optional value holds starts where the optional value does, and
+fits in it. -/
+theorem optional_fits (held : Layout) (spare : Bool) :
+    fieldOffset [] held = 0 ∧ held.size ≤ (optional held spare).size := by
+  have start : fieldOffset [] held = 0 := by
+    have least := (held.alignment.roundUp_least 0).2.2 0 (Nat.le_refl _) (Nat.zero_mod _)
+    exact Nat.le_zero.mp least
+  refine ⟨start, ?_⟩
+  cases spare
+  · have fits := (field_fits [] [bool] held).2
+    rw [start, Nat.zero_add] at fits
+    exact fits
+  · exact Nat.le_refl _
 
 /-- Every occurrence of a field in an array of structs is aligned,
 including in elements after the first. -/

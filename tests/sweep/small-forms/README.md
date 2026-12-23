@@ -149,8 +149,6 @@ bindings.
 | only methods on structs may be declared static | `st_free` |
 | unsupported compiler decorator | `i_unknown_int` |
 | expressions must not appear at file scope | `doc_mod_two` |
-| 'xs' abandoned without being explicitly destroyed | `p_var` |
-| lacking evidence to prove correctness | `u_param_mut` |
 | invalid escape sequence | `doc_escape` |
 | '@always_inline("builtin")' does not support MLIR operation … | `i_builtin_print` |
 
