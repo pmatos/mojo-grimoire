@@ -67,7 +67,7 @@ only: inside a function the order of the text decides.
    the result type and the body, but not for its own type or default. So in
    `def g(Int: Int, b: Int)` the second `Int` is the parameter, which is
    `valueAsType` (`param_type_name*`, `param_type_struct*`). A default
-   cannot use another parameter, an error with no class
+   cannot use another parameter, which is `valueAsType`
    (`default_earlier_param`), and sees every name of the file
    (`default_fn_later`, `default_self_name`). Generic parameters are in
    scope from left to right (`gparam_earlier`, `gparam_later_ref`).
@@ -144,7 +144,7 @@ only: inside a function the order of the text decides.
    `local_type_alias*`, `lz_param_shadow`). A constant that needs itself is
    `recursiveStruct`, reported at the one entered first
    (`comptime_self`, `comptime_cycle`), and one that uses a variable or a
-   parameter is an error with no class (`ct_local_from_*`).
+   parameter is `valueAsType` (`ct_local_from_*`).
 
 `random_*` are ninety programs from a generator of scopes, written after
 the rule: a small predictor of these points gives the recorded result of
@@ -179,10 +179,7 @@ The model step needs a class, or a ruling, for each of these.
 | Error | The compiler's message | Probe |
 | --- | --- | --- |
 | setting a name that is not declared | implicit declaration of 'x' is not allowed; add 'var' to declare a new name | `implicit_decl` |
-| a default that uses another parameter | cannot use a dynamic value in default argument | `default_earlier_param` |
-| a constant that uses a variable or a parameter | cannot use a dynamic value in comptime initializer | `ct_local_from_var` |
 | an `except` of a type that the body does not raise | unhandled error types in try body: 'Error' | `ex_type_string` |
-| `List[Int]` where `List` is the program's own struct | 'List' has no free parameters; remove the extra binding | `list_struct_ann` |
 | a name that the imported module lacks | package 'math' does not contain 'nope' | `imp_missing` |
 | a member that the module lacks | package 'std' has no declaration 'math' | `imp_module_as_orig` |
 | an unknown module | unable to locate module 'nope' | `imp_module_missing` |
@@ -216,7 +213,7 @@ The messages of names used as values are in
 ## Status
 
 Steps 1 to 3 of the loop are done; the model step is not started. Of the
-667 probes here the model agrees with 530. The others are in this folder's
+667 probes here the model agrees with 532. The others are in this folder's
 `behind.json`, but for `i1514`, which is in
 [the sweep's](../behind.json). Most of them stop at a form that the model
 does not read yet, such as a trait with a member or an

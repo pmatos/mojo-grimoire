@@ -30,18 +30,36 @@ from conformance_lists import Excuses, ruled_bugs
 
 
 class TypeDiagnostics(unittest.TestCase):
-    def test_dynamic_value_in_subscript(self):
-        patterns = load_patterns()
-        message = "cannot use a dynamic value in subscript"
-        self.assertEqual(
-            conformance_compiler.classify(message, patterns), "valueAsType"
+    def test_failed_instantiation_that_ran_code(self):
+        # The code of a constant fails when it runs at compile time (#1814).
+        failed = "/x/a.mojo:4:5: error: function instantiation failed\n"
+        note = "/x/a.mojo:4:20: note: failed to compile-time evaluate function call\n"
+        message = (
+            "function instantiation failed: "
+            "failed to compile-time evaluate function call"
         )
-        for other in (
-            "note: " + message,
-            message + "s",
-            "cannot use a dynamic value in a subscript",
-        ):
-            with self.subTest(other=other):
+        self.assertEqual(conformance_compiler.first_error(failed + note), message)
+        self.assertEqual(
+            conformance_compiler.classify(message, load_patterns()), "failedEvaluation"
+        )
+        self.assertEqual(
+            conformance_compiler.first_error(failed), "function instantiation failed"
+        )
+        later = "/x/a.mojo:9:5: error: use of unknown declaration 'x'\n"
+        self.assertEqual(
+            conformance_compiler.first_error(failed + later + note),
+            "function instantiation failed",
+        )
+
+    def test_dynamic_value_where_a_constant_is_expected(self):
+        patterns = load_patterns()
+        for place in ("subscript", "comptime initializer", "'comptime if' condition"):
+            message = f"cannot use a dynamic value in {place}"
+            with self.subTest(place=place):
+                self.assertEqual(
+                    conformance_compiler.classify(message, patterns), "valueAsType"
+                )
+                other = "note: " + message
                 self.assertIsNone(conformance_compiler.classify(other, patterns))
 
 

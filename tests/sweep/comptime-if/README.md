@@ -79,19 +79,15 @@ does what the same code would do at run time.
   that write them, and the same programs in run-time code, are in the
   project files under `comptime/`.
 
-## Errors with no class yet
+## Errors with no class
 
-`diagnostics.json` has no class for these messages, so the probes record
-none. The model's change needs a class, or a ruling, for each
-([the classes](../../../docs/decisions/conformance-classes.md)).
+Two kinds of message have no class, since each is about a form that the
+language does not have. The others have theirs in
+[the classes](../../../docs/decisions/conformance-classes-comptime.md).
 
 | Message | Probes |
 |---|---|
-| function instantiation failed: constraint failed: M | `if_dead_call_rtif`, `assert_false_else_bad`, `assert_fail` and 2 more |
-| cannot use a dynamic value in '…' condition | `if_var_cond`, `if_param_cond` |
 | '…' must be inside a function; move this into a function body | `assert_file`, `assert_struct` |
-| cannot use a dynamic value in '…' expression | `assert_var` |
-| cannot use a dynamic value in '…' iterator expression | `for_var_range` |
 | '…' cannot be used with '…' | `while` |
 
 ## Status
