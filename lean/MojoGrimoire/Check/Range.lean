@@ -160,7 +160,7 @@ def resolveMethodArgs (prog : Program) (t : Ty) (m : Name) (args : List Expr)
   if m == "__init__" && (t matches .num _ | .bool) then
     if ← args.anyM containsRange then
       rejectAfter typing (.noMatchingMethod m)
-  calledMethodSig prog t m args.length typing
+  calledMethodSig prog t m args typing
 where
   holdsRange : Ty → Bool
     | .array t _ => holdsRange t

@@ -186,12 +186,12 @@ human chose these rules that day:
 - An issue is claimed with `in-progress` (or the `sym:claimed` and
   `sym:running` labels of the tool that uses them), `agent-ready` comes off
   while it is claimed, and an issue that an open PR names is taken.
-- Several agents may write the hot modules of `lean/MojoGrimoire/` at once,
-  but only one open PR changes any of them: `Interp/Eval`, `Check/Expr`,
-  `Check/Program`, `Check/Stmt`, `Elab/Elaborate`, `Parse/InferExpr` and
-  `Parse/Infer`. The next one is rebased and checked again before it opens.
-  The human chose this on 2026-12-22, to model five features in parallel. It
-  replaces the rule that two agents never change the same hot module at once.
+- Any number of open PRs may change the same module of `lean/`, as long as
+  their Lean merges. One that conflicts with an open PR stays local until
+  that one merges (AGENTS.md has the command). The queue tests the merged
+  tree, so this only saves rework. It replaces, on 2026-12-23,
+  one open PR at a time on seven hot modules, which landed one an hour while
+  18 agents waited; 8 of 15 pairs of such PRs had no conflict in Lean.
 - An agent with four unmerged PRs, or any agent while more than fifteen
   ready PRs wait, starts no new issue and fixes conflicts and queue
   failures instead.

@@ -95,7 +95,9 @@ work, and we set out to achieve what looks impossible. In practice:
   rule for a related case or a nightly. Each departure has an entry in the
   decision log. A ruling is provisional until the human has discussed it
   with Modular; if that changes the semantics, the model follows
-  (ADR-2026-11-15-1907).
+  (ADR-2026-11-15-1907). The one exception is a use, through an address, of
+  memory whose value has gone: the compiler's result is not defined, and the
+  model stops with an error of its own (ADR-2026-12-23-0624).
 - **The project is independent.** The Isabelle formalisation
   `utting/mojo-semantics` is a reference point only. Never import, vendor,
   translate or generate code from it, and never copy its test programs or
@@ -182,14 +184,25 @@ conflicts, so ([several agents](docs/decisions/process.md#several-agents-at-once
   keyword, `Part of #N` or its number in the branch name. When you start,
   add `in-progress` and take off `agent-ready`. If you stop without a PR,
   take off `in-progress` and put `agent-ready` back.
-- **One open PR on the hot modules.** Several agents may write them at once,
-  but only one open PR changes any of `Interp/Eval`, `Check/Expr`,
-  `Check/Program`, `Check/Stmt`, `Elab/Elaborate`, `Parse/InferExpr` or
-  `Parse/Infer` under `lean/MojoGrimoire/`. Before you open one, look at the
-  files that open PRs change
-  (`gh api repos/pmatos/mojo-grimoire/pulls/<N>/files`). If one already
-  changes a hot module, keep your change local until it merges, then rebase
-  and check again.
+- **Open a PR on the model only when it merges with the open ones.** Several
+  agents may write any module of `lean/` at once, and any number of PRs may
+  change the same one. Before you open one, commit and run this; it prints
+  the Lean files in which each open PR conflicts with yours:
+
+  ```sh
+  repo=repos/pmatos/mojo-grimoire/pulls
+  for n in $(gh api "$repo?state=open&base=main&per_page=100" --jq \
+      '.[] | select(.head.ref | startswith("mergify/") | not) | .number'); do
+    git fetch -q origin "refs/pull/$n/head" && echo "#$n" &&
+      git merge-tree --write-tree --name-only --no-messages HEAD FETCH_HEAD |
+        grep '^lean/'
+  done
+  ```
+
+  If it prints a file, keep your change local until that PR merges, then
+  merge `main` and check again. A draft with no push for a day does not
+  count. Conflicts elsewhere, such as in pins, do not hold you back. Label
+  your PR `fast-track` once conflicts have put it out of the queue twice.
 - **Keep few PRs open.** With four of your PRs open and unmerged, or more
   than fifteen ready PRs waiting in the queue, start no new issue: fix
   conflicts and queue failures first.
