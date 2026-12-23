@@ -34,7 +34,7 @@ the value has a function type or declares `__call__`.
 ```pins
 MojoGrimoire.Parse.valueCall 7162431422065195953
 
-MojoGrimoire.Parse.nameValue 17708603104022664030
+MojoGrimoire.Parse.nameValue 12767202625695286790
 
 MojoGrimoire.Parse.callableCall? 2007951969696746907
 ```
