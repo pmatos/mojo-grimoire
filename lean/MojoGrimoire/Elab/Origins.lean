@@ -35,7 +35,7 @@ abbrev TyEnv := List (Name × Ty)
 
 mutual
 /-- The type of the place `p`, if the variables `env` give it one. A value
-that a call returns or a copy makes, held in a hidden variable, has the type
+that a call returns, or a copy or a literal makes, held in a hidden variable, has the type
 of what makes it, before that variable is declared (#1599). -/
 def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
@@ -43,6 +43,7 @@ def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .index p _ => (placeTyOf prog env p).bind fun t => (indexedOf t).toOption
   | .transferred p => placeTyOf prog env p
   | .deref _ (.copy p) | .deref _ (.temp _ (.copy p)) => placeTyOf prog env p
+  | .deref _ (.list t _) | .deref _ (.temp _ (.list t _)) => some t
   | .deref _ (.temp x e) => env.lookup x <|> (refCallee prog env e).map (·.1.result)
   | .deref _ e => (refCallee prog env e).map (·.1.result)
 
@@ -81,7 +82,8 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
 /-- The slots of the arguments `args` passed to the parameters named `os`
 among `params`: those of `p` for a transfer `p^` passed `var`, which the
 call takes in place (#888). A copy is a distinct temporary, so the
-source of that copy is free to die once the argument is loaded. -/
+source of that copy is free to die once the argument is loaded; a view
+passed `var` still shows what the caller holds (#1225). -/
 def originArgs (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
     List Param → List Expr → List Place
   | prm :: prms, a :: args =>
@@ -89,7 +91,7 @@ def originArgs (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
     if os.contains prm.name then
       union (match prm.conv, a with
         | .owned, .transfer p => sl.of p
-        | .owned, _ => []
+        | .owned, _ => if isView prm.ty then locSlots prog sl env a else []
         | _, _ => locSlots prog sl env a) rest
     else rest
   | _, _ => []
@@ -165,7 +167,7 @@ def originPlaces (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
     if os.contains prm.name then
       union (match prm.conv, a with
         | .owned, .transfer p => expandPlace prog sl env p
-        | .owned, _ => []
+        | .owned, _ => if isView prm.ty then refPlaces prog sl env a else []
         | _, _ => refPlaces prog sl env a) rest
     else rest
   | _, _ => []
@@ -285,12 +287,18 @@ def callParams (prog : Program) (f : Name) : List Param :=
   | .ok sig => sig.params
   | .error _ => if builtinRange prog f then rangeParams 3 else []
 
+/-- Whether a call is done with what the argument of the parameter `prm`
+shows once the argument is read: when it is passed by value, unless it is a
+view, whose elements the call still reads (#1225). -/
+def readsOnce (prog : Program) (prm : Param) : Bool :=
+  passedByValue prog prm && !isView prm.ty
+
 /-- Whether each argument of a call of `f` is passed by value, when it is a
 place, as its parameters say (`callParams`). `len`, which has none, takes
 its list by reference. The standard library's `range` reads its bounds by
 value. -/
 def callModes (prog : Program) (f : Name) : List Bool :=
-  (callParams prog f).map (passedByValue prog)
+  (callParams prog f).map (readsOnce prog)
 
 /-- The parameters of the function type `t` (`fnParamList`), and none for
 any other type. -/
@@ -302,7 +310,7 @@ def valueParams : Ty → List Param
 function type `t` is passed by value: the callee always, as a function
 value is, and each argument as the parameters of `t` say. -/
 def valueModes (prog : Program) (t : Ty) : List Bool :=
-  true :: (valueParams t).map (passedByValue prog)
+  true :: (valueParams t).map (readsOnce prog)
 
 /-- The signature of the method `m` called with `n` arguments on the
 receiver `p`, in the variables `env`, if it has one. -/
@@ -314,7 +322,7 @@ and each argument, is passed by value, as the method's signature says. -/
 def methodModes (prog : Program) (env : TyEnv) (p : Place) (m : Name) (n : Nat) :
     Bool × List Bool :=
   match methodSigOn prog env p m n with
-  | some sig => (sig.self.any (passedByValue prog), sig.params.map (passedByValue prog))
+  | some sig => (sig.self.any (readsOnce prog), sig.params.map (readsOnce prog))
   | none => (false, [])
 
 end MojoGrimoire.Elab

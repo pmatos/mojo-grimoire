@@ -233,8 +233,8 @@ range, `for var` over a list, and `for ref` over a list the loop borrows,
 a place or a reference result. -/
 def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
     (t : Ty) : Bool :=
-  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. &&
-    (b == .var || source matches .place _ || env.refResult prog source)
+  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. | .listIter _ (.view _) &&
+    (b == .var || isView t || source matches .place _ || env.refResult prog source)
 
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
@@ -267,7 +267,8 @@ stores back being a place, which may change when its receiver may
 no type of its own, the types it fits (`TyEnv.literalFit`; one it is not
 known to fit, it does not); whether it is a constant (`constantArg`); and
 the types that it converts to, those of optional values that hold it (#1332)
-and those with an initializer that takes it (#1753). -/
+or of views of it (#1225), and those with an initializer that takes it
+(#1753). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
@@ -278,7 +279,8 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
       | none => .value
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
-  let wraps := fun u => (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
+  let wraps := fun u => t.any (viewable · u) ||
+    (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome
   ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps, initializes⟩
 
@@ -294,7 +296,7 @@ def TyEnv.reusedArgs (prog : Program) (env : TyEnv) (args : List Expr)
     | .list .unknown _, .list .unknown _ =>
       some (literalArg prm (env.retype prog prm.ty e).1)
     | .place (.index _ i), .call _ [.place p, j] =>
-      if prm.conv != .mutable && prm.conv != .ref then some e
+      if !prm.keepsPlace then some e
       else if prm.conv == .mutable &&
         (declaredMethod prog (env.placeTy prog p) "__getitem__").isSome then some e
       else if i matches .list .. | .withDrops .. | .temp .. then none

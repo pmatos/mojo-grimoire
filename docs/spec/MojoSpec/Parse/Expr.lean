@@ -170,6 +170,7 @@ expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. A comma may follow the last element.
+`Span(e)` makes a view of the list, the array or the view $`e`.
 :::
 
 ```pins
@@ -199,7 +200,8 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 7750377549435957439
 
-MojoGrimoire.Parse.primary 6257926862762327898
+MojoGrimoire.Parse.primary 13529147659843616559
+
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -209,7 +211,8 @@ MojoGrimoire.Parse.Term.asPlace 18039537431953373862
 
 MojoGrimoire.Parse.annotation 8346892147807966860
 
-MojoGrimoire.Parse.ty 7782918126494831719
+MojoGrimoire.Parse.ty 1797723756214888821
+
 
 MojoGrimoire.Parse.collectionApplication 16415752793452872058
 
@@ -223,11 +226,12 @@ MojoGrimoire.Parse.indexSpelling 8265396238364557984
 
 MojoGrimoire.Parse.scalarIndex 11567165398637759224
 
-MojoGrimoire.Parse.collectionArgument 6997628594734784163
+MojoGrimoire.Parse.collectionArgument 1747841102488133407
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 10159715895498249463
+MojoGrimoire.Parse.writtenIndex 279753113013874409
+
 
 MojoGrimoire.Parse.arith 6809656276786568183
 

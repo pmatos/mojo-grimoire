@@ -26,6 +26,8 @@ type.
 requires an element type that conforms to `Equatable`. The methods
 `_unchecked_grow` and `__reversed__` need a `Copyable` element. A missing conformance
 gives `violatedConstraint` once the call's arguments have matched.
+The comparisons and `__contains__` of a view require `Equatable`, and its
+`fill` and `copy_from` an element that can be copied.
 :::
 
 :::readable MojoGrimoire.Check.resizesByValue MojoGrimoire.Check.fillLoc MojoGrimoire.Check.genericLocs MojoGrimoire.Check.methodLocs
@@ -39,16 +41,17 @@ exclusivity rule applies to the origins of a returned reference.
 So `xs.resize(3, xs[0])` passes `xs[0]` beside the list it changes, and
 is rejected as two arguments that alias, where `xs.resize(3, xs[0] + 0)`
 is not.
+The value of a view's `fill` passes its location in the same way.
 :::
 
 ```pins
-MojoGrimoire.Check.elementMisfit 5141086401973705427
+MojoGrimoire.Check.elementMisfit 4861913319550730241
 
-MojoGrimoire.Check.fillLoc 15538110949338679274
+MojoGrimoire.Check.fillLoc 16887306809252019238
 
-MojoGrimoire.Check.resizesByValue 2477091502981800666
+MojoGrimoire.Check.resizesByValue 11223721055839893708
 
 MojoGrimoire.Check.methodLocs 15034028839709079656
 
-MojoGrimoire.Check.genericLocs 14171197208119026703
+MojoGrimoire.Check.genericLocs 14673696643130102464
 ```

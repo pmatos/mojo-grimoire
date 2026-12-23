@@ -33,7 +33,8 @@ itself first and then runs all three groups in that order.
 :::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.lateDrops MojoGrimoire.Interp.finishCall
 *Releases on return from a call.* Each explicit argument may fill hidden
 places that live until the call returns. Their order in that argument
-is the order in which the places are filled. A call through a function
+is the order in which the places are filled. A place that holds the list of
+a literal that a view shows is filled once every argument is evaluated. A call through a function
 value uses the same rule as a direct call. The callee and the receiver
 are separate from the explicit arguments.
 
@@ -68,15 +69,16 @@ fields.
 :::
 
 ```pins
-MojoGrimoire.Interp.dropPresent 7707494954483400954
+MojoGrimoire.Interp.dropPresent 9781665628453556616
 
-MojoGrimoire.Interp.callEnds 1452247847444355569
 
-MojoGrimoire.Interp.finishRaised 4456623672607772778
+MojoGrimoire.Interp.callEnds 16763295900519603438
 
-MojoGrimoire.Interp.finishCall 12242229889140483472
+MojoGrimoire.Interp.finishRaised 10339264406534141001
 
-MojoGrimoire.Interp.callTemps 3429821691429669195
+MojoGrimoire.Interp.finishCall 295088681067756000
+
+MojoGrimoire.Interp.callTemps 13986705694757723559
 
 MojoGrimoire.Interp.evalReleased 12263186081368094205
 

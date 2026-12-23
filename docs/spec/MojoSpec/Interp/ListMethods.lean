@@ -22,7 +22,7 @@ The methods of a list that reorder, empty or read its elements, beside
 `append` and `pop`. Each runs once its arguments are evaluated, on the
 list its receiver locates.
 
-:::readable MojoGrimoire.Interp.Side MojoGrimoire.Interp.below MojoGrimoire.Interp.sideOf MojoGrimoire.Interp.seqElem MojoGrimoire.Interp.elementsEqual
+:::readable MojoGrimoire.Interp.sideOf MojoGrimoire.Interp.seqElem MojoGrimoire.Interp.elementsEqual
 *Definition: equal elements.* An operand of an equality is a value, and
 the place that it is read from when it is one: a field or an element of
 a place is the place below it. Two elements of a list are equal as their
@@ -84,7 +84,7 @@ out of bounds. A shrink cannot add elements. A reallocation must fit
 the live elements and unchecked growth cannot remove them.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodRun
+:::readable MojoGrimoire.Interp.listMethodRun MojoGrimoire.Interp.extendsBySpan
 *Definition: running a list method.* `extend` appends the elements of
 another list in order, moving them without destroying them. It copies
 the elements of an array in order and leaves the array unchanged. On a
@@ -136,6 +136,8 @@ replaces. `byte_length()`, named with the size $`k` of an element, gives
 the number of elements times $`k`, wrapped to an $`\mathsf{Int}`. An index out of the list, or a length out of range, stops the
 program with an index out of bounds. A slice runs as a strided slice (`stridedSlice`). Any other method runs as for
 `append` and `pop`.
+A copy that a method adds to the list is made by the copy initializer of the
+element.
 :::
 
 :::readable MojoGrimoire.Interp.listInit (pin := MojoGrimoire.Interp.listSource)
@@ -162,23 +164,26 @@ made.
 :::
 
 ```pins
-MojoGrimoire.Interp.listSource 17309171159834592180
+MojoGrimoire.Interp.listSource 1588408489110226438
 
-MojoGrimoire.Interp.listCall 18138884382762087985
 
-MojoGrimoire.Interp.elementsEqual 9083794316047207106
+MojoGrimoire.Interp.listCall 10383556729939609950
 
-MojoGrimoire.Interp.listMethodRun 10186518393501223316
+MojoGrimoire.Interp.elementsEqual 14616247713585156794
 
-MojoGrimoire.Interp.listArgs 11495022047926215755
+MojoGrimoire.Interp.listArgs 10062176005524673571
+
+MojoGrimoire.Interp.listMethodRun 7214781555368403893
+
 
 MojoGrimoire.Interp.newLength 12163749355279052150
 
-MojoGrimoire.Interp.readsInPlace 11421068798535458854
+MojoGrimoire.Interp.readsInPlace 7855863853552206923
 
 MojoGrimoire.Interp.listOperand 897120824597936152
 
-MojoGrimoire.Interp.sideOfResult 4304579554118671604
+MojoGrimoire.Interp.sideOfResult 7027276467856933634
+
 
 MojoGrimoire.Interp.loadResult 2470304971596419533
 
@@ -186,15 +191,14 @@ MojoGrimoire.Interp.listArgRank 11237182710641767342
 
 MojoGrimoire.Interp.listInit 9383845656758471823
 
-MojoGrimoire.Interp.compareFields 5470360913773523247
+MojoGrimoire.Interp.compareFields 16872868201178661120
 
-MojoGrimoire.Interp.Side 3677809626924116692
-
-MojoGrimoire.Interp.below 872641678235261379
 
 MojoGrimoire.Interp.sideOf 1996644635685127514
 
-MojoGrimoire.Interp.seqElem 10635218571167708213
+MojoGrimoire.Interp.seqElem 4597934905147850655
 
 MojoGrimoire.Interp.builtinMethod 4145427526151286263
+
+MojoGrimoire.Interp.extendsBySpan 17256769137693450732
 ```

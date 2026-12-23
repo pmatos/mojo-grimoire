@@ -96,12 +96,17 @@ def params (selfTy : Option Ty) (init : Bool) : Nat → Bool → P (List Param)
       expectSym ")"
       pure [p]
 
-/-- Reads the names of an origin, `[a, b]`, after its `[`. -/
-def originNames : Nat → P (List Name)
+/-- Reads the names of an origin, `[a, b]`, after its `[`. The origin of a
+view `s`, among the names `views`, is written `s.origin`: `s` itself is the
+place of the view, which the model does not follow (#1225). -/
+def originNames (views : List Name) : Nat → P (List Name)
   | 0 => fail "an origin too long"
   | n + 1 => do
     let x ← name
-    if ← acceptSym "," then pure (x :: (← originNames n)) else
+    if views.contains x then
+      expectSym "."
+      expectKw "origin"
+    if ← acceptSym "," then pure (x :: (← originNames views n)) else
       expectSym "]"
       pure [x]
 
@@ -163,7 +168,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
           expectSym "["
-          pure (some (← originNames fuel))
+          pure (some (← originNames (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
         else pure none
       -- A result starting with `lambda:` requires an expression after
       -- the colon. Report the first token of that expression (#1012).
@@ -176,7 +181,12 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) : P FunDecl := do
           if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
             throw ⟨(← curLine) - 1, "expected a lambda body"⟩
         fail "expected a lambda body"
-      pure (origin, ← withLocals names (annotation fuel))
+      modify fun s => { s with viewOrigin := none }
+      let t ← withLocals names (annotation fuel)
+      -- The result of a function that returns a view has the origin that
+      -- its type names (#1225).
+      let viewOrigin := (← get).viewOrigin
+      pure (if (t matches .listIter _ (.view _)) && origin.isNone then viewOrigin else origin, t)
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"

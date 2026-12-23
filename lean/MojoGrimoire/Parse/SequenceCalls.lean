@@ -51,7 +51,8 @@ def listSubscript (prog : Program) (env : TyEnv) (typed : Thunk (List (Expr × O
   if let some r := hashingCall prog (placeValue p, pt) m typed then r else
   let call := fun (as : List Expr) => (Expr.method p m as, res)
   match pt, m, concatLength m with
-  | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _ => match args.get with
+  | some (.list _), "__getitem__", _ | some (.array ..), "__getitem__", _
+  | some (.listIter _ (.view _)), "__getitem__", _ => match args.get with
     | [i] =>
       let i := intIndex .int (i, (typed.get.head?).bind (·.2))
       (.place (.index p (if pt matches some (.array ..) then runtimeIndex i else i)), res)
@@ -80,7 +81,8 @@ whose type inference may not tell with no type expected, is named with `j`
 (`concatName`), as the signature of the call depends on it, and a call of
 an array's `unsafe_get` is named `arrayGetName`, as it gives a reference
 where a list's `unsafe_get` that stays a call gives a copy (#912). A call of `extend` with an array
-records its length for the span parameter. An `Int` on a list of `Int`s
+records its length for the span parameter, and one with a view is told apart too, as is a method of a view that is
+given a list (`takenAsList`). An `Int` on a list of `Int`s
 selects the scalar overload. A literal takes the list parameter's type
 and other calls use that signature to diagnose misfits (#907). A slice records which parts have type `None`
 (`sliceName`, #1225). -/
@@ -90,6 +92,7 @@ def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
   | some (.list _), "extend", [.list ..] => m
   | some (.list t), "extend", [_] => match typed.get with
     | [(_, some (.array _ j))] => s!"extend${j}"
+    | [(_, some (.listIter _ (.view _)))] => "extend$view"
     | [(_, some .int)] => if t == .int then "extend$int" else m
     | _ => m
   | some (.array ..), "concat", [.list _ es] => concatName es.length
@@ -97,6 +100,10 @@ def sequenceMethodName (pt : Option Ty) (m : Name) (args : List Expr)
     | [(_, some (.array _ j))] => concatName j
     | _ => m
   | some (.array ..), "unsafe_get", _ => arrayGetName
+  | some (.listIter _ (.view _)), _, [a] =>
+    if ["copy_from", "__eq__", "__ne__"].contains m && takenAsList a (typed.get.head?.bind (·.2)) then
+      m ++ "$list"
+    else sliceName m (Thunk.mk fun _ => typed.get.map (·.2))
   | _, _, _ => sliceName m (Thunk.mk fun _ => typed.get.map (·.2))
 
 end MojoGrimoire.Parse

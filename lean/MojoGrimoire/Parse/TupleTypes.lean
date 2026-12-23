@@ -41,6 +41,7 @@ names (`tupleName`), when all its arguments are types. -/
 def Ty.withTuples (prog : Program) : Ty → Ty
   | .list t => .list (Ty.withTuples prog t)
   | .array t n => .array (Ty.withTuples prog t) n
+  | .listIter t k => .listIter (Ty.withTuples prog t) k
   | .fn ps r raises =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then

@@ -105,7 +105,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalValue (loadOperand prog n env) os
-    | .listInit _ [a] => listSource n (evalListArg prog n env ·) a
+    | .listInit _ [a] => listFrom prog n (evaluators prog n env) a
     | .funRef f => pure (.fn f)
     | e => do match ← evalResult prog n env e (standing := standing) with
       | .ref r => copied prog n (evaluators prog n env) (← readRef r)
@@ -193,7 +193,7 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     dropAll prog n env pre
     let r ← releasing (dropAll prog n env (early ++ post)) <| callFun prog n fd as fun _ as => do
       dropAll prog n env early
-      dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 [] args)
+      dropMade (destroy prog n) (fun _ => pure ()) as (madeBy 0 ⟨[], []⟩ args)
     dropAll prog n env post
     pure r
 
@@ -269,7 +269,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | 0 => fail .outOfFuel
   | n + 1 => nested 1 do
     let hid := callTemps e post
-    let (late, due) := lateDrops (writesBack prog env e) (post.filter (!hid.flatten.contains ·))
+    let (late, due) := lateDrops (writesBack prog env e) (post.filter (!(hid.filled ++ hid.shown).flatten.contains ·))
     let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) e early late due discard hid
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with

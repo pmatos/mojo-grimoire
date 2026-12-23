@@ -134,11 +134,11 @@ MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 4289565064588252215
+MojoGrimoire.Parse.PState.deinitScope 2196982192007347989
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 7517318095784434532
+MojoGrimoire.Parse.members 3773915769498844457
 
 MojoGrimoire.Parse.structDecl 1729328644251164367
 
@@ -162,11 +162,11 @@ MojoGrimoire.Parse.simpleMember 16864611879749202431
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 8672270732992331955
+MojoGrimoire.Parse.traitMembers 15804294500005909718
 
 MojoGrimoire.Parse.traitDecl 18298849395834434523
 
-MojoGrimoire.Parse.takeMemberGenerics 7363213579599424990
+MojoGrimoire.Parse.takeMemberGenerics 5342966711868657953
 
-MojoGrimoire.Parse.parseTokens 14953796720921541442
+MojoGrimoire.Parse.parseTokens 14635915404430841770
 ```

@@ -178,7 +178,7 @@ An ordinary call borrows an argument passed to a parameter that is neither `var`
 :::
 
 ```pins
-MojoGrimoire.Check.Below 3195433719800174792
+MojoGrimoire.Check.Below 15321364149084050162
 
 MojoGrimoire.Check.lift 16312255200435881585
 
@@ -196,7 +196,7 @@ MojoGrimoire.Check.calleeBody 6510238822461984000
 
 MojoGrimoire.Check.instCall 16735523814207871652
 
-MojoGrimoire.Check.destructorOf 8488360397970831831
+MojoGrimoire.Check.destructorOf 17905913753402010236
 
 MojoGrimoire.Check.dropCall 3952888851104780886
 

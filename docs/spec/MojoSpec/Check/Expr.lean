@@ -279,7 +279,7 @@ directly. Other values are read by reference at a printable type.
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 9635601119644291279
+MojoGrimoire.Check.lenMisfit 1809338336874740612
 
 MojoGrimoire.Check.lenCall 11642759631787255279
 
@@ -287,7 +287,8 @@ MojoGrimoire.Check.printArg 15717708290536063683
 
 MojoGrimoire.Check.printArgs 14091589680888122151
 
-MojoGrimoire.Check.checkExprAs 14909827469231414372
+MojoGrimoire.Check.checkExprAs 919892113013369293
+
 
 MojoGrimoire.Check.typeArg 440303685365625897
 
@@ -303,7 +304,7 @@ MojoGrimoire.Check.lenFirst 3184043151273120837
 
 MojoGrimoire.Check.checkArgs 17823675694454849313
 
-MojoGrimoire.Check.checkArg 11386386555466469434
+MojoGrimoire.Check.checkArg 9032409079059431217
 
 MojoGrimoire.Check.checkIndices 16093215046157547062
 

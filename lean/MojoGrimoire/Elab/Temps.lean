@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Elab.Operations
 
 /-!
@@ -61,7 +62,8 @@ def tempParams (os : List Name) (params : List Param) : List (Option Ty) :=
 
 /-- The type of the value that the call `e` gives, when a member is taken
 from it: a call of a function or a method that returns a value, but for a
-search of a list, whose result is fresh storage of its own. -/
+search of a list, whose result is fresh storage of its own, or a literal
+that a view shows (#1225). -/
 def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
   match e with
   | .call .. | .method .. => (refCallee prog env e).bind fun (sig, _) =>
@@ -70,6 +72,7 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
       | _ => false
     if sig.origin.isNone && !search then some sig.result else none
   | .copy p => placeTyOf prog env p
+  | .list t _ => some t
   | _ => none
 
 /-- The temporaries made so far in a statement: the number of the next one,
@@ -116,6 +119,16 @@ theorem wrapLateGetters_nil (prog : Program) (env : TyEnv) :
     have ih := wrapLateGetters_nil prog env acc as es' (by simpa using same)
     split <;> simp [wrapTemp, ih]
 
+/-- The temporaries `acc` once a call with the elaborated arguments `args`,
+whose turns are `turns`, is made: the list that a view of a literal shows is
+made after every argument is evaluated, parameter by parameter, so it is the
+last made (#1225). -/
+def shownLast (turns : List Nat) (args : List Expr) (acc : Temps) : Temps :=
+  let late := (Core.inTurn turns args).filterMap literalShown
+  let isLate := fun x (d : Nat × Ty) => tempName d.1 == x
+  (acc.1, late.reverse.flatMap (fun x => acc.2.filter (isLate x)) ++
+    acc.2.filter fun d => !late.any (isLate · d))
+
 mutual
 /-- Names the temporary origin arguments in the expression `e`, in the
 order Mojo evaluates them, including those in its indices. -/
@@ -127,12 +140,12 @@ def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × T
   | .call f args =>
     let r := tempArgs prog env ps acc args
     let l := wrapLateGetters prog env ps r.2 args r.1
-    (.call f l.1, l.2)
+    (.call f l.1, shownLast (calleeTurns f).1 l.1 l.2)
   | .method p m args =>
     let q := tempPlace prog env acc p
     let r := tempArgs prog env ps q.2 args
     let l := wrapLateGetters prog env ps r.2 args r.1
-    (.method q.1 m l.1, l.2)
+    (.method q.1 m l.1, shownLast (calleeTurns m).1 l.1 l.2)
   | .unary op a => let r := tempExpr prog env acc a; (.unary op r.1, r.2)
   | .binary op a b =>
     let r := tempExpr prog env acc a

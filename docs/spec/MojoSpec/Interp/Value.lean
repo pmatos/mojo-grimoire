@@ -44,6 +44,7 @@ string  \mathsf{String}(s)
 struct  S\{f_1 = v_1, \dots, f_k = v_k\}
 list    [v^*], c
 listIter \mathsf{Iter}(r,n,b)
+view    \mathsf{Span}(r,a,n)
 none    \mathsf{None}
 uninit  \bot
 fn      f
@@ -56,6 +57,8 @@ A borrowed iterator keeps a reference $`r` to its list, the length $`n`
 at creation and the direction $`b`. Copies visit the same positions and
 see updates to the elements. Adding elements does not extend an existing
 traversal. A consuming iterator holds the remaining list itself.
+A view keeps a reference $`r` to a list or an array, the position $`a` of its
+first element there and its length $`n`.
 $`\mathsf{intLit}\ n` is the exact value of an expression made only of
 integer literals; it becomes an $`\mathsf{Int}` (`narrow`) when it becomes
 one. $`n_t` is a number of a type $`t` other than $`\mathsf{Int}`. $`\mathsf{None}` is what a call that returns nothing gives, and $`\bot`
@@ -135,41 +138,43 @@ MojoGrimoire.Interp.Ref 10512971760788017639
 
 MojoGrimoire.Interp.grownCapacity 11059263460611305980
 
-MojoGrimoire.Interp.Value.fromIterable 5805203635061790713
+MojoGrimoire.Interp.Value.fromIterable 7197944342434752877
+
 
 MojoGrimoire.Interp.Value.packed 9254550265217935176
 
-MojoGrimoire.Interp.Value 14612674211873567805
+MojoGrimoire.Interp.Value 766495364758700221
 
-MojoGrimoire.Interp.Value.narrow 2083650876309411534
+MojoGrimoire.Interp.Value.narrow 7818015397939795710
 
 MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
 
-MojoGrimoire.Interp.Value.toInt 10537139878386579709
+MojoGrimoire.Interp.Value.toInt 5449882059253187747
 
 MojoGrimoire.Interp.Step 11790838311114371513
 
-MojoGrimoire.Interp.Value.get 4649452569541196789
+MojoGrimoire.Interp.Value.get 15468061758669686146
 
-MojoGrimoire.Interp.Value.set 1228198155263938689
+MojoGrimoire.Interp.Value.set 8177620460780043097
 
-MojoGrimoire.Interp.Value.blank 16295332481784174113
+MojoGrimoire.Interp.Value.blank 11247290322708431682
 
 MojoGrimoire.Interp.Value.blankFields 5861370613691964971
 
-MojoGrimoire.Interp.Value.empty 3256490087832521187
+MojoGrimoire.Interp.Value.empty 14559765607303394421
 
 MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
 
-MojoGrimoire.Interp.Value.initialized 11802065187474484688
+MojoGrimoire.Interp.Value.initialized 9796285831680340238
 
 MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
 
-MojoGrimoire.Interp.Value.show 3208926371842684780
+MojoGrimoire.Interp.Value.show 9672177794868327214
 
 MojoGrimoire.Interp.Value.ofNumber 14827725512045526196
 
-MojoGrimoire.Interp.Value.number? 5653301520051389109
+MojoGrimoire.Interp.Value.number? 10268039654308342761
+
 
 MojoGrimoire.Interp.integerValue 1554346705940606214
 

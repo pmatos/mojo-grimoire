@@ -186,6 +186,8 @@ overlap. The diagnostic names the place passed, or the first origin of a
 call returning a reference.
 A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
 also counts as $`p` passed mutably.
+A view passed to a parameter passes the elements that it shows, `mut` when
+it can change them, whatever the convention of the parameter.
 :::
 
 ```pins
@@ -233,19 +235,19 @@ MojoGrimoire.Check.overlaps 10244924588313280190
 
 MojoGrimoire.Check.placeShape 7355523813863953404
 
-MojoGrimoire.Check.PassedLoc 5027394520189180260
+MojoGrimoire.Check.PassedLoc 3377344548575734829
 
 MojoGrimoire.Check.PassedLoc.located 7669964116042173367
 
-MojoGrimoire.Check.passedPlace 11577857148851993074
+MojoGrimoire.Check.passedPlace 1777500534570349003
 
-MojoGrimoire.Check.locationArgs 7587963533147908455
+MojoGrimoire.Check.locationArgs 880096076958029998
 
 MojoGrimoire.Check.shapesOverlap 16177482885940651296
 
 MojoGrimoire.Check.clashes 1486269798824535911
 
-MojoGrimoire.Check.checkExclusive 17272007371346999297
+MojoGrimoire.Check.checkExclusive 3008851104848181672
 
 MojoGrimoire.Check.checkExclusive.go 14721679460239271466
 

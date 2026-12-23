@@ -38,8 +38,8 @@ body that validation accepts gives.
 :::readable MojoGrimoire.Elab.TyEnv MojoGrimoire.Elab.placeTyOf MojoGrimoire.Elab.refCallee
 *Definition: callees.* The destruction of values follows the types of the variables
 declared so far, to find the type of a place, $`p\,\hat{}` having the
-type of $`p` and a value that a temporary holds the type of the call or
-copy that makes it, and so the signature of the method a call names. A call's signature, that of a function, of a
+type of $`p` and a value that a temporary holds the type of the call,
+copy or literal that makes it, and so the signature of the method a call names. A call's signature, that of a function, of a
 struct's construction or of a method, comes with its arguments, the
 receiver of a method first.
 :::
@@ -70,7 +70,9 @@ those of the arguments passed to the parameters its origin names, the
 receiver of a method among them (`refPlaces`, `originPlaces`).
 For a transfer $`p\,\hat{}` to a `var` origin parameter, the expanded
 places of $`p` contribute to the result reference. A copy passed to a `var`
-parameter contributes no place from its source.
+parameter contributes no place from its source. A view passed to a `var`
+parameter contributes what it shows, since a copy of a view shows the same
+elements.
 
 A part of a reference bound to a place, such as `r.n` after `ref r = p`,
 has the same path in each place that the reference may point into: it is
@@ -114,12 +116,12 @@ branches start from the same incoming bindings and can use the same
 name for references into different slots.
 :::
 
-:::readable MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
+:::readable MojoGrimoire.Elab.readsOnce MojoGrimoire.Elab.callParams MojoGrimoire.Elab.callModes MojoGrimoire.Elab.methodSigOn MojoGrimoire.Elab.methodModes MojoGrimoire.Elab.valueModes MojoGrimoire.Elab.valueParams
 *Definition: operands passed by value.* A place passed to a `var`
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
 evaluated. Any other place is passed by reference, and used until the call
-returns. The signature of what is called gives each parameter's
+returns, and so is what a view shows, however the view is passed (`readsOnce`). The signature of what is called gives each parameter's
 convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
@@ -143,13 +145,13 @@ the result keeps the slots it can denote alive.
 ```pins
 MojoGrimoire.Elab.TyEnv 8803222123172763763
 
-MojoGrimoire.Elab.placeTyOf 1908420951297515125
+MojoGrimoire.Elab.placeTyOf 17575170414069569975
 
 MojoGrimoire.Elab.refCallee 15971580936341360951
 
 MojoGrimoire.Elab.locSlots 17626060575311672020
 
-MojoGrimoire.Elab.originArgs 9102918872711197377
+MojoGrimoire.Elab.originArgs 480412664692272410
 
 MojoGrimoire.Elab.refSlots 18424206953999993884
 
@@ -159,7 +161,7 @@ MojoGrimoire.Elab.isListPlace 4101600429023410372
 
 MojoGrimoire.Elab.refPlaces 10313519617200718243
 
-MojoGrimoire.Elab.originPlaces 1501224657417449659
+MojoGrimoire.Elab.originPlaces 3046657772421244844
 
 MojoGrimoire.Elab.rootOf 8800362755606713279
 
@@ -173,13 +175,15 @@ MojoGrimoire.Elab.scopeAfter 14507407501659086708
 
 MojoGrimoire.Elab.slotsOf 17908927532410380661
 
-MojoGrimoire.Elab.callModes 16138879784860261009
+MojoGrimoire.Elab.callModes 9310310796768518886
 
-MojoGrimoire.Elab.methodModes 9468779272147108250
+MojoGrimoire.Elab.readsOnce 1861488279461490028
+
+MojoGrimoire.Elab.methodModes 12188103626911138297
 
 MojoGrimoire.Elab.refTarget 17029352274002699435
 
-MojoGrimoire.Elab.valueModes 4717339407805522386
+MojoGrimoire.Elab.valueModes 3195394530029342774
 
 MojoGrimoire.Elab.valueParams 5443573040547119581
 

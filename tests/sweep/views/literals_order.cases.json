@@ -1,0 +1,21 @@
+{"template": "literals_order.template", "cases": [
+{"name": "li_two", "statements": ["two([T(1)], [T(2)])\nprint(\"end\")"], "outcome": "finished", "stdout": ["two 1 2", "del 2", "del 1", "end"]},
+{"name": "li_two_call", "statements": ["two([T(1)], mk(2))\nprint(\"end\")"], "outcome": "finished", "stdout": ["two 1 2", "del 1", "del 2", "end"]},
+{"name": "li_call_two", "statements": ["two(mk(1), [T(2)])\nprint(\"end\")"], "outcome": "finished", "stdout": ["two 1 2", "del 2", "del 1", "end"]},
+{"name": "li_two_keys", "statements": ["two(b=[T(1)], a=[T(2)])\nprint(\"end\")"], "outcome": "finished", "stdout": ["two 2 1", "del 1", "del 2", "end"]},
+{"name": "li_two_keys_call", "statements": ["two(b=mk(1), a=[T(2)])\nprint(\"end\")"], "outcome": "finished", "stdout": ["two 2 1", "del 2", "del 1", "end"]},
+{"name": "li_two_keys_first", "statements": ["two(b=[T(1)], a=mk(2))\nprint(\"end\")"], "outcome": "finished", "stdout": ["two 2 1", "del 1", "del 2", "end"]},
+{"name": "li_late", "statements": ["var x = 1\nf([x], up(x))"], "outcome": "finished", "stdout": ["f [2] 2"]},
+{"name": "li_late_list", "statements": ["var x = 1\nfl([x], up(x))"], "outcome": "finished", "stdout": ["fl [2] 2"]},
+{"name": "li_late_op", "statements": ["var x = 1\nf([x, x + 1], up(x))"], "outcome": "finished", "stdout": ["f [2, 2] 2"]},
+{"name": "li_late_twice", "statements": ["var x = 1\nf([up(x), x], up(x))"], "outcome": "finished", "stdout": ["f [2, 3] 3"]},
+{"name": "li_late_self", "statements": ["var x = 1\nf([x, up(x)], x)"], "outcome": "finished", "stdout": ["f [2, 2] 2"]},
+{"name": "li_late_before", "statements": ["var x = 1\nprint(x)\nf(n=up(x), s=[x])"], "outcome": "finished", "stdout": ["1", "f [2] 2"]},
+{"name": "li_late_text", "statements": ["var x: String = \"a\"\nfs([x, \"b\"], longer(x))"], "outcome": "finished", "stdout": ["fs [az, b] 3"]},
+{"name": "li_late_elem", "statements": ["var xs = [1, 2]\nf([xs[0]], up(xs[0]))"], "outcome": "finished", "stdout": ["f [2] 2"]},
+{"name": "li_late_field", "statements": ["var p = T(1)\nf([p.n], p.up())\nprint(\"end\")"], "outcome": "finished", "stdout": ["del 2", "f [2] 2", "end"]},
+{"name": "li_late_moved", "statements": ["var p = T(1)\nf([p.n], take(p^))\nprint(\"end\")"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'p'"},
+{"name": "li_late_copy", "statements": ["var p = T(1)\nft([p.copy()], take(p^))\nprint(\"end\")"], "outcome": "finished", "stdout": ["del 1", "ft 101 1", "del 101", "end"]},
+{"name": "li_late_plain", "statements": ["var x = 1\nf([x, 5], plain(x))\nf([x], x + 2)"], "outcome": "finished", "stdout": ["f [1, 5] 2", "f [1] 3"]},
+{"name": "li_late_nested", "statements": ["var x = 1\nf([x], len([x, up(x)]))"], "outcome": "finished", "stdout": ["f [2] 2"]}
+]}

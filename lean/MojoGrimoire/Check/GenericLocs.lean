@@ -21,16 +21,19 @@ def elementMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
     if m == "_unchecked_grow" || m == "__reversed__" then copyingOf prog u == .none
     else (listMethodName m == "index" || m == "count" || m == "__contains__") && !equatable prog u
   | .array u _ => m == "__contains__" && !equatable prog u
+  | .listIter u (.view _) =>
+    (m == "fill" || viewMethodName m == "copy_from") && copyingOf prog u == .none
   | _ => false
 
 /-- Whether the method `m` of a value of type `t` takes an element by
 reference because its parameter is generic, where `locationArgs` takes it
 as copied: `resize` of a list whose elements are used by value
-(`byValueIn`). -/
+(`byValueIn`), and `fill` of a view of them (#1225). -/
 def resizesByValue (prog : Program) (t : Ty) (m : Name) : Bool :=
-  (m == "resize" || m == "_unchecked_grow") && match t with
-    | .list u => byValueIn prog u
-    | _ => false
+  match t with
+  | .list u => (m == "resize" || m == "_unchecked_grow") && byValueIn prog u
+  | .listIter u (.view _) => m == "fill" && byValueIn prog u
+  | _ => false
 
 /-- The location that the argument `a` passes to a generic `read`
 parameter: a place passes itself, and so does a call that returns a
@@ -46,12 +49,13 @@ def fillLoc (prog : Program) : Expr → CheckM (List PassedLoc)
 
 /-- The location that the element passed to the method `m` of a value of
 type `t` passes by reference because its parameter is generic
-(`resizesByValue`, `fillLoc`): the second argument of `resize` or `_unchecked_grow`. -/
+(`resizesByValue`, `fillLoc`): the second argument of `resize` or `_unchecked_grow`, and
+that of `fill`. -/
 def genericLocs (prog : Program) (t : Ty) (m : Name) (args : List Expr) :
     CheckM (List PassedLoc) :=
   if resizesByValue prog t m then
     match args with
-    | [_, a] => fillLoc prog a
+    | [_, a] | [a] => fillLoc prog a
     | _ => pure []
   else pure []
 

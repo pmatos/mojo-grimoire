@@ -49,8 +49,8 @@ is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
 it is an integer literal, whose type is `Int` unless it converts, and which
-types of optional values it becomes one of, and which types have an
-`@implicit` initializer that takes it. -/
+types of optional values or of views it becomes one of, and which types have
+an `@implicit` initializer that takes it. -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm

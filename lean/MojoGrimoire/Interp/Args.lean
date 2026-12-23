@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.Operand
+import MojoGrimoire.Interp.View
 import MojoGrimoire.Check.Printable
 
 /-!
@@ -33,17 +34,25 @@ arguments after it are evaluated, and so it is numbered after them (#378). -/
 def fillOrder (ps : List Place) : List Place :=
   List.mergeSort ps fun a b => tempNumber a ≤ tempNumber b
 
+/-- The hidden variables that each argument of a call fills: `filled` while
+it is evaluated, in that order, and `shown` once every argument is, for the
+list of a literal that a view shows (#1225). -/
+structure CallTemps where
+  filled : List (List Place)
+  shown : List (List Place)
+
 /-- What a call makes, in the order it makes it, whose arguments from the
 `k`th are the pending arguments `ps`, and in each of which `hid` fills the
 hidden variables it gives: for each argument, those hidden variables, then
 the temporary it is evaluated into; then the temporaries of the subscripts
-read late among them, which are read once every argument is evaluated, by
-their `turns`. -/
-def madeBy (k : Nat) (hid : List (List Place)) (ps : List Pending) (turns : List Nat := []) :
-    List Made :=
-  (List.range (max hid.length ps.length)).flatMap (fun j =>
-    (hid[j]?.getD []).map .hidden ++ if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
-  (inTurn turns (ps.zipIdx k)).filterMap fun (p, i) => if p matches .temp _ | .literal _ none then some (.arg i) else none
+read late and the literals among them, which are read or made once every
+argument is evaluated, by their `turns`. -/
+def madeBy (k : Nat) (hid : CallTemps) (ps : List Pending) (turns : List Nat := []) : List Made :=
+  let js := List.range (max hid.filled.length ps.length)
+  js.flatMap (fun j => (hid.filled[j]?.getD []).map .hidden ++
+    if ps[j]? matches some (.arg (.temp _)) then [.arg (j + k)] else []) ++
+  (inTurn turns js).flatMap fun j => (hid.shown[j]?.getD []).map .hidden ++
+    if ps[j]? matches some (.temp _) | some (.literal _ none) then [.arg (j + k)] else []
 
 /-- Destroys, the last made first, as the compiler does (#199), what a call
 made (`made`): the temporaries among its arguments `args` with `destroy`,
@@ -116,9 +125,9 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
   let vs ← loadFirst late (fun
     | .inl t => pure (Sum.inl t)
-    | .inr (.loc r) => do pure (.inr ((← readRef r).narrow, none))
+    | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
     | .inr o => do
-      let v := (← load o).narrow
+      let v := (← shownList (← load o)).narrow
       pure (.inr (v, some (o matches .literal ..)))) os
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
