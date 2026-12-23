@@ -66,22 +66,52 @@ def floatLiteral (d : Decimal) : P Expr :=
   | none => fail "a float literal with an exponent of that size"
 
 /-- Whether `x` is a type whose parameters name a number type:
-`Scalar[DType.int8]` or `SIMD[DType.int8, 1]`. -/
+`Scalar[DType.int8]` or `SIMD[DType.int8, 4]`. -/
 def isSimdName (x : Name) : Bool := x == "Scalar" || x == "SIMD"
 
-/-- Reads the parameters after the name `x`, `Scalar` or `SIMD`, and gives the number type of one lane that it names. A type of more lanes, or
-of an element type that the model has no values of, is outside the
-subset. -/
-def simdArguments (x : Name) : P NumTy := do
-  expectSym "["
-  let .ident "DType" ← next | fail s!"a parameter of `{x}` other than `DType.` and a name"
-  expectSym "."
+/-- Reads a member of `DType`, `DType.int8` or `.int8`, a parameter of
+`x`. -/
+def dtypeArgument (x : Name) : P NumTy := do
+  if (← peek) == some (.ident "DType") then let _ ← next
+  unless ← acceptSym "." do fail s!"a parameter of `{x}` other than `DType.` and a name"
   let .ident field ← next | fail "expected a name"
-  if x == "SIMD" then
-    expectSym ","
-    let .int 1 ← next | fail "a `SIMD` type of a number of lanes other than 1"
-  expectSym "]"
   let some t := NumTy.ofDType? field | fail s!"a scalar of `DType.{field}`"
   pure t
+
+/-- Reads the number of lanes of a vector. -/
+def lengthArgument : P Nat := do
+  let .int n ← next | fail "a number of lanes that is not written as one"
+  pure n
+
+/-- Reads the name `x` of a parameter and its `=`, if they are there. -/
+def acceptParameter (x : Name) : P Bool := do
+  if (← peek) == some (.ident x) && (← peek2) == some (.sym "=") then
+    let _ ← next
+    let _ ← next
+    pure true
+  else pure false
+
+/-- Reads the parameters after the name `x`, `Scalar` or `SIMD`, and gives
+the type that it names, which has one lane for `Scalar`. A type whose lanes the
+model has no values of, or whose number of lanes is no number in the text, is
+outside the subset. -/
+def simdArguments (x : Name) : P VectorTy := do
+  expectSym "["
+  if ← acceptParameter "length" then
+    let n ← lengthArgument
+    expectSym ","
+    let _ ← acceptParameter "dtype"
+    let t ← dtypeArgument x
+    expectSym "]"
+    return ⟨t, n⟩
+  let _ ← acceptParameter "dtype"
+  let t ← dtypeArgument x
+  let mut n := 1
+  if x == "SIMD" then
+    expectSym ","
+    let _ ← acceptParameter "length"
+    n ← lengthArgument
+  expectSym "]"
+  pure ⟨t, n⟩
 
 end MojoGrimoire.Parse

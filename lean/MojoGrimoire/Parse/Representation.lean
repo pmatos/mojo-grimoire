@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.TypeText
+import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.TupleTypes
 
@@ -25,6 +26,7 @@ type a struct of the program names its file, so there it has no name here. -/
 def structText (prog : Program) : Nat → Nat → Name → Option String
   | 0, _, _ => none
   | fuel + 1, depth, s =>
+    if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
     else if isTupleName s || isOptionalName s then do
@@ -72,6 +74,19 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a vector of `n` lanes whose type is named `head`. The lanes stand
+as `print` writes them. -/
+def reprVectorSource (head : String) (n : Nat) : String := s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+    for i in range({n}):
+        if i > 0:
+            w.write(\", \")
+        w.write(x[i])
+    w.write(\")\")
+    return w
+"
+
 /-- `repr` of an optional value whose type is named `head`. -/
 def reprOptionalSource (head : String) : String := s!"
 def F(x: T) -> String:
@@ -109,6 +124,7 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
   match t with
   | .list u | .array u _ => pure (reprListSource head, parts [u])
   | .struct s =>
+    if let some v := VectorTy.ofName? s then return (reprVectorSource v.name v.length, [])
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
@@ -135,7 +151,7 @@ def representable (prog : Program) : Nat → Ty → Bool
   | fuel + 1, t => (reprHead prog t).isSome && match t with
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
-      if t == errorTy prog then true
+      if t == errorTy prog || isVectorName s then true
       else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
       else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true

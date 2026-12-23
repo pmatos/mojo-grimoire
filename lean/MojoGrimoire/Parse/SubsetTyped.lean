@@ -35,7 +35,7 @@ def outsideOperatorWrite := "a write to a field or element of an operator's resu
 
 /-- Whether the place `p` lies in the result of an operator. -/
 def inOperatorResult : Place → Bool
-  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .deref _ (.binary ..) | .deref _ (.unary ..) | .deref _ (.withDrops (.binary ..) ..) => true
   | .field p _ | .index p _ | .transferred p => inOperatorResult p
   | _ => false
 

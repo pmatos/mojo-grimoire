@@ -84,7 +84,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
     if (findStruct sc.prog s).any (·.statics.contains m) then
-      some "a static method called through a value" else none
+      some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value

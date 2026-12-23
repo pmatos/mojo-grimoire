@@ -17,13 +17,8 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.indexedRef MojoGrimoire.Interp.Result.location MojoGrimoire.Interp.placePart (pin := MojoGrimoire.Interp.Result.read)
-*An indexed place.* A list or array index locates the element at
-that position. The one lane of an `Int` shares its location. A range
-subscript gives an integer value. In `r[i][0]`, the range is located
-before evaluating `i` and read after it. The resulting integer is
-fixed before its lane index is evaluated. A reference to that lane
-requires a temporary. A call at the root of a place runs once when
+:::readable MojoGrimoire.Interp.Result.location MojoGrimoire.Interp.placePart (pin := MojoGrimoire.Interp.Result.read)
+*A place that a call gives.* A call at the root of a place runs once when
 that operand is reached. Its reference keeps its location, and a
 value supplied as a place receives fresh storage.
 :::
@@ -150,8 +145,6 @@ MojoGrimoire.Interp.seqMethodCall 16196400562437158018
 MojoGrimoire.Interp.readMethodArg 11011145523863656878
 
 MojoGrimoire.Interp.seqMethodValue 6323349726827326630
-
-MojoGrimoire.Interp.indexedRef 6735015907390974225
 
 
 MojoGrimoire.Interp.placePart 6335671427953712727

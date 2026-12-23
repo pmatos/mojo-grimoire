@@ -25,6 +25,7 @@ def importable : List (String × List Name) :=
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
+   ("std.memory", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.sys", ["argv", "stderr", "stdout"] ++ buildFunctions ++ machineFunctions),

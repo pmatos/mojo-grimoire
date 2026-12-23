@@ -23,11 +23,13 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The expression that `infer` gives for each type expected, where the type
-`exp` is: a type of optional values wraps it (`inferWrapped`), and an
-initializer may convert it (`converted?`). -/
+`exp` is: a type of optional values wraps it (`inferWrapped`), an
+initializer may convert it (`converted?`), and a boolean scalar becomes a
+`Bool` (#1813). -/
 def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty) : Expr × Option Ty :=
   let r := inferWrapped prog exp infer
-  (converted? prog exp r).getD r
+  if exp == .bool && r.2 == some (.num .bool) then (.unary .truth (borrowedTransfer r.1), some .bool)
+  else (converted? prog exp r).getD r
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
