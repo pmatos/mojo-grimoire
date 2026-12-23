@@ -202,7 +202,7 @@ MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 16474291714392651199
+MojoGrimoire.Parse.symbols 8993716106460563732
 
 MojoGrimoire.Parse.isNameStart 14760847261660135944
 
@@ -216,7 +216,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 934542921578649223
+MojoGrimoire.Parse.lexChars 7430553146587297401
 
 MojoGrimoire.Parse.lexLine 6243607870575604677
 

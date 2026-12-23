@@ -28,7 +28,7 @@ def implementationModules : Array String :=
   #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Files", "MojoGrimoire.Driver.Main",
     "MojoGrimoire.Driver.Surroundings",
     "MojoGrimoire.Print.Expr", "MojoGrimoire.Print.Comptime", "MojoGrimoire.Print.Function",
-    "MojoGrimoire.Print.Printable",
+    "MojoGrimoire.Print.Nested", "MojoGrimoire.Print.Printable",
     "MojoGrimoire.Print.Source", "MojoGrimoire.Print.Type", "MojoGrimoire.Interp.BlockTree",
     "MojoGrimoire.Interp.Storage"]
 

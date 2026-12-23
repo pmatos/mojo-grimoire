@@ -120,10 +120,10 @@ def fnConv : P (Option Conv) := do
   | _ => pure none
 
 /-- Reads the effects of a function type after its `)`, `thin` and
-`raises` in either order, each at most once, and gives whether it raises.
-A function type that is not `thin` is a closure's trait, which the model
-does not read (#418). -/
-def fnEffects : P Bool := do
+`raises` in either order, each at most once, and gives whether it is `thin`
+and whether it raises. A function type that is not `thin` is a trait
+(`functionTrait`, #937). -/
+def fnEffects : P (Bool × Bool) := do
   let mut thin := false
   let mut raises := false
   for _ in [0, 1] do
@@ -133,8 +133,15 @@ def fnEffects : P Bool := do
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
-  unless thin do fail "a function type that is not `thin`"
-  pure raises
+  pure (thin, raises)
+
+/-- The name of the trait of what a call takes as the function type `t` says,
+the text of the type (`isFunctionTrait`). -/
+def functionTrait : Ty → Name
+  | .fn ps r raises =>
+    "def(" ++ Print.fnParamsText none ps ++ ")" ++ (if raises then " raises" else "") ++
+      (if r == .noneType then "" else " -> " ++ Print.tyText r)
+  | t => Print.tyText t
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
@@ -245,11 +252,12 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let raises ← fnEffects
+      let (thin, raises) ← fnEffects
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
-      return .fn ps r raises
+      let t := Ty.fn ps r raises
+      return if thin then t else .struct (functionTrait t)
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
