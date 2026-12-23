@@ -52,7 +52,8 @@ and added the order of several deaths at one point and the assignments.
    `e_loop_continue`), and after a call that may raise inside `try`: the
    path that raises starts in `except`, the other right after the call
    (`r_try`, `r_except`). On the path where an error leaves the function,
-   every value dies before it leaves (`r_raise_out`).
+   every value dies before it leaves (`r_raise_out`). A call that never
+   returns, such as `exit`, is a rule of [lifetimes](../lifetimes/README.md).
 
 3. **Several at one point.** Values whose last use is the same step die
    in this order: first the function's own `var` parameters, the last
