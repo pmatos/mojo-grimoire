@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Library
+import MojoGrimoire.Parse.SortSource
 
 /-!
 The text of the functions of the prelude (#1824), in the language itself.
@@ -172,22 +173,26 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "swap", _ => some swapSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
-  | _, _ => (digitBase? g).map fun (b, _) => digitsSource b
+  | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2)
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
-the type of the pairs of `T`, and the functions of numbers of that type. -/
-def functionNames (t : Ty) : List (Name × Ty) :=
+the type of the pairs of `T`, the functions of numbers of that type, and
+what the texts of `sort` name. -/
+def functionNames (ts : List Ty) : List (Name × Ty) :=
+  let t := ts.headD .unknown
   let numbers := match t with
     | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod")].map
         fun (x, f) => (x, Ty.struct (numberCallee f t))
-    | _ => []
+    | _ => [("Part", "sort_part"), ("Less", "sort_less")].map (fun (x, g) =>
+          (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++
+        [("Swap", .struct (functionName "sort_swap" [Print.tyText t])), ("L", t), ("Order", ts.getLastD .unknown)]
   ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) :: numbers
 
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/
 def functionDecl (f g : Name) (ts : List Ty) : Option FunDecl := do
   let t ← ts.head?
-  let prog ← libraryText (("F", .struct f) :: ("T", t) :: functionNames t) (← functionSource g ts)
+  let prog ← libraryText (("F", .struct f) :: ("T", t) :: functionNames ts) (← functionSource g ts)
   prog.funs.head?
 
 end MojoGrimoire.Parse

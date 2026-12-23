@@ -205,6 +205,19 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure v) []
     return .value v
   let r ← ev.placeRef p
+  if m == "$move_at" || m == "$swap_at" then
+    let ks ← args.mapM fun e => do asInt (← ev.expr e)
+    let es := ks.map fun k => { r with path := r.path ++ [.elem k.toNat] }
+    match es with
+    | [x] => writeRef x (← moved prog fuel ev (← readRef x))
+    | [x, y] => do
+      let v ← readRef x
+      writeRef x (← readRef y)
+      writeRef y v
+    | _ => stuck "an exchange of elements without its places"
+    dropPre
+    fin 0 [] (pure .none) []
+    return .value .none
   if seqMethodCall prog env p m then do
     let res ← seqMethodValue r ev.placeRef ev.expr m args
     dropPre
@@ -214,7 +227,8 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
-      (copied prog fuel ev) dropPre (fin 0 [] · []) fuel r m args
+      (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
+      dropPre (fin 0 [] · []) fuel r m args
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

@@ -1,0 +1,68 @@
+@fieldwise_init
+struct Q(Writable, Copyable):
+    var n: Int
+    var s: String
+
+
+@fieldwise_init
+struct E(Writable, Copyable):
+    pass
+
+
+@fieldwise_init
+struct Z(Writable, Copyable):
+    var a: Array[Int, 2]
+    var o: Optional[Int]
+    var t: Tuple[Int, String]
+
+
+@fieldwise_init
+struct L(Writable, Copyable):
+    var n: Int
+
+    def write_repr_to(self, mut w: Some[Writer]):
+        print("rep")
+        w.write("L<", self.n, ">")
+
+
+@fieldwise_init
+struct D(Writable, Copyable):
+    var n: Int
+
+    def write_to(self, mut w: Some[Writer]):
+        w.write("wt")
+
+    def write_repr_to(self, mut w: Some[Writer]):
+        self.write_to(w)
+
+
+@fieldwise_init
+struct G(Writable, Copyable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+@fieldwise_init
+struct M(Writable, Movable):
+    var n: Int
+
+
+@fieldwise_init
+struct W(Writable, Copyable):
+    var n: Int
+
+    def write_to(self, mut w: Some[Writer]):
+        w.write("W!", self.n)
+
+
+@fieldwise_init
+struct N(Copyable):
+    var n: Int
+
+
+def main() raises:
+#each
+    $body
+#end

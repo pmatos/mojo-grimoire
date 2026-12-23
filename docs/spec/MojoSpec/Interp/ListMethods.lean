@@ -84,7 +84,7 @@ out of bounds. A shrink cannot add elements. A reallocation must fit
 the live elements and unchecked growth cannot remove them.
 :::
 
-:::readable MojoGrimoire.Interp.listMethodRun MojoGrimoire.Interp.extendsBySpan
+:::readable MojoGrimoire.Interp.listMethodRun
 *Definition: running a list method.* `extend` appends the elements of
 another list in order, moving them without destroying them. It copies
 the elements of an array in order and leaves the array unchanged. On a
@@ -158,16 +158,17 @@ source. Any other method is none of these.
 
 :::readable MojoGrimoire.Interp.listCall
 *Definition: a call of a list method.* A call of a method of a list reads
-its arguments, ends the places the call ends, runs the method, releases
+its arguments, ends the places the call ends, runs the method with the moves
+of the elements around it (`withMoves`), releases
 what the call made, and last destroys the values that its arguments
-made.
+made. A span that extends the list is copied once the list has room.
 :::
 
 ```pins
 MojoGrimoire.Interp.listSource 1588408489110226438
 
 
-MojoGrimoire.Interp.listCall 10383556729939609950
+MojoGrimoire.Interp.listCall 9195425860016960115
 
 MojoGrimoire.Interp.elementsEqual 14616247713585156794
 
@@ -199,6 +200,4 @@ MojoGrimoire.Interp.sideOf 1996644635685127514
 MojoGrimoire.Interp.seqElem 4597934905147850655
 
 MojoGrimoire.Interp.builtinMethod 4145427526151286263
-
-MojoGrimoire.Interp.extendsBySpan 17256769137693450732
 ```
