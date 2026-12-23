@@ -1,0 +1,6 @@
+{"template": "set9.template", "cases": [
+{"name": "own_char", "statements": ["def f(x: Int8) -> Int8:\n    return x\n\n\ndef main():\n    print(f(c_char(5)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'Scalar[_c_char_dtype()]' to 'Int8'"},
+{"name": "own_ulong", "statements": ["def f(x: UInt64) -> UInt64:\n    return x\n\n\ndef main():\n    print(f(c_ulong(5)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'Scalar[_c_long_dtype[True]()]' to 'UInt64'"},
+{"name": "own_longlong", "statements": ["def f(x: Int64) -> Int64:\n    return x\n\n\ndef main():\n    print(f(c_long_long(5)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'Scalar[_c_long_long_dtype()]' to 'Int64'"},
+{"name": "own_ulonglong", "statements": ["def f(x: UInt64) -> UInt64:\n    return x\n\n\ndef main():\n    print(f(c_ulong_long(5)))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'f': value passed to 'x' cannot be converted from 'Scalar[_c_long_long_dtype[True]()]' to 'UInt64'"}
+]}

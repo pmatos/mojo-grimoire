@@ -61,7 +61,7 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
     callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1)) fun ks => do
         checkRaises (effect == .mayRaise)
-        if let some f := foreignCallee? c then instRecord (foreignEvent prog f ps r)
+        if let some f := foreignCallee? c then (foreignEvent prog f ps r).forM instRecord
         finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
     match ← callee with

@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Tuple
 
 /-!
 Calls of C functions (#1907): `external_call["labs", Int](n)`, and what a file
@@ -82,7 +83,7 @@ def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | _, .noneType => some []
   | _, .bool => some [.truth]
   | _, .num t => t.foreignKind?.map ([·])
-  | _, .fn .. => some [.address]
+  | _, .fn _ r _ => if (appliedGeneric? r).isSome then none else some [.address]
   | n + 1, .array t k => (foreignParts prog n t).map fun ks => (List.replicate k ks).flatten
   | n + 1, .struct s => do
     let sd ← prog.structs.find? (·.name == s)

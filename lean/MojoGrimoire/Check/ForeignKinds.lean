@@ -17,12 +17,13 @@ open MojoGrimoire.Core
 
 /-- What the instantiation of a call of the C function `f` finds, which passes
 values of the types `ps` and takes one of the type `r`: a `String` among them,
-which C cannot take, or their kinds. -/
-def foreignEvent (prog : Program) (f : Name) (ps : FnParams) (r : Ty) : InstEvent :=
+which C cannot take, or their kinds. It is nothing for a type whose kinds the
+model does not have, which `MojoGrimoire.Parse.foreignOutside` names. -/
+def foreignEvent (prog : Program) (f : Name) (ps : FnParams) (r : Ty) : Option InstEvent :=
   let ts := ps.toList.map (·.2.2)
-  let kinds (t : Ty) : List ForeignKind := (foreignKinds prog t).getD []
-  if ts.any (· matches .string | .str _) then .fail (.violatedConstraint .string externalCall)
-  else .foreign f (ts.flatMap kinds) (kinds r)
+  if ts.any (· matches .string | .str _) then some (.fail (.violatedConstraint .string externalCall)) else do
+  let args ← ts.mapM (foreignKinds prog)
+  return .foreign f args.flatten (← foreignKinds prog r)
 
 /-- Records the calls of C functions in the library's `print`. -/
 def recordPrint : CheckM Unit := do

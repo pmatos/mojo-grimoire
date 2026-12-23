@@ -7,9 +7,10 @@ The imports of a file (#1770).
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
 model has are read, each from the module that declares it, or a module that
-exports it, under its own name. The prelude has all of them but `Hasher` and
-those of `std.ffi`, so importing another changes nothing. A name of `std.ffi`
-is a constant of the file (`MojoGrimoire.Core.foreignImport?`, #1907).
+exports it, under its own name. The prelude has all of them but `Hasher`
+and those of `std.math`, `std.testing` and `std.ffi`, so importing another
+changes nothing. A name of `std.ffi` is a constant of the file
+(`MojoGrimoire.Core.foreignImport?`, #1907).
 -/
 
 namespace MojoGrimoire.Parse
