@@ -92,6 +92,8 @@ MojoGrimoire.Parse.Stmt.typedOutside 5278185697224830632
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
 
+MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
+
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887

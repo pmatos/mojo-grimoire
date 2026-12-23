@@ -81,7 +81,7 @@ MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 7186227033881980507
+MojoGrimoire.Interp.builtinResult 1860049873116706182
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -90,4 +90,8 @@ MojoGrimoire.Interp.hashIntoResult 2416932260659689415
 MojoGrimoire.Interp.readingResult 8337430720738119578
 
 MojoGrimoire.Interp.computedResult 1067385663069257696
+
+MojoGrimoire.Interp.outputNumber 10318675294920926459
+
+MojoGrimoire.Interp.printLine 1524503029694070141
 ```

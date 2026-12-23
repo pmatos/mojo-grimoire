@@ -94,7 +94,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 2089086500476412997
+MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
