@@ -59,17 +59,15 @@ The model step can follow the grid; no single class covers "not a value".
 | --- | --- | --- |
 | a type or trait as the value of a `var` | dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var' | `Int_var` |
 | `Int` where an `Int` is expected | cannot implicitly convert 'Int' type as a value to an instance of 'Int'; did you mean to instantiate 'Int'? | `Int_varT` |
-| `[0]` on a struct's name | 'Bx' has no free parameters; remove the extra binding | `Bx_sub` |
 | `[0]` on a trait's name | types are not subscriptable | `Tr_sub` |
-| `^` after a type's or module's name | cannot transfer from a parameter expression; did you want to introduce a local 'var'? | `Int_xfer` |
 | an overloaded function as an argument or index | invalid call to 'h': cannot convert function to non-function type 'Int' | `fnover_arg` |
 | a module as the value of a `var` | cannot use package name 'mm' as a runtime value | `mod_var` |
 | a member that a module lacks | package 'math' has no declaration 'q' | `mod_attr` |
 
-The second and the sixth are type mismatches and read as `typeMismatch`.
+The second and the fourth are type mismatches and read as `typeMismatch`.
 
 ## Status
 
-Of the 210 probes here the model agrees with 55. The others are in this
+Of the 210 probes here the model agrees with 63. The others are in this
 folder's `behind.json`. It reads 58 of them, and mostly calls the name
 unknown.

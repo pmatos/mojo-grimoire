@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.InferStmt
 import MojoGrimoire.Parse.Unpacking
+import MojoGrimoire.Parse.Iterators
 
 /-!
 What it means to take a tuple apart, from the types (#1332).
@@ -79,6 +80,42 @@ def Stmt.blockNames (x : Name) : List Stmt → Bool
   | [] => false
   | s :: ss => Stmt.names x s || Stmt.blockNames x ss
 end
+
+mutual
+/-- Whether evaluating the place `p` always reads the variable `x`. -/
+def Place.reads (x : Name) : Place → Bool
+  | .var y => x == y
+  | .field p _ | .transferred p => Place.reads x p
+  | .index p i => Place.reads x p || Expr.reads x i
+  | .deref _ e => Expr.reads x e
+
+/-- Whether evaluating the expression `e` always reads the variable `x`: not
+only in an arm of a conditional or in the right operand of `and` or `or`. -/
+def Expr.reads (x : Name) : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
+  | .place p | .transfer p | .copy p => Place.reads x p
+  | .call "$if" [c, _, _] => Expr.reads x c
+  | .call f es => f == x || Expr.listReads x es
+  | .list _ es | .listInit _ es => Expr.listReads x es
+  | .method p _ es => Place.reads x p || Expr.listReads x es
+  | .callValue _ c es => Expr.reads x c || Expr.listReads x es
+  | .unary _ a | .temp _ a | .withDrops a .. => Expr.reads x a
+  | .binary op a b => Expr.reads x a || op != .and && op != .or && Expr.reads x b
+
+/-- Whether evaluating the expressions `es` always reads the variable `x`. -/
+def Expr.listReads (x : Name) : List Expr → Bool
+  | [] => false
+  | e :: es => Expr.reads x e || Expr.listReads x es
+end
+
+/-- Whether the statement `s` reads the variable `x` itself, and not only in a
+block that it holds or in the condition of a `while`. -/
+def Stmt.reads (x : Name) : Stmt → Bool
+  | .decl _ _ (some e) | .refDecl _ e | .expr e | .discard e | .ret (some e) | .ifElse e .. => Expr.reads x e
+  | .assign p e => Place.reads x p || Expr.reads x e
+  | .print es => Expr.listReads x es
+  | .whileLoop (.call f [e]) _ => (loopBinding? f).isSome && Expr.reads x e
+  | _ => false
 
 /-- Whether the value `e` that a pattern takes apart is read as a place: a
 place, but a subscript only where it can be written to, or a literal of
@@ -181,6 +218,34 @@ def takenPart (env : TyEnv) (h : Name) (k : Nat) : Expr × Bool :=
   if (env.lookup own).isSome then (.transfer (.index (.var own) (.int k)), true)
   else (unpackPart h k, false)
 
+/-- The hidden variable of the element `k` of the tuple `h`, when its name is
+`_` or one that the statements after the pattern do not read themselves
+(`Stmt.reads`). -/
+def heldPart (h : Name) (k : Nat) : Name := h ++ "." ++ toString k
+
+/-- The statements that a `var` pattern of the parts `ps` starts with when it
+takes apart the hidden tuple `h`, a value of its own, before the statements
+`rest`: they move the whole tuple, element by element, an element that is
+taken apart in turn as one. A name that the statements themselves read gets
+its element by this move alone. -/
+def takeApart (env : TyEnv) (h : Name) (ps rest : List Stmt) : List Stmt :=
+  ps.filterMap fun
+    | .decl x t (some e) => (unpackPart? e).map fun (_, k) =>
+      let y := if isUnpacked x then ownedUnpack x
+        else if x == "_" || (env.lookup x).isNone && !rest.any (Stmt.reads x) then heldPart h k else x
+      .decl y t (some (.transfer (.index (.var (ownedUnpack h)) (.int k))))
+    | _ => none
+
+/-- What a `var` pattern does for the name `x` of the element `k` of the tuple
+`h`, once the whole is moved (`takeApart`) into variables of `env`: an element
+whose name no statement reads itself moves once more, and one for `_` dies. -/
+def bindPart? (env : TyEnv) (h : Name) (k : Nat) (x : Name) (t : Ty) : Option (List Stmt) :=
+  let held := heldPart h k
+  if (env.lookup held).isSome then
+    some [if x == "_" then .discard (.transfer (.var held)) else .decl x t (some (.transfer (.var held)))]
+  else if (env.lookup (if isUnpacked x then ownedUnpack x else x)).isSome then some []
+  else none
+
 /-- The statements that hold in the hidden variable `h` the tuple `e`, of
 the type `t` if the program writes it, for the statements `rest` after it,
 which start with those of the pattern. -/
@@ -203,13 +268,34 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
     else if placeOrPlaces prog env e then
       let all := h ++ "="
       [.decl all exp (some e), .refDecl h (.place (.var all))]
-    else [.decl (ownedUnpack h) exp (some e)]
+    else
+      -- The transfer of a tuple is the move of the whole that `takeApart` makes.
+      let e := match e with
+        | .transfer p => if assigns ms then e else .method (.transferred p) "$takeFirst" []
+        | e => e
+      [.decl (ownedUnpack h) exp (some e)]
 
 /-- The statements that the statement `s` of a pattern stands for, before
 the statements `rest`, if it is one. -/
 def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Option (List Stmt) :=
   match s with
   | .decl x t (some e) =>
+    let bound := do
+      let (h, k) ← unpackPart? e
+      guard (env.lookup (ownedUnpack h)).isSome
+      let (ps, after) := patternSplit rest
+      let ps := partsOf h (s :: ps)
+      let first := if k == 0 && !assigns ps then takeApart env h ps after else []
+      let inner := first.foldl (init := env) fun env s => match s with
+        | .decl y .. => env.push y .unknown
+        | _ => env
+      pure (first ++ (← bindPart? inner h k x t))
+    if let some ss := bound then
+      let own := ownedUnpack x
+      some (match env.lookup own with
+        | some u => if isUnpacked x then unpackError prog (partsOf x (patternSplit rest).1) (.place (.var own)) u ++ ss else ss
+        | none => ss)
+    else
     if isUnpacked x then some (holdTuple prog env x t e rest) else
     (unpackPart? e).map fun (h, k) =>
       let (e, moved) := takenPart env h k
@@ -219,7 +305,9 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
   | .refDecl x e =>
     (unpackPart? e).map fun (h, k) =>
       let (e, moved) := takenPart env h k
-      [.refDecl x (if moved then unpackPart (ownedUnpack h) k else e)]
+      [.refDecl x (match e with
+        | .transfer p => if moved then .place p else e
+        | e => e)]
   | .discard e =>
     (unpackPart? e).map fun (h, k) =>
       let (e, moved) := takenPart env h k
@@ -232,18 +320,23 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       [.assign p e]
   | _ => none
 
-/-- The hidden variable and the binding of a `for` over `source`, of the type
-`t`, whose names take apart each element as `b` says: the parts of an
-element that the loop owns move out into the names of `for var`, and any
-other element is held as one that may not change. -/
+/-- The variable and the binding of a `for` over `source`, of the type `t`,
+whose `body` names each element `h`, as `b` says. The parts of an element that
+the loop owns move out into the names of `for var`, and any other element that
+is taken apart is held as one that may not change. An element that the loop
+owns gets a hidden name when the body never uses its own (`unusedName`), and a
+mark when only a part of the body does that may not run (`lateName`). -/
 def TyEnv.loopTuple (env : TyEnv) (prog : Program) (h : Name) (source : Expr) (t : Ty)
-    (b : LoopBinding) : Name × LoopBinding :=
+    (b : LoopBinding) (body : List Stmt) : Name × LoopBinding :=
   let owns := match t, source with
     | .list _, .place _ | .array .., .place _ => false
     | .list _, _ | .array .., _ => !env.refResult prog source
     | .listIter .., _ => !borrowedIterator t
-    | _, _ => false
-  if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
+    | _, _ => (iteratorElement? prog t).isSome
+  if !isUnpacked h then
+    (if !owns || h == "_" || body.any (Stmt.reads h) then h
+      else if Stmt.blockNames h body then lateName h else unusedName h, b)
+  else if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
 
 /-- The statements that fail when the names of a `for`, whose statements
 start its `body`, do not fit the tuple `x` that each round takes apart. -/

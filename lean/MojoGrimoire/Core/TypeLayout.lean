@@ -1,0 +1,76 @@
+import MojoGrimoire.Core.Layout
+import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Program
+
+/-!
+The byte layout of each type (#1903): how many bytes its values take, and
+where their parts start. A struct is laid out from the layouts of its
+fields, so a program's structs are laid out first (`structLayouts`), and a
+type is looked up in the result (`typeLayout`).
+-/
+
+namespace MojoGrimoire.Core
+
+/-- The layout of a type, and whether its values leave a pattern of their
+bytes unused, which an optional value of the type then uses for nothing
+(`Layout.optional`). -/
+structure TypeLayout where
+  layout : Layout
+  spare : Bool := false
+
+/-- The number of bits of a value of the number type `t`. A `Bool` fills a
+byte. -/
+def numberBits : NumTy → Nat
+  | .int k => k.width
+  | .bool => 8
+  | .float f => f.width
+  | .special f => f.width
+
+/-- The layout of the number type `t`: as many bytes as its bits fill. -/
+def numberLayout (t : NumTy) : Layout := .number (Nat.log2 (numberBits t / 8))
+
+/-- The layout of the type `t`, where `table` holds those of the structs:
+`none` for a type that has no value in memory, for one that the model gives
+no layout, and for one that holds such a type by value. A list and a text
+keep what they hold elsewhere, so it makes no difference. -/
+def typeLayout (table : List (Name × TypeLayout)) : Ty → Option TypeLayout
+  | .num t => some ⟨numberLayout t, false⟩
+  | .bool => some ⟨.bool, false⟩
+  | .string => some ⟨.string, true⟩
+  | .list _ => some ⟨.list, true⟩
+  | .listIter _ (.view _) => some ⟨.view, true⟩
+  | .fn .. => some ⟨.pointer, false⟩
+  | .array t n => (typeLayout table t).map fun e => ⟨e.layout.array n, false⟩
+  | .struct s => table.lookup s
+  | .str _ | .noneType | .unknown | .listIter .. => none
+
+/-- The layout of the struct `sd`. Its fields lie in the order of their
+declaration. A tuple is laid out as a struct, and leaves a pattern unused
+where one of its elements does. An optional value is what it may hold, and a
+flag where that leaves none unused. -/
+def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) : Option TypeLayout := do
+  if isOptionalName sd.name then
+    let (f, t) ← sd.fields.head?
+    let held ← typeLayout table (heldBy f t)
+    return ⟨.optional held.layout held.spare, false⟩
+  let fields ← sd.fields.mapM fun f => typeLayout table f.2
+  return ⟨.aggregate (fields.map (·.layout)), isTupleName sd.name && fields.any (·.spare)⟩
+
+/-- The layouts of the structs `structs`. Each round lays out the structs
+whose fields the previous round could, and there are as many rounds as
+structs, so that a struct may be declared after one that holds it, and one
+that holds itself by value has no layout. -/
+def structLayouts (structs : List StructDecl) : List (Name × TypeLayout) :=
+  structs.foldl (fun table _ => structs.filterMap fun sd =>
+    (structLayout table sd).map (sd.name, ·)) []
+
+/-- The offset of the field `f` of the struct `sd`, from the start of the
+struct. -/
+def fieldStart (table : List (Name × TypeLayout)) (sd : StructDecl) (f : Name) : Option Nat := do
+  let before := sd.fields.takeWhile (·.1 != f)
+  let field ← sd.fields.find? (·.1 == f)
+  let layouts ← before.mapM fun g => typeLayout table g.2
+  let own ← typeLayout table field.2
+  return Layout.fieldOffset (layouts.map (·.layout)) own.layout
+
+end MojoGrimoire.Core
