@@ -1,0 +1,7 @@
+{
+  "program": 64992486342665,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "recursiveStruct",
+  "diagnostic": "attempt to resolve a recursive reference to declaration 'Int'"
+}

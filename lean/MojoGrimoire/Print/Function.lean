@@ -89,6 +89,19 @@ def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) 
   | .decl "$unpack" t (some e) => some (line d (unpackText (patternSplit rest).1 unpackName t e))
   | s => (stmtPart? s).map fun _ => []
 
+/-- The text of the head of the `def` in a block, up to its `:`. -/
+def nestedText (h : NestedHead) : String :=
+  let (slash, star) := match h.toExprs with
+    | [_, _, _, _, slash, star, _, _, _, _, _, _] => (slash, star)
+    | _ => (.int (-1), .int (-1))
+  let result := if h.result == .noneType && h.origin.isNone then "" else
+    headResultText ((h.origin.getD []).map .str) h.origin.isSome (tyText h.result)
+  "def " ++ h.name ++ bracketsText { params := h.brackets } ++ "(" ++
+    markedText slash star (h.params.map fun p => exprText 0 (paramExpr h.defaults p)) ++ ")" ++
+    (if h.raises then " raises" else "") ++
+    capturesText h.captures.isSome ((h.captures.getD []).map fun c => (.call c.mode [], exprText 0 (.call c.mode c.target.toList))) ++
+    result ++ claimsText { claims := h.claims }
+
 /-- The text of the target of a `with` that the statements `taken` bind
 (`bindEntered`), after its manager: nothing when the program names none. -/
 def targetText : List Stmt → String
@@ -128,6 +141,9 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse (.call "$with" []) held _ => line d ("with " ++ withText held ++ ":") ++ withLines d held
   | .ifElse (.call "$ctif" [c]) a b =>
     line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
+  | .ifElse c@(.call "$def" es) a _ => match NestedHead.ofExprs? es with
+    | some h => line d (nestedText h ++ ":") ++ blockLines (d + 1) a
+    | none => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a
   | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
     line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
@@ -159,7 +175,8 @@ when it is empty, and an `elif` when it holds one `if` alone, a `comptime
 if` as the `if` before it when `ct` holds. -/
 def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [] => []
-  | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)] =>
+  | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)]
+  | [s@(.ifElse (.call "$def" _) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
     if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b

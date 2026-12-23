@@ -58,21 +58,59 @@ program that imports one has it. -/
 def assertFunctions : List Name :=
   ["assert_equal", "assert_not_equal", "assert_true", "assert_false", "assert_almost_equal"]
 
+/-- The functions of `std.bit` that turn the bits of an integer by a count in
+brackets. -/
+def turnFunctions : List Name := ["rotate_bits_left", "rotate_bits_right"]
+
+/-- The functions of `std.bit` on the bits of an integer (#1906), which a text
+of the library declares as those of `std.math`. -/
+def bitFunctions : List Name :=
+  ["count_leading_zeros", "count_trailing_zeros", "pop_count", "bit_reverse", "byte_swap", "bit_not",
+   "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
+    turnFunctions
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions
+def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
   ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
-/-- The function of `libraryFunctions`, `importedFunctions` or
-`libraryHelpers` that `f` names, with the text of the types of its arguments,
-if it is one (`functionName`). -/
+/-- The constructors, operators and methods of a list that a text of the
+library declares, one declaration for each type of the elements (#1891). -/
+def listFunctions : List Name :=
+  ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
+   "listFind", "listEach", "listEachRead", "arrayFilled"]
+
+/-- The name of the method that makes an array of `n` elements of a list
+that holds as many, and moves none. -/
+def toArrayName (n : Nat) : Name := "$toArray" ++ toString n
+
+/-- The number of elements in the name `m`, if it is one of `toArrayName`. -/
+def toArrayLength? (m : Name) : Option Nat :=
+  if m.startsWith "$toArray" then (m.drop "$toArray".length).toNat? else none
+
+/-- The callee of a call of the method `m` of a list whose elements lack what
+it needs of them, or, when `unproven` holds, whose elements are of a type
+parameter that no bound gives it. -/
+def unmetCallee (unproven : Bool) (m : Name) : Name :=
+  (if unproven then "$unproven " else "$unmet ") ++ m
+
+/-- The method that the callee `f` stands for, if it is one of a call whose
+elements lack what it needs (`unmetCallee`), after whether that is unproven. -/
+def unmetMethod? (f : Name) : Option (Bool × Name) :=
+  [(false, "$unmet "), (true, "$unproven ")].findSome? fun (unproven, mark) =>
+    if f.startsWith mark then some (unproven, (f.drop mark.length).toString) else none
+
+/-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
+or `listFunctions` that `f` names, with the text of the types of its
+arguments, if it is one (`functionName`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g)
+  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
+    listFunctions.contains g)
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 end MojoGrimoire.Core

@@ -1,10 +1,12 @@
 import MojoGrimoire.Parse.CollectionArguments
+import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
+import MojoGrimoire.Parse.Comprehension
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
@@ -63,6 +65,7 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
+  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
@@ -122,6 +125,7 @@ def expr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
+    if ← acceptKw "lambda" then return ← lambdaRest (fun k => expr (min k n)) (fun k => annotation (min k n)) n
     condRest n (← orRest n (← andExpr n))
 
 /-- Reads the rest of the conditional `a if c else b` (#1753). -/
@@ -330,7 +334,7 @@ def primary (fuel : Nat) : P Term :=
         let t := typeArgument (← heldType (annotation n))
         expectSym "]"
         expectSym "("
-        match ← exprList n ")" with
+        match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
@@ -350,6 +354,8 @@ def primary (fuel : Nat) : P Term :=
       expectSym ")"
       pure (.expr e)
     | some (.sym "[") =>
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+        return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") => let _ ← next; .expr <$> braces n [] []

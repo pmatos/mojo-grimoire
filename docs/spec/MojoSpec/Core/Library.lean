@@ -30,9 +30,25 @@ no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.importedFunctions
+:::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
+*Definition: the functions on lists.* The constructors, operators and
+methods of a list that are made of its other methods are functions that a
+text in the language declares too, once for each type of the elements. A
+call of one whose elements lack what it needs has a name of its own, which
+gives the error, and another name when the elements are of a type parameter
+whose bounds do not give it.
+:::
+
+:::readable MojoGrimoire.Core.toArrayName MojoGrimoire.Core.toArrayLength?
+*Definition: a list that becomes an array.* The text of
+`Array[T, n](fill=v)` fills a list and gives its `n` elements to the
+array, with no move. The method that does so has a name that no program can
+write.
+:::
+
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.importedFunctions
 *Definition: the functions that a program must import.* These functions of
-the modules `std.math` and `std.testing` are declared by a text in the
+the modules `std.math`, `std.testing` and `std.bit` are declared by a text in the
 same way. A program has them only when it imports them, and may otherwise
 use their names for its own.
 :::
@@ -53,7 +69,7 @@ MojoGrimoire.Core.functionName 293329197587072482
 
 MojoGrimoire.Core.libraryFunctions 4091132089499543250
 
-MojoGrimoire.Core.libraryFunction? 2437136177648650549
+MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
 MojoGrimoire.Core.libraryHelpers 9312160774152729725
 
@@ -61,7 +77,21 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 11404001535482298494
+MojoGrimoire.Core.importedFunctions 7105408093979728223
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
+
+MojoGrimoire.Core.listFunctions 9116930797915943856
+
+MojoGrimoire.Core.unmetCallee 11416037869183455034
+
+MojoGrimoire.Core.unmetMethod? 1544517118334691843
+
+MojoGrimoire.Core.toArrayName 8006171911842678374
+
+MojoGrimoire.Core.toArrayLength? 18328235065641151669
+
+MojoGrimoire.Core.bitFunctions 17851657688214610024
+
+MojoGrimoire.Core.turnFunctions 13411443623894114098
 ```

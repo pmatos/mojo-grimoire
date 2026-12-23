@@ -10,8 +10,7 @@ import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
-import MojoSpec.Core.Dict
-import MojoSpec.Core.Decorator
+import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
 import MojoSpec.Core.Integer
@@ -41,12 +40,14 @@ import MojoSpec.Core.TextSearch
 import MojoSpec.Core.Graphemes
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
+import MojoSpec.Core.Closure
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
+import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
 import MojoSpec.Core.ParameterText
 import MojoSpec.Core.TypeText
@@ -65,6 +66,8 @@ import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
+import MojoSpec.Parse.Patterns
+import MojoSpec.Parse.Comprehension
 import MojoSpec.Parse.WithForm
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
@@ -81,6 +84,8 @@ import MojoSpec.Parse.ModuleMembers
 import MojoSpec.Parse.JoinedFiles
 import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Decorators
+import MojoSpec.Parse.Params
+import MojoSpec.Parse.Nested
 import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.Outside
@@ -142,9 +147,7 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Conditional "Names for conditional expressions" MojoSpec.Core.Conditional (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Decorator "Decorators" MojoSpec.Core.Decorator (level := 1)}
+{includeReadable "." MojoGrimoire.Core.Comprehension "Names for comprehensions" MojoSpec.Core.Comprehension (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
@@ -210,6 +213,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Closure "Functions inside functions" MojoSpec.Core.Closure (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.TextLayout "Separator and end of written text" MojoSpec.Core.TextLayout (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Layout "Byte layout" MojoSpec.Core.Layout (level := 1)}
@@ -219,6 +224,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
 
@@ -254,11 +261,17 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Unpacking "The syntax of unpacking" MojoSpec.Parse.Unpacking (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Patterns "The syntax of names that a statement binds" MojoSpec.Parse.Patterns (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Comprehension "The syntax of comprehensions" MojoSpec.Parse.Comprehension (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.WithForm "The syntax of a with statement" MojoSpec.Parse.WithForm (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Lines "The pieces of a line" MojoSpec.Parse.Lines (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Nested "The syntax of functions inside functions" MojoSpec.Parse.Nested (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 
@@ -267,6 +280,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Import "The syntax of imports" MojoSpec.Parse.Import (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Decorators "The syntax of decorators" MojoSpec.Parse.Decorators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Params "The syntax of parameters" MojoSpec.Parse.Params (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunDecl "The syntax of function declarations" MojoSpec.Parse.FunDecl (level := 1)}
 

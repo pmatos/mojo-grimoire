@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
 
@@ -70,6 +71,12 @@ def assertParameters : Name → List (List Formal)
     [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
   | _ => []
 
+/-- The parameters of the function `f` of `std.bit`. -/
+def bitParameters (f : Name) : List (List Formal) :=
+  match f with
+  | "rotate_bits_left" | "rotate_bits_right" => [required ["x"]]
+  | f => if bitFunctions.contains f then [required ["val"]] else []
+
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
@@ -90,7 +97,7 @@ def libraryFunction : Name → List (List Formal)
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
   | "repr" => List.replicate 2 (required ["value"])
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f
+  | f => mathParameters f ++ assertParameters f ++ bitParameters f
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)
@@ -98,8 +105,11 @@ def listParameters : Name → List (List Formal)
   | "insert" => [unnamed ["i", "value"]]
   | "__contains__" => [unnamed ["value"]]
   | "__eq__" | "__ne__" | "__iadd__" => [unnamed ["other"]]
+  | "__add__" => [required ["other"]]
+  | "__mul__" | "__imul__" => [required ["x"]]
+  | "deinit_with" => [unnamed ["deinit_func"]]
   | "count" => [required ["value"]]
-  | "index" => [required ["value"] ++ [optional "start", optional "stop"]]
+  | "index" | "try_index" => [required ["value"] ++ [optional "start", optional "stop"]]
   | "pop" => [[], required ["i"]]
   | "extend" => [required ["other"], required ["elements"], required ["value"]]
   | "reserve" => [required ["capacity"]]

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Subscripts
+import MojoGrimoire.Parse.ListConstructors
 import MojoGrimoire.Parse.Expr
 
 /-!
@@ -27,10 +28,10 @@ def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :
 of a getter with it: some function has a default value or a marker. -/
 def bindsIndex (prog : Program) : Bool := !prog.markers.isEmpty || !prog.defaults.isEmpty
 
-/-- The arguments in the brackets of the callee `f`, if it is `sort[…]`, read
-from the text of its name as from a program's. -/
-def sortBrackets (f : Name) : Option (List BracketArg) := do
-  guard (f.startsWith "sort[")
+/-- The arguments in the brackets of the callee `f`, if it is `g[…]`, such as
+`sort[…]`, read from the text of its name as from a program's. -/
+def bracketsOf (g f : Name) : Option (List BracketArg) := do
+  guard (f.startsWith (g ++ "["))
   let toks ← (lex f).toOption
   let n := 10 * toks.length + 100
   let read : P (List BracketArg) := do
@@ -61,6 +62,27 @@ def bindSort (prog : Program) (env : TyEnv) (brackets : List BracketArg) (args :
     else .call "sort" vs
   | e => e
 
+/-- The function `f` of `std.bit` that turns bits with the count `k` in
+brackets, a whole number (#1906). -/
+def turnFunction (prog : Program) (env : TyEnv) (f : Name) (k : Expr) : Option (Name × Expr) := do
+  guard (turnFunctions.contains f && prog.imported.contains f && (env.lookup f).isNone)
+  guard (k matches .int _ | .unary .neg (.int _))
+  pure (f, k)
+
+/-- What the callee `f` is when it has the form `rotate_bits_left[shift=3]`
+(`turnFunction`). -/
+def turnCall (prog : Program) (env : TyEnv) (f : Name) : Option (Name × Expr) :=
+  turnFunctions.findSome? fun g => do
+    let [(some "shift", k)] ← bracketsOf g f | none
+    turnFunction prog env g k
+
+/-- The call of the function `f` that turns bits by the count `k` on the
+arguments `args`, whose own calls are bound. -/
+def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List Expr) : Expr :=
+  match bindCall prog env f args with
+  | .call g vs => if g == f then .call (givenCallee ["shift"] f) (vs ++ [k]) else .call g vs
+  | e => e
+
 mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
@@ -84,16 +106,25 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .copy p => .copy (bindPlace prog env p)
   | .call f args =>
     let args := bindList prog env args
-    match sortBrackets f with
+    match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
-    | none => bindCall prog env f args
+    | none => match turnCall prog env f with
+      | some (f, k) => bindTurn prog env f k args
+      | none => bindNewList prog env f none args (bindCall prog env f)
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
   | .unary op a => .unary op (bindExpr prog env a)
-  | .callValue .unknown c args => bindValueCall prog env (bindExpr prog env c) (bindList prog env args)
+  | .callValue .unknown c args =>
+    let args := bindList prog env args
+    let turn := match c with
+      | .place (.index (.var f) k) => turnFunction prog env f k
+      | _ => none
+    match turn with
+    | some (f, k) => bindTurn prog env f k args
+    | none => bindValueCall prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => .list t (bindList prog env es)
-  | .listInit t es => .listInit t (bindList prog env es)
+  | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)

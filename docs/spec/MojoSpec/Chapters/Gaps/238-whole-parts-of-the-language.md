@@ -39,7 +39,7 @@ be unrecognized.
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - An `import` from the standard library of a name that the specification
-  does not define, such as `from std.math import sqrt`
-  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  does not define, such as `from std.os import getenv`
+  ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).

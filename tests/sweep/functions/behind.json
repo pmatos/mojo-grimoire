@@ -1,29 +1,21 @@
 {
   "note": "Probes of tests/sweep/functions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "functions/an_comp": 1824,
     "functions/an_dict": 1824,
     "functions/an_enum": 1824,
     "functions/an_l9": 1824,
     "functions/an_map": 1824,
-    "functions/an_order": 1824,
     "functions/an_set": 1824,
     "functions/br_abs_empty": 1824,
     "functions/br_any": 1824,
     "functions/br_max_misfit": 1824,
     "functions/br_max_two": 1824,
-    "functions/mn_MV": 1824,
-    "functions/mn_MV3": 1824,
     "functions/mn_mutarg_T": 1824,
     "functions/mn_simd": 1824,
     "functions/mn_star": 1824,
     "functions/nf_f10": 1824,
     "functions/nf_f13": 1824,
     "functions/nf_v1": 1824,
-    "functions/sw_MV": 1824,
-    "functions/sw_list_elem": 1824,
-    "functions/zmmin2": 1824,
-    "functions/zmminmv": 1824,
-    "functions/zmswapl": 1824
+    "functions/zmminmv": 1824
   }
 }
