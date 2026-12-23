@@ -45,10 +45,17 @@ of the type of the value `p`. A constant that a trait gives a value belongs to
 every struct with the trait that gives none of its own.
 :::
 
+:::readable MojoGrimoire.Comptime.unknownIn MojoGrimoire.Comptime.notType
+*Rule: no type where a type is expected.* What stands in the place of a type and
+is none is `typeMismatch`, but a name that nothing declares is
+`unknownVariable`.
+:::
+
 :::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.preludeType? MojoGrimoire.Comptime.dynamicError
 *Definition: variables in compile-time code.* A variable of the running
 program has no value at compile time, so using one there is `valueAsType`, or
-the error of its type.
+the error of its type. The name of a type of the prelude, such as `Int` or
+`NoneType`, names that type there too.
 :::
 
 :::readable MojoGrimoire.Comptime.madeImplicitly MojoGrimoire.Comptime.use
@@ -63,7 +70,8 @@ holds a type gives the running program the value that the name of the type is.
 
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.callOf
 *Rule: calling a constant.* A constant that holds a type creates a value where
-it is called, and one that holds a function calls it. Any other value is
+it is called. The arguments of an array's type are its elements, unless one is
+given by name. A constant that holds a function calls it. Any other value is
 called as a value of the running program is: a type with no `__call__` is
 `missingMethod`, after the errors of the arguments. Such a value is not made for
 the call, so a list is no `notMaterializable` here.
@@ -91,9 +99,13 @@ MojoGrimoire.Comptime.memberOf 6598229311350627744
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
-MojoGrimoire.Comptime.typeOf 13978584208643014656
+MojoGrimoire.Comptime.unknownIn 4915507254868261332
 
-MojoGrimoire.Comptime.preludeType? 10846281219498512678
+MojoGrimoire.Comptime.notType 4832535411254205808
+
+MojoGrimoire.Comptime.typeOf 12589794044818846812
+
+MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 
@@ -107,7 +119,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 7470185403791182908
 
-MojoGrimoire.Comptime.construct 17510433594016720117
+MojoGrimoire.Comptime.construct 2405171770962575543
 
 MojoGrimoire.Comptime.callOf 15738011124465206802
 ```

@@ -15,17 +15,19 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
-type with traits as its bounds, or a statement of compile time. Any other
-program stays as it is.
+type with traits as its bounds, a type parameter of a static method, an
+argument declared `Some[K]`, or a statement of compile time, or when it imports
+a question about the build. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
-*Rule: structs without brackets in a signature.* `def f(b: Box)`, where `Box`
+*Rule: parameters that a signature leaves out.* `def f(b: Box)`, where `Box`
 has parameters, is a function with parameters of its own, one for each of
-`Box`, which only the argument gives.
+`Box`, which only the argument gives. So is `def f(x: Some[K])`, with one type
+parameter that `K` bounds. No call can give such a parameter in brackets.
 :::
 
 :::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.reached
@@ -40,17 +42,21 @@ MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 1437630590655185191
+MojoGrimoire.Comptime.takesSome 9081133294777348782
 
-MojoGrimoire.Comptime.openedParams 6259914376215628821
+MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
+
+MojoGrimoire.Comptime.usesComptime 14576884289343984345
+
+MojoGrimoire.Comptime.openedParams 16511776607644890313
 
 MojoGrimoire.Comptime.openedDecls 7991054143555436664
 
-MojoGrimoire.Comptime.withOpened 12052467870797787606
+MojoGrimoire.Comptime.withOpened 7705889926425360763
 
 MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
 MojoGrimoire.Comptime.withDefaults 10610853811171309571
 
-MojoGrimoire.Comptime.reached 15275798869872028150
+MojoGrimoire.Comptime.reached 11168244693790581197
 ```

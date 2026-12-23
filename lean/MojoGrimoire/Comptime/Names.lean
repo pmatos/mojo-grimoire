@@ -176,12 +176,27 @@ def isMemberName (k : Name) : M Bool := do
   pure <| p.constants.any (fun c => c.owner.isSome && (c.name.splitOn ", ").contains k) ||
     p.signatures.any fun (s, sig) => p.structs.any (·.name == s) && sig.params.any (·.name == k)
 
+/-- The first name in the type `t` that nothing declares. -/
+def unknownIn (st : State) (t : Ty) : Option Name :=
+  (Ty.structNames t).find? fun s =>
+    s.all (fun c => c.isAlphanum || c == '_') && !st.source.structs.any (·.name == s) &&
+      nameError st.out true s matches some (.unknownVariable _)
+
+/-- Rejects the expression `e`, which stands where a type is expected and is
+none: a name that nothing declares is unknown. -/
+def notType {α : Type} (sc : Scope) (e : Expr) : M α := do
+  if let .place (.var x) := e then
+    if (sc.names.lookup x).isNone then
+      if let some x := unknownIn (← get) (.struct x) then reject sc (.unknownVariable x)
+  reject sc (.typeMismatch (.struct "AnyType") .int)
+
 /-- The type that the expression `e` of the program has where it stands. -/
 def typeOf (sc : Scope) (e : Expr) : M (Option Ty) := do
-  pure ((typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1))
+  return (← typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1)
 
 /-- The type that the name `x` of the prelude names, if it names one. -/
 def preludeType? (x : Name) : Option Ty :=
+  if x == "NoneType" then some .noneType else
   match namedType x, NumTy.ofPrelude? x with
   | .struct _, some t => some (.num t)
   | .struct _, none => if preludeTypes.contains x then some (.struct x) else none
@@ -235,7 +250,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
-  | t => .list t args
+  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
 /-- The call with the arguments `args` of `m`, named `x`: a type creates a
 value, and a function is called. Any other value is called as one of the

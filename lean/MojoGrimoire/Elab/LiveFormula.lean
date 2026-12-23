@@ -66,12 +66,37 @@ def evalBy (v : LiveAtom → Bool) : LiveFm → Bool
 /-- The value of the formula over the slots `after`. -/
 def eval (after : List Place) (f : LiveFm) : Bool := f.evalBy (·.eval after)
 
+/-- Whether two formulas are the same. -/
+def beq : LiveFm → LiveFm → Bool
+  | .lit b, .lit c => b == c
+  | .test a y n, .test a' y' n' => a.beq a' && y.beq y' && n.beq n'
+  | _, _ => false
+
+/-- Formulas that `beq` finds the same are equal. -/
+theorem eq_of_beq : ∀ {f g : LiveFm}, f.beq g = true → f = g
+  | .lit _, .lit _, h => by simpa [beq] using h
+  | .test .., .test .., h => by
+    simp only [beq, Bool.and_eq_true] at h
+    rw [LiveAtom.eq_of_beq h.1.1, eq_of_beq h.1.2, eq_of_beq h.2]
+  | .lit _, .test .., h | .test .., .lit _, h => by simp [beq] at h
+
+/-- A test of `a`, or the formula that both its outcomes give. -/
+def node (a : LiveAtom) (y n : LiveFm) : LiveFm := if y.beq n then y else .test a y n
+
+/-- A `node` is a test of its fact. -/
+theorem node_evalBy (v : LiveAtom → Bool) (a : LiveAtom) (y n : LiveFm) :
+    (node a y n).evalBy v = if v a then y.evalBy v else n.evalBy v := by
+  unfold node
+  split
+  · next h => rw [eq_of_beq h]; simp
+  · rfl
+
 /-- The formula once the fact `a` is known to have the value `b`. -/
 def restrict (a : LiveAtom) (b : Bool) : LiveFm → LiveFm
   | .lit c => .lit c
   | .test a' y n =>
     if a'.beq a then (if b then y.restrict a b else n.restrict a b)
-    else .test a' (y.restrict a b) (n.restrict a b)
+    else node a' (y.restrict a b) (n.restrict a b)
 
 /-- Restricting a formula to a value its fact has keeps its value. -/
 theorem restrict_evalBy {v : LiveAtom → Bool} {a : LiveAtom} {b : Bool} (h : v a = b) :
@@ -84,24 +109,7 @@ theorem restrict_evalBy {v : LiveAtom → Bool} {a : LiveAtom} {b : Bool} (h : v
       rw [LiveAtom.eq_of_beq e]
       simp only [evalBy, h]
       cases b <;> simp [restrict_evalBy h]
-    · simp [evalBy, restrict_evalBy h]
-
-/-- A test of `a`, or the constant both its outcomes give. -/
-def node (a : LiveAtom) (y n : LiveFm) : LiveFm :=
-  match y, n with
-  | .lit b, .lit c => if b == c then .lit b else .test a y n
-  | _, _ => .test a y n
-
-/-- A `node` is a test of its fact. -/
-theorem node_evalBy (v : LiveAtom → Bool) (a : LiveAtom) (y n : LiveFm) :
-    (node a y n).evalBy v = if v a then y.evalBy v else n.evalBy v := by
-  unfold node
-  split
-  · next b c =>
-    split
-    · next e => simp at e; subst e; simp [evalBy]
-    · rfl
-  · rfl
+    · simp [node_evalBy, evalBy, restrict_evalBy h]
 
 /-- The formula that is `y` where `c` holds and `n` where it does not, with
 each fact tested once on each path. -/
@@ -175,5 +183,71 @@ end LiveFm
 
 /-- The fact that a place is live holds when it is among the slots. -/
 @[simp] theorem LiveAtom.eval_mem (A : List Place) (p : Place) : (LiveAtom.mem p).eval A = A.contains p := rfl
+
+namespace LiveSum
+
+local instance : LawfulBEq Place := {eq_of_beq := (Place.beq_iff _ _).mp, rfl := (Place.beq_iff _ _).mpr rfl}
+
+/-- A place has no formula when it is not among the touched places. -/
+theorem lookup_eq_none {l : List (Place × LiveFm)} {p : Place} :
+    l.lookup p = none ↔ (l.map (·.1)).contains p = false := by
+  induction l with
+  | nil => simp
+  | cons hd tl ih =>
+    obtain ⟨k, v⟩ := hd
+    simp only [List.lookup, List.map_cons, List.contains_cons]
+    by_cases e : p = k
+    · subst e; simp
+    · have : (p == k) = false := by simpa using e
+      simp [this, ih]
+
+/-- The formula of a place in a list whose formulas are mapped. -/
+theorem lookup_map_snd (g : LiveFm → LiveFm) (q : Place) :
+    ∀ l : List (Place × LiveFm), (l.map fun (p, f) => (p, g f)).lookup q = (l.lookup q).map g
+  | [] => rfl
+  | (k, v) :: tl => by
+    simp only [List.map_cons, List.lookup]
+    cases q == k
+    · exact lookup_map_snd g q tl
+    · rfl
+
+/-- A place that the front of a list gives no formula has the one the rest gives it. -/
+theorem lookup_append_none {l₁ : List (Place × LiveFm)} {p : Place} (h : l₁.lookup p = none)
+    (l₂ : List (Place × LiveFm)) : (l₁ ++ l₂).lookup p = l₂.lookup p := by
+  induction l₁ with
+  | nil => rfl
+  | cons hd tl ih =>
+    obtain ⟨k, v⟩ := hd
+    simp only [List.lookup, List.cons_append] at h ⊢
+    cases e : p == k
+    · simp only [e] at h; exact ih h
+    · simp [e] at h
+
+/-- A place that the front of a list gives a formula has that one. -/
+theorem lookup_append_some {l₁ : List (Place × LiveFm)} {p : Place} {f : LiveFm} (h : l₁.lookup p = some f)
+    (l₂ : List (Place × LiveFm)) : (l₁ ++ l₂).lookup p = some f := by
+  induction l₁ with
+  | nil => simp at h
+  | cons hd tl ih =>
+    obtain ⟨k, v⟩ := hd
+    simp only [List.lookup, List.cons_append] at h ⊢
+    cases e : p == k
+    · simp only [e] at h; exact ih h
+    · simpa [e] using h
+
+/-- A filter on the places keeps the formula of a place that it keeps, and gives none to the others. -/
+theorem lookup_filter (f : Place → Bool) (p : Place) : ∀ l : List (Place × LiveFm),
+    (l.filter fun e => f e.1).lookup p = if f p then l.lookup p else none
+  | [] => by simp
+  | (k, v) :: tl => by
+    have ih := lookup_filter f p tl
+    simp only [List.filter_cons, List.lookup]
+    by_cases e : p = k
+    · subst e
+      cases h : f p <;> simp [h, ih]
+    · have : (p == k) = false := by simpa using e
+      cases h : f k <;> simp [List.lookup, this, ih]
+
+end LiveSum
 
 end MojoGrimoire.Elab

@@ -24,7 +24,7 @@ def bindsSourceName (x name : Name) : Bool :=
 def findVar (x : Name) : CheckM (Option VarState) := do
   pure ((← get).vars.find? (·.name == x))
 
-/-- The variable named `x` that is innermost in scope. -/
+/-- The innermost variable named `x` in scope. -/
 def lookup (x : Name) : CheckM VarState := do
   let some v ← findVar x | throw (unknownName x)
   pure v
@@ -248,7 +248,7 @@ def shapeOf (prog : Program) : Place → CheckM Shape
     let (x, steps) ← shapeOf prog p
     let step ← tryCatch (do
       pure (match ← placeTy prog p with
-        | .list _ => ShapeStep.listElem
+        | .list _ | .string => ShapeStep.listElem
         | .num _ => .intElem
         | _ => .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])

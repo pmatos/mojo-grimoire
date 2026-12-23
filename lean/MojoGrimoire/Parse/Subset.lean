@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
+import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -308,7 +309,7 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
     let outside (p : Program) : Option String :=
       let ds := declaredOn line p
       (programOutside p (ds.map (·, [])) ds).map (·.message)
-    match Comptime.expand outside raw with
+    match Comptime.expand outside (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog
     | .error (.rejected r) => throw (.rejected r)
     | .error (.outside what) => throw (.outside ⟨line, what⟩)
@@ -318,9 +319,10 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
 
 /-- Parses the text of a `.mojo` file into a program of the subset, as
 `parse` does, unless it has a syntax error, a construct outside the subset or
-an error of its compile-time code (`subsetProgram`). -/
-def parseSubset (source : String) : Except ReadError Program := do
+an error of its compile-time code (`subsetProgram`). The file is the module
+`module`, or `main` when none is given. -/
+def parseSubset (source : String) (module : Option String := none) : Except ReadError Program := do
   let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  subsetProgram (← (lex source).mapError ReadError.syntax) raw bodies declared
+  subsetProgram (← (lex source).mapError ReadError.syntax) { raw with modules := module.toList } bodies declared
 
 end MojoGrimoire.Parse

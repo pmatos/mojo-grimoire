@@ -66,9 +66,11 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
       | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
-      | "$String$write", _ :: ps, _ =>
+      | "$String$write", _ :: ps, _ => do
         let construct := f == "String"
-        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+        let r ← checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+        if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
+        pure r
       | _, _, _ => builtin
   | .method p m args => do
     rejectLackedMember prog p m

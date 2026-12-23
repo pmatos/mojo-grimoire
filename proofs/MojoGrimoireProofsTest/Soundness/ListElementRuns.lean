@@ -15,10 +15,11 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp 
 open MojoGrimoire.Soundness
 
 /-- Whether `runOpFunctions` covers the program: it is in the shared
-fragment, source syntax, accepted, and its own elaboration. -/
+fragment, source syntax, accepted, and
+elaborated only by adding the ends of its values. -/
 private def covered (p : Program) : Bool :=
   decide (OpFunctions p) && p.structs.all StructDecl.sourceSyntax && p.funs.all FunDecl.sourceSyntax &&
-    (checkProgram p matches .ok ()) && elabProgram p == p
+    (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
 
 private def expressionReads : String :=
   "def bump(mut i: Int) -> Int:\n    i = i + 1\n    return i\n\n" ++

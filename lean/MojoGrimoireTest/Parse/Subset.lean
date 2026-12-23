@@ -253,7 +253,8 @@ private def methodKeywords : List String := keywords ++ ["mut", "out", "deinit",
 #guard methodKeywords.all fun k => runLines (keywordMethod k) == some (.finished ["1", "2"])
 #guard methodKeywords.all fun k =>
   rejects ["@fieldwise_init", "struct S(Movable):", "    var n: Int", "def main():",
-    "    var s = S(1)", s!"    print(s.{k})"] (.unknownAttribute "S" k)
+    "    var s = S(1)", s!"    print(s.{k})"]
+    (.unknownAttribute "S" (quotedName k))
 -- A function, a variable and a field still may not be named after a
 -- keyword. The pin fails to parse each: "'pass' cannot be used as a
 -- function name in this context", "unexpected token in expression" and

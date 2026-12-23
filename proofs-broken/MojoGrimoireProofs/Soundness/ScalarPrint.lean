@@ -14,14 +14,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program}
 
-/-- An evaluated argument of `print` that loads still loads in a store
-that overwrites its own. -/
-theorem PartLoads.overwrite {env : Env} {store store' : Array Value} {part : Sum String Operand}
-    (h : PartLoads store part) (more : Overwrites env store store') : PartLoads store' part := by
-  match part, h with
-  | .inl _, _ => trivial
-  | .inr _, ⟨t, typed⟩ => exact ⟨t, typed.overwrite more⟩
-
 /-- Evaluating arguments of `print` from left to right gives literal
 text or operands that load in the store the last argument leaves. A
 scalar argument may call a function and overwrite a variable. -/

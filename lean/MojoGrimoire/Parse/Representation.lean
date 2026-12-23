@@ -20,8 +20,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
 and that of a tuple the types of its elements, which it does not say inside
-another type. Deep in another type a struct of the program names its file, so
-there it has no name here. -/
+another type. A `StaticString` is named as the view that it is. A struct with
+parameters has the name that says them (`Program.shownName`), and deep in
+another type a struct of the program names its file. -/
 def structText (prog : Program) : Nat → Nat → Name → Option String
   | 0, _, _ => none
   | fuel + 1, depth, s =>
@@ -31,7 +32,13 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
       pure s!"{g}[{", ".intercalate args}]"
-    else if depth ≥ 2 then none else some s
+    else if s == staticName then
+      some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else do
+      guard (depth ≤ 1 || (findStruct prog s).isSome)
+      let name := prog.shownName s
+      guard (name != "")
+      pure (namedInModule depth (prog.moduleOf s) name)
 
 /-- The name of the type of a value in its representation. -/
 def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText prog 64) 0 t
@@ -44,6 +51,12 @@ def unnamedRepr : Name := "$repr"
 def reprPlainSource : String := "
 def F(x: T) -> String:
     return \"{!r}\".format(x)
+"
+
+/-- `repr` of a `StaticString`, by that of its text. -/
+def reprStaticSource : String := "
+def F(x: T) -> String:
+    return R0(String(x))
 "
 
 /-- `repr` of an error, by that of its message. -/
@@ -102,6 +115,7 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
   | .list u | .array u _ => pure (reprListSource head, parts [u])
   | .struct s =>
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
+    else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s

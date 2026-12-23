@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Comptime.PrintedName
 
 /-!
 The structs and functions of the program that a run needs.
@@ -34,8 +34,13 @@ program. -/
 def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
-body once, for no call. -/
-def addTask (t : Task) : M Unit :=
+body once, for no call. A function that runs instructions of the machine has
+none to read. -/
+def addTask (t : Task) : M Unit := do
+  let st ← get
+  let f := t.source.name
+  if !st.checking && machineFunctions.contains f && st.source.imported.contains f then
+    outside s!"a call of `{f}` that is reached"
   modify fun st => if st.checking then st else { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
@@ -143,6 +148,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let x ← instanceIdent s params
   let i := (← get).out.structs.length
   let source := (← get).source
+  unless params.isEmpty do
+    let name := (printedName (← get).out s params).getD ""
+    modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++

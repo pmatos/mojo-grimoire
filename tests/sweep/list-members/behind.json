@@ -1,9 +1,12 @@
 {
   "note": "Probes of tests/sweep/list-members/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "list-members/ac_copy": 1891,
     "list-members/af_owner": 1592,
     "list-members/af_pos": 1891,
     "list-members/af_uninit": 1891,
+    "list-members/ak_copy": 1891,
+    "list-members/ak_move": 1891,
     "list-members/ar_idx": 1891,
     "list-members/ax_optional": 1891,
     "list-members/ax_store_copy": 1891,
@@ -39,7 +42,6 @@
     "list-members/me_resize_un_more": 1891,
     "list-members/mv_count": 1891,
     "list-members/oa_gen_eq_C": 1333,
-    "list-members/oa_generic": 1891,
     "list-members/oa_slice": 1891,
     "list-members/rs_kw": 1891,
     "list-members/rs_un": 1891,

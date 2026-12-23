@@ -25,7 +25,7 @@ def elabStmtTreeWalk (ctx : Ctx) (s : Stmt) (t : LiveTree) (after : List Place) 
   let sl := ctx.sl
   match s with
   | .ifElse c a b =>
-    elabIfWith ctx c (armsRun ctx.prog c a) (waysOf ctx.prog c a) after
+    elabIfWith ctx c (armsRun c) (waysOf ctx.prog c a) after
       (fun exits => (blockSum t.kids.1 (exitSummaries (sl.yesArm c exits))).toList)
       (blockSum t.kids.2 (exitSummaries (sl.noArm c))).toList
       (fun exits cont => elabBlockTreeWalk { ctx with sl := sl.yesArm c exits } a t.kids.1 cont)
@@ -43,7 +43,7 @@ def elabBlockTreeWalk (ctx : Ctx) (b : List Stmt) (ts : List LiveTree) (after : 
   | [] => (after, [])
   | s :: rest =>
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
-    let tail := elabBlockTreeWalk { ctx with sl, env } rest ts.tail after
+    let tail := elabBlockTreeWalk { ctx with sl, env, owned := ctx.ownedAfter s } rest ts.tail after
     let must := mustWriteBlock sl rest ctx.mustWrite
     let here := elabStmtTreeWalk { ctx with mustWrite := must } s (ts.headD (.step .next LiveSum.id)) tail.1
     (here.1, (if bareDecl s then [s] else here.2) ++ tail.2)
@@ -69,7 +69,7 @@ def elabBodyWalk (prog : Program) (sl : Slots) (env : TyEnv) (params : List Plac
     !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
   let owned := sl.result ++ orphans ++ owned
   let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false⟩
+  let ctx : Ctx := ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body⟩
   let block := elabBlockTreeWalk ctx body (treeBlock prog sl env body) sl.kept
   drops owned (diff (params ++ entry) block.1) ++ block.2
 

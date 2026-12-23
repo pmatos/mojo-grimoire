@@ -11,8 +11,7 @@ import MojoSpec.Core.TypeValue
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
-import MojoSpec.Core.Dict
-import MojoSpec.Core.Decorator
+import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
 import MojoSpec.Core.Integer
@@ -39,6 +38,9 @@ import MojoSpec.Core.StringAffix
 import MojoSpec.Core.TextRepr
 import MojoSpec.Core.TextNumbers
 import MojoSpec.Core.TextSearch
+import MojoSpec.Core.TextView
+import MojoSpec.Core.TextParts
+import MojoSpec.Core.TextBytes
 import MojoSpec.Core.Graphemes
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
@@ -49,7 +51,9 @@ import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
+import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.ParameterText
 import MojoSpec.Core.TypeText
 import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
@@ -66,6 +70,8 @@ import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
+import MojoSpec.Parse.Patterns
+import MojoSpec.Parse.Comprehension
 import MojoSpec.Parse.WithForm
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
@@ -148,9 +154,7 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Conditional "Names for conditional expressions" MojoSpec.Core.Conditional (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Decorator "Decorators" MojoSpec.Core.Decorator (level := 1)}
+{includeReadable "." MojoGrimoire.Core.Comprehension "Names for comprehensions" MojoSpec.Core.Comprehension (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Dict "The types of dictionaries" MojoSpec.Core.Dict (level := 1)}
 
@@ -204,6 +208,12 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.TextSearch "What a text holds" MojoSpec.Core.TextSearch (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.TextView "Views of a text" MojoSpec.Core.TextView (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextParts "Parts of a text" MojoSpec.Core.TextParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TextBytes "Text read from bytes" MojoSpec.Core.TextBytes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Graphemes "Grapheme clusters" MojoSpec.Core.Graphemes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.StringFormat "String templates" MojoSpec.Core.StringFormat (level := 1)}
@@ -228,7 +238,11 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ParameterText "Numbers in the name of a struct" MojoSpec.Core.ParameterText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
@@ -259,6 +273,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Unpacking "The syntax of unpacking" MojoSpec.Parse.Unpacking (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Patterns "The syntax of names that a statement binds" MojoSpec.Parse.Patterns (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Comprehension "The syntax of comprehensions" MojoSpec.Parse.Comprehension (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WithForm "The syntax of a with statement" MojoSpec.Parse.WithForm (level := 1)}
 

@@ -22,7 +22,6 @@
     "string-members/bound_s_ref_count_size": 238,
     "string-members/bound_s_ref_count_size_upper": 238,
     "string-members/join_own_element": 238,
-    "string-members/just_copy_fill": 238,
-    "string-members/strip_call": 238
+    "string-members/just_copy_fill": 238
   }
 }

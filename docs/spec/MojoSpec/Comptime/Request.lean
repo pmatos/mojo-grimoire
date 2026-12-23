@@ -22,7 +22,8 @@ function that the code of a reached one calls, once for each set of values of
 its parameters, whether or not the call runs. Errors that only values tell,
 such as a `comptime assert` that fails, are errors of reached code alone. Within
 a function they come in the order of the text, then those of what it calls,
-*the last call first*.
+*the last call first*. A program that reaches a call of `inlined_assembly` or
+`llvm_intrinsic` is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
@@ -30,7 +31,7 @@ a function they come in the order of the text, then those of what it calls,
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
 trait promises, come with it; any other method is reached when something calls
-it. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
 :::
 
@@ -48,7 +49,7 @@ MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
 MojoGrimoire.Comptime.calledByLanguage 17287833036531844066
 
-MojoGrimoire.Comptime.addTask 6989723740393421467
+MojoGrimoire.Comptime.addTask 16390306097663966308
 
 MojoGrimoire.Comptime.stub 15964998547712929246
 
@@ -66,7 +67,7 @@ MojoGrimoire.Comptime.installMethod 4433525380204262610
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 6635100510446176904
+MojoGrimoire.Comptime.requestStruct 4354305538381021483
 
 MojoGrimoire.Comptime.requestMethod 13477663634410756752
 

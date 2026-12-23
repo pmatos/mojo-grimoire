@@ -88,6 +88,11 @@ private def subscripts : List String := ["struct S:", "    def __getitem__(self,
 #guard (rejection ["def f():", "    var t: List[S] = 3", "struct S:", "    var x: Nope"]).map (·.1) == some "f"
 #guard rejection ["def f():", "    var t: List[List[S]] = 3", "struct S:", "    var x: Nope"] ==
   some ("S", .unknownVariable "Nope")
+-- A type of the library in brackets needs what the struct in it holds.
+#guard rejection ["def f():", "    g[List[S]]()", "    zz()", "def g[T: AnyType]():", "    pass",
+    "struct S(Copyable):", "    var x: Nope"] == some ("S", .unknownVariable "Nope")
+#guard rejection ["def f():", "    g[S]()", "    zz()", "def g[T: AnyType]():", "    pass",
+    "struct S(Copyable):", "    var x: Nope"] == some ("f", .unknownVariable "zz")
 -- Never a body, whose turn comes later.
 #guard rejection ["def f():", "    g(zz)", "def g(a: Int):", "    nope()"] ==
   some ("f", .unknownVariable "zz")

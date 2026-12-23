@@ -27,14 +27,21 @@ def importable : List (String × List Name) :=
    ("std.hash", ["Hashable", "Hasher", "hash"]),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
+   ("std.sys", buildFunctions ++ machineFunctions),
+   ("std.sys._assembly", ["inlined_assembly"]),
+   ("std.sys.compile", ["is_defined", "get_defined_int"]),
+   ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
+   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
+   ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.bit", bitFunctions),
    ("std.testing", assertFunctions)]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String
   | 0 => fail "a module name too long"
   | n + 1 => do
-    let x ← memberName
+    let x ← word
     if ← acceptSym "." then return x ++ "." ++ (← moduleName n) else return x
 
 /-- Reads the names that a line imports from the module `m`, up to the `)`
@@ -98,5 +105,14 @@ too, one of the file's `imports`: a second declaration of the name. -/
 def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
+
+/-- The program `prog` with the names of `std.sys` that the lines of its file,
+whose tokens are `toks`, import and it does not declare, among those it
+imports. -/
+def withBuildImports (toks : List Token) (prog : Program) : Program :=
+  let imports := importsOf toks
+  let used := (buildFunctions ++ machineFunctions).filter fun x =>
+    imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
+  { prog with imported := prog.imported ++ used }
 
 end MojoGrimoire.Parse

@@ -166,7 +166,9 @@ be destroyed (`checkAbandoned`).
   it before the copy. It then needs $`p` of $`e`'s type. Building the
   result into $`p` must respect the location rules of `checkConstructed`.
   An error of a later pass than typing in an index comes in its own
-  phase, after these. $`p` is changed as a
+  phase, after these. Where $`p` is an element of an $`\mathsf{Int}`, the
+  places that its index reads must still be valid, but for those that the index
+  or $`e` ends once it is done with them. $`p` is changed as a
   whole, its old value ends, and $`p` is initialized. The old value may
   not end, as at the end of a variable, with the parts of $`p` taken as
   the value's own, $`p` itself uninitialized when a part at or above it
@@ -264,7 +266,7 @@ MojoGrimoire.Check.checkDecl 3037137759722473289
 
 MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 5828909972305596919
+MojoGrimoire.Check.checkAssign 10247231352984684792
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
@@ -272,5 +274,5 @@ MojoGrimoire.Check.checkSimple 9309431610836841825
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.checkConstructed 1456227588129336084
+MojoGrimoire.Check.checkConstructed 1205951835317680777
 ```

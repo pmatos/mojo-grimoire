@@ -123,7 +123,10 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     have slice : ("$" ++ x == sliceTyName) = false := by
       refine beq_false_of_ne fun h => ?_
       simpa [sliceTyName] using congrArg String.toList h
-    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, String.startsWith_string_iff, slice]
+    have static : ("$" ++ x == staticName) = false := by
+      refine beq_false_of_ne fun h => ?_
+      simpa [staticName] using congrArg String.toList h
+    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, String.startsWith_string_iff, slice, static]
   have named : (typeValue? ("$" ++ x)).isSome = false := by
     simp [typeValue?, String.startsWith_string_iff]
   simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start,named] at source

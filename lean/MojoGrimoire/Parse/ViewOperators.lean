@@ -31,6 +31,7 @@ so one that is not `foldable` is left to the checks of the subset. -/
 def TyEnv.viewComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
   guard (op == .eq || op == .ne)
+  guard !(a.2.any isTextSpan || b.2.any isTextSpan)
   let m := binaryMethod op
   match a, b with
   | (e, some (.listIter u (.view _))), _ => env.viewCompared prog m u e b

@@ -6,6 +6,8 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.TextOps
+import MojoSpec.Check.TextViewOps
+import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.LibraryNames
@@ -17,6 +19,7 @@ import MojoSpec.Check.Members
 import MojoSpec.Check.Env
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
+import MojoSpec.Check.NamedValues
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
@@ -81,6 +84,7 @@ import MojoSpec.Check.Target
 import MojoSpec.Check.LocationProbe
 import MojoSpec.Check.CallPlan
 import MojoSpec.Check.Constructed
+import MojoSpec.Check.ShownSteps
 import MojoSpec.Check.Values
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
@@ -129,6 +133,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 {includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SpanMembers "Members of a view of a text" MojoSpec.Check.SpanMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
@@ -148,6 +156,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
 {includeReadable "." MojoGrimoire.Check.ArrayMembers "Names of the members of an array" MojoSpec.Check.ArrayMembers (level := 1)}
@@ -268,6 +278,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.CallPlan "Origins of nested calls" MojoSpec.Check.CallPlan (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Constructed "Building an assigned value in place" MojoSpec.Check.Constructed (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ShownSteps "What a view shows" MojoSpec.Check.ShownSteps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Values "Values of statements" MojoSpec.Check.Values (level := 1)}
 

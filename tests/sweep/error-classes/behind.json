@@ -17,7 +17,6 @@
     "error-classes/i1485": 1596,
     "error-classes/i1553": 1596,
     "error-classes/i1565": 1596,
-    "error-classes/i857": 1596,
     "error-classes/i922": 1596,
     "error-classes/i976": 1596,
     "error-classes/out_generic_unset": 1596,
@@ -44,8 +43,6 @@
     "error-classes/pre_RawFileDescriptor_list": 1596,
     "error-classes/pre_SIMDLength_ann": 1596,
     "error-classes/pre_SIMDLength_list": 1596,
-    "error-classes/pre_StaticString_ann": 1596,
-    "error-classes/pre_StaticString_list": 1596,
     "error-classes/pre_StopIteration_ann": 1596,
     "error-classes/pre_StopIteration_list": 1596
   }

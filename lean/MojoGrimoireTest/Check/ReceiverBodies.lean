@@ -77,6 +77,6 @@ private def deinitBody (src : String) : List Stmt :=
   | .ok p => (((elabProgram p).structs.find? (·.name == "P")).bind (·.deinit)).getD []
 
 #guard deinitBody (receiver fullInit "        pass\n") ==
-  [.drop (.field (.var "self") "a"), .drop (.field (.var "self") "b"), .pass]
+  [.drop (.field (.var "self") "a"), .drop (.field (.var "self") "b"), .drop (.field (.var "self") "n"), .pass]
 
 end MojoGrimoireTest.Check.ReceiverBodies

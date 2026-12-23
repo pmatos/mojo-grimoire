@@ -6,8 +6,9 @@ be unrecognized.
 
 - `SIMD` vectors of more than one lane and `DType` as a value
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
-- `Set`, the operators `in` and `not in`, and of `Dict` the loops,
-  `keys()`, `values()`, `items()`, `take_items()`, `keep_if` and `fromkeys`
+- `Set`, the operators `in` and `not in`, and of `Dict` the
+  methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
+  `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
@@ -34,8 +35,8 @@ be unrecognized.
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, names in backticks, and default values other
-  than literals and constants
+  with a call among the indices, names in backticks with other characters than
+  letters, digits and `_`, and default values other than literals and constants
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - An `import` from the standard library of a name that the specification

@@ -36,7 +36,8 @@ type, and none for any other type.
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type. A function type's name is
 `def`.
-The type of a view is named `Span`.
+The type of a view
+is named `Span`, and that of a view of a text `StringSpan`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -118,16 +119,6 @@ A list operation whose elements lack what it needs is `violatedConstraint`,
 or `unprovenConstraint` when they are of a type parameter.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
-`missingMethod`.
-:::
-
-:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
-*Definition: names that are no variables.* With no variable of the name in
-scope, a name is that of a type when the program declares such a struct or
-trait, or when it is a type of the prelude that no function of the program
-hides. A name that several functions of the program share is overloaded. A
-`for` over the name of a type that has `__iter__` is `typeMismatch`, since the
-name is no value of that type, and over any other value without the method
 `missingMethod`.
 :::
 
@@ -257,11 +248,11 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 13243844209776771288
+MojoGrimoire.Check.fieldOf 5324369628345262979
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 16909586586443073746
+MojoGrimoire.Check.typeName 3477229020007914087
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -269,7 +260,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 12903405403407367012
+MojoGrimoire.Check.callSig 6442916704008008240
 
 MojoGrimoire.Check.methodSig 8712328319192390508
 
@@ -283,7 +274,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 17894402501894909227
+MojoGrimoire.Check.validTy 7971973577768511705
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -305,13 +296,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 5985134919732424623
+MojoGrimoire.Check.StringOp.signature 13651859797095699032
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
-
-MojoGrimoire.Check.namesType 1151888783367964666
-
-MojoGrimoire.Check.overloadedFun 6861103713317005701
-
-MojoGrimoire.Check.missingIterError 2596521214693755164
 ```

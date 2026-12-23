@@ -22,6 +22,9 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Check.RefFacts MojoGrimoi
 /-- The variable `x`, an owned `Int` that holds a value. -/
 private def xVar : VarState := ⟨"x", .int, .owned, [], [], [[]], [], []⟩
 
+/-- The variable `r`, bound with `ref` to `x`, which may be changed through. -/
+private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] [] true false, [], [], [], [], []⟩
+
 /-- `x` passed `mut`, as a location. -/
 private def xPassed : PassedLoc :=
   { conv := .mutable, place := .var "x", places := [.var "x"], shapes := [some ("x", [])] }

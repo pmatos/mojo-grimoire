@@ -49,6 +49,12 @@ The needs of a use depend on the type of the value it uses, and on the
 parameters of what it calls.
 :::
 
+:::readable MojoGrimoire.Check.bracketNeeds
+*Rule: what type arguments need.* `f[List[S]]()` needs what the struct $`S`
+holds, because `List[S]` can be copied only if $`S` can. An array, an optional
+value and a tuple are alike. `f[S]()` needs nothing of $`S` but its name.
+:::
+
 :::readable MojoGrimoire.Check.namedStruct? MojoGrimoire.Check.operandNeeds MojoGrimoire.Check.plainContainer MojoGrimoire.Check.givenNeeds MojoGrimoire.Check.passedNeeds
 *Rule: what values need.* An operator needs its method of the struct on
 either side. This holds for the name of a struct as well, so in `A + 1` an
@@ -114,6 +120,8 @@ MojoGrimoire.Check.valueTy 7053433057242072825
 
 MojoGrimoire.Check.calledParams 14806100167513782190
 
+MojoGrimoire.Check.bracketNeeds 3189107877104749596
+
 MojoGrimoire.Check.operandNeeds 10583902501540402325
 
 MojoGrimoire.Check.givenNeeds 4589706815610618264
@@ -122,7 +130,7 @@ MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 5950708963359825845
+MojoGrimoire.Check.Expr.needs 12833088207825493009
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 

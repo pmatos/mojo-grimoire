@@ -2,8 +2,8 @@ import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
-import MojoGrimoire.Check.PreludeNames
-import MojoGrimoire.Check.String
+import MojoGrimoire.Check.NamedValues
+import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.TableCalls
@@ -44,6 +44,7 @@ def typeName : Ty → Name
   | .unknown => "unknown"
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
+  | .listIter (.struct "$text") (.view _) => "StringSpan"
   | .listIter _ (.view _) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
@@ -97,17 +98,6 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
-/-- The error of a `for` over a value of the type written `s`, which has no
-`__iter__` (`missingIter`): the name of a type that has one is no value of that
-type, a mismatch of the method's `self`. -/
-def missingIterError (prog : Program) (s : Name) : CheckError :=
-  match typeValueOf? (.struct s) with
-  | some u => if u == .string || (match u with
-      | .struct x => (findStruct prog x).any fun sd => (findMethod sd "__iter__").isSome
-      | _ => false)
-    then .typeMismatch u (.struct s) else .missingMethod (.struct s) "__iter__"
-  | none => .missingMethod (.struct s) "__iter__"
-
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -134,7 +124,7 @@ that two fit equally well is `ambiguousCall` of the function's or the
 method's name (#417, #761). Numbers of a kind that a function of `std.math`
 does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
-  if let some op := stringOp f then pure op.signature else
+  if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
@@ -273,15 +263,6 @@ also needs that no variable in scope has that name. -/
 def builtinName (prog : Program) (x : Name) : Bool :=
   preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
 
-/-- Whether the name `x`, with no variable in scope, names a type or a module,
-whose value has a type of its own (`typeValueName`). -/
-def namesType (prog : Program) (x : Name) : Bool :=
-  (findStruct prog x).isSome || isModuleName x || preludeTypes.contains x && (findFun prog x).isNone
-
-/-- Whether the program declares several functions named `x`, so that the name
-alone does not say which one it is. -/
-def overloadedFun (prog : Program) (x : Name) : Bool := (findFun prog (overloadName x 1)).isSome
-
 /-- Whether a call of `f` is one of the standard library's `range`: `f` is
 `range`, and the program declares no struct and no function of that name
 (#121). The checker also needs that no variable in scope has that name. -/
@@ -314,7 +295,8 @@ def builtinPrint (prog : Program) : Bool :=
   builtinName prog "print"
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
-integer length. Struct fields have their declared types. -/
+integer length. Struct fields have their declared types. A view of a text
+has methods alone (`boundSpanMember`). -/
 def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
@@ -322,6 +304,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
     let some sd := dataStruct prog s | throw (.unknownStruct s)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
+  | .listIter (.struct "$text") _ => throw (boundSpanMember f)
   | t => throw (.unknownAttribute (typeName t) f)
 
 /-- The names of the fields of a value of type `t`: none unless `t` is a
@@ -341,6 +324,7 @@ one or `None` (#418). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r _ =>
     !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
