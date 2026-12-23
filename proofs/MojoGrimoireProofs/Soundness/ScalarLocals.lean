@@ -70,7 +70,7 @@ theorem blankLocal {t : Ty} (ty : LocalTy t) (prog : Program) (fuel : Nat)
 /-- Allocation extends the frame and leaves the prior environment as its tail. -/
 theorem declareSlot {prog : Program} {m : Machine} {env vars x t init w} (frame : ScalarFrame prog m.store vars env)
     (fresh : ∀ u ∈ vars, u.name ≠ x) (cell : ScalarCell (scalarLocal x t init) w) :
-    Executes (do pure ((x, ⟨← alloc w, true, t, false⟩) :: env)) m (fun env' store =>
+    Executes (do pure ((x, ⟨← alloc w, true, t, false, none⟩) :: env)) m (fun env' store =>
       env' = (x, scalarBinding m.store.size t) :: env ∧
       ScalarFrame prog store (scalarLocal x t init :: vars) env' ∧ Confined env env' m.store store) := by
   apply (allocRoot w m).bind
@@ -119,7 +119,7 @@ theorem execLocalDecl {prog : Program} {env vars m x t init fuel} (named : x ≠
     unfold declareWith
     have grow (s : Machine) (after : ScalarFrame prog s.store vars env)
         (confined : Confined env env m.store s.store) (v) (cell : ScalarCell (scalarLocal x t init.isSome) v) :
-        Executes (do pure ((x, ⟨← alloc v, true, t, false⟩) :: env)) s (fun env' store =>
+        Executes (do pure ((x, ⟨← alloc v, true, t, false, none⟩) :: env)) s (fun env' store =>
           (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
           ScalarFrame prog store (scalarLocal x t init.isSome :: vars) env' ∧
           Confined env env' m.store store) :=
@@ -159,7 +159,7 @@ right side, which may call a function; locating it changes nothing, and the
 value is then stored there. -/
 theorem assignVariable {prog : Program} {env m x loc e} {v : VarState} {q : Value → Array Value → Prop}
     {post : Unit → Array Value → Prop} {ret} {store : Value → Ref → EvalM Unit}
-    (name : env.lookup x = some (varBinding loc v)) (fuel : Nat)
+    {conv : Option Conv} (name : env.lookup x = some (varBinding loc v conv)) (fuel : Nat)
     (value : Executes (evalExpr prog fuel env e true) m q ret)
     (next : ∀ w (s : Machine), q w s.store → Executes (store w ⟨loc, []⟩) s post ret) :
     Executes (assignTo prog env (placeRef prog fuel env) (evalOperand prog fuel env)

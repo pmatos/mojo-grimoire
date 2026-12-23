@@ -210,7 +210,7 @@ theorem bindOutReceiver {prog : Program} {fuel : Nat} {s : Name} {r : Ref} {para
     {args : List Arg} {m : Machine} {post : Env → Array Value → Prop}
     (tail : Executes (bindParams prog fuel params args) m post) :
     Executes (bindParams prog fuel (⟨.out, "self", .struct s⟩ :: params) (.place r :: args)) m
-      (fun env store => ∃ rest, env = ("self", ⟨r, false, .struct s, false⟩) :: rest ∧ post rest store) := by
+      (fun env store => ∃ rest, env = ("self", ⟨r, false, .struct s, false, some .out⟩) :: rest ∧ post rest store) := by
   rw [bindParams]
   simp only [bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true,
     pure_bind]

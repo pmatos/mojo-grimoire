@@ -48,7 +48,7 @@ example {prog : Program} {n : Nat} {m : Machine} {x y : Name} {rx ry : Ref} {tx 
     (set : v.set rx.path w.blank = some v') (present : w.empty = false) (empty : u.empty = true)
     (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! rx.loc v'} fun _ s =>
       s.output = m.output.push lx ∧ partAt s.store ry = some u) :
-    RunsAs (destroyOwned prog (n + 1) [(y, ⟨ry, true, ty, false⟩), (x, ⟨rx, true, tx, false⟩)]) m fun _ s =>
+    RunsAs (destroyOwned prog (n + 1) [(y, ⟨ry, true, ty, false, none⟩), (x, ⟨rx, true, tx, false, none⟩)]) m fun _ s =>
       s.output = m.output.push lx :=
   destroyOwnedOrder (destroyRefOrder slot part set (.inr present) (destroyed.weaken fun _ s ⟨out, held⟩ =>
     (destroyRef_skip held empty).runs.weaken fun _ t ⟨_, same⟩ => by

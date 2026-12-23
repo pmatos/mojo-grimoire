@@ -25,7 +25,7 @@ def clearedReceiver (v : Value) : Value := if v.empty then v else v.blank
 In either case its destination is empty. The extra postcondition records
 what remains of the temporary, if any. -/
 theorem assignInitializerReceiver {keep : Array Value → Prop} (plain : PlainValue e)
-    (lookup : env.lookup "self" = some ⟨⟨loc, []⟩, false, .struct name, false⟩)
+    (lookup : env.lookup "self" = some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩)
     (value : ∀ n < fuel, Executes (evalExpr prog n env e true) m (fun w store =>
       WholeValue prog (.struct name) w ∧ ∃ blank, store[loc]? = some blank ∧ blank.empty = true ∧
         Overwrites rest (old.setIfInBounds loc blank) store ∧ keep (store.setIfInBounds loc w.narrow))) :
@@ -38,7 +38,7 @@ theorem assignInitializerReceiver {keep : Array Value → Prop} (plain : PlainVa
     rw [execStmt_assign plain]
     apply Executes.nested 1
     have target : env.lookup "self" =
-        some (varBinding loc (paramState ⟨.out, "self", .struct name⟩)) := lookup
+        some (varBinding loc (paramState ⟨.out, "self", .struct name⟩) (some .out)) := lookup
     refine Executes.bind (q := fun _ store => InitializerPost prog name [] rest loc old
         (receiverEnv name loc rest) store ∧ keep store)
       (assignVariable target n (value n (Nat.lt_succ_self _)) ?_) fun _ _ held => Executes.pure ⟨rfl, held⟩
@@ -58,7 +58,7 @@ theorem assignInitializerReceiver {keep : Array Value → Prop} (plain : PlainVa
 /-- Moving from the fresh cell leaves it empty, including for a struct
 with no fields. -/
 theorem takeInitializerTemp {i : Nat}
-    (temp : env.lookup "%init" = some ⟨⟨i, []⟩, true, .unknown, false⟩)
+    (temp : env.lookup "%init" = some ⟨⟨i, []⟩, true, .unknown, false, none⟩)
     (slot : m.store[i]? = some val) (whole : WholeValue prog (.struct name) val) :
     Executes (evalExpr prog fuel env (.transfer (.var "%init"))) m
       (fun w store => w = val ∧ store = m.store.setIfInBounds i val.blank) := by

@@ -98,7 +98,7 @@ does not own, bound to a reference that locating the place gives. -/
 theorem execRef_ok {prog : Program} {fuel : Nat} {refs : Bool} {env env' : Env} {x : Name} {p : Place}
     {m m' : Machine} (ok : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
     ∃ n s s' r, (placeRef prog n env p).run s = (.ok r, s') ∧
-      env' = (x, ⟨r, false, refTy prog env (.place p), true⟩) :: env := by
+      env' = (x, ⟨r, false, refTy prog env (.place p), true, none⟩) :: env := by
   cases fuel with
   | zero => simp only [execStmt] at ok; cases ok
   | succ n =>
@@ -119,7 +119,7 @@ runs out of fuel or stack. -/
 theorem execRef_var {env : Env} {y : Name} {b : Binding} (bound : env.lookup y = some b) (prog : Program)
     (fuel : Nat) (refs : Bool) (x : Name) (m : Machine) :
     ReadOnly (execStmt prog fuel refs env (.refDecl x (.place (.var y)))) m
-      ((x, ⟨b.ref, false, b.ty, true⟩) :: env) := by
+      ((x, ⟨b.ref, false, b.ty, true, none⟩) :: env) := by
   cases fuel with
   | zero => exact ReadOnly.out _ _
   | succ n =>
