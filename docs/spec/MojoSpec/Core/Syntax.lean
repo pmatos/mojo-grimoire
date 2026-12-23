@@ -281,6 +281,8 @@ have their own lists. Listing a call does not evaluate it.
 :::
 
 ```pins
+MojoGrimoire.Core.unreadOf 15363150987015618820
+
 MojoGrimoire.Core.Place.heldIn 15813650761545884037
 
 MojoGrimoire.Core.Place 3049627717320149117
@@ -351,9 +353,9 @@ MojoGrimoire.Core.inPlaceOperator 189283520860108739
 
 MojoGrimoire.Core.unmadeOf 3331402479040854487
 
-MojoGrimoire.Core.Expr.unmade? 2066298959635735657
+MojoGrimoire.Core.Expr.unmade? 3387164226220976371
 
-MojoGrimoire.Core.Stmt.unmade? 14300446819756168688
+MojoGrimoire.Core.Stmt.unmade? 8122224204665548306
 
 MojoGrimoire.Core.dyingAfter 13671543161485451750
 
