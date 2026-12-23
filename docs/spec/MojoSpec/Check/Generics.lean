@@ -65,6 +65,14 @@ there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
 
+:::readable MojoGrimoire.Check.bindTypeArgs MojoGrimoire.Check.inferredCallee
+*Rule: type arguments by keyword.* The type arguments that a call writes in
+brackets, `f[U=Bool, T=Int](...)`, fill the type parameters as arguments fill
+parameters. A type parameter left out takes its type from the arguments of the
+call. A keyword that no type parameter takes is an error, `unexpectedKeyword`,
+and comes after the errors of the binding of the call's arguments.
+:::
+
 :::readable MojoGrimoire.Check.instanceError MojoGrimoire.Check.instanceError.firstError
 *Rule: an instance that cannot exist.* A call names an instance that cannot
 exist when a type parameter is left unbound, or there are more type
@@ -87,8 +95,8 @@ after `self`, and a call `x.m(...)` on a value of the struct calls it.
 
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
 *Rule: the instance a call runs.* A call of a generic function or method with as
-many arguments as parameters binds each type parameter to the type of the
-first argument whose parameter has that type, or holds it as the type of an
+many arguments as parameters binds each type parameter to the type argument written for
+it, or else to the type of the first argument whose parameter has that type, or holds it as the type of an
 element of a tuple, a list or an array; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
 runs that instance, with its parameters and its result at those types.
 When one is left unbound, the call names an instance that cannot exist
@@ -124,15 +132,15 @@ MojoGrimoire.Check.tyKey 7031344349770645019
 
 MojoGrimoire.Check.typeArgTy 15542028983667023691
 
-MojoGrimoire.Check.instanceError 12636600165942230524
+MojoGrimoire.Check.instanceError 4875773830584275619
 
-MojoGrimoire.Check.instanceError.firstError 12628910466367915843
+MojoGrimoire.Check.instanceError.firstError 11509213981556567621
 
 MojoGrimoire.Check.Ty.substStructs 16239445127577075781
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 16720768401681124516
+MojoGrimoire.Check.genericCall 5834910334502993227
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -153,4 +161,8 @@ MojoGrimoire.Check.bindTypes 17526015127486555157
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
 MojoGrimoire.Check.heldTy? 17553294136030221065
+
+MojoGrimoire.Check.bindTypeArgs 5559176463316332328
+
+MojoGrimoire.Check.inferredCallee 5989135812063670704
 ```
