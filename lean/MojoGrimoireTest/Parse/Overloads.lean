@@ -125,9 +125,9 @@ private def twoDestructors (n : String) (a b : String) : List String :=
 #guard inSubset ["def f(k: Int) -> Int:", "    return k", "def main():", "    print(f(3))",
   "def f(k: Bool) -> Int:", "    return 7"]
 #guard outside ["def f(k: Int) -> Int:", "    return k", "def f(k: Bool) -> Int:",
-  "    return y", "def main():", "    var s = reversed(range(1))"] 6 outsideRange
+  "    return y", "def main():", "    var s = reversed(range(1))"] 6 outsideIterator
 #guard outside ["def main():", "    var s = reversed(range(1))", "def f(k: Int) -> Int:", "    return k",
-  "def f(k: Bool) -> Int:", "    return 7"] 2 outsideRange
+  "def f(k: Bool) -> Int:", "    return 7"] 2 outsideIterator
 -- A program outside the subset by an overload is so whatever other error
 -- it has, a redefinition of another name included.
 #guard runLines ["def f(k: Int) -> Int:", "    return 1", "def f(k: Bool) -> Int:",

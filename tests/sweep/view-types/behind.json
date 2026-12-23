@@ -11,7 +11,6 @@
     "view-types/cv_notin": 1225,
     "view-types/cv_overlap_ref_mut": 1225,
     "view-types/cv_sized": 1225,
-    "view-types/mb_enumerate": 1225,
     "view-types/mb_reversed": 1225,
     "view-types/mb_reversed_ref": 1225,
     "view-types/mb_sort": 1225,
