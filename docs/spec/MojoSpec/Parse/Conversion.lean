@@ -29,6 +29,11 @@ A list literal of one element converts as that element does.
 Any other value has no conversion, and the program is rejected.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.errorOfValues
+*Rule: an error of values.* `Error(a, b)` has the text of `String(a, b)`, and
+writes its arguments as often as that does.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
@@ -58,7 +63,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 9102602859006493974
+MojoGrimoire.Parse.TyEnv.conversion 12895661293864914203
 
 MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
@@ -67,4 +72,6 @@ MojoGrimoire.Parse.TyEnv.typeMember 14542568851344876569
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
 MojoGrimoire.Parse.elementsConversion 12994035106625681502
+
+MojoGrimoire.Parse.TyEnv.errorOfValues 6430556637294343268
 ```

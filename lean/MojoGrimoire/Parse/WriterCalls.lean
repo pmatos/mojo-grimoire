@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Check.WriteCalls
 
 /-!
 The calls that write to a writer (#2056).
@@ -22,23 +23,29 @@ def isWriter (prog : Program) (t : Option Ty) : Bool := t.any (conformsTo prog �
 def writesTo (w : Expr) (args : List Expr) (callee := stringWritePart) : Expr × Option Ty :=
   (.call callee ((w :: args).map borrowedTransfer), some .noneType)
 
+/-- The call that writes to the writer `w` what `repr` gives for the value `e` of the
+type `t`, if the model has it. -/
+def reprWrite (prog : Program) (t : Ty) (e w : Expr) : Option Expr := do
+  if t == .noneType then return (writesTo w [.str "None"]).1
+  guard (printable prog t)
+  let known := representable prog (prog.structs.length + 64) t
+  return .call (if known then functionName reprWriter [Print.tyText t] else unnamedRepr) [borrowedTransfer e, borrowedTransfer w]
+
 /-- The method call `p.m(args)` of a place of type `t`, with its arguments
 inferred as `typed`, when it writes to a writer and the type declares no
 method of its own for it. -/
-def TyEnv.writerCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
+def writingCall (prog : Program) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
-  guard (["write", "write_string", "write_to", "write_repr_to", writePart, writeAll].contains m)
+  let hidden := hiddenWrite? m
+  guard (hidden.isSome || ["write", "write_string", "write_to", "write_repr_to"].contains m)
   let any := t == some (.struct writerName)
   guard (any || (declaredMethod prog t m).isNone)
   let value := stringReceiver p
+  if let some f := hidden then return writesTo value (typed.get.map (·.1)) f
   match m, typed.get with
   | "write", rs =>
     guard (isWriter prog t)
     return writesTo value (rs.map (·.1)) (if any then stringWriteAll else stringWrite)
-  | "$writeAll", rs =>
-    guard (isWriter prog t)
-    return writesTo value (rs.map (·.1)) stringWriteAll
-  | "$write", [r] => return writesTo value [r.1]
   | "write_string", [r] =>
     guard (any || t == some .string)
     guard (textTy r.2 || viewsText r.2)
@@ -48,14 +55,13 @@ def TyEnv.writerCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) 
     return writesTo w.1 [value]
   | "write_repr_to", [w] =>
     guard (isWriter prog w.2)
-    let (text, _) ← env.fittingCall prog "repr" (← t) [(value, t)]
-    return writesTo w.1 [text]
+    return (← reprWrite prog (← t) value w.1, some .noneType)
   | _, _ => none
 
 /-- The method call `p.m(args)` of a place of type `t`, when it is the slice of a
-struct (`TyEnv.structSlice`) or writes to a writer (`TyEnv.writerCall`). -/
+struct (`TyEnv.structSlice`) or writes to a writer (`writingCall`). -/
 def TyEnv.earlyCall (prog : Program) (env : TyEnv) (p : Place) (t : Option Ty) (m : Name)
     (typed : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  env.structSlice prog p t m typed <|> env.writerCall prog p t m typed
+  env.structSlice prog p t m typed <|> writingCall prog p t m typed
 
 end MojoGrimoire.Parse

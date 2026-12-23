@@ -16,7 +16,7 @@ trivially. It has a getter and a setter of its lanes at an $`\mathsf{Int}`, so
 a lane is a value behind a subscript and no place of its own. `len` gives the
 number of lanes. A vector is true when some lane is not zero. `==` holds when
 all lanes are equal, and `!=` when some differ. It is written as its lanes
-between square brackets, separated by a comma and a space.
+between square brackets, separated by a comma and a space, each of these a piece.
 :::
 
 :::readable MojoGrimoire.Parse.vectorStructs
@@ -26,9 +26,9 @@ tuples of two of them.
 :::
 
 ```pins
-MojoGrimoire.Parse.vectorSource 12191175327811633136
+MojoGrimoire.Parse.vectorSource 16286543531367174411
 
-MojoGrimoire.Parse.vectorDecl 4577692490746587025
+MojoGrimoire.Parse.vectorDecl 10178842660583846192
 
 MojoGrimoire.Parse.vectorStructs 9576692988195154064
 ```

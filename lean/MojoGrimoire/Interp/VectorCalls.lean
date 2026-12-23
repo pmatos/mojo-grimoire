@@ -77,11 +77,6 @@ def recastLanes (xs : List Value) (v : VectorTy) : EvalM (List Value) := do
   let some ys := (xs.mapM Value.number?).bind fun ns => recastBits? ns v.lane v.length | stuck "lanes without bits"
   pure (ys.map .ofNumber)
 
-/-- The text of a vector, `[1, 2]`, or of the one number that it is. -/
-def lanesText (v : VectorTy) (xs : List Value) (repr : Bool) : String :=
-  let inner := ", ".intercalate (xs.map Value.show)
-  if repr then v.name ++ "(" ++ inner ++ ")" else if v.length == 1 then inner else "[" ++ inner ++ "]"
-
 /-- An access to a lane past the end is outside the subset: the compiler
 checks no index, and what the program then reads or changes is garbage. -/
 def laneIndex (n : Nat) (i : Value) : EvalM Nat := do
@@ -157,8 +152,6 @@ def vectorResult (c : VectorCall) (t : Ty) (args : List Value) : EvalM Value := 
   | "lane", [_, i] => return (xs[← laneIndex xs.length i]?).getD .uninit
   | "store", [_, i, _] =>
     return .ofLanes c.self (xs.set (← laneIndex xs.length i) ((rest.getLastD []).headD .uninit))
-  | "text", _ => return .string (lanesText c.self xs false)
-  | "repr", _ => return .string (lanesText c.self xs true)
   | "any", _ | "__bool__", _ => return .bool (xs.any laneHolds)
   | "all", _ => return .bool (xs.all laneHolds)
   | "__len__", _ => return .int xs.length

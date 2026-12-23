@@ -98,13 +98,13 @@ def readingResult (result : List Value → Option Value) :=
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
-takes the `fuel` left. -/
-def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
+takes the `fuel` left, and `call` runs what writes a struct. -/
+def builtinResult (fuel : Nat) (call : GetterCall) (env : Env) (f : Name) (args : List Expr)
     (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   if let (some op, some sig) := (Check.stringOp f, Check.stringSig f) then
-    return ← stringResult fuel op (prepare sig.params args) load drop cleanup
+    return ← stringResult fuel call op (prepare sig.params args) load drop cleanup
   if let (some (_, op, _), some sig) := (Check.numInPlaceOp f, Check.numInPlaceSig f) then
     return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
   if let (some c, some sig) := (VectorCall.ofName? f, Check.vectorSig f) then
@@ -138,7 +138,9 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     .value <$> rangeOf (RangeType.ofArity args.length .int).form (← vs.mapM rangeArg)
   | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] =>
     finish (← rangeStep env x (f == rangeNext))
-  | _, _ => stuck s!"unknown function {f}"
+  | _, _ =>
+    if (libraryFunction? f).any (·.1 == reprWriter) then throw (.outside "a representation of a type without a name")
+    stuck s!"unknown function {f}"
 
 /-- The descriptor of the output that a `print` writes to: the value of
 `output` (`splitOutput`), or 1, the output of the program. -/
@@ -171,15 +173,17 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
     let w :: rest := args | stuck "a write with no receiver"
     let .loc r ← operand w | stuck "a write to no location"
     let vs ← writtenArgs operand load rest call
-    writeValues call r (vs.map (·.value)) (f == Check.stringWriteAll)
+    let vs' : List Value := vs.map Written.value
+    if f == Check.stringWriteOpen then openWriter r
+    else if f == Check.stringWriteClose then closeWriter r
+    else if f == Check.stringWriteRepr then vs'.forM fun v => putPieces call r v.reprPieces
+    else writeValues call r vs' (f == Check.stringWriteAll)
     destroyWritten call (writtenTemps vs)
     drop
     finish (pure .none) []
     return .value .none
   let (v, temps) ← if f == "String" then do
-      let once := writesOnce args
-      let (written, temps) ← writtenParts operand load args call
-        (sink := if once then .buffer else .text) (counted := !once)
+      let (written, temps) ← writtenParts operand load args call (if writesOnce args then .buffer else .text)
       pure (Value.string (written "" ""), temps)
     else do pure (Value.none, ← printLine operand load args call)
   destroyWritten call temps

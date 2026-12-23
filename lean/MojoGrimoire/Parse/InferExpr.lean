@@ -73,6 +73,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     let (a, t) := inferExpr prog env .unknown e
     match a with
     | .place p => ⟨p, t, false⟩
+    | .list .unknown _ => ⟨.deref x (env.retype prog (t.getD .unknown) a).1, t, false⟩
     | _ => ⟨.deref x a, t, false⟩
   | .field p f =>
     have := sizeOf_name_pos f

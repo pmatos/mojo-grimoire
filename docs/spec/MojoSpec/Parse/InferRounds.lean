@@ -37,7 +37,6 @@ outside this definition.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.pickDecl? 2623384167642624063
 
 MojoGrimoire.Parse.declarePick 12081410486128052531
@@ -46,5 +45,5 @@ MojoGrimoire.Parse.inferRounds 15948548106814602708
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 13203909676661308621
+MojoGrimoire.Parse.functionDecl? 8044334329646012285
 ```

@@ -289,7 +289,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
         if f == "print" || f == "String" || writesText f then
           writingResult f ev ld args (dropAll prog n env pre) (fin 0 []) get
         else
-          builtinResult n env f args (evalRef prog n env) (evalListArg prog n env · false)
+          builtinResult n get env f args (evalRef prog n env) (evalListArg prog n env · false)
             (evalArgs prog n env) (loadArgs prog n env) (dropAll prog n env pre) (fin 0)
     | .method p m args => methodCallWith prog env n (evaluators prog n env) ends (dropAll prog n env pre) p m args
     | .callValue t c args =>

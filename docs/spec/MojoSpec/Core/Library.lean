@@ -21,7 +21,7 @@ such a name too. The name of each of these types is a text with
 brackets, as for a type of tuples.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
@@ -86,7 +86,7 @@ MojoGrimoire.Core.libraryFunctions 4091132089499543250
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 9312160774152729725
+MojoGrimoire.Core.libraryHelpers 3845170022090895568
 
 MojoGrimoire.Core.mathFunctions 14738869062811582049
 
@@ -117,4 +117,6 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+
+MojoGrimoire.Core.reprWriter 12988860566352043611
 ```

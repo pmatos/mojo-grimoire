@@ -127,19 +127,19 @@ def Written.value : Written → Value
 
 /-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
 writes its text, with `call` for the writers of structs (`writtenText`), to a
-writer of the kind `sink`. `String` first writes them all to one that only
-counts, to find how long the text is, when `counted` holds. `send` takes each
+writer of the kind `sink`. For a `String` they are all counted first, and written
+through a buffer if the text gets long (`countedLong`). `send` takes each
 text as soon as it is written. Also the values that the arguments made
 (`writtenTemps`). -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (sink : Sink) (counted := false)
+    (args : List Expr) (call : GetterCall) (sink : Sink)
     (send : String → EvalM Unit := fun _ => pure ()) :
     EvalM ((String → String → String) × List Value) := do
   let (layout, args) := splitLayout args
   let vs ← writtenArgs operand load args call
-  if counted then vs.forM fun v => discard (writtenText call .buffer v.value)
+  let long ← if sink == .text then countedLong call 0 (vs.map Written.value) else pure true
   let parts ← vs.mapM fun v => do
-    let t ← writtenText call sink v.value
+    let t ← writtenText call (if long then .buffer else sink) v.value
     send t
     pure t
   let written (sep stop : String) := (layout.getD {}).text sep stop parts

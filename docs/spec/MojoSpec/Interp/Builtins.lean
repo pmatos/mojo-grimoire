@@ -25,13 +25,14 @@ Both calls read the values before releasing their temporaries. As a
 statement `print` writes the line and keeps the variables. A `print` that names
 an output of the program writes there. `w.write(…)`
 on a writer `w` locates `w`, then writes its arguments to it (the section on
-writers), and gives `None`.
+writers), and gives `None`. So do the other operations that write.
 The length of a view is that of the elements that it shows.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
 *Reading the arguments.* A String operation evaluates its receiver
-and other arguments, then reads them together, and has the fuel left. A String append keeps
+and other arguments, then reads them together, and has the fuel left. It writes
+the structs among them with their own writers. A String append keeps
 the destination available for mutation. The call `len` reads its argument before releasing
 the values last used there. `range` reads all its arguments after
 evaluating the last one, then gives a range value and releases those
@@ -77,11 +78,11 @@ MojoGrimoire.Interp.lenOf 535338610497926250
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writingResult 10708922632524981449
+MojoGrimoire.Interp.writingResult 1554678181554753544
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 1860049873116706182
+MojoGrimoire.Interp.builtinResult 18324682268839696988
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 

@@ -78,7 +78,8 @@ narrowed to their type, and of its string literals as they are, separated
 by spaces. The String constructor reads the same writable operands
 with the same timing and joins their text with no separator. It writes all
 of them to a counter, to find the length of the text, and then writes them again, so a
-`print` inside `write_to` comes out twice.
+`print` inside `write_to` comes out twice. A text of more than 23 bytes
+is then written to a buffer, not to a `String` (the section on writers).
 $`\_ = e` resolves a place with all its indices. This preserves
 the effects of each index without requiring a reference to a computed
 integer. For any other expression it evaluates $`e` and destroys
@@ -203,7 +204,7 @@ MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 5237726676486634935
+MojoGrimoire.Interp.writtenParts 14626847165165180081
 
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 

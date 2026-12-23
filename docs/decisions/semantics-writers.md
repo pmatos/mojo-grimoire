@@ -21,10 +21,36 @@ in the program that the checks read, and makes a copy of every `write_to` for
 each. A function that has other type parameters, or two parameters of one
 writer type, is copied as any generic function is.
 
-## Three operations
+## The operations that write
 
 How often a value is written depends on how the writer is known: `s.write(x)`
 writes `x` once if `s` is a `String`, and twice if it is a writer of any type that
 holds a `String`. So the types decide which of the operations `$String$write`,
 `$String$writeAll` and `$String$writePart` a call is. The last one writes one value
-once, for `x.write_to(w)` and for the parts of what the library writes.
+once, for `x.write_to(w)` and for the parts of what the library writes. Three
+more serve only the library's own text: `$String$writeRepr` writes a number or a
+text as `repr` does, and `$String$writeOpen` and `$String$writeClose` stand around
+the elements of a list.
+
+## A `String` that is none for a while
+
+Two rules say that a value is not written twice though its text ends in a
+`String`: within the elements of a list, and once the text is longer than 23
+bytes. In Mojo another writer then stands between. The model has no such
+writer: the value in the place of the `String` becomes a buffer with the same
+text (`Interp.openWriter`), and a `String` again at the end. So the place stays
+the one that the program named, and the counting looks only at what it holds.
+
+The 23 bytes are a fact of how a `String` is stored, and the rule reads
+differently for a program: with a short text a `print` in a nested `write_to`
+comes out more often. It is modelled because it is seen, and the probes
+`h_*` of [writing](../../tests/sweep/writing/README.md) fix the number.
+
+## `repr` as a function of the program
+
+`repr(x)`, `x.write_repr_to(w)` and `{!r}` in `format` all call one function for
+the type of `x`, `write_repr`, written in Mojo and declared in the program once
+for each type (`Parse.reprWriterSource`). The template of `format` may be known
+only when the program runs, so a program has the function for every argument of
+`format` that is a struct, a list or an array. A type with no name in the model
+has none, and a run that needs it ends outside the subset.

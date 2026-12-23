@@ -20,7 +20,7 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.reprBody MojoGrimoire.Parse.writeTexts MojoGrimoire.Parse.reprRowSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.headPieces MojoGrimoire.Parse.reprWriterSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
@@ -40,12 +40,19 @@ of the file `main.mojo`.
   that method writes. Any other is its name, then in parentheses each field
   as its name, `=` and its representation, even when the struct has a
   `write_to` of its own.
+
+A writer gets such a text in pieces. The name of a type that has others in it is
+one piece for each part, and an empty piece stands on either side of its
+arguments. For the elements of a list or an array a `String` is none, as when
+they are printed.
 :::
 
 :::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
-*Definition: the declarations of `repr`.* A program declares `repr` once for
-each type of a value that it calls it with, and for the types of the parts of
-such a value. The value is only read. A value with a part whose type has no
+*Definition: the declarations of `repr`.* `repr(x)` writes to a new `String`. What
+writes is a function of its own, which `x.write_repr_to(w)` calls too, and
+`format` for a field with `!r`. A program declares both once for
+each type of a value that it needs them for, and the second for the types of the
+parts of such a value. The value is only read. A value with a part whose type has no
 name above has no representation here.
 :::
 
@@ -54,27 +61,25 @@ MojoGrimoire.Parse.structText 9538877472698534004
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
-MojoGrimoire.Parse.reprPlainSource 994987555569418357
+MojoGrimoire.Parse.reprOptionalSource 14036677732055320060
 
-MojoGrimoire.Parse.reprErrorSource 14104076043101766696
+MojoGrimoire.Parse.reprPartsSource 10508755450876891384
 
-MojoGrimoire.Parse.reprListSource 2931451704033071916
+MojoGrimoire.Parse.reprSource 9888651788516257516
 
-MojoGrimoire.Parse.reprOptionalSource 11670524263971118703
-
-MojoGrimoire.Parse.reprPartsSource 12601811385039099886
-
-MojoGrimoire.Parse.reprOwnSource 9946395123558087716
-
-MojoGrimoire.Parse.reprSource 3566661093333588707
-
-MojoGrimoire.Parse.reprDecl 2648634728270350728
+MojoGrimoire.Parse.reprDecl 6239063345037525013
 
 MojoGrimoire.Parse.representable 17344709437964349821
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 
-MojoGrimoire.Parse.reprVectorSource 37854401401453033
+MojoGrimoire.Parse.reprBody 296416153133533420
 
-MojoGrimoire.Parse.reprStaticSource 4459629514084798443
+MojoGrimoire.Parse.writeTexts 12108440185244297015
+
+MojoGrimoire.Parse.reprRowSource 13767195259695463526
+
+MojoGrimoire.Parse.headPieces 13398218159709290878
+
+MojoGrimoire.Parse.reprWriterSource 5588644012631133699
 ```

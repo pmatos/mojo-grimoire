@@ -49,104 +49,92 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 (`structText`). -/
 def unnamedRepr : Name := "$repr"
 
-/-- `repr` of a number, a `Bool` or a text. -/
-def reprPlainSource : String := "
-def F(x: T) -> String:
-    return \"{!r}\".format(x)
-"
-
-/-- `repr` of a `StaticString`, by that of its text. -/
-def reprStaticSource : String := "
-def F(x: T) -> String:
-    return R0(String(x))
-"
-
-/-- `repr` of an error, by that of its message. -/
-def reprErrorSource : String := "
-def F(x: T) -> String:
-    return \"Error(\" + R0(String(x)) + \")\"
-"
-
-/-- `repr` of a list or an array whose type is named `head`. -/
-def reprListSource (head : String) : String := s!"
-def F(x: T) -> String:
-    var w = String(\"{head}([\")
-    for i in range(len(x)):
-        if i > 0:
-            w.write(\", \")
-        w.write(R0(x[i]))
-    w.write(\"])\")
-    return w
-"
-
-/-- `repr` of a vector of `n` lanes whose type is named `head`. The lanes stand
-as `print` writes them. -/
-def reprVectorSource (head : String) (n : Nat) : String := s!"
-def F(x: T) -> String:
-    var w = String(\"{head}(\")
-    for i in range({n}):
-        if i > 0:
-            w.write(\", \")
-        w.write(x[i])
-    w.write(\")\")
-    return w
-"
-
-/-- `repr` of an optional value whose type is named `head`. -/
-def reprOptionalSource (head : String) : String := s!"
-def F(x: T) -> String:
-    if x:
-        return \"{head}(\" + R0(x.value()) + \")\"
-    return \"{head}(None)\"
-"
-
-/-- `repr` of a struct with a method of its own for it. -/
-def reprOwnSource : String := "
+/-- `repr`, by the function `R0` that writes what it gives. -/
+def reprSource : String := "
 def F(x: T) -> String:
     var w = String()
-    x.write_repr_to(w)
+    R0(x, w)
     return w
 "
 
-/-- `repr` of a value written as `head`, then in parentheses the `parts`, each
-with what stands before it, and `last`. -/
-def reprPartsSource (head : String) (parts : List (String × String)) (last : String) : String :=
-  let write (k : Nat) (before part : String) :=
-    s!"    w.write(\"{if k == 0 then "" else ", "}{before}\", R{k}(x{part}))\n"
-  s!"
-def F(x: T) -> String:
-    var w = String(\"{head}(\")
-{String.join (parts.zipIdx.map fun ((before, part), k) => write k before part)}    w.write(\"{last})\")
-    return w
-"
+/-- The text of a function that writes `repr` of `x` to `w` with the statements
+`body`. -/
+def reprBody (body : List String) : String :=
+  "\ndef F(x: T, mut w: Some[Writer]):\n" ++ String.join (body.map ("    " ++ · ++ "\n"))
 
-/-- The text of `repr` for a value of the type `t`, and what its names stand
-for beside `F` and `T`. -/
-def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
-  let head ← reprHead prog t
-  let parts (ts : List Ty) := ts.zipIdx.map fun (u, k) =>
-    (s!"R{k}", Ty.struct (functionName "repr" [Print.tyText u]))
+/-- The statements that write the pieces `ps` of a text to `w`. -/
+def writeTexts (ps : List String) : List String := ps.map fun p => s!"w._write(\"{p}\")"
+
+/-- `repr` of a list or an array, whose elements are written as the text that
+no `String` is given twice, or of the `n` lanes of a vector, which stand as `print` writes them.
+`head` stands before them and `last` after. -/
+def reprRowSource (head : List String) (lanes : Option Nat) (last : List String) : String :=
+  let (n, element) := match lanes with
+    | some n => (toString n, "w._write(x[i])")
+    | none => ("len(x)", "R0(x[i], w)")
+  let loop := [s!"for i in range({n}):", "    if i > 0:", "        w._write(\", \")", "    " ++ element]
+  reprBody (writeTexts head ++ (if lanes.isNone then "w._open()" :: loop ++ ["w._close()"] else loop) ++ writeTexts last)
+
+/-- `repr` of an optional value whose type is named `head`. -/
+def reprOptionalSource (head : List String) : String :=
+  reprBody (writeTexts (head ++ ["("]) ++ ["if x:", "    R0(x.value(), w)", "else:", "    w._write(\"None\")"] ++ writeTexts [")"])
+
+/-- `repr` of a value written as `head`, then the `parts`, each with the pieces that
+stand before it, and `last`. -/
+def reprPartsSource (head : List String) (parts : List (List String × String)) (last : List String) : String :=
+  reprBody (writeTexts head ++ (parts.zipIdx.flatMap fun ((before, part), k) =>
+    writeTexts ((if k == 0 then [] else [", "]) ++ before) ++ [s!"R{k}(x{part}, w)"]) ++ writeTexts last)
+
+/-- The pieces of the name `name` of the type `t`: the parts of a type
+that has some stand apart, each of the types `parts` between two empty pieces. -/
+def headPieces (prog : Program) (t : Ty) (name : String) : List String :=
+  let named (u : Ty) : List String := (typeText (structText prog 64) 1 u).toList
+  let applied (g : String) (inner : List String) : List String := g :: "[" :: inner ++ ["]"]
   match t with
-  | .list u | .array u _ => pure (reprListSource head, parts [u])
+  | .list u => applied "List" ("" :: named u ++ [""])
+  | .array u n => applied "Array" ("" :: named u ++ ["", ", ", "", toString n])
   | .struct s =>
-    if let some v := VectorTy.ofName? s then return (reprVectorSource v.name v.length, [])
-    if t == errorTy prog then pure (reprErrorSource, parts [.string])
-    else if s == staticName then pure (reprStaticSource, parts [.string])
+    let args := ((appliedArguments prog s).getD []).map named
+    if isOptionalName s then applied "Optional" ("" :: args.flatten ++ [""])
+    else if isTupleName s then applied "Tuple" ("" :: (args.intersperse [", "]).flatten ++ [""])
+    else [name]
+  | _ => [name]
+
+/-- The text that writes `repr` of a value of the type `t`, and what its names stand
+for beside `F` and `T`. -/
+def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
+  let name ← reprHead prog t
+  let head := headPieces prog t name
+  let parts (ts : List Ty) := ts.zipIdx.map fun (u, k) =>
+    (s!"R{k}", Ty.struct (functionName reprWriter [Print.tyText u]))
+  let plain := reprBody ["w._repr(x)"]
+  match t with
+  | .list u | .array u _ => pure (reprRowSource (head ++ ["(", "["]) none ["]", ")"], parts [u])
+  | .struct s =>
+    if let some v := VectorTy.ofName? s then
+      let head := ["SIMD[", "DType.", v.lane.dtypeName, ", ", "", toString v.length, "]("]
+      return (reprRowSource head (some v.length) [")"], [])
+    if t == errorTy prog then
+      pure (reprBody (writeTexts ["Error", "("] ++ ["w._repr(String(x))"] ++ writeTexts [")"]), [])
+    else if s == staticName then pure (reprBody ["w._repr(String(x))"], [])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s
-      pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),
+      let last := if ts.isEmpty then [] else "" :: if ts.length == 1 then [","] else []
+      pure (reprPartsSource (head ++ ["(", ""]) ((List.range ts.length).map fun k => ([], s!"[{k}]")) (last ++ [")"]),
         parts ts)
     else
       let sd ← findStruct prog s
-      if writesItself prog sd "write_repr_to" then return (reprOwnSource, [])
-      pure (reprPartsSource head (sd.fields.zipIdx.map fun ((f, _), k) => (f ++ "=", s!".A{k}")) "",
+      if writesItself prog sd "write_repr_to" then return (reprBody ["x.write_repr_to(w)"], [])
+      pure (reprPartsSource (head ++ ["("]) (sd.fields.zipIdx.map fun ((f, _), k) => ([f, "="], s!".A{k}")) [")"],
         parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
-  | _ => pure (reprPlainSource, [])
+  | _ => pure (plain, [])
 
-/-- The declaration of `repr`, named `f`, for a value of the type `t`. -/
-def reprDecl (prog : Program) (f : Name) (t : Ty) : Option FunDecl := do
-  let (text, names) ← reprSource prog t
+/-- The declaration of `repr`, or of the function that writes what it gives
+(`reprWriter`), named `f`, for a value of the type `t`. -/
+def reprDecl (prog : Program) (f : Name) (t : Ty) (whole : Bool) : Option FunDecl := do
+  let (text, names) ← if whole then some (reprSource, [("R0", Ty.struct (functionName reprWriter [Print.tyText t]))])
+    else reprWriterSource prog t
   (← libraryText (("F", .struct f) :: ("T", t) :: names) text).funs.head?
 
 /-- Whether every part of a value of the type `t` has a representation here:

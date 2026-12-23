@@ -285,7 +285,7 @@ MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 9907198461361244594
+MojoGrimoire.Parse.inferPlace 14608302368879778338
 
 MojoGrimoire.Parse.inferExpr 575792163600843821
 

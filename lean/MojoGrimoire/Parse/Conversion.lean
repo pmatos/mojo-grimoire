@@ -62,6 +62,16 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   guard (e matches .place _ | .call .. | .method ..)
   return (wholeView e, some view)
 
+/-- An `Error` of values that write themselves: that of the `String` of them,
+which writes each twice, as it does (#2056). -/
+def TyEnv.errorOfValues (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == "Error" && builtinName prog f)
+  guard (args.get.any fun r => r.2 matches some (.struct _) | some (.list _) | some (.array ..))
+  guard (args.get.all (·.2.any (printable prog)))
+  let (text, _) ← env.stringConversion prog "String" args
+  return (.call f [text], some (errorTy prog))
+
 /-- The conversion that a call of the prelude's type `f` with the inferred
 arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence.
@@ -70,6 +80,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
   if let some r := vectorConversion prog f args then some r else
+  if let some r := env.errorOfValues prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
       hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else

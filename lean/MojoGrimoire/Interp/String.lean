@@ -6,6 +6,7 @@ import MojoGrimoire.Core.Graphemes
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.TextBytes
 import MojoGrimoire.Interp.TextViews
+import MojoGrimoire.Interp.Writers
 
 /-!
 The stored String operations. Their arguments have been evaluated,
@@ -123,26 +124,28 @@ def Value.hasStruct : Value → Bool
 decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
 
-/-- The representation of the value `v` of type `t`, as `{!r}` writes it
-(`string-literals/repr_*`): an `Int` names its type, as `Int(1)`, and a
-list or an array names its type and writes its elements'
-representations in brackets. A struct's is not modelled yet. -/
-def reprValue : Ty → Value → Option String
-  | .int, .int n => some s!"Int({n})"
-  | .int, .intLit n => some s!"Int({wrap n})"
-  | .num t, .num x => do pure s!"{if t == .bool then t.simdName else t.name}({← x.show?})"
-  | .bool, .bool b => some (if b then "True" else "False")
-  | .string, .string s | .str _, .string s => some (textRepr s)
-  | t@(.list u), .list es _ | t@(.array u _), .list es _ => do
-    pure s!"{← typeText (fun _ _ => none) 0 t}([{", ".intercalate (← es.toList.attach.mapM fun ⟨v, _⟩ => reprValue u v)}])"
-  | _, _ => none
-decreasing_by all_goals (simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega)
+/-- The function that writes to the writer `w` what `repr` gives for a value of the
+type `t`, a parameter of its own (`Core.reprWriter`). -/
+def reprCall (t : Ty) : FunDecl :=
+  ⟨"$repr", [⟨.read, "x", t⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType,
+    [.expr (.call (functionName reprWriter [Print.tyText t]) [.place (.var "x"), .place (.var "w")])], none, false⟩
+
+/-- The text of `repr` for the value `v` of the type `t`, as `{!r}` writes it
+(`string-literals/repr_*`). -/
+def writtenRepr (call : GetterCall) (t : Ty) (v : Value) : EvalM String := do
+  if !(v matches .struct .. | .list ..) then return String.join v.reprPieces
+  collected .text fun w => do
+    let x ← alloc v
+    discard (call (reprCall t) [.arg (.place x), .arg (.place w)] [] [] [])
+    discard (take x)
 
 /-- `format` of the template `text` with the arguments `args` of the
 types `ts`: each field writes its argument as `print` does, or its
 representation for `{!r}`. A template error is raised (`formatTemplate`).
-An argument that is or holds a struct is outside the subset for now. -/
-def stringFormat (text : String) (ts : List Ty) (args : List Arg) :
+A field gives a new String the text of its argument (`collected`), which
+`call` writes, for `{!r}` by the function that the program has for it
+(`reprCall`). -/
+def stringFormat (call : GetterCall) (text : String) (ts : List Ty) (args : List Arg) :
     EvalM (Except String Value) := do
   match formatTemplate text args.length with
   | .error msg => pure (.error msg)
@@ -152,17 +155,19 @@ def stringFormat (text : String) (ts : List Ty) (args : List Arg) :
       | .field i repr => do
         let some a := args[i]? | stuck "a format field past its arguments"
         let v ← a.read
-        if v.hasStruct then throw (.outside "a struct written by format")
-        if !repr then return v.show
-        let some r := reprValue (ts.getD i .unknown) v | stuck "a representation of another type"
-        pure r
+        if !repr then return ← writtenText call .text v
+        writtenRepr call (ts.getD i .unknown) v
     pure (.ok (.string (String.join parts)))
 
 /-- `join` of the elements `es` with the text `sep` between them, each
-written as `print` writes it. -/
-def stringJoin (sep : String) (es : List Value) : EvalM String := do
-  if es.any Value.hasStruct then throw (.outside "a struct written by join")
-  pure (sep.intercalate (es.map Value.show))
+written as `print` writes it. All are written once to find how long the text is
+(`countedLong`). A long one takes each once more. A short one takes the first so,
+and each other one twice, since `sep` and it are two values (`writeValues`). -/
+def stringJoin (call : GetterCall) (sep : String) (es : List Value) : EvalM String := do
+  if !es.any Value.hasStruct then return sep.intercalate (es.map Value.show)
+  let long ← countedLong call (sep.utf8ByteSize * (es.length - 1)) es
+  collected (if long then .buffer else .text) fun w => es.zipIdx.forM fun (v, i) =>
+    writeValues call w (if i == 0 then [v] else [.string sep, v]) false
 
 /-- What the operation `op` gives for `text` with the values `vs` of its
 other arguments, or the message of the error that it raises (#1820). -/
@@ -189,7 +194,7 @@ def textValue (op : TextOp) (text : String) (vs : List Value) : EvalM (Except St
 /-- Apply the selected operation with the `fuel` left. Return a
 conversion error as data until the call has released the arguments it
 borrowed. -/
-def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
+def stringValue (fuel : Nat) (call : GetterCall) (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
   let self :: rest := args | stuck "String operation without a receiver"
   let .ok text ← self.operand op | return (← self.operand op).map .string
   match op, rest with
@@ -223,21 +228,21 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .replace, [old, new] => pure (.ok (.string (stringReplace text (← old.text) (← new.text))))
   | .join _, [elems] => do
     let .list es _ ← elems.read | stuck "join of a value that is not a list"
-    pure (.ok (.string (← stringJoin text es.toList)))
-  | .format ts, args => stringFormat text ts args
+    pure (.ok (.string (← stringJoin call text es.toList)))
+  | .format ts, args => stringFormat call text ts args
   | .text op, args => do textValue op text (← args.mapM (·.read))
   | .view op, args => do pure (.ok (← viewValue op text (← args.mapM (·.read))))
   | _, _ => stuck "unexpected arguments to a String operation"
 
 /-- Evaluate an ordinary argument list, preserving the lifetime of a
 temporary receiver through the operation and releasing it on failure. -/
-def stringResult (fuel : Nat) (op : StringOp) (prepare : EvalM (List Pending))
+def stringResult (fuel : Nat) (call : GetterCall) (op : StringOp) (prepare : EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
   let args ← load ps
   drop
-  let r ← stringValue fuel op args
+  let r ← stringValue fuel call op args
   finish ps (pure (r.toOption.getD .none)) args
   match r with
   | .ok v => viewResult op v

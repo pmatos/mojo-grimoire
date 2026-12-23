@@ -61,7 +61,6 @@ def _root_.MojoGrimoire.Core.VectorCall.types (c : VectorCall) : Option (List Ty
   | "list" => some (List.replicate (c.args.headD 0).toNat t, v)
   | "__bool__" | "any" | "all" => some ([v], .bool)
   | "__contains__" => some ([v, t], .bool)
-  | "text" | "repr" => some ([v], .string)
   | "reduce_bit_count" | "__len__" => some ([v], .int)
   | "select" => some ([v, to, to], to)
   | "insert" => some ([v, to], v)

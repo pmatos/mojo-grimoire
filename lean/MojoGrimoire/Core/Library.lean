@@ -87,10 +87,13 @@ def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunc
 a program that imports one has it. -/
 def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 
+/-- The function that writes to a writer what `repr` gives for a value. -/
+def reprWriter : Name := "write_repr"
+
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  [reprWriter, "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

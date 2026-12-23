@@ -13,7 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.assertParams MojoGrimoire.Parse.assertEqualSource
 *Rule: `assert_equal(a, b)` and `assert_not_equal(a, b)`.* They evaluate
 `a == b` once. When the result is not the one that the name says, they raise an
-error whose text has both values, each on a line of its own, and then the
+error whose text has both values, each made a `String` first and on a line of its own, and then the
 message, when the call gives one that is not empty.
 :::
 
@@ -37,10 +37,9 @@ file, which this semantics leaves open: it writes `?` there.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.assertParams 9062982498770005227
 
-MojoGrimoire.Parse.assertEqualSource 17989382191877657508
+MojoGrimoire.Parse.assertEqualSource 14341571842079852393
 
 MojoGrimoire.Parse.assertTrueSource 1732336309766819181
 

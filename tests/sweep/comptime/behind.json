@@ -18,8 +18,6 @@
     "comptime/lit_int_shift": 1814,
     "comptime/lit_lit_shift_neg": 1814,
     "comptime/lit_set": 1814,
-    "comptime/made_lst": 1814,
-    "comptime/made_lst2": 1814,
     "comptime/reach_assert_str_cond": 1814,
     "comptime/reach_order_index2": 1814,
     "comptime/reach_ret_const": 1814,

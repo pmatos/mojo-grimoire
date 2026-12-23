@@ -23,7 +23,7 @@ def assertEqualSource (differ message : Bool) : String :=
   let (test, sign) := if differ then ("not (lhs == rhs)", "!=") else ("lhs == rhs", "==")
   "def F(" ++ assertParams "lhs: T, rhs: T" message ++ ") raises:\n    if " ++ test ++
   ":\n        return\n    var text = String(\"At ?: AssertionError: `left " ++ sign ++
-  " right` comparison failed:\\n   left: \", lhs, \"\\n  right: \", rhs)\n" ++
+  " right` comparison failed:\\n   left: \", String(lhs), \"\\n  right: \", String(rhs))\n" ++
   (if message then "    if msg != \"\":\n        text = String(text, \"\\n  reason: \", msg)\n" else "") ++
   "    raise Error(text)\n"
 

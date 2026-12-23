@@ -1,34 +1,19 @@
 {
   "note": "Probes of tests/sweep/writers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "writers/ch_arr": 2056,
     "writers/ch_codepoint": 2056,
-    "writers/ch_default": 2056,
     "writers/ch_dict": 2056,
-    "writers/ch_err": 2056,
-    "writers/ch_generic_name": 2056,
-    "writers/ch_list": 2056,
-    "writers/ch_nested_name": 2056,
-    "writers/ch_opt": 2056,
-    "writers/ch_repr": 2056,
-    "writers/ch_repr2": 2056,
     "writers/ch_set": 2056,
-    "writers/ch_simd": 2056,
     "writers/ch_tstr": 2056,
-    "writers/ch_tup": 2056,
     "writers/eo_ambiguous": 2056,
     "writers/eo_own_trait_both": 2056,
     "writers/eo_own_trait_req": 2056,
     "writers/eo_trait_inherits": 2056,
-    "writers/ex_literal_receiver": 2056,
     "writers/ex_ref_result_writer": 2056,
     "writers/ow_count_types": 2056,
-    "writers/ow_int_write_to": 2056,
-    "writers/ow_list_write_to": 2056,
     "writers/ow_own_write": 2056,
     "writers/ow_print_dict": 2056,
     "writers/ow_print_file": 2056,
-    "writers/ow_repr_direct": 2056,
     "writers/wt_arc": 2056,
     "writers/wt_indent": 2056,
     "writers/wt_nested_fn": 2056,
@@ -37,7 +22,6 @@
     "writers/wt_ref_writer": 2056,
     "writers/wt_shared_count": 2056,
     "writers/wt_span_field": 2056,
-    "writers/wt_var": 2056,
-    "writers/xc_generic_writable": 2056
+    "writers/wt_var": 2056
   }
 }

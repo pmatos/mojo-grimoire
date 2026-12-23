@@ -82,6 +82,7 @@ import MojoSpec.Check.RefCall
 import MojoSpec.Check.Expr
 import MojoSpec.Check.CallArms
 import MojoSpec.Check.PrintDrops
+import MojoSpec.Check.WriteCalls
 import MojoSpec.Check.Invocation
 import MojoSpec.Check.Ref
 import MojoSpec.Check.ViewAccess
@@ -184,6 +185,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.ByteLength "The bytes of a list's elements" MojoSpec.Check.ByteLength (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.WriteCalls "Operations that write" MojoSpec.Check.WriteCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
 

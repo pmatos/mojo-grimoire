@@ -311,12 +311,19 @@ def Stmt.blockCallNames : List Stmt → List Name
   | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
 end
 
-/-- The names of the functions that the bodies of the program call, and of
-the types of vectors that one of these is an operation on. -/
+/-- The names of the functions that write what `repr` gives for the arguments
+of `format`, if `f` is a call of it, whose template may ask for that. -/
+def shownBy (f : Name) : List Name :=
+  match stringOp f with
+  | some (.format ts) => (ts.filter (· matches .struct _ | .list _ | .array ..)).map fun t => functionName reprWriter [Print.tyText t]
+  | _ => []
+
+/-- The names of the functions that the bodies of the program call or that
+write their values (`shownBy`), and of the types of vectors that one of these is an operation on. -/
 def programCallNames (prog : Program) : List Name :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f)
+  (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f) ++ shownBy f
 
 /-- The program `prog` with the instances `insts` declared after its other
 declarations: an instance of a generic method `S.m`, named `S.m[…]`, as

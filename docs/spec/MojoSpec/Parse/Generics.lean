@@ -64,13 +64,14 @@ A keyword in a call through the type parameter still names a parameter of
 the bound's method.
 :::
 
-:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
+:::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.shownBy MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
 *Rule: the instances a program has.* A program has each instance that one
 of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls.
+The types of vectors that a call takes or gives count as names it calls, and so
+does what writes the representation of an argument of `format`.
 :::
 
 ```pins
@@ -116,7 +117,7 @@ MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
 
 MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
-MojoGrimoire.Parse.programCallNames 579069041877970346
+MojoGrimoire.Parse.programCallNames 8333833576898786938
 
 MojoGrimoire.Parse.withInstances 9701104442702301341
 
@@ -131,4 +132,6 @@ MojoGrimoire.Parse.FnParams.structNames 17090262890851030719
 MojoGrimoire.Parse.boundMarkers 9547228752930563086
 
 MojoGrimoire.Parse.markVia 15176819777345817630
+
+MojoGrimoire.Parse.shownBy 6017673191221688977
 ```

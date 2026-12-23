@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable

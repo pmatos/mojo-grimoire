@@ -14,15 +14,18 @@ backslash, a newline, a tab or a carriage return. -/
 def letterEscape? (c : Char) : Option String :=
   [('\\', "\\\\"), ('\n', "\\n"), ('\t', "\\t"), ('\r', "\\r")].lookup c
 
-/-- The representation of the text `s`, as `repr` and `{!r}` write it: in
+/-- The pieces of the representation of the text `s`, as `repr` and `{!r}` write it: in
 single quotes, with a quote, a backslash, a newline, a tab and a carriage return
 escaped by a backslash, every other ASCII control character as `\xHH`,
 and every other character as it is (`string-literals/repr_str`). -/
-def textRepr (s : String) : String :=
+def textReprPieces (s : String) : List String :=
   let esc (c : Char) : String :=
     if c == '\'' then "\\'" else (letterEscape? c).getD <|
       if c.toNat < 32 || c.toNat == 127 then "\\x" ++ hexByte c.toNat else String.singleton c
-  "'" ++ String.join (s.toList.map esc) ++ "'"
+  "'" :: s.toList.map esc ++ ["'"]
+
+/-- The representation of the text `s` (`textReprPieces`). -/
+def textRepr (s : String) : String := String.join (textReprPieces s)
 
 /-- What `ascii` gives for the text `s`: its codepoints that ASCII can show,
 and every other byte as `\xHH`. The quotes are double ones when `s` has a

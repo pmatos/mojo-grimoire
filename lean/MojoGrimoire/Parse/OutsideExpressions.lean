@@ -159,7 +159,9 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     Option String × Option Ty :=
   let (found, t) := receiver
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
-  (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
+  -- A number's `__hash__` is modelled, so a call with one argument is wrong.
+  let member := if m == "__hash__" && args.length == 1 then none else sc.memberOutside t m true
+  (found <|> turnsOutside true m <|> member <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
 /-- A pointer in a tuple or in an optional value is outside the subset
@@ -227,7 +229,8 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)
   | .deref x e =>
-    let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e)
+    let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e) <|>
+      if e matches .call .. | .method .. then none else (inferExpr sc.prog env .unknown e).2
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 

@@ -44,7 +44,12 @@ struct V(ImplicitlyCopyable, TrivialRegisterPassable, Equatable, Boolable, Sized
         return HasOf(self, value)
 
     def write_to(self, mut writer: Some[Writer]):
-        writer.write_string(TextOf(self))
+        writer._write(\"[\")
+        for i in range(N):
+            if i > 0:
+                writer._write(\", \")
+            writer._write(self[i])
+        writer._write(\"]\")
 "
 
 /-- The struct of the vectors `v`. -/
@@ -52,8 +57,7 @@ def vectorDecl (v : VectorTy) : Option StructDecl :=
   let call (x fn : Name) : Name × Ty := (x, .struct ({ fn, self := v } : VectorCall).name)
   fromSource
     [("V", .struct v.name), ("T", .num v.lane), call "LaneOf" "lane", call "StoreOf" "store",
-      call "TruthOf" "__bool__", call "EqualOf" "__eq__", call "DifferentOf" "__ne__", call "HasOf" "__contains__",
-      call "TextOf" "text"]
+      call "TruthOf" "__bool__", call "EqualOf" "__eq__", call "DifferentOf" "__ne__", call "HasOf" "__contains__"]
     [("N", toString v.length)] vectorSource
 
 /-- The types of vectors that the operation on them that `f` names gives or

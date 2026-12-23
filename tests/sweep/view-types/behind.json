@@ -15,7 +15,6 @@
     "view-types/mb_reversed_ref": 1225,
     "view-types/mb_sort": 1225,
     "view-types/mb_swap_views": 1225,
-    "view-types/mt_ty_literal": 1225,
     "view-types/mt_ty_origin_interior": 1225,
     "view-types/mt_ty_var": 1225,
     "view-types/op_in": 1225,

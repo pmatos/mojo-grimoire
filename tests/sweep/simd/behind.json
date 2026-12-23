@@ -35,7 +35,6 @@
     "simd/n_widthvar": 1813,
     "simd/o_matmul": 1813,
     "simd/p_dtype": 1813,
-    "simd/p_fmt": 1813,
     "simd/p_tstring": 1813,
     "simd/p_tylen": 1813,
     "simd/pb_import_bit": 1813,
