@@ -293,6 +293,19 @@ too many stay `arityMismatch`.
 See [compile-time code](conformance-classes-comptime.md) for the classes
 that only such code has, and for the messages it shares with older classes.
 
+## Errors of decorators
+
+The human leaves the names of classes to the implementer since 2026-12-23
+(#1819). `invalidDecorator` is a decorator on a declaration that cannot have it,
+one with arguments that it does not take, and one that contradicts another, as
+`@always_inline` beside `@no_inline`. The compiler has a message for each decorator;
+they are one class, since each says that the decorator is wrong there.
+`inlinedRecursion` is "function has recursive call to 'always_inline' function".
+Two exported functions of one symbol, "invalid re-export of f", are
+`duplicate`. The messages of `@always_inline("builtin")` about the body of its
+function, and those of the decorators that the model does not have, record no
+class.
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

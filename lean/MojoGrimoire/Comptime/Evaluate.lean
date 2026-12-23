@@ -156,7 +156,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
   | .ok ir =>
     let some fd := findFun ir valueName | reject sc .failedEvaluation
-    let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, []⟩
+    let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none⟩
     match (callFun ir evalFuel fd []).run machine with
     | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"
