@@ -44,25 +44,25 @@ Every optional expression, statement and block equals itself.
 :::
 
 ```pins
-MojoGrimoire.Core.Place.beq 8323955167868267116
+MojoGrimoire.Core.Place.beq 15150755503484473770
 
-MojoGrimoire.Core.instBEqPlace 4600401314096424899
+MojoGrimoire.Core.instBEqPlace 10342931291519536645
 
-MojoGrimoire.Core.Expr.beq 12775136426060342427
+MojoGrimoire.Core.Expr.beq 1740508357987891805
 
-MojoGrimoire.Core.Place.beqList 12416070798402512315
+MojoGrimoire.Core.Place.beqList 11714036563716272382
 
-MojoGrimoire.Core.Expr.beqList 11467740783689355212
+MojoGrimoire.Core.Expr.beqList 11629596579542879687
 
-MojoGrimoire.Core.Expr.beqOption 8674711356836497043
+MojoGrimoire.Core.Expr.beqOption 4159449219460387487
 
-MojoGrimoire.Core.instBEqExpr 52391069106126950
+MojoGrimoire.Core.instBEqExpr 16023486873276755566
 
-MojoGrimoire.Core.Stmt.beq 4320906364293771270
+MojoGrimoire.Core.Stmt.beq 16476321301058967262
 
-MojoGrimoire.Core.Stmt.beqList 12650730493024209689
+MojoGrimoire.Core.Stmt.beqList 1801905840520237155
 
-MojoGrimoire.Core.instBEqStmt 12255579679871008513
+MojoGrimoire.Core.instBEqStmt 5653941147251276963
 
 MojoGrimoire.Core.Place.beq_iff 7983404924987348729
 

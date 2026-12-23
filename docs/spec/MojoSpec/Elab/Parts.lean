@@ -72,35 +72,35 @@ that a first scan of its body leaves.
 :::
 
 ```pins
-MojoGrimoire.Elab.underField 17596869438939597041
+MojoGrimoire.Elab.underField 5708021022307329297
 
-MojoGrimoire.Elab.orderPaths 13234605594366029800
+MojoGrimoire.Elab.orderPaths 933290707244497661
 
 MojoGrimoire.Elab.Scan 12541922720513358550
 
-MojoGrimoire.Elab.markHeld 4459834707312024781
+MojoGrimoire.Elab.markHeld 7216002450860010654
 
-MojoGrimoire.Elab.markEmpty 4459834707312024781
+MojoGrimoire.Elab.markEmpty 1604167415992952562
 
-MojoGrimoire.Elab.fillEmpty 8466389309454461841
+MojoGrimoire.Elab.fillEmpty 8466209548962807536
 
-MojoGrimoire.Elab.holdsAbove 12656187804069382003
+MojoGrimoire.Elab.holdsAbove 15117808244710943472
 
-MojoGrimoire.Elab.emptyAfterIf 3406841807920345772
+MojoGrimoire.Elab.emptyAfterIf 16650600851591397571
 
-MojoGrimoire.Elab.emptyExpr 15964096193979305187
+MojoGrimoire.Elab.emptyExpr 884720151672692553
 
-MojoGrimoire.Elab.stateStmt 1145097450072924617
+MojoGrimoire.Elab.stateStmt 4926104437633775061
 
-MojoGrimoire.Elab.stateBlock 17038743991708334238
+MojoGrimoire.Elab.stateBlock 7391853243655789477
 
-MojoGrimoire.Elab.scanStmt 17280902774563144479
+MojoGrimoire.Elab.scanStmt 6183083795149615455
 
-MojoGrimoire.Elab.startHeld 17103450450922676557
+MojoGrimoire.Elab.startHeld 5831672565207977283
 
-MojoGrimoire.Elab.orderedParts 2727653026790997370
+MojoGrimoire.Elab.orderedParts 8515483552217040741
 
-MojoGrimoire.Elab.assignedParts 13665648899411590892
+MojoGrimoire.Elab.assignedParts 17466241921199824249
 
 MojoGrimoire.Elab.scanStmt_state 10120547253320170368
 

@@ -49,27 +49,27 @@ covered.
 
 ```pins
 
-MojoGrimoire.Check.required 11439646139685403646
+MojoGrimoire.Check.required 6046433237571243294
 
-MojoGrimoire.Check.unnamed 6793423703558507973
+MojoGrimoire.Check.unnamed 7989406745210586365
 
-MojoGrimoire.Check.optional 8689573844571786063
+MojoGrimoire.Check.optional 14672164875551407909
 
-MojoGrimoire.Check.libraryFunction 119614385944288275
+MojoGrimoire.Check.libraryFunction 13991726677290771786
 
-MojoGrimoire.Check.listParameters 12485433524510754439
+MojoGrimoire.Check.listParameters 5526807179590715567
 
-MojoGrimoire.Check.arrayParameters 15736635385713207402
+MojoGrimoire.Check.arrayParameters 5937897070532885701
 
-MojoGrimoire.Check.textParameters 12079580856758277734
+MojoGrimoire.Check.textParameters 16342190179814850278
 
-MojoGrimoire.Check.libraryMethod 9321221481507454474
+MojoGrimoire.Check.libraryMethod 5197312397470947866
 
-MojoGrimoire.Check.lacksMember 78681095274495298
+MojoGrimoire.Check.lacksMember 2898916489738965010
 
-MojoGrimoire.Check.uninitLength 4538259610508385071
+MojoGrimoire.Check.uninitLength 14685635168910470201
 
-MojoGrimoire.Check.libraryGetter 15339130527853877174
+MojoGrimoire.Check.libraryGetter 15700500735432541231
 
-MojoGrimoire.Check.viewParameters 4299155271987765066
+MojoGrimoire.Check.viewParameters 9850357119134981434
 ```

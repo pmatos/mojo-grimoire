@@ -66,15 +66,15 @@ $`2^{17}` is outside the subset, unless the coefficient is zero.
 ```pins
 MojoGrimoire.Parse.Decimal 1207450877499144141
 
-MojoGrimoire.Parse.decimalDigits 7368154771752780883
+MojoGrimoire.Parse.decimalDigits 16300262562174493375
 
-MojoGrimoire.Parse.scanDecimal 6082420071762650238
+MojoGrimoire.Parse.scanDecimal 15819445901222245666
 
-MojoGrimoire.Parse.scanInteger 8626130328572561385
+MojoGrimoire.Parse.scanInteger 4218337612603324533
 
-MojoGrimoire.Parse.scanInteger.digits 126593853499279596
+MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.Decimal.value? 8417637090080171366
+MojoGrimoire.Parse.Decimal.value? 9127891388204866022
 
-MojoGrimoire.Parse.decimalPlaces 5884891224595513211
+MojoGrimoire.Parse.decimalPlaces 3313043285395864060
 ```

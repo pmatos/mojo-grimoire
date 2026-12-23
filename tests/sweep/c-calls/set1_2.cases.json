@@ -1,0 +1,20 @@
+{"template": "set1.template", "cases": [
+{"name": "uninit", "statements": ["var m: Int\n_ = external_call[\"labs\", Int](m)"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'm'"},
+{"name": "write_through", "statements": ["var x = 5\nvar s = String(\"77 \")\n_ = external_call[\"strtoull\", UInt64](s.as_c_string_span().ptr(), Pointer(to=x), c_int(10))\nprint(x - Int(s.unsafe_ptr()))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "write_through_int", "statements": ["var x = 5\nvar s = String(\"77 \")\n_ = external_call[\"strtoull\", UInt64](s.as_c_string_span().ptr(), Int(Pointer(to=x)), c_int(10))\nprint(x == 5)"], "outcome": "finished", "stdout": ["False"]},
+{"name": "sig_then_noarg", "statements": ["print(external_call[\"labs\", Int](Int(-5)))\nprint(external_call[\"labs\", Int](Int32(-5)))\nprint(external_call[\"llabs\"](1))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'external_call': failed to infer parameter 'ReturnType'"},
+{"name": "call_order_types", "statements": ["print(external_call[\"labs\", String](1 + \"a\"))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"},
+{"name": "call_order_types2", "statements": ["print(external_call[5, String](1 + \"a\"))"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to '__add__'"},
+{"name": "call_order_types3", "statements": ["print(external_call[\"labs\", Foo](zz))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Foo'"},
+{"name": "call_order_types4", "statements": ["var f = \"a\"\nprint(external_call[f, Foo](zz))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Foo'"},
+{"name": "call_three_params", "statements": ["print(external_call[\"labs\", Int, Int](Int(-4)))"], "outcome": "finished", "stdout": ["4"]},
+{"name": "num_fixed", "statements": ["print(external_call[\"abs\", c_int, num_fixed_args=1](c_int(-5)))"], "outcome": "finished", "stdout": ["5"]},
+{"name": "cint_ops", "statements": ["var a = c_int(7)\na += 1\nprint(a, a // 2, a == 8, Int(a) + 1)\nvar b: List[c_int] = [1, 2]\nprint(b)\nprint(c_int(2147483647) + 1)"], "outcome": "finished", "stdout": ["8 4 True 9", "[1, 2]", "-2147483648"]},
+{"name": "cstr_rvalue", "statements": ["print(external_call[\"strlen\", Int](String(\"abc\").as_c_string_span().ptr()))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'as_c_string_span': invalid use of mutating method on rvalue of type 'String'"},
+{"name": "cstr_direct", "statements": ["var s = String(\"abc\")\nprint(external_call[\"strlen\", Int](s.as_c_string_span()))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "cstr_lit", "statements": ["print(external_call[\"strlen\", Int](\"abc\".as_c_string_span()))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "cstr_lit2", "statements": ["print(external_call[\"strlen\", Int](\"abc\".as_c_string_span().ptr()))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "cstr_die", "statements": ["var s = String(\"abc\")\nvar p = s.as_c_string_span().ptr()\nprint(external_call[\"strlen\", Int](p))"], "outcome": "finished", "stdout": ["3"]},
+{"name": "cstr_change", "statements": ["var s = String(\"abc\")\nvar p = s.as_c_string_span()\ns += \"d\"\nprint(external_call[\"strlen\", Int](p))"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 's[\"bytes\"]'"},
+{"name": "cstr_nul", "statements": ["var s = String(\"ab\\0c\")\nprint(external_call[\"strlen\", Int](s.as_c_string_span().ptr()))"], "outcome": "finished", "stdout": ["2"]}
+]}

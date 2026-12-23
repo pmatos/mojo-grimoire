@@ -51,23 +51,25 @@ $`-1`, while `Int16(UInt8(-1))` is $`255`. Converting the largest
 ```pins
 MojoGrimoire.Core.IntKind 12538009696366988942
 
-MojoGrimoire.Core.IntKind.width 4760916758207829325
+MojoGrimoire.Core.IntKind.width 9203908657130596544
 
-MojoGrimoire.Core.IntKind.signed 2246795159117466663
+MojoGrimoire.Core.IntKind.signed 7134836562974369357
 
-MojoGrimoire.Core.IntKind.name 10370645197947081925
+MojoGrimoire.Core.IntKind.name 16626708407628268515
 
-MojoGrimoire.Core.IntKind.all 7983844618841177652
+MojoGrimoire.Core.IntKind.all 2611176748517667428
 
-MojoGrimoire.Core.IntKind.ofName? 8990506267327088850
+MojoGrimoire.Core.IntKind.ofName? 7531744460291581496
 
-MojoGrimoire.Core.IntKind.ofDType? 3830922116930971966
+MojoGrimoire.Core.IntKind.ofDType? 8489473890147073034
 
 MojoGrimoire.Core.ScalarInt 3202245971167529006
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
-MojoGrimoire.Core.ScalarInt.cast 10162497688713211316
+MojoGrimoire.Core.ScalarInt.cast 18333279859197106093
+
+MojoGrimoire.Core.intOfString 18158279182383728606
 ```

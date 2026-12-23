@@ -61,28 +61,28 @@ of `x`, and `S(move=x^)` its move, of a value of the struct `S`.
 
 ```pins
 
-MojoGrimoire.Parse.valueFormals 6091365464673295280
+MojoGrimoire.Parse.valueFormals 12179069953101318853
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 17773026877172249751
+MojoGrimoire.Parse.bindTo 14563464516150579431
 
-MojoGrimoire.Parse.Bound.ofCall 14612515990408986504
+MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
-MojoGrimoire.Parse.TyEnv.knownArg 11331117718598475009
+MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 17040664812094927759
+MojoGrimoire.Parse.TyEnv.early 10207698667604094375
 
-MojoGrimoire.Parse.outOfTurn 3998049769682598138
+MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
-MojoGrimoire.Parse.boundTo 8542845280527486774
+MojoGrimoire.Parse.boundTo 12097554588435838672
 
-MojoGrimoire.Parse.copyOrMove 8491178043091650916
+MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 14620792260479504429
+MojoGrimoire.Parse.bindCall 10514090395695840671
 
-MojoGrimoire.Parse.TyEnv.library? 8656021891144365664
+MojoGrimoire.Parse.TyEnv.library? 4997594882805801113
 
-MojoGrimoire.Parse.bindMethod 6403117678781490751
+MojoGrimoire.Parse.bindMethod 11274953781382958503
 ```

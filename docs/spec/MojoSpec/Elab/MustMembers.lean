@@ -76,43 +76,43 @@ including its order and any repeated entries.
 ```pins
 MojoGrimoire.Elab.Counted 15471686528572711104
 
-MojoGrimoire.Elab.Counted.any 8731569326677753223
+MojoGrimoire.Elab.Counted.any 18165883902943632329
 
 MojoGrimoire.Elab.Counted.any_value 7323387613893030602
 
-MojoGrimoire.Elab.Counted.contains 7698406655490535852
+MojoGrimoire.Elab.Counted.contains 2826950029833823868
 
 MojoGrimoire.Elab.Counted.contains_value 7039206555542838255
 
-MojoGrimoire.Elab.Counted.bound 8267679882906363282
+MojoGrimoire.Elab.Counted.bound 1020316712116365754
 
 MojoGrimoire.Elab.Counted.bound_value 14438005600563543228
 
-MojoGrimoire.Elab.Counted.filter 10153006290103383619
+MojoGrimoire.Elab.Counted.filter 12473819782713897763
 
 MojoGrimoire.Elab.Counted.filter_value 4861166483105691238
 
-MojoGrimoire.Elab.Counted.prepend 3325295060507986555
+MojoGrimoire.Elab.Counted.prepend 4881009670244283025
 
 MojoGrimoire.Elab.Counted.prepend_value 4829444248822352256
 
 MojoGrimoire.Elab.OpenMust 15873138390398410131
 
-MojoGrimoire.Elab.OpenMust.slot 18354118066595600889
+MojoGrimoire.Elab.OpenMust.slot 914719179518417813
 
 MojoGrimoire.Elab.OpenMust.slot_value 13475067088813067441
 
-MojoGrimoire.Elab.OpenMust.assignment 5206860506548779023
+MojoGrimoire.Elab.OpenMust.assignment 6561609563726451129
 
 MojoGrimoire.Elab.OpenMust.assignment_mem 7676768272783453157
 
-MojoGrimoire.Elab.OpenMust.step 7902256073375656196
+MojoGrimoire.Elab.OpenMust.step 9626983834007084450
 
-MojoGrimoire.Elab.OpenMust.stmt 7093020564844572783
+MojoGrimoire.Elab.OpenMust.stmt 6087094733755277301
 
-MojoGrimoire.Elab.OpenMust.block 11346750903268855009
+MojoGrimoire.Elab.OpenMust.block 8401726301228295504
 
-MojoGrimoire.Elab.OpenMust.query 14596870865286659903
+MojoGrimoire.Elab.OpenMust.query 15209607980963174880
 
 MojoGrimoire.Elab.OpenMust.query_value 10166769160253342585
 
@@ -128,7 +128,7 @@ MojoGrimoire.Elab.OpenMust.block_scope 3237965054772771491
 
 MojoGrimoire.Elab.OpenMust.step_scope 9389846941969173299
 
-MojoGrimoire.Elab.OpenMust.retain 9548283465167166116
+MojoGrimoire.Elab.OpenMust.retain 398359012628658456
 
 MojoGrimoire.Elab.OpenMust.retain_eq 15981463535731571436
 

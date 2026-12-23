@@ -113,73 +113,73 @@ their current values in the direction of traversal.
 :::
 
 ```pins
-MojoGrimoire.Interp.writePosition 5553105517048079350
+MojoGrimoire.Interp.writePosition 5237825300598352927
 
-MojoGrimoire.Interp.readCursor 8634682914956277550
-
-
-MojoGrimoire.Interp.advanceRange 14828517527612880232
-
-MojoGrimoire.Interp.rangeList 17476547212504116603
-
-MojoGrimoire.Interp.Value.fromIterable 7197944342434752877
-
-MojoGrimoire.Interp.rangeValue 16168133613578514630
-
-MojoGrimoire.Interp.rangeIndex 10394500554076920583
-
-MojoGrimoire.Interp.rangeCall 375934705804780001
+MojoGrimoire.Interp.readCursor 14359296742855638920
 
 
-MojoGrimoire.Interp.rangeLength 8375009348674040309
+MojoGrimoire.Interp.advanceRange 3441793750697807845
 
-MojoGrimoire.Core.IntRange.length 674827993674443275
+MojoGrimoire.Interp.rangeList 18330911243531873092
 
-MojoGrimoire.Interp.rangeProgression 14453243320177275772
+MojoGrimoire.Interp.Value.fromIterable 15386847418171825076
 
-MojoGrimoire.Interp.listSource 1588408489110226438
+MojoGrimoire.Interp.rangeValue 14855310512167989527
 
+MojoGrimoire.Interp.rangeIndex 6667656632736425071
 
-MojoGrimoire.Core.IntKind.rangeIndex 14060903424140411381
-
-MojoGrimoire.Core.IntRange.advance? 6343130024982588761
-
-MojoGrimoire.Core.IntRange.unit 16159984945676703313
-
-MojoGrimoire.Core.RangeProgression.strided 16883737462748768113
-
-MojoGrimoire.Core.IntRange.foldr 5779595200346373441
-
-MojoGrimoire.Core.IntRange.hasNext 14319086674143674963
-
-MojoGrimoire.Core.IntBounds.position 13748053019653927803
-
-MojoGrimoire.Core.IntKind.bounds 17871543328869035876
-
-MojoGrimoire.Core.IntBounds.fits 6990494559881874258
-
-MojoGrimoire.Interp.rangeArg 9926029209898601166
-
-MojoGrimoire.Interp.asInteger 4609048435138664930
-
-MojoGrimoire.Interp.asFloat 1422325891897332419
-
-MojoGrimoire.Interp.rangeOf 6674243098210094385
+MojoGrimoire.Interp.rangeCall 12946095687513579011
 
 
-MojoGrimoire.Interp.integerValue 1554346705940606214
+MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writeIdx 18003548105328976140
+MojoGrimoire.Core.IntRange.length 8908310461363323702
 
-MojoGrimoire.Interp.floatRangeHasNext 862178625486403873
+MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Core.FloatRange.count? 3135077885267773662
+MojoGrimoire.Interp.listSource 4284698888772420725
 
-MojoGrimoire.Core.FloatRange.element 1355933606220402694
+
+MojoGrimoire.Core.IntKind.rangeIndex 10370749487470959199
+
+MojoGrimoire.Core.IntRange.advance? 2466843140798741563
+
+MojoGrimoire.Core.IntRange.unit 7102963864985044211
+
+MojoGrimoire.Core.RangeProgression.strided 15996876423554781664
+
+MojoGrimoire.Core.IntRange.foldr 14825081109389698918
+
+MojoGrimoire.Core.IntRange.hasNext 13261181198450487577
+
+MojoGrimoire.Core.IntBounds.position 14101872852544671840
+
+MojoGrimoire.Core.IntKind.bounds 14769557542867983223
+
+MojoGrimoire.Core.IntBounds.fits 15832075025491128436
+
+MojoGrimoire.Interp.rangeArg 8472682543928818599
+
+MojoGrimoire.Interp.asInteger 5806261638006226816
+
+MojoGrimoire.Interp.asFloat 1135458796927453564
+
+MojoGrimoire.Interp.rangeOf 9090091810722550609
+
+
+MojoGrimoire.Interp.integerValue 11109169796499269420
+
+MojoGrimoire.Interp.writeIdx 1656748759008456016
+
+MojoGrimoire.Interp.floatRangeHasNext 18107128456720170497
+
+MojoGrimoire.Core.FloatRange.count? 9798505246749885684
+
+MojoGrimoire.Core.FloatRange.element 3072847740567748215
 
 MojoGrimoire.Interp.RangeState 12603291138682910143
 
-MojoGrimoire.Interp.rangeState 12520462331852613158
+MojoGrimoire.Interp.rangeState 12023782327815882788
 
-MojoGrimoire.Core.FloatRange.index 1184228382793674138
+MojoGrimoire.Core.FloatRange.index 11257594788495636286
 ```

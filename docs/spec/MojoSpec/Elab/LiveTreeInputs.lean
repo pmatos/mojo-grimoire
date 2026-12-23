@@ -44,7 +44,7 @@ statement preserves membership before it.
 :::
 
 ```pins
-MojoGrimoire.Elab.LiveTree.kids 10681587183248192832
+MojoGrimoire.Elab.LiveTree.kids 15231051145385793528
 
 MojoGrimoire.Elab.liveStmt_congr 15682884178267801205
 
@@ -54,7 +54,7 @@ MojoGrimoire.Elab.treeStmt_mem 12262379883084222524
 
 MojoGrimoire.Elab.exitSummaries_ok 9841051938460110273
 
-MojoGrimoire.Elab.exitSummaries 10504320353113597778
+MojoGrimoire.Elab.exitSummaries 5698639037613148007
 
 MojoGrimoire.Elab.treeBlock_inputs 13342297832253597239
 
@@ -66,7 +66,7 @@ MojoGrimoire.Elab.ExitInputs.noArm 17620631728792635581
 
 MojoGrimoire.Elab.ExitInputs.weaken 12915522365487441311
 
-MojoGrimoire.Elab.ExitInputs 1341889772366717438
+MojoGrimoire.Elab.ExitInputs 18053054609795098009
 
 MojoGrimoire.Elab.loop_live 14363644346154466195
 

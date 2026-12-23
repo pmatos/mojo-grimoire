@@ -150,10 +150,12 @@ Adding a name to it is a statement change.
 A new headline result joins the manifest in the PR that proves it, with
 its current statement only.
 
-A statement is a fingerprint, the hash that the spec pins too (a theorem's
-statement; a definition's type and body; an inductive type's constructors),
-with its text: a theorem's statement as Lean prints it, any other
-declaration's source, compared without comments and layout. Each pinned
+A statement is a fingerprint, a hash of Lean's terms (a theorem's
+statement; a definition's type and body, with the helpers that Lean
+compiles it to; an inductive type's constructors), with its text: a
+theorem's statement as Lean prints it, any other declaration's source,
+compared without comments and layout. The spec's pins hash a definition's
+source text alone (ADR-2026-11-15-2030). Each pinned
 declaration lists the statements it may have. The `pinned-statements` hook
 (`scripts/check-pinned-statements.sh`) builds `lean/` and runs the base
 commit's copies of `scripts/check_pinned_statements.py` and

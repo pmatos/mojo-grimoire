@@ -29,7 +29,7 @@ the name of a way.
 
 ```pins
 
-MojoGrimoire.Elab.eraseCopy 10084486684963308446
+MojoGrimoire.Elab.eraseCopy 10188790572425612564
 
 MojoGrimoire.Elab.eraseCopy_none 9430492933394354919
 

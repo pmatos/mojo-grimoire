@@ -136,47 +136,47 @@ expression, which is wrapped to an $`\mathsf{Int}`. No other value is.
 ```pins
 MojoGrimoire.Interp.Ref 10512971760788017639
 
-MojoGrimoire.Interp.grownCapacity 11059263460611305980
+MojoGrimoire.Interp.grownCapacity 16965584009872495964
 
-MojoGrimoire.Interp.Value.fromIterable 7197944342434752877
+MojoGrimoire.Interp.Value.fromIterable 15386847418171825076
 
 
-MojoGrimoire.Interp.Value.packed 9254550265217935176
+MojoGrimoire.Interp.Value.packed 2871778738156367646
 
 MojoGrimoire.Interp.Value 766495364758700221
 
-MojoGrimoire.Interp.Value.narrow 7818015397939795710
+MojoGrimoire.Interp.Value.narrow 13318832776666930817
 
-MojoGrimoire.Interp.Value.narrowFields 1607708793633781147
+MojoGrimoire.Interp.Value.narrowFields 2057537446975173711
 
-MojoGrimoire.Interp.Value.toInt 5449882059253187747
+MojoGrimoire.Interp.Value.toInt 16251487319736681587
 
 MojoGrimoire.Interp.Step 11790838311114371513
 
-MojoGrimoire.Interp.Value.get 15468061758669686146
+MojoGrimoire.Interp.Value.get 6992389664009929954
 
-MojoGrimoire.Interp.Value.set 8177620460780043097
+MojoGrimoire.Interp.Value.set 12909420615422018924
 
-MojoGrimoire.Interp.Value.blank 11247290322708431682
+MojoGrimoire.Interp.Value.blank 480287294311579533
 
-MojoGrimoire.Interp.Value.blankFields 5861370613691964971
+MojoGrimoire.Interp.Value.blankFields 6027357002352321080
 
-MojoGrimoire.Interp.Value.empty 14559765607303394421
+MojoGrimoire.Interp.Value.empty 10641437029194869411
 
-MojoGrimoire.Interp.Value.emptyFields 9824977049308823509
+MojoGrimoire.Interp.Value.emptyFields 7850767855769802750
 
-MojoGrimoire.Interp.Value.initialized 9796285831680340238
+MojoGrimoire.Interp.Value.initialized 13066870040776843461
 
-MojoGrimoire.Interp.Value.initializedFields 15885648977083793936
+MojoGrimoire.Interp.Value.initializedFields 14853444540610338060
 
-MojoGrimoire.Interp.Value.show 9672177794868327214
+MojoGrimoire.Interp.Value.show 3843744595027837951
 
-MojoGrimoire.Interp.Value.ofNumber 14827725512045526196
+MojoGrimoire.Interp.Value.ofNumber 2344157479048241418
 
-MojoGrimoire.Interp.Value.number? 10268039654308342761
+MojoGrimoire.Interp.Value.number? 5046856929837088429
 
 
-MojoGrimoire.Interp.integerValue 1554346705940606214
+MojoGrimoire.Interp.integerValue 11109169796499269420
 
 MojoGrimoire.Interp.Value.sizeOf_elem 7232614252795918029
 ```

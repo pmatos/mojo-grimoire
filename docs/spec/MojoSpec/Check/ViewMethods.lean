@@ -45,17 +45,17 @@ It has no method that changes a length, such as `append`. The view
 :::
 
 ```pins
-MojoGrimoire.Check.viewConv 3641328179848615856
+MojoGrimoire.Check.viewConv 7472551718706765013
 
-MojoGrimoire.Check.viewMisfit 2247083399558973216
+MojoGrimoire.Check.viewMisfit 9317304264886680120
 
-MojoGrimoire.Check.receiverMisfit 18122697963098459478
+MojoGrimoire.Check.receiverMisfit 4241413115663144975
 
-MojoGrimoire.Check.viewMethodName 10364936693795704852
+MojoGrimoire.Check.viewMethodName 6722917736617780228
 
-MojoGrimoire.Check.changesView 3050377143556061531
+MojoGrimoire.Check.changesView 9447403350436129210
 
-MojoGrimoire.Check.searchesView 8373450383899766666
+MojoGrimoire.Check.searchesView 4261180911739914284
 
-MojoGrimoire.Check.viewMethod 11616747032119658741
+MojoGrimoire.Check.viewMethod 15870711986245769538
 ```

@@ -125,53 +125,53 @@ when the truncated value is outside the destination range.
 :::
 
 ```pins
-MojoGrimoire.Core.nearestEven 7327148449409628832
+MojoGrimoire.Core.nearestEven 548110924277582013
 
-MojoGrimoire.Core.binaryExponent 16297047067533815455
+MojoGrimoire.Core.binaryExponent 2399307286565249700
 
-MojoGrimoire.Core.FloatFormat.roundedMagnitude 1985766051346663509
+MojoGrimoire.Core.FloatFormat.roundedMagnitude 15987130336448362700
 
-MojoGrimoire.Core.FloatFormat.bias 6311080950722096345
+MojoGrimoire.Core.FloatFormat.bias 6762959250242839378
 
-MojoGrimoire.Core.FloatFormat.fractionBits 9183187607099055443
+MojoGrimoire.Core.FloatFormat.fractionBits 5137843043739618561
 
-MojoGrimoire.Core.FloatFormat.pack 16332490023124766422
+MojoGrimoire.Core.FloatFormat.pack 6972481147608972761
 
-MojoGrimoire.Core.FloatFormat.nan 15866727762807521799
+MojoGrimoire.Core.FloatFormat.nan 2517712210517965190
 
-MojoGrimoire.Core.FloatFormat.overflow 8135069673599782338
+MojoGrimoire.Core.FloatFormat.overflow 12459776513505557878
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.ScalarFloat.ofIntLiteral 12938653265497734222
+MojoGrimoire.Core.ScalarFloat.ofIntLiteral 11539429923564192442
 
-MojoGrimoire.Core.FloatFormat.maxFinite 2484597818601327209
+MojoGrimoire.Core.FloatFormat.maxFinite 9759899685804441055
 
-MojoGrimoire.Core.FloatFormat.hasInfinity 17730234374824894397
+MojoGrimoire.Core.FloatFormat.hasInfinity 6102332242686710124
 
-MojoGrimoire.Core.FloatFormat.unsignedZero 151131325503398934
+MojoGrimoire.Core.FloatFormat.unsignedZero 2387890739040014907
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.ScalarFloat.ofDecimal 6430311498979280014
+MojoGrimoire.Core.ScalarFloat.ofDecimal 135655897137932107
 
-MojoGrimoire.Core.FloatFormat.topExponent 11640685627731018124
+MojoGrimoire.Core.FloatFormat.topExponent 16759660527661073722
 
-MojoGrimoire.Core.ScalarFloat.cast 6985833416820160992
+MojoGrimoire.Core.ScalarFloat.cast 12081445404907156817
 
-MojoGrimoire.Core.ScalarFloat.ofInt 10872143211978955443
+MojoGrimoire.Core.ScalarFloat.ofInt 8241367595390293542
 
-MojoGrimoire.Core.ScalarFloat.castNaN 11713911762199120595
+MojoGrimoire.Core.ScalarFloat.castNaN 13167940430329932490
 
-MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 2013227048449548065
+MojoGrimoire.Core.ScalarFloat.runtimeBFloat16 880342472479852467
 
-MojoGrimoire.Core.ScalarFloat.ofRuntimeInt 11882206276693852944
+MojoGrimoire.Core.ScalarFloat.ofRuntimeInt 6172774768262771551
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
-MojoGrimoire.Core.ScalarFloat.toIntIfFits? 8470828036873924190
+MojoGrimoire.Core.ScalarFloat.toIntIfFits? 14005431925818654079
 
-MojoGrimoire.Core.FloatNumber.truncate? 797184126097541389
+MojoGrimoire.Core.FloatNumber.truncate? 293652479579470427
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 ```

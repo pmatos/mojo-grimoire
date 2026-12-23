@@ -77,27 +77,27 @@ result). A struct declares one destructor: a second declaration is
 :::
 
 ```pins
-MojoGrimoire.Check.checkFunctionName 6478413678005060552
+MojoGrimoire.Check.checkFunctionName 2678162256995129973
 
-MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
+MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Check.checkConventions 744751437337314303
+MojoGrimoire.Check.checkConventions 6960344558851238152
 
-MojoGrimoire.Check.checkParamOrder 16338366173999279490
+MojoGrimoire.Check.checkParamOrder 5509541749011865124
 
-MojoGrimoire.Check.memberParam 6440544832846360728
+MojoGrimoire.Check.memberParam 11740767501413871920
 
-MojoGrimoire.Check.memberParams 12437535616440872494
+MojoGrimoire.Check.memberParams 7867842345021935132
 
-MojoGrimoire.Check.checkMethodShape 13908825565769086029
+MojoGrimoire.Check.checkMethodShape 11658358209148731761
 
-MojoGrimoire.Check.initReceiver 8338206482109659804
+MojoGrimoire.Check.initReceiver 15103821502661715632
 
-MojoGrimoire.Check.checkInitShape 13108319361582453343
+MojoGrimoire.Check.checkInitShape 2317310234717007575
 
-MojoGrimoire.Check.checkDeinitShape 14657231759581957107
+MojoGrimoire.Check.checkDeinitShape 7188251453063002483
 
-MojoGrimoire.Check.checkDeinitDecls 17110267475815157502
+MojoGrimoire.Check.checkDeinitDecls 16763203160419936426
 
-MojoGrimoire.Check.checkOuts 3323942074103740561
+MojoGrimoire.Check.checkOuts 336975423373605488
 ```
