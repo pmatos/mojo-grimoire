@@ -1,0 +1,7 @@
+from std.ffi import external_call, c_int, c_short, c_ushort, c_uint, c_uchar, c_size_t
+from std.ffi import c_ssize_t, c_float, c_double, c_pid_t
+
+
+#each
+$body
+#end

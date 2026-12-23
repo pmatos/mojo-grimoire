@@ -59,7 +59,8 @@ The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` on an optional value come first, by the rule of optional values,
 and those on a view next, by the rule of views. An operator with a vector as an
-operand is one on vectors.
+operand is one on vectors. The operators of a pointer are those that the section
+on inference for pointers gives.
 :::
 
 :::readable MojoGrimoire.Parse.textBinary
@@ -76,7 +77,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 15115246795411087217
+MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
 
 MojoGrimoire.Parse.chooseBinary 8542944342238075348
 

@@ -1,0 +1,30 @@
+# Pointers beyond the places of variables
+
+```
+def main():
+    var x = 1
+    var p = Pointer(to=x)
+    var o = Optional(p)   # a pointer in an optional value
+    print(Int(p) != 0)    # the address that a pointer holds
+```
+
+The specification defines the pointers that `Pointer(to=p)` makes, their
+types and origins, and when they are valid. It has none of these
+([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)):
+
+- The address of a pointer: `Int(p)`, `print(p)`, a pointer that is made of an
+  address, `unsafe_ptr`, `unsafe_write`, `alloc`, and a cast to an untracked
+  origin.
+- The types `OwnedPointer` and `ArcPointer`.
+- A pointer in a tuple, in an optional value or in a field of a struct, and a
+  struct with an origin parameter, `struct V[o: Origin]`.
+- A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
+  with a variable whose destruction runs code. Each use of the pointer keeps
+  every variable in scope alive.
+- A parameter `ref [o] a: T` with an origin that the function names, an
+  origin parameter `[o: Origin[mut=m]]`, and a parameter of the type `Pointer`
+  with no argument in brackets.
+- An index into what a call or an operator gives, such as `(p + 1)[]` and
+  `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
+- The origin of a literal, `origin_of(3)`, which the compiler rejects as
+  `escapingReference`.
