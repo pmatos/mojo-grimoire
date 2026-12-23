@@ -10,6 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.inferWrites
+*Rule: a write in its block.* A statement that unpacks a tuple comes first,
+then an assignment to a slice, as *Slices of structs, and lists indexed by a
+Slice* says, then any other write.
+:::
+
 :::readable MojoGrimoire.Parse.BodyScope
 *Definition: the scope of a body.* The statements of a function are read
 with its program, the type that it returns and its `out` parameter, if that
@@ -38,6 +44,8 @@ those before it. Any other stands for itself.
 :::
 
 ```pins
+MojoGrimoire.Parse.inferWrites 16104637433438884692
+
 
 MojoGrimoire.Parse.BodyScope 16237397474548308021
 
@@ -45,5 +53,5 @@ MojoGrimoire.Parse.bindTargets 18240479074410525454
 
 MojoGrimoire.Parse.BodyScope.returned 12434151444893335498
 
-MojoGrimoire.Parse.BodyScope.inferLine 5181098055006149908
+MojoGrimoire.Parse.BodyScope.inferLine 13192326130395174543
 ```

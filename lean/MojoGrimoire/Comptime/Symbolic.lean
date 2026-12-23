@@ -71,14 +71,27 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
   pure (← withFacts sc claims).facts
 
 /-- Declares a function that holds the statements that check what stands in no
-body, if there are any, next in the order of the program. -/
-def declareChecks : M Unit := do
+body, if there are any, next in the order of the program. They are of the
+declaration `owner`, which names the function when it is of a file that the
+main one imports (`importedCheck`). -/
+def declareChecks (owner : Name := "") : M Unit := do
   let ss ← takeExtra
   if ss.isEmpty then return
   modify fun st =>
     let i := st.out.funs.length
-    let fd : FunDecl := ⟨s!"checks__v{i}", [], .noneType, ss, none, false⟩
+    let mark := st.source.mark
+    let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
+    let fd : FunDecl := ⟨name, [], .noneType, ss, none, false⟩
     { st with out := { st.out with funs := st.out.funs ++ [fd], order := st.out.order ++ [.func i] } }
+
+/-- Runs `x`, which checks something of the declaration `owner`. When it is of
+a file that the main one imports, the constants that it computes are forgotten
+again, so that whatever else uses one also stands for what its value calls:
+the main file may not reach `owner` (`flowPart`). -/
+def forgetting (owner : Name) (x : M Unit) : M Unit := do
+  let st ← get
+  x
+  if isImported st.source.mark owner then modify fun st' => { st' with computed := st.computed }
 
 /-- Checks the constants of the declaration `owner`, or of the file, that
 `chosen` tells. -/
@@ -90,7 +103,7 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
       let sc : Scope := { names, within := declScope name, static := true }
       if c.sig.params.isEmpty then
         for x in c.name.splitOn ", " do
-          caught (do
+          forgetting (owner.getD x) <| caught (do
             if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
               let _ ← force r sc m) addError
       else
@@ -100,7 +113,7 @@ def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × 
             let sc := { sc with names := params ++ names }
             let t ← if c.ty == .unknown then pure c.ty else r.ty sc c.ty
             let _ ← r.meaning sc t e) addError
-      declareChecks
+      declareChecks (owner.getD c.name)
 
 /-- Whether a value of the type `t` can be destroyed: the elements of a list and of
 an array too, and a value of the type of a parameter when its
@@ -256,7 +269,7 @@ def declared (r : Reader) : M Program := do
   let body (slot : Slot) (fd : FunDecl) (names : List (Name × Meaning)) (facts : List Claim)
       (own : List Name) : M Unit := do
     modify fun st => { st with own }
-    readTask r ⟨slot, fd, bodyNames fd names, facts⟩
+    forgetting ((slot.owner (← get).out).getD "") (readTask r ⟨slot, fd, bodyNames fd names, facts⟩)
   for (d, at_) in decls.zipIdx do
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))
     match d with
@@ -319,7 +332,8 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   let checks : Except Rejection Unit := do
     let missing ← checkTypes terms false
     checkTraitRequirements terms
-    checkFlow terms false missing
+    let (reached, kept) := flowPart terms st.unchosen
+    checkFlow reached false (missing.filter (kept ·.decl))
   checks.mapError fun r => .rejected (unmarked st.marks r)
   pure st.decided
 

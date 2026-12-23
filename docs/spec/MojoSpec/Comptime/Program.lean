@@ -52,5 +52,5 @@ MojoGrimoire.Comptime.plainTrait 15623393309232546198
 
 MojoGrimoire.Comptime.withDefaults 5673142106349360278
 
-MojoGrimoire.Comptime.reached 6545800066039344477
+MojoGrimoire.Comptime.reached 0
 ```

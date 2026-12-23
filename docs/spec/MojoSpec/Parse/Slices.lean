@@ -21,31 +21,24 @@ records which parts are written.
 :::
 
 :::readable MojoGrimoire.Parse.retypeParts MojoGrimoire.Parse.retype MojoGrimoire.Parse.sliceName
-*Definition: parts of type `None`.* Once the types of the written parts
+*Definition: the types of the parts.* Once the types of the written parts
 are known, the name of the slice records which of them have the type
-`None`, because such a part counts as omitted when the getter is chosen.
-A list literal stays recorded as one.
-:::
-
-:::readable MojoGrimoire.Parse.sliceStore
-*Definition: assigning to a slice.* An assignment or an augmented
-assignment to a slice is no valid statement. It is read as a call with
-the parts of the slice and without the assigned value, which takes no
-part in the error that it reports.
+`None`, because such a part counts as omitted when the getter is chosen, and
+which are optional integers. An optional integer as the step, and a number
+of a type other than $`\mathsf{Int}` as the start or the end, are recorded as
+parts that no getter takes, as a list literal is.
 :::
 
 ```pins
 MojoGrimoire.Parse.writtenPart 10291299914179388839
 
-MojoGrimoire.Parse.boundMark 8699093366639921106
+MojoGrimoire.Parse.boundMark 17059613207121228874
 
 MojoGrimoire.Parse.sliceCall 11939903439959884038
 
-MojoGrimoire.Parse.retypeParts 6975555207499148615
+MojoGrimoire.Parse.retypeParts 9991033691835608285
 
 MojoGrimoire.Parse.retype 13292527354512747583
 
 MojoGrimoire.Parse.sliceName 17980579005931279002
-
-MojoGrimoire.Parse.sliceStore 1146258906473268657
 ```

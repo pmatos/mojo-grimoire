@@ -54,19 +54,19 @@ MojoGrimoire.Comptime.madeMark 9645416637153815469
 
 MojoGrimoire.Comptime.madeInit 17735497745718063843
 
-MojoGrimoire.Comptime.makeStruct 2926353211628230209
+MojoGrimoire.Comptime.makeStruct 0
 
 MojoGrimoire.Comptime.shownField? 13151123624387481665
 
 MojoGrimoire.Comptime.literalText? 12015304527320906478
 
-MojoGrimoire.Comptime.unknownValue 15102127053540187848
+MojoGrimoire.Comptime.unknownValue 16995886985897617742
 
 MojoGrimoire.Comptime.valueOf 11965271589588478838
 
 MojoGrimoire.Comptime.functionValue 12740714045942353144
 
-MojoGrimoire.Comptime.sizeOf 10944522021246623334
+MojoGrimoire.Comptime.sizeOf 14886071694784537195
 
 MojoGrimoire.Comptime.applied 17829504567287923213
 

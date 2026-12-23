@@ -39,8 +39,9 @@ inductive LocalBinding where
 /-- A block: its names, last first; its star imports, last first; whether an
 import may stand in it; whether it is the body of a struct or a trait, whose
 names are members; whether it stands for the file itself, whose names have
-their own lookup; and whether the last compound statement in it was a
-`comptime if`, which an `else` continues. -/
+their own lookup; whether the last compound statement in it was a
+`comptime if`, which an `else` continues; and whether it is the body of a
+`comptime if` or a `comptime for`. -/
 structure Block where
   names : List (Name × LocalBinding) := []
   stars : List (ModulePath × Nat) := []
@@ -48,6 +49,7 @@ structure Block where
   type : Bool := false
   file : Bool := false
   comptimeIf : Bool := false
+  compileTime : Bool := false
 
 /-- What the renaming of a program gathers: the separator of the names it
 makes; the declarations that something needs, last first; the names of the

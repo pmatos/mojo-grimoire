@@ -12,7 +12,8 @@ the branch or the operand that holds it. A call after a `return` still
 counts, and so does one in a loop that never starts. A value or a parameter
 of a struct reaches its destructor and the methods that its traits require,
 copying included, but no other initializer. A function that is only
-imported, or that only an unreached one calls, is not looked at.
+imported, or that only an unreached one or an unused constant of another file
+calls, is not looked at.
 -/
 
 namespace MojoGrimoire.Check
@@ -20,8 +21,8 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- What a body reaches: a function or a construction by the name that calls
-it, the methods of a name, on whatever value, or the values of a
-struct. -/
+it, the methods of a name, of each struct that has values, or the values of
+a struct. -/
 inductive Reached where
   | callee (f : Name)
   | method (m : Name)
@@ -29,9 +30,12 @@ inductive Reached where
   deriving BEq, Hashable
 
 /-- The structs whose values a value of the type `t` holds, after
-`tail`. -/
+`tail`; of `Optional[S]`, `S` too. -/
 def Ty.reaches (tail : List Reached) : Ty → List Reached
-  | .struct s => .value s :: tail
+  | .struct s =>
+    if s.contains '[' then
+      ((s.splitToList ("[], =".contains ·)).filter (!·.isEmpty)).map .value ++ tail
+    else .value s :: tail
   | .list t | .listIter t _ | .array t _ => Ty.reaches tail t
   | _ => tail
 
@@ -100,8 +104,10 @@ def FunDecl.reaches (fd : FunDecl) : List Reached :=
 /-- The bodies that `r` leads to, each with its place and what it reaches,
 and what `r` reaches at once. A struct that conforms to a trait has its
 methods with a name of the language's own, or of a trait of the program,
-reached by its values. -/
-def Reached.bodies (prog : Program) : Reached → List (Name × List Reached) × List Reached
+reached by its values. A method is reached once its name is called and its
+struct has values, by what `seen` holds; one of a trait needs only the
+call. -/
+def Reached.bodies (prog : Program) (seen : Reached → Bool) : Reached → List (Name × List Reached) × List Reached
   | .callee f =>
     -- A generic function is checked once, whatever the instance.
     match prog.funs.filter fun fd => fd.name == f || fd.name == (f.splitOn "[").headD f with
@@ -117,7 +123,9 @@ def Reached.bodies (prog : Program) : Reached → List (Name × List Reached) ×
           initName fd.name && (if f == sd.name then fd.name == "__init__" else fd.name == "__init__" ++ (f.drop sd.name.length).toString)
         (inits.map fun fd => (methodCallee sd.name fd.name, FunDecl.reaches fd), [.value sd.name])
     | fds => (fds.map fun fd => (fd.name, FunDecl.reaches fd), [])
-  | .method m => (prog.structs.flatMap fun sd => (sd.methods.filter (·.name == m)).map fun fd =>
+  | .method m =>
+    let structs := prog.structs.filter fun sd => sd.trait || sd.archetype || seen (.value sd.name)
+    (structs.flatMap fun sd => (sd.methods.filter (·.name == m)).map fun fd =>
       (methodCallee sd.name m, FunDecl.reaches fd), [])
   | .value s =>
     match prog.structs.find? (·.name == s) with
@@ -125,7 +133,7 @@ def Reached.bodies (prog : Program) : Reached → List (Name × List Reached) ×
     | some sd =>
       let required := prog.structs.flatMap fun t => if t.trait then t.methods.map (·.name) else []
       let implied (fd : FunDecl) : Bool :=
-        fd.name == copyInitName || fd.name == moveInitName ||
+        fd.name == copyInitName || fd.name == moveInitName || seen (.method fd.name) ||
           (!initName fd.name && !sd.conformances.isEmpty &&
             (fd.name.startsWith "__" || ["write_to", "write_repr_to"].contains (baseName fd.name) ||
               required.contains (baseName fd.name)))
@@ -134,30 +142,36 @@ def Reached.bodies (prog : Program) : Reached → List (Name × List Reached) ×
         sd.fields.foldr (fun (_, t) tail => Ty.reaches tail t) [])
 
 /-- The places of the bodies reached from `todo`, after those of `found`;
-`seen` holds what has been followed. -/
-def reachedFrom (prog : Program) : Nat → List Reached → Std.HashSet Reached → Std.HashSet Name → Std.HashSet Name
+`seen` holds what has been followed, and `more` what the body at a place
+reaches beyond what it holds. -/
+def reachedFrom (prog : Program) (more : Name → List Reached) :
+    Nat → List Reached → Std.HashSet Reached → Std.HashSet Name → Std.HashSet Name
   | 0, _, _, found => found
   | _ + 1, [], _, found => found
   | n + 1, r :: todo, seen, found =>
-    if seen.contains r then reachedFrom prog n todo seen found
+    if seen.contains r then reachedFrom prog more n todo seen found
     else
-      let (bodies, more) := r.bodies prog
+      let (bodies, values) := r.bodies prog seen.contains
       let new := bodies.filter (!found.contains ·.1)
-      reachedFrom prog n (new.flatMap (·.2) ++ more ++ todo) (seen.insert r) (found.insertMany (new.map (·.1)))
+      reachedFrom prog more n (new.flatMap (fun (w, rs) => rs ++ more w) ++ values ++ todo) (seen.insert r)
+        (found.insertMany (new.map (·.1)))
 
 /-- The program that the flow phase checks: `prog`, with each body of
 another file that the main file does not reach replaced by one with no
 error; and whether the body at a place is kept. A program of one file is
-unchanged. -/
-def flowPart (prog : Program) : Program × (Name → Bool) :=
+unchanged. `unchosen` holds what the branches that a `comptime if` does not
+choose hold, by the places of their bodies: what they reach counts. -/
+def flowPart (prog : Program) (unchosen : List (Name × List Stmt) := []) : Program × (Name → Bool) :=
   if prog.mark.isEmpty then (prog, fun _ => true)
   else
-    let other := ofOtherFile prog.mark
+    let other := isImported prog.mark
     let roots := (prog.funs.filter (!other ·.name)).flatMap FunDecl.reaches ++
       (prog.structs.filter (!other ·.name)).flatMap fun sd =>
         (sd.init.toList ++ sd.methods).flatMap FunDecl.reaches ++
           (sd.deinit.map (Stmt.listReaches · [])).getD [] ++ [.value sd.name]
-    let found := reachedFrom prog 10000000 roots {} {}
+    let roots := (unchosen.filter (!other ·.1)).flatMap (Stmt.listReaches ·.2 []) ++ roots
+    let more (w : Name) := (unchosen.filter (·.1 == w)).flatMap (Stmt.listReaches ·.2 [])
+    let found := reachedFrom prog more 10000000 roots {} {}
     let kept (w owner : Name) : Bool := !other owner || found.contains w
     let endless : List Stmt := [.whileLoop (.bool true) [.pass]]
     let cut (w owner : Name) (fd : FunDecl) : FunDecl := if kept w owner then fd else { fd with body := endless }

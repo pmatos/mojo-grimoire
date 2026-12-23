@@ -1,8 +1,10 @@
 import MojoGrimoire.Parse.InferUnpack
+import MojoGrimoire.Parse.StructSlices
 
 /-!
 Type inference for one statement that holds no block, where it stands in
-its block: a statement of a pattern stands for several (`inferUnpack`), a
+its block: a statement of a pattern stands for several (`inferUnpack`), an
+assignment to a slice for a call (`inferWrites`), a
 write saves what its place evaluates (`bindTargets`), and a `return` in a
 function whose result is an `out` parameter initializes that parameter.
 -/
@@ -29,6 +31,17 @@ def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option
     (st' :: ss, scope')
   return ((rev.modifyHead late).reverse, final)
 
+/-- `inferUnpack`, or what the write `s` to a slice stands for
+(`sliceWrite`), or `bindTargets`, when `s` is one of these. -/
+def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+    Option (List Stmt × TyEnv) :=
+  inferUnpack prog result env s rest <|>
+  match sliceWrite prog env (inferExpr prog env .unknown) s with
+  | some s => bindTargets prog result env s <|>
+    let (s', env') := inferSimpleStmt prog result env s
+    some ([s'], env')
+  | none => bindTargets prog result env s
+
 /-- The statements that `return e` is. In a function whose `out` parameter
 is the result, it initializes that parameter with `e`, which the model reads
 as the assignment to it and then a bare `return`; a `return` of its bare
@@ -52,7 +65,7 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
-    match inferUnpack sc.prog sc.result env s rest <|> bindTargets sc.prog sc.result env s with
+    match inferWrites sc.prog sc.result env s rest with
     | some r => r
     | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
 

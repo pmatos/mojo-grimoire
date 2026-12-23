@@ -49,7 +49,8 @@ the type of the elements of a list, an array or a view.
 type of tuples that it writes and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
-The types of optional values are declared with them, in the same rounds.
+The types of optional values are declared with them, in the same rounds, and
+so is `Slice`, after the type of its parts.
 :::
 
 ```pins
@@ -65,7 +66,7 @@ MojoGrimoire.Parse.tupleWriter 13609191442104421123
 
 MojoGrimoire.Parse.elementTy 11966968524797059748
 
-MojoGrimoire.Parse.Ty.withTuples 9928596538974674695
+MojoGrimoire.Parse.Ty.withTuples 1774917531859567845
 
 MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
 
@@ -75,10 +76,9 @@ MojoGrimoire.Parse.namesTuples 2708518516832059453
 
 MojoGrimoire.Parse.appliedArguments 2378461637239608590
 
-
 MojoGrimoire.Parse.programTuples 3260158167624253786
 
-MojoGrimoire.Parse.declareTuple 2397083784278383639
+MojoGrimoire.Parse.declareTuple 0
 
 MojoGrimoire.Parse.writtenTuples 11715758475339219366
 

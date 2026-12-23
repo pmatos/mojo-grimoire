@@ -24,13 +24,14 @@ name only. A default value and a claim must be valid for all values of the
 parameters. In the body, the claims are known to hold.
 :::
 
-:::readable MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
+:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
 *Rule: constants of a declaration.* The type of every constant is checked,
 used or not. A struct with a trait must have each constant that the trait
 promises without a value, of the type that it promises, or it is
 `traitConformance`. A field whose type is a parameter, or a list or an array of
 it, needs a bound that says how
-to destroy it, such as `Deinitable`.
+to destroy it, such as `Deinitable`. In a program of several files, a use of a
+constant reaches what its value calls, wherever else the constant is used.
 :::
 
 :::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
@@ -54,17 +55,17 @@ compile-time code.
 
 MojoGrimoire.Comptime.addError 1121006459149153239
 
-MojoGrimoire.Comptime.declareChecks 7667721152277063846
+MojoGrimoire.Comptime.declareChecks 0
 
-MojoGrimoire.Comptime.ordered 15274243119674168865
+MojoGrimoire.Comptime.ordered 0
 
 MojoGrimoire.Comptime.withStrings 9970609833998556694
 
-MojoGrimoire.Comptime.unknownParams 9100004874394042238
+MojoGrimoire.Comptime.unknownParams 0
 
 MojoGrimoire.Comptime.declaredClaims 13486538685228800169
 
-MojoGrimoire.Comptime.declaredConstants 13086566953462758429
+MojoGrimoire.Comptime.declaredConstants 11546831778536488778
 
 MojoGrimoire.Comptime.declaredPromises 11926951716383947395
 
@@ -76,11 +77,13 @@ MojoGrimoire.Comptime.plainSignature 13153977225682706256
 
 MojoGrimoire.Comptime.ofSelf 16711072889685448948
 
-MojoGrimoire.Comptime.declared 16322007768929093177
+MojoGrimoire.Comptime.declared 0
 
-MojoGrimoire.Comptime.checkDeclared 6899215120066956680
+MojoGrimoire.Comptime.checkDeclared 0
 
-MojoGrimoire.Comptime.expand 7662903888513375713
+MojoGrimoire.Comptime.expand 0
 
 MojoGrimoire.Comptime.destroyed 11781953664531141585
+
+MojoGrimoire.Comptime.forgetting 2087571395524102620
 ```
