@@ -18,7 +18,7 @@ $$`\begin{array}{lcl}
 \end{array}`
 An argument is a value or a type. What reads as both is a value. `_` leaves
 out one argument, and `*` those that are left. An argument may follow the
-name of its parameter and `=`.
+name of its parameter and `=`. No name may be given twice.
 :::
 
 :::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
@@ -45,7 +45,6 @@ when the name turns out to be a declaration with parameters.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.BracketArg 12919917359110622083
 
 MojoGrimoire.Parse.wholeArg 18066781991054506675
@@ -64,7 +63,7 @@ MojoGrimoire.Parse.spell 3909634552229224102
 
 MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
-MojoGrimoire.Parse.bracketText 14317929175933292859
+MojoGrimoire.Parse.bracketText 13417990318043128918
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 

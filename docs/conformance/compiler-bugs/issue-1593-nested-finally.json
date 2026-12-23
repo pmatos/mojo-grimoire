@@ -14,12 +14,14 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] The compiler segfaults on a `try` with a `finally` inside a `finally`, when both bodies may raise\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when the `finally` block of a `try` whose body may raise holds another `try` with a `finally`, whose body may raise too.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef bad() raises:\n    raise Error(\"bad\")\n\n\ndef main() raises:\n    try:\n        print(1)\n        bad()\n    finally:\n        try:\n            bad()\n        finally:\n            print(2)\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O0` as at the default level. The top frame is `mlir::Value::getDefiningOp() const`, called from a pass.\n\n### Further observations\n\n- Either `try` may have an `except` too: the crash is the same.\n- Each of these changes makes the program build and run as expected: removing the inner `finally` for an `except`; an inner body that cannot raise, such as `print(0)`; an outer body that cannot raise.\n- The same inner `try` in the body or in the `except` block of the outer one builds.\n\n### Expected behavior\n\nThe program builds, prints `1` and `2`, and ends with the unhandled error `bad`.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64.\n\nAssisted-by: AI\n",
+    "draft_text": "**Title:** [BUG] The compiler segfaults on a `try` with a `finally` inside a `finally`, when both bodies may raise\n\n### Bug description\n\n`mojo build` crashes with a segmentation fault when the `finally` block of a `try` whose body may raise holds another `try` with a `finally`, whose body may raise too.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo`:\n\n```mojo\ndef bad() raises:\n    raise Error(\"bad\")\n\n\ndef main() raises:\n    try:\n        print(1)\n        bad()\n    finally:\n        try:\n            bad()\n        finally:\n            print(2)\n```\n\n```sh\nmojo build repro.mojo -o repro\n```\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O0` as at the default level. The top frame is `mlir::Value::getDefiningOp() const`, called from a pass.\n\n### Further observations\n\n- Either `try` may have an `except` too: the crash is the same.\n- Each of these changes makes the program build and run as expected: removing the inner `finally` for an `except`; an inner body that cannot raise, such as `print(0)`; an outer body that cannot raise.\n- The same inner `try` in the body or in the `except` block of the outer one builds.\n\n### Expected behavior\n\nThe program builds, prints `1` and `2`, and ends with the unhandled error `bad`.\n\nSystem information: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`, Linux x86-64. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n\nAssisted-by: AI\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
-    "related": [],
-    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. No search of modular/modular for a duplicate was made from the cloud."
+    "related": [
+      "https://github.com/modular/modular/issues/7818"
+    ],
+    "notes": "2026-12-22: the draft is proposed, not yet reviewed by the human. 2026-12-23: checked read-only: no issue on modular/modular reports this (searches for `finally`, \"compiler crash\" and \"segfault\", and the titles of the newest issues). modular/modular#7818, open, has the same shape, a `try` with a `finally` inside a `finally` where both bodies may raise, but there the program also takes a reference in the inner `finally` and is rejected as uninitialized; no crash is reported."
   },
   "notes": [
     "2026-12-22: the human asked that likely compiler bugs found by the probing threads be reported under #177 as before: \"Some threads are finding likely Mojo compiler bugs. [...] these should be, for now at least, reported under issue 177, as we've done in the past.\" This is a draft only, with no decision-log entry; the human reviews it and files it or decides not to, adding the `Assisted-by: AI` label.",
@@ -30,9 +32,9 @@
     "notes": "provisional, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the pin, at -O0 and the default level; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

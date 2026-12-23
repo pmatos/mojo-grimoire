@@ -2,6 +2,7 @@ import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Resolve
+import MojoGrimoire.Check.Decorators
 
 /-!
 The resolution of a struct's declaration: what Mojo reports as it
@@ -56,7 +57,7 @@ def checkParamNames (prog : Program) (sd : StructDecl) (t : Ty) (seen : List Nam
   | .nil => pure ()
   | .cons x _ u ps => do
     checkTyNames prog sd t false u
-    match x with
+    match typeParamName? x with
     | some x =>
       if seen.contains x then throw ⟨sd.name, .duplicate x⟩
       checkParamNames prog sd t (x :: seen) ps
@@ -238,6 +239,7 @@ def resolveStruct (prog : Program) :
             r ← resolveStruct prog fuel chain true r v
       if repeatedFieldwise sd then throw ⟨s, .duplicate "__init__"⟩
       (checkCopyField sd).mapError (⟨s, ·⟩)
+      (allDecorators prog (if sd.trait then .trait else .struct) s).mapError (⟨s, ·⟩)
       let mut held : List (List Name) := []
       if !defers && !waitingStruct sd then
         let queued := r.queue

@@ -97,6 +97,40 @@ private def n : List String := ["def n(k: Int) -> Int:", "    print(\"n\", k)", 
 -- The calls run in the order of the text.
 #guard runWith (f ++ n) ["f(b=n(1), a=n(2))"] == some (.finished ["n 1", "n 2", "2 1"])
 
+/-- Whether a variable of the type `def(ps) thin` is a syntax error. -/
+private def badType (ps : String) : Bool :=
+  runWith ["def h(a: Int, b: Int):", "    pass"] [s!"var g: def({ps}) thin -> None = h"] == none
+
+-- The parameters of a function type.
+#guard badType "a: Int, *"
+#guard badType "/, a: Int, b: Int"
+#guard badType "a: Int, *, b: Int, /"
+#guard badType "a: Int = 1, b: Int"
+#guard badType "a: Int, b: Int = True"
+#guard !badType "a: Int, /, b: Int = -4"
+#guard !badType "Int, /, *, b: Int"
+
+/-- The type that the text `t` reads as in a parameter, printed. -/
+private def readBack (t : String) : Option String :=
+  match parseRaw (s!"def k(p: {t}):\n    pass\n") with
+  | .ok prog => (prog.funs.head?.bind (·.params.head?)).map fun p => MojoGrimoire.Print.tyText p.ty
+  | .error _ => none
+
+-- A function type reads back as it was written.
+#guard ["def(a: Int, /, b: Int, *, c: Int = 4) thin -> None", "def(Int, Int = 4) thin -> None",
+  "def(Int, /, b: Int) thin -> None", "def(a: Int, b: Bool = True, /) thin -> None",
+  "def(*, a: Int = -1, b: Int) thin -> None"].all fun t => readBack t == some t
+
+/-- A generic function of two type parameters. -/
+private def t : List String :=
+  ["def t[T: Writable & Copyable, U: Writable & Copyable](a: T, b: U):", "    print(a, b)"]
+
+-- The type arguments of a call.
+#guard runWith t ["t[U=Bool, T=Int](1, True)", "t[U=Bool](1, b=True)", "t[Int](1, True)"] ==
+  some (.finished ["1 True", "1 True", "1 True"])
+#guard runWith t ["t[T=Int, T=Int](1, True)"] == none
+#guard runWith t ["t[V=Int](1, True)"] matches some (.rejected ⟨"main", .unexpectedKeyword "V"⟩)
+
 /-- Overloads that only the name of the argument tells apart. -/
 private def g : List String :=
   ["def g(*, a: Int):", "    print(\"a\", a)", "def g(*, b: Int):", "    print(\"b\", b)"]

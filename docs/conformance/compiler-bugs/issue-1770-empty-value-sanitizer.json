@@ -1,0 +1,39 @@
+{
+  "issue": 1770,
+  "title": "`mojo build -O0 --sanitize address` makes `Set[String].add` stop with a false memory error",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.collections import Set\n\n\ndef main():\n    var s = Set[String]()\n    s.add(\"x\")\n    print(len(s))\n",
+  "compiler": "with `-O0 --sanitize address` the program stops at `s.add` with an AddressSanitizer error, `ACCESS of size 0`; without the sanitizer, and with it at -O1 and above, it prints 1",
+  "fixed": "proposed, not ruled: prints 1 with the sanitizer too, since an access of size 0 touches no memory",
+  "model": "does not have the sanitizer; the program's meaning is not in doubt, so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `--sanitize address` at -O0 reports a false error, `ACCESS of size 0`, for `Set[String].add`\n\n### Bug description\n\nA correct program that adds an element to a `Set[String]` is stopped by AddressSanitizer when it is built with `mojo build -O0 --sanitize address`. The report is an access of size 0 just past the end of an object, which reads and writes nothing.\n\nIt comes from a generic struct whose last field has an empty type. `Set` keeps its elements in a `Dict` with `NoneType` values, and `Dict[String, NoneType]` is affected too. So a program that uses such a `Set` can't be checked with the sanitizer at -O0.\n\n### Steps to reproduce\n\n```mojo\nfrom std.collections import Set\n\n\ndef main():\n    var s = Set[String]()\n    s.add(\"x\")\n    print(len(s))\n```\n\nRun `mojo build -O0 --sanitize address repro.mojo && ./repro`.\n\n### Expected behavior\n\nIt prints `1`, as it does without the sanitizer, and with it at `-O1` and `-O3`.\n\n### Actual behavior\n\n```\nERROR: AddressSanitizer: ... on address 0x7f1b91e00150 at pc ...\nACCESS of size 0 at 0x7f1b91e00150 thread T0\n    #0 in std::collections::_swisstable::SwissTableEntry::__init__\n    #1 in std::collections::set::Set::add\n```\n\nThe kind of error is printed as random bytes, and at times the report itself crashes (`AddressSanitizer: nested bug in the same thread, aborting.`).\n\nThe same without `Set`:\n\n```mojo\n@fieldwise_init\nstruct Named[V: Movable & Deinitable](Movable):\n    var name: String\n    var value: Self.V\n\n\ndef main():\n    var l = List[Named[NoneType]]()\n    l.append(Named[NoneType](\"x\", None))\n    print(len(l))\n```\n\nWith a struct that is not generic, whose last field is an empty struct, no error was seen.\n\n### Possible cause\n\nThe load or store of the empty field seems to be kept as an operation of size 0 and to be instrumented like any other. The runtime then checks the address, which is one past the end of the object.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/4575"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#4575, open, asks for AddressSanitizer support in general and does not mention accesses of size 0; a search for `sanitize address` and `AddressSanitizer` finds no report of this one."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by building the recorded probes with the sanitizer. It hides real errors in the programs that it stops, so check those with `Dict` or `List` in place of `Set`."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, with -O0 --sanitize address; no newer nightly was run"
+  }
+}

@@ -16,10 +16,10 @@
     "notes": "provisional ruling, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-16",
-    "reproduces": true,
-    "result": "The constructor printed `2**65` at the default level, `-O1`, `-O2` and `-O3`, and `2**1` at `-O0` and with `-D ASSERT=all`. The annotated assignment of the same literal also gave inconsistent exponents. Casting through `Float32` gave `2**0` in every build."
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
+    "reproduces": false,
+    "result": "no longer shows the bug (run 51282978572 of `nightly-mojo.yml`). On the pin: The constructor printed `2**65` at the default level, `-O1`, `-O2` and `-O3`, and `2**1` at `-O0` and with `-D ASSERT=all`. The annotated assignment of the same literal also gave inconsistent exponents. Casting through `Float32` gave `2**0` in every build."
   },
   "upstream": {
     "status": "fixed-upstream",

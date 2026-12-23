@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.Program
 
 /-!
@@ -13,21 +14,6 @@ parameter left over takes its default value, wherever it stands.
 namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
-
-/-- How an argument may be given for a parameter: by position alone, by
-position or by its name, or by its name alone. -/
-inductive ParamKind where
-  | positional
-  | regular
-  | keyword
-  deriving DecidableEq, Repr
-
-/-- A parameter as a call sees it: its name, how an argument may be given
-for it, and its default value, if it has one. -/
-structure Formal where
-  name : Name
-  kind : ParamKind := .regular
-  default : Option Expr := none
 
 /-- The parameters `ps` of a declaration with the markers `m` and the
 default values `ds`, as a call sees them. An `out` parameter, the result,

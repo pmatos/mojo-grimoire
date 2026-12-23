@@ -2,6 +2,7 @@ import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
+import MojoGrimoire.Check.Decorators
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -85,7 +86,9 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
   let started ← resolveArguments prog started fd.result
   if isView fd.result && fd.origin.isNone then throw ⟨fd.name, .invalidType fd.result⟩
   resolveConformances prog (tyStructs fd.result)
-  resolveReached prog started (containerStruct fd.result)
+  let started ← resolveReached prog started (containerStruct fd.result)
+  (decoratorErrors prog .function fd.name).mapError (⟨fd.name, ·⟩)
+  pure started
 
 /-- Rejects register-passable origins after all their names resolve
 ("cannot return 'a's origin", #225, #888). -/
@@ -129,9 +132,11 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
 order Mojo resolves it: after checking parameter order in function types, the parameters in order (`memberParams`),
 then the signature (`checkSignature`), then the names of its origin
 (`originNames`), where a `read` of a type used by value is rejected when `byValue`
-holds, and then other register-passable origins (`registerOrigins`), then its receiver
-(`checkMethodShape`), and last an operator method's operand count and
-result requirement (`operatorMisfit`). So `def other(a: Nope)` reports the
+holds, and then other register-passable origins (`registerOrigins`), then the
+decorators that the language knows (`decoratorErrors`), its receiver
+(`checkMethodShape`), an operator method's operand count and result
+requirement (`operatorMisfit`), and last its other decorators
+(`unknownDecorators`). So `def other(a: Nope)` reports the
 unknown type before any receiver error, and an origin on a `read` `Int`
 comes before a missing receiver or the wrong number of operands (#231). -/
 def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk Bool) :
@@ -141,8 +146,10 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   checkSignature prog fd
   originNames prog fd byValue (fd.origin.getD [])
   registerOrigins prog fd byValue (fd.origin.getD [])
+  decoratorErrors prog .method (s ++ "." ++ fd.name)
   checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
   if let some err := operatorMisfit fd then throw err
+  unknownDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- The structs whose declarations the declarations resolve in their order
 (`resolveSignature`, `resolveRoot`), from `started`, up to the first
