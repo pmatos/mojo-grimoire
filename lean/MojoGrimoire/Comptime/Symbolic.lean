@@ -345,6 +345,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let (prog, _) ← (reached (reader readerFuel)).run
     { source := withOpened (withDefaults source), checking := false, decided }
   if let some what := uncovered prog then throw (.outside what)
+  if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
   pure prog
 
 end MojoGrimoire.Comptime
