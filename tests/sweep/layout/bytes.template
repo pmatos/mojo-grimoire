@@ -1,0 +1,24 @@
+@fieldwise_init
+struct Three(TrivialRegisterPassable):
+    var a: UInt32
+    var b: UInt16
+    var c: UInt8
+
+
+@fieldwise_init
+struct WithList(Copyable, Movable):
+    var a: UInt64
+    var xs: List[Int]
+
+
+comptime Raw = MutUntrackedOrigin
+
+
+def addr[T: AnyType](ref x: T) -> Int:
+    return Int(Pointer(to=x))
+
+
+def main():
+#each
+    $body
+#end

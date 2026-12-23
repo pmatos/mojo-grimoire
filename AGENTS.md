@@ -95,7 +95,9 @@ work, and we set out to achieve what looks impossible. In practice:
   rule for a related case or a nightly. Each departure has an entry in the
   decision log. A ruling is provisional until the human has discussed it
   with Modular; if that changes the semantics, the model follows
-  (ADR-2026-11-15-1907).
+  (ADR-2026-11-15-1907). The one exception is a use, through an address, of
+  memory whose value has gone: the compiler's result is not defined, and the
+  model stops with an error of its own (ADR-2026-12-23-0624).
 - **The project is independent.** The Isabelle formalisation
   `utting/mojo-semantics` is a reference point only. Never import, vendor,
   translate or generate code from it, and never copy its test programs or
