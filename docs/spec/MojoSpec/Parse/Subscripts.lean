@@ -56,23 +56,23 @@ and the getter gives a number.
 
 ```pins
 
-MojoGrimoire.Parse.misboundIndices 6047142969807375226
+MojoGrimoire.Parse.misboundIndices 12701084299405703142
 
-MojoGrimoire.Parse.oneIndex 17989258722460955109
+MojoGrimoire.Parse.oneIndex 10970714050377553163
 
-MojoGrimoire.Parse.indexCallees 13884197990454077431
+MojoGrimoire.Parse.indexCallees 14100021877966766741
 
-MojoGrimoire.Parse.bindIndices 9351982444088778674
+MojoGrimoire.Parse.bindIndices 1329405576083844610
 
-MojoGrimoire.Parse.readIndices 16113287730831052268
+MojoGrimoire.Parse.readIndices 9339643362044069839
 
-MojoGrimoire.Parse.storeIndices 3696800359596009197
+MojoGrimoire.Parse.storeIndices 14837547020053549971
 
-MojoGrimoire.Parse.augmentIndices 8247985889758663180
+MojoGrimoire.Parse.augmentIndices 3439116922936934783
 
-MojoGrimoire.Parse.libraryIndex 16758724506573183267
+MojoGrimoire.Parse.libraryIndex 4482454889393829620
 
-MojoGrimoire.Parse.misfitIndices 10692312196830044096
+MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
-MojoGrimoire.Parse.misfit? 12305200703497838289
+MojoGrimoire.Parse.misfit? 14788257245804677979
 ```

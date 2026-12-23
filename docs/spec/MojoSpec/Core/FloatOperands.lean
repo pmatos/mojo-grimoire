@@ -93,45 +93,45 @@ MojoGrimoire.Core.IntOperand 5194021062679651596
 
 MojoGrimoire.Core.IntOperands 3057490238260841699
 
-MojoGrimoire.Core.FloatOperand.fitsFloat 15676743851993958989
+MojoGrimoire.Core.FloatOperand.fitsFloat 8066489606162400941
 
-MojoGrimoire.Core.FloatOperand.comparison 1812812795561983074
+MojoGrimoire.Core.FloatOperand.comparison 1382434876290579847
 
-MojoGrimoire.Core.IntOperand.common 6835236428685412882
+MojoGrimoire.Core.IntOperand.common 3484060267775218315
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatCmp.evalStored? 5036743865273760518
+MojoGrimoire.Core.FloatCmp.evalStored? 11498510882132122512
 
-MojoGrimoire.Core.FloatCmp.evalSpecial? 8586731336536125092
+MojoGrimoire.Core.FloatCmp.evalSpecial? 11653468245465989851
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.ScalarFloat.ofIntLiteral 12938653265497734222
+MojoGrimoire.Core.ScalarFloat.ofIntLiteral 11539429923564192442
 
-MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
+MojoGrimoire.Core.FloatNumber.literalPlus 15866990083564114867
 
-MojoGrimoire.Core.FloatOp.operands 11166184105211657717
+MojoGrimoire.Core.FloatOp.operands 18412704328976162216
 
-MojoGrimoire.Core.FloatOp.evalLiteral 4908392795877858380
+MojoGrimoire.Core.FloatOp.evalLiteral 7360747101960458692
 
-MojoGrimoire.Core.FloatOp.evalStored? 6681467819249665240
+MojoGrimoire.Core.FloatOp.evalStored? 5058048602851571342
 
-MojoGrimoire.Core.SpecialFloat.mul? 4769565728607171943
+MojoGrimoire.Core.SpecialFloat.mul? 8154639031935043998
 
-MojoGrimoire.Core.FloatOperand.power 1938771065602024046
+MojoGrimoire.Core.FloatOperand.power 16520569470604735866
 
-MojoGrimoire.Core.FloatOperand.power.floating 5918284375533403487
+MojoGrimoire.Core.FloatOperand.power.floating 11941052727321526087
 
-MojoGrimoire.Core.IntOp.operands 15544398948639178502
+MojoGrimoire.Core.IntOp.operands 13148548155709349268
 
-MojoGrimoire.Core.FloatFormat.width 16526526262152846207
+MojoGrimoire.Core.FloatFormat.width 6619642652583461874
 
-MojoGrimoire.Core.ScalarInt.ofInt 3646812168337981020
+MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
-MojoGrimoire.Core.ScalarInt.toInt 93398371874646702
+MojoGrimoire.Core.ScalarInt.toInt 3700864193637525134
 
-MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
+MojoGrimoire.Core.ScalarFloat.powInt 11017504854948849051
 
-MojoGrimoire.Core.ScalarFloat.powFloat? 13710591464757365532
+MojoGrimoire.Core.ScalarFloat.powFloat? 15896109055199227159
 ```

@@ -43,7 +43,7 @@ Adding the ownership operations once and then erasing them recovers the original
 :::
 
 ```pins
-MojoGrimoire.Elab.elaborateSource 13391103738982160661
+MojoGrimoire.Elab.elaborateSource 9130176072611019959
 
 MojoGrimoire.Elab.stripPlace_source 9484925345207618679
 

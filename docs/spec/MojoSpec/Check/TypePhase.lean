@@ -57,9 +57,9 @@ of the others.
 :::
 
 ```pins
-MojoGrimoire.Check.laterDecl 14813850579473631774
+MojoGrimoire.Check.laterDecl 10275664446479518551
 
-MojoGrimoire.Check.laterDecls 15679941154939423479
+MojoGrimoire.Check.laterDecls 6111644315879262774
 
-MojoGrimoire.Check.checkTypes 15406081314515265820
+MojoGrimoire.Check.checkTypes 5975291354181885862
 ```

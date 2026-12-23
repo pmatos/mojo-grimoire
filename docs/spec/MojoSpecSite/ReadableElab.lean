@@ -14,11 +14,10 @@ and so the spec build, naming the place and what to do:
   of what each says must be the one that its own line of the pins block
   at the end of the document holds (`MojoSpecSite.Pins`): a change to a statement, a
   definition or a constructor fails the build until the block is read
-  again and that line updated. The fingerprint covers the declaration's
-  own terms and the helpers that Lean generates for its body, such as a
-  recursive definition's `f._f` and its matchers. A block whose prose
-  restates a definition that they merely refer to, from any module, pins
-  it with `(pin := P)`; its body then counts too. One line per declaration
+  again and that line updated. A definition's fingerprint covers its source
+  text (`MojoSpecSite.Fingerprint`). A block whose prose restates a
+  definition that they merely refer to, from any module, pins it with
+  `(pin := P)`; its text then counts too. One line per declaration
   means that PRs that change different declarations of one document merge
   without a conflict (ADR-2026-12-09-1922).
 * A ```` ```grammar T ```` box inside a readable block shows the
@@ -248,7 +247,7 @@ def pins : CodeBlockExpanderOf Unit
     for (ref, names) in pending do
       let mut lines := #[]
       for n in names do
-        let now := (fingerprint env #[n]).toOption.getD ""
+        let now := (← fingerprint n).getD ""
         unless pinned.any (· == (n, now)) do
           lines := lines.push (pinLine n now)
       unless lines.isEmpty do

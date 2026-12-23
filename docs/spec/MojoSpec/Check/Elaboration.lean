@@ -49,11 +49,11 @@ MojoGrimoire.Check.DeclPreservation.copyingOf_eq 105253443576116687
 
 MojoGrimoire.Check.DeclPreservation.equatable_eq 3726242616892581737
 
-MojoGrimoire.Check.checkSource 11326222326407091617
+MojoGrimoire.Check.checkSource 3862711915650792949
 
 MojoGrimoire.Check.checkSource_eq 675990494247098976
 
-MojoGrimoire.Check.checkElaborated 17997904888876857146
+MojoGrimoire.Check.checkElaborated 1112843861428763494
 
 MojoGrimoire.Check.destructorOf_elabProgram 12038320931965133889
 

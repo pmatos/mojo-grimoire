@@ -53,25 +53,25 @@ the one assigned to, or the call may raise.
 :::
 
 ```pins
-MojoGrimoire.Elab.borrowOf 15121859327063809054
+MojoGrimoire.Elab.borrowOf 17056079415895308893
 
-MojoGrimoire.Elab.opRaises 11924451374265484484
+MojoGrimoire.Elab.opRaises 8505667949310456655
 
-MojoGrimoire.Elab.borrowArgs 15668630381474196075
+MojoGrimoire.Elab.borrowArgs 13253407691955232367
 
-MojoGrimoire.Elab.byRefPlaces 13920273856017878473
+MojoGrimoire.Elab.byRefPlaces 4276595503044398576
 
-MojoGrimoire.Elab.buildPlaces 5508485794515136256
+MojoGrimoire.Elab.buildPlaces 8318868210091781970
 
-MojoGrimoire.Elab.addPre 15645047558433173867
+MojoGrimoire.Elab.addPre 13144252935158037920
 
-MojoGrimoire.Elab.replacePlaces 1275133050243191222
+MojoGrimoire.Elab.replacePlaces 13684895432040998870
 
-MojoGrimoire.Elab.buildInPlace 12934720874181292728
+MojoGrimoire.Elab.buildInPlace 12830561475263880205
 
-MojoGrimoire.Elab.diesFirst 6239222487756505168
+MojoGrimoire.Elab.diesFirst 4178783626447462470
 
-MojoGrimoire.Elab.addPost 95679750654536521
+MojoGrimoire.Elab.addPost 1238948930910663628
 
-MojoGrimoire.Elab.copiedReferent 12608656741525125267
+MojoGrimoire.Elab.copiedReferent 8042395624244380218
 ```

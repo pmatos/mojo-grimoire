@@ -45,12 +45,12 @@ at the positions of the slice, made in that order.
 :::
 
 ```pins
-MojoGrimoire.Interp.sliceBound 10584101692930911734
+MojoGrimoire.Interp.sliceBound 13172907870239869544
 
-MojoGrimoire.Interp.slicePositions 15848334749541458622
+MojoGrimoire.Interp.slicePositions 1827710512065184075
 
-MojoGrimoire.Interp.sliceValues 15901167416857305836
+MojoGrimoire.Interp.sliceValues 10063095194142246973
 
-MojoGrimoire.Interp.stridedSlice 494926704642228548
+MojoGrimoire.Interp.stridedSlice 15506586959964876248
 
 ```

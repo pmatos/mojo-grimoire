@@ -46,7 +46,7 @@ and used again.
 :::
 
 ```pins
-MojoGrimoire.Check.Probe.Stable 22383018939933961
+MojoGrimoire.Check.Probe.Stable 6771282735012013157
 
 MojoGrimoire.Check.Probe.Stable.ret 14791449302570454013
 
@@ -66,15 +66,15 @@ MojoGrimoire.Check.Probe.location 5155460983339809180
 
 MojoGrimoire.Check.Probe.argsStable 17641839703958211597
 
-MojoGrimoire.Check.Probe.compareVars 13411599611017832856
+MojoGrimoire.Check.Probe.compareVars 2782485182648681043
 
-MojoGrimoire.Check.Probe.Result 2138849418079379140
+MojoGrimoire.Check.Probe.Result 1486807902550770233
 
 MojoGrimoire.Check.Probe.Snapshot 13979423903363727298
 
-MojoGrimoire.Check.Probe.memo 11661690189085619793
+MojoGrimoire.Check.Probe.memo 16552161460978260692
 
-MojoGrimoire.Check.Probe.Snapshot.read 13857878374707428843
+MojoGrimoire.Check.Probe.Snapshot.read 17079990174370681066
 
 MojoGrimoire.Check.Probe.memo_eq 15914885255419129883
 
@@ -82,7 +82,7 @@ MojoGrimoire.Check.Probe.memo_loc 7669018083790451254
 
 MojoGrimoire.Check.Probe.passedMutable_stable 6722734714185896804
 
-MojoGrimoire.Check.computedElement 13083401612233211861
+MojoGrimoire.Check.computedElement 5651054008451001870
 
-MojoGrimoire.Check.intElem 10813621777029073626
+MojoGrimoire.Check.intElem 13305846654439569948
 ```
