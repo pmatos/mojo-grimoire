@@ -178,16 +178,15 @@ elaborated:
 - Each declaration a block names is pinned to a fingerprint of what it
   says, on its own line of the `pins` code block that ends the document,
   with a blank line between two lines (ADR-2026-12-09-1922): a theorem's
-  statement, a definition's type and body, an inductive type's
-  constructors, a structure's fields. It is a hash of Lean's terms, so a
-  new proof keeps it. A definition's body includes the helpers that Lean
-  generates to hold part of it: the body of a recursive definition
-  (`f._f`, `f._unary`), its case splits and its pattern matchers (#49).
-  A definition of a mutual block covers its own body only, as Lean
-  elaborated it before compiling the recursion, where the other
-  definitions of the block count by their names. A change to one
-  definition of a mutual block then changes one line of the pins block,
-  not one line per definition of the block.
+  statement, a definition's type and source text, an inductive type's
+  constructors, a structure's fields. A new proof of a theorem keeps it,
+  and so do comments and blank lines. A definition counts as its author
+  wrote it, not as Lean compiles it: a type that it uses counts by its
+  name, so a constructor that a `_` arm covers, or a field that
+  `{ s with … }` leaves alone, changes the type's own pin and no other. The
+  human chose this on 2026-12-23. Rejected: hashing the compiled term,
+  which spells those out, so that half of the changed pins belonged to
+  definitions that nobody had edited, and PRs clashed on them.
 - A definition that the prose restates, from any module, is added with
   `(pin := P)`, and pinned on its own line too. Pins stay explicit, and the
   pins block holds no line that no block names or pins.

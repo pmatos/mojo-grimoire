@@ -32,13 +32,14 @@ a variable.
 :::
 
 ```pins
-MojoGrimoire.Parse.borrowedIterator 408600903845263679
 
-MojoGrimoire.Parse.iteratorOrigin 9412359349327057841
+MojoGrimoire.Parse.borrowedIterator 146487376570380490
+
+MojoGrimoire.Parse.iteratorOrigin 16972629898858492988
 
 MojoGrimoire.Parse.ForLoop 4846245756239085431
 
-MojoGrimoire.Parse.TyEnv.listLoop 17566093024897296179
+MojoGrimoire.Parse.TyEnv.listLoop 6907059314219475813
 
-MojoGrimoire.Parse.TyEnv.forLoop 12918494970470262797
+MojoGrimoire.Parse.TyEnv.forLoop 13407879676674208529
 ```

@@ -54,57 +54,57 @@ expression are never known.
 
 ```pins
 
-MojoGrimoire.Comptime.Poly 10941119269932741687
+MojoGrimoire.Comptime.Poly 7464321883041087968
 
 MojoGrimoire.Comptime.Norm 11946446243642640714
 
-MojoGrimoire.Comptime.Poly.const 4144279231290249658
+MojoGrimoire.Comptime.Poly.const 15590743304717071997
 
-MojoGrimoire.Comptime.Poly.const? 8254633661634633754
+MojoGrimoire.Comptime.Poly.const? 3494773821309291065
 
-MojoGrimoire.Comptime.Poly.text 2922475522732767832
+MojoGrimoire.Comptime.Poly.text 7536405606807254619
 
-MojoGrimoire.Comptime.Norm.key 4695401679885414848
+MojoGrimoire.Comptime.Norm.key 10427017203719797671
 
-MojoGrimoire.Comptime.Norm.int? 8547810975427748209
+MojoGrimoire.Comptime.Norm.int? 8035499064572993455
 
-MojoGrimoire.Comptime.Norm.truth? 2542958754982399553
+MojoGrimoire.Comptime.Norm.truth? 9499251641354494957
 
-MojoGrimoire.Comptime.Norm.atom 13437990426439752604
+MojoGrimoire.Comptime.Norm.atom 47482882162845318
 
-MojoGrimoire.Comptime.wrapTo 8806158503430323443
+MojoGrimoire.Comptime.wrapTo 3424988803891340227
 
-MojoGrimoire.Comptime.joinKinds 365352435116488741
+MojoGrimoire.Comptime.joinKinds 17452546486701486621
 
-MojoGrimoire.Comptime.Poly.addTerm 13111750197415907590
+MojoGrimoire.Comptime.Poly.addTerm 14830288731668781758
 
-MojoGrimoire.Comptime.Poly.addScaled 11878564101326012002
+MojoGrimoire.Comptime.Poly.addScaled 16289930041621404724
 
-MojoGrimoire.Comptime.Poly.mul 10791212162835624380
+MojoGrimoire.Comptime.Poly.mul 4129236042235969183
 
-MojoGrimoire.Comptime.intOperation 11789535655004422241
+MojoGrimoire.Comptime.intOperation 11797068435240452449
 
-MojoGrimoire.Comptime.opText 2706250471670526901
+MojoGrimoire.Comptime.opText 11941339844935782737
 
-MojoGrimoire.Comptime.intComparison 7299640429484400512
+MojoGrimoire.Comptime.intComparison 2703396862237486068
 
-MojoGrimoire.Comptime.floatComparison? 13659540735308787788
+MojoGrimoire.Comptime.floatComparison? 1851350203400312109
 
-MojoGrimoire.Comptime.floatOperation? 16717378410805744425
+MojoGrimoire.Comptime.floatOperation? 18386456055172376252
 
-MojoGrimoire.Comptime.binaryNorm 12656550274310045631
+MojoGrimoire.Comptime.binaryNorm 15620342836521715187
 
-MojoGrimoire.Comptime.unaryNorm 8078783899641348765
+MojoGrimoire.Comptime.unaryNorm 3610633798557516440
 
-MojoGrimoire.Comptime.convertedNorm 13888169061159870514
+MojoGrimoire.Comptime.convertedNorm 10444387217073128990
 
-MojoGrimoire.Comptime.sameNorm? 8271653114673195328
+MojoGrimoire.Comptime.sameNorm? 12835591868148040827
 
-MojoGrimoire.Comptime.norm 12545385665521481864
+MojoGrimoire.Comptime.norm 668514362713709251
 
-MojoGrimoire.Comptime.normKeys 9617636413458042057
+MojoGrimoire.Comptime.normKeys 3605983930924899472
 
-MojoGrimoire.Comptime.placeKey 8621919388274356782
+MojoGrimoire.Comptime.placeKey 10743009398503215801
 
-MojoGrimoire.Comptime.plainNorm 785178415914904948
+MojoGrimoire.Comptime.plainNorm 16193316977415424294
 ```

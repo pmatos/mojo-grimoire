@@ -94,49 +94,49 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 10312993494177185080
+MojoGrimoire.Parse.TypedScope.memberOutside 7799490125907267864
 
-MojoGrimoire.Parse.rangeMemberOutside 11866424189011891957
+MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
-MojoGrimoire.Parse.TypedScope.sliceOutside 14686893066782511832
+MojoGrimoire.Parse.TypedScope.sliceOutside 8378910655570589739
 
-MojoGrimoire.Parse.refBindingOutside 11047147489091247033
+MojoGrimoire.Parse.refBindingOutside 16101844093419346974
 
-MojoGrimoire.Parse.TyEnv.collectionIndex 4535938125501847587
+MojoGrimoire.Parse.TyEnv.collectionIndex 5820417421014299265
 
-MojoGrimoire.Check.resolveMethodArgs 15608647215805370715
+MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
-MojoGrimoire.Parse.collectionApplication 7835032355407247651
+MojoGrimoire.Parse.collectionApplication 8334072010343926445
 
-MojoGrimoire.Parse.primary 5842738856503990214
+MojoGrimoire.Parse.primary 10903080237933644952
 
-MojoGrimoire.Parse.TyEnv.collectionUse 8255113053562884967
+MojoGrimoire.Parse.TyEnv.collectionUse 4580267709530305863
 
-MojoGrimoire.Parse.outsideLateView 7277787022111926541
+MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
-MojoGrimoire.Parse.outsideViewConditional 9171627261118304731
+MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 5891792217736778597
+MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 15609320162285617847
+MojoGrimoire.Parse.Expr.typedOutside 15937517139226000643
 
-MojoGrimoire.Parse.Expr.listTypedOutside 6261501055058734804
+MojoGrimoire.Parse.Expr.listTypedOutside 1630924724552396441
 
-MojoGrimoire.Parse.TyEnv.rangeArgOutside 17753911304516521385
+MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
-MojoGrimoire.Parse.outsideRepr 581082898394499281
+MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
-MojoGrimoire.Parse.outsideBuiltinValue 10254208960768115515
+MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
-MojoGrimoire.Parse.TypedScope.boundValue 16816727510331361418
+MojoGrimoire.Parse.TypedScope.boundValue 13480870822943418461
 
-MojoGrimoire.Parse.TyEnv.valueRooted 9341719158559929779
+MojoGrimoire.Parse.TyEnv.valueRooted 7343415635417103289
 
-MojoGrimoire.Parse.outsideValueLoop 9189926254518823423
+MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
-MojoGrimoire.Parse.outsideValueTransfer 7102121154704917826
+MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
-MojoGrimoire.Parse.TypedScope.methodOutside 6833120308174806254
+MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 17068303143658122314
+MojoGrimoire.Parse.inferSimpleStmt 7928889816208282048
 ```

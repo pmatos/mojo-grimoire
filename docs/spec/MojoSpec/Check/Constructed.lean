@@ -88,23 +88,23 @@ leaves the two places disjoint.
 :::
 
 ```pins
-MojoGrimoire.Check.checkStringDestination 8883771494783004768
+MojoGrimoire.Check.checkStringDestination 16262838159814107882
 
-MojoGrimoire.Check.placeShapes 15821696981922980376
+MojoGrimoire.Check.placeShapes 5416031631883292534
 
-MojoGrimoire.Check.refShapes 2920758451438179096
+MojoGrimoire.Check.refShapes 289506485003089563
 
-MojoGrimoire.Check.shapesOverlap 16177482885940651296
+MojoGrimoire.Check.shapesOverlap 7776769054144881637
 
-MojoGrimoire.Check.checkConstructed 219512331232749966
+MojoGrimoire.Check.checkConstructed 1456227588129336084
 
-MojoGrimoire.Check.borrowingArgs 16802487091755579682
+MojoGrimoire.Check.borrowingArgs 14443885784011770647
 
-MojoGrimoire.Check.changedArgs 14603505992550601073
+MojoGrimoire.Check.changedArgs 15824785929801419051
 
-MojoGrimoire.Check.consumedArgs 447157709809090722
+MojoGrimoire.Check.consumedArgs 8755673300956428532
 
-MojoGrimoire.Check.consumedReceiver 4844834985538197399
+MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.wholeOrigin 18101323711107388607
+MojoGrimoire.Check.wholeOrigin 2433083551232660984
 ```

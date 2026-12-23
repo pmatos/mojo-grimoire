@@ -75,29 +75,25 @@ such tests as Mojo does.
 ```pins
 MojoGrimoire.Check.Folding 12072951242217116299
 
-MojoGrimoire.Check.Folding.used 15146303562198102739
+MojoGrimoire.Check.Folding.used 13454811415632151543
 
-MojoGrimoire.Check.comparison 1966344543139572895
+MojoGrimoire.Check.comparison 7118182877494530125
 
-MojoGrimoire.Check.Folding.binary 9203931234427908895
+MojoGrimoire.Check.Folding.binary 11275627752644645915
 
-MojoGrimoire.Check.Expr.folding 12005557075743274650
+MojoGrimoire.Check.Expr.folding 14094460249646532815
 
-MojoGrimoire.Check.Expr.listFolds 9198554740982584950
+MojoGrimoire.Check.Expr.listFolds 16322528607782171257
 
-MojoGrimoire.Check.Place.folds 11075381057530086570
+MojoGrimoire.Check.Place.folds 14264094642232163745
 
-MojoGrimoire.Check.condFolds 7552271442700063592
+MojoGrimoire.Check.condFolds 568536113494659986
 
-MojoGrimoire.Check.Stmt.folds 6847698079277763711
+MojoGrimoire.Check.Stmt.folds 14817845078527227247
 
-MojoGrimoire.Check.blockFolds 6358119318407006564
+MojoGrimoire.Check.blockFolds 2392123889210912233
 
-MojoGrimoire.Check.programFolds 2233693498239859019
+MojoGrimoire.Check.programFolds 4986483424827622819
 
-MojoGrimoire.Check.rejectFolded 1293387852981537533
-
-MojoGrimoire.Check.Stmt.leaves 4288814706095607315
-
-MojoGrimoire.Check.blockLeaves 17966145478634281843
+MojoGrimoire.Check.rejectFolded 10624527005032372470
 ```

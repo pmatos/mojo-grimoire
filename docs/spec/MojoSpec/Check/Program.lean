@@ -168,41 +168,41 @@ Last, `main` must be declared.
 :::
 
 ```pins
-MojoGrimoire.Check.BodyResult 17882839694158875064
+MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 5991173101011343937
+MojoGrimoire.Check.checkBody 10716320196068106221
 
-MojoGrimoire.Check.resolvesBefore 13340860017679736020
+MojoGrimoire.Check.resolvesBefore 16711719203562134277
 
-MojoGrimoire.Check.resolvedBefore 9258654798839184621
+MojoGrimoire.Check.resolvedBefore 5076273053420428553
 
-MojoGrimoire.Check.checkFun 4143690342407913917
+MojoGrimoire.Check.checkFun 15732687240950351195
 
-MojoGrimoire.Check.checkMethod 142606523727686283
+MojoGrimoire.Check.checkMethod 5527659957031506408
 
-MojoGrimoire.Check.checkInit 17152198626268460987
+MojoGrimoire.Check.checkInit 5030637983216243067
 
-MojoGrimoire.Check.operatorArity 10672225867324391013
+MojoGrimoire.Check.operatorArity 11910452758639536587
 
-MojoGrimoire.Check.operatorMisfit 17224459516002925283
+MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.memberCheck 7107798929975600126
+MojoGrimoire.Check.memberCheck 2885649070074096289
 
-MojoGrimoire.Check.checkStruct 3981504722792493765
+MojoGrimoire.Check.checkStruct 8329772097909926174
 
-MojoGrimoire.Check.checkCopying 8344748243119820436
+MojoGrimoire.Check.checkCopying 750290046770344924
 
-MojoGrimoire.Check.located 16308193635288326661
+MojoGrimoire.Check.located 16796575033288478659
 
-MojoGrimoire.Check.declBodies 8836073345669201658
+MojoGrimoire.Check.declBodies 17260342992786226887
 
-MojoGrimoire.Check.checkFlow 12133169069410023362
+MojoGrimoire.Check.checkFlow 15157331359155011421
 
-MojoGrimoire.Check.memberName 16227513644646732290
+MojoGrimoire.Check.memberName 5103511501470906727
 
-MojoGrimoire.Check.addGroup 17952852190559361791
+MojoGrimoire.Check.addGroup 7937699955569334868
 
-MojoGrimoire.Check.orderedMembers 8560118838496108162
+MojoGrimoire.Check.orderedMembers 2681722733459363892
 
-MojoGrimoire.Check.repeatedBefore 525493620556452991
+MojoGrimoire.Check.repeatedBefore 6751916385541780018
 ```

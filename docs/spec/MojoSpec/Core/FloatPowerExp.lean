@@ -60,41 +60,41 @@ and zero at `-87.73828125`.
 :::
 
 ```pins
-MojoGrimoire.Core.FloatPower.clampExp 9739604823691729235
+MojoGrimoire.Core.FloatPower.clampExp 14348744904663297725
 
-MojoGrimoire.Core.FloatPower.rounded 991789462976034651
+MojoGrimoire.Core.FloatPower.rounded 11530749558347445859
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatPower.expCoefficients 9835968980113798707
+MojoGrimoire.Core.FloatPower.expCoefficients 2193550604454902582
 
-MojoGrimoire.Core.FloatPower.expSingleTerms 5161963969204411874
+MojoGrimoire.Core.FloatPower.expSingleTerms 7214170412980467445
 
-MojoGrimoire.Core.FloatPower.expDoubleTerms 4955724157750669230
+MojoGrimoire.Core.FloatPower.expDoubleTerms 4857647305093855115
 
-MojoGrimoire.Core.FloatPower.expTaylor 3957372061212089035
+MojoGrimoire.Core.FloatPower.expTaylor 6556280987953426841
 
-MojoGrimoire.Core.FloatPower.coefficients 5818186718176088644
+MojoGrimoire.Core.FloatPower.coefficients 4268198080249786213
 
-MojoGrimoire.Core.FloatPower.polynomial 8752222368943743764
+MojoGrimoire.Core.FloatPower.polynomial 7687825571255947209
 
-MojoGrimoire.Core.FloatPower.expScale 8671319130715920374
+MojoGrimoire.Core.FloatPower.expScale 11587885183087939770
 
-MojoGrimoire.Core.FloatFormat.bias 6311080950722096345
+MojoGrimoire.Core.FloatFormat.bias 6762959250242839378
 
-MojoGrimoire.Core.FloatFormat.hiddenBit 8629194576192992050
+MojoGrimoire.Core.FloatFormat.hiddenBit 585086003353238072
 
-MojoGrimoire.Core.ScalarFloat.value 17497051532536569313
+MojoGrimoire.Core.ScalarFloat.value 18372156414811768926
 
-MojoGrimoire.Core.FloatPower.expWide 9665612846501568758
+MojoGrimoire.Core.FloatPower.expWide 5338750887424523519
 
-MojoGrimoire.Core.FloatPower.working 7762737465204120347
+MojoGrimoire.Core.FloatPower.working 17281508347234868158
 
-MojoGrimoire.Core.FloatPower.fused 2438314649404995040
+MojoGrimoire.Core.FloatPower.fused 10165746925892842076
 
-MojoGrimoire.Core.FloatPower.logTwoHigh 13195576626765617688
+MojoGrimoire.Core.FloatPower.logTwoHigh 3438132901248350429
 
-MojoGrimoire.Core.FloatPower.logTwoLow 8786871573303845854
+MojoGrimoire.Core.FloatPower.logTwoLow 16238268866801184971
 
-MojoGrimoire.Core.FloatNumber.floor 17253490704078048922
+MojoGrimoire.Core.FloatNumber.floor 4667412861529815935
 ```

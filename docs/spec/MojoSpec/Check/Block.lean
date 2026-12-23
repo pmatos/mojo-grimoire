@@ -105,27 +105,27 @@ leaves first.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 6737680212864452579
+MojoGrimoire.Check.checkGuarded 8439907382303954808
 
-MojoGrimoire.Check.guardedHead 10649633539574151409
+MojoGrimoire.Check.guardedHead 6323021519564104359
 
-MojoGrimoire.Check.checkCond 7524027551651694262
+MojoGrimoire.Check.checkCond 7909191457462506766
 
-MojoGrimoire.Check.checkStmt 12868392674595047786
+MojoGrimoire.Check.checkStmt 1358964419199162677
 
-MojoGrimoire.Check.checkScope 12124084810783980656
+MojoGrimoire.Check.checkScope 166070418964333972
 
-MojoGrimoire.Check.checkBlock 15429705702612526109
+MojoGrimoire.Check.checkBlock 9072998160433479033
 
 MojoGrimoire.Check.checkStmt_expr 2285130373008814901
 
-MojoGrimoire.Check.outSelfState 14456890537342041849
+MojoGrimoire.Check.outSelfState 14626807518115791230
 
-MojoGrimoire.Check.fieldless 1137720169684412854
+MojoGrimoire.Check.fieldless 11755611782404401086
 
-MojoGrimoire.Check.initSelfState 1495895989608429784
+MojoGrimoire.Check.initSelfState 4114213399203079148
 
-MojoGrimoire.Check.bodyStates 1853478994805421390
+MojoGrimoire.Check.bodyStates 8824997779735708896
 
 MojoGrimoire.Check.bodyStates_names 5662041576603795106
 
@@ -137,7 +137,5 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 1268307113320684278
-
-MojoGrimoire.Check.leavingBody 6437584159897884767
+MojoGrimoire.Check.prepareRefs 4519691393674447651
 ```

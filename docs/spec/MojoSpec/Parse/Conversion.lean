@@ -48,20 +48,20 @@ variable's type.
 :::
 
 ```pins
-MojoGrimoire.Parse.structConversion 12141151857295833856
+MojoGrimoire.Parse.structConversion 12851523359475306993
 
-MojoGrimoire.Parse.TyEnv.numberConversion 3890701871086120715
+MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
 
-MojoGrimoire.Core.Number.ofInt 864531371149240249
+MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 1263867799603701787
+MojoGrimoire.Parse.TyEnv.conversion 5404461323233965545
 
 
-MojoGrimoire.Parse.numberCallee? 17556078145968708453
+MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
-MojoGrimoire.Parse.TyEnv.typeMember 5697011972897663568
+MojoGrimoire.Parse.TyEnv.typeMember 17852504548509226491
 
-MojoGrimoire.Parse.numberBound 18182399455066696346
+MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 15377042160810810423
+MojoGrimoire.Parse.elementsConversion 303903309457995999
 ```

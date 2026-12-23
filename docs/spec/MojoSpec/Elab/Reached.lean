@@ -59,19 +59,19 @@ branch reads, so such a branch keeps no value alive before the `if`.
 :::
 
 ```pins
-MojoGrimoire.Elab.runArms 2541924478205199979
+MojoGrimoire.Elab.runArms 639773899589377005
 
-MojoGrimoire.Elab.armsRun 2778966979294768176
+MojoGrimoire.Elab.armsRun 16563199833843375527
 
-MojoGrimoire.Elab.handlerReached 2169842494562160496
+MojoGrimoire.Elab.handlerReached 9715397215026569265
 
-MojoGrimoire.Elab.blockLeaks 5615986346546589344
+MojoGrimoire.Elab.blockLeaks 8652340876594653168
 
-MojoGrimoire.Elab.stmtLeaks 12100596766623591313
+MojoGrimoire.Elab.stmtLeaks 14367938546689092218
 
-MojoGrimoire.Elab.stmtTakes 13404403203390512307
+MojoGrimoire.Elab.stmtTakes 4929506422967159966
 
-MojoGrimoire.Elab.blockTakes 4097306709011136925
+MojoGrimoire.Elab.blockTakes 6859633812854520964
 
-MojoGrimoire.Elab.waysOf 10340508700438204826
+MojoGrimoire.Elab.waysOf 16994676608641774761
 ```

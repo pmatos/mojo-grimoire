@@ -57,13 +57,14 @@ are not destroyed again along those edges.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabCleanup 6031572769851889204
 
-MojoGrimoire.Elab.atWay 11761721160082741725
+MojoGrimoire.Elab.elabCleanup 7591312282057288726
 
-MojoGrimoire.Elab.elabIfWith 14400999972732354692
+MojoGrimoire.Elab.atWay 513377445007374667
 
-MojoGrimoire.Elab.firstArm 5623776452293328036
+MojoGrimoire.Elab.elabIfWith 10482519102830218469
 
-MojoGrimoire.Elab.elabLoopWith 119882220472582546
+MojoGrimoire.Elab.firstArm 374996087020708865
+
+MojoGrimoire.Elab.elabLoopWith 9284420761283837458
 ```

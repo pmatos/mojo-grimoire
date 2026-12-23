@@ -62,41 +62,41 @@ parameters and reports the first construct at the line of its statement.
 :::
 
 ```pins
-MojoGrimoire.Parse.TypedScope.assigned 12050247232186545477
+MojoGrimoire.Parse.TypedScope.assigned 4550671270242800289
 
-MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
+MojoGrimoire.Parse.outsideOperatorWrite 17770143067287400276
 
-MojoGrimoire.Parse.inOperatorResult 18000618306425068110
+MojoGrimoire.Parse.inOperatorResult 2366035771868669338
 
-MojoGrimoire.Parse.writeOutside 2565729493743626847
+MojoGrimoire.Parse.writeOutside 13351571066761788245
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 9249970050537409731
+MojoGrimoire.Parse.Stmt.ownTypedOutside 1854302999926125694
 
-MojoGrimoire.Parse.TyEnv.rangeAnnotation 15162599814907718078
+MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
-MojoGrimoire.Parse.invalidRangeResult 18042800033029761091
+MojoGrimoire.Parse.invalidRangeResult 13062504684357692077
 
 MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
-MojoGrimoire.Parse.foundTyped 5648563845792448933
+MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 13109579585887768689
+MojoGrimoire.Parse.Stmt.typedOutside 17560111153684950018
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 9041826919692432196
+MojoGrimoire.Parse.Stmt.blockTypedOutside 3008838114757244196
 
-MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
+MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
+MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.TyEnv.iterationType 3326835129212818938
+MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
-MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
+MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
+MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
 
-MojoGrimoire.Parse.inferExpr 11528688358669361952
+MojoGrimoire.Parse.inferExpr 2499268654662785168
 
-MojoGrimoire.Parse.Declared.typedOutside 1768148501867396645
+MojoGrimoire.Parse.Declared.typedOutside 5275405181285642903
 
-MojoGrimoire.Parse.typedOutsideSubset 12380484450357298697
+MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
 ```

@@ -81,55 +81,55 @@ is available or the result fits its destination.
 ```pins
 MojoGrimoire.Core.FloatFormat 15043011624541207463
 
-MojoGrimoire.Core.FloatFormat.name 1241565709958279165
+MojoGrimoire.Core.FloatFormat.name 17114079568446114875
 
-MojoGrimoire.Core.FloatFormat.all 17766528483254834053
+MojoGrimoire.Core.FloatFormat.all 921732536870531932
 
-MojoGrimoire.Core.FloatFormat.ofName? 12509638310451045992
+MojoGrimoire.Core.FloatFormat.ofName? 10649434536077653500
 
-MojoGrimoire.Core.FloatFormat.ofDType? 11295913410603828716
+MojoGrimoire.Core.FloatFormat.ofDType? 16124318378034058844
 
-MojoGrimoire.Core.FloatFormat.fractionBits 9183187607099055443
+MojoGrimoire.Core.FloatFormat.fractionBits 5137843043739618561
 
-MojoGrimoire.Core.FloatFormat.exponentBits 673715036136895548
+MojoGrimoire.Core.FloatFormat.exponentBits 16709617664634475286
 
-MojoGrimoire.Core.FloatFormat.width 16526526262152846207
+MojoGrimoire.Core.FloatFormat.width 6619642652583461874
 
-MojoGrimoire.Core.FloatFormat.unsignedZero 151131325503398934
+MojoGrimoire.Core.FloatFormat.unsignedZero 2387890739040014907
 
-MojoGrimoire.Core.FloatFormat.bias 6311080950722096345
+MojoGrimoire.Core.FloatFormat.bias 6762959250242839378
 
-MojoGrimoire.Core.FloatFormat.hasInfinity 17730234374824894397
+MojoGrimoire.Core.FloatFormat.hasInfinity 6102332242686710124
 
 MojoGrimoire.Core.ScalarFloat 1384114821420035083
 
-MojoGrimoire.Core.ScalarFloat.ofBits 10093079368483442144
+MojoGrimoire.Core.ScalarFloat.ofBits 23384944035492634
 
-MojoGrimoire.Core.FloatFormat.signBit 13660210754082338080
+MojoGrimoire.Core.FloatFormat.signBit 15271250094173648219
 
-MojoGrimoire.Core.ScalarFloat.negative 1787893253562675976
+MojoGrimoire.Core.ScalarFloat.negative 13439169261927828915
 
-MojoGrimoire.Core.ScalarFloat.magnitude 5531320324087140831
+MojoGrimoire.Core.ScalarFloat.magnitude 15059400828033093939
 
-MojoGrimoire.Core.ScalarFloat.exponent 3624236530984625134
+MojoGrimoire.Core.ScalarFloat.exponent 7984290079580276565
 
-MojoGrimoire.Core.FloatFormat.hiddenBit 8629194576192992050
+MojoGrimoire.Core.FloatFormat.hiddenBit 585086003353238072
 
-MojoGrimoire.Core.FloatFormat.topExponent 11640685627731018124
+MojoGrimoire.Core.FloatFormat.topExponent 16759660527661073722
 
-MojoGrimoire.Core.FloatFormat.maxFinite 2484597818601327209
+MojoGrimoire.Core.FloatFormat.maxFinite 9759899685804441055
 
 MojoGrimoire.Core.FloatNumber 9158070862747762352
 
-MojoGrimoire.Core.ScalarFloat.special? 11753297919773330496
+MojoGrimoire.Core.ScalarFloat.special? 8865289094681529727
 
-MojoGrimoire.Core.ScalarFloat.value 17497051532536569313
+MojoGrimoire.Core.ScalarFloat.value 18372156414811768926
 
-MojoGrimoire.Core.ScalarFloat.significand 992828832297570380
+MojoGrimoire.Core.ScalarFloat.significand 7501511965356117969
 
-MojoGrimoire.Core.ScalarFloat.scale 1115533253403131680
+MojoGrimoire.Core.ScalarFloat.scale 13052453860219651985
 
-MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
+MojoGrimoire.Core.FloatNumber.toBool 13169503225850844850
 
-MojoGrimoire.Core.FloatNumber.truncate? 797184126097541389
+MojoGrimoire.Core.FloatNumber.truncate? 293652479579470427
 ```

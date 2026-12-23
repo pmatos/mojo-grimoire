@@ -39,25 +39,25 @@ it.
 :::
 
 ```pins
-MojoGrimoire.Parse.borrowedField 14907818226536039975
+MojoGrimoire.Parse.borrowedField 9454097927541879810
 
-MojoGrimoire.Parse.callBorrows 17011416912605452652
+MojoGrimoire.Parse.callBorrows 3369059750919254480
 
-MojoGrimoire.Parse.valueBorrows 17071141547378300844
+MojoGrimoire.Parse.valueBorrows 9396131907139990405
 
-MojoGrimoire.Parse.borrowArgs 8399452811362555283
+MojoGrimoire.Parse.borrowArgs 4230026844011736168
 
-MojoGrimoire.Parse.borrowPlace 10385416571347245818
+MojoGrimoire.Parse.borrowPlace 17497651011631924899
 
-MojoGrimoire.Parse.borrowExpr 9715342307532039096
+MojoGrimoire.Parse.borrowExpr 7680101210185887919
 
-MojoGrimoire.Parse.borrowExprs 536610919686345517
+MojoGrimoire.Parse.borrowExprs 1711295300456269708
 
-MojoGrimoire.Parse.borrowStmt 10823455849981736510
+MojoGrimoire.Parse.borrowStmt 12983083005365083740
 
-MojoGrimoire.Parse.borrowBlock 9853643646790233719
+MojoGrimoire.Parse.borrowBlock 9555822225773876458
 
-MojoGrimoire.Parse.borrowFun 2853354696513719293
+MojoGrimoire.Parse.borrowFun 10401381969856529280
 
-MojoGrimoire.Parse.borrowProgram 15210401384759837570
+MojoGrimoire.Parse.borrowProgram 517869207206827676
 ```
