@@ -139,21 +139,25 @@ converts it (`storedValue`), a literal as
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
   let some (s, "__setitem__", false) := calleeMethod f | pure ()
-  let some v := args.getLast? | pure ()
-  let g := methodCallee s "__getitem__"
+  -- The value is the setter's last parameter, wherever the text gives it.
+  let ts := (calleeTurns f).1
+  let last := if ts.isEmpty then args.length - 1 else ts.idxOf args.length - 1
+  let some v := args[last]? | pure ()
+  let indices := args.eraseIdx last
+  let g := turnedCallee (ts.filter (· != args.length)) (methodCallee s "__getitem__")
   let s0 ← get
   inTypePhase do
     resolveCallee prog g (typePlace prog q)
     resolveCallee prog f (typePlace prog q)
-    let getter := Expr.call g (.place q :: args.dropLast)
+    let getter := Expr.call g (.place q :: indices)
     try let _ ← checkExprAs prog false getter
     catch err =>
       if err matches .recursiveStruct _ then
-        for a in .place q :: args.dropLast do recheckByRef prog a
+        for a in .place q :: indices do recheckByRef prog a
       else if (match err with | .typeMismatch e a => lateFnConversion e a | _ => false) then
-        ownArgs prog args.dropLast
+        ownArgs prog indices
         discard (withoutCopies (checkExprAs prog false getter))
-      else if err matches .implicitCopy _ then ownArgs prog args.dropLast
+      else if err matches .implicitCopy _ then ownArgs prog indices
       else throw err
     if let (.ok get, .ok set) := (callSig prog g, callSig prog f) then
       match v with

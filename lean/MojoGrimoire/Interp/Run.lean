@@ -24,6 +24,11 @@ inductive Outcome where
   | outside (what : String) (output : List String)
   deriving BEq
 
+/-- The lines of the texts printed, of which the last may not have ended. -/
+def printedLines (texts : List String) : List String :=
+  let lines := (String.join texts).splitOn "\n"
+  if lines.getLast? == some "" then lines.dropLast else lines
+
 /-- The levels of the depth of calls that a run may take at once, for the
 steps of evaluation under way, unless the caller gives another bound: a
 run that would take more stops with `outOfFuel` (`nested`, #246). The measured recursive paths used less than half of
@@ -40,7 +45,7 @@ def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   | none => .failed (.stuck "no main") []
   | some fd =>
     let (result, m') := (callFun prog fuel fd []).run m
-    let output := m'.output.toList
+    let output := printedLines m'.output.toList
     match result with
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output

@@ -1,0 +1,96 @@
+import MojoGrimoire.Parse.Subscripts
+
+/-!
+The binding of the arguments of every call in a statement (#1740), inner
+calls first, before the statement is inferred.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The operation `a op b`, whose own calls are bound. An operator gives its
+operand by position, so a method of the left one that takes it by its name
+alone lacks it. -/
+def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :=
+  if prog.markers.isEmpty then .binary op a b else
+  match (inferExpr prog env .unknown a).2 with
+  | some (.struct s) => match methodCallees prog s (binaryMethod op) with
+    | [c] => match bindArgs (c.params.map (·.2)) [none, none] with
+      | .error why => .call (misboundCallee why) [a, b]
+      | .ok _ => .binary op a b
+    | _ => .binary op a b
+  | _ => .binary op a b
+
+/-- Whether a subscript of one index by position may not be the plain call
+of a getter with it: some function has a default value or a marker. -/
+def bindsIndex (prog : Program) : Bool := !prog.markers.isEmpty || !prog.defaults.isEmpty
+
+mutual
+/-- The place `p` with the calls in it bound. -/
+def bindPlace (prog : Program) (env : TyEnv) : Place → Place
+  | .var x => .var x
+  | .field p f => .field (bindPlace prog env p) f
+  | .index p (.call f args) =>
+    let (p, args) := (bindPlace prog env p, bindList prog env args)
+    if f == indicesCall then bindIndices prog env p args else
+      let i := bindCall prog env f args
+      if bindsIndex prog then bindIndices prog env p [i] else .index p i
+  | .index p i =>
+    let (p, i) := (bindPlace prog env p, bindExpr prog env i)
+    if bindsIndex prog then bindIndices prog env p [i] else .index p i
+  | .transferred p => .transferred (bindPlace prog env p)
+  | .deref x e => .deref x (bindExpr prog env e)
+
+/-- The expression `e` with the calls in it bound, inner ones first. -/
+def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
+  | .place p => readIndices prog env (bindPlace prog env p)
+  | .transfer p => .transfer (bindPlace prog env p)
+  | .copy p => .copy (bindPlace prog env p)
+  | .call f args => bindCall prog env f (bindList prog env args)
+  | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
+  | .unary op a => .unary op (bindExpr prog env a)
+  | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
+  | .list t es => .list t (bindList prog env es)
+  | .listInit t es => .listInit t (bindList prog env es)
+  | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
+  | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
+  | .temp x e => .temp x (bindExpr prog env e)
+  | e => e
+
+/-- The expressions `es` with the calls in them bound. -/
+def bindList (prog : Program) (env : TyEnv) : List Expr → List Expr
+  | [] => []
+  | e :: es => bindExpr prog env e :: bindList prog env es
+end
+
+/-- The statement `st` with the calls in its own expressions bound, but not
+those in the blocks it holds. A call that is bound stays as it is. -/
+def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
+  | .decl x t init => .decl x t (init.map (bindExpr prog env))
+  | .refDecl x e => .refDecl x (bindExpr prog env e)
+  | .assign p e => match p with
+    | .index q i => match indices? i, bindsIndex prog with
+      | some args, _ =>
+        storeIndices prog env (bindPlace prog env q) (bindList prog env args) (bindExpr prog env e)
+      | none, true =>
+        storeIndices prog env (bindPlace prog env q) [bindExpr prog env i] (bindExpr prog env e)
+      | none, false => .assign (bindPlace prog env p) (bindExpr prog env e)
+    | p => .assign (bindPlace prog env p) (bindExpr prog env e)
+  | .expr (.call f [.place (.index q (.call i args)), e]) =>
+    match augOps.lookup f with
+    | some op => if i == indicesCall then
+        augmentIndices prog env f op (bindPlace prog env q) (bindList prog env args) (bindExpr prog env e)
+      else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
+    | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
+  | .expr e => .expr (bindExpr prog env e)
+  | .discard e => .discard (bindExpr prog env e)
+  | .print args => match bindCall prog env "print" (bindList prog env args) with
+    | .call "print" args => .print args
+    | e => .expr e
+  | .ret value => .ret (value.map (bindExpr prog env))
+  | .ifElse c a b => .ifElse (bindExpr prog env c) a b
+  | .whileLoop c body => .whileLoop (bindExpr prog env c) body
+  | st => st
+
+end MojoGrimoire.Parse

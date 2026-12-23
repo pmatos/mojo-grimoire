@@ -154,6 +154,12 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
   | .call "$none" es => pure (.call noneCall es)
   | .str s => pure (.str s)
   | .funRef f => pure (.funRef f)
+  | .call f (.place q :: es) => do
+    -- The getter of a subscript with several indices is read late too.
+    if lateGetter sc.prog ((boundName? f).getD f) then
+      let q ← sc.hoistPlace q
+      pure (.call f (.place q :: (← sc.hoistAll es)))
+    else sc.save (.call f (.place q :: es))
   | e => if constantArg e then pure e else sc.save e
 
 /-- Each of the operands `es` as `hoist` gives it, in order. -/

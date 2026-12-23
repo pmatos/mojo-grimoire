@@ -318,8 +318,7 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.writingResult 5125478520280306870
-
+MojoGrimoire.Interp.writingResult 3187375380783304291
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 

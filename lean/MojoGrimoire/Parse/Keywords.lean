@@ -1,6 +1,5 @@
-import MojoGrimoire.Parse.InferExpr
-import MojoGrimoire.Check.Binding
-import MojoGrimoire.Check.TraitDecls
+import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.LibraryKeywords
 
 /-!
 The binding of a call's arguments to the parameters of its callee (#1740).
@@ -24,65 +23,6 @@ function type gives.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- A declaration that a call may run, with its parameters as the call sees
-them, each beside its type and convention. -/
-structure Callee where
-  cand : Candidate
-  params : List (Param × Formal)
-
-/-- The parameters `ps` of the declaration that `key` names in
-`Program.defaults`, each with what a call sees of it. -/
-def formalParams (prog : Program) (key : Name) (ps : List Param) : List (Param × Formal) :=
-  (ps.filter (·.conv != .out)).zip
-    (formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) ps)
-
-/-- Whether a call by position of one of the declarations `cs` must be bound
-too: one has a parameter that such a call may not fill, or, among several,
-one that it may leave out. -/
-def marked (cs : List Callee) : Bool :=
-  cs.any fun c => c.params.any fun (_, p) =>
-    p.kind == .keyword || cs.length > 1 && p.default.isSome
-
-/-- The declarations that a call of the free function `f` may run. -/
-def funCallees (prog : Program) (f : Name) : List Callee :=
-  let cands : List Candidate := match funCandidates prog f with
-    | [] =>
-      let g := (decodeInstance f).elim f (·.1)
-      ((findFun prog g).map fun fd => ⟨f, fd⟩).toList
-    | cs => cs
-  cands.map fun c => ⟨c, formalParams prog ((decodeInstance c.name).elim c.name (·.1)) c.fd.params⟩
-
-/-- The declarations that a call of the method `m` of the struct `s` may
-run, the receiver among their parameters. -/
-def methodCallees (prog : Program) (s m : Name) : List Callee :=
-  let cands : List Candidate := match methodCandidates prog (.struct s) m with
-    | [] => (((findStruct prog s).bind (findMethod · m)).map fun fd => ⟨m, fd⟩).toList
-    | cs => cs
-  let key (n : Name) := s ++ "." ++ n
-  cands.map fun c => ⟨c, formalParams prog (key c.name) c.fd.params⟩
-
-/-- The declarations that a call of the method `m` of the struct `s` may
-run, where `views` gives the archetype that `s` stands for, if any: the
-one that meets the archetype's requirement, with the names of the
-archetype's parameters. -/
-def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : List Callee :=
-  let cs := methodCallees prog s m
-  match (views.lookup s).map fun a => (a, methodCallees prog a m) with
-  | some (a, [r]) =>
-    match cs.find? fun c => fitsRequirement prog a s r.cand.fd c.cand.fd with
-    | some c => [⟨c.cand, (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f)⟩]
-    | none => cs
-  | _ => cs
-
-/-- The initializers that a construction of the struct `sd` may run
-(`initCandidates`): its own, and the one that `@fieldwise_init` synthesizes, whose parameters have
-the names of the fields. -/
-def initCallees (prog : Program) (sd : StructDecl) : List Callee :=
-  let written := sd.earlierInits ++ sd.init.toList
-  (initCandidates prog sd).zipIdx.map fun (c, i) => ⟨c, match written[i]? with
-    | some fd => formalParams prog (overloadName (sd.name ++ ".__init__") i) fd.params
-    | none => formalParams prog "" c.fd.params⟩
 
 /-- What binding a call gives: the declaration it runs, with an argument
 for each parameter; the reason why the arguments do not bind to the only
@@ -180,6 +120,14 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
     | .noneFit => .noneFit
     | .ambiguous => .ambiguous
 
+/-- The call of the standard library's `f`, whose overloads have the
+parameters `cs` (`bindLibrary`), if the model binds its arguments. -/
+def TyEnv.library? (prog : Program) (env : TyEnv) (cs : List (List Formal)) (f : Name)
+    (names : List (Option Name)) (values : List Expr) : Option (Name × List Expr) :=
+  bindLibrary cs f names values fun order =>
+    let given := (order.zipIdx.map fun (i, j) => (i, j)).mergeSort fun a b => a.1 ≤ b.1
+    outOfTurn (given.map (·.2)) (values.map (env.early prog))
+
 /-- What a call knows of the value `e` (`TyEnv.resArg`). -/
 def TyEnv.knownArg (prog : Program) (env : TyEnv) (e : Expr) : ResArg :=
   let (e, t) := inferExpr prog env .unknown e
@@ -238,7 +186,10 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
     | none =>
       let cs := funCallees prog f
       if cs.isEmpty then
-        if builtinName prog f then .call f args else .call f values
+        if !builtinName prog f then .call f values else
+        if plain then .call f args else
+          ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
+            (.call f args) fun (g, vs) => .call g vs)
       else if plain && !marked cs then .call f args else
       match bindTo prog env cs names values known with
       | .call g vs => .call (boundCallee g) vs
@@ -295,84 +246,11 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .misbound why => .method p (misboundCallee why) values
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
-    | some _ => .method p m args
+    | some t =>
+      if plain then .method p m args else
+      if lacksMember t m then .method p m values else
+        ((env.library? prog (libraryMethod t m) m names values).elim (.method p m args)
+          fun (g, vs) => .method p g vs)
     | none => .method p m values
-
-/-- The operation `a op b`, whose own calls are bound. An operator gives its
-operand by position, so a method of the left one that takes it by its name
-alone lacks it. -/
-def bindBinary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr) : Expr :=
-  if prog.markers.isEmpty then .binary op a b else
-  match (inferExpr prog env .unknown a).2 with
-  | some (.struct s) => match methodCallees prog s (binaryMethod op) with
-    | [c] => match bindArgs (c.params.map (·.2)) [none, none] with
-      | .error why => .call (misboundCallee why) [a, b]
-      | .ok _ => .binary op a b
-    | _ => .binary op a b
-  | _ => .binary op a b
-
-/-- The place `p`, which is read and whose own calls are bound. A subscript
-gives its index by position, so a getter that takes it by its name alone
-lacks it. -/
-def bindGetter (prog : Program) (env : TyEnv) (p : Place) : Place :=
-  if prog.markers.isEmpty then p else match p with
-  | .index q i => match (inferPlace prog env q).ty with
-    | some (.struct s) => match methodCallees prog s "__getitem__" with
-      | [c] => match bindArgs (c.params.map (·.2)) [none, none] with
-        | .error why => .index q (.call (misboundCallee why) [i])
-        | .ok _ => p
-      | _ => p
-    | _ => p
-  | p => p
-
-mutual
-/-- The place `p` with the calls in it bound. -/
-def bindPlace (prog : Program) (env : TyEnv) : Place → Place
-  | .var x => .var x
-  | .field p f => .field (bindPlace prog env p) f
-  | .index p i => .index (bindPlace prog env p) (bindExpr prog env i)
-  | .transferred p => .transferred (bindPlace prog env p)
-  | .deref x e => .deref x (bindExpr prog env e)
-
-/-- The expression `e` with the calls in it bound, inner ones first. -/
-def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
-  | .place p => .place (bindGetter prog env (bindPlace prog env p))
-  | .transfer p => .transfer (bindPlace prog env p)
-  | .copy p => .copy (bindPlace prog env p)
-  | .call f args => bindCall prog env f (bindList prog env args)
-  | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
-  | .unary op a => .unary op (bindExpr prog env a)
-  | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (bindList prog env es)
-  | .listInit t es => .listInit t (bindList prog env es)
-  | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
-  | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
-  | .temp x e => .temp x (bindExpr prog env e)
-  | e => e
-
-/-- The expressions `es` with the calls in them bound. -/
-def bindList (prog : Program) (env : TyEnv) : List Expr → List Expr
-  | [] => []
-  | e :: es => bindExpr prog env e :: bindList prog env es
-end
-
-/-- The statement `st` with the calls in its own expressions bound, but not
-those in the blocks it holds. A call that is bound stays as it is. -/
-def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
-  | .decl x t init => .decl x t (init.map (bindExpr prog env))
-  | .refDecl x e => .refDecl x (bindExpr prog env e)
-  | .assign p e => .assign (bindPlace prog env p) (bindExpr prog env e)
-  | .expr e => .expr (bindExpr prog env e)
-  | .discard e => .discard (bindExpr prog env e)
-  | .print args =>
-    let args := bindList prog env args
-    if args.any (fun e => (splitKeyword e).1.isSome) &&
-        ((env.lookup "print").isSome || !builtinPrint prog) then
-      .expr (bindCall prog env "print" args)
-    else .print args
-  | .ret value => .ret (value.map (bindExpr prog env))
-  | .ifElse c a b => .ifElse (bindExpr prog env c) a b
-  | .whileLoop c body => .whileLoop (bindExpr prog env c) body
-  | st => st
 
 end MojoGrimoire.Parse

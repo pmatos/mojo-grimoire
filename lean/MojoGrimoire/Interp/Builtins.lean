@@ -130,16 +130,16 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
   if f == Check.stringWrite then
     let w :: rest := args | stuck "a write with no receiver"
     let .loc r ← operand w | stuck "a write to no location"
-    let (parts, temps) ← writtenParts operand load rest call
+    let (written, temps) ← writtenParts operand load rest call
     let .string text ← readRef r | stuck "a write to no String"
-    writeRef r (.string (text ++ String.join parts))
+    writeRef r (.string (text ++ written "" ""))
     destroyWritten call temps
     drop
     finish (pure .none) []
     return .value .none
-  let (parts, temps) ← writtenParts operand load args call (twice := f == "String")
-  let v ← if f == "String" then pure (.string (String.join parts))
-    else do emit (" ".intercalate parts); pure Value.none
+  let (written, temps) ← writtenParts operand load args call (twice := f == "String")
+  let v ← if f == "String" then pure (.string (written "" ""))
+    else do emit (written " " "\n"); pure Value.none
   destroyWritten call temps
   drop
   finish (pure v) []
@@ -148,8 +148,8 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
 /-- A `print` statement writes its arguments' line and keeps the variables. -/
 def printStmt (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (env : Env) (args : List Expr) (call : GetterCall) : EvalM Env := do
-  let (parts, temps) ← writtenParts operand load args call
-  emit (" ".intercalate parts)
+  let (written, temps) ← writtenParts operand load args call
+  emit (written " " "\n")
   destroyWritten call temps
   pure env
 

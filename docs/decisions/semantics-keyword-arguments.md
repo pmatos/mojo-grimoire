@@ -35,9 +35,34 @@ A call checks the own errors of all its arguments first, as the text gives
 them, then the misfits in the order of the parameters
 (`MojoGrimoire.Check.misfitsInTurn`).
 
+## The standard library
+
+The model has no declarations of the library, so `MojoGrimoire.Check.LibraryNames`
+lists the names of its parameters, each found by a probe. The bound call is the
+positional one the model already had. A name the list lacks, and arguments
+whose effects are out of the order of the parameters, stay outside the subset.
+
+`print` and `String` evaluate `sep` and `end` among their values, in the order
+of the text. Their arguments keep that order, after a first one that says
+which are which (`MojoGrimoire.Core.TextLayout`), so that no other step of the
+model tells them from values. `print` takes a String there, while `String`
+takes only a literal, though the library converts both elsewhere. With `end`
+a `print` need not end a line, so a run holds the texts printed and splits
+them into lines when it ends.
+
+## Subscripts
+
+`s[i, j]` and `s[j=1, i=2]` hold all their indices as one, `indices`, until they
+are bound (`MojoGrimoire.Parse.Subscripts`). One index that fills the one
+parameter of the getter leaves a plain subscript, a place as before. Any
+other becomes the call of the getter or the setter, and the getter's is late
+under the same rule as for one index (#191). As a place, such as in
+`s[i, j].f`, it is outside the subset, and so are `s[i, j] op= v` with an index
+that has an effect and a late read whose indices have turns.
+
 ## What waits
 
-A keyword in a call of the standard library, in a subscript and in square
-brackets is outside the subset or a syntax error. So are a function with
+A keyword in the square brackets of a function or a struct is outside the
+subset or a syntax error. So are a function with
 default values or keyword-only parameters used as a value, a parameter `*xs`,
 and a default value other than a literal.

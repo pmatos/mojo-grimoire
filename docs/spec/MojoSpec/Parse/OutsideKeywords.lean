@@ -31,6 +31,12 @@ function value whose arguments have effects and stand in another order than
 that of the parameters.
 :::
 
+:::readable MojoGrimoire.Parse.indicesOutside
+*Limit: several indices.* A subscript with several indices or a keyword is not
+covered where it is a place: a field of it, a reference to it, or an augmented
+assignment whose indices have effects.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.outsideKeyword 2969591991531426683
@@ -38,4 +44,6 @@ MojoGrimoire.Parse.outsideKeyword 2969591991531426683
 MojoGrimoire.Parse.functionValueOutside 15704625012887314571
 
 MojoGrimoire.Parse.turnsOutside 16320037281792937221
+
+MojoGrimoire.Parse.indicesOutside 9174464003504135630
 ```
