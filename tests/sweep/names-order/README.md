@@ -70,7 +70,13 @@ needed it.
    written after a name comes before the value, and the value before a
    repeated name (`order_annot_value`, `order_dup_local*`,
    `lz_var_ann_order`). A local `comptime` is checked where it is first
-   used (`lc_used_then`, `lc_chain`), or in round 2 when it is not used.
+   used (`lc_used_then`, `lc_chain`), or in round 2 when it is not used. A
+   call that fits no overload, or more than one, is an error before what
+   follows it (`call_misfit_*`, `call_ambiguous_*`). A subscript takes its
+   receiver, then `__getitem__`, then the index (`receiver*`). In a function
+   type a repeated parameter name comes before what follows it
+   (`fn_type_dup_*`), and an unnamed parameter after a named one before the
+   signature that holds it (`fn_type_order_*`).
 4. **A cycle** is reported at the declaration that is entered twice, so
    where it is depends on which one the rounds reach first (`cyc_*`).
 
@@ -106,6 +112,6 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 852 probes here the model agrees with 664. The others are in this
+Of the 877 probes here the model agrees with 689. The others are in this
 folder's `behind.json`: most need constants checked where they are first
 used, default values other than literals, or functions as values.

@@ -26,12 +26,13 @@ signature is being looked at is marked, so that a signature that needs itself
 is found.
 :::
 
-:::readable MojoGrimoire.Check.TypeUse MojoGrimoire.Check.typeUses MojoGrimoire.Check.paramUses MojoGrimoire.Check.openUses MojoGrimoire.Check.usesIn
+:::readable MojoGrimoire.Check.TypeUse MojoGrimoire.Check.repeatsParam MojoGrimoire.Check.anyRepeatsParam MojoGrimoire.Check.typeUses MojoGrimoire.Check.paramUses MojoGrimoire.Check.openUses MojoGrimoire.Check.usesIn
 *Definition: the names in a type.* The names in a written type are taken from
 left to right, each with the number of containers around it: `S` stands in
 none in `S`, in one in `List[S]`, and in two in `List[List[S]]`. An
 `Optional`, a tuple, an array and a view are containers too. The type of a
-function starts a count of its own.
+function starts a count of its own. A function type that repeats the name of a
+parameter is an error at the repeat, so what follows it is not needed.
 :::
 
 :::readable MojoGrimoire.Check.overloadsOf MojoGrimoire.Check.leastDepth MojoGrimoire.Check.resolveUses
@@ -54,7 +55,8 @@ trait of `S`, but not an unknown type of one of its fields.
 
 :::readable MojoGrimoire.Check.resolveContentsIn MojoGrimoire.Check.resolveContents
 *Rule: what a struct holds.* Beyond its traits, a struct holds its fields and
-its initializers. Their types are needed as in a parameter that is read. The
+its initializers. Their types are needed as in a parameter that is read, those
+of the initializers first. The
 parts of a struct may use the struct itself.
 :::
 
@@ -125,9 +127,9 @@ MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 1256186727868712250
+MojoGrimoire.Check.typeUses 17728119851784337296
 
-MojoGrimoire.Check.paramUses 9287402989927886070
+MojoGrimoire.Check.paramUses 6398127456511966792
 
 MojoGrimoire.Check.openUses 6885997468918972977
 
@@ -143,7 +145,7 @@ MojoGrimoire.Check.resolveTraitsIn 10645429877837963445
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 
-MojoGrimoire.Check.resolveContentsIn 2311069890993536901
+MojoGrimoire.Check.resolveContentsIn 11831177333700625626
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
@@ -153,17 +155,17 @@ MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 628210225629094747
 
-MojoGrimoire.Check.resolveMethod 16867439501499473108
+MojoGrimoire.Check.resolveMethod 13134953475031796479
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 
 MojoGrimoire.Check.resolveHeld 12543036806642651907
 
-MojoGrimoire.Check.resolveNeed 10486281322257017565
+MojoGrimoire.Check.resolveNeed 11309307169452428682
 
 MojoGrimoire.Check.leastFailing 17900616034301726914
 
-MojoGrimoire.Check.resolveBody 8228723811013517268
+MojoGrimoire.Check.resolveBody 18384116501232212635
 
 MojoGrimoire.Check.membersByName 5635153218850128038
 
@@ -180,4 +182,8 @@ MojoGrimoire.Check.lastRound 13360612795018755042
 MojoGrimoire.Check.resolveProgram 9803533604041189242
 
 MojoGrimoire.Check.checkDecls 12070051390537531068
+
+MojoGrimoire.Check.repeatsParam 6322035784065372361
+
+MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
 ```

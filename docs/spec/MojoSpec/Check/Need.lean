@@ -59,16 +59,19 @@ it is only read, or transferred to a parameter of its type. It needs what the
 struct holds when a `var` parameter takes a copy, or when it is converted.
 :::
 
-:::readable MojoGrimoire.Check.soughtName
+:::readable MojoGrimoire.Check.soughtName MojoGrimoire.Check.failedCall
 A call that fits none of the overloads, or more than one, needs them all the
-same.
+same. It is an error where it stands, so in `f(1, 2) and g(1)`, where `f`
+takes one argument, an error in the signature of `g` comes later.
 :::
 
 :::readable MojoGrimoire.Check.Expr.needs MojoGrimoire.Check.Expr.argNeeds MojoGrimoire.Check.Place.needs
 *Rule: the needs of an expression.* The needs of an expression come in the
 order of the text. A call needs the function before its arguments, so in
 `g(zz)` an error in the signature of `g` comes before the unknown `zz`. An
-operator needs its method after both operands. A list or a tuple needs what
+operator needs its method after both operands. In `s[i]` the receiver comes
+first, then `__getitem__` and then `i`, and `s[i] = v` needs `__setitem__`
+right after `__getitem__`. A list or a tuple needs what
 its elements' struct holds, whatever the elements are. The length of a list
 and its elements by index need it too.
 :::
@@ -90,7 +93,7 @@ ends in the statement that holds it.
 
 ```pins
 
-MojoGrimoire.Check.Need 2172523382145298734
+MojoGrimoire.Check.Need 7843021524781155607
 
 MojoGrimoire.Check.valueTy 7053433057242072825
 
@@ -104,7 +107,7 @@ MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 14044449405351518507
+MojoGrimoire.Check.Expr.needs 2984493618936121281
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 
@@ -117,4 +120,6 @@ MojoGrimoire.Check.blockNeeds 5824310720797838410
 MojoGrimoire.Check.bodyNeeds 1291219079938197503
 
 MojoGrimoire.Check.firstStmts 18172056266792784851
+
+MojoGrimoire.Check.failedCall 16312287522934768971
 ```

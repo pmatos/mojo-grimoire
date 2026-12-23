@@ -48,18 +48,33 @@ structure TypeUse where
   inFn : Bool
 
 mutual
+/-- Whether a function type in `t` repeats the name of a parameter. -/
+def repeatsParam : Ty → Bool
+  | .list t | .listIter t _ | .array t _ => repeatsParam t
+  | .fn ps r _ => (repeatedParam [] ps).isSome || anyRepeatsParam ps || repeatsParam r
+  | _ => false
+
+/-- Whether the type of one of the parameters `ps` does (`repeatsParam`). -/
+def anyRepeatsParam : FnParams → Bool
+  | .nil => false
+  | .cons _ _ t ps => repeatsParam t || anyRepeatsParam ps
+end
+
+mutual
 /-- The names in the type `t`, from left to right, inside `depth`
-containers. -/
+containers, up to the first repeated parameter name of a function type. -/
 def typeUses (inFn : Bool) (depth : Nat) : Ty → List TypeUse
   | .struct s => [⟨s, depth, inFn⟩]
   | .list t | .listIter t _ | .array t _ => typeUses inFn (depth + 1) t
-  | .fn ps r _ => paramUses ps ++ typeUses true 0 r
+  | .fn ps r _ => paramUses [] ps ++ if (repeatedParam [] ps).isSome || anyRepeatsParam ps then [] else typeUses true 0 r
   | _ => []
 
-/-- The names in the types of the parameters `ps` of a function type. -/
-def paramUses : FnParams → List TypeUse
+/-- The names in the types of the parameters `ps` of a function type, up to one
+of the names `seen`. -/
+def paramUses (seen : List Name) : FnParams → List TypeUse
   | .nil => []
-  | .cons _ _ t ps => typeUses true 0 t ++ paramUses ps
+  | .cons x _ t ps => typeUses true 0 t ++
+    if x.any seen.contains || repeatsParam t then [] else paramUses (x.toList ++ seen) ps
 end
 
 /-- The names `us`, with each applied type, such as `Optional[S]` or
@@ -103,8 +118,9 @@ def resolveTraits (prog : Program) (s : Name) : ResolveM Unit :=
 /-- Resolves what the struct `s` holds (`resolveRoot`), `fuel` structs deep.
 First come the traits of the structs that its initializers and its fields
 name, up to its first unknown name, and what those hold that stand inside an
-applied type or in the type of a function. The struct counts as resolved
-meanwhile, so its own parts may use it. -/
+applied type or in the type of a function. What follows a list of lists comes
+after what that list holds. The struct counts as resolved meanwhile, so its own
+parts may use it. -/
 def resolveContentsIn (prog : Program) : Nat → Name → ResolveM Unit
   | 0, _ => pure ()
   | fuel + 1, s => do
@@ -113,19 +129,21 @@ def resolveContentsIn (prog : Program) : Nat → Name → ResolveM Unit
     resolveTraits prog s
     let some sd := findStruct prog s | return
     modify ({ · with structs := s :: before })
-    let inits := sd.init.toList ++ sd.earlierInits
+    let inits := sd.earlierInits ++ sd.init.toList
     let types := inits.flatMap (·.params.map (·.ty)) ++ sd.fields.map (·.2)
     let known := if (checkFieldNames sd).isOk then
         types.takeWhile fun t => (usesIn prog t).all (nameKind prog ·.name != .unknown)
       else []
-    for t in known do
-      for u in usesIn prog t do
-        resolveTraits prog u.name
-        if u.depth ≥ 1 && (u.inFn || (typeUses false 0 t).all (·.name != u.name)) then
-          resolveContentsIn prog fuel u.name
+    let resolveTy (t : Ty) : ResolveM Unit := for u in usesIn prog t do
+      resolveTraits prog u.name
+      if u.depth ≥ 1 && (u.inFn || (typeUses false 0 t).all (·.name != u.name)) then
+        resolveContentsIn prog fuel u.name
+    let n := known.findIdx fun t => (annotationError prog t).isSome || nestedContainer t
+    (known.take (n + 1)).forM resolveTy
     let inner := (← get).structs.filter (· != s)
     let structs ← resolveRoot prog (prog.structs.length + 1) inner s
     modify ({ · with structs })
+    (known.drop (n + 1)).forM resolveTy
 
 @[inherit_doc resolveContentsIn]
 def resolveContents (prog : Program) (s : Name) : ResolveM Unit :=
@@ -216,6 +234,7 @@ def resolveMethod (prog : Program) (used : Bool) (sd : StructDecl) (j : Nat) : R
   if initName fd.name || isInstance prog fd.name || (← get).methods.contains (sd.name, j) then return
   modify fun st => { st with methods := (sd.name, j) :: st.methods }
   let who := sd.name ++ "." ++ fd.name
+  checkAt who (checkParamOrder fd)
   let wrong (p : Param) := p.conv == .deinit && p.ty != .struct sd.name
   for p in fd.params do
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
@@ -253,6 +272,7 @@ def resolveNeed (prog : Program) (who : Name) : Need → ResolveM Unit
   | .member (.struct s) m =>
     if isAppliedName s then resolveHeld prog (.struct s) else resolveMember prog s m
   | .member t _ => resolveHeld prog t
+  | .fails => pure ()
 
 /-- The least `n` between `low` and `low + size` for which `fails n` holds,
 if it holds from some point on. -/
@@ -279,6 +299,7 @@ def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
     if n > 0 then
       let before := (needs[n - 1]?.getD []).takeWhile fun need => match need, e with
         | .name x, .unknownVariable y => x != y
+        | .fails, _ => false
         | _, _ => true
       before.forM (resolveNeed prog who)
     let _ ← located who (.error e)

@@ -20,12 +20,14 @@ open MojoGrimoire.Core MojoGrimoire.Elab
 
 /-- One thing that a use needs: what the name `x`, no variable, declares; the
 names of a written type; what the structs that a value of a type holds are
-made of; or the member `m` of a value of a type. -/
+made of; or the member `m` of a value of a type. A call that fits nothing
+fails there, before what the rest of its statement needs. -/
 inductive Need where
   | name (x : Name)
   | type (t : Ty)
   | holds (t : Ty)
   | member (t : Ty) (m : Name)
+  | fails
   deriving BEq
 
 /-- The type of the value that the expression `e` gives, as far as its needs
@@ -76,6 +78,13 @@ more than one. -/
 def soughtName (f : Name) : Name :=
   if isNoMatchName f || isAmbiguousName f then markedBaseName f else f
 
+/-- That the call of `f` with `args` fails, when no overload fits it, more than
+one does, or it has another number of arguments than the function takes. -/
+def failedCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : List Need :=
+  let wrong := isNoMatchName f || isAmbiguousName f ||
+    (refCallee prog env (.call f args)).any (·.1.params.length != args.length)
+  if wrong then [.fails] else []
+
 mutual
 /-- What evaluating the expression `e` needs, where it stands as an operand
 that is only read. -/
@@ -86,10 +95,17 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
   | .copy p => Place.needs prog env p ++ ((placeTyOf prog env p).map Need.holds).toList
   | .call f args =>
     let given := Expr.argNeeds prog env args
-    let passed := passedNeeds prog env (calledParams prog env (.call f args)) args
+    let passed := passedNeeds prog env (calledParams prog env (.call f args)) args ++
+      failedCall prog env f args
     match calleeMethod (soughtName f) with
     | some (s, m, _) =>
-      if resolvedEarly f then .member (.struct s) m :: given ++ passed
+      if m == "__getitem__" || m == "__setitem__" then
+        -- A subscript has its receiver first, and an assigned one its getter too.
+        match args with
+        | [] => []
+        | r :: rest => Expr.needs prog env r ++ [.member (.struct s) "__getitem__", .member (.struct s) m] ++
+          Expr.argNeeds prog env rest ++ passed
+      else if resolvedEarly f then .member (.struct s) m :: given ++ passed
       else given ++ .member (.struct s) m :: passed
     | none =>
       let g := soughtName (calleeName f)

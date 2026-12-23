@@ -65,6 +65,19 @@ private def takesS : List String := ["def g(var a: S):", "    pass", "def h() ->
 #guard rejection ["def f():", "    g(zz)", "def g(a: Int):", "    pass", "def g(a: Int):", "    pass"] ==
   some ("", .duplicate "g")
 #guard usesS "" "g(1, 2)" "" ["def g(xs: List[S]):", "    pass"] == some "Nope"
+-- A call that fits nothing comes before what follows it.
+#guard rejection ["def f():", "    _ = h(1, 2) + g(1)", "def h(a: Int) -> Int:", "    return a",
+    "def g(a: Nope) -> Int:", "    return 1"] == some ("f", .arityMismatch "h" 1 2)
+-- The receiver of a subscript comes before its method, and the getter before the setter.
+private def subscripts : List String := ["struct S:", "    def __getitem__(self, i: Nope) -> Int:", "        return 1",
+  "    def __setitem__(self, i: Int, v: Nope2):", "        pass"]
+#guard rejection (["def f(xs: List[S]):", "    _ = xs[zz][0]"] ++ subscripts) ==
+  some ("f", .unknownVariable "zz")
+#guard rejection (["def f(s: S):", "    s[zz] = 1"] ++ subscripts) ==
+  some ("S.__getitem__", .unknownVariable "Nope")
+-- A repeated name in a function type comes before what follows it there.
+#guard rejection ["def f(g: def(a: Int, a: Int, b: Y) thin -> None):", "    pass", "struct Y(Nope):", "    pass"] ==
+  some ("f", .duplicate "a")
 -- Never a body, whose turn comes later.
 #guard rejection ["def f():", "    g(zz)", "def g(a: Int):", "    nope()"] ==
   some ("f", .unknownVariable "zz")
