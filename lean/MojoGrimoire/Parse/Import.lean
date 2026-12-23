@@ -99,6 +99,12 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
 
+/-- What stands for the import of a name that the program `prog` declares
+too, one of the file's `imports`: a second declaration of the name. -/
+def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
+  ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
+    { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
+
 /-- The program `prog` with the names of `std.sys` that the lines of its file,
 whose tokens are `toks`, import and it does not declare, among those it
 imports. -/
@@ -107,11 +113,5 @@ def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let used := (buildFunctions ++ machineFunctions).filter fun x =>
     imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
-
-/-- What stands for the import of a name that the program `prog` declares
-too, one of the file's `imports`: a second declaration of the name. -/
-def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
-  ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
-    { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
 end MojoGrimoire.Parse
