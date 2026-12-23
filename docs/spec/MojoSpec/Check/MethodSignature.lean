@@ -12,34 +12,12 @@ explains declarations of that module and pins their fingerprint; the build
 fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Signatures and the methods of a list and an array: readable blocks" =>
+#doc (Manual) "The methods of a list and an array: readable blocks" =>
 
 :::moduleDocs
 :::
 
-What a call needs to know of what it calls, and the methods of a list and
-of an array, which the standard library declares.
-
-:::readable MojoGrimoire.Core.Misbinding.error
-*Rule: the error of arguments that do not bind.* A missing argument and a
-positional argument too many are `arityMismatch`, and a keyword that fills no
-parameter is `unexpectedKeyword`.
-:::
-
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig MojoGrimoire.Check.isView MojoGrimoire.Check.originParam
-*Definition: signatures.* What a call needs to know of what it calls is
-its signature: the parameter that takes a method's receiver, absent for a
-function or a construction; its other parameters; its result; for a result
-that is a reference, the parameters it points into; and whether the result
-has a generic type, which Mojo builds in place whatever type it stands
-for. An `out` result has no origin. Remove it from the parameters
-before assigning the first remaining parameter to a method's receiver.
-For example, `def get(out r: Int, t: T)` and `def get(t: T, out r: Int)`
-both take `t` as receiver and return an integer.
-A result that is a view points into parameters as a reference does. A result
-with the origin of a parameter that is a view can change what the argument
-can change.
-:::
+The methods of a list and of an array, which the standard library declares.
 
 :::readable MojoGrimoire.Check.seqElem
 *Definition: compared elements.* The element types that the comparison of
@@ -115,7 +93,9 @@ third overload takes a single `Int`.
 `reverse` take nothing; `swap_elements` takes two `read`
 $`\mathsf{Int}`s, `shrink` one, `unsafe_set` a `read` $`\mathsf{Int}` and
 a `var` $`t`, and `resize` a `read` $`\mathsf{Int}` and a `read` $`t`;
-each gives $`\mathsf{None}`. These change the list, and take it `mut`.
+each gives $`\mathsf{None}`. These change the list, and take it `mut`. The
+two steps of `sort`, a move of one element and an exchange of two, take it by
+`ref`: they leave the list itself as it is.
 `__deinit__` takes nothing but its list, by `deinit`, and gives
 $`\mathsf{None}`. `__init__` takes no list, and gives a new list of
 $`t`; its argument is that of a new list (`checkListSource`).
@@ -208,21 +188,15 @@ MojoGrimoire.Check.seqMethodSig 13330448709104539999
 
 MojoGrimoire.Check.copySig 2490878541917124696
 
-MojoGrimoire.Check.Signature 2300470404853162033
-
-MojoGrimoire.Check.Signature.allParams 4206249027805521377
-
-MojoGrimoire.Check.funSig 5461361956484039449
-
 MojoGrimoire.Check.seqElem 15130606408597958754
 
 MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 14774910742822825947
 
-MojoGrimoire.Check.listMethod 9219380091966865429
+MojoGrimoire.Check.listMethod 14541474853883433382
 
-MojoGrimoire.Check.arrayMethod 6275208692339738573
+MojoGrimoire.Check.arrayMethod 5550061796589622277
 
 MojoGrimoire.Check.listInitElem 11680703850057932548
 
@@ -240,17 +214,12 @@ MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.overloaded 16580772971760937214
+MojoGrimoire.Check.overloaded 8033063076660260036
 
 MojoGrimoire.Check.searchResult 12669459475045216727
 
-MojoGrimoire.Core.Misbinding.error 10880656259666862918
-
-MojoGrimoire.Check.isView 10567771383569045321
-
-MojoGrimoire.Check.originParam 15356353706413404549
-
 MojoGrimoire.Check.sliceOn 14371443195622588370
+
 
 MojoGrimoire.Check.contiguousMethod 10666664097067779963
 

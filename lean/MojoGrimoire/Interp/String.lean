@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.TypeText
 import MojoGrimoire.Core.StringCase
 import MojoGrimoire.Core.StringAffix
 import MojoGrimoire.Core.Integer
@@ -102,17 +103,6 @@ def Value.hasStruct : Value → Bool
   | _ => false
 decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
-/-- The name that a representation gives the type `t`: an `Int` is a SIMD
-vector of width 1, and a list or an array names its element type. A
-struct's is not modelled yet. -/
-def reprTypeName : Ty → Option String
-  | .num t => some t.simdName
-  | .bool => some "Bool"
-  | .string | .str _ => some "String"
-  | .list u => do pure s!"List[{← reprTypeName u}]"
-  | .array u n => do pure s!"Array[{← reprTypeName u}, {n}]"
-  | _ => none
-
 /-- The two lowercase hexadecimal digits of the byte `n`. -/
 def hexByte (n : Nat) : String :=
   String.singleton (Nat.digitChar (n / 16 % 16)) ++ String.singleton (Nat.digitChar (n % 16))
@@ -141,7 +131,7 @@ def reprValue : Ty → Value → Option String
   | .bool, .bool b => some (if b then "True" else "False")
   | .string, .string s | .str _, .string s => some (reprText s)
   | t@(.list u), .list es _ | t@(.array u _), .list es _ => do
-    pure s!"{← reprTypeName t}([{", ".intercalate (← es.toList.attach.mapM fun ⟨v, _⟩ => reprValue u v)}])"
+    pure s!"{← typeText (fun _ _ => none) 0 t}([{", ".intercalate (← es.toList.attach.mapM fun ⟨v, _⟩ => reprValue u v)}])"
   | _, _ => none
 decreasing_by all_goals (simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega)
 

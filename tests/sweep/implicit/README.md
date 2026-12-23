@@ -146,8 +146,8 @@ still misses under #1753:
   `ref` with a type (`refbind`, `vref`, `vref2`), an argument given by its
   keyword (`expl_kw`) and a default value that converts (`deflt`) are not
   read.
-- `append`, `insert` and an `Optional` move no element with a move
-  initializer (`append_t`, `insert`, `opt_c2`).
+- An `Optional` moves no value with a move initializer into itself
+  (`opt_c2`).
 - A misplaced decorator is a syntax error, and the recorded rejection has no
   class to compare with (`copyimpl`, `def_impl`, `meth_impl`, `moveimpl`,
   `no_params`, `two_req`).

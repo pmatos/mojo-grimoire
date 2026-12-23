@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.FunctionSource
+import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Binary
 
@@ -58,6 +59,27 @@ where
     | .num _ | .bool | .string | .list _ => true
     | t => conformsTo prog t "Boolable"
 
+/-- Whether `f` has the type of a function that says whether one value of the
+type `u` goes before another: it reads both, and does not raise. -/
+def ordersValues (u : Ty) : Ty → Bool
+  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool false => a == u && b == u
+  | _ => false
+
+/-- The call of `sort` on the inferred arguments `rs`, the first of the type
+`t`: a list or an array in a place that can change, and a function that
+orders the elements, which `<` orders otherwise. -/
+def TyEnv.sortCall (prog : Program) (env : TyEnv) (t : Ty) (rs : List TypedArg) : Option (Expr × Option Ty) := do
+  let (.place p, _) :: order := rs | none
+  let u ← match t with
+    | .list u | .array u _ => some u
+    | _ => none
+  guard (env.freePlace prog p && copyingOf prog u != .none)
+  let texts ← match order with
+    | [] => if comparedAndCopied prog u then some [] else none
+    | (_, some f) :: _ => if ordersValues u f then some [Print.tyText f] else none
+    | _ => none
+  pure (.call (functionName "sort" (Print.tyText t :: texts)) (rs.map (borrowedTransfer ·.1)), some .noneType)
+
 /-- The call of the function `f` of the prelude on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them. -/
 def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
@@ -79,6 +101,12 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
   | "swap", 2 => some (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
+  | "repr", 1 => do
+    guard (t == .noneType || printable prog t)
+    if t == .noneType then return (.str "None", some .string)
+    if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
+    else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
+  | "sort", 1 | "sort", 2 => env.sortCall prog t rs
   | _, 1 => do
     let (_, before) ← digitBase? f
     let (t, rs) ← match t, rs with
@@ -106,17 +134,22 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (
   guard (unfitSig f).isNone
   pure (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
 
-/-- The call of `min` or `max` with the type of its parameters written,
+/-- The functions of the prelude whose one type a call may write in
+brackets. -/
+def typedFunctions : List Name := ["min", "max", "abs", "divmod", "swap", "any", "all", "repr"]
+
+/-- The call of a function of the prelude with a type in brackets, such as
 `max[T](…)`, whose callee is `c`: `infer` gives the arguments for the
-parameters. -/
+parameters. The functions that are not in `typedFunctions` have no such
+declaration. -/
 def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Expr) : Option (Expr × Option Ty) := do
   let .place (.index (.var f) a) := c | none
-  guard ((f == "min" || f == "max") && builtinName prog f)
-  let n := (infer []).length
-  match typeArgTy prog (typeArgText a) with
-  | .ok t =>
-    guard (comparedAndCopied prog t)
-    pure (.call (functionName f (List.replicate n (Print.tyText t))) (infer (List.replicate n ⟨.read, "x", t⟩)), some t)
-  | .error _ => pure (.call (noMatchName f) (infer []), none)
+  guard (libraryFunctions.contains f && builtinName prog f)
+  let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
+  if !typedFunctions.contains f then unfit else
+  let .ok t := typeArgTy prog (typeArgText a) | unfit
+  let conv := if f == "swap" then .mutable else .read
+  let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)
+  (TyEnv.fittingCall prog { vars := [], resolved := [] } f t (args.map (·, some t))) <|> unfit
 
 end MojoGrimoire.Parse
