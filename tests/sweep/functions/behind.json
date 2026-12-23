@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/functions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "functions/ab_negzero": 1824,
-    "functions/an_comp": 1824,
     "functions/an_dict": 1824,
     "functions/an_enum": 1824,
     "functions/an_l9": 1824,
