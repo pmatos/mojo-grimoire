@@ -251,7 +251,7 @@ def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
           out := out.push ⟨.ident y, t.line⟩
           rest := rest'
         | .ok none =>
-          let known := importable.any (·.2.contains x) && !Check.preludeNames.contains x
+          let known := importable.any (·.2.contains x) && !inPrelude x
           let y := if known && !(bs.any (·.names.any (·.1 == x))) then x ++ mark ++ "0_" else x
           out := out.push ⟨.ident y, t.line⟩
     | .sym "(" | .sym "[" | .sym "{" =>

@@ -33,9 +33,9 @@ they are first read, the main file with 0. What a `from` import leads to is
 looked up at most once, too.
 :::
 
-:::readable MojoGrimoire.Parse.libraryEntity
+:::readable MojoGrimoire.Parse.inPrelude MojoGrimoire.Parse.libraryEntity
 The modules of the library hold the names of the subset that they declare,
-and `std.prelude` every name of the prelude.
+and `std.prelude` every name of the prelude, `List` included.
 :::
 
 :::readable MojoGrimoire.Parse.Binder MojoGrimoire.Parse.Binder.mayRepeat MojoGrimoire.Parse.Item.binds
@@ -98,7 +98,7 @@ MojoGrimoire.Parse.LinkState 9931038891878447616
 
 MojoGrimoire.Parse.Link 11156499833670777956
 
-MojoGrimoire.Parse.libraryEntity 9384243518265094682
+MojoGrimoire.Parse.libraryEntity 11165771131215579610
 
 MojoGrimoire.Parse.Binder 6900596100615135427
 
@@ -112,7 +112,9 @@ MojoGrimoire.Parse.readModule 9987731640869686222
 
 MojoGrimoire.Parse.checkItems 5038941295854452657
 
-MojoGrimoire.Parse.lookupName 17619591192225991988
+MojoGrimoire.Parse.lookupName 8208583542174938792
 
 MojoGrimoire.Parse.lookupName.member 9904930759823118896
+
+MojoGrimoire.Parse.inPrelude 16725100934763862760
 ```

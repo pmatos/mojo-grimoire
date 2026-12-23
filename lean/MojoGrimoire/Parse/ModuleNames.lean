@@ -101,12 +101,17 @@ def linkFail {α : Type} (file : List Name) (line : Nat) (message : String)
     (kind : LinkErrorKind := .invalidImport) : Link α :=
   throw (.error ⟨file, line, kind, message⟩)
 
+/-- Whether every file has the name `n` from the prelude: one of
+`preludeNames`, or `List`, which that list leaves out because the parser reads
+it as a type and not as a name. -/
+def inPrelude (n : Name) : Bool := n == "List" || Check.preludeNames.contains n
+
 /-- The names of an import of the library: its module's names that the model
 has (`importable`). -/
 def libraryEntity (path : List Name) (n : Name) : Option Entity :=
-  if path == ["std", "prelude"] && Check.preludeNames.contains n then some (.prelude n)
+  if path == ["std", "prelude"] && inPrelude n then some (.prelude n)
   else if ((importable.lookup (showPath path)).getD []).contains n then
-    some (if Check.preludeNames.contains n then .prelude n else .library n)
+    some (if inPrelude n then .prelude n else .library n)
   else none
 
 /-- What a name declared earlier in a file was declared by. -/
@@ -250,7 +255,7 @@ def lookupName (fuel : Nat) (found : FoundModule) (n : Name) (star : Bool) (seen
       if let .imports (.star m) := i.form then
         let r' ← locate fuel file i.line m
         if let some e ← lookupName fuel r' n true ((file, star) :: seen) then return some e
-    return if Check.preludeNames.contains n then some (.prelude n) else none
+    return if inPrelude n then some (.prelude n) else none
 where
   /-- What `n` is in a `from m import n` of the file `r`. -/
   member (fuel : Nat) (r : ReadModule) (line : Nat) (m : ModulePath) (n : Name) (star : Bool) : Link Entity := do

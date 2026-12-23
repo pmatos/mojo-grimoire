@@ -1,0 +1,6 @@
+{"template": "plain.template", "cases": [
+{"name": "pw_mod_inverse", "statements": ["print(pow(2, -1, 5), pow(2, -2, 5), pow(3, -3, 7), pow(5, -1, 1))"], "outcome": "finished", "stdout": ["3 4 6 0"]},
+{"name": "pw_mod_inverse_sign", "statements": ["print(pow(-3, -1, 7), pow(3, -3, -7), pow(-3, -5, -11), pow(7, 3, -5))"], "outcome": "finished", "stdout": ["2 -1 -1 -2"]},
+{"name": "pw_mod_inverse_type", "statements": ["print(pow(Int8(3), Int8(-1), Int8(7)), pow(Int8(100), Int8(3), Int8(127)))"], "outcome": "finished", "stdout": ["5 2"]},
+{"name": "pw_mod_zero_exp", "statements": ["print(pow(5, 0, 1), pow(5, 0, 3), pow(5, 0, -3))"], "outcome": "finished", "stdout": ["0 1 -2"]}
+]}
