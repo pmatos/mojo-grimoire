@@ -82,7 +82,7 @@ MojoGrimoire.Parse.Expr.splits 12538533548095896126
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 12682581685183430119
+MojoGrimoire.Parse.BodyScope.lower 18012210306969760574
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 

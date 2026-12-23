@@ -103,7 +103,9 @@ owns.
 literal becomes one here by wrapping to 64 bits; a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
 stuck. A temporary that the destruction of values names is moved into its hidden
-variable, which must still be blank, and passed as its place (`fillTemp`).
+variable, which must still be blank, and passed as its place (`fillTemp`). The
+condition of a loop fills it anew at each test, and a pointer, which is never
+destroyed, may still be there from the test before.
 :::
 
 

@@ -98,6 +98,11 @@ four differences of rule 2.
 6. **When a pointer stops being valid.** As for a `ref`: a change of a list
    makes the pointers to its elements invalid, `xs.unsafe_ptr()` included,
    and the assignment of a variable, a field or an array does not.
+   - What a call changes does not make the pointer that it returns invalid:
+     `s.at(0)[]` is accepted when `at` takes `mut self` and points into a list
+     of `self`. It does make an earlier one invalid, as in
+     `two(s.at(0)[], s.at(1)[])`, or in
+     `f(Pointer(to=xs[0]), grow(xs))` (`im_*`).
    - Any use of an invalid pointer is `invalidatedReference`, also one that
      does not touch the target: a copy, `==`, `Int(p)`, `_ = p`,
      `p.unsafe_offset(1)`, `p.as_imm()` (`lt_45` to `lt_53`).
@@ -187,6 +192,8 @@ move.
 - `mo_`: written while the model was made, on what the others leave open:
   pointers to values of other types, a copy of a value onto itself through a
   pointer, and what a returned pointer to a temporary keeps alive.
+- `im_`: the pointer that a call returns, used at once, when the call may change
+  what it points into.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
   in `_set` have a setter too.
 

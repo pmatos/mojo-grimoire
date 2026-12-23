@@ -40,7 +40,8 @@ such a value is a part of a temporary. Releases around a call
 preserve the result's location. Locating the result leaves the read of
 its value to the use that needs it. A call that borrows an element
 after a list grows gets a fresh reference to that element. References
-invalidated by that growth remain invalid.
+invalidated by that growth remain invalid. A pointer that a call returns is
+fresh in the same way: a change that the call itself makes leaves it valid.
 :::
 
 ```pins

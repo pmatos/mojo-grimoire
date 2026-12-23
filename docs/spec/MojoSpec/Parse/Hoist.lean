@@ -52,11 +52,11 @@ then the fields of what the getters gave.
 :::
 
 ```pins
-MojoGrimoire.Parse.BodyScope.keepPlace 17463612378068148812
-MojoGrimoire.Parse.BodyScope.keepValue 1
-MojoGrimoire.Parse.BodyScope.keepValues 2544770479042245587
-MojoGrimoire.Parse.BodyScope.loadKept 1
-MojoGrimoire.Parse.BodyScope.keepMethod 1
+MojoGrimoire.Parse.BodyScope.keepPlace 12010859841681147171
+MojoGrimoire.Parse.BodyScope.keepValue 4939265386272208519
+MojoGrimoire.Parse.BodyScope.keepValues 9438502034259146932
+MojoGrimoire.Parse.BodyScope.loadKept 10170081699583521170
+MojoGrimoire.Parse.BodyScope.keepMethod 15110295780551408900
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
@@ -82,11 +82,11 @@ MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
 
-MojoGrimoire.Parse.BodyScope.lowerCall 18316465588083882639
+MojoGrimoire.Parse.BodyScope.lowerCall 15308108453382713759
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 
-MojoGrimoire.Parse.BodyScope.loadFirst 9001396380661687847
+MojoGrimoire.Parse.BodyScope.loadFirst 9765373544341475035
 
 MojoGrimoire.Parse.BodyScope.loadElems 12561140612065135271
 
