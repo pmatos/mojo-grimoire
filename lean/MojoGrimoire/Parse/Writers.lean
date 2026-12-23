@@ -26,12 +26,12 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The arguments of the `w.write(…)` of `Writable`'s default for the
-struct `sd`: its name and `(`, each field's name with `=` and the field
+struct `sd`: its name as written and `(`, each field's name with `=` and the field
 itself, separated by `, `, and `)`. -/
-def defaultParts (sd : StructDecl) : List Expr :=
+def defaultParts (mark : String) (sd : StructDecl) : List Expr :=
   let field (i : Nat) (f : Name) : List Expr :=
     [.str ((if i == 0 then "" else ", ") ++ f ++ "="), .place (.field (.var "self") f)]
-  .str (sd.name ++ "(") :: (sd.fields.zipIdx.flatMap fun ((f, _), i) => field i f) ++ [.str ")"]
+  .str (writtenName mark sd.name ++ "(") :: (sd.fields.zipIdx.flatMap fun ((f, _), i) => field i f) ++ [.str ")"]
 
 /-- A method of the struct `s` that writes to `w`, a mutable `String`,
 with the body `body`. -/
@@ -47,7 +47,7 @@ def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
   if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" ||
       !printable prog (.struct sd.name) then sd
   else
-    let default := [Stmt.expr (.method (.var "w") "write" (defaultParts sd))]
+    let default := [Stmt.expr (.method (.var "w") "write" (defaultParts prog.mark sd))]
     let own := if sd.methods.any (·.name == "write_to") then []
       else [writerDecl sd.name "write_to" default]
     let sd' := { sd with methods := sd.methods ++ own }

@@ -247,24 +247,30 @@ def overloadOutside (prog : Program) (all : List Declared) :
       some ⟨d.line, outsideOverload d.owner d.decl.name⟩
     else overloadOutside prog all (d :: seen) rest
 
-/-- Parses the text of a `.mojo` file into a program of the subset, as
-`parse` does, unless it has a syntax error or a construct outside the
-subset. Within the two body walks a unsupported loop takes precedence
-over its own iterable and body on the same line. The separate checks
-of type applications and declarations retain their priority on a tie. -/
-def parseSubset (source : String) : Except ReadError Program := do
-  let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
-  let toks ← (lex source).mapError ReadError.syntax
+/-- The first construct outside the subset of the program `raw`, as parsed
+from the tokens `toks` with `bodies` and `declared` (`parseTokens`). Within
+the two body walks an unsupported loop takes precedence over its own
+iterable and body on the same line. The separate checks of type applications
+and declarations retain their priority on a tie. -/
+def firstOutside (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
+    (declared : List Declared) : Option Outside :=
   let applied := (shadowApplication raw toks).map fun (l, m) => (⟨l, m⟩ : Outside)
   let syntaxBody := outsideSubset raw bodies
   let body := match typedOutsideSubset raw bodies with
     | some (l, .loopHeader) => Outside.first (some ⟨l, outsideFor⟩) syntaxBody
     | some (l, .expression m) => Outside.first syntaxBody (some ⟨l, m⟩)
     | none => syntaxBody
-  let found := Outside.first applied (Outside.first (outSelfOutside declared)
+  Outside.first applied (Outside.first (outSelfOutside declared)
     (Outside.first (overloadOutside raw declared [] declared)
       (Outside.first (defaultOutside raw declared) body)))
-  if let some o := found then throw (ReadError.outside o)
+
+/-- Parses the text of a `.mojo` file into a program of the subset, as
+`parse` does, unless it has a syntax error or a construct outside the
+subset (`firstOutside`). -/
+def parseSubset (source : String) : Except ReadError Program := do
+  let (raw, bodies, declared) ← (parseLines source).mapError ReadError.syntax
+  let toks ← (lex source).mapError ReadError.syntax
+  if let some o := firstOutside toks raw bodies declared then throw (ReadError.outside o)
   pure (inferRaw raw)
 
 end MojoGrimoire.Parse

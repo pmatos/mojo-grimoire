@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.ReachedBodies
 
 /-!
 The instantiation phase, and the checking of whole programs in the
@@ -327,12 +328,15 @@ def checkSplitParts (ir : Program) : Except Rejection Unit :=
 their explicit bodies (`checkSplitParts`). Only their success forces the
 explicit bodies for instantiation. A struct that does not meet a
 requirement of a trait it conforms to is reported between the two, once
-every body has been through the type phase (#1333). -/
+every body has been through the type phase (#1333). Of a program of several
+files, the flow phase leaves out the bodies that the main file does not
+reach (`flowPart`). -/
 def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
     Except Rejection Unit := do
   let missing ← checkTypes terms strict
   checkTraitRequirements terms
-  checkFlow terms strict missing
+  let (reached, kept) := flowPart terms
+  checkFlow reached strict (missing.filter (kept ·.decl))
   checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
 
