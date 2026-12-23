@@ -322,7 +322,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
-      if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
+      if isSimdName s && (← atSym "[") then return (← simdArguments s).ty
       if (← atSym "[") || (← atSym ".") then
         return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)

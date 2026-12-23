@@ -51,7 +51,8 @@ the library gives its parameters.
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
-any other, by position or as `self=x`.
+any other, by position or as `self=x`. A construction of a vector takes no
+argument by name but `fill`.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -80,7 +81,7 @@ MojoGrimoire.Parse.boundTo 17428868034179087756
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 12703558382253867370
+MojoGrimoire.Parse.bindCall 13322880377326612516
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
