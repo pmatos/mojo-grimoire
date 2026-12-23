@@ -17,11 +17,14 @@ Tier: direction; area: spec
   `<details>`, one click away. Every line of a module's declarations is on
   the page.
 - Drift between a block and its Lean fails the build. A block names the
-  declarations it explains and pins a fingerprint of the terms of each,
-  and of each definition its prose restates, one line per declaration in a
+  declarations it explains and pins a fingerprint of what each says, and of each definition its prose restates, one line per declaration in a
   pins block that ends the document (ADR-2026-12-09-1922). A document explains every declaration
   of its module exactly once, and every module of `lean/MojoGrimoire` that
   defines part of the language is in the spec.
+- A definition's fingerprint covers its type and its source text without
+  comments, and not the term that Lean compiles the text to. A type that
+  the definition uses counts by its name, and the block that explains the
+  type changes with it.
 - **The spec documents the language, not the software.** It specifies Mojo
   as the model defines it, in chapters on structure, validation,
   destruction, execution and soundness. It does not render the modules that
@@ -64,5 +67,11 @@ of undocumented Lean.
   alone read like Lean.
 - **Write the document after the model.** A backlog of hundreds of
   declarations would be documented in a hurry, or not at all.
+- **Pins that hash a definition's compiled term.** This was the rule until
+  2026-12-23. The term of a match with a `_` arm lists every constructor
+  that `_` stands for, and that of `{ s with x := 1 }` every other field, so
+  a new constructor or field changed pins of definitions that nobody had
+  edited. In ten merges of the night before, 67 pins clashed; with the
+  source text, 11 do.
 - **Pins that hash every reachable definition.** Almost any change to the
   interpreter would force re-pinning; funk rejected it for the same reason.
