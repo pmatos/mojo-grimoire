@@ -102,15 +102,17 @@ MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
+
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
 MojoGrimoire.Interp.unwindStep 14479326577753235382
 
 MojoGrimoire.Interp.protectedEnv 7953862066187985462
 
-MojoGrimoire.Interp.runBranches 3512499749219519033
+MojoGrimoire.Interp.runBranches 6459104048609093652
 
-MojoGrimoire.Interp.runHandler 15607090089268251547
+MojoGrimoire.Interp.runHandler 1382215345543461017
+
 
 MojoGrimoire.Interp.iterate 10065702915195399555
 
@@ -139,4 +141,8 @@ MojoGrimoire.Core.FloatRange.element 3072847740567748215
 MojoGrimoire.Interp.Signal.way? 18008736146215496669
 
 MojoGrimoire.Interp.holdingResult 10633835339848970958
+
+MojoGrimoire.Interp.completion 1116431021177563688
+
+MojoGrimoire.Interp.runCleanup 3027225114796857302
 ```

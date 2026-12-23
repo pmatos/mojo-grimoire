@@ -40,37 +40,38 @@ write, and so has the declaration that stands for a method that does not fit.
 :::
 
 ```pins
-MojoGrimoire.Parse.withForm 5911805780299144730
 
-MojoGrimoire.Parse.withHead 7264149199513296053
+MojoGrimoire.Parse.withForm 11645640397969076781
 
-MojoGrimoire.Parse.withinHead 10685278903341158923
+MojoGrimoire.Parse.withHead 5567558502948944969
 
-MojoGrimoire.Parse.bodyHead 12274205483756472296
+MojoGrimoire.Parse.withinHead 15929952641664299357
 
-MojoGrimoire.Parse.enterCall 10264739176771579033
+MojoGrimoire.Parse.bodyHead 11547775459788197507
 
-MojoGrimoire.Parse.heldManager 406612295952356017
+MojoGrimoire.Parse.enterCall 13586258842737804137
 
-MojoGrimoire.Parse.standsAt? 14116294520839485665
+MojoGrimoire.Parse.heldManager 2675795155337014655
 
-MojoGrimoire.Parse.managerName 18221263821865667907
+MojoGrimoire.Parse.standsAt? 11149755059501528266
 
-MojoGrimoire.Parse.WithTarget 5217163441739378827
+MojoGrimoire.Parse.managerName 11151452340102767027
 
-MojoGrimoire.Parse.bindEntered 17524543896295575711
+MojoGrimoire.Parse.WithTarget 6085282516317544249
 
-MojoGrimoire.Parse.storedValue 8693115718035344420
+MojoGrimoire.Parse.bindEntered 12794514369667051466
 
-MojoGrimoire.Parse.standingPart 8785222618573173542
+MojoGrimoire.Parse.storedValue 1186093855514406811
 
-MojoGrimoire.Parse.calledPart 17774137964220316547
+MojoGrimoire.Parse.standingPart 6205697044583301794
 
-MojoGrimoire.Parse.enteredName 5617963972068376062
+MojoGrimoire.Parse.calledPart 6748692739224056002
 
-MojoGrimoire.Parse.storedName 1335966490476229259
+MojoGrimoire.Parse.enteredName 10012387181811173124
 
-MojoGrimoire.Parse.leavingErrorName 7712640720238034989
+MojoGrimoire.Parse.storedName 3663889103493794054
 
-MojoGrimoire.Parse.failedName 8057710168241371680
+MojoGrimoire.Parse.leavingErrorName 12446645115607099199
+
+MojoGrimoire.Parse.failedName 2636533099111588895
 ```

@@ -147,7 +147,7 @@ MojoGrimoire.Parse.exprTail 12483881985887383024
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 16289727460641976831
+MojoGrimoire.Parse.stmt 4702879171168787690
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 
@@ -155,7 +155,8 @@ MojoGrimoire.Parse.stmts 6823830832748999153
 
 MojoGrimoire.Parse.patternRest 16388169622100272096
 
-MojoGrimoire.Parse.withRest 6806357460241740056
+MojoGrimoire.Parse.withRest 16013317879976728832
 
-MojoGrimoire.Parse.withTarget 18139845984069455052
+MojoGrimoire.Parse.withTarget 14771965273433007421
+
 ```

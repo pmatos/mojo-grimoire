@@ -66,6 +66,7 @@ before the cleanup starts.
 :::
 
 ```pins
+
 MojoGrimoire.Check.checkFinally 3964154133422074267
 
 MojoGrimoire.Check.checkWay 17395202094331185666
@@ -77,4 +78,8 @@ MojoGrimoire.Check.resultState 4833808451592354657
 MojoGrimoire.Check.leavesFunction 3404863093071583453
 
 MojoGrimoire.Check.endDying 15272814874607277318
+
+MojoGrimoire.Check.checkLeaving 1824185932846710235
+
+MojoGrimoire.Check.passErrors 10932450912747106650
 ```

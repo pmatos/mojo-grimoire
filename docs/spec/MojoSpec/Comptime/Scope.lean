@@ -61,6 +61,7 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
+
 MojoGrimoire.Comptime.Meaning 3569307212167664591
 
 MojoGrimoire.Comptime.Scope 5032597924150642744

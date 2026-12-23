@@ -63,15 +63,15 @@ MojoGrimoire.Elab.runArms 639773899589377005
 
 MojoGrimoire.Elab.armsRun 16563199833843375527
 
-MojoGrimoire.Elab.handlerReached 9715397215026569265
+MojoGrimoire.Elab.handlerReached 10448476949962700172
 
 MojoGrimoire.Elab.blockLeaks 8652340876594653168
 
-MojoGrimoire.Elab.stmtLeaks 14367938546689092218
+MojoGrimoire.Elab.stmtLeaks 2933546060333771100
 
 MojoGrimoire.Elab.stmtTakes 4929506422967159966
 
 MojoGrimoire.Elab.blockTakes 6859633812854520964
 
-MojoGrimoire.Elab.waysOf 16994676608641774761
+MojoGrimoire.Elab.waysOf 17134531733769140124
 ```

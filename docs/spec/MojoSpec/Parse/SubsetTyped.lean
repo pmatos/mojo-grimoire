@@ -80,7 +80,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 17560111153684950018
+MojoGrimoire.Parse.Stmt.typedOutside 790718843721641878
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 3008838114757244196
 

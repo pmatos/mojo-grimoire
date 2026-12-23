@@ -82,35 +82,36 @@ that can be raised as an `Error`, `typeMismatch` otherwise. That is an
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.managerMethods 13072201253899098732
 
-MojoGrimoire.Parse.TyEnv.managerCall 928867003459154781
+MojoGrimoire.Parse.TyEnv.managerMethods 17421588139675981611
 
-MojoGrimoire.Parse.TyEnv.holdsManager 4164512893079146366
+MojoGrimoire.Parse.TyEnv.managerCall 15632521555069220698
 
-MojoGrimoire.Parse.consumesSelf 4927281078086992226
+MojoGrimoire.Parse.TyEnv.holdsManager 13377188831219497191
 
-MojoGrimoire.Parse.structOf 16451038595753032477
+MojoGrimoire.Parse.consumesSelf 10076226661816817447
 
-MojoGrimoire.Parse.TyEnv.notEntered? 7853761830651128823
+MojoGrimoire.Parse.structOf 13980478851819239508
 
-MojoGrimoire.Parse.failing 7931174801143145292
+MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
 
-MojoGrimoire.Parse.TyEnv.entering 7872228634529804188
+MojoGrimoire.Parse.failing 15595395581184601151
 
-MojoGrimoire.Parse.TyEnv.entersInRegisters 11674434319530476384
+MojoGrimoire.Parse.TyEnv.entering 1820076797104982076
 
-MojoGrimoire.Parse.BodyScope.implied 15561656871636768108
+MojoGrimoire.Parse.TyEnv.entersInRegisters 17166591056399310258
 
-MojoGrimoire.Parse.BodyScope.within 2254177877308172748
+MojoGrimoire.Parse.BodyScope.implied 12857048396532229025
 
-MojoGrimoire.Parse.BodyScope.leaving 12931192618488279258
+MojoGrimoire.Parse.BodyScope.within 700289484465068713
 
-MojoGrimoire.Parse.errorExit? 9921182613016394078
+MojoGrimoire.Parse.BodyScope.leaving 564474279300927394
 
-MojoGrimoire.Parse.takesError 1281938489754410521
+MojoGrimoire.Parse.errorExit? 2159163217630871613
 
-MojoGrimoire.Parse.BodyScope.errorHandler 10680594977541978694
+MojoGrimoire.Parse.takesError 14819984862275865995
 
-MojoGrimoire.Parse.TyEnv.wrongExit? 7824934150480695350
+MojoGrimoire.Parse.BodyScope.errorHandler 17014730442787088365
+
+MojoGrimoire.Parse.TyEnv.wrongExit? 2092913334514410015
 ```

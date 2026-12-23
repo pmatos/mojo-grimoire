@@ -105,13 +105,13 @@ leaves first.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 8439907382303954808
+MojoGrimoire.Check.checkGuarded 10582379116367721114
 
-MojoGrimoire.Check.guardedHead 6323021519564104359
+MojoGrimoire.Check.guardedHead 2088635954109061725
 
 MojoGrimoire.Check.checkCond 7909191457462506766
 
-MojoGrimoire.Check.checkStmt 1358964419199162677
+MojoGrimoire.Check.checkStmt 11372363599921592727
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -138,4 +138,6 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
 MojoGrimoire.Check.prepareRefs 4519691393674447651
+
+MojoGrimoire.Check.leavingBody 16478971751617356140
 ```
