@@ -32,7 +32,9 @@ has seven libraries and an executable:
   of them into the executable, which then took 55 ms to start, not 10, and
   CI starts it 30,000 times in a run. A test checks that reader against
   `Lean.Json`. It reads each file of a program of several files as a
-  program by itself, since the model reads one file (#1817).
+  program by itself, since it checks how the model reads and prints a file.
+  Running such a program is for the sweep check and
+  `MojoGrimoireTest/Driver/Files.lean` (#1817).
   The axiom check names it as a root;
 - `MojoGrimoireGen`, the generators of Mojo programs on Plausible (#493):
   today the scalar fragment, `MojoGrimoireGen.Scalar`, and the shrinker,

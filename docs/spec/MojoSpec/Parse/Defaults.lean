@@ -47,7 +47,7 @@ MojoGrimoire.Parse.comparisonDefaults 10786779500472021419
 
 MojoGrimoire.Parse.withDefaults 10256858520995766677
 
-MojoGrimoire.Parse.supplyComparisons 6735451086182496896
+MojoGrimoire.Parse.supplyComparisons 2063044836292284204
 
 MojoGrimoire.Parse.TyEnv.comparisonTarget 18145050888041682582
 ```

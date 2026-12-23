@@ -23,8 +23,8 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `Hashable` and `hash` of the module `std.hash`, and `List` and `Optional` of
 `std.collections`. `std.hash.hash`, `std.hash.hasher` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. Any other import is outside the subset, and so is one that gives a
-name another name with `as`.
+for them. A program with any other import is one of several files, whose
+imports have more forms and rules of their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf

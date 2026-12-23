@@ -51,7 +51,9 @@ the struct's own declaration unless a struct before it resolved it
 order, grouping them by name. A method that redefines an earlier one
 of its name is rejected there. A missing return is left to the flow
 phase. Every body starts with the structs already resolved in type
-order (`resolvedInOrder`).
+order (`resolvedInOrder`). In a program of several files, the main file is
+visited whole, the members of its structs included, before the declarations
+of the others.
 :::
 
 ```pins
@@ -59,5 +61,5 @@ MojoGrimoire.Check.laterDecl 14813850579473631774
 
 MojoGrimoire.Check.laterDecls 15679941154939423479
 
-MojoGrimoire.Check.checkTypes 8227795726856245318
+MojoGrimoire.Check.checkTypes 15406081314515265820
 ```

@@ -89,6 +89,6 @@ kind.
 
 ## Status
 
-All 405 probes are recorded and explained. The model agrees on two of them:
-`lazy_syntax_unimported` and `load_main_struct_order2`, whose `main` files
-import nothing. The state of the feature is in [modules](../modules/README.md#status).
+All 405 probes are recorded and explained. The model agrees on 339 of them.
+What the others need, and the state of the feature, is in
+[modules](../modules/README.md#status).

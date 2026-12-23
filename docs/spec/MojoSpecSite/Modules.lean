@@ -18,14 +18,14 @@ namespace MojoSpecSite
 /--
 The modules of `lean/MojoGrimoire` that the spec does not render, because
 they implement the model rather than define the language: the parser's
-monad, the command-line driver, the storage of a list's elements, which
+monad, the command-line driver and its reading of files, the storage of a list's elements, which
 behaves as the sequence of them, and the printer, which writes a program back
 as Mojo source. The human ruled on 2026-12-03 that the spec documents only
 the language, and that the printer is such a module.
 -/
 def implementationModules : Array String :=
-  #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Main", "MojoGrimoire.Print.Expr",
-    "MojoGrimoire.Print.Source", "MojoGrimoire.Print.Type", "MojoGrimoire.Interp.BlockTree",
+  #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Files", "MojoGrimoire.Driver.Main",
+    "MojoGrimoire.Print.Expr", "MojoGrimoire.Print.Source", "MojoGrimoire.Print.Type", "MojoGrimoire.Interp.BlockTree",
     "MojoGrimoire.Interp.Storage"]
 
 /-- The module of the file `path`, relative to the repository, such as `lean/MojoGrimoire/Core/Ops.lean`. -/
