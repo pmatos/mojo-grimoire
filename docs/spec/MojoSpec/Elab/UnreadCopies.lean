@@ -43,9 +43,9 @@ written.
 
 MojoGrimoire.Elab.withoutDrop 5124192080700293996
 
-MojoGrimoire.Elab.unmadeCopy 10382339356152256722
+MojoGrimoire.Elab.unmadeCopy 14444892339516405521
 
-MojoGrimoire.Elab.buildsResult 16342833175115078301
+MojoGrimoire.Elab.buildsResult 6904697189167276212
 
 MojoGrimoire.Elab.stripBlock_withoutDrop 4111776020477505999
 
