@@ -70,27 +70,29 @@ The hidden variables are numbered in each body.
 
 ```pins
 
-MojoGrimoire.Parse.Stmt.ownBreak 11059786932934980267
-
-MojoGrimoire.Parse.blockOwnBreak 757201738345252696
-
 MojoGrimoire.Parse.jumpCode 10137918867060428708
 
-MojoGrimoire.Parse.Stmt.recordJumps 2609680879012226501
+MojoGrimoire.Parse.Stmt.recordJumps 9100815832856406871
 
 MojoGrimoire.Parse.blockRecordJumps 16168989183724490757
 
-MojoGrimoire.Parse.loopParts 6745480045505592616
+MojoGrimoire.Parse.loopParts 15730893808491173546
 
 MojoGrimoire.Parse.leaves 12441046680588906289
 
-MojoGrimoire.Parse.joinElse 4033599117638800607
+MojoGrimoire.Parse.joinElse 1981590904130363795
 
-MojoGrimoire.Parse.Stmt.joinElses 8992724331511116827
+MojoGrimoire.Parse.Stmt.joinElses 7570602832926750491
 
 MojoGrimoire.Parse.blockJoinElses 1912438602878849054
 
 MojoGrimoire.Parse.joinLoopElses 6267525978716403
 
 MojoGrimoire.Parse.ownNames 16265787924217533303
+
+MojoGrimoire.Parse.Stmt.ownJump 13933084707967810324
+
+MojoGrimoire.Parse.blockOwnJump 6930925781147319094
+
+MojoGrimoire.Parse.caseElse 2989949136961908549
 ```

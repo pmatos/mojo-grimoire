@@ -52,7 +52,7 @@ variable, `var b: Box = Box(1)`, may leave them out.
 ```pins
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 543160813105142829
+MojoGrimoire.Comptime.makeStruct 3160805115183034661
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
@@ -77,4 +77,6 @@ MojoGrimoire.Comptime.meaningStep 10763275435655861045
 MojoGrimoire.Comptime.tyStep 13508982646462795538
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
+
+MojoGrimoire.Comptime.makeCase 6213704347016544331
 ```
