@@ -10,22 +10,21 @@ Elaboration is on [semantics-elaboration.md](semantics-elaboration.md).
 
 ## Byte layout
 
-On the pinned x86-64 target, `Int` and thin function values take eight bytes each, `Bool` one and a
-list header 24. Only `Bool` has byte alignment among these types.
-An array repeats the size of its element and retains its alignment even
-at length zero. Lay out a struct in declaration order, aligning each
-field at its start and rounding the final size up to the greatest
-alignment. An empty struct has size zero and alignment one.
+The sizes, the alignments and the places of the parts are the rule of
+[`tests/sweep/layout/`](../../tests/sweep/layout/README.md) (#1903), measured
+with `std.sys.size_of`, `align_of` and differences of addresses on the pinned
+x86-64 target. `MojoGrimoire.Core.Layout` defines the arithmetic, and
+`MojoGrimoire.Core.TypeLayout` the layout of each type.
 
-These are the sizes and alignments measured with `std.sys.size_of` and
-`align_of` and checked against `List.byte_length()` on the pin (#1218).
-For example, placing `Array[Int, 0]` between two `Bool` fields takes the
-size from two bytes to 16. A nested list occupies its header alone as a
-field or element. The byte count of a list's elements is its length
-times their padded size, as a signed `Int`, regardless of capacity.
+The model keeps an optional value as a struct with one hidden list, so the
+layout of an `Optional` is computed from what it may hold, not from its
+fields. A type with no layout in the model
+has none as a part either: a literal type, `None`, and a struct that holds
+itself by value.
 
-`MojoGrimoire.Core.Layout` defines this arithmetic. A call takes the
-size from the declared element type when inference types it
+The byte count of a list's elements is its length times the size of one, as a
+signed `Int`, regardless of capacity (#1218). A call takes the size from the
+declared element type when inference types it
 ([the methods of a list](semantics-list-methods.md#the-methods-modelled)).
 
 ## The interpreter
