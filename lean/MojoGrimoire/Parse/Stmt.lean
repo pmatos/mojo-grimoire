@@ -283,11 +283,11 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      let imported := importedFunctions.filter fun f =>
-        st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
+      let declared (x : Name) := prog.structs.any (·.name == x) || prog.funs.any (·.name == x)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, imported }
+        constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
+        imported := importedFunctions.filter fun f => st.imports.contains f && !declared f }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next
