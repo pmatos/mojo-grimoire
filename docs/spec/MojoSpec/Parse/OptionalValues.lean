@@ -22,6 +22,10 @@ argument is. `Optional[T]()` and `Optional[T](None)` are empty, and
 `Optional[T](o)` of an `Optional[T]` is $`o` itself.
 :::
 
+:::readable MojoGrimoire.Parse.libraryInit
+*Rule: an empty dictionary.* `Dict[K, V]()` calls the initializer that the type declares.
+:::
+
 :::readable MojoGrimoire.Parse.bareOptional MojoGrimoire.Parse.optionalConversion
 *Rule: a type found from the value.* `Optional(x)`, and a variable declared
 with the type `Optional` alone, hold a value of the type that $`x` has with
@@ -73,4 +77,6 @@ MojoGrimoire.Parse.besideOptional 1975024986085939525
 MojoGrimoire.Parse.optionalComparison 6029173483268922224
 
 MojoGrimoire.Parse.mergedOptionals 8812449621984855420
+
+MojoGrimoire.Parse.libraryInit 765010192496331134
 ```

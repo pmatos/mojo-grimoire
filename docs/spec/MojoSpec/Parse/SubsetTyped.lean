@@ -91,11 +91,15 @@ MojoGrimoire.Parse.Stmt.typedOutside 5278185697224830632
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8474251902527292086
 
+MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
+
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
+MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
+
+MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -114,8 +118,4 @@ MojoGrimoire.Parse.Stmt.compsOutside 9907263824882953545
 MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
-
-MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
-
-MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
 ```
