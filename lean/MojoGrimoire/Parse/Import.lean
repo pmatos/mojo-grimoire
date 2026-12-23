@@ -40,7 +40,7 @@ def importable : List (String × List Name) :=
 def moduleName : Nat → P String
   | 0 => fail "a module name too long"
   | n + 1 => do
-    let x ← memberName
+    let x ← word
     if ← acceptSym "." then return x ++ "." ++ (← moduleName n) else return x
 
 /-- Reads the names that a line imports from the module `m`, up to the `)`

@@ -78,7 +78,13 @@ the type parameters. `_` stands for one that the call's arguments give, and an
 argument that starts with `?` for the reason why they do not bind, which the
 checker reports after the errors of the arguments in parentheses.
 
+## Names in backticks
+
+The lexer reads `` `a` `` as `a`. A reserved word keeps its backticks in its
+name, so that the parser takes it for no keyword. A word that has a meaning only
+by its place, such as `mut`, keeps that meaning in backticks, as in Mojo.
+
 ## What waits
 
-A parameter `*xs`, a name in backticks and a default value other than a literal
-are not supported, nor is a type argument written in a call of a method.
+A parameter `*xs` and a default value other than a literal are not supported,
+nor is a type argument written in a call of a method.
