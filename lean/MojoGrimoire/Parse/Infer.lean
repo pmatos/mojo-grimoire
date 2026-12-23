@@ -58,8 +58,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
         let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
-        let (x, b) := if isUnpacked x then env.loopTuple prog x source t b else (x, b)
-        let loop := env.forLoop prog x source t (env.refResult prog source) b
+        let (x, b) := env.loopTuple prog x source t b body'
+        let loop := env.forLoop prog x source t b
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
