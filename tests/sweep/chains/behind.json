@@ -7,7 +7,6 @@
     "chains/d_in_first": 1819,
     "chains/d_notin": 1819,
     "chains/f_attr_get": 1819,
-    "chains/f_dictget": 1819,
     "chains/g_listlit_mid": 1819,
     "chains/g_listlit_mid2": 1819,
     "chains/g_varother": 1819,

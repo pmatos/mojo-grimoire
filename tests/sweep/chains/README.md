@@ -129,7 +129,7 @@ and `ct_*` those of compile-time code.
 
 The model follows the rule, and gives the predicted lines for 2,000 of 2,000
 more random chains. `behind.json` lists the probes on which it is behind, for
-what it lacks elsewhere: `in` and `not in`, `max`, dictionaries, `__getattr__`,
+what it lacks elsewhere: `in` and `not in`, `max`, `__getattr__`,
 SIMD vectors of several lanes, nested functions, `:=`, and default values that
 are no literals. Of the rule itself these are left:
 
