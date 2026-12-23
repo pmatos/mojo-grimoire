@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Formal
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
@@ -71,6 +72,7 @@ def indexCallError (x : Name) : Option CheckError := do
   | ["convention", n] => pure (.invalidConvention n)
   | ["origin", n] => pure (.invalidOrigin n)
   | ["escape", n] => pure (.escapingReference n)
+  | ["manager", n] => pure (.consumingManager n)
   | _ => none
 
 /-- Carry a malformed type from a callee's signature to the point
@@ -106,6 +108,7 @@ def indexErrorType : CheckError → Ty
   | .invalidConvention m => hiddenTy (indexCall ++ "convention:" ++ m)
   | .invalidOrigin m => hiddenTy (indexCall ++ "origin:" ++ m)
   | .escapingReference m => hiddenTy (indexCall ++ "escape:" ++ m)
+  | .consumingManager s => hiddenTy (indexCall ++ "manager:" ++ s)
   | .invalidType t => indexInvalidType t
   | _ => hiddenTy "$indexType"
 
@@ -237,7 +240,7 @@ function type, even inside another parameter's type. -/
 def paramNameError (prog : Program) (seen : List Name) : FnParams → Option CheckError
   | .nil => none
   | .cons x _ t ps =>
-    annotationErrorIn prog false t <|> match x with
+    annotationErrorIn prog false t <|> match typeParamName? x with
       | none => paramNameError prog seen ps
       | some n => if seen.contains n then some (.duplicate n) else paramNameError prog (n :: seen) ps
 end
@@ -249,7 +252,8 @@ def annotationError (prog : Program) (t : Ty) : Option CheckError :=
 
 mutual
 /-- Whether a function type in this annotation has an unnamed parameter
-after a named one. This is decided before resolving names (#1409). -/
+after a named one, or one that takes an argument other than by position
+alone (#1740). This is decided before resolving names (#1409). -/
 def badParamOrder : Ty → Bool
   | .list u | .listIter u _ | .array u _ => badParamOrder u
   | .fn ps r raises =>
@@ -260,7 +264,9 @@ def badParamOrder : Ty → Bool
 def badOrderInParams (named : Bool) : FnParams → Bool
   | .nil => false
   | .cons x _ t ps =>
-    (named && x.isNone) || badParamOrder t || badOrderInParams x.isSome ps
+    let p := typeFormal x
+    (p.name == "" && (named || p.kind != .positional)) || badParamOrder t ||
+      badOrderInParams (p.name != "") ps
 end
 
 /-- The error of a type that no value may have, first for parameter order,
@@ -273,8 +279,9 @@ def typeNameError (prog : Program) (t : Ty) : Option CheckError :=
 Unnamed parameters bind nothing. -/
 def repeatedParam (seen : List Name) : FnParams → Option Name
   | .nil => none
-  | .cons none _ _ ps => repeatedParam seen ps
-  | .cons (some x) _ _ ps => if seen.contains x then some x else repeatedParam (x :: seen) ps
+  | .cons x _ _ ps => match typeParamName? x with
+    | none => repeatedParam seen ps
+    | some x => if seen.contains x then some x else repeatedParam (x :: seen) ps
 
 /-- The error of a parameter, a result or a variable declared with the
 type `t`, which no value may have: `valueAsType` when a variable hides a

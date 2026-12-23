@@ -193,8 +193,8 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `with/` and `input/`: the probes of #1821, the `with` statement, and how
   a program reads files, standard input and its arguments. Each README
   states a part of the rule that explains them, and each `behind.json`
-  lists the probes on which the model is behind. A probe cannot hold an
-  input yet, so `input/` has only the programs that need none.
+  lists the probes on which the model is behind. Many programs of `input/`
+  have [an input](../conformance/README.md#programs-that-need-an-input).
 - `c-calls/` and `c-functions/`: the probes of #1907, calls of C functions
   with `external_call`, functions with `abi("C")`, and what each C function
   that Lojok calls does. Each README states a part of the rule that explains
@@ -204,6 +204,16 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.
+- `defaults/`: the probes of #1689, default values of parameters. Its README
+  states the rule that explains them, and its own `behind.json` lists the
+  probes on which the model is behind.
+- `variadics/` and `variadic-overloads/`: the probes of #1917, `*args`,
+  packs and `**kwargs`, and how a call chooses between overloads, variadic
+  or not. Each README states the rule that explains them, and each
+  `behind.json` lists the probes on which the model is behind.
+- `typed-errors/`: the probes of #1918, `raises MyError` and `except MyError
+  as e`. Its README states the rule that explains them, and its own
+  `behind.json` lists the probes on which the model is behind.
 - `pointers/`, `origins/` and `allocations/`: the probes of #1822, pointers
   and origins: `Pointer` as a place and a value; the origins in its type and
   in signatures, and what converts; and pointers from an address, `alloc`,
@@ -237,6 +247,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   a `Span`, the second holding those on conversions, members and slices of
   other values. The README of `views/` states the rule that explains them,
   and each `behind.json` lists the probes on which the model is behind.
+- `conditional-conformance/`: the probes of #1945, methods and conformances
+  that exist only for some types. `type-of/` and `reflection/`: those of
+  #1946, the type of an expression and what a program can ask of a type.
+  `build-questions/`: those of #1947, `is_defined`, `CompilationTarget` and
+  branches for another processor. The README of each states its rule, and
+  each `behind.json` lists the probes on which the model is behind.
 - `syntax/`: the probes of #1600, what program texts the compiler reads and
   which error it reports first, with a `behind.json` of their own. Its
   README states the rule. Its syntax errors are in `tests/parse/`.

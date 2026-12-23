@@ -1,0 +1,37 @@
+{
+  "issue": 1947,
+  "title": "`get_defined_int` silently wraps a `-D` value that does not fit in `Int`",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.sys import get_defined_int\n\n\ndef main() raises:\n    print(get_defined_int[\"LIMIT\"]())\n",
+  "compiler": "built with `-D LIMIT=99999999999999999999` prints 7766279631452241919, and with `-D LIMIT=9223372036854775808` prints -9223372036854775808; without the flag it is rejected",
+  "fixed": "proposed, not ruled: rejects a number that does not fit, as it rejects `-D LIMIT=12x`",
+  "model": "has no `-D` flags yet; the rule is in tests/sweep/build-questions/README.md",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `get_defined_int` silently wraps a `-D` value that does not fit in `Int`\n\n### Bug description\n\n`get_defined_int` reads a number given with `-D NAME=value`. A value that is not a number is rejected at compile time (\"define 'LIMIT' is not an integer\"). A number that is too large for `Int` is accepted, and the program gets another number, with no error or warning.\n\n### Steps to reproduce\n\n```mojo\nfrom std.sys import get_defined_int\n\n\ndef main() raises:\n    print(get_defined_int[\"LIMIT\"]())\n```\n\n```\nmojo build -D LIMIT=9223372036854775808 repro.mojo && ./repro\nmojo build -D LIMIT=99999999999999999999 repro.mojo && ./repro\n```\n\n### Expected behavior\n\nA compile-time error, as for `-D LIMIT=12x`. `Int(\"99999999999999999999\")` at run time raises \"String expresses an integer too large to store in Int.\"\n\n### Actual behavior\n\nThe two programs build and print\n\n```\n-9223372036854775808\n7766279631452241919\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: a search of modular/modular's issues for `get_defined_int` and its older name `env_get_int` finds no report of it."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by hand for #1947: the recorder passes no flags, so no probe shows it, and a run of the reproducer needs `-D LIMIT=...`."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the value printed is not the value given"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the wrapped numbers, at the default level and with -O0; no newer nightly was run"
+  }
+}

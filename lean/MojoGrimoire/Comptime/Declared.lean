@@ -64,7 +64,7 @@ def visitedType (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
   | .value _ (.list u) | .value _ (.array u _) => pure u
   | .value _ .unknown => pure .int
   | .value _ t => reject sc (.missingMethod t "__iter__")
-  | _ => reject sc (.unclassed "a `comptime for` over what has no values")
+  | _ => reject sc (.missingMethod .unknown "__iter__")
 
 /-- Reads a statement of compile-time code, and one that such code around it
 may decide; nothing for any other. -/
@@ -96,9 +96,9 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     let c ← r.expr static c
     for m in message do
       if (literalText? m).isNone then
-        match ← r.meaning static staticString m with
-        | .value .. => pure ()
-        | _ => reject sc (.unclassed "a message that is no string literal")
+        match ← r.meaning static .unknown m with
+        | .value _ t => if t != .string && t != staticString then reject sc (.typeMismatch .string t)
+        | _ => reject sc (.typeMismatch .string .unknown)
     let claim ← conditionClaim c
     let stop : List Stmt := if claim matches .truth false then [.whileLoop (.bool true) [.pass]] else []
     goOn (.ifElse c [.pass] [] :: stop) [claim]

@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.FunctionDefaults
 import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Parse.Hashing
+import MojoGrimoire.Parse.IteratorCalls
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
 
@@ -147,6 +148,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     callFor prog env f [t, t] rs (.struct (tupleName [Print.tyText t, Print.tyText t]))
   | "pow", 3 => if t matches .num (.int _) then callFor prog env f [t, t, t] rs t else none
   | "swap", 2 => some (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+  | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
   | "repr", 1 => do
@@ -163,10 +165,12 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     callFor prog env f [t, .string] rs .string
   | _, _ => env.mathCall prog f t rs <|> env.assertCall prog f t rs
 
-/-- Whether `f` names a function that a text of the library declares: one of
-the prelude, or one of `importedFunctions` that the program imports. -/
+/-- Whether `f` names a function of the library that `TyEnv.functionCall`
+reads: one of the prelude, or one of `importedFunctions` that the program
+imports. -/
 def libraryNames (prog : Program) (f : Name) : Bool :=
-  libraryFunctions.contains f && builtinName prog f || importedFunctions.contains f && prog.imported.contains f
+  (libraryFunctions.contains f || iteratorFunctions.contains f || f == "reversed") && builtinName prog f ||
+    importedFunctions.contains f && prog.imported.contains f
 
 /-- What `gcd` and `lcm` give without an argument. -/
 def divisorOfNone : Name → Option Int
@@ -198,7 +202,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := fitting then return r
+  if let some r := fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)

@@ -148,13 +148,17 @@ def Slots.wayDest (sl : Slots) (after : List Place) : Way → List Place
 /-- Where the ways out of the first block of an `if` headed by `c` go,
 given the slots `no` live at its second block for those live after it, and
 those live after the statement. Under `$finally`, each way starts with the
-cleanup and then goes on to its own destination (`Slots.wayDest`). Under
+cleanup and then goes on to its own destination (`Slots.wayDest`); under
+`$leaving`, each way but that of an error does (#1821). Under
 `$try`, an error goes to the handler, or past the statement. Any other
 block keeps the ways of the statement. -/
 def Slots.armExits (sl : Slots) (c : Expr) (no : List Place → List Place) (after : List Place) : Exits :=
   if c == .call "$finally" [] then
     let through (w : Way) := no (sl.wayDest after w)
     ⟨through (.exit .breakLoop), through (.exit .continueLoop), through .raised, through .returned⟩
+  else if c == .call "$leaving" [] then
+    let through (w : Way) := no (sl.wayDest after w)
+    ⟨through (.exit .breakLoop), through (.exit .continueLoop), sl.exits.raised, through .returned⟩
   else if c == .call "$try" [] || c == .call "$success" [] then
     { sl.exits with raised := union (no after) after }
   else sl.exits
@@ -164,14 +168,16 @@ body of a `try`, an error goes where `x` says, and in that of a `finally`
 every way does. -/
 def Slots.yesArm (sl : Slots) (c : Expr) (x : Exits) : Slots :=
   if c == .call "$finally" [] then { sl with raising := .jump, returning := true, exits := x }
+  else if c == .call "$leaving" [] then { sl with returning := true, exits := x }
   else if c == .call "$try" [] then
     { sl with raising := .jump, exits := { sl.exits with raised := x.raised } }
   else sl
 
 /-- The slots in the second block of an `if` headed by `c`: in the `else`
-clause of a `try`, whose handler lies behind it, a `raise` goes through. -/
+clause of a `try`, or in what runs as its body is left without an error
+(`$leaving`), whose handler lies behind it, a `raise` goes through. -/
 def Slots.noArm (sl : Slots) (c : Expr) : Slots :=
-  if c == .call "$success" [] then { sl with raising := .through } else sl
+  if c == .call "$success" [] || c == .call "$leaving" [] then { sl with raising := .through } else sl
 
 /-- The slots in the body of a loop whose `break` goes on with the slots
 `brk` and whose `continue` with `cont`. -/

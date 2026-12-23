@@ -15,6 +15,6 @@
     "string-literals/escape_unknown": 238,
     "string-literals/format_writable_struct": 238,
     "string-literals/join_writable_struct": 238,
-    "string-literals/lit_find": 238
+    "string-literals/lit_transfer": 238
   }
 }

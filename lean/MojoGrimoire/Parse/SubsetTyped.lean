@@ -96,7 +96,7 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
     pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
   | st => do
-    let st := bindCalls sc.prog env st
+    let st := bindCalls sc.prog env (env.entering sc.prog st)
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let (st', env') := inferSimpleStmt sc.prog sc.result env st
     foundTyped k (Stmt.ownTypedOutside sc env st')
@@ -112,11 +112,10 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
       Stmt.blockTypedOutside sc env' k' rest
     let (source, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env source)
     let storage := t.getD .unknown
-    unless (storage matches .list _ | .array .. | .listIter ..) || (rangeType? storage).isSome ||
-        storage == invalidRangeResult do throw (k, .loopHeader)
-    unless env.coveredBinding sc.prog b source storage do throw (k, .expression outsideBinding)
-    let inner := (env.forLoop sc.prog x source storage (env.refResult sc.prog source) b).inner
-    foundTyped k (Expr.typedOutside sc env source)
+    unless storage == invalidRangeResult || env.walkable sc.prog source storage do throw (k, .loopHeader)
+    unless env.bindable sc.prog b source storage do throw (k, .expression outsideBinding)
+    let inner := (env.forLoop sc.prog x source storage b).inner
+    (iteratorLeaves 64 source).forM fun e => foundTyped k (Expr.typedOutside sc env e)
     if let .place p := source then
       if b == .ref && env.valueRooted sc.prog p then throw (k, .expression outsideValueLoop)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
@@ -130,13 +129,15 @@ end
 of the function `d`, as declared in the program `raw`, which inference
 reads as `prog`, at the line where its statement starts: `lines` gives
 the line of each statement of the body, in the order of the walk. The
-body is read as inference reads it, with its builtin type names bound,
+body is read as inference reads it, with its written type arguments
+(`explicitCall`) and builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
-  let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
+  let fd := FunDecl.mapIn id (explicitCall raw) d.decl
+  let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart resolved fd
   let env := { env with invalidRange := some invalidRangeResult }

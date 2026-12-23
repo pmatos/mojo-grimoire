@@ -18,7 +18,7 @@ $$`\begin{array}{lcl}
 \end{array}`
 An argument is a value or a type. What reads as both is a value. `_` leaves
 out one argument, and `*` those that are left. An argument may follow the
-name of its parameter and `=`.
+name of its parameter and `=`. No name may be given twice.
 :::
 
 :::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
@@ -27,6 +27,13 @@ as `Box[Int]` or `f[n + 1, b=True]`, is a name of its own, whose text has one
 spelling whatever spaces the file has. Two spellings of one argument are the
 same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
+:::
+
+:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName
+*Rule: types that need an import.* `DictEntry[K, V]` is the type of the
+pairs of a dictionary only in a file that imports `DictEntry`. In any other
+file it is a type of that name that the program declares, or none, although
+the program may have such pairs.
 :::
 
 :::readable MojoGrimoire.Parse.appliedPlace
@@ -38,7 +45,6 @@ when the name turns out to be a declaration with parameters.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.BracketArg 12919917359110622083
 
 MojoGrimoire.Parse.wholeArg 18066781991054506675
@@ -57,9 +63,13 @@ MojoGrimoire.Parse.spell 3909634552229224102
 
 MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
-MojoGrimoire.Parse.bracketText 14317929175933292859
+MojoGrimoire.Parse.bracketText 13417990318043128918
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 10677060011373676172
+MojoGrimoire.Parse.appliedPlace 12765865183922512466
+
+MojoGrimoire.Parse.importedGenerics 6627286386701476951
+
+MojoGrimoire.Parse.ownName 10680956091985693565
 ```

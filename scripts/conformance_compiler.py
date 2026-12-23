@@ -12,6 +12,8 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import conformance_input
+
 TIMEOUT = 120
 
 OUTCOMES = ("finished", "rejected", "failed")
@@ -31,6 +33,8 @@ class Result:
     # `FILE:LINE` of the compiler's first error. Only a program of several
     # files records it, where the message does not say which file it is about.
     place: str | None = field(default=None, compare=False)
+    # The files that the run made or changed, by path (conformance_input.py).
+    wrote: conformance_input.Changes = ()
 
     def to_json(self, *, include_exit_code: bool = False) -> dict:
         data = {
@@ -41,6 +45,8 @@ class Result:
         }
         if include_exit_code:
             data["exit_code"] = self.exit_code
+        if self.wrote:
+            data["wrote"] = dict(self.wrote)
         return data
 
     @staticmethod
@@ -57,6 +63,7 @@ class Result:
             tuple(output),
             data.get("class"),
             exit_code=data.get("exit_code"),
+            wrote=tuple(sorted(data.get("wrote", {}).items())),
         )
 
 
@@ -72,16 +79,19 @@ CONSTRAINT_NOTE = re.compile(r"note: (constraint failed: .*)")
 REBIND_NOTE = re.compile(
     r"note: error: (rebind input type '.*' does not match result type '.*')$"
 )
+EVALUATE_NOTE = "note: failed to compile-time evaluate function call"
 
 
 def first_error(stderr: str) -> str:
     """The message of the compiler's first error, without its location, with
-    the constraint or rebind note of a failed instantiation."""
+    the constraint or rebind note of a failed instantiation, or else the note
+    that code failed when it ran at compile time (#1814)."""
     lines = stderr.splitlines()
     for i, line in enumerate(lines):
         if m := ERROR_LINE.search(line):
             message = m.group(1).strip()
             if message == "function instantiation failed":
+                evaluated = False
                 for later in lines[i + 1 :]:
                     # A rebind note itself contains "error:" (#1413).
                     if n := REBIND_NOTE.search(later):
@@ -90,6 +100,9 @@ def first_error(stderr: str) -> str:
                         break
                     if n := CONSTRAINT_NOTE.search(later):
                         return f"{message}: {n.group(1).strip()}"
+                    evaluated = evaluated or later.endswith(EVALUATE_NOTE)
+                if evaluated:
+                    return f"{message}: {EVALUATE_NOTE.removeprefix('note: ')}"
             return message
     return stderr.strip().splitlines()[0] if stderr.strip() else ""
 
@@ -222,20 +235,13 @@ def run_compiler(
                 build.returncode,
                 first_place(build.stderr),
             )
-        # A miscompiled program can print bytes that are not UTF-8.
-        run = subprocess.run(
-            [str(binary)],
-            capture_output=True,
-            text=True,
-            errors="backslashreplace",
-            timeout=TIMEOUT,
-            check=False,
-        )
+        given = conformance_input.input_of(program)
+        run, wrote = conformance_input.run_program(binary, given, TIMEOUT)
         if run.returncode == 0:
-            return Result("finished", lines(run.stdout), exit_code=run.returncode)
+            return Result("finished", lines(run.stdout), exit_code=0, wrote=wrote)
         printed, reason = failed_output(run.stdout, program)
         detail = reason or first_error(run.stderr) or f"exit {run.returncode}"
-        return Result("failed", printed, None, detail, run.returncode)
+        return Result("failed", printed, None, detail, run.returncode, wrote=wrote)
 
 
 # --- optimization levels --------------------------------------------------
@@ -272,6 +278,10 @@ def level_differences(reference: Result, other: Result, level: str) -> list[str]
     if reference.stdout != other.stdout:
         problems.append(
             f"output: {list(reference.stdout)} at -O3, {list(other.stdout)} at {level}"
+        )
+    if reference.wrote != other.wrote:
+        problems.append(
+            f"files: {dict(reference.wrote)} at -O3, {dict(other.wrote)} at {level}"
         )
     if reference.outcome == "rejected" and not same_first_error(
         reference.detail, other.detail

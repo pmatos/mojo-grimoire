@@ -29,6 +29,7 @@ first, as any free function's is, so an unknown type or a repeated
 parameter name is its error. For example, given `f(x: Int) -> Int`
 and `f(x: Bool) -> Nope`, an undeclared `Nope` is an error even in a
 program whose only call is `f(1)`.
+Its decorators that Mojo knows come next.
 A later declaration with a valid signature that does not form an
 overload redefines the first, `duplicate`,
 whatever its parameter names and its result. A second `main` that takes
@@ -44,7 +45,8 @@ visits the declarations by name (`typeOrder`). For each free function
 it checks the name, then that the function has at most one `out`
 parameter, and then resolves the signature. After resolving the
 parameters and result of `main` it requires that `main` take nothing
-and return nothing. The body comes next, before the next overload's
+and return nothing. A decorator of the function that Mojo does not know is an
+error here (`unknownDecorators`). The body comes next, before the next overload's
 signature or a redefinition (`laterDecls`). At each struct it resolves
 the struct's own declaration unless a struct before it resolved it
 (`resolveStruct`). Last it visits each struct's members in declaration
@@ -59,7 +61,7 @@ of the others.
 ```pins
 MojoGrimoire.Check.laterDecl 10275664446479518551
 
-MojoGrimoire.Check.laterDecls 6111644315879262774
+MojoGrimoire.Check.laterDecls 1011331883021611340
 
-MojoGrimoire.Check.checkTypes 5975291354181885862
+MojoGrimoire.Check.checkTypes 2228727935381015315
 ```

@@ -1,0 +1,69 @@
+import MojoGrimoire.Core.System
+
+/-!
+What surrounds a run, read from the machine that the model runs on (#1907).
+
+The command line says what a program finds: `--root DIR` gives it the files
+below a directory, `--stdin` the standard input of the model, `--env
+NAME=TEXT` a variable, and what follows `--` are its arguments. It finds
+nothing that the command line does not name. The files are read before the
+run, and those that the program changed or made are written back after it.
+-/
+
+namespace MojoGrimoire.Driver
+
+open MojoGrimoire.Core
+
+/-- What the command line says that a program finds. -/
+structure Surroundings where
+  root : Option System.FilePath := none
+  stdin : Bool := false
+  environment : List (String × String) := []
+  arguments : List String := []
+
+/-- The variable that `NAME=TEXT` gives, if it is one. -/
+def variableOf (text : String) : Option (String × String) :=
+  match text.splitOn "=" with
+  | x :: v :: rest => if x.isEmpty then none else some (x, "=".intercalate (v :: rest))
+  | _ => none
+
+/-- The files and directories below `dir`, which the names `at_` lead to, no
+more than so many directories deep. A link to a directory is not followed. -/
+def entriesBelow : Nat → System.FilePath → FilePlace → IO (Array (FilePlace × ByteArray) × List FilePlace)
+  | 0, dir, _ => throw (IO.userError s!"{dir} has too many directories one in the other")
+  | n + 1, dir, at_ => do
+    let mut files := #[]
+    let mut directories := []
+    for e in ← dir.readDir do
+      let here := at_ ++ [e.fileName]
+      match (← e.path.symlinkMetadata).type with
+      | .dir =>
+        let (fs, ds) ← entriesBelow n e.path here
+        files := files ++ fs
+        directories := here :: ds ++ directories
+      | .file => files := files.push (here, ← IO.FS.readBinFile e.path)
+      | _ =>
+        if (← e.path.pathExists) && !(← e.path.isDir) then
+          files := files.push (here, ← IO.FS.readBinFile e.path)
+    return (files, directories)
+
+/-- Reads what the program named `program` finds. -/
+def Surroundings.load (s : Surroundings) (program : String) : IO MojoGrimoire.Core.System := do
+  let (files, directories) ← match s.root with
+    | some dir => entriesBelow 200 dir []
+    | none => pure (#[], [])
+  let input ← if s.stdin then (← IO.getStdin).readBinToEnd else pure .empty
+  return { arguments := program :: s.arguments, environment := s.environment, files, directories, input }
+
+/-- Writes back what a run changed: the files that differ between `before` and
+`after`, which has those of `before` first, and the new directories. -/
+def Surroundings.save (s : Surroundings) (before after : MojoGrimoire.Core.System) : IO Unit := do
+  let some root := s.root | return
+  let place (p : FilePlace) : System.FilePath := p.foldl (fun (dir : System.FilePath) (x : String) => dir / x) root
+  for p in after.directories do
+    unless before.directories.contains p do IO.FS.createDirAll (place p)
+  for h : i in [0:after.files.size] do
+    let (p, bytes) := after.files[i]
+    unless before.files[i]?.any (·.2 == bytes) do IO.FS.writeBinFile (place p) bytes
+
+end MojoGrimoire.Driver

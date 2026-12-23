@@ -114,7 +114,6 @@ uses. `is_*` are `is` and `is not` alone.
 | --- | --- |
 | comparison result types of chained comparison must match | `g_int_bool_res` |
 | chained comparison operator does not currently support memory-only return types | `c_nonbool` |
-| constraint failed: Strict inequality is only defined for `Scalar`s | `g_vec_lt` |
 | unexpected token in expression | `n_notin_second` |
 
 ## Status

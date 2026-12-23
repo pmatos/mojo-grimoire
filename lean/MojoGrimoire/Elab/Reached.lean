@@ -22,8 +22,9 @@ out never runs. -/
 def stmtLeaks (prog : Program) : Stmt → Bool
   | .ifElse c a b =>
     if c == .call "$try" [] then
-      (a matches [.ifElse (.call "$success" []) ..] && blockLeaks prog a) || blockLeaks prog b
-    else if c == .call "$success" [] then blockLeaks prog b
+      (a matches [.ifElse (.call "$success" []) ..] | [.ifElse (.call "$leaving" []) ..] && blockLeaks prog a) ||
+        blockLeaks prog b
+    else if c == .call "$success" [] || c == .call "$leaving" [] then blockLeaks prog b
     else if c == .call "$finally" [] then blockLeaks prog a || blockLeaks prog b
     else dunderRaises prog || exprRaises prog c || (canTake c true && blockLeaks prog a) ||
       (canTake c false && blockLeaks prog b)
@@ -59,15 +60,18 @@ def blockTakes (prog : Program) (w : Way) : List Stmt → Bool
 end
 
 /-- The ways other than its normal end by which the first block `a` of an
-`if` headed by `c` may leave, when it is the protected body of a `finally`. -/
+`if` headed by `c` may leave to its second, when it is the protected body of
+a `finally`, or that of a `$leaving`, whose errors go past it. -/
 def waysOf (prog : Program) (c : Expr) (a : List Stmt) : List Way :=
-  if c == .call "$finally" [] then Way.all.filter (blockTakes prog · a) else []
+  if c == .call "$finally" [] then Way.all.filter (blockTakes prog · a)
+  else if c == .call "$leaving" [] then Way.all.filter fun w => w != .raised && blockTakes prog w a
+  else []
 
 /-- Whether an error of the protected body of a `try` whose first block
 is `a` may reach its handler: the body is the first block of an `else`
-clause when there is one. -/
+clause, or of a `$leaving`, when there is one. -/
 def handlerReached (prog : Program) : List Stmt → Bool
-  | [.ifElse (.call "$success" []) body _] => blockLeaks prog body
+  | [.ifElse (.call "$success" []) body _] | [.ifElse (.call "$leaving" []) body _] => blockLeaks prog body
   | a => blockLeaks prog a
 
 /-- Whether each branch of an `if` headed by `c` whose first block is `a`

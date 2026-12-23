@@ -37,7 +37,8 @@ statements. It also says whether control can continue past them and
 whether a `break` can leave the enclosing loop. A `return`, a `break` and
 a `continue` each cut off the rest of the block. When the result of a
 test follows from literals, only the selected branch of an `if` is
-reachable. Otherwise either branch can continue or break. A loop
+reachable. The `__exit__` for errors of a `with` is reachable only when an
+error of the body reaches it. Otherwise either branch can continue or break. A loop
 with a constant false test skips its body. A loop with a constant true
 test continues past the loop only through a reachable `break` of its own.
 The test itself remains whole, including both operands of `and` and `or`.
@@ -83,6 +84,9 @@ first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
 $`\mathsf{Int}`'s range. Then its calls, the last first, each instantiated
 depth first. A negative constant index of a list fails as a call does.
+After `main` each exported function is instantiated, in the order of the
+declarations (`exports`). Then no function that is always inlined may call
+itself (`checkInlining`).
 Only calls in reachable statements count. This includes derived equality,
 which requires every field to conform to `Equatable` when its body is
 instantiated. An explicit equality method bypasses field derivation.
@@ -131,7 +135,7 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 10643018077668337452
+MojoGrimoire.Check.instStmt 15040401720153465554
 
 MojoGrimoire.Check.instBody 6715870963410230867
 
@@ -153,7 +157,7 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 8137230615195428413
 
-MojoGrimoire.Check.checkInstBodies 10647324765750911393
+MojoGrimoire.Check.checkInstBodies 17556229752099709625
 
 MojoGrimoire.Check.checkInst 958236323809724191
 

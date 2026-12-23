@@ -109,7 +109,8 @@ compile-time code does what the same code would do at run time.
    method that it cannot use (`where_method*`). Overloads may differ in
    `where` (`where_overload`), but one without it is as good as one with it,
    so the call is ambiguous when both fit (`where_overload_plain`).
-   A trait may be conformed to under a `where` (`where_cond_conf*`).
+   A trait may be conformed to under a `where` (`where_cond_conf*`), by the
+   rule of [conditional-conformance](../conditional-conformance/README.md).
 9. **What proves a claim** at a place is: the `where` of the function and of
    its struct; the condition of each `comptime if` or `elif` whose branch
    holds the place; the opposite `not c` of the conditions before it, in an
@@ -174,26 +175,6 @@ compile-time code does what the same code would do at run time.
   variable of type `PP[b]`, where `K` is a constant of type `Int`.
 - `narrow*`, `where_`, `prove_`: claims. `prove_NAME` needs one claim under a
   `comptime if` of another; `prove_random_N` are random ones.
-
-## Errors with no class yet
-
-`diagnostics.json` has no class for these messages, so the probes record
-none. The model's change needs a class, or a ruling, for each
-([the classes](../../../docs/decisions/conformance-classes.md)).
-
-| Message | Probes |
-|---|---|
-| invalid call to '…': lacking evidence to prove correctness | `where_call_opaque`, `where_call_fn`, `where_mod_lit` and 37 more |
-| required positional parameter follows optional positional parameter; change the ordering | `par_default_before` |
-| cannot use parametric function as a runtime closure | `par_fnval_unbound` |
-| parameters must always have a type | `error_decl_noty` |
-| cannot call raising function in '…' condition | `error_ctif_cond_raises` |
-| cannot use a dynamic value in '…' argument | `error_ctfor_dynelem` |
-| cannot access comptime member '…' with unbound parameter '…' | `error_member_generic_unbound` |
-| '…' refers to an unbound parameter in '…' | `error_param_unbound_access` |
-| cannot use a dynamic value in '…' clause | `where_fn_dyn` |
-| violated constraint | `where_struct_false` |
-| invalid bindings in signature: lacking evidence to prove correctness | `where_struct_forward` |
 
 ## Status
 

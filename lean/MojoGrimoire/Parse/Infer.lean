@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
+import MojoGrimoire.Parse.With
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -57,8 +58,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
         let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
-        let (x, b) := if isUnpacked x then env.loopTuple prog x source t b else (x, b)
-        let loop := env.forLoop prog x source t (env.refResult prog source) b
+        let (x, b) := env.loopTuple prog x source t b body'
+        let loop := env.forLoop prog x source t b
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
@@ -66,11 +67,17 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       | none => plain ()
     | _, _ => plain ()
   | .ifElse c a b :: rest =>
+    if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
+    else if let .call "$within" [.place m] := c then
+      BodyScope.within ⟨prog, result, out⟩ env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
+    else if c matches .call "$body" _ then .ifElse c (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
+    else
     let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
-    first ++ .ifElse (inferCond prog env c) (inferBlock prog result out env a)
+    let inner := if c == .call "$try" [] then { env with guarded := true } else env
+    first ++ .ifElse (inferCond prog env c) (inferBlock prog result out inner a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
-    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env s) rest
+    let (here, env) := BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env (env.entering prog s)) rest
     here ++ inferBlock prog result out env rest
 
 mutual
@@ -102,7 +109,7 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
     | .listIter _ (.view a) => a != .changing
     | _ => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved
+    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved, raises := fd.raises
       readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).

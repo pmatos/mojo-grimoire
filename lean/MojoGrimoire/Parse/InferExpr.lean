@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.DictValues
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -167,6 +168,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
+    if let some r := bracesValue prog env f exp args.length (inferList prog env · args) then r else
     if let some r := identityCall prog f (inferList prog env [] args) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
@@ -185,7 +187,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none =>
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
-      match if hidden || (prog.generics.lookup f).isNone then none
+      match if hidden || (inferredCallee prog f).isNone then none
           else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
@@ -271,10 +273,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
   | .list t es =>
     let t := env.collectionType prog true t
-    if let some us := tupleTypes? prog t then tupleCreation prog t us (inferList prog env us es) else
-    if let some u := heldTy? prog t then
-      optionalCreation t u es.length fun u => inferList prog env (List.replicate es.length u) es
-    else
+    if let some r := appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
@@ -285,11 +284,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
-  | .funRef f => (.funRef f, (findFun prog f).map funTy)
+  | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
   | .callValue _ c args =>
     let (c', t) := inferExpr prog env .unknown c
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t
-    (e, if t == env.invalidRange then t else u)
+    (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
 /-- Infers inside the arguments `args` of a call, passed to the parameters

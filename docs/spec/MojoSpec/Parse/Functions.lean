@@ -33,7 +33,7 @@ expects does not count.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
-  or 1.
+  or 1. `chr` takes an `Int`.
 - `repr` takes a value that `print` can write.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
@@ -88,11 +88,11 @@ MojoGrimoire.Parse.ordersValues 13944155853866541104
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8029626463143457549
+MojoGrimoire.Parse.TyEnv.fittingCall 8157835421316391009
 
-MojoGrimoire.Parse.TyEnv.functionCall 9423338633489022343
+MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
 
-MojoGrimoire.Parse.libraryNames 11008680006439131692
+MojoGrimoire.Parse.libraryNames 4122638538261889776
 
 MojoGrimoire.Parse.unmet 6757622618577290253
 

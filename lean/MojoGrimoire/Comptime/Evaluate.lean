@@ -137,7 +137,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
     M (Expr × Ty) := do
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
   let some (u, e') := typeWhere prog (main [] .noneType valueName) id t e
-    | reject sc (.unclassed "a value of no type")
+    | reject sc .failedEvaluation
   match e', t with
   | .int _, .unknown => return (e', u)
   | .num _, _ | .bool _, _ => if u matches .num _ | .bool then return (e', u)
@@ -148,17 +148,16 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
     funs := prog.funs.filter (·.name != "main") ++
       [main [.ret (some e)] (writtenTy u) valueName, main [.discard (.call valueName [])] .noneType "main"]
     order := [] }
-  let failed (what : String) := reject sc (.unclassed s!"compile-time code {what}")
   match checkedElaboration program with
   | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
   | .ok ir =>
-    let some fd := findFun ir valueName | failed "has no value"
-    let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, []⟩
+    let some fd := findFun ir valueName | reject sc .failedEvaluation
+    let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none⟩
     match (callFun ir evalFuel fd []).run machine with
     | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"
     | (.error (.outside what), _) => outside what
     | (.error (.error .outOfFuel), _) => outside "compile-time code that runs too long"
-    | (.error _, _) => failed "fails when it runs"
+    | (.error _, _) => reject sc .failedEvaluation
 
 end MojoGrimoire.Comptime

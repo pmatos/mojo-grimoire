@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Turns
+import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.Keywords
 
 /-!
@@ -27,11 +28,11 @@ def turnsOutside (value : Bool) (f : Name) : Option String :=
   if !value || (calleeTurns f).1.isEmpty then none else
     some "keyword arguments of a function value with an effect, out of the order of the parameters"
 
-/-- The use as a value of the function `f`, when it has default values or
-keyword-only parameters, which a function type does not hold yet (#1740). -/
+/-- The use as a value of the function `f`, when it has a default value that
+a function type does not hold (`defaultText?`, #1740). -/
 def functionValueOutside (prog : Program) (f : Name) : Option String :=
-  if (prog.defaults.lookup f).any (!·.isEmpty) || (prog.markers.lookup f).any (·.star.isSome) then
-    some "a function with default values or keyword-only parameters, used as a value"
+  if (prog.defaults.lookup f).any (·.any fun (_, e) => (defaultText? e).isNone) then
+    some "a function with a default value other than a literal, used as a value"
   else none
 
 end MojoGrimoire.Parse

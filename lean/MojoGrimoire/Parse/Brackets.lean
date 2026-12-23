@@ -107,13 +107,24 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 
 /-- Reads brackets with arguments, from their `[`, and gives their text. The
 arguments are read with `value` and `type` too, so that brackets that hold
-anything else are a syntax error. -/
+anything else are a syntax error, as are two for one name (#1740). -/
 def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
   let st ← get
   expectSym "["
-  let _ ← bracketArgs value type fuel
+  unless ((← bracketArgs value type fuel).filterMap (·.1)).Nodup do
+    fail "a keyword parameter that was already used"
   let some (inner, _) := closedBrackets 0 st.toks | fail "expected `]`"
   pure (spell none inner)
+
+/-- The generic types of the library that a file names only once it imports
+them. -/
+def importedGenerics : List Name := ["DictEntry"]
+
+/-- What the name `s` before brackets begins the text of. In a file that does
+not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which
+only the program itself can declare. -/
+def ownName (s : Name) : P Name := do
+  pure (if importedGenerics.contains s && !(← get).imports.contains s then s ++ " " else s)
 
 /-- Reads the brackets after the name of a type, and the members after it,
 such as `.T`, if there are any, and gives their text. -/
@@ -143,7 +154,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
     if ordinary then return none
-    return some (x ++ (← bracketText value type fuel))
+    return some ((← ownName x) ++ (← bracketText value type fuel))
   match p with
   | .var g => return (← named g).map .var
   | .field q m => return (← named m).map (.field q)

@@ -34,6 +34,11 @@ the traits it inherits too, which stay requirements, so that its defaults
 may call them.
 :::
 
+:::readable MojoGrimoire.Parse.takenDecorators
+*Definition: the decorators of taken methods.* A default that a declaration takes
+keeps its decorators.
+:::
+
 :::readable MojoGrimoire.Parse.inheritedCopying
 *Rule: copying through a trait.* A struct whose trait inherits
 `ImplicitlyCopyable` or `Copyable` is copied so, as if it declared it.
@@ -68,5 +73,7 @@ MojoGrimoire.Parse.inheritedCopying 12491247853581480453
 
 MojoGrimoire.Parse.StructDecl.withTraitMethods 12254823465665833465
 
-MojoGrimoire.Parse.supplyTraitMethods 11054048374269302346
+MojoGrimoire.Parse.supplyTraitMethods 9622802711950882054
+
+MojoGrimoire.Parse.takenDecorators 6599089514566585586
 ```

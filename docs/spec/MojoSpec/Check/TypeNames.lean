@@ -24,8 +24,8 @@ initializer, or the fields, in the order of its arguments (`calleeStruct`).
 :::
 
 :::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
-*Rule: parameter order.* An unnamed parameter following a named one
-makes the annotation invalid. Each function type has its own list,
+*Rule: parameter order.* An unnamed parameter following a named one, or one
+that is not positional-only, makes the annotation invalid. Each function type has its own list,
 including a function type in a parameter, result, list or array.
 :::
 
@@ -131,15 +131,15 @@ MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
 MojoGrimoire.Check.annotationError 13555489094995978562
 
-MojoGrimoire.Check.paramNameError 1642997176455066467
+MojoGrimoire.Check.paramNameError 4585491403372800841
 
 MojoGrimoire.Check.badParamOrder 5527174363296499037
 
-MojoGrimoire.Check.badOrderInParams 5021332057304436406
+MojoGrimoire.Check.badOrderInParams 15220614342578193939
 
 MojoGrimoire.Check.typeNameError 12858279880125092598
 
-MojoGrimoire.Check.repeatedParam 5801219021187491344
+MojoGrimoire.Check.repeatedParam 6314885133095317404
 
 MojoGrimoire.Check.typeError 9931197800123927204
 
@@ -155,9 +155,9 @@ MojoGrimoire.Check.indexNoMatch 5826600296834221660
 
 MojoGrimoire.Check.indexCall 4792847060540609736
 
-MojoGrimoire.Check.indexCallError 18296873569441232114
+MojoGrimoire.Check.indexCallError 16104203640082131112
 
-MojoGrimoire.Check.indexErrorType 871017795939172918
+MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 

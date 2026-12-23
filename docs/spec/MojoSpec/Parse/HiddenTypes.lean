@@ -156,11 +156,11 @@ MojoGrimoire.Parse.TyEnv.collectionIndex 5820417421014299265
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.collectionParams 13858172213263780622
+MojoGrimoire.Parse.TyEnv.collectionParams 16573747979661998349
 
 MojoGrimoire.Parse.FunDecl.collectionTypes 1396795604736013775
 
-MojoGrimoire.Parse.FnParams.markHidden 11032996454161105066
+MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
@@ -180,7 +180,7 @@ MojoGrimoire.Parse.FunDecl.lookupCollections 17433418742637244425
 
 MojoGrimoire.Parse.TyEnv.collectionParam 12988524074036071701
 
-MojoGrimoire.Check.indexErrorType 871017795939172918
+MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Parse.TyEnv.indexMethod 16904374757871437012
 
@@ -189,9 +189,6 @@ MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
 MojoGrimoire.Check.methodResolution 8386552603133521402
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
-
-
-
 
 MojoGrimoire.Check.funSig 1549491303206443590
 

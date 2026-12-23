@@ -88,8 +88,9 @@ of these classes, each with the names or types it concerns:
   declares, such as a `TrivialRegisterPassable` one with a field that is
   not register-passable or with a destructor, a `Comparable` struct
   without strict order, or a struct whose field prevents derivation of
-  equality (`traitConformance`), an
-  `__init__` that declares a result
+  equality (`traitConformance`), a `with` on a value of a type whose
+  `__enter__` consumes it although its `__exit__` needs it
+  (`consumingManager`), an `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
@@ -120,8 +121,15 @@ of these classes, each with the names or types it concerns:
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
   class for both, named by its keyword);
-* compile-time code: an error whose class is not chosen yet (`unclassed`),
-  with what it is.
+* compile-time code: a `where` clause that nothing at the call shows to hold
+  (`unprovenConstraint`), a use in the running program of a constant that is
+  not copied implicitly (`notMaterializable`), code that fails when it runs at
+  compile time (`failedEvaluation`), a transfer out of a constant or a type
+  (`transferFromConstant`), and a parameter in brackets with no type, or with
+  no default value after one that has one (`invalidParameter`);
+* decorators: one that its declaration cannot have, whose arguments it does
+  not take, or that contradicts another (`invalidDecorator`), and a function
+  that is always inlined and calls itself (`inlinedRecursion`).
 :::
 
 :::readable MojoGrimoire.Check.Rejection
@@ -132,7 +140,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 3433213566029317871
+MojoGrimoire.Check.CheckError 17193668156003303393
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

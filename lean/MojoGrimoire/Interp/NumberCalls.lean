@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Core.TextSearch
 import MojoGrimoire.Interp.Value
 
 /-!
@@ -17,6 +18,8 @@ def numberResult (f : Name) (args : List Value) : Option Value := do
   let xs : List Number ← args.mapM (·.number?)
   match g, xs with
   | "digits", [.int x, .int b] => some (.string (magnitudeDigits b.toInt.toNat x))
+  | "chr", [.int x] => (codepoint? x.toInt).map fun c => .string c.toString
+  | "haschr", [.int x] => some (.bool (codepoint? x.toInt).isSome)
   | "powmod", [.int b, .int e, .int m] => (b.powMod? e m).map fun x => .ofNumber (.int x)
   | "haspowmod", [.int b, .int e, .int m] => some (.bool (b.powMod? e m).isSome)
   | "root", [.int x] => some (.ofNumber (.int x.root))

@@ -49,11 +49,10 @@ In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
 expansion writes such a call with its arguments in the order they are made and
 gives their turns, as for [keyword arguments](semantics-keyword-arguments.md).
 
-## Errors with no class
+## Classes of error
 
-Several errors of compile-time code have no class yet (`unclassed`, see
-[the classes](conformance-classes.md#compile-time-errors-with-no-class)). The
-probes that record no class agree with any rejection.
+The errors that only compile-time code has are five classes
+([the classes](conformance-classes-comptime.md)).
 
 ## What waits
 

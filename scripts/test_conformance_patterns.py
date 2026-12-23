@@ -46,11 +46,12 @@ class Diagnostics(unittest.TestCase):
         for note in (
             "range requires a numeric dtype",
             "the SIMD type must be numeric",
+            # The message of a program's own `comptime assert` (#1814).
+            "it's false",
         ):
             with self.subTest(note=note):
                 diagnostic = message + note
                 self.assertEqual(classify(diagnostic, patterns), "violatedConstraint")
-                self.assertIsNone(classify(diagnostic + " here", patterns))
                 self.assertIsNone(classify("other " + diagnostic, patterns))
 
     def test_range_index_literal(self):
@@ -118,7 +119,8 @@ class Diagnostics(unittest.TestCase):
         # The Lean build checks that each mutation is rejected with its
         # class; this checks that the classes of the mutations are those of
         # the patterns, each once.
-        lean = (ROOT / "lean" / "MojoGrimoireGen" / "Reject.lean").read_text()
+        gen = ROOT / "lean" / "MojoGrimoireGen"
+        lean = "".join((gen / f"{f}.lean").read_text() for f in ("Changes", "Reject"))
         self.assertCountEqual(MUTATION.findall(lean), pattern_classes())
 
     def test_the_lean_test_counts_every_class(self):
@@ -142,7 +144,9 @@ class EmptyOptional(unittest.TestCase):
 
     def observe(self, stdout, code=-4, program=program):
         build = subprocess.CompletedProcess([], 0, "", "")
-        run = subprocess.CompletedProcess([], code, stdout, "runtime detail\n")
+        run = subprocess.CompletedProcess(
+            [], code, stdout.encode(), b"runtime detail\n"
+        )
         with mock.patch(
             "conformance_compiler.subprocess.run", side_effect=[build, run]
         ):
