@@ -64,7 +64,7 @@ MojoGrimoire.Parse.unmodelledNumberMembers 9089556892213023573
 
 MojoGrimoire.Parse.outsideNumberMember 13902433124534579941
 
-MojoGrimoire.Parse.numberCallOutside 12744055613279703110
+MojoGrimoire.Parse.numberCallOutside 12269250948869971670
 
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 ```
