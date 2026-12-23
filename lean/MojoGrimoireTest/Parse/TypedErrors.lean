@@ -380,4 +380,29 @@ def f() raises M:
         print(1)
 " "raisingCall"
 
+-- Parentheses around a type change nothing. The name of the error has none,
+-- and a type that is no plain name needs `as`.
+private def handler (head : String) : String := "@fieldwise_init
+struct One(Copyable):
+    var n: Int
+@fieldwise_init
+struct Of[T: Copyable & Deinitable](Copyable):
+    var n: Int
+def f() raises One:
+    raise One(1)
+def main():
+    try:
+        f()
+    except " ++ head ++ ":
+        print(2)
+"
+#guard ["One", "(One)", "((One))", "One as e", "(One) as e", "e", "as e"].all fun h =>
+  prints (handler h) ["2"]
+#guard ["(e)", "()", "3", "(One, Error)", "Of[Int]", "(Of[Int])", "(Int)"].all fun h =>
+  match parseSubset (handler h) with
+  | .error (.syntax e) => e.line == 12
+  | _ => false
+#guard rejected (handler "(One, Error) as e") "valueAsType"
+#guard rejected (handler "(Of[Int]) as e") "unhandledError"
+
 end MojoGrimoireTest.Parse.TypedErrors

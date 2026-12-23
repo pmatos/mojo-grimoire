@@ -151,23 +151,44 @@ def ctAssert (fuel : Nat) : P Stmt := do
   let m ← if ← acceptSym "," then do pure [← expr fuel] else pure []
   return .expr (.call ctAssertCall (c :: m))
 
+/-- Reads a type that may stand in parentheses. A tuple is left to
+`annotation`. -/
+def bracketedType : Nat → P Ty
+  | 0 => fail "a type too deeply nested"
+  | n + 1 => do
+    let start ← get
+    if ← acceptSym "(" then
+      unless ← atSym ")" do
+        let t ← bracketedType n
+        if ← acceptSym ")" then return t
+      set start
+    annotation n
+
 /-- Reads what a handler catches, after `except`: a type, if it names one, and
-the name that the error gets, if any. A single name is a type only when it is
-the name of a struct: any other is what the handler calls the error. -/
+the name that the error gets, if any. Before `:`, the type is the name of a
+struct, in parentheses or not. Any other name is what the handler calls the
+error, and then it has no parentheses. A type of another form needs `as`. -/
 def handlerHead (fuel : Nat) : P (Option Ty × Option Name) := do
-  match ← peek, ← peek2 with
-  | some (.sym ":"), _ => return (none, none)
-  | some (.ident "as"), _ => let _ ← next; return (none, some (← declName))
-  | some (.ident x), some (.sym ":") =>
-    if (← get).structs.contains x then
-      -- A generic type of the library stands here without its parameters.
-      if ["Array", "List", "SIMD", "Span", "Tuple"].contains x then return (some (.struct (← declName)), none)
-      return (some (← annotation fuel), none)
-    return (none, some (← declName))
-  | _, _ => pure ()
-  let t ← annotation fuel
-  if ← acceptKw "as" then return (some t, some (← declName))
-  unless ← atSym ":" do fail "expected `:`"
-  return (some t, none)
+  let toks := (← get).toks
+  let opened := (toks.takeWhile (·.tok == .sym "(")).length
+  let ahead : List Tok := ((toks.drop opened).take (opened + 2)).map (·.tok)
+  match ahead with
+  | .sym ":" :: _ => if opened == 0 then return (none, none)
+  | .ident "as" :: _ => if opened == 0 then let _ ← next; return (none, some (← declName))
+  | .ident x :: rest =>
+    if rest == List.replicate opened (.sym ")") ++ [.sym ":"] then
+      unless opened == 0 || (← get).structs.contains x do fail "expected a name without parentheses"
+      if (← get).structs.contains x then
+        for _ in List.range opened do let _ ← next
+        -- A generic type of the library stands here without its parameters.
+        let t ← if ["Array", "List", "SIMD", "Span", "Tuple"].contains x then .struct <$> declName
+          else annotation fuel
+        for _ in List.range opened do let _ ← next
+        return (some t, none)
+      return (none, some (← declName))
+  | _ => pure ()
+  let t ← bracketedType fuel
+  unless ← acceptKw "as" do fail "expected a name, or a type and `as`"
+  return (some t, some (← declName))
 
 end MojoGrimoire.Parse

@@ -19,6 +19,7 @@
     "typed-errors/li_for_own_iter": 1918,
     "typed-errors/li_iter": 1918,
     "typed-errors/li_iter_h": 1918,
+    "typed-errors/na_par_open": 1918,
     "typed-errors/nf_local": 1918,
     "typed-errors/nf_local_cap": 1918,
     "typed-errors/nl_StopIteration": 1918,

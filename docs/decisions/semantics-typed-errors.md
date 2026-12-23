@@ -63,7 +63,9 @@ for a `return` after `try: return 1` with a `finally`.
 `except Name:` names a type only when a struct has that name. An alias such as
 `Int` or `Float64` is the variable that holds the error, and the handler takes
 every error. So inference needs the list of the library's structs
-(`preludeStructs`), read off the compiler name by name.
+(`preludeStructs`), read off the compiler name by name. A type in parentheses is
+still a type, but the variable takes none, and a type that is no plain name needs
+`as` (`handlerHead`).
 
 ## The library's `Error`
 

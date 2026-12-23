@@ -117,7 +117,9 @@ rejections. A sample is recorded as `random_*`.
     and `StringSlice` are aliases, so `except Int:` calls the error `Int`
     (`nl_*`). A generic struct without its parameters is `unhandledError`,
     but the compiler crashes if the error converts to it, as to `Optional`
-    (`issue-1918-generic-handler-crash.json`).
+    (`issue-1918-generic-handler-crash.json`). Parentheses around a type
+    change nothing, `except (EA):` or `except (GE[Int]) as e:`
+    (`na_par_*`), but the name of the error has none.
 
 11. **In a handler** `e` is a variable that the handler owns: it can be
     changed, moved away, copied and returned (`lf_*_e`). It dies after its
@@ -182,8 +184,10 @@ rejections. A sample is recorded as `random_*`.
 | `raise .bad` where the type is not known | cannot resolve inferred member without a contextual type | as [enums](../enums/README.md) |
 
 `raises EA, EB`, `-> Int raises EA`, `raises ref EA`, `except EA e:` and
-captures before the error type are syntax errors. So is `except GE[Int]:`
-without `as`, with a message about `for` loops.
+captures before the error type are syntax errors. So is all that is not a
+name before `:` without `as`: `except GE[Int]:`, `except (e):`, `except ():`
+or `except 3:`, with a message about `for` loops (`tests/parse/`,
+`syntax_prose_eh_*`).
 
 ## Two differences from the documentation
 
