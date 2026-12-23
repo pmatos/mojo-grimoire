@@ -151,6 +151,17 @@ an element of a list does, and unpacking has rules of its own.
      a variable that the program never names again, and `_`, wait until
      all are stored, and die then, left to right (`u_order_*`,
      `u_discard_*`).
+   - **How often a value moves** shows only with a move initializer that
+     prints (`um_*`). `var a, b = e` moves the whole tuple once, each
+     element in turn; the `t^` on the right is that same move. An element
+     whose name a later statement of the block reads itself is then in its
+     variable. Any other moves once more at its turn, also one that is
+     read only inside a nested block (the
+     [iterators](../iterators/README.md), rule 3, say what counts), and
+     dies there when nothing uses it. `_` drops its element at its turn
+     without a move. An inner pattern moves its whole tuple
+     again at its turn, then follows the same rule. `for var a, b in xs^`
+     does the same.
    - `for a, b in xs` binds references to the two elements: nothing is
      copied and neither can change, even with `ref` (`u_for`,
      `c_for_mut`, `u_for_ref`). So does `for a, b in xs^`, whose names
