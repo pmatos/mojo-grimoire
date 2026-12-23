@@ -22,10 +22,12 @@ def numberResult (f : Name) (args : List Value) : Option Value := do
   | "haschr", [.int x] => some (.bool (codepoint? x.toInt).isSome)
   | "powmod", [.int b, .int e, .int m] => (b.powMod? e m).map fun x => .ofNumber (.int x)
   | "haspowmod", [.int b, .int e, .int m] => some (.bool (b.powMod? e m).isSome)
+  | "turn", [.int x, .int k] => some (.ofNumber (.int (x.rotate k.toInt)))
   | "root", [.int x] => some (.ofNumber (.int x.root))
   | "scale", [.float x, .int e] => some (.ofNumber (.float (x.scaleBy e.toInt)))
   | "fma", [.float x, .float y, .float z] =>
     some (.ofNumber (.float (.round x.format ((x.value.mul y.value).add z.value))))
+  | g, [.int x] => do some (.ofNumber (.int (.ofInt x.kind ((← bitFunctionTable.lookup g) x))))
   | g, [.float x] => do some (.ofNumber (.float (.round x.format ((← floatFunctions.lookup g) x.value))))
   | g, [.float x, .float y] => do
     some (.ofNumber (.float (.round x.format ((← floatPairFunctions.lookup g) x.value y.value))))

@@ -56,7 +56,8 @@ that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark } }
+    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark,
+      imported := source.imported } }
   requestPlain r "main"
   drain r 1000000
   for (w, _) in exports source do requestExported r w

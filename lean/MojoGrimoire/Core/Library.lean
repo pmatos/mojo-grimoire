@@ -58,8 +58,19 @@ program that imports one has it. -/
 def assertFunctions : List Name :=
   ["assert_equal", "assert_not_equal", "assert_true", "assert_false", "assert_almost_equal"]
 
+/-- The functions of `std.bit` that turn the bits of an integer by a count in
+brackets. -/
+def turnFunctions : List Name := ["rotate_bits_left", "rotate_bits_right"]
+
+/-- The functions of `std.bit` on the bits of an integer (#1906), which a text
+of the library declares as those of `std.math`. -/
+def bitFunctions : List Name :=
+  ["count_leading_zeros", "count_trailing_zeros", "pop_count", "bit_reverse", "byte_swap", "bit_not",
+   "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
+    turnFunctions
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions
+def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
