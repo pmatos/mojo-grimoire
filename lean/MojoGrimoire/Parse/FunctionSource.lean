@@ -168,6 +168,11 @@ def F(value: T, prefix: String) -> String:
     return String(prefix, Digits(value, " ++ toString b ++ "))
 "
 
+/-- `assert`, which has read its condition and its message once its arguments
+are evaluated. Assertions are off, so it does nothing with them. -/
+def uncheckedSource (message : Bool) : String :=
+  "def F(cond: Bool" ++ (if message then ", msg: M" else "") ++ "):\n    pass\n"
+
 /-- The base of the digits that the function `g` of the prelude writes, and
 what it writes before them unless told otherwise. -/
 def digitBase? (g : Name) : Option (Nat × String) :=
@@ -192,13 +197,15 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
+  | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
       sortFunction? g (ts.length == 2) <|> mathSource g ts <|> assertSource g ts <|> bitSource g
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
-the type of the pairs of `T`, the functions of numbers of that type, what
-the texts of `sort` name, and the type of the elements of an array `T`. -/
+the type of the pairs of `T`, that of the message of an `assert`, the functions
+of numbers of the type `T`, what the texts of `sort` name, and the type of the
+elements of an array `T`. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
@@ -213,7 +220,7 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
     | _ => numbers
   ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
-    numbers
+    ("M", ts.getLastD .unknown) :: numbers
 
 /-- The declaration of the function named `f`, the function `g` of the
 prelude for arguments of the types `ts`. -/
