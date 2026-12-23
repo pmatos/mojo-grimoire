@@ -152,6 +152,11 @@ of result by pairs, each pair in a program of its own. The random programs of
 [c-functions](../c-functions/README.md#tested-by-prediction) use the rest of
 the rule.
 
+Random programs then compared the model with the compiler: up to three C
+functions each, called with every integer type from functions, loops and
+branches that never run (`random/rndffi.py` in the project files). They found
+that `Int16` and `UInt16` are two kinds, which the groups had missed.
+
 ## Probes
 
 `NAME.cases.json` lists the body of each probe, and `NAME.template` the

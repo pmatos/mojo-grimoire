@@ -16,6 +16,7 @@
     "c-calls/agg_int_bool_flat": 1907,
     "c-calls/agg_long": 1907,
     "c-calls/agg_long_flat": 1907,
+    "c-calls/agg_quarter1": 1907,
     "c-calls/agg_quarter4": 1907,
     "c-calls/agg_ret_div_half": 1907,
     "c-calls/agg_ret_div_word": 1907,
