@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
-import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.InferOne
 import MojoGrimoire.Print.Type
 
 /-!
@@ -106,6 +106,9 @@ structure State where
   instances : List (String × Name) := []
   /-- What the constants computed so far are, by their keys. -/
   computed : List (Name × Meaning) := []
+  /-- The declarations that `typeWhere` last gave a type among, ready for the
+  next expression. They only save time: another program is made ready anew. -/
+  ready : Option Parse.Ready := none
   /-- The constants being computed. -/
   open_ : List Name := []
   /-- The errors that stand in the program, by the names that mark them. -/
