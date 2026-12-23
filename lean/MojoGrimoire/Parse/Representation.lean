@@ -139,7 +139,7 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
         parts ts)
     else
       let sd ← findStruct prog s
-      if writesItself sd "write_repr_to" then return (reprOwnSource, [])
+      if writesItself prog sd "write_repr_to" then return (reprOwnSource, [])
       pure (reprPartsSource head (sd.fields.zipIdx.map fun ((f, _), k) => (f ++ "=", s!".A{k}")) "",
         parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (reprPlainSource, [])
@@ -158,7 +158,7 @@ def representable (prog : Program) : Nat → Ty → Bool
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
       else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
-      else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
+      else (findStruct prog s).any fun sd => writesItself prog sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true
 
 end MojoGrimoire.Parse

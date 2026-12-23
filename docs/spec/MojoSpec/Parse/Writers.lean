@@ -26,17 +26,17 @@ the field's text: a String without quotes, a struct as it writes itself.
 So with `struct In(Writable)` holding `n` and `struct S(Writable)` holding
 `a: Int`, `b: Bool`, `s: String` and `i: In`, `print(S(1, True, "x",
 In(2)))` writes `S(a=1, b=True, s=x, i=In(n=2))`, and an empty struct
-writes `S()`. Its writer calls its `write_to` when that fits `Writable`'s,
+writes `S()`. The name, the parentheses, each field's name, each `=` and each
+`, ` are pieces of their own, and the fields write theirs between them, one by
+one. Its writer calls its `write_to` when that fits `Writable`'s,
 and otherwise writes the default: a struct whose `write_to` raises is
 written as if it had none.
 :::
 
 ```pins
+MojoGrimoire.Parse.defaultParts 7956088187475439620
 
+MojoGrimoire.Parse.writerDecl 13855033760712097544
 
-MojoGrimoire.Parse.defaultParts 1118317997164127756
-
-MojoGrimoire.Parse.writerDecl 381195626526046367
-
-MojoGrimoire.Parse.withWriters 7716461473691462074
+MojoGrimoire.Parse.withWriters 6781817052555618169
 ```

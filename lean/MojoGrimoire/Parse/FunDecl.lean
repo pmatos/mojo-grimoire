@@ -43,7 +43,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if let some tps := plainTypeParams? ctps then modify fun s => { s with typeParams := tps }
   expectSym "("
   let ps ← params expr annotation selfTy (f == "__init__") (untyped := false) fuel true
-  let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
+  let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
@@ -83,7 +83,6 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
   let body ← withLocals names (block true fuel)
-  writerMisused writers body
   let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
   let d : Declared := ⟨owner, line, fd, raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier

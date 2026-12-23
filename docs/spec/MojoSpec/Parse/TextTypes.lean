@@ -16,8 +16,7 @@ being asked for, compared, hashed and written. A write gives its text.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.staticSource 12955326151941953398
+MojoGrimoire.Parse.staticSource 7629842428202584969
 
 MojoGrimoire.Parse.staticDecl 16688951777459488098
 ```

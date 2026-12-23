@@ -123,7 +123,7 @@ MojoGrimoire.Check.intTraits 9714002451989986552
 
 MojoGrimoire.Check.boolTraits 9705158589051177863
 
-MojoGrimoire.Check.stringTraits 14380346994831778134
+MojoGrimoire.Check.stringTraits 10294489862013927280
 
 MojoGrimoire.Check.conformsTo 16458503550669006417
 

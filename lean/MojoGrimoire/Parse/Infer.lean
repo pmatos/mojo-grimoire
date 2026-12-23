@@ -177,7 +177,7 @@ def lowered (raw : Program) : Program :=
 /-- What `lowered` makes of the function `fd`, which is not generic, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
-  let fd := FunDecl.markHidden (if raw.generics.isEmpty then fd else FunDecl.mapIn id (explicitCall raw) fd)
+  let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.mapIn id (explicitCall raw) fd)
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
 

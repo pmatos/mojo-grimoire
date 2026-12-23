@@ -17,8 +17,8 @@ def staticSource : String := "
 struct StaticString(ImplicitlyCopyable, Writable, Hashable, Comparable, Boolable):
     var _text: String
 
-    def write_to(self, mut writer: String):
-        writer.write(self._text)
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write_string(self._text)
 
     def __bool__(self) -> Bool:
         return self._text.__bool__()

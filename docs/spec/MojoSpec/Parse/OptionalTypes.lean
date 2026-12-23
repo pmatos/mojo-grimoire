@@ -45,7 +45,6 @@ $`T` can.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.heldIn 18026713840100645213
 
 MojoGrimoire.Parse.heldValue 8964499353364526440
@@ -62,7 +61,7 @@ MojoGrimoire.Parse.errorTyText 9179980977213364800
 
 MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
-MojoGrimoire.Parse.optionalWriter 972482578432782705
+MojoGrimoire.Parse.optionalWriter 6875305998845919465
 
 MojoGrimoire.Parse.optionalDecl 7832638205236578347
 ```

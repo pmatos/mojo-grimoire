@@ -119,7 +119,6 @@ the main file goes through all of them before the others.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Resolved 1224405307311369609
 
 MojoGrimoire.Check.ResolveM 16382797732743931496
@@ -178,7 +177,7 @@ MojoGrimoire.Check.firstRound 15732922817216680603
 
 MojoGrimoire.Check.secondRound 9468279069268831620
 
-MojoGrimoire.Check.lastRound 13360612795018755042
+MojoGrimoire.Check.lastRound 12734955554295231920
 
 MojoGrimoire.Check.resolveProgram 9803533604041189242
 

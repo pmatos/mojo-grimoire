@@ -48,8 +48,8 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is an integer literal, whose type is `Int` unless it converts, and which
-types of optional values or of views it becomes one of, and which types have
+it is an integer literal, whose type is `Int` unless it converts, whether it is
+a writer, and which types of optional values or of views it becomes one of, and which types have
 an `@implicit` initializer that takes it. -/
 structure ResArg where
   ty : Option Ty
@@ -57,6 +57,7 @@ structure ResArg where
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
   integer : Bool := false
+  writes : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
 
@@ -95,7 +96,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 1 else none
   | none, some t =>
-    if t == p.ty then some 0
+    if t == p.ty || a.writes && p.ty == .struct writerName then some 0
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
     else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 1
@@ -139,12 +140,11 @@ def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :
     if p.conv matches .mutable | .out then none else some 0
   else argMismatches prog a p
 
-/-- The number of bound parameters of the declaration `fd`: those a caller
-passes, and an origin for each `ref` parameter, which the compiler binds
-too. -/
-def boundCount (fd : FunDecl) : Nat :=
-  let ps := (funSig fd false).params
-  ps.length + ps.countP (·.conv == .ref)
+/-- The number of parameters bound for the arguments of the parameters `ps`:
+those, and an origin for each `ref` parameter and the type of each that takes
+any writer, which the compiler binds too. -/
+def boundCount (ps : List Param) : Nat :=
+  ps.length + ps.countP fun p => p.conv == .ref || p.ty == .struct writerName
 
 /-- The implicit conversions and the convention mismatches of the
 arguments `args` passed to the parameters `ps`; none when one does not
@@ -163,7 +163,7 @@ convention mismatches, and the candidate's bound parameters. A method's
 receiver is its first argument. -/
 def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
   (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, mism, boundCount c.fd⟩
+    ⟨conv, mism, boundCount (funSig c.fd false).params⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then fewer convention mismatches, then fewer bound
@@ -195,7 +195,7 @@ def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg
   pickScored (cands.filterMap fun (c, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, mism, ps.length + ps.countP (·.conv == .ref)⟩))
+      (c, ⟨conv, mism, boundCount ps⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

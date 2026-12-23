@@ -72,16 +72,9 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-
-
-
-MojoGrimoire.Parse.funDecl 7060923931564875429
+MojoGrimoire.Parse.funDecl 7100934009154509797
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
-
-
-
-
 
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
 ```

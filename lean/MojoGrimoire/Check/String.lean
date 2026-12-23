@@ -211,10 +211,20 @@ def overloadedStringMembers : List Name :=
 Keep its name distinct from the dotted name of a user method. -/
 def stringCallee (method : Name) : Name := "$String$" ++ method
 
-/-- The callee of `w.write(…)` on a String `w`, a `Writer` (#1333): it
-appends to the mutable `w` what its arguments write, each as `print`
-writes it, with no separator. -/
+/-- The callee of `w.write(…)` on a writer `w` whose type the program knows, as
+a String (#1333): it appends to the mutable `w` what its arguments write, each
+as `print` writes it, with no separator. -/
 def stringWrite : Name := stringCallee "write"
+
+/-- The callee of `w.write(…)` on a writer of any type, which gives a String
+its arguments twice, even one alone (#2056). -/
+def stringWriteAll : Name := stringCallee "writeAll"
+
+/-- The callee that writes one value to a writer, as `x.write_to(w)` does. -/
+def stringWritePart : Name := stringCallee "writePart"
+
+/-- Whether `f` is the callee of a write to a writer. -/
+def writesText (f : Name) : Bool := [stringWrite, stringWriteAll, stringWritePart].contains f
 
 /-- The callee of `p += e` on a String. Unlike an explicit call of
 `__iadd__`, the operator requires a mutable destination before it
@@ -254,7 +264,7 @@ def textMulInPlace (literal : Bool) : Name :=
 /-- Whether `f` is the callee of an in-place operator, on a struct or
 on text. -/
 def inPlaceCall (f : Name) : Bool :=
-  inPlaceCallee f || (viewedArgs f).1 == stringInPlace || f == stringWrite || f == textMulInPlace true || f == textMulInPlace false
+  inPlaceCallee f || (viewedArgs f).1 == stringInPlace || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
 but the in-place append, `replace` and those that `TextOp.onLiteral` leaves

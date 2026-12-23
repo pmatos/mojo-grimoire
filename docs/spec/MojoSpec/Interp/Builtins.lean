@@ -23,8 +23,8 @@ giving the empty String for no arguments. A call of `print` writes
 their text separated by spaces and ends the line. It gives `None`.
 Both calls read the values before releasing their temporaries. As a
 statement `print` writes the line and keeps the variables. `w.write(…)`
-on a String `w` locates `w`, then appends its arguments' text, with no
-separator, and gives `None`.
+on a writer `w` locates `w`, then writes its arguments to it (the section on
+writers), and gives `None`.
 The length of a view is that of the elements that it shows.
 :::
 
@@ -75,9 +75,9 @@ MojoGrimoire.Interp.lenOf 535338610497926250
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writingResult 11519594899530389852
+MojoGrimoire.Interp.writingResult 3104155353687651315
 
-MojoGrimoire.Interp.printStmt 7778132899526204794
+MojoGrimoire.Interp.printStmt 8533311766934558903
 
 MojoGrimoire.Interp.builtinResult 7186227033881980507
 

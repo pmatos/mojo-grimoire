@@ -150,7 +150,7 @@ def lateMutArg (prog : Program) (fit : Fit) (t : Ty) (e : Expr) (check : CheckM 
   unless lateGetter prog g do return none
   let u ← check
   if refElement prog g then deferMatch? rest (pure ()) (requireMutableArg prog q fit)
-  deferMatch? rest (pure ()) (expectBound fit t u)
+  deferMatch? rest (pure ()) (expectBound prog fit t u)
   pure (some (← lateLocs prog e, ← mark))
 
 /-- Whether `callee` is the one that the elements of a literal are checked
@@ -324,7 +324,7 @@ def passExprArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (e : 
     if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog callee (some prm) e == .late) then
       deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var callee)))))
     deferMatch? rest (pure ())
-      (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
+      (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)
     pure (← viewedLocs prog e os, ← mark)
   | none =>
     if prm.conv == .mutable then

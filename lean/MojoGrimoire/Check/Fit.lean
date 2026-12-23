@@ -145,8 +145,9 @@ compiler binds with no conversion (#1398). Otherwise, only a widening
 that would fit a function name can reach candidate selection. It fails
 after selection just as for a value (#1413). A literal does not convert
 to the `String` that a reference would need (#238). -/
-def expectBound (fit : Fit) (expected actual : Ty) : CheckM Unit :=
-  unless sameShape actual expected (bound := true) do
+def expectBound (prog : Program) (fit : Fit) (expected actual : Ty) : CheckM Unit :=
+  unless sameShape actual expected (bound := true) ||
+      (expected == .struct writerName && conformsTo prog actual "Writer") do
     if actual matches .str _ then throw (fit.misfit (CheckError.typeMismatch expected actual))
     expectArg fit expected actual
 

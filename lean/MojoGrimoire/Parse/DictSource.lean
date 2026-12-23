@@ -220,14 +220,16 @@ struct Pairs:
 /-- What a dictionary has whose keys and values can be written. -/
 def writtenDictSource : String := "
 struct Pairs:
-    def write_to(self, mut w: String):
-        w.write(\"{\")
+    def write_to(self, mut w: Some[Writer]):
+        w._write(\"{\")
         for i in range(len(self._entries)):
             var j = _tableAt(self._table, i)
             if i > 0:
-                w.write(\", \")
-            w.write(self._entries[j].key, \": \", self._entries[j].value)
-        w.write(\"}\")
+                w._write(\", \")
+            w._write(self._entries[j].key)
+            w._write(\": \")
+            w._write(self._entries[j].value)
+        w._write(\"}\")
 "
 
 end MojoGrimoire.Parse

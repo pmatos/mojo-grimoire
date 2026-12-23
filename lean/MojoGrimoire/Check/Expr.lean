@@ -64,12 +64,11 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
-      | "$String$write", _ :: ps, _ => do
+      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
         let construct := f == "String"
-        let r ← checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
-        if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
-        pure r
+        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+      | f, w :: ps, _ =>
+        if writesText f then checkWriter prog f w ps (ownArgs prog ps) (printArgs prog ps) else builtin
       | _, _, _ => builtin
   | .method p m args =>
     checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)

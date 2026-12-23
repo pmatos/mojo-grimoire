@@ -14,6 +14,13 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The declaration of the type of the parameters that take any writer: a type
+of which a program knows only that it conforms to `Writer` (#2056). -/
+def anyWriter : StructDecl :=
+  let methods := (preludeRequirement writerName "Writer").toList
+  { name := writerName, fields := [], fieldwiseInit := false, init := none, deinit := none, copying := .none
+    methods, conformances := ["Writer"], archetype := true, required := methods.map (·.name) }
+
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. -/
 def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :=
@@ -21,6 +28,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Dict", [k, v] => dictDecl prog s k v
   | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "Hasher", [] => hasherDecl
+  | some "Writer", [] => some anyWriter
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
   | some "Hasher", [t] => hashDecl prog s t

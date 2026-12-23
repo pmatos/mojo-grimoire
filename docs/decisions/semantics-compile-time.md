@@ -63,8 +63,8 @@ such as a list, a program that would write it is outside the subset.
 ## A parameter declared `Some[K]`
 
 A function with a parameter `x: Some[K]` goes through `expand` as one with a
-type parameter that only the argument gives. `Some[Writer]` stays a `String`,
-as before.
+type parameter that only the argument gives. `Some[Writer]` does not
+([writers](semantics-writers.md)).
 
 ## Classes of error
 

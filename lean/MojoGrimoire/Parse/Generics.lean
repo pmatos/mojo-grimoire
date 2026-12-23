@@ -100,16 +100,22 @@ def mapFuns (prog : Program) (f : FunDecl → FunDecl) : Program :=
       { sd with init := sd.init.map f, methods := sd.methods.map f, replacedInits := sd.replacedInits.map f,
                 deinit := sd.deinit.map fun b => (f { name := "", params := [], result := .noneType, body := b }).body } }
 
+/-- Whether the function `fd` takes any writer. It may do so by a type
+parameter, which is then none of its type parameters. -/
+def takesWriter (fd : FunDecl) : Bool := fd.params.any (·.ty == .struct writerName)
+
 /-- The call `f[a](…)` of a function `f` of the program, with
 type arguments written, as the call of the instance it names
 (`instanceName`), with its type arguments in the order of its type parameters
-(`bindTypeArgs`). With one that reads as a value too, it reads as a call of
+(`bindTypeArgs`). A function that takes any writer by a type parameter has no
+instances. With one that reads as a value too, it reads as a call of
 a value of `f` at an index. -/
 def explicitCall (prog : Program) (e : Expr) : Expr :=
   let callee (f : Name) (as : List String) : Name :=
     let tps := ((prog.generics.lookup f).getD []).map (·.1)
     let as := bindTypeArgs tps as
-    if !as.isEmpty && as.all (· == "_") then f else instanceName f as
+    let writes := tps.isEmpty && (findFun prog f).any takesWriter
+    if writes || !as.isEmpty && as.all (· == "_") then f else instanceName f as
   match e with
   | .callValue _ (.place (.index (.var f) a)) args =>
     if (findFun prog f).isNone then e else
@@ -171,11 +177,17 @@ def boundMarkers (prog : Program) (a : StructDecl) : List (Name × Markers) :=
     ((conformedTraits prog a).find? fun t => t.methods.any (·.name == fd.name)).bind fun t =>
       (prog.markers.lookup (t.name ++ "." ++ fd.name)).map (a.name ++ "." ++ fd.name, ·)
 
+/-- The expression `e` with `w.write(…)` the method of a writer of any type
+(`writeAll`) for each `w` among `ws`. -/
+def writesToAny (ws : List Name) : Expr → Expr
+  | .method (.var w) "write" args => .method (.var w) (if ws.contains w then writeAll else "write") args
+  | e => e
+
 /-- The program `prog` with the archetypes of the generic function `g`,
 whose type parameters are `tps`, before `g` in the order of the
 declarations, and with each parameter replaced by its archetype in `g`'s
-declaration; for a generic method `S.m`, before the struct `S`, in the
-method `m`. -/
+declaration, where a writer of such a type is one of any (`writesToAny`); for a
+generic method `S.m`, before the struct `S`, in the method `m`. -/
 def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)) : Program :=
   let σ := tps.map fun (t, _) => (t, archetypeName g t)
   let ty := Ty.substStructs (σ.map fun (t, a) => (t, .struct a))
@@ -183,7 +195,10 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
   let n := prog.structs.length
   let entries := (List.range arch.length).zip arch |>.map fun (i, sd) =>
     Decl.struct (n + i) ((List.range sd.methods.length).map .method)
-  let mapped (fd : FunDecl) := FunDecl.mapIn ty (renameCall σ) fd
+  let writers := (tps.filter (·.2.contains "Writer")).map (Ty.struct ·.1)
+  let mapped (fd : FunDecl) :=
+    let ws := (fd.params.filter (writers.contains ·.ty)).map (·.name)
+    FunDecl.mapIn ty (writesToAny ws ∘ renameCall σ) fd
   let prog := { prog with markers := prog.markers ++ arch.flatMap (boundMarkers prog) }
   match g.splitOn "." with
   | [s, m] =>
@@ -206,7 +221,7 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
 type argument read as such (`explicitCall`) and the archetypes of its
 generic functions (`withArchetypesOf`). -/
 def withArchetypes (prog : Program) : Program :=
-  if prog.generics.isEmpty then prog else
+  if prog.generics.isEmpty && !prog.funs.any takesWriter then prog else
   let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 

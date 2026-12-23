@@ -26,10 +26,11 @@ change of the types and of the expressions of a declaration reaches every
 type and expression its body holds, inner ones first.
 :::
 
-:::readable MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.renameCall
+:::readable MojoGrimoire.Parse.takesWriter MojoGrimoire.Parse.explicitCall MojoGrimoire.Parse.renameCall
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
-instance `g[S]`, and `g[](x)` is `g(x)`. A type's name in a call, a construction, a type
+instance `g[S]`, and `g[](x)` is `g(x)`. A function that takes any writer by its
+only type parameter has no instances, so `g[Buf](b)` is `g(b)`. A type's name in a call, a construction, a type
 argument of an instance, the type of an element of a tuple or the type of
 a static call `T.m(…)`, is
 renamed with the type.
@@ -40,17 +41,19 @@ renamed with the type.
 fields and no initializer. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
 archetype, the comparisons that `Equatable` and `Comparable` promise, and the
-`__len__` that `Sized` requires.
+`__len__` that `Sized` requires, and the `write_string` of `Writer`.
 Its static methods are its bounds' static methods.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
 :::
 
-:::readable MojoGrimoire.Parse.withArchetypesOf MojoGrimoire.Parse.withArchetypes
+:::readable MojoGrimoire.Parse.writesToAny MojoGrimoire.Parse.withArchetypesOf MojoGrimoire.Parse.withArchetypes
 *Definition: a generic function with its archetypes.* Each type parameter
 stands for its archetype in the function's parameters, result and body,
 and the archetypes stand just before the function, where their bounds
 are checked. A generic method's archetypes stand just before its struct.
+A parameter whose type is bounded by `Writer` is a writer of any type in the
+body, whichever type an instance gives it.
 :::
 
 :::readable MojoGrimoire.Parse.instanceOf MojoGrimoire.Parse.markVia
@@ -71,6 +74,10 @@ The types of vectors that a call takes or gives count as names it calls.
 :::
 
 ```pins
+MojoGrimoire.Parse.takesWriter 1235845147642101878
+
+MojoGrimoire.Parse.writesToAny 11488736267813682546
+
 MojoGrimoire.Parse.instanceOf 6153134234391131104
 
 MojoGrimoire.Parse.Place.mapIn 12986724277117548330
@@ -87,7 +94,7 @@ MojoGrimoire.Parse.FunDecl.mapIn 4025169213243476168
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 
-MojoGrimoire.Parse.explicitCall 4990404834385370014
+MojoGrimoire.Parse.explicitCall 3516853046931444635
 
 MojoGrimoire.Parse.renameCall 17572488661185619091
 
@@ -95,9 +102,9 @@ MojoGrimoire.Parse.boundMethods 3215310281064131877
 
 MojoGrimoire.Parse.archetype 9122900351695259161
 
-MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
+MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 
-MojoGrimoire.Parse.withArchetypes 12614466434667009243
+MojoGrimoire.Parse.withArchetypes 6743388546316833733
 
 MojoGrimoire.Parse.Place.callNames 11885760813733680880
 

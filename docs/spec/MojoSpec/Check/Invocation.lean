@@ -60,6 +60,16 @@ the struct, and a list whose elements cannot be copied is
 `violatedConstraint`.
 :::
 
+:::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
+*Rule: writing to a writer.* A write takes its writer `mut`, so the writer is a
+place that may change, else `immutablePlace`, and no value that is written may be
+a part of it, else `argumentExclusivity`: `s.write(s)` and `b.write(b.n)` are
+rejected. In `b.n.write_to(b)` the value is the receiver, and a number is
+passed by value there. An argument that cannot be written is `notPrintable`.
+`write` of a `String` has two overloads, so there each of `immutablePlace` and
+`notPrintable` is `noMatchingMethod`.
+:::
+
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
 String positions, and those of a variable of a literal type, require a
 unit. A positional integer index in a read,
@@ -96,6 +106,12 @@ String there. `sep` is checked before `end`, and both after the values.
 :::
 
 ```pins
+MojoGrimoire.Check.checkWriter 346814307843533385
+
+MojoGrimoire.Check.requireMutableArg 81686143620044043
+
+MojoGrimoire.Check.checkExclusive 1201852846908256652
+
 MojoGrimoire.Check.checkInvocation 17964860943291512082
 
 MojoGrimoire.Check.callOrder 8785426352198096248

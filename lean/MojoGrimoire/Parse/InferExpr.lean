@@ -4,7 +4,7 @@ import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
-import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.DictValues
 
 /-!
@@ -222,7 +222,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _ => none
     if let some r := element then r else
     let ⟨p', pt, _⟩ := inferPlace prog env p
-    if let some r := env.structSlice prog p' pt m typed then r else
+    if let some r := env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)

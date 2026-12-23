@@ -100,7 +100,6 @@ MojoGrimoire.Parse.FunDecl.inferStart 13609859674872770327
 
 MojoGrimoire.Parse.inferBlock 12557873902792896245
 
-
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
@@ -113,7 +112,7 @@ MojoGrimoire.Parse.inferProgram 11033903488176167484
 
 MojoGrimoire.Parse.lowered 2554643099855540781
 
-MojoGrimoire.Parse.loweredFun 8977380027318898443
+MojoGrimoire.Parse.loweredFun 18304164994470156637
 
 MojoGrimoire.Parse.inferRaw 604279422163108156
 
@@ -126,5 +125,4 @@ MojoGrimoire.Parse.inferDeclared 4788995530908262526
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
-
 ```

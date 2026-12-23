@@ -134,6 +134,31 @@ def checkWriting (prog : Program) (f : Name) (args : List Expr)
   operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
   pure (if f == "String" then .string else .noneType)
 
+/-- Checks a write of the values `args` to the writer `w` by the callee `f`
+(`writesText`), given `typing` and `check`, which check the values as those of
+`checkWriting`. The writer is taken `mut`, so nothing that is written may be a
+part of it (#2056), but `x.write_to(w)` copies an `x` that is passed by value. `write` of a String has two overloads, and one that takes
+none of the values is no matching method. -/
+def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typing : CheckM Unit)
+    (check : CheckM (List Nat)) : CheckM Ty := do
+  let direct := f == stringWrite && (← operandTy.argumentTy prog w) == some .string
+  let fit := if direct then Fit.overload "write" else .call
+  let check := do
+    let ks ← tryCatch check fun e => throw (if e matches .notPrintable _ then fit.misfit e else e)
+    match w with
+    | .place p | .withDrops (.place p) .. => requireMutableArg prog p fit
+    | _ => throw (fit.misfit (temporaryPassedMut f))
+    let taken (e : Expr) : CheckM Ty := do
+      if f == stringWritePart then pure ((← operandTy.argumentTy prog e).getD .unknown) else pure .unknown
+    let params := ⟨.mutable, "self", .struct writerName⟩ :: (← args.mapM taken).map (⟨.read, "value", ·⟩)
+    checkExclusive (← locationArgs prog params (w :: args))
+    pure ks
+  let r ← checkWriting prog f args typing check
+  match w with
+  | .place p | .withDrops (.place p) .. => changePlace prog p
+  | _ => pure ()
+  pure r
+
 /-- A valid integer subscript is still ambiguous without a unit. A
 non-integer argument does not fit the getter in the first place. -/
 def stringIndexError (prog : Program) (i : Expr) : CheckM CheckError := do

@@ -43,8 +43,8 @@ struct V(ImplicitlyCopyable, TrivialRegisterPassable, Equatable, Boolable, Sized
     def __contains__(self, value: T) -> Bool:
         return HasOf(self, value)
 
-    def write_to(self, mut writer: String):
-        writer.write(TextOf(self))
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write_string(TextOf(self))
 "
 
 /-- The struct of the vectors `v`. -/

@@ -31,7 +31,7 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
 
 /-- Whether the language calls the method `m` without its name in the
 program. -/
-def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to"
+def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m == "write_string"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has

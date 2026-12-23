@@ -16,51 +16,32 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-A function may take a `Writer`, which in the subset is a `String`.
+How a function takes a writer or a hasher of any type.
 
-:::readable MojoGrimoire.Parse.writerMark MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someName MojoGrimoire.Parse.someBounds? MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
+:::readable MojoGrimoire.Parse.writerTy MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someName MojoGrimoire.Parse.someBounds? MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
 *Definition: `Writer` and `Hasher` parameters.* A parameter's type may be `Some[K]`, a
 value of some type that conforms to the trait `K`, or `Some[K & L]`, to both.
 The type is then that of a type parameter that only the argument gives, by the
 rules of the chapter on compile-time code. `Writer` and `Hasher` are read in
-another way, and neither stands beside a second trait here. Since `String` is the only type of the subset that conforms to `Writer`, a
-parameter of type `Some[Writer]` is a `String` parameter. So is one whose
-type is a type parameter bounded by `Writer` alone, as in
-`def write_to[W: Writer](self, mut w: W)`, and that type parameter is no
-longer one of the function's: a function with no other is not generic.
+another way when they stand alone. A parameter of type `Some[Writer]` takes any
+place whose type conforms to `Writer`. Its own type is one that conforms to
+`Writer` and has nothing else: the body can write to it and pass it on as a
+writer, and cannot compare it, copy it, or use what a `String` has beyond a
+writer. So is one whose type is a type parameter bounded by `Writer` alone, as
+in `def write_to[W: Writer](self, mut w: W)`, when that is the only type
+parameter and only one parameter has it. Such a function is not generic, since what
+a write does depends on the value of the writer alone. A function with two
+parameters of the type `W` is generic, so that both arguments have one type.
 In the same way a parameter with the trait `Hasher` is a hasher, in a file
-that imports that name.
-:::
-
-:::readable MojoGrimoire.Parse.Place.mentions MojoGrimoire.Parse.Expr.misuses MojoGrimoire.Parse.Expr.listMisuses MojoGrimoire.Parse.Stmt.misuses MojoGrimoire.Parse.Stmt.blockMisuses MojoGrimoire.Parse.outsideWriter MojoGrimoire.Parse.writerMisused
-*Rule: what a `Writer` parameter allows.* A `String` has members that
-`Writer` does not promise, so a body may use a `Writer` parameter `w` only
-to write to it, `w.write(…)`, and to pass it to a `write_to`,
-`x.write_to(w)`. Any other use of `w`, such as `w += s`, `len(w)`, a
-declaration that hides it or passing it to another function, is outside
-the subset.
+that imports that name, and `Hasher` stands beside no second trait here.
 :::
 
 ```pins
-MojoGrimoire.Parse.writerMark 1377789069351078894
+MojoGrimoire.Parse.writerTy 14406583199326503476
 
-MojoGrimoire.Parse.someType 4433747697739172550
+MojoGrimoire.Parse.someType 13956773339563945243
 
-MojoGrimoire.Parse.writerParams 2783982209729260175
-
-MojoGrimoire.Parse.Place.mentions 2661424043862683426
-
-MojoGrimoire.Parse.Expr.misuses 6248867600763531004
-
-MojoGrimoire.Parse.Expr.listMisuses 18234915874802922355
-
-MojoGrimoire.Parse.Stmt.misuses 17630791851014138062
-
-MojoGrimoire.Parse.Stmt.blockMisuses 17670690543218311087
-
-MojoGrimoire.Parse.outsideWriter 374488450525215030
-
-MojoGrimoire.Parse.writerMisused 4281612649031974609
+MojoGrimoire.Parse.writerParams 2298255585230457861
 
 MojoGrimoire.Parse.hasherTy 2621794881203269419
 

@@ -90,9 +90,13 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
 /-- What a prelude trait of one method requires of the type `a`: `Sized` a
-`__len__` that reads the value and gives an `Int`. -/
+`__len__` that reads the value and gives an `Int`, and `Writer` a
+`write_string` that takes a view of a text (#2056). -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
-  if k == "Sized" then some ⟨"__len__", [⟨.read, "self", .struct a⟩], .int, [], none, false⟩ else none
+  if k == "Sized" then some ⟨"__len__", [⟨.read, "self", .struct a⟩], .int, [], none, false⟩
+  else if k == "Writer" then
+    some ⟨"write_string", [⟨.mutable, "self", .struct a⟩, ⟨.read, "string", textSpan⟩], .noneType, [], none, false⟩
+  else none
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets
@@ -101,7 +105,7 @@ other by a method that is not static. The traits come in the order `conformedTra
 requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
-    (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
+    !prog.structs.any (·.name == k) && (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
       fitsRequirement prog k sd.name req fd && !sd.statics.contains (baseName fd.name)
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
     let reqs := t.methods.filter fun fd => t.required.contains fd.name
@@ -114,7 +118,7 @@ declarations, that does not meet a requirement of a trait it conforms to
 (`unmetTrait`), as `traitConformance`, at the struct (#1333). -/
 def checkTraitRequirements (prog : Program) : Except Rejection Unit :=
   for sd in prog.structs do
-    if sd.trait then continue
+    if sd.trait || sd.archetype then continue
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
 
 end MojoGrimoire.Check

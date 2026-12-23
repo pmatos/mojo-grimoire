@@ -117,10 +117,10 @@ def tupleOrder (s : Name) (n : Nat) : List FunDecl :=
 `s`: `(1, True)`, `(7,)` or `()`. -/
 def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   let parts := (List.range n).flatMap fun k =>
-    [Expr.str (if k == 0 then "(" else ", "), tuplePart "self" k]
-  let parts := parts ++ [.str (if n == 0 then "()" else if n == 1 then ",)" else ")")]
-  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
-    [.expr (.method (.var "w") "write" parts)], none, false⟩
+    (if k == 0 then [] else [Expr.str ", "]) ++ [tuplePart "self" k]
+  let parts := .str "(" :: .str "" :: parts ++ .str "" :: (if n == 1 then [.str ","] else []) ++ [.str ")"]
+  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType,
+    writeParts parts, none, false⟩
 
 /-- Whether values of the type `t` are ordered by `<`. -/
 def ordered (prog : Program) : Ty → Bool
@@ -160,7 +160,7 @@ def declareTuple : Nat → Program → Name → Program
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if s == hasherName || s == staticName || isVectorName s then some [] else appliedArguments prog s with
+    match if s == hasherName || s == writerName || s == staticName || isVectorName s then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts

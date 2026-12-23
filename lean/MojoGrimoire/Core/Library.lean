@@ -30,10 +30,14 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
-  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[" || s.startsWith "Writer[") &&
+    s.endsWith "]"
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
+
+/-- The name of the type of a parameter that takes any `Writer` (#2056). -/
+def writerName : Name := "Writer[]"
 
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library

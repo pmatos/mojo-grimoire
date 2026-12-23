@@ -74,9 +74,9 @@ def sliceDecl : StructDecl :=
     ⟨m, [⟨.read, "self", .struct s⟩, ⟨.read, "other", .struct s⟩], .bool,
       fields.map (fun f => Stmt.ifElse (.binary .ne (part "self" f) (part "other" f)) [.ret (some (.bool found))] []) ++
         [.ret (some (.bool last))], none, false⟩
-  let writer : FunDecl := ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
-    [.expr (.method (.var "w") "write" [.str "Slice(", part "self" "start", .str ", ", part "self" "end",
-      .str ", ", part "self" "step", .str ")"])], none, false⟩
+  let writer : FunDecl := ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType,
+    writeParts [.str "Slice(", part "self" "start", .str ", ", part "self" "end", .str ", ", part "self" "step",
+      .str ")"], none, false⟩
   { name := s, fields := fields.map (·, slicePartTy), copying := .implicit, fieldwiseInit := true
     init := none, deinit := none
     methods := [writer, compare "__eq__" false true, compare "__ne__" true false]

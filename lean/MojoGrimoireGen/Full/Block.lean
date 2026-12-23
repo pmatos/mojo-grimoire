@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.WriteTo
+import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoireGen.Full.Loops
 
 /-!
@@ -202,7 +202,7 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       let (ss, vh) ← inBlock (genBlock env sh n)
       pure (caughtStmts e ++ ss, vh)
     else pure ([], caught)
-  let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
+  let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockNames v.name handler
   modify fun c' => { c' with vars := normal.map fun v => { v with stays := v.stays || handles v } }
   let (other, vo) ← if hasElse then inBlock (genBlock env sh n) else pure ([], normal)
   let normal := restrict normal vo

@@ -25,18 +25,18 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The arguments of the `w.write(…)` of `Writable`'s default for the
-struct `sd`: its name (`Program.shownName`) and `(`, each field's name with `=` and the field
-itself, separated by `, `, and `)`. -/
+/-- What `Writable`'s default writes for the struct `sd`, in order: its name
+(`Program.shownName`) and `(`, each field's name, `=` and the field itself,
+separated by `, `, and `)`. -/
 def defaultParts (prog : Program) (sd : StructDecl) : List Expr :=
   let field (i : Nat) (f : Name) : List Expr :=
-    [.str ((if i == 0 then "" else ", ") ++ f ++ "="), .place (.field (.var "self") f)]
-  .str (prog.shownName sd.name ++ "(") :: (sd.fields.zipIdx.flatMap fun ((f, _), i) => field i f) ++ [.str ")"]
+    (if i == 0 then [] else [.str ", "]) ++ [.str f, .str "=", .place (.field (.var "self") f)]
+  .str (prog.shownName sd.name) :: .str "(" :: (sd.fields.zipIdx.flatMap fun ((f, _), i) => field i f) ++ [.str ")"]
 
 /-- A method of the struct `s` that writes to `w`, a mutable `String`,
 with the body `body`. -/
 def writerDecl (s m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType, body, none, false⟩
+  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType, body, none, false⟩
 
 /-- The struct `sd` with its writers, if it declares `Writable` and its
 values can be written (`printable`): `Writable`'s default as its
@@ -47,11 +47,11 @@ def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
   if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" ||
       !printable prog (.struct sd.name) then sd
   else
-    let default := [Stmt.expr (.method (.var "w") "write" (defaultParts prog sd))]
+    let default := writeParts (defaultParts prog sd)
     let own := if sd.methods.any (·.name == "write_to") then []
       else [writerDecl sd.name "write_to" default]
     let sd' := { sd with methods := sd.methods ++ own }
-    let body := if writesItself sd' then [Stmt.expr (.method (.var "self") "write_to" [.place (.var "w")])]
+    let body := if writesItself prog sd' then [Stmt.expr (.method (.var "self") "write_to" [.place (.var "w")])]
       else default
     { sd' with methods := sd'.methods ++ [writerDecl sd.name writeMethod body] }
 

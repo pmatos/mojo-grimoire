@@ -37,6 +37,7 @@ form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
 integer  \mathsf{integer}
+writes   \mathsf{writes}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 ```
@@ -99,7 +100,8 @@ one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `mut`
 parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
-parameters, each `ref` one twice, since it binds an origin of its own:
+parameters, each `ref` one twice, since it binds an origin of its own, and each
+that takes any writer twice, since it binds a type:
 so `mut` fits a place better than `ref`, and `read` better than both.
 The candidate with the fewest conversions, then the fewest mismatches,
 then the fewest bound parameters runs; none that fits is no matching
@@ -118,7 +120,7 @@ step, but not for a `mut` parameter.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 13563003286193197847
+MojoGrimoire.Check.ResArg 12049890991472056852
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
@@ -126,17 +128,17 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 11869772041249859820
+MojoGrimoire.Check.argConversions 7072366161848156210
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
 MojoGrimoire.Check.argMismatches 12446244493020532690
 
-MojoGrimoire.Check.boundCount 9235614058488611390
+MojoGrimoire.Check.boundCount 5953331070482959345
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 4858267274476235963
+MojoGrimoire.Check.candidateScore 13980903529413035763
 
 MojoGrimoire.Check.Score.better 7717919698454973506
 
@@ -154,5 +156,5 @@ MojoGrimoire.Check.convertedMismatches 3725021511266973158
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 6460052767683215408
+MojoGrimoire.Check.pickBound 13382332611601509433
 ```

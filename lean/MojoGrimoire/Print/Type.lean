@@ -47,7 +47,8 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with `raises` when it may raise, and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) the parameter's type `Some[Hasher]`. -/
+(`hasherName`) the parameter's type `Some[Hasher]`, as that of the writers
+(`writerName`) is `Some[Writer]`. -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
@@ -55,6 +56,7 @@ def tyText : Ty → String
   | .string => "String"
   | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
+  | .struct "Writer[]" => "Some[Writer]"
   | .struct "Slice[]" => "Slice"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"

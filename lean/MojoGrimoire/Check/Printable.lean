@@ -15,13 +15,14 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Whether the struct `sd` declares a method `m` that fits `Writable`'s,
-`def write_to(self, mut w: Some[Writer])`, whose `Writer` is a `String`:
-it neither raises nor gives a value. The other such method is
+`def write_to(self, mut w: Some[Writer])`: it takes any writer by position, and
+it neither raises nor gives a value. The names of its parameters are free. The other such method is
 `write_repr_to`, for `repr`. -/
-def writesItself (sd : StructDecl) (m : Name := "write_to") : Bool :=
+def writesItself (prog : Program) (sd : StructDecl) (m : Name := "write_to") : Bool :=
   sd.methods.any fun fd => fd.name == m && !fd.raises && fd.result == .noneType &&
     match fd.params with
-    | [⟨.read, "self", _⟩, ⟨.mutable, _, .string⟩] => true
+    | [⟨.read, _, .struct s⟩, ⟨.mutable, _, t⟩] =>
+      s == sd.name && t == .struct writerName && !(methodMarkers prog s m).keywordOnly 1
     | _ => false
 
 /-- The method that writes a value of a struct that declares `Writable`
@@ -47,7 +48,7 @@ def printableIn (prog : Program) : Nat → Ty → Bool
       (isArchetype prog s || match n with
         | 0 => false
         | n + 1 => (findStruct prog s).any fun sd =>
-          writesItself sd || sd.fields.all (printableIn prog n ·.2))
+          writesItself prog sd || sd.fields.all (printableIn prog n ·.2))
   | _, _ => false
   termination_by n t => (n, sizeOf t)
 
@@ -87,5 +88,17 @@ def unresolvedPrint : Expr → Bool
       | _ => unresolvedPrint e
   | .withDrops e .. => unresolvedPrint e
   | _ => false
+
+/-- The method that gives a writer one value, once. No program can name it. -/
+def writePart : Name := "$write"
+
+/-- The method that gives a writer of any type the values of a `write` (#2056).
+No program can name it. -/
+def writeAll : Name := "$writeAll"
+
+/-- The statements that write the values `parts` to the writer `w`, one by
+one. -/
+def writeParts (parts : List Expr) : List Stmt :=
+  parts.map fun e => .expr (.method (.var "w") writePart [e])
 
 end MojoGrimoire.Check

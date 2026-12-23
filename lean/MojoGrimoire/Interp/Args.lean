@@ -1,6 +1,6 @@
 import MojoGrimoire.Interp.Operand
 import MojoGrimoire.Interp.View
-import MojoGrimoire.Check.Printable
+import MojoGrimoire.Interp.Writers
 import MojoGrimoire.Core.TextLayout
 
 /-!
@@ -66,31 +66,6 @@ def dropMade (destroy : Value → EvalM Unit) (drop : Place → EvalM Unit) (arg
       | _ => pure ()
     | .hidden p => drop p
 
-/-- The function that runs the writer of a value of the struct `s`
-(`Check.writeMethod`) on `self`, borrowed, and `w`, a mutable `String`. -/
-def writerCall (s : Name) : FunDecl :=
-  ⟨Check.writeMethod, [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
-    [.expr (.call (methodCallee s Check.writeMethod) [.place (.var "self"), .place (.var "w")])],
-    none, false⟩
-
-/-- The text that the value `v` writes: a struct's is what its writer
-appends to an empty `String`, which `call` runs (`writerCall`, #1333), a
-list's or an array's what its elements write, between brackets and
-separated by `, `, and any other value's is its `show`. -/
-def writeValue (call : GetterCall) : Value → EvalM String
-  | .struct s fs => do
-    let self ← alloc (.struct s fs)
-    let w ← alloc (.string "")
-    let _ ← call (writerCall s) [.arg (.place self), .arg (.place w)] [] [] []
-    let _ ← take self
-    let .string text ← take w | stuck "a writer that holds no String"
-    pure text
-  | .list vs _ => do
-    let texts ← vs.toList.attach.mapM fun ⟨v, _⟩ => writeValue call v
-    pure ("[" ++ ", ".intercalate texts ++ "]")
-  | v => pure v.show
-decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
-
 /-- The function that destroys a value of the struct `s` that it takes. -/
 def destroyerCall (s : Name) : FunDecl :=
   ⟨"$destroy", [⟨.owned, "self", .struct s⟩], .noneType, [.drop (.var "self")], none, false⟩
@@ -108,24 +83,23 @@ made first (#199). -/
 def destroyWritten (call : GetterCall) (vs : List Value) : EvalM Unit :=
   vs.reverse.forM (destroyWith call)
 
-/-- Render the arguments of `print` or `String` separately, given
-`operand`, which evaluates an operand, and `load`, which reads one: the
+/-- The values that a call writes, once they are evaluated: a text that the
+program holds, or a value with whether a literal made it, or none when it is
+only read. -/
+abbrev Written := String ⊕ (Value × Option Bool)
+
+/-- The arguments of `print`, `String` or a `write`, given `operand`, which
+evaluates an operand, and `load`, which reads one: the
 operands are evaluated in order and then read (`loadFirst`, with `call`
-for the getters), a place without a copy of the value in it. Then each
-writes its text, with `call` for the writers of structs (`writeValue`),
-and a string literal is written as it is. `String` writes its arguments
-`twice`, first to find how long the text is. Also the values that the
-arguments made, temporaries that die once their text is written (#1333),
-in the order in which they were made: a literal is built once every
-argument is evaluated. A view owns none of the elements that it shows. -/
-def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (twice := false) : EvalM ((String → String → String) × List Value) := do
-  let (layout, args) := splitLayout args
+for the getters), a place without a copy of the value in it. A view owns none
+of the elements that it shows. -/
+def writtenArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) : EvalM (List Written) := do
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
     | a => do pure (Sum.inr (← operand a))
   let late := fun | Sum.inr (o : Operand) => o.rank | .inl _ => 2
-  let vs ← loadFirst late (fun
+  loadFirst late (fun
     | .inl t => pure (Sum.inl t)
     | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
     | .inr o => do
@@ -135,16 +109,36 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
-  let write := vs.mapM fun
-    | .inl t => pure t
-    | .inr (v, _) => writeValue call v
-  if twice then discard write
+
+/-- The values among `vs` that the arguments made, temporaries that die once
+their text is written (#1333), in the order in which they were made: a literal
+is built once every argument is evaluated. -/
+def writtenTemps (vs : List Written) : List Value :=
   let made (literal : Bool) := vs.filterMap fun
     | .inr (v, some l) => if l == literal then some v else none
     | _ => none
-  let parts ← write
+  made false ++ made true
+
+/-- The value `v` as what is written of it: a text that the program holds is
+one. -/
+def Written.value : Written → Value
+  | .inl t => .string t
+  | .inr (v, _) => v
+
+/-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
+writes its text, with `call` for the writers of structs (`writtenText`), to a
+writer of the kind `sink`. `String` first writes them all to one that only
+counts, to find how long the text is, when `counted` holds. Also the values that the
+arguments made (`writtenTemps`). -/
+def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
+    (args : List Expr) (call : GetterCall) (sink : Sink) (counted := false) :
+    EvalM ((String → String → String) × List Value) := do
+  let (layout, args) := splitLayout args
+  let vs ← writtenArgs operand load args call
+  if counted then vs.forM fun v => discard (writtenText call .buffer v.value)
+  let parts ← vs.mapM fun v => writtenText call sink v.value
   let written (sep stop : String) := (layout.getD {}).text sep stop parts
-  pure (written, made false ++ made true)
+  pure (written, writtenTemps vs)
 
 /-- Runs the declaration of the variable `x` of type `t`, given `eval`,
 which evaluates its initializer, and `blank`, its value without one: the

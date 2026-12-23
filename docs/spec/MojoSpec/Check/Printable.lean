@@ -34,11 +34,17 @@ writer of each. The loop over a list needs elements that can be copied,
 though it copies none. The loop over an array does not.
 :::
 
+:::readable MojoGrimoire.Check.writePart MojoGrimoire.Check.writeAll MojoGrimoire.Check.writeParts
+*Definition: writes that no program names.* What the library writes for a value
+that has parts, it writes part by part, each once. A write to a writer of any type
+has a name of its own, since it counts even a single value.
+:::
+
 :::readable MojoGrimoire.Check.writesItself MojoGrimoire.Check.writeMethod
 *Definition: a struct that writes itself.* A struct writes itself with
-its own `def write_to(self, mut w: Some[Writer])`, which appends its text
-to `w` with `w.write(…)`. A `write_to` that raises, gives a value or takes
-`w` otherwise does not fit `Writable`'s: the struct is then written as
+its own `def write_to(self, mut w: Some[Writer])`, which gives its text
+to `w` with `w.write(…)`. The names of the two parameters are free. A `write_to` that raises, gives a value or takes
+`w` otherwise, by its name alone for one, does not fit `Writable`'s: the struct is then written as
 `Writable`'s default writes it, with no error. `print` and `String` call
 each struct's writer, a method of its own that is either.
 :::
@@ -58,13 +64,19 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
+MojoGrimoire.Check.writePart 18292366639393394030
+
+MojoGrimoire.Check.writeAll 3458104213180847080
+
+MojoGrimoire.Check.writeParts 10930275420287466535
+
 MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
 MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Check.printableIn 8139945198123066026
+MojoGrimoire.Check.printableIn 15533216392196796451
 
-MojoGrimoire.Check.writesItself 11631596084231196530
+MojoGrimoire.Check.writesItself 2231391483983764746
 
 MojoGrimoire.Check.writeMethod 6687767035384021591
 

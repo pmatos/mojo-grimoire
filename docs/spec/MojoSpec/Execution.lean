@@ -6,6 +6,7 @@ import MojoSpec.Interp.Machine
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
 import MojoSpec.Interp.Operand
+import MojoSpec.Interp.Writers
 import MojoSpec.Interp.Args
 import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
@@ -59,6 +60,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Operators "Operators on values" MojoSpec.Interp.Operators (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Operand "Operands and arguments" MojoSpec.Interp.Operand (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Writers "Writers" MojoSpec.Interp.Writers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Args "Arguments and helpers" MojoSpec.Interp.Args (level := 1)}
 

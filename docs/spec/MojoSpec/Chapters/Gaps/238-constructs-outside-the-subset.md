@@ -107,13 +107,6 @@ def main():
   has no known layout. In particular `List[String]` has a known
   layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
-- A use of a `Writer` parameter other than writing to it, `w.write(…)`,
-  or passing it to a `write_to`, such as `w += s` or `len(w)`: the
-  specification gives such a parameter the type `String`, the only
-  `Writer` it has, whose other members `Writer` does not promise. A
-  parameter of type `Some[K]` for a trait other than `Writer` is a
-  syntax error
-  ([#1333](https://github.com/pmatos/mojo-grimoire/issues/1333)).
 - An evaluated operation on numbers whose result Mojo does not settle: a
   shift by a count below zero or at least the width of the type, `/` with a
   zero divisor, and, as the program runs, a division of the least value of a

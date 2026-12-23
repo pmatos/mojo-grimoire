@@ -138,22 +138,22 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
   | _, _ => stuck s!"unknown function {f}"
 
 /-- The same argument pack supplies a line of output, with spaces, or
-a String value with no separators, or what `w.write(…)` appends to the
-String `w` (`Check.stringWrite`, #1333). Reading precedes cleanup. -/
+a String value with no separators, or what `w.write(…)` gives the
+writer `w` (`Check.writesText`, #1333). Reading precedes cleanup. -/
 def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (drop : EvalM Unit) (finish : EvalM Value → List Arg → EvalM Unit)
     (call : GetterCall) : EvalM Result := do
-  if f == Check.stringWrite then
+  if Check.writesText f then
     let w :: rest := args | stuck "a write with no receiver"
     let .loc r ← operand w | stuck "a write to no location"
-    let (written, temps) ← writtenParts operand load rest call
-    let .string text ← readRef r | stuck "a write to no String"
-    writeRef r (.string (text ++ written "" ""))
-    destroyWritten call temps
+    let vs ← writtenArgs operand load rest call
+    writeValues call r (vs.map (·.value)) (f == Check.stringWriteAll)
+    destroyWritten call (writtenTemps vs)
     drop
     finish (pure .none) []
     return .value .none
-  let (written, temps) ← writtenParts operand load args call (twice := f == "String")
+  let (written, temps) ← writtenParts operand load args call
+    (sink := if f == "String" then .text else .buffer) (counted := f == "String")
   let v ← if f == "String" then pure (.string (written "" ""))
     else do emit (written " " "\n"); pure Value.none
   destroyWritten call temps
@@ -164,7 +164,7 @@ def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand 
 /-- A `print` statement writes its arguments' line and keeps the variables. -/
 def printStmt (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (env : Env) (args : List Expr) (call : GetterCall) : EvalM Env := do
-  let (written, temps) ← writtenParts operand load args call
+  let (written, temps) ← writtenParts operand load args call .buffer
   emit (written " " "\n")
   destroyWritten call temps
   pure env

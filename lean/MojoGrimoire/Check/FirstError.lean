@@ -377,7 +377,7 @@ def lastRound (prog : Program) : Decl → ResolveM Unit
   | .func _ => pure ()
   | .struct i _ => do
     let some sd := prog.structs[i]? | return
-    if sd.trait then return
+    if sd.trait || sd.archetype then return
     if let some k := unmetTrait prog sd then throw ⟨sd.name, .traitConformance sd.name k⟩
     checkAt sd.name (checkComparable sd)
 
