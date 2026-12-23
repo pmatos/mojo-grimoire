@@ -41,23 +41,23 @@ def main():
 #guard prints (mainWith r#"print('''a b
 # keep
   c''', '''triple " and """ here''', """'''""")"#)
-  ["a b\n# keep\n  c triple \" and \"\"\" here '''"]
+  ["a b", "# keep", "  c triple \" and \"\"\" here '''"]
 #guard prints (mainWith r#"print('one\
   two', """a\
   b""")"#) ["one  two a  b"]
 #guard prints (mainWith r#"print('a\tb', 'x\ny', "a\'b", '''c\nd''', '\\n')"#)
-  ["a\tb x\ny a'b c\nd \\n"]
+  ["a\tb x", "y a'b c", "d \\n"]
 #guard prints (mainWith r#"print('\a\b\f\r\t\v', '\0001', '\101\77', '\xE9\u00E9\U0001F680')"#)
   ["\x07\x08\x0c\r\t\x0b \x001 A? éé🚀"]
 
 #guard prints (mainWith "print('a\\\r\n   b')") ["a   b"]
-#guard prints (mainWith "print('''a\r\nb''')") ["a\r\nb"]
+#guard prints (mainWith "print('''a\r\nb''')") ["a\r", "b"]
 #guard prints (mainWith r#"print('\1234\0789', '\777', '\xC3\xA9')"#) ["S4\x0789 ǿ Ã©"]
 
 #guard prints (mainWith r#"print('''# one
 
 two''', '#' # tail
-          , 'three')"#) ["# one\n\ntwo # three"]
+          , 'three')"#) ["# one", "", "two # three"]
 
 private def syntaxErr (s : String) (n : Nat) (msg : String) : Bool :=
   match parseSubset (mainWith s) with
@@ -103,7 +103,7 @@ private def rejects (s : String) (e : CheckError) : Bool :=
 
 -- Literals are values anywhere (#238).
 #guard prints (mainWith "var x = 'a'") []
-#guard prints (mainWith "print('\\n'); var x = '''b'''") ["\n"]
+#guard prints (mainWith "print('\\n'); var x = '''b'''") ["", ""]
 #guard outside "print('''a\nb'''); var x = reversed(range(1))" 3
 #guard outside "print('a\\\nb'); var x = reversed(range(1))" 3
 
@@ -114,7 +114,7 @@ private def rejects (s : String) (e : CheckError) : Bool :=
 #guard prints (mainWith r#"print("a", "b", "ab")"#) ["a b ab"]
 #guard prints (mainWith "print('a' # a\n'b')") ["ab"]
 #guard prints (mainWith "print('a', # a\n'b')") ["a b"]
-#guard prints (mainWith "print('''a\n\nb''' # blank line\n'c' \"d\")") ["a\n\nbcd"]
+#guard prints (mainWith "print('''a\n\nb''' # blank line\n'c' \"d\")") ["a", "", "bcd"]
 #guard prints (mainWith r#"print("" '' 'a' '' "", '' "", "x" "y")"#) ["a  xy"]
 #guard prints (mainWith r#"print('\1' '23', '\x61' 'b', '\\' 'n', '\u00E9' '\U0001F680')"#)
   ["\x0123 ab \\n é🚀"]

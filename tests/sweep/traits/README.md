@@ -300,8 +300,6 @@ A `Writer` parameter is a `String` (the subset's only `Writer`), and
 `print` writes a `Writable` struct with its own `write_to` or the
 default (points 2 to 5 of "Printing a struct"). Left behind are:
 
-- `w_print_sep` and `w_print_end` (`print`'s `sep` and `end`), under
-  #1600;
 - three found by generated programs (#1793), under #1600: a struct meets
   `Movable` and `Deinitable` without naming them (`g_implicit_movable`), a
   default calls `Self.st(3)` (`a_default_self_static`), and `self: K` in a

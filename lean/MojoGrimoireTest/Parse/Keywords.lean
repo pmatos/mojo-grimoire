@@ -39,6 +39,16 @@ private def badCall (c : String) : Bool := runWith f [c] == none
 #guard badCall "f(a=, b=2)"
 #guard badCall "f(*, a=1)"
 
+/-- Whether the subscript `s[i]` is a syntax error. -/
+private def badIndex (i : String) : Bool := runWith [] ["var s = 1", s!"print(s[{i}])"] == none
+
+-- The indices of a subscript, where a positional one may follow a keyword.
+#guard badIndex "i=1, i=2"
+#guard badIndex "i="
+#guard !badIndex "i=1, 2"
+#guard !badIndex "i=1,"
+#guard !badIndex "1,"
+
 /-- Whether the function `def g(ps)` is a syntax error. -/
 private def badParams (ps : String) : Bool :=
   runWith [s!"def g({ps}):", "    pass"] ["pass"] == none

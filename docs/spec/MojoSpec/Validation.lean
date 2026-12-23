@@ -5,6 +5,7 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
+import MojoSpec.Check.LibraryNames
 import MojoSpec.Check.IntInPlace
 import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
@@ -220,6 +221,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.CallArms "Calls of the standard library and methods" MojoSpec.Check.CallArms (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PrintDrops "The drops around a printed literal" MojoSpec.Check.PrintDrops (level := 1)}
+{includeReadable "." MojoGrimoire.Check.LibraryNames "Names of the parameters of the library" MojoSpec.Check.LibraryNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Invocation "Validating a call" MojoSpec.Check.Invocation (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Ref "References" MojoSpec.Check.Ref (level := 1)}

@@ -20,7 +20,6 @@
     "view-types/mt_ty_literal": 1225,
     "view-types/mt_ty_origin_interior": 1225,
     "view-types/mt_ty_var": 1225,
-    "view-types/op_idx_two": 1225,
     "view-types/op_in": 1225,
     "view-types/op_iter": 1225,
     "view-types/op_list_to_span_int": 1225,

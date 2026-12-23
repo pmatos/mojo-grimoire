@@ -1,0 +1,27 @@
+import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Core.Equality
+
+/-!
+Tests of the layout of written text: which arguments are `sep` and `end`
+(#1740).
+-/
+
+namespace MojoGrimoireTest.Core.TextLayout
+
+open MojoGrimoire.Core
+
+-- `print("a", end="!", sep="-", …)` keeps its arguments in the order of the text.
+#guard (TextLayout.mk (some 3) (some 2)).text " " "\n" ["a", "b", "!", "-"] == "a-b!"
+#guard (TextLayout.mk none (some 1)).text " " "\n" ["a", ""] == "a"
+#guard (TextLayout.mk (some 0) none).text " " "\n" ["-"] == "\n"
+#guard (TextLayout.mk none none).text " " "\n" ["a", "b"] == "a b\n"
+#guard (TextLayout.mk none none).text "" "" [] == ""
+
+-- The layout is read back from the first argument, and only a layout is one.
+#guard [TextLayout.mk none none, ⟨some 0, none⟩, ⟨some 12, some 3⟩].all fun l =>
+  splitLayout [l.mark, .int 1] == (some l, [.int 1])
+#guard splitLayout [.int 1] == (none, [.int 1])
+#guard splitLayout [.funRef "f"] == (none, [.funRef "f"])
+#guard splitLayout [] == (none, [])
+
+end MojoGrimoireTest.Core.TextLayout

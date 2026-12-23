@@ -44,6 +44,12 @@ caller allows another depth. Reaching an operation outside the subset
 ends the run with the reason for that limit.
 :::
 
+:::readable MojoGrimoire.Interp.printedLines
+*Definition: the lines printed.* The output of a run is the text that its `print`
+calls write, one after the other, split into lines. The last line may have no
+end.
+:::
+
 ```pins
 MojoGrimoire.Interp.Outcome 6449359957949675572
 
@@ -59,11 +65,13 @@ MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 14172044907691050428
 
-MojoGrimoire.Interp.runMain 6406301153056701697
+MojoGrimoire.Interp.runMain 18106208966515235900
 
 MojoGrimoire.Interp.run 15979656164554628058
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
 MojoGrimoire.Interp.placePart 11611937876996807550
+
+MojoGrimoire.Interp.printedLines 15667394206046386810
 ```

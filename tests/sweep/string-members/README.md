@@ -114,6 +114,3 @@ The rule that explains every recorded probe:
   representation, stops the model's run as outside the subset until the
   interpreter runs a struct's writer for them
   (`../string-literals/join_writable_struct`, `format_writable_struct`).
-- Keyword arguments (`count_kw`, `just_kw`, `repeat_kw`, `count_bad_kw`,
-  `just_bad_kw`, `repeat_bad_kw`) of a String's methods are outside the
-  subset until the model names their parameters (#1740).

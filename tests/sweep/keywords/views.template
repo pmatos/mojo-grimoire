@@ -1,0 +1,16 @@
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+def total(s: Span[Int, _], times: Int = 1) -> Int:
+    var t = 0
+    for x in s:
+        t += x
+    return t * times
+
+
+def main():
+#each
+    $body
+#end

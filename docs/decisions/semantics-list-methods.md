@@ -289,7 +289,8 @@ on a receiver that inference types as a list
 (`MojoGrimoire.Parse.typedOutsideSubset`). A name that `List` lacks, such
 as `xs.appendd(1)` or `xs._foo`, stays `unknownAttribute`, as the pin
 reports it. A slice is on [semantics-slices.md](semantics-slices.md). A
-keyword argument is outside the subset until the model names the parameters of these methods (#1740). What remains of each type is #975.
+keyword argument binds to the names of these methods' parameters
+([semantics-keyword-arguments.md](semantics-keyword-arguments.md)). What remains of each type is #975.
 
 The public compile-time members `T`, `IteratorType`, `IteratorOwnedType`,
 `__unsafe_is_trivially_copyable`, `__unsafe_is_trivially_movable` and `__unsafe_is_trivially_deinitable`

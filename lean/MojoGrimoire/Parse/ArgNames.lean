@@ -11,8 +11,9 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- Reads `x=` where the name of a parameter starts an argument, after
-those that name the parameters `seen`. -/
-def argName (seen : List Name) : P (Option Name) := do
+those that name the parameters `seen`. Between brackets, where the call is
+`mixed`, a positional argument may follow a keyword. -/
+def argName (seen : List Name) (mixed := false) : P (Option Name) := do
   match ← peek, ← peek2 with
   | some (.ident x), some (.sym "=") =>
     if keywords.contains x then return none
@@ -21,7 +22,11 @@ def argName (seen : List Name) : P (Option Name) := do
     let _ ← next
     pure (some x)
   | _, _ =>
-    unless seen.isEmpty do fail "positional argument must not follow a keyword argument"
+    unless mixed || seen.isEmpty do fail "positional argument must not follow a keyword argument"
     pure none
+
+/-- Whether an index given by keyword, `x=e`, is next. -/
+def atIndexName : P Bool := do
+  pure ((← peek) matches some (.ident _) && (← peek2) == some (.sym "="))
 
 end MojoGrimoire.Parse

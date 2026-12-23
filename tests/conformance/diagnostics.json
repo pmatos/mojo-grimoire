@@ -222,7 +222,7 @@
       "class": "violatedConstraint"
     },
     {
-      "pattern": "^function instantiation failed: constraint failed: (List iteration requires the element|Dict iteration requires the key and value types|Set iteration requires the element type) to be `Copyable`\\.$",
+      "pattern": "^function instantiation failed: constraint failed: (Array|Dict|List|Set) iteration requires the (element( type)?|key and value types) to be `Copyable`\\.$",
       "class": "violatedConstraint"
     },
     {

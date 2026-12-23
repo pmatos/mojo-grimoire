@@ -45,6 +45,24 @@ def splitKeyword : Expr → Option Name × Expr
     | none => (none, .call f [e])
   | e => (none, e)
 
+/-- The callee that stands for the indices of a subscript, when they are
+several or one is given by keyword. -/
+def indicesCall : Name := "$indices"
+
+/-- The indices `args` of a subscript, as the one index of its place. -/
+def indices (args : List Expr) : Expr := .call indicesCall args
+
+/-- The index of the place `s[i, …]`, whose indices after `i` are `rest`:
+`s[i,]` is `s[i]`. -/
+def indexOf (i : Expr) (rest : List Expr) : Expr :=
+  if rest.isEmpty then i else indices (i :: rest)
+
+/-- The indices that the index `i` of a place stands for, if it is one of
+several (`indices`). -/
+def indices? : Expr → Option (List Expr)
+  | .call f args => if f == indicesCall then some args else none
+  | _ => none
+
 /-- Why the arguments of a call do not fill the parameters of its callee:
 the parameter `x`, which has no default value, is not filled; a positional
 argument has no parameter; or the keyword `x` fills none. -/
