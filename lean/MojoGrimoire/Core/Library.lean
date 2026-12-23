@@ -32,6 +32,13 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
 
+/-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
+no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
+a program that does not import `Path` or that declares a type of the same name
+itself. -/
+def hiddenFileTypes : List Name :=
+  ["BorrowedFileDescriptor", "FileHandle", "Path"].map (appliedName · [])
+
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
 
@@ -58,8 +65,23 @@ program that imports one has it. -/
 def assertFunctions : List Name :=
   ["assert_equal", "assert_not_equal", "assert_true", "assert_false", "assert_almost_equal"]
 
+/-- The functions of `std.bit` that turn the bits of an integer by a count in
+brackets. -/
+def turnFunctions : List Name := ["rotate_bits_left", "rotate_bits_right"]
+
+/-- The functions of `std.bit` on the bits of an integer (#1906), which a text
+of the library declares as those of `std.math`. -/
+def bitFunctions : List Name :=
+  ["count_leading_zeros", "count_trailing_zeros", "pop_count", "bit_reverse", "byte_swap", "bit_not",
+   "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
+    turnFunctions
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions
+def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
+
+/-- The functions of `std.memory` that are operations on vectors (#1813). Only
+a program that imports one has it. -/
+def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/

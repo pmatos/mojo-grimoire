@@ -4,6 +4,7 @@ import MojoSpec.Parse.SelfType
 import MojoSpec.Parse.Dispatch
 import MojoSpec.Parse.BuiltinNames
 import MojoSpec.Parse.TupleTypes
+import MojoSpec.Parse.VectorTypes
 import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
@@ -18,15 +19,21 @@ import MojoSpec.Parse.Compared
 import MojoSpec.Parse.Numbers
 import MojoSpec.Parse.Range
 import MojoSpec.Parse.TupleValues
+import MojoSpec.Parse.VectorValues
+import MojoSpec.Parse.VectorCalls
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.AssertSource
+import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.FunctionSource
+import MojoSpec.Parse.InputSource
+import MojoSpec.Parse.SystemSource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.Representation
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
+import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
@@ -44,6 +51,9 @@ import MojoSpec.Parse.Binary
 import MojoSpec.Parse.ConditionalTypes
 import MojoSpec.Parse.ViewOperators
 import MojoSpec.Parse.ViewNames
+import MojoSpec.Parse.PointerInfer
+import MojoSpec.Parse.PointerOrigins
+import MojoSpec.Parse.PointerTemps
 import MojoSpec.Parse.InferExpr
 import MojoSpec.Parse.InferFn
 import MojoSpec.Parse.BorrowedArgs
@@ -65,6 +75,7 @@ import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.StandingLiterals
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -91,6 +102,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.BuiltinNames "Builtin names that a struct takes" MojoSpec.Parse.BuiltinNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TupleTypes "Declarations of tuple types" MojoSpec.Parse.TupleTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VectorTypes "Declarations of vector types" MojoSpec.Parse.VectorTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OptionalTypes "The members of optional values" MojoSpec.Parse.OptionalTypes (level := 1)}
 
@@ -120,15 +133,25 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.TupleValues "Tuple values" MojoSpec.Parse.TupleValues (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.VectorValues "Values that become vectors" MojoSpec.Parse.VectorValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VectorCalls "Expressions with vectors" MojoSpec.Parse.VectorCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.OptionalValues "Optional values" MojoSpec.Parse.OptionalValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Hashing "Hashing a value" MojoSpec.Parse.Hashing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.FunctionSource "The functions of the prelude" MojoSpec.Parse.FunctionSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.InputSource "Files, paths, input and arguments" MojoSpec.Parse.InputSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.SystemSource "Changing files, and the output streams" MojoSpec.Parse.SystemSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.MathSource "The functions of std.math" MojoSpec.Parse.MathSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.AssertSource "The asserts of std.testing" MojoSpec.Parse.AssertSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 
@@ -173,11 +196,15 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.StandingLiterals "Literals that give a value" MojoSpec.Parse.StandingLiterals (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RefValues "References bound to values" MojoSpec.Parse.RefValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Loops "Traversals" MojoSpec.Parse.Loops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DictLoops "Loops over dictionaries" MojoSpec.Parse.DictLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 
@@ -206,6 +233,12 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferRounds "Declarations that a body needs" MojoSpec.Parse.InferRounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.ViewNames "The values that views show" MojoSpec.Parse.ViewNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PointerInfer "The types of pointers" MojoSpec.Parse.PointerInfer (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PointerOrigins "Origins that a function declares" MojoSpec.Parse.PointerOrigins (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PointerTemps "Values that a returned pointer may point to" MojoSpec.Parse.PointerTemps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.With "What a with statement does" MojoSpec.Parse.With (level := 1)}
 

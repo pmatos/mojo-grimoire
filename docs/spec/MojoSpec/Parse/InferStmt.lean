@@ -128,9 +128,13 @@ storage, as with a copied range or the result of a list search.
 The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
 A variable declared with the type `Optional` alone holds a value of the type
-that its initial value has.
+that its initial value has, and one declared with the type `SIMD` alone has the
+type of its initial value.
+An augmented assignment to a vector assigns the result of the operator.
 A declaration whose value is a view gives the variable the type of the
 view, and binds it to what the view shows.
+A written pointer type that leaves its origin open takes that of the initial
+value. The places that a `ref` binding names are kept for the pointers made of it.
 :::
 
 ```pins
@@ -143,12 +147,11 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 5975426706390845861
-
+MojoGrimoire.Parse.inferSimpleStmt 13567840921210196440
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
 MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
 

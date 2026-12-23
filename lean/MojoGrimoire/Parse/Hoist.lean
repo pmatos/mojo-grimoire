@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.BindCalls
-import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.PointerTemps
 import MojoGrimoire.Parse.InferLine
 
 /-!
@@ -14,6 +14,9 @@ The arguments of a call that converts one of them, or that reads a field of a
 subscript late, are evaluated in the same way, before the first conversion or
 getter (`TyEnv.waits`). What such a call reads in the step in which the
 getters are called is then read in its turn (`loadFirst`, `loadElems`).
+
+A value that a returned pointer points to is kept in a hidden variable in the
+same way (`keepValues`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -212,10 +215,30 @@ def inParamOrder (f : Name) (es : List Expr) : Name × List Expr :=
     (boundCallee g, inTurn ts es)
   | none => (f, es)
 
+/-- The place `p`, which a pointer keeps, its value in a hidden variable. -/
+def BodyScope.keepPlace (sc : BodyScope) (p : Place) : LowerM Place := do pure (keptPlace (← sc.hoistPlace p))
+
+/-- The arguments `es` of a call that gives a pointer: those with a parameter
+in `made` in hidden variables, those before them evaluated now. -/
+def BodyScope.keepValues (sc : BodyScope) : List (Option Param) → List Expr → LowerM (List Expr)
+  | made :: rest, e :: es => do
+    if made.isNone && rest.all Option.isNone then return e :: es
+    let e ← match made, e with
+      | some _, .place p => do pure (.place (← sc.keepPlace p))
+      | some prm, e => do
+        let h ← hiddenName
+        sc.emit (.decl h (keptTy prm) (some e))
+        pure (.place (.var h))
+      | none, e => sc.hoist e
+    pure (e :: (← sc.keepValues rest es))
+  | _, es => pure es
+
 /-- The call of `f` with the arguments `es`, evaluated now where a
 conversion waits for them (`beforeConversions`). What is left of the call
 is then in the order of the parameters (`inParamOrder`). -/
 def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Expr := do
+  let (_, made) := (← get).env.pointedValues sc.prog (.call f es)
+  if !made.isEmpty then return readingValue made (.call f (← sc.keepValues made es))
   if !(← get).env.waits sc.prog (.call f es) then return .call f es
   let (f, es) := inParamOrder f (← sc.hoistAll es)
   if f == tupleCall && (← get).env.mixedTuple sc.prog es then return .call f (← sc.loadTuple es)

@@ -28,7 +28,15 @@ parameters: what is left of the call then follows the parameters. In all
 these cases the getter of a struct that has a setter too is called with the
 operation, and any other getter in its turn, as a call. An element of a list
 in a field of a subscript, as in `s[i].xs[j]`, is found in its turn, which
-calls the getter.
+calls the getter. A call that gives a pointer to one of its values keeps that
+value first (`BodyScope.keepValues`).
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.keepPlace MojoGrimoire.Parse.BodyScope.keepValues
+*Rule: values that a pointer keeps.* When a call returns a pointer to an
+argument that no variable holds, or `Pointer(to=e)` is made of such a value, the
+statement first puts the value in a hidden variable. The arguments before it are
+evaluated before it.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.beforeGetters MojoGrimoire.Parse.BodyScope.loadFirst MojoGrimoire.Parse.BodyScope.loadElems MojoGrimoire.Parse.BodyScope.loadLiteral MojoGrimoire.Parse.BodyScope.loadTuple
@@ -42,6 +50,8 @@ then the fields of what the getters gave, in their order.
 :::
 
 ```pins
+MojoGrimoire.Parse.BodyScope.keepPlace 17463612378068148812
+MojoGrimoire.Parse.BodyScope.keepValues 2544770479042245587
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
@@ -67,7 +77,7 @@ MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
 MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
 
-MojoGrimoire.Parse.BodyScope.lowerCall 607303597000584283
+MojoGrimoire.Parse.BodyScope.lowerCall 2053876233532067413
 
 MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
 

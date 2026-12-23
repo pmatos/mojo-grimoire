@@ -17,7 +17,8 @@ What it does is written here with the statement `if`.
 *Definition: what holds a conditional.* An expression makes the value of a
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places. What evaluates its operands
-before it, because a conversion or a getter waits for them, is treated alike.
+before it, because a conversion or a getter waits for them, is treated alike,
+and so is a call that gives a pointer to a value that no variable holds.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.elementsOf
@@ -47,6 +48,7 @@ assignment takes it: a variable at its last use moves, and any other place
 is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
+A pointer in an arm takes the type of the conditional, which may point to more.
 :::
 
 :::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
@@ -76,11 +78,11 @@ MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 11138560268885112235
 
-MojoGrimoire.Parse.Expr.splits 15953834321145458420
+MojoGrimoire.Parse.Expr.splits 2106357274481863775
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 14431014097504258312
+MojoGrimoire.Parse.BodyScope.lower 4145635427162412194
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
@@ -90,15 +92,16 @@ MojoGrimoire.Parse.elementsOf 4948928353019047182
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
-MojoGrimoire.Parse.BodyScope.giveArm 15209844368666801602
+MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
-MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
+MojoGrimoire.Parse.BodyScope.comprehend 11754996082821161010
 
 MojoGrimoire.Parse.emptyValue 5802110229557791313
 
 MojoGrimoire.Parse.appends 8056997196147903162
 
 MojoGrimoire.Parse.dryRun 4306499214311671483
+
 ```

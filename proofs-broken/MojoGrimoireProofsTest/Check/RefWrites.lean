@@ -19,14 +19,11 @@ namespace MojoGrimoireTest.Check.RefWrites
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Check.RefFacts MojoGrimoire.Interp
   MojoGrimoire.Parse TypeCleanup
 
-/-- The variable `r`, bound with `ref` to `x`, which may be changed through. -/
-private def rVar : VarState := ⟨"r", .int, .alias [.var "x"] true false false, [], [], [], [], []⟩
-
 /-- The state after `var x: Int = 1` and `ref r = x`. -/
 private def bound : State := { vars := [rVar, xVar], live := true, stale := [], changes := [], resolved := [] }
 
 private theorem boundOrigins : VarOrigins bound.vars := by
-  intro v mem os m sub tmp access o inOs
+  intro v mem os ss m tmp access o inOs
   simp only [bound, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl
   · simp only [rVar, Access.alias.injEq] at access
@@ -61,6 +58,6 @@ example (prog : Program) :
 
 /-- Its exclusivity check rejects them. -/
 example (s out : State) : (checkExclusive [xPassed, rPassed]).run s ≠ .ok ((), out) :=
-  checkExclusive_refVar_origin (pre := [_]) (post := []) (sub := false) (List.mem_singleton.mpr rfl)
+  checkExclusive_refVar_origin (pre := [_]) (post := []) (ss := false) (List.mem_singleton.mpr rfl)
 
 end MojoGrimoireTest.Check.RefWrites

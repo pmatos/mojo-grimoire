@@ -51,7 +51,7 @@ MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
 
 MojoGrimoire.Parse.storesDirectly 2565414235657849039
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 17426873830458039224
+MojoGrimoire.Parse.BodyScope.lowerStmt 14817757651628141575
 
 MojoGrimoire.Parse.BodyScope.inferSimple 5280111710636973344
 
@@ -61,9 +61,9 @@ MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
 
-MojoGrimoire.Parse.BodyScope.lowerPattern 5029918245479191163
+MojoGrimoire.Parse.BodyScope.lowerPattern 17904784074915401835
 
-MojoGrimoire.Parse.BodyScope.elementsInTurn 13104756666662130210
+MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
 
 MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
 ```

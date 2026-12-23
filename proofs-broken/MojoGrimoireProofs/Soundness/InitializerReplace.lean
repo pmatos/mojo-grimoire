@@ -42,58 +42,11 @@ theorem dropInitializerReceiver
       intro _ state stored
       exact (destroyWhole noDeinit whole n state).bindExec (Executes.pure ⟨rfl, stored⟩)
 
-/-- The replacement can be computed directly or moved from a temporary.
-In either case its destination is empty. The extra postcondition records
-what remains of the temporary, if any. -/
-theorem assignInitializerReceiver {keep : Array Value → Prop}
-    (lookup : env.lookup "self" = some ⟨⟨loc, []⟩, false, .struct name, false⟩)
-    (value : ∀ n < fuel, Executes (evalExpr prog n env e) m (fun w store =>
-      WholeValue prog (.struct name) w ∧ ∃ blank, store[loc]? = some blank ∧ blank.empty = true ∧
-        Overwrites rest (old.setIfInBounds loc blank) store ∧ keep (store.setIfInBounds loc w.narrow))) :
-    Executes (execStmt prog fuel refs env (.assign (.var "self") e)) m
-      (fun result store => result = env ∧ InitializerPost prog name [] rest loc old
-        (receiverEnv name loc rest) store ∧ keep store) := by
-  cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    apply Executes.nested 1
-    have target : env.lookup "self" =
-        some (varBinding loc (paramState ⟨.out, "self", .struct name⟩)) := lookup
-    apply (assignVariable target n (value n (Nat.lt_succ_self _))).bind
-    rintro ⟨w, r⟩ state ⟨⟨whole, blank, slot, empty, grown, kept⟩, rfl⟩
-    apply (inspectRoot slot).bindExec
-    apply (writeRoot slot w.narrow).bind
-    intro _ next written
-    have ready : ReceiverPathReady prog (.struct name) [] w.narrow :=
-      ⟨whole.narrow.initializerValue, fun _ missing =>
-        absurd missing (initializedPath_not_blank _ _ whole.narrow.initialized)⟩
-    have done := grown.setReceiver loc w.narrow
-    rw [Array.setIfInBounds_setIfInBounds] at done
-    simp only [empty]
-    exact Executes.pure ⟨rfl, written ▸ ⟨rfl, w.narrow, ready, done⟩, written ▸ kept⟩
-
-/-- Moving from the fresh cell leaves it empty, including for a struct
-with no fields. -/
-theorem takeInitializerTemp {i : Nat}
-    (temp : env.lookup "%init" = some ⟨⟨i, []⟩, true, .unknown, false⟩)
-    (slot : m.store[i]? = some val) (whole : WholeValue prog (.struct name) val) :
-    Executes (evalExpr prog fuel env (.transfer (.var "%init"))) m
-      (fun w store => w = val ∧ store = m.store.setIfInBounds i val.blank) := by
-  cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    apply Executes.nested 1
-    apply (readVariableRef temp prog n m).bindExec
-    unfold take
-    apply (readReceiver slot whole).bindExec
-    apply (writeRoot slot val.blank).bind
-    exact fun _ _ stored => Executes.pure ⟨rfl, stored⟩
-
 /-- Cleanup visits the temporary after the ordinary parameters. As
 none of them names its cell, it still holds the blank left by the move. -/
 theorem cleanupInitializerTemp {i : Nat} {ps : List Param}
     (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
-    (noDeinit : NoDeinit prog) (unique : ("self" :: ps.map Param.name).Nodup)
+    (noDeinit : NoDeinit prog) (structs : PlainStructs prog) (unique : ("self" :: ps.map Param.name).Nodup)
     (cells : ParamCells prog ps old rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
     (done : InitializerPost prog name [] rest loc old (receiverEnv name loc rest) m.store)
     (fresh : old.size ≤ i) (empty : ∃ w, m.store[i]? = some w ∧ w.empty = true) :
@@ -104,10 +57,10 @@ theorem cleanupInitializerTemp {i : Nat} {ps : List Param}
   | succ n =>
     let fd : FunDecl := ⟨"__init__", ps, .noneType, [], none⟩
     have ordinary := ParamCells.frame (fd := fd) .flow cells each
-      (List.nodup_cons.mp unique).2 noDeinit
+      (List.nodup_cons.mp unique).2 noDeinit structs
     obtain ⟨_, w, ready, grown⟩ := done
     have final := ParamCells.frame (fd := fd) .flow ((cells.setReceiver away w).overwrite grown)
-      each (List.nodup_cons.mp unique).2 noDeinit
+      each (List.nodup_cons.mp unique).2 noDeinit structs
     rw [destroyOwned]
     apply Executes.nested 1
     simp [receiverEnv, List.append_assoc]
@@ -255,7 +208,7 @@ supplies the parameter names. The receiver starts empty, except for a
 struct with no fields, which starts whole. In either case the expression
 needs only the entry frame with the root pending. -/
 theorem safeInitializerReplacement {sd : StructDecl} {fd : FunDecl} {params : List Param}
-    {tail : List Stmt} (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
+    {tail : List Stmt} (ok : checkProgram prog = .ok ()) (found : Check.Declares prog sd.name sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (body : fd.body = .ret (some e) :: tail)
     (each : ∀ p ∈ params, scalarParam p = true ∨ structParam prog p = true)

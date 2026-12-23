@@ -52,7 +52,7 @@ type of tuples that it writes and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
-so is `Slice`, after the type of its parts.
+so are those of vectors, and `Slice`, after the type of its parts.
 :::
 
 ```pins
@@ -68,7 +68,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 1720840279716084577
+MojoGrimoire.Parse.Ty.withTuples 1654514442340122571
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -80,7 +80,7 @@ MojoGrimoire.Parse.appliedArguments 4186334410002796318
 
 MojoGrimoire.Parse.programTuples 3764563751869752364
 
-MojoGrimoire.Parse.declareTuple 752848887419488895
+MojoGrimoire.Parse.declareTuple 8195359064700480084
 
 MojoGrimoire.Parse.writtenTuples 16442205302628422366
 

@@ -3,7 +3,7 @@ import MojoGrimoire.Interp.Run
 
 /-!
 Tests of dictionaries (#1770): the type of a literal, the methods, the
-order of copies and deaths, and what is rejected. Each expected outcome is
+order of copies and deaths, the loops, and what is rejected. Each expected outcome is
 the compiler's (the pinned nightly), as `tests/sweep/dict/` records it.
 -/
 
@@ -67,6 +67,30 @@ private def rejection (body : List String) : Option CheckError :=
 -- Two dictionaries are equal whatever the order of their pairs.
 #guard runMain ["var a = {1: 2, 3: 4}", "var b = {3: 4, 1: 2}", "print(a == b, a != b, (a | {5: 6}) == b)"] ==
   some (.finished ["True False False"])
+
+-- A loop visits the pairs in the order in which their keys were first stored.
+#guard runMain ["var d = {3: \"c\", 1: \"a\"}", "d[2] = \"b\"", "_ = d.pop(1)", "d[1] = \"z\"", "for k in d:", "    print(k)",
+    "for e in d.items():", "    print(e.key, e.value)", "for v in reversed(d.values()):", "    print(v)"] ==
+  some (.finished ["3", "2", "1", "3 c", "2 b", "1 z", "z", "b", "c"])
+
+-- A reference can change the values, a plain loop variable cannot.
+#guard runMain ["var d = {1: 2, 3: 4}", "for ref v in d.values():", "    v += 10", "print(d)"] ==
+  some (.finished ["{1: 12, 3: 14}"])
+#guard (rejection ["var d = {1: 2, 3: 4}", "for v in d.values():", "    v += 10"]) matches some (.immutablePlace ..)
+
+-- `for var` copies implicitly, which neither `T` nor a pair allows.
+#guard (rejection ["var d = Dict[Int, T]()", "for var v in d.values():", "    print(v.n)"]) matches some (.implicitCopy ..)
+#guard (rejection ["var d = {1: 2}", "for var e in d.items():", "    print(e.key)"]) matches some (.implicitCopy ..)
+
+-- A loop over a transfer moves the keys out; the pairs left die with it.
+#guard runMain ["var d = Dict[Int, T]()", "d[1] = T(1)", "d[2] = T(2)", "for k in d^:", "    print(k)",
+    "    if k == 1:", "        break", "print(\"end\")"] ==
+  some (.finished ["del 1", "1", "del 2", "end"])
+
+-- `take_items` leaves the pairs that it did not reach in the dictionary.
+#guard runMain ["var d = Dict[Int, T]()", "for i in range(3):", "    d[i] = T(i)", "for e in d.take_items():",
+    "    print(e.key)", "    if e.key == 1:", "        break", "print(\"left\", len(d))", "_ = d^"] ==
+  some (.finished ["0", "del 0", "1", "del 1", "left 1", "del 2"])
 
 -- What needs a hash or copies is rejected without them.
 #guard (rejection ["var d = Dict[U, Int]()"]) matches some (.typeMismatch ..)

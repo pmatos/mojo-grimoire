@@ -81,7 +81,7 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
   | .assign p e =>
     if env.locatedLast prog p || env.lateIndex prog p then
       let exp := ((inferPlace prog env p).ty).getD .unknown
-      let p ← sc.lowerPlace (keptPlace prog env p e)
+      let p ← sc.lowerPlace (foundPlace prog env p e)
       let p ← if Expr.splits prog env e then sc.hoistPlace p else pure p
       sc.assignPart p (← sc.lower exp e)
       return []

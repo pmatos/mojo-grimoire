@@ -29,9 +29,10 @@ has parameters, is a function with parameters of its own, one for each of
 `Box`, which only the argument gives.
 :::
 
-:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.reached
+:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached
 *Definition: the program that runs.* The program that runs holds `main` and
-the instances that are reached from it. A struct has the methods that its traits
+the instances that are reached from it, then each exported function and method
+and the instances that are reached from those. A struct has the methods that its traits
 give it, besides its own.
 :::
 
@@ -53,5 +54,7 @@ MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
 MojoGrimoire.Comptime.withDefaults 10610853811171309571
 
-MojoGrimoire.Comptime.reached 7859787114199271807
+MojoGrimoire.Comptime.reached 14189724033660346401
+
+MojoGrimoire.Comptime.requestExported 3283160401857178151
 ```

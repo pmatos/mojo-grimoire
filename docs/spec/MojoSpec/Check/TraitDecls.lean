@@ -40,8 +40,8 @@ declarations.
 *Rule: a method that fits a requirement.* A method of the struct `S` fits
 a requirement of the trait `K` when it has the requirement's name and as
 many parameters, `self` included, each of the requirement's type with `K`
-read as `S`, when it returns that type, and when it raises only if the
-requirement does. The name of a parameter matters only when it is
+read as `S`, when it returns that type, when it raises only if the
+requirement does, and when both or neither have the conventions of C. The name of a parameter matters only when it is
 keyword-only in the method or in the requirement: then both have the same
 name there, keyword-only in both (`keywordsAgree`). Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
@@ -60,7 +60,7 @@ been through the type phase, and before the flow phase.
 :::
 
 ```pins
-MojoGrimoire.Core.Ty.renameStruct 15096462473443926807
+MojoGrimoire.Core.Ty.renameStruct 13177688727860745387
 
 MojoGrimoire.Core.FnParams.renameStruct 2197987916526238715
 
@@ -72,7 +72,7 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 
 MojoGrimoire.Check.convFits 12371108438776378521
 
-MojoGrimoire.Check.fitsRequirement 17184788042379688477
+MojoGrimoire.Check.fitsRequirement 11137995717617212920
 
 MojoGrimoire.Check.unmetTrait 1399544137569771350
 

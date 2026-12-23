@@ -47,23 +47,13 @@ theorem paramState_struct {prog : Program} {prm : Param} (param : structParam pr
   rw [ro, conv]
   rfl
 
-/-- The names of the variables that a call binds are its parameters'. -/
-theorem ParamCellsAt.names {parts} {params : List Param} {store : Array Value} {env : Env}
-    (cells : ParamCellsAt parts prog params store env) : env.map Prod.fst = params.map Param.name := by
-  apply List.ext_getElem (by simp [cells.length])
-  intro i h1 h2
-  have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at h1 ⊢; omega
-  have mem := List.getElem_mem (l := params.zip env) lt
-  simp only [List.getElem_zip] at mem
-  simpa using (cells.cells _ _ mem).1
-
 /-- The ordinary parameter bindings, including lists at the roots of
 cells and structs borrowed at paths, form the frame at body entry. -/
 theorem ParamCellsAt.frameOf {parts} {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
     (cells : ParamCellsAt parts prog fd.params store env)
     (ordinary : ∀ p ∈ fd.params, p.conv = .read ∨ p.conv = .owned ∨ p.conv = .mutable)
     (borrow : ∀ p ∈ fd.params, ∀ S, p.ty = .struct S → StructBorrow parts p)
-    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
+    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) (structs : PlainStructs prog) :
     ScalarFrameAt parts prog store (funStart prog fd phase).vars env := by
   have notOut : ∀ prm ∈ fd.params, prm.conv ≠ .out := by
     intro prm mem
@@ -92,7 +82,7 @@ theorem ParamCellsAt.frameOf {parts} {fd : FunDecl} {store : Array Value} {env :
     rw [Check.paramState_name, ← name, lookup_of_mem envDistinct (List.of_mem_zip hc).2] at la
     exact ⟨c, hc, name, Option.some.inj la⟩
   refine ⟨perm, nodup, fun v mem _ => ?_, fun v mem free => ?_, ?_, RefFrame.start plain env,
-    PositionalRooted.start plain, fun b mem => ?_, noDeinit⟩
+    PositionalRooted.start plain, fun b mem => ?_, noDeinit, structs⟩
   · obtain ⟨prm, hp, rfl⟩ := List.mem_map.mp mem
     have hp := List.mem_reverse.mp hp
     obtain ⟨b, hb⟩ := exists_zip_of_mem_left cells.length.symm hp
@@ -143,9 +133,9 @@ distinct names agree with the checker's start of the function. -/
 theorem ParamCells.frame {fd : FunDecl} {store : Array Value} {env : Env} (phase : Phase)
     (cells : ParamCells prog fd.params store env)
     (params : ∀ prm ∈ fd.params, scalarParam prm = true ∨ structParam prog prm = true)
-    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) :
+    (distinct : (fd.params.map Param.name).Nodup) (noDeinit : NoDeinit prog) (structs : PlainStructs prog) :
     ScalarFrame prog store (funStart prog fd phase).vars env := by
-  refine cells.frameOf phase ?_ ?_ distinct noDeinit
+  refine cells.frameOf phase ?_ ?_ distinct noDeinit structs
   · intro p hp
     rcases params p hp with scalar | struct
     · exact (scalarParam_parts scalar).1

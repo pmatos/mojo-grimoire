@@ -83,7 +83,7 @@ def keptTargets (prog : Program) (env : TyEnv) (ms : List Stmt) : List Stmt :=
 
 /-- The place `p` that takes the value `e` in terms of what is kept of it
 (`keptTarget`), when `e` is an element that a pattern assigns. -/
-def keptPlace (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Place :=
+def foundPlace (prog : Program) (env : TyEnv) (p : Place) (e : Expr) : Place :=
   match unpackPart? e with
   | some (h, k) =>
     let (ss, q) := keptTarget prog env h k p

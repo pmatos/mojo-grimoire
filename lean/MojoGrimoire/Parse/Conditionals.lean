@@ -1,4 +1,7 @@
 import MojoGrimoire.Parse.WriteBack
+import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Parse.BindCalls
+import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
 
@@ -59,10 +62,11 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
   | .call "$listcomp" _ => true
-  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es)
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
+      env.pointsToValue prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
-      env.writesPart prog (.method p m es)
+      env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
   | .binary op a b => Expr.splits prog env a || Expr.splits prog env b ||
@@ -90,6 +94,8 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
   let env := (← get).env
   let (e', u) := inferExpr sc.prog env .unknown e
   let own := target.any fun x => Expr.names x e
+  -- A pointer in an arm may point to less than the conditional.
+  if isPointer t && u != some t then return ← put (.list t [e])
   let converts := (u.bind (implicitInit? sc.prog · t)).isSome
   if t == .noneType || !own && !madeByCall sc.prog env e' && (u == some t || constantArg e' && !converts) then put e
   else
@@ -196,6 +202,12 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .place p => do pure (.place (← sc.lowerPlace p))
   | .transfer p => do pure (.transfer (← sc.lowerPlace p))
   | .copy p => do pure (.copy (← sc.lowerPlace p))
+  | .method p "$pointer" es => do
+    let q ← sc.lowerPlace p
+    let some e := (← get).env.madeValue? sc.prog q | return .method q pointerMaker es
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some e))
+    pure (keptPointer h q)
   | .method p m es => do
     let q ← sc.lowerPlace p
     let env := (← get).env
@@ -205,6 +217,10 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let q ← if Expr.listSplits sc.prog env es || env.gettersWait sc.prog (.place q :: es) then
       sc.hoistPlace q else pure q
     let es ← sc.lowerAll [] es
+    let (self, made) := (← get).env.pointedValues sc.prog (.method q m es)
+    if self || !made.isEmpty then
+      let q ← if self then sc.keepPlace q else sc.hoistPlace q
+      return readingValue made (.method q m (← sc.keepValues made es))
     pure (.method q m (← sc.beforeConversions (.method q m es) es))
   | .callValue t c es => do
     let d ← sc.lower .unknown c
@@ -270,11 +286,13 @@ def BodyScope.comprehend (sc : BodyScope) (put : Expr → LowerM (Option Ty)) : 
     let b := (loopBinding? f).getD .plain
     let source ← sc.lower .unknown source
     let outer ← get
-    let (source, t) := inferExpr sc.prog outer.env .unknown (bindExpr sc.prog outer.env source)
-    let t := t.getD .unknown
+    let source := bindExpr sc.prog outer.env source
     let (x, parts) := loopTarget b target (shadowName (unpackName ++ eachMark) outer.env.vars.length)
-    let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
-    let loop := outer.env.forLoop sc.prog x source t b
+    let loop := (outer.env.dictLoop? sc.prog (inferExpr sc.prog outer.env .unknown) x source b).getD <|
+      let (source, t) := inferExpr sc.prog outer.env .unknown source
+      let t := t.getD .unknown
+      let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
+      outer.env.forLoop sc.prog x source t b
     let wrong := if isUnpacked x then loopMisfit sc.prog loop.inner x parts else []
     set { env := loop.inner, done := [] : Lowering }
     parts.zipIdx.forM fun (s, k) => sc.emitBefore s (parts.drop (k + 1) ++ [.expr e])

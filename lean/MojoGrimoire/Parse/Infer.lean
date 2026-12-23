@@ -5,9 +5,12 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
+import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
+import MojoGrimoire.Parse.DictLoops
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -56,10 +59,15 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       match loopBinding? f with
       | some b =>
         let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
+        if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
+          first ++ loop.setup ++ (.whileLoop loop.more
+            (loop.next ++ inferBlock prog result out loop.inner body') ::
+            inferBlock prog result out loop.outer rest)
+        else
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'
-        let loop := env.forLoop prog x source t b
+        let loop := env.forLoop prog x source t b |>.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
@@ -109,7 +117,9 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
     | .listIter _ (.view a) => a != .changing
     | _ => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved, raises := fd.raises
+    { vars := fd.params.map fun p => (p.name, p.ty)
+      origins := (fd.params.filter (·.conv == .ref)).map fun p => (p.name, .parts [⟨p.name, []⟩], .same [p.name])
+      fixed := fixed.map (·.name), resolved, raises := fd.raises
       readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
@@ -162,16 +172,17 @@ the fields of the type `List` (`markPreludeFields`), once each type
 parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017), then
+the origins in each signature are found (`declaredOrigins`, #1822), and
 inference fills in what the program leaves open. The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
 def inferRaw (raw : Program) : Program :=
-  inferProgram (unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw)))))
+  inferProgram (declaredOrigins <| unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw)))))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the
 subset, which `MojoGrimoire.Parse.parseSubset` does. -/
 def parse (source : String) : Except SyntaxError Program := do
-  pure (inferRaw (← parseRaw source))
+  pure (inferRaw (withInput (← lex source) (← parseRaw source) []).1)
 
 end MojoGrimoire.Parse

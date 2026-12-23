@@ -27,6 +27,7 @@ an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
 type, such as `List[Int]`, can fail to resolve. It then supplies no
 integer result to serve as a loop source.
+An index into a pointer names the place that many values after its target.
 :::
 
 :::readable MojoGrimoire.Parse.sizeOf_name_pos MojoGrimoire.Parse.sizeOf_expr_pos
@@ -57,7 +58,7 @@ MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 

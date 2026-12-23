@@ -243,11 +243,12 @@ A transfer to a `var` parameter named by the result origin, including
 a `var self` receiver, uses the existing location. The callee owns
 and releases its contents there, so a returned reference can name
 that same place after a later assignment initializes it.
+A pointer written with its type, `Pointer[t, o](to=p)`, is the value of the
+pointer that it converts.
 :::
 
 ```pins
 MojoGrimoire.Interp.lenOf 535338610497926250
-
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
@@ -255,10 +256,9 @@ MojoGrimoire.Interp.advanceRange 3441793750697807845
 
 MojoGrimoire.Interp.rangeCall 12946095687513579011
 
-MojoGrimoire.Interp.builtinResult 4889393434282851775
+MojoGrimoire.Interp.builtinResult 1860049873116706182
 
 MojoGrimoire.Interp.destroy 5936885956898966673
-
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 
@@ -266,13 +266,13 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 3213299971470478110
+MojoGrimoire.Interp.evalExpr 5008488807956841683
 
 MojoGrimoire.Interp.evalResult 10726825941442623725
 
 MojoGrimoire.Interp.dropAll 13126923896738820397
 
-MojoGrimoire.Interp.evalOperand 454460017457798783
+MojoGrimoire.Interp.evalOperand 17243003252432550090
 
 MojoGrimoire.Interp.loadOperand 13227085840077091194
 
@@ -302,8 +302,7 @@ MojoGrimoire.Interp.execWhile 15547401134401928267
 
 MojoGrimoire.Interp.execBlock 7259146791912172192
 
-MojoGrimoire.Interp.indexedRef 6735015907390974225
-
+MojoGrimoire.Interp.indexedRef 12559677530984718095
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
@@ -317,7 +316,7 @@ MojoGrimoire.Interp.discardDeclWith 6243142015456426031
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.writingResult 11519594899530389852
+MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.stringResult 10242915062159472470
 

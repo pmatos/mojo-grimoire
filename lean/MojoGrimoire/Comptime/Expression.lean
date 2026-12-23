@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Comptime.Foreign
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -199,22 +199,6 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
       -- A loop of compile time repeats its body, and each copy has a place of its own.
       if sc.static || (← get).checking then pure (.deref k e) else heldPlaceOf e
 
-/-- Whether an expression of compile-time code is a type or a trait. -/
-def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
-  let known (p : Place) := do
-    match ← r.known sc p with
-    | some m@(.type _) | some m@(.traits _) => pure (some m)
-    | some _ => pure none
-    | none => match p with
-      | .var x => pure <| (preludeType? x).map .type <|>
-          if preludeTraits.contains x then some (.traits [x]) else none
-      | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
-      | _ => pure none
-  match e with
-  | .place p => known p
-  | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
-  | _ => pure none
-
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/
 def conforms (t : Ty) (ks : List Name) : M Expr := do
@@ -257,13 +241,16 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     return some (← (markIn? args).elim (callOpen r sc g brackets args) pure)
   match bracketed? (.var f) with
   | some (g, brackets) =>
+    if ← callsForeign sc g then return ← foreignCall r sc brackets args
     if g == "materialize" then
       if let [(none, e)] := brackets then
         if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e
     if let some e ← open_ g brackets then return e
     if (sc.names.lookup g).isNone && !(← candidates g).isEmpty then
       return ← erroneous sc (.arityMismatch g 0 brackets.length)
-  | none => if let some e ← open_ f [] then return e
+  | none =>
+    if ← callsForeign sc f then return ← foreignCall r sc [] args
+    if let some e ← open_ f [] then return e
   match ← r.known sc (.var f) with
   | some (.type t) => pure (construct t (← args'))
   | some (.value (.place (.var g)) _) => do
@@ -351,6 +338,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
+    if ← callsForeign sc ((bracketed? p).elim (placeRoot p) (·.1)) then outside "a C function as a value"
     match ← r.known sc p with
     | some m => use sc (placeRoot p) m
     | none => .place <$> r.place sc p
@@ -380,6 +368,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if let .place p := c then
       if let some (g, brackets) := bracketed? p then
         if (sc.names.lookup g).isNone then
+          if ← callsForeign sc g then return ← foreignCall r sc brackets args
           if g == "materialize" then
             if let [(none, e)] := brackets then
               if let .value e _ ← r.meaning { sc with static := true } .unknown e then return e

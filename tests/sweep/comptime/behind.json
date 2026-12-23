@@ -13,7 +13,6 @@
     "comptime/decl_trait_assoc": 1814,
     "comptime/eval_abort": 1814,
     "comptime/eval_assert": 1814,
-    "comptime/eval_dict": 1814,
     "comptime/lit_dict": 1814,
     "comptime/lit_dict_mat": 1814,
     "comptime/lit_int_shift": 1814,

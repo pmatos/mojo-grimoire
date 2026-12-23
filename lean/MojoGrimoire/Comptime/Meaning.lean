@@ -67,12 +67,6 @@ def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr �
   let i ← sd.fields.findIdx? (·.1 == k)
   pure (← args[i]?, (← sd.fields[i]?).2)
 
-/-- The text of a string literal, or of several joined with `+`. -/
-def literalText? : Expr → Option String
-  | .str s => some s
-  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
-  | _ => none
-
 /-- The value of the expression `e` in the pass that checks every declaration,
 which computes nothing: what its normal form tells of it. A statement of the
 program checks the expression where it stands. -/
@@ -282,9 +276,9 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   | .list u => .list <$> r.ty sc u
   | .array u n => (.array · n) <$> r.ty sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
-  | .fn ps u raises => do
+  | .fn ps u effect => do
     let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ← r.ty sc t)
-    pure (.fn (.ofList ps) (← r.ty sc u) raises)
+    pure (.fn (.ofList ps) (← r.ty sc u) effect)
   | t => pure t
 
 end MojoGrimoire.Comptime

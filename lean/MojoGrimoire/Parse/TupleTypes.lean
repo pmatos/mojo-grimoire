@@ -46,7 +46,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
   | .listIter t k => .listIter (Ty.withTuples prog t) k
   | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
   | .struct "StaticString" => if builtinName prog "StaticString" then staticText else .struct "StaticString"
-  | .fn ps r raises =>
+  | .fn ps r effect =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
       .struct (tupleName (ps.types.map Print.tyText))
@@ -55,7 +55,7 @@ def Ty.withTuples (prog : Program) : Ty → Ty
     else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
       if g != "Hasher" && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
-    else .fn ps (Ty.withTuples prog r) raises
+    else .fn ps (Ty.withTuples prog r) effect
   | t => t
 
 /-- The parameters `ps` with their types as `Ty.withTuples` gives them. -/
@@ -160,7 +160,7 @@ def declareTuple : Nat → Program → Name → Program
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if s == hasherName || s == staticName then some [] else appliedArguments prog s with
+    match if s == hasherName || s == staticName || isVectorName s then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts

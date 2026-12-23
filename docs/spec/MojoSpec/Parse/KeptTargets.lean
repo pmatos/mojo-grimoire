@@ -18,7 +18,7 @@ result of a call, is found before `e` and kept as a reference to it. So in
 the index named then.
 :::
 
-:::readable MojoGrimoire.Parse.keptPart MojoGrimoire.Parse.keptIndex MojoGrimoire.Parse.keptPlace
+:::readable MojoGrimoire.Parse.keptPart MojoGrimoire.Parse.keptIndex MojoGrimoire.Parse.foundPlace
 *Rule: the index that a setter takes.* When a struct has a setter, `s[f()]`
 and `s[f()].n` keep the value of the call `f()`, and `s[i]` keeps nothing: the
 index is read when the element is stored. So `i, s[i] = 3, x` stores `x`
@@ -40,5 +40,5 @@ MojoGrimoire.Parse.keptPart 2557558169914698118
 
 MojoGrimoire.Parse.keptIndex 14985091213504310730
 
-MojoGrimoire.Parse.keptPlace 13603964073133177779
+MojoGrimoire.Parse.foundPlace 15639293478454536573
 ```

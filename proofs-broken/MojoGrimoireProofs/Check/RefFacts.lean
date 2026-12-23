@@ -17,27 +17,17 @@ namespace MojoGrimoire.Check.RefFacts
 
 open MojoGrimoire.Core TypeCleanup CallInput RootCleanup
 
-/-- A place reached through a reference may be the same place in each of
-the reference's origins. -/
-theorem resolvePlace_alias {vars : List VarState} {p : Place} {v : VarState} {os : List Place} {m sub tmp : Bool}
-    (found : vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os m sub tmp) :
-    resolvePlace vars p = os.map (rebase · p) := by
-  obtain ⟨name, ty, a, u, mv, h, t, ps⟩ := v
-  simp only at access
-  subst access
-  simp [resolvePlace, found]
-
 /-- The places that `p` may be start from variables in scope that are no
 references, when `p` starts from a variable in scope. -/
 theorem Rooted.resolve {vars : List VarState} (rooted : Rooted vars) {p : Place} {v : VarState}
     (found : vars.find? (·.name == (splitPlace p).1) = some v) {o : Place} (mem : o ∈ resolvePlace vars p) :
     ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias .. := by
   cases access : v.access with
-  | alias os m sub tmp =>
+  | alias os ss m tmp =>
     rw [resolvePlace_alias found access] at mem
     obtain ⟨q, inOs, rfl⟩ := List.mem_map.mp mem
     rw [rebase_root]
-    exact rooted _ _ os m sub tmp found access q inOs
+    exact rooted _ _ os ss m tmp found access q inOs
   | _ =>
     rw [resolvePlace_plain fun w seen => by rw [found] at seen; cases seen; simp [access]] at mem
     cases List.mem_singleton.mp mem
@@ -140,11 +130,11 @@ place may be, and which may point into a temporary when the place is
 reached through a reference that may or is an element of an `Int`. -/
 theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} {p : Place}
     (ok : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out)) :
-    ∃ mid t m sub tmp, s.vars.any (·.name == x) = false ∧
+    ∃ mid t ss m tmp, s.vars.any (·.name == x) = false ∧
       (checkIndices prog p).run s = .ok ((), mid) ∧
       (locatePlace prog p).run mid = .ok (t, mid) ∧
       (tempOrigin prog true (.place p)).run mid = .ok (tmp, mid) ∧
-      out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) m sub tmp,
+      out = { mid with vars := ⟨x, t, .alias (resolvePlace mid.vars p) ss m tmp,
         [], [], [], [], []⟩ :: mid.vars } := by
   have get (st : State) : (MonadState.get : CheckM State).run st = .ok (st, st) := rfl
   unfold checkSimple at ok
@@ -158,9 +148,9 @@ theorem refPlace_ok {prog : Program} {sig : FunDecl} {s out : State} {x : Name} 
     simp only [fresh, Bool.false_eq_true, ite_false] at ok
     obtain ⟨⟨t, os, m⟩, mid, target, ok⟩ := bind_success ok
     obtain ⟨indices, read, rfl⟩ := refTarget_place target
-    obtain ⟨sub, mid', subs, rest⟩ := bind_success ok
-    change Except.ok (ε := CheckError) (_, mid) = _ at subs
-    cases subs
+    obtain ⟨ss, mid', ss, rest⟩ := bind_success ok
+    change Except.ok (ε := CheckError) (_, mid) = _ at ss
+    cases ss
     obtain ⟨tmp, mid2, temp, last⟩ := bind_success rest
     have same : mid2 = mid := tempOrigin_place prog p mid mid2 tmp temp
     rw [same] at temp last
@@ -208,8 +198,8 @@ theorem locatePlace_root {prog : Program} {s out : State} {p : Place} {t : Ty}
 the reference `v` finds the reference still valid and the same place in
 each of its origins initialized. -/
 theorem readAlias_ok {prog : Program} {s out : State} {p : Place} {t : Ty} {v : VarState} {os : List Place}
-    {m sub tmp : Bool} (ok : (readPlace prog p).run s = .ok (t, out))
-    (found : s.vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os m sub tmp)
+    {ss : List Shape} {m tmp : Bool} (ok : (readPlace prog p).run s = .ok (t, out))
+    (found : s.vars.find? (·.name == (splitPlace p).1) = some v) (access : v.access = .alias os ss m tmp)
     (live : s.live = true) (flow : s.phase = .flow) :
     s.stale.contains v.name = false ∧ s.interior.contains v.name = false ∧
       ∀ o ∈ os.map (rebase · p), ∃ w, s.vars.find? (·.name == (splitPlace o).1) = some w ∧

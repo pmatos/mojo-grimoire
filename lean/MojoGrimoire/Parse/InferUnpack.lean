@@ -303,7 +303,7 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
   | .assign p e =>
     (unpackPart? e).map fun (h, k) =>
       let (part, moved) := takenPart env h k
-      let q := keptPlace prog env p e
+      let q := foundPlace prog env p e
       -- What a setter takes dies once it is called, and not with the tuple.
       if moved && setsSubscript prog env p && !(inferExpr prog env .unknown part).2.any (byValueIn prog) then
         let own := keptName h k ++ "^"

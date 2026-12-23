@@ -92,7 +92,8 @@ regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
 subscript of a list is not. It keeps, too, the structs that the
-program's declarations resolve in their order (`resolvedInOrder`).
+program's declarations resolve in their order (`resolvedInOrder`), and the
+places that each reference is bound to.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -105,6 +106,7 @@ or `ref` ones passed what may change. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
 So may a subscript of a struct with a setter, which stores the changed
 value back.
+The target of a pointer may change when the pointer may change it.
 :::
 
 :::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -196,7 +198,8 @@ MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.otherParam 7688086069475894208
 
-MojoGrimoire.Parse.TyEnv 17847899464875574364
+MojoGrimoire.Parse.TyEnv 2452405899089079556
+
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -208,7 +211,7 @@ MojoGrimoire.Parse.TyEnv.placeTy 1564816188920539553
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
-MojoGrimoire.Parse.TyEnv.mutableAt 115932303347414866
+MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
 

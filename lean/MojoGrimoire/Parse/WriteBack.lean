@@ -113,17 +113,19 @@ def BodyScope.storePart (sc : BodyScope) : Place → Expr → LowerM Unit
   | p, v => sc.emit (.assign p v)
 
 /-- Assigns the value `e` to the place `p`, a part of a subscript read late. A
-setter of the part itself takes its index and `e` as operands, whose getters
-come first. -/
+setter of the part itself takes its index and a part `e` of another such
+subscript as operands, whose getters come first. -/
 def BodyScope.assignPart (sc : BodyScope) (p : Place) (e : Expr) : LowerM Unit := do
   let t := (inferPlace sc.prog (← get).env p).ty.getD .unknown
   let p := readAgain (← sc.hoistPlace p)
   let e ← sc.storedValue t e
-  match p with
-  | .index q i => do
+  let env := (← get).env
+  let late := match e with | .place q => env.lateField sc.prog q | _ => false
+  match p, late with
+  | .index q i, true => do
     let i ← sc.readFirst none i
     sc.storePart (.index q i) (← sc.readFirst none e)
-  | p => sc.storePart p e
+  | p, _ => sc.storePart p e
 
 /-- Does the augmented assignment `f` of `e` to the place `p`, a part of a
 subscript read late. -/

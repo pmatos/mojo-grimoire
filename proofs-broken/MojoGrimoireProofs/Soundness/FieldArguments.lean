@@ -57,26 +57,6 @@ structure PreparedField (prog : Program) (vars : List VarState) (env : Env)
   origin : ∀ r, pendingValue store p = .place r → FieldOrigin prog vars env (a, prm) r
   direct : ∀ rest, tempLocs (pendingValue store p :: rest) = tempLocs rest
 
-/-- A direct argument starts from a complete borrowed part. The
-part lies in a struct cell or is itself a scalar cell. -/
-theorem fieldBase {vars} {v : VarState} {store}
-    (frame : ScalarFrameAt true prog store vars env building)
-    (found : vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
-    (source : (∃ S, v.ty = .struct S) ∨ v.access ≠ .owned ∧ (v.ty = .int ∨ v.ty = .bool)) :
-    ∃ base w, env.lookup v.name = some (partBinding base v) ∧ partAt store base = some w ∧
-      v.access ≠ .owned ∧ WholeValue prog v.ty w ∧
-      (StructRoot store base ∨ base.path = [] ∧ ScalarValue v.ty w) := by
-  obtain ⟨base, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
-  refine ⟨base, w, lookup, held, ?_⟩
-  rcases cell with ⟨atRoot, scalar⟩ | ⟨cell, root⟩
-  · rcases source with ⟨S, ty⟩ | ⟨borrowed, ty⟩
-    · have localTy := scalar.ty
-      rw [ty] at localTy
-      rcases localTy with (h | h) | ⟨_, h, _⟩ <;> cases h
-    have value := ((scalar.borrowed borrowed).param prog).toScalar ty
-    exact ⟨borrowed, .scalar value, .inr ⟨atRoot, value⟩⟩
-  · exact ⟨cell.free, cell.whole, .inl root⟩
-
 /-- Locate a field relative to the binding, preserving the caller's
 machine. A copied scalar remains a delayed load of that very field. -/
 theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
@@ -104,7 +84,7 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
       have prep : ReadOnly (prepareArg prog (placeRef prog fuel env) (evalOperand prog fuel env)
           result copyResult prm (.place p)) m (.arg (.place r)) := by
         rcases mode with eq | eq <;> simp only [prepareArg, eq, borrow, Bool.false_eq_true, ite_false]
-        all_goals exact (placeRef_fields lookup m p steps fuel path).bind (ReadOnly.pure _ _)
+        all_goals exact (placeRef_fields lookup m p steps fuel declared path).bind (ReadOnly.pure _ _)
       apply prep.bindRuns
       rw [intElemArg_eq_pure _ _ _ _ _ noIndex]
       refine RunsAs.pure ⟨rfl, trivial, ?_, by simp [pendingValue],
@@ -129,7 +109,7 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
         | zero => exact ReadOnly.out _ _
         | succ n =>
           simp only [evalOperand]
-          exact ((placeRef_fields (prog := prog) lookup m p steps n path).bind (ReadOnly.pure (Operand.loc _) m)).nested 1
+          exact ((placeRef_fields (prog := prog) lookup m p steps n declared path).bind (ReadOnly.pure (Operand.loc _) m)).nested 1
       have load : OperandAt m.store prm.ty (.loc r) := .loc slot atPart (whole.toScalar scalar)
       simp only [prepareArg, read, byValue, ite_true, bind_assoc, pure_bind]
       exact operand.bindRuns (RunsAs.pure ⟨rfl, ⟨_, load, scalar⟩, load.value scalar,

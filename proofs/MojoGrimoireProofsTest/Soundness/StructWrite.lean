@@ -2,9 +2,7 @@ import MojoGrimoire.Check.Elaboration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoireProofs.Soundness.StructEffect
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 import MojoGrimoireProofs.Soundness.ScalarCleanup
 import MojoGrimoireProofs.Soundness.ScalarBind
 

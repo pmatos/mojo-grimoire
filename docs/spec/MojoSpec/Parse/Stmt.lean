@@ -92,6 +92,8 @@ literal alone on the line after a field, when no
 line after it continues the field's line (`simpleMember`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
 "bare expressions must not appear within structs".
+A field whose type names the places that a pointer may point to is outside the
+subset.
 :::
 
 :::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
@@ -151,7 +153,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 17645698316676697563
+MojoGrimoire.Parse.decls 14219772949679264680
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
@@ -159,7 +161,7 @@ MojoGrimoire.Parse.parseTokens 5294644293693787098
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 13830446684868585545
+MojoGrimoire.Parse.simpleMember 14619401292165936261
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
