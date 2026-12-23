@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.paramBound MojoGrimoire.Parse.markInferred MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
+:::readable MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.paramBound MojoGrimoire.Parse.markInferred MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
 *Definition: parameters in brackets.*
 $$`\begin{array}{lcl}
 \mathit{tparams} & ::= & [\,(\mathit{tparam}~,)^*~\mathit{tparam}^?\,] \\
@@ -20,7 +20,8 @@ $$`\begin{array}{lcl}
 The parameters before `//` take their arguments only from the types of a
 call's arguments, and those after `*`, or after a parameter `*ns`, only by
 name. Whether a single name after `:` is a trait or the type of a value
-depends on its declaration. A declaration whose parameters are only types
+depends on its declaration. A bound `K` may also be a function type that is
+not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
 parameters with the claim after its `where`.
 :::
@@ -42,7 +43,7 @@ trait is its docstring.
 
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
-MojoGrimoire.Parse.paramBound 9049211935423809806
+MojoGrimoire.Parse.paramBound 16163906451377023193
 
 MojoGrimoire.Parse.markInferred 2004524524627171262
 
@@ -61,4 +62,6 @@ MojoGrimoire.Parse.constDecl 16717754074863932253
 MojoGrimoire.Parse.ctConstant 11046651858212141394
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
+
+MojoGrimoire.Parse.boundName 2835737795456299521
 ```
