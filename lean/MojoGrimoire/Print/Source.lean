@@ -286,9 +286,14 @@ imports. -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    [("std.math", mathFunctions), ("std.testing", assertFunctions), ("std.memory", memoryFunctions)].filterMap fun (m, xs) =>
+    [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
       let used := prog.imported.filter xs.contains
       if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
+
+/-- The import of the operations on vectors that `prog` imports (`importLines`). -/
+def memoryImports (prog : Program) : List String :=
+  let used := prog.imported.filter memoryFunctions.contains
+  if used.isEmpty then [] else ["from std.memory import " ++ ", ".intercalate used]
 
 /-- The text of a program: its imports, and its declarations in the order of
 `Program.declOrder`, a blank line between two, and a line break at the end. A constant stands where the program records it. -/
@@ -301,7 +306,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let order := prog.declOrder
   let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
-  "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
+  "\n\n".intercalate (importLines prog ++ memoryImports prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 /-- A struct with a destructor body and no recorded declaration gets the
 canonical one, `__deinit__(deinit self)`, which is the text its printer

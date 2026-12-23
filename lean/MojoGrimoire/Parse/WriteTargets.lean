@@ -177,7 +177,7 @@ def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
 element, as inference read it, as a literal of one `Int`, which is read after
 the value, and the value `e` inferred on its own, never an operand of a method
 of its type (#1582). For an element of another number type, the value is made
-first (`bindWrite`). -/
+first (`savedValue`). -/
 def elementAfterValue (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Expr → Expr
   | .binary _ a _ | .call _ (a :: _) =>
     let t := ((env.leafTy prog a).filter (·.isNum)).getD .int
@@ -278,6 +278,18 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op
       | _, _ => st
   | st => st
 
+/-- The declaration that saves the value of the augmented assignment `s`, and
+`s` with the saved value: when the destination is an element read late
+(`lateElement`) of another number type than `Int`, and the value runs a call
+(#1813). -/
+def savedValue (prog : Program) (env : TyEnv) : Stmt → Option (Stmt × Stmt)
+  | .expr (.call f [.place p, rhs]) => do
+    guard (augOps.any (·.1 == f) && lateElement prog env p)
+    guard ((inferExpr prog env .unknown (.place p)).2 != some Ty.int && exprRunsCall (inferExpr prog env .unknown rhs).1)
+    let h := "$value" ++ toString env.vars.length
+    pure (.decl h .unknown (some rhs), .expr (.call f [.place p, .place (.var h)]))
+  | _ => none
+
 /-- Save the call's location before a write: a subscript whose getter
 returns a reference, and whose struct has no setter (`getsReference`), is
 a call of that getter (`getterCalls`), located before the value, also
@@ -316,23 +328,6 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (getterCalls prog env key p)
       pure (bindings, store q, after)
   | _ => none
-
-/-- `bindTarget` of the write `s`, which saves the value too, after the
-destination, when that is an element read late (`lateElement`) of another
-number type than `Int` and the value runs a call (#1813). -/
-def bindWrite (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
-  let first := match s with
-    | .expr (.call f [.place p, rhs]) =>
-      if augOps.any (·.1 == f) && lateElement prog env p &&
-          (inferExpr prog env .unknown (.place p)).2 != some Ty.int && exprRunsCall (inferExpr prog env .unknown rhs).1
-      then some (f, p, rhs) else none
-    | _ => none
-  match first with
-  | some (f, p, rhs) =>
-    let h := "$value" ++ toString env.vars.length
-    (bindTarget prog env (.expr (.call f [.place p, .place (.var h)]))).map fun (bindings, store) =>
-      (bindings ++ [Stmt.decl h .unknown (some rhs)], store)
-  | none => bindTarget prog env s
 
 mutual
 /-- The literal `e` that initializes a value of a known type where it

@@ -1,6 +1,6 @@
-import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
 
@@ -21,9 +21,9 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let (left, right) := balanced op left right
   if let some r := optionalComparison prog op left right then r else
   if let some r := env.viewComparison prog op left right then r else
-  if let some r := vectorOperator op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
+  if let some r := vectorOperator op left right then r else
   if op == .and || op == .or then
     if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)

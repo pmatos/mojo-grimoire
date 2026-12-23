@@ -22,17 +22,18 @@ open MojoGrimoire.Core MojoGrimoire.Check
 applied types deep at most: that of an optional value names what it can hold,
 and that of a tuple the types of its elements, which it does not say inside
 another type. Deep in another type a struct of the program names its file, so
-there it has no name here; a vector has one everywhere. -/
+there it has no name here. -/
 def structText (prog : Program) : Nat → Nat → Name → Option String
   | 0, _, _ => none
   | fuel + 1, depth, s =>
+    if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
     else if isTupleName s || isOptionalName s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
       pure s!"{g}[{", ".intercalate args}]"
-    else if depth ≥ 2 && !isVectorName s then none else some s
+    else if depth ≥ 2 then none else some s
 
 /-- The name of the type of a value in its representation. -/
 def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText prog 64) 0 t
