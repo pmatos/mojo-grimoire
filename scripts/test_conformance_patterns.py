@@ -228,12 +228,12 @@ class NamesHoldingAQuote(unittest.TestCase):
         self.assertEqual(classify(message, load_patterns()), "unknownVariable")
 
     def test_the_loose_pattern_does_not_take_a_bare_immutable(self):
-        # The keyword-argument message keeps no class until the model reads
-        # keyword arguments (#352), rather than the callee's name's class.
+        # The keyword-argument message has its own class (#1740), whatever
+        # the callee's name.
         message = (
             "invalid call to 'immutable': unexpected keyword argument 'uninitialized'"
         )
-        self.assertIsNone(classify(message, load_patterns()))
+        self.assertEqual(classify(message, load_patterns()), "unexpectedKeyword")
 
 
 class Suite(unittest.TestCase):

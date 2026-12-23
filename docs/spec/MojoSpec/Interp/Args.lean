@@ -48,7 +48,8 @@ arguments, made as its arguments are evaluated, in order; the hidden
 variables of the temporary origin arguments made in its arguments that die
 there, each filled as its argument is evaluated, before the
 argument's own temporary; and the temporaries of its subscripts read late,
-made after all of these, when their getters are called. The hidden
+made after all of these, when their getters are called, by the turns of the
+arguments. The hidden
 variables are taken in the order their numbers give, the order they are
 filled (`fillOrder`). So
 `g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
@@ -150,7 +151,7 @@ MojoGrimoire.Interp.explicitBuiltinCopy 5975354101903736763
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
-MojoGrimoire.Interp.madeBy 12478785390177253971
+MojoGrimoire.Interp.madeBy 2747482894516650198
 
 MojoGrimoire.Interp.dropMade 11178180315815671561
 
@@ -190,7 +191,7 @@ MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
-MojoGrimoire.Interp.writtenParts 4837458838435236934
+MojoGrimoire.Interp.writtenParts 8107653341857741019
 
 MojoGrimoire.Interp.writerCall 15812139264229774421
 

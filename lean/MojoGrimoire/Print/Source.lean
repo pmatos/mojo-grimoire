@@ -183,15 +183,20 @@ def typeParamsText (tps : List (Name × List Name)) : String :=
       t ++ (if bs.isEmpty then "" else ": " ++ " & ".intercalate bs)) ++ "]"
 
 /-- The lines of a function at the depth `d`, with its type parameters
-`tps`, if it is generic, and the default values `ds` of its parameters. A
-copy or a move initializer is an `__init__` whose parameter after
-`out self` is keyword-only, after `*` (`copyInitName`). -/
+`tps`, if it is generic, and the default values and the markers of its
+parameters, which `extras` holds. A copy or a move initializer is an
+`__init__` whose parameter after `out self` is keyword-only, after `*`
+(`copyInitName`). -/
 def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := [])
-    (ds : List (Name × Expr) := []) : List String :=
-  let text (p : Param) := paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))
-  let (name, ps) := if fd.name == copyInitName || fd.name == moveInitName then
-      ("__init__", match fd.params.map text with | s :: rest => s :: "*" :: rest | [] => [])
-    else (fd.name, fd.params.map text)
+    (extras : List (Name × Expr) × Markers := ([], {})) : List String :=
+  let (ds, m) := extras
+  let special := fd.name == copyInitName || fd.name == moveInitName
+  let name := if special then "__init__" else fd.name
+  let star := if special then some 1 else m.star
+  let ps := fd.params.zipIdx.flatMap fun (p, i) =>
+    (if star == some i then ["*"] else []) ++
+      [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
+      (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ typeParamsText tps ++ "(" ++ ", ".intercalate ps ++ ")" ++
     (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
 
@@ -208,22 +213,33 @@ def conformanceText (sd : StructDecl) : String :=
   if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
+/-- The default values and the markers of the parameters of the declaration
+of `prog` that the name `key` stands for, the `i`th of its name. -/
+def paramExtras (prog : Program) (key : Name) (i : Nat) : List (Name × Expr) × Markers :=
+  let key := overloadName key i
+  ((prog.defaults.lookup key).getD [], (prog.markers.lookup key).getD {})
+
+/-- The number of the declarations `ds` before the `i`th that have the name
+of the `i`th. -/
+def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
+  (ds.take i).countP fun fd => some fd.name == ds[i]?.map (·.name)
+
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
 `__deinit__(deinit self)` with the body it records. A generic method's
-type parameters, which `generics` records under `S.m`, go with the first
+type parameters, which `prog` records under `S.m`, go with the first
 method of its name, a static method follows `@staticmethod`, an initializer
-that is a conversion `@implicit`, and a
-parameter has the default value that `defaults` records under `S.m`. -/
-def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List Name)) := [])
-    (defaults : List (Name × List (Name × Expr)) := []) : Member → List String
+that is a conversion `@implicit`, and the
+parameters have the default values and the markers that `prog` records
+(`paramExtras`). -/
+def memberLines (prog : Program) (sd : StructDecl) : Member → List String
   | .field i => match sd.fields[i]? with
     | some (f, t) => line 1 ("var " ++ f ++ ": " ++ tyText t)
     | none => []
   | .init => (sd.earlierInits ++ sd.init.toList).zipIdx.flatMap fun (fd, i) =>
       (if sd.implicitInits.contains i then line 1 "@implicit" else []) ++
-        funLines 1 fd [] ((defaults.lookup (sd.name ++ ".__init__")).getD [])
+        funLines 1 fd [] (paramExtras prog (sd.name ++ ".__init__") i)
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
@@ -232,8 +248,8 @@ def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List N
   | .method i => match sd.methods[i]? with
     | some fd =>
       let tps := if sd.methods.findIdx (·.name == fd.name) == i then
-        (generics.lookup (sd.name ++ "." ++ fd.name)).getD [] else []
-      let ds := (defaults.lookup (sd.name ++ "." ++ fd.name)).getD []
+        (prog.generics.lookup (sd.name ++ "." ++ fd.name)).getD [] else []
+      let ds := paramExtras prog (sd.name ++ "." ++ fd.name) (earlierNamed sd.methods i)
       (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd tps ds).take 1 ++ line 2 "..."
@@ -242,16 +258,14 @@ def memberLines (sd : StructDecl) (generics : List (Name × List (Name × List N
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
-def structLines (sd : StructDecl) (ms : List Member)
-    (generics : List (Name × List (Name × List Name)) := [])
-    (defaults : List (Name × List (Name × Expr)) := []) : List String :=
+def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List String :=
   let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
   let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
     [(if sd.trait then "trait " else "struct ") ++ sd.name ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd) ++ ":"]
-  let body := ms.flatMap (memberLines sd generics defaults)
+  let body := ms.flatMap (memberLines prog sd)
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
 /-- The import that the program `prog` needs: that of `Hasher`, when one of
@@ -268,8 +282,8 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let decls := prog.declOrder.filterMap fun
     | .func i => prog.funs[i]?.map fun fd =>
       funLines 0 fd (if prog.funs.findIdx (·.name == fd.name) == i then (prog.generics.lookup fd.name).getD [] else [])
-        ((prog.defaults.lookup fd.name).getD [])
-    | .struct i ms => prog.structs[i]?.map (structLines · ms prog.generics prog.defaults)
+        (paramExtras prog fd.name (earlierNamed prog.funs i))
+    | .struct i ms => prog.structs[i]?.map (structLines prog · ms)
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 mutual

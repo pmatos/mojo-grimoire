@@ -13,7 +13,10 @@ open MojoSpecSite
 :::readable MojoGrimoire.Check.checkInvocation MojoGrimoire.Check.literalResult (pin := MojoGrimoire.Check.callOrder)
 For a call with a signature, find the locations passed to its
 parameters. Check each operand's own type before reporting an arity
-error, then match the arguments in order. A String equality or
+error, then match the arguments in order. When the arguments have turns,
+their own errors come first, as the text gives them, and the misfits
+after, in the order of the parameters: those of the types, then the
+implicit copies (`misfitsInTurn`). A String equality or
 inequality with an operand of the wrong type has no matching method.
 An ordering has a single candidate, so the same operand gives
 `typeMismatch`. A quoted literal's operators `+`, `*` and the
@@ -80,7 +83,7 @@ read or assigned.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 4370317364102285264
+MojoGrimoire.Check.checkInvocation 10493565166584101520
 
 MojoGrimoire.Check.callOrder 4692337122464703614
 
@@ -98,7 +101,7 @@ MojoGrimoire.Check.sliceMisfit 12968181433114937604
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
-MojoGrimoire.Check.rejectStringMethod 10647195169056333633
+MojoGrimoire.Check.rejectStringMethod 4872356027435944504
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 

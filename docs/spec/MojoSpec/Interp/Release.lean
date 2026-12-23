@@ -45,7 +45,12 @@ that die after it, which a call releases after it returns otherwise
 (`lateDrops`), and writes those temporaries back last.
 :::
 
-:::readable MojoGrimoire.Interp.finishRaised MojoGrimoire.Interp.callEnds
+:::readable MojoGrimoire.Interp.callTurned MojoGrimoire.Interp.finishRaised MojoGrimoire.Interp.callEnds
+*Calls whose arguments have turns.* The callee binds its parameters, and
+destroys them, in the order of its declaration, whatever the order of the
+arguments. The caller releases what the arguments made in the order of the
+text (`callTurned`).
+
 *Releases when the callee raises.* When the body of the callee raises,
 the call still releases what its normal end would: the places that die
 at it, then its argument temporaries and hidden places in reverse
@@ -65,15 +70,17 @@ fields.
 ```pins
 MojoGrimoire.Interp.dropPresent 7707494954483400954
 
-MojoGrimoire.Interp.callEnds 4729929100639943958
+MojoGrimoire.Interp.callEnds 1452247847444355569
 
-MojoGrimoire.Interp.finishRaised 18005972938807899647
+MojoGrimoire.Interp.finishRaised 4456623672607772778
 
-MojoGrimoire.Interp.finishCall 11444922396891739199
+MojoGrimoire.Interp.finishCall 12242229889140483472
 
 MojoGrimoire.Interp.callTemps 3429821691429669195
 
 MojoGrimoire.Interp.evalReleased 12263186081368094205
 
 MojoGrimoire.Interp.lateDrops 1810666862093070403
+
+MojoGrimoire.Interp.callTurned 18023459729452538640
 ```

@@ -84,6 +84,7 @@ def CheckError.className : CheckError → String
   | .raisingCall => "raisingCall"
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
+  | .unexpectedKeyword .. => "unexpectedKeyword"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String

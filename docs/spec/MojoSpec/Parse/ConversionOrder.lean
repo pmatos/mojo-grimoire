@@ -15,7 +15,8 @@ open MojoSpecSite
 arguments, in the order of the text, before it converts the first one. Then
 it runs the conversions, in the order of its parameters. So in
 `f(e(1), e(2))`, where both arguments convert, both calls of `e` run before
-either conversion. An element of a list or a tuple literal converts as soon
+either conversion, and `f(b=e(1), a=e(2))` runs `e(1)` first and converts
+the value of `a` first. An element of a list or a tuple literal converts as soon
 as it is evaluated.
 :::
 
@@ -37,7 +38,7 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 2964328431862834636
+MojoGrimoire.Parse.TyEnv.waits 18233532868398847364
 
 MojoGrimoire.Parse.TyEnv.convertsArg 7641857382045312210
 
@@ -47,5 +48,5 @@ MojoGrimoire.Parse.TyEnv.inert 12211700603324008324
 
 MojoGrimoire.Parse.TyEnv.settled 8412468486505556754
 
-MojoGrimoire.Parse.TyEnv.storedAs 14273448770584125265
+MojoGrimoire.Parse.TyEnv.storedAs 11624671940490425796
 ```

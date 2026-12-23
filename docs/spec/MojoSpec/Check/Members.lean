@@ -12,8 +12,10 @@ open MojoSpecSite
 
 What a name selects in a program and in a struct.
 
-:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor
+:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.turnedDecl MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor
 *Definition: lookups.* A function name selects the first function of that name.
+A call whose arguments have turns sees its parameters in the order of the
+arguments, and its `out` result last (`turnedDecl`).
 A method name selects the corresponding method of a struct. A struct declares a destructor if it
 declares `__deinit__` or its older name `__del__`.
 :::
@@ -64,7 +66,7 @@ in declaration order, equals it.
 :::
 
 ```pins
-MojoGrimoire.Check.findFun 16270698893180978876
+MojoGrimoire.Check.findFun 11627529209740234485
 
 MojoGrimoire.Check.findMethod 3480572130732337297
 
@@ -87,4 +89,6 @@ MojoGrimoire.Check.memberCallError 5741964707538953742
 MojoGrimoire.Check.repeatsFieldwise 17611572902339508687
 
 MojoGrimoire.Check.repeatedFieldwise 2389014794252075317
+
+MojoGrimoire.Check.turnedDecl 11794746015756704473
 ```

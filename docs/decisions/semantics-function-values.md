@@ -206,8 +206,9 @@ These uses remain outside the subset.
   gives a type other than `T`. The human ruled this a compiler bug on
   2026-12-11. The modelled copy and its decision log are tracked by #969.
 
-A method used as a value, `S.m`, is an unknown name (#935), and a keyword
-argument of a call of a value is not read, as for any call (#1740).
+A method used as a value, `S.m`, is an unknown name (#935). A call of a
+value takes keywords by the names of its function type
+([keyword arguments](semantics-keyword-arguments.md)).
 
 ## Known gaps
 

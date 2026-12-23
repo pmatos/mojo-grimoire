@@ -5,6 +5,7 @@ import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.Continuation
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Parse.ArgNames
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
@@ -17,8 +18,7 @@ call names (`MojoGrimoire.Parse.callPlace`, #83).
 
 A postfix chain starts from a primary expression. From a name, it stays a
 place while it reads fields and indices; `x^`, `x.copy()`, a method call
-`x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. Parentheses around a name preserve
-that call. A call of another term, such as `xs[0](…)` or `g()(…)`, calls
+`x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. A call of another term, such as `xs[0](…)` or `g()(…)`, calls
 its value (`callValue`, #418). `x^` followed by `.`
 stays a place, `transferred x`, whose fields and methods the chain goes on
 to read: the compiler reads `x^.f` as the field `f` of `x`, which it
@@ -26,11 +26,9 @@ borrows, and `x^.m(…)` as a call on `x` that takes it only for a method
 whose `self` is `var`. The type of a literal `[…]` is left for
 inference, and `List[T]()` is an empty list of `T`, where `T` is a type
 argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e₁, …, eₙ)`
-with arguments is read as a call of `List`'s initializer, which the checker
+is read as a call of `List`'s initializer, which the checker
 accepts only for one argument, a list or an array of `T` that it copies
-(#103), or an integer range when `T` is `Int` (#121, #239), and rejects
-otherwise (#46). The compiler also accepts other iterables, which are
-outside the subset.
+(#103), or an integer range when `T` is `Int` (#121, #239).
 
 `List.a` without `[…]` is read as a field of the name `List` when the model
 gives the compiler's error for it (`atListField`, #1039): for a name `a` that
@@ -38,8 +36,8 @@ gives the compiler's error for it (`atListField`, #1039): for a name `a` that
 of the prelude type without `[…]` is a syntax error. A local variable named
 `List` follows the ordinary rules for variables (#232).
 
-`^` is also binary XOR. As in the compiler, `^` after a term is XOR when the next token of the logical line can start
-an expression and is not `.`, and a transfer otherwise.
+`^` after a term is binary XOR when the next token of the logical line can
+start an expression and is not `.`, and a transfer otherwise.
 -/
 
 namespace MojoGrimoire.Parse
@@ -308,7 +306,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         return ← trailers n (.expr (.call u.simdName [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if ← acceptSym "(" then
-        let args ← exprList n ")"
+        let args ← argList n
         if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
         else trailers n (.expr (.method p f args))
       else
@@ -328,7 +326,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
           if ← acceptSym "," then
             let rest ← exprList n "]"
             expectSym "("
-            let args ← exprList n ")"
+            let args ← argList n
             return ← trailers n (.expr (.call (instanceName g ((i :: rest).map typeArgText)) args))
         expectSym "]"
         trailers n (.place (.index p i))
@@ -340,7 +338,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
-      let args ← exprList n ")"
+      let args ← argList n
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c => trailers n (.expr (.callValue .unknown c args))
@@ -408,6 +406,22 @@ def primary (fuel : Nat) : P Term :=
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | _ => pure (.place (.var (← name)))
+
+/-- Reads the arguments of a call up to its `)`, each a positional one or
+`x=e`, where no name of `seen`, those given before, comes again and no
+positional one follows (#1740). -/
+def argList (fuel : Nat) (seen : List Name := []) : P (List Expr) :=
+  match fuel with
+  | 0 => fail "a list too long"
+  | n + 1 => do
+    if ← acceptSym ")" then return []
+    let x? ← argName seen
+    let e ← expr n
+    let e := x?.elim e (keywordArg · e)
+    if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen)))
+    else
+      expectSym ")"
+      pure [e]
 
 /-- Reads expressions separated by commas, up to the closing symbol
 `close`. -/

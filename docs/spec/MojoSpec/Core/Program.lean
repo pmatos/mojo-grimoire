@@ -159,13 +159,13 @@ function, or its $`i`-th struct with the order of its members. Some
 errors of a program are reported in the order of the source.
 :::
 
-:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText
+:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts
 *Definition: programs.* A program is a list of structs and a list of
 functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
 generic function, each with the traits that bound it, and the default
-values of each function's parameters, under its name, or `S.m` for a
-method. It runs by calling the function $`\mathsf{main}`. Two programs
+values and the markers `/` and `*` of each function's parameters, under its
+name, or `S.m` for a method. It runs by calling the function $`\mathsf{main}`. Two programs
 are equal when all of these are.
 An instance of a generic function is named by the function and its type
 arguments, `g[S, Int]`, as a call writes them.
@@ -222,7 +222,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 11574301232641594060
+MojoGrimoire.Core.Program 2651230597354850128
 
 MojoGrimoire.Core.StructDecl.defaultMembers 3386280997823914518
 
@@ -248,7 +248,7 @@ MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
 
 MojoGrimoire.Core.instanceName 11131257750672118347
 
-MojoGrimoire.Core.typeArgText 6619765974043264646
+MojoGrimoire.Core.typeArgText 11768476068402129994
 
 MojoGrimoire.Core.copyInitName 10359633608812003542
 
@@ -263,4 +263,6 @@ MojoGrimoire.Core.StructDecl.moveInit 10531168015996546662
 MojoGrimoire.Core.replacedInitName 15784411152000361986
 
 MojoGrimoire.Core.StructDecl.variant 6102020059774621705
+
+MojoGrimoire.Core.typeArgTexts 7003890879100104509
 ```

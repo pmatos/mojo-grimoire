@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Equality
+import MojoGrimoire.Core.Keywords
 
 /-!
 The declarations of the core calculus: functions, structs and programs.
@@ -173,13 +173,18 @@ The parser also records the order of its declarations in the source,
 `order`, since the compiler reports some errors in that order (#96), and
 the type parameters of each generic function, `generics`: the function's
 name, then each parameter's name with the traits that bound it, in the
-order written, as `def g[T: K & L, U](…)` declares them (#1333). -/
+order written, as `def g[T: K & L, U](…)` declares them (#1333). The
+default values of a function's parameters, `defaults`, and the markers `/`
+and `*` among them, `markers`, stand under its name, `S.m` for a method;
+those of the later declarations of an overloaded name under their internal
+names (`overloadName`, #1740). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
   order : List Decl := []
   generics : List (Name × List (Name × List Name)) := []
   defaults : List (Name × List (Name × Expr)) := []
+  markers : List (Name × Markers) := []
   deriving BEq
 
 /-- The name of the instance of the generic function `g` at the type
@@ -188,12 +193,21 @@ arguments written `args`, as an explicit call writes them:
 def instanceName (g : Name) (args : List String) : Name :=
   g ++ "[" ++ ", ".intercalate args ++ "]"
 
-/-- The text of a type argument as a call writes it: a name, or an integer
-literal, which is no type; `?` for any other expression. -/
+mutual
+/-- The text of a type argument as a call writes it: a name, or what is no
+type, an integer literal or a call such as `origin_of(x)`; `?` for any
+other expression. -/
 def typeArgText : Expr → String
   | .place (.var n) => n
   | .int k => toString k
+  | .call f es => if f.startsWith "$" then "?" else f ++ "(" ++ ", ".intercalate (typeArgTexts es) ++ ")"
   | _ => "?"
+
+/-- The text of each of the type arguments `es`. -/
+def typeArgTexts : List Expr → List String
+  | [] => []
+  | e :: es => typeArgText e :: typeArgTexts es
+end
 
 
 /-- The order of the members of the struct `sd` when none was recorded:

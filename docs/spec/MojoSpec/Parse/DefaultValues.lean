@@ -20,7 +20,7 @@ fails when the Lean changes under it.
 A call may leave out the arguments of the parameters that have default
 values, from the first that has one.
 
-:::readable MojoGrimoire.Parse.defaultDecl MojoGrimoire.Parse.defaultArgs
+:::readable MojoGrimoire.Parse.defaultDecl MojoGrimoire.Parse.defaultArgs MojoGrimoire.Parse.defaultValues
 *Rule: a call that leaves arguments out.* A call of a function, of a
 method, through a value or through its struct, or of a struct's
 initializer, that gives its first inputs and leaves out the others takes
@@ -39,16 +39,17 @@ integer literal, maybe negated, of a parameter of a number type, or `True` or
 `False` of a `Bool` one, or `None` of an optional value. Any other, such as a call, which Mojo evaluates
 once when it compiles the program, or a string literal, is outside the
 subset, as is a default value in a trait's method, whose value a call
-through a type parameter would take in place of the struct's, and one of
-a function or method that another declaration of its name overloads.
+through a type parameter would take in place of the struct's.
 :::
 
 ```pins
 MojoGrimoire.Parse.defaultDecl 8572148649268062524
 
-MojoGrimoire.Parse.defaultArgs 13186652912752508714
+MojoGrimoire.Parse.defaultArgs 5562507373058829606
 
 MojoGrimoire.Parse.keptDefault 9993903882383661140
 
-MojoGrimoire.Parse.defaultOutside 17725477012146483006
+MojoGrimoire.Parse.defaultOutside 5596814737434906328
+
+MojoGrimoire.Parse.defaultValues 8329136837387949962
 ```

@@ -268,7 +268,7 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      pure { prog with defaults := st.defaults }
+      pure { prog with defaults := st.defaults, markers := st.markers }
     | some .newline => let _ ← next; decls n prog
     | some (.sym "@") =>
       let _ ← next

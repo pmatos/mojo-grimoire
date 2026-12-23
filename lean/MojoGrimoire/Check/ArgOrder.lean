@@ -213,6 +213,21 @@ def argRest (load : ArgLoad) (rest : CheckError → CheckM Unit) : Option (Check
   | .operand => none
   | _ => some rest
 
+/-- Rejects, in the type phase, a call of `f` whose arguments have turns
+(`calleeTurns`) by the first misfit in the order of the parameters, those of
+the types before the implicit copies: `checks` checks each argument against
+its parameter among `params`, both in the order of the text. The state is
+left as it was. -/
+def misfitsInTurn (f : Name) (params : List Param) (checks : List (Param → CheckM Unit)) :
+    CheckM Unit := do
+  let ts := (calleeTurns f).1
+  let s ← get
+  if ts.isEmpty || s.phase != .type then return
+  for copies in [false, true] do
+    modify ({ · with copyChecks := copies && s.copyChecks })
+    for (check, p) in inTurn ts (checks.zip params) do check p
+    set s
+
 /-- Whether the place `p` is a variable or a field of one: it holds no
 index, so checking its indices changes nothing. -/
 def unindexed : Place → Bool

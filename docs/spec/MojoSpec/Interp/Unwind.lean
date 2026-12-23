@@ -56,8 +56,8 @@ the value of `mk(6)` dies first, then those of `mk(4)` and `mk(5)`.
 
 :::readable MojoGrimoire.Interp.fieldwiseValue
 *Fieldwise construction.* Evaluate the arguments in order. Read the
-operands in the order given by `fieldRank`, pairing each with its declared
-field. A getter whose field takes no copy leaves what it returns to be
+operands in the order given by `fieldRank`, and by their turns, pairing each
+with its declared field. A getter whose field takes no copy leaves what it returns to be
 read with the other operands, as a call's does. Narrow each value when
 storing it in the new struct. When a
 getter raises, the values made for the fields are destroyed as those of a
@@ -77,15 +77,15 @@ MojoGrimoire.Interp.operandsReleasing 10493189764800180929
 
 MojoGrimoire.Interp.searchTemps 18434332699870280495
 
-MojoGrimoire.Interp.loadOrRelease 5846628861739829877
+MojoGrimoire.Interp.loadOrRelease 5223161500748088971
 
 MojoGrimoire.Interp.dropArg 15667559116607433989
 
 MojoGrimoire.Interp.dropPendingArg 3584547828391310215
 
-MojoGrimoire.Interp.loadPending 2542901397829377475
+MojoGrimoire.Interp.loadPending 1243532933606871363
 
-MojoGrimoire.Interp.fieldwiseValue 16922887114004982972
+MojoGrimoire.Interp.fieldwiseValue 12613977393177108530
 
 MojoGrimoire.Interp.dropOnRaise 11565306323666702791
 

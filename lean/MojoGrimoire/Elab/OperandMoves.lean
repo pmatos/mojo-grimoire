@@ -123,12 +123,12 @@ def Passing.settle (p : Passing) (prog : Program) (env : TyEnv) (d : Deaths) (ar
   (settleFrom prog env p.held d.settled p.inTurn (moveArgs prog env p.only d.dying p.prms args)).1
 
 /-- The parameters `prms` of the callee `f` that a copy fills in its
-operand's turn: none of a reflected operator, whose operands are read from
-the right, and only those of `copiedField` of a fieldwise initializer, whose
+operand's turn: none of a call whose operands have turns (`operandTurns`),
+such as a reflected operator, whose operands are read from the right, and only those of `copiedField` of a fieldwise initializer, whose
 other fields only read their operands. -/
 def paramsInTurn (prog : Program) (f : Name) (prms : List Param) : List Param :=
-  if reflectedCallee f then []
-  else if (findStruct prog f).any (·.init.isNone) then
+  if !(operandTurns f).isEmpty then []
+  else if (calleeStruct prog f).any (·.init.isNone) then
     let trivial := Thunk.mk fun _ => trivialStructs prog.structs
     prms.map fun prm => if copiedField prog trivial prm.ty then prm else { prm with conv := .read }
   else prms

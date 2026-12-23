@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct MojoGrimoire.Check.dataStruct
+:::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct MojoGrimoire.Check.calleeStruct MojoGrimoire.Check.dataStruct
 *Struct names.* A struct name selects the first struct in the program
 declared with that name. In the absence of a declaration, `Error`
 names the built-in error type. A handler receives that built-in type
@@ -19,6 +19,8 @@ When a struct has several initializers, each overload name of the struct
 selects one of them for a construction. The struct keeps its declared name.
 An inferred range type has the fields and copying rules of its own
 library declaration. No source type name selects this declaration.
+A construction whose arguments have turns sees the parameters of the
+initializer, or the fields, in the order of its arguments (`calleeStruct`).
 :::
 
 :::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
@@ -154,7 +156,7 @@ MojoGrimoire.Check.indexCall 7653225048271249266
 
 MojoGrimoire.Check.indexCallError 4603405835060040812
 
-MojoGrimoire.Check.indexErrorType 8252948533456539436
+MojoGrimoire.Check.indexErrorType 1054399950413285533
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
@@ -171,4 +173,6 @@ MojoGrimoire.Check.nameError 6492162706011450068
 MojoGrimoire.Check.annotationErrorIn 16257533624343398447
 
 MojoGrimoire.Check.argumentError 10242085538546162031
+
+MojoGrimoire.Check.calleeStruct 13159760009536167469
 ```

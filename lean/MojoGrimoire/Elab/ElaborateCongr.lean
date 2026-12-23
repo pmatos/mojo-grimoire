@@ -56,9 +56,9 @@ theorem indexExpr_congr (ctx : Ctx) (e : Expr) {k k' : List Place} (h : SameMemb
   simp only [indexExpr, indexEarly_congr ctx e i h b]
 
 /-- What lives past an operand depends on the members of the slots live, not on their order. -/
-theorem afterRest_congr (order : OperandOrder) {A A' : List Place} (h : SameMembers A A')
-    (uses : List Place) : SameMembers (afterRest order A uses) (afterRest order A' uses) := by
-  unfold afterRest
+theorem live_congr (order : OperandOrder) {A A' : List Place} (h : SameMembers A A') :
+    SameMembers (order.live A) (order.live A') := by
+  unfold OperandOrder.live
   split
   · exact SameMembers.union h (SameMembers.refl _)
   · exact h
@@ -173,10 +173,12 @@ theorem elabOps_congr (ctx : Ctx) (es : List Expr) {A A' H H' : List Place} (h :
   | e :: rest =>
     simp only [elabOps]
     have hu := fun X => SameMembers.union hh (SameMembers.refl X)
+    have h₀ := h
+    replace h := live_congr order h
     rw [elabExpr_congr (ctx.valueOf e) false e (SameMembers.union h hh)]
     cases ht : (ctx.inTurn e || turns.headD false) <;> cases hg : isGetter ctx.prog e <;>
       (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
-      (first | rw [elabOps_congr ctx rest (afterRest_congr order h _) (hu _) hc] | rw [elabOps_congr ctx rest (afterRest_congr order h _) hh hc]) <;>
+      (first | rw [elabOps_congr ctx rest h₀ (hu _) hc] | rw [elabOps_congr ctx rest h₀ hh hc]) <;>
       cases hl : lateValue ctx.prog e <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       (try cases hw : (wrapLiteral e || !(copies.headD []).isEmpty)) <;> (try simp only [Bool.false_eq_true, ↓reduceIte]) <;>
       (try cases hb : backs.headD none) <;> (try simp only [Option.elim]) <;>

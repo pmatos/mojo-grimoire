@@ -45,18 +45,21 @@ def TyEnv.inert (prog : Program) (env : TyEnv) : Expr → Bool
   | e => constantArg e
 
 /-- Whether the call `e` converts an argument that stands before one that
-does something: the conversion waits for it. -/
+does something: the conversion waits for it. One of a call whose arguments
+stand in another order than the parameters (`calleeTurns`) waits for its
+parameter's turn. -/
 def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
-  let late (es : List Expr) : Bool :=
+  let late (es : List Expr) (turned : Bool := false) : Bool :=
     let args := match e, (inferExpr prog env .unknown e).1 with
       | .method .., .call _ as => as.drop (as.length - es.length)
       | _, .call _ as | _, .method _ _ as => as
       | _, _ => []
     let converts := List.zipWith (env.convertsArg prog) es args
-    (converts.zipIdx.any fun (c, i) => c && (es.drop (i + 1)).any (!env.inert prog ·))
+    (converts.zipIdx.any fun (c, i) => c && (turned || (es.drop (i + 1)).any (!env.inert prog ·)))
   if !hasConversions prog then false else
   match e with
-  | .call f es => f != condCall && f != tupleCall && es.length ≥ 2 && late es
+  | .call f es => f != condCall && f != tupleCall && es.length ≥ 2 &&
+      late es ((boundName? f).any fun g => !(calleeTurns g).1.isEmpty)
   | .method _ _ es => es.length ≥ 2 && late es
   | _ => false
 

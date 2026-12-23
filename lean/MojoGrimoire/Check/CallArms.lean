@@ -20,8 +20,8 @@ open MojoGrimoire.Core
 /-- The type of a call of `f` with the arguments `args`, a name that the
 program does not declare, whose lookup failed with `err`: the current
 error `$caught`, a new `Error` or a `raise` with its message, `iter` and
-`next`, `range` and the cursor of a range loop. A misfit of an overload
-or of an initializer is reported once the arguments are typed; any other
+`next`, `range` and the cursor of a range loop. A misfit of a call's
+arguments, of an overload or of an initializer is reported once the arguments are typed; any other
 failed lookup may be a method of a string (`rejectStringMethod`).
 `typing` types the arguments, `owning` their own expressions, `printing`
 checks the message of an error, and `check` matches the arguments with
@@ -42,7 +42,8 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   | rangeMore, [.place (.var x)], .unknownVariable _
   | rangeNext, [.place (.var x)], .unknownVariable _ =>
     checkCursor prog x (f == rangeNext)
-  | _, _, .missingMethod .. | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
+  | _, _, .arityMismatch .. | _, _, .unexpectedKeyword .. | _, _, .missingMethod ..
+  | _, _, .noMatchingInit .. | _, _, .ambiguousCall .. =>
     rejectAfter typing err
   | _, _, _ => rejectStringMethod prog f args typing err
 

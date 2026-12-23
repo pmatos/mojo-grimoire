@@ -31,7 +31,7 @@ and is no part of the conditional, is a `syntaxError`.
 
 ```pins
 
-MojoGrimoire.Parse.joinLine 18109732530214340770
+MojoGrimoire.Parse.joinLine 370832029657086318
 
 MojoGrimoire.Parse.acceptTernaryIf 13511969200996408713
 

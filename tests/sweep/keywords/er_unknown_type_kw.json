@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "unexpectedKeyword",
   "diagnostic": "invalid call to 'f': unexpected keyword argument 'z'"
 }

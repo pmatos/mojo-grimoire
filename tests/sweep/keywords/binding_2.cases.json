@@ -16,10 +16,10 @@
 {"name": "bn_k_9", "statements": ["k(a=11, b=True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'k': value passed to 'b' cannot be converted from 'Bool' to 'Int'"},
 {"name": "bn_kd_1", "statements": ["kd(1, b=True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'kd': value passed to 'b' cannot be converted from 'Bool' to 'Int'"},
 {"name": "bn_kd_2", "statements": ["kd(1, 2, 3, 4, b=11)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'kd': unexpected argument"},
-{"name": "bn_kd_4", "statements": ["kd(z=11, b=12)"], "outcome": "rejected", "diagnostic": "invalid call to 'kd': unexpected keyword argument 'z'"},
+{"name": "bn_kd_4", "statements": ["kd(z=11, b=12)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'kd': unexpected keyword argument 'z'"},
 {"name": "bn_kd_5", "statements": ["kd(c=11)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'kd': missing required argument: 'b'"},
 {"name": "bn_kd_7", "statements": ["kd(b=True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'kd': value passed to 'b' cannot be converted from 'Bool' to 'Int'"},
 {"name": "bn_kd_8", "statements": ["kd(a=11, b=True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'kd': value passed to 'b' cannot be converted from 'Bool' to 'Int'"},
-{"name": "bn_kd_9", "statements": ["kd(1, z=11, b=12)"], "outcome": "rejected", "diagnostic": "invalid call to 'kd': unexpected keyword argument 'z'"},
-{"name": "bn_kd_11", "statements": ["kd(1, b=11, z=12, c=13)"], "outcome": "rejected", "diagnostic": "invalid call to 'kd': unexpected keyword argument 'z'"}
+{"name": "bn_kd_9", "statements": ["kd(1, z=11, b=12)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'kd': unexpected keyword argument 'z'"},
+{"name": "bn_kd_11", "statements": ["kd(1, b=11, z=12, c=13)"], "outcome": "rejected", "class": "unexpectedKeyword", "diagnostic": "invalid call to 'kd': unexpected keyword argument 'z'"}
 ]}

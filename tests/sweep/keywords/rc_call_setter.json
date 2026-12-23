@@ -1,0 +1,26 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "e 1",
+    "e 2",
+    "e 3",
+    "set 3 2 1",
+    "e 4",
+    "e 5",
+    "e 6",
+    "set 6 4 5",
+    "e 7",
+    "e 8",
+    "get 8 7",
+    "e 9",
+    "87 9",
+    "e 7",
+    "e 8",
+    "get 8 7",
+    "e 9",
+    "87 9",
+    "1"
+  ],
+  "class": null,
+  "diagnostic": null
+}

@@ -100,7 +100,7 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
   let f := d.decl.name
   let clash := match d.owner with
     | none => f == "main" || f == "__init__" || f == "__deinit__" ||
-      MojoGrimoire.Check.methodOnlyOperator f || (MojoGrimoire.Check.findStruct prog f).isSome
+      MojoGrimoire.Check.methodOnlyOperator f || (MojoGrimoire.Check.calleeStruct prog f).isSome
     | some s => f == "__deinit__" || f == "__del__" ||
       (prog.structs.filter (·.name == s)).length > 1 ||
       ((MojoGrimoire.Check.findStruct prog s).bind (MojoGrimoire.Check.fieldTy · f)).isSome
@@ -119,13 +119,16 @@ def resolvedName (owner : Option Name) (f : Name) : Bool :=
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and
-the model resolves its calls (`resolvedName`). -/
+the model resolves its calls (`resolvedName`). The markers of the `i`th
+stand under its internal name (`Program.markers`). -/
 def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl) : Bool :=
   match ds with
   | [] => false
   | d :: _ =>
+    let key := owner.elim d.name (· ++ "." ++ d.name)
     resolvedName owner d.name &&
-      overloads prog ⟨owner, 0, d, false⟩ (ds.map fun fd => ⟨owner, 0, fd, false⟩)
+      overloads prog ⟨owner, 0, d, false, {}⟩ (ds.zipIdx.map fun (fd, i) =>
+        ⟨owner, 0, fd, false, (prog.markers.lookup (overloadName key i)).getD {}⟩)
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -180,7 +183,7 @@ def renameOverloads (prog : Program) : Program :=
 failed choice gives: those of a free function, or the initializers of a
 struct. -/
 def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
-  match findStruct prog f with
+  match calleeStruct prog f with
   | none => (f, funCandidates prog f)
   | some sd =>
     let cands := initCandidates prog sd

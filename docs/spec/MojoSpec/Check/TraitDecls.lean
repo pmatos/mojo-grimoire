@@ -36,12 +36,14 @@ once. A cycle of inheritance stops after as many steps as there are
 declarations.
 :::
 
-:::readable MojoGrimoire.Check.convFits MojoGrimoire.Check.fitsRequirement
+:::readable MojoGrimoire.Check.convFits MojoGrimoire.Check.methodMarkers MojoGrimoire.Check.keywordsAgree MojoGrimoire.Check.fitsRequirement
 *Rule: a method that fits a requirement.* A method of the struct `S` fits
 a requirement of the trait `K` when it has the requirement's name and as
 many parameters, `self` included, each of the requirement's type with `K`
 read as `S`, when it returns that type, and when it raises only if the
-requirement does. Parameter names do not matter. Each parameter has the
+requirement does. The name of a parameter matters only when it is
+keyword-only in the method or in the requirement: then both have the same
+name there, keyword-only in both (`keywordsAgree`). Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument can stand in for one that
 changes or owns it, never the reverse. A default value does not make an
@@ -70,9 +72,13 @@ MojoGrimoire.Check.conformedTraits 6289487452668984726
 
 MojoGrimoire.Check.convFits 11347102280715241363
 
-MojoGrimoire.Check.fitsRequirement 15146466910270588599
+MojoGrimoire.Check.fitsRequirement 14244709935892736954
 
-MojoGrimoire.Check.unmetTrait 14917972002067907894
+MojoGrimoire.Check.unmetTrait 265388998983684762
 
 MojoGrimoire.Check.checkTraitRequirements 5795119819187604729
+
+MojoGrimoire.Check.methodMarkers 8466181111845519345
+
+MojoGrimoire.Check.keywordsAgree 13414277781485808399
 ```

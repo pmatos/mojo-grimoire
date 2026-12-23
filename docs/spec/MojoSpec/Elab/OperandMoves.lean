@@ -47,7 +47,7 @@ operands of an operation are read, those that move do not die there, and those
 that a copy reads last die at that copy. The deaths keep their order: one
 that belongs to a copy does not come before another that waits for all the
 operands. The operands of a reflected operator are read from the right, so
-none of its copies ends a variable. In the initializer that `@fieldwise_init`
+none of its copies ends a variable, and so for any operands with turns. In the initializer that `@fieldwise_init`
 gives, only the fields that a copy fills in turn do, and the others are read
 together once every operand is evaluated.
 :::
@@ -94,7 +94,7 @@ MojoGrimoire.Elab.Passing.deaths 1819726987875782194
 
 MojoGrimoire.Elab.Passing.settle 10021405062395757770
 
-MojoGrimoire.Elab.paramsInTurn 15808235166837337628
+MojoGrimoire.Elab.paramsInTurn 11745635938861070659
 
 MojoGrimoire.Elab.passing 17129189194629273370
 

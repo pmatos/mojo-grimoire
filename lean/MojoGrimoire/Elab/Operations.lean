@@ -205,8 +205,8 @@ they are read, while what the later operands read then lives
 (`argLoads`), but its elements are evaluated in turn (`elabLate`). Among
 the elements of a literal that stands (`Ctx.inTurn`), a literal is built
 in its turn instead, while what the later elements use lives. A subscript
-assignment builds the literal assigned first, and a reflected operator
-reads its right operand first (`readAfter`, `assigned`, `afterRest`). A
+assignment builds the literal assigned first, and operands that have turns
+are read by them (`readAfter`, `assigned`, `OperandOrder.live`). A
 subscript stored back once the call is done destroys what it last uses
 then, given the slots live once it is: `callLive`, those live once the
 call is, and its entry of `backs` (`backLive`, #1582). An operand marked
@@ -222,11 +222,11 @@ def elabOps (ctx : Ctx) (es : List Expr) (after held : List Place) (copies : Lis
     let held' := if turn then held else if isGetter ctx.prog e then union held (placeUses ctx [e])
       else union held (literalReads ctx e)
     let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
-    let rs := elabOps ctx rest (afterRest order after last) held' copies.tail order backs.tail callLive
-      turns.tail
+    let rs := elabOps ctx rest after held' copies.tail (order.past last) backs.tail callLive turns.tail
+    let after := order.live after
     let due := copies.headD []
     let late := ctx.plain
-    let next := readAfter ctx.prog order (rest.filter (!ctx.inTurn ·))
+    let next := (readAfter ctx.prog order rest).filter (!ctx.inTurn ·)
     let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
       else if turn then elabExpr ctx false e (union (union after held) rs.uses)
       else if isGetter ctx.prog e then

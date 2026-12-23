@@ -35,7 +35,7 @@ a static call `T.m(…)`, is
 renamed with the type.
 :::
 
-:::readable MojoGrimoire.Parse.boundMethods MojoGrimoire.Parse.archetype
+:::readable MojoGrimoire.Parse.boundMethods MojoGrimoire.Parse.archetype MojoGrimoire.Parse.boundMarkers
 *Rule: what an archetype has.* The archetype of a type parameter has no
 fields and no initializer. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
@@ -52,10 +52,12 @@ and the archetypes stand just before the function, where their bounds
 are checked. A generic method's archetypes stand just before its struct.
 :::
 
-:::readable MojoGrimoire.Parse.instanceOf
+:::readable MojoGrimoire.Parse.instanceOf MojoGrimoire.Parse.markVia
 *Definition: an instance.* The instance of a generic function at type
 arguments that meet its bounds is the function with each archetype
 replaced by its type argument, in its types and in the calls it holds.
+A keyword in a call through the type parameter still names a parameter of
+the bound's method.
 :::
 
 :::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
@@ -67,7 +69,7 @@ at a deeper type makes another each round; the rounds are bounded.
 :::
 
 ```pins
-MojoGrimoire.Parse.instanceOf 11577771294190389095
+MojoGrimoire.Parse.instanceOf 9950552048743728914
 
 MojoGrimoire.Parse.Place.mapIn 7105792341202715652
 
@@ -81,7 +83,7 @@ MojoGrimoire.Parse.Stmt.blockMapIn 9773010686317685097
 
 MojoGrimoire.Parse.FunDecl.mapIn 10489750288332999797
 
-MojoGrimoire.Parse.mapFuns 18110297705996066029
+MojoGrimoire.Parse.mapFuns 10432834559180505648
 
 MojoGrimoire.Parse.explicitCall 5665177731589489722
 
@@ -91,7 +93,7 @@ MojoGrimoire.Parse.boundMethods 7228173014138586784
 
 MojoGrimoire.Parse.archetype 10521302252016978631
 
-MojoGrimoire.Parse.withArchetypesOf 14060399379135259129
+MojoGrimoire.Parse.withArchetypesOf 13464554288391972533
 
 MojoGrimoire.Parse.withArchetypes 5752448352754833453
 
@@ -105,15 +107,19 @@ MojoGrimoire.Parse.Stmt.callNames 12367802163332785639
 
 MojoGrimoire.Parse.Stmt.blockCallNames 14419460946523893743
 
-MojoGrimoire.Parse.programCallNames 14429593478534902816
+MojoGrimoire.Parse.programCallNames 15874276492744457810
 
-MojoGrimoire.Parse.withInstances 5741804764235773544
+MojoGrimoire.Parse.withInstances 11060044455960399547
 
-MojoGrimoire.Parse.inferInstances 777682345237567959
+MojoGrimoire.Parse.inferInstances 12605723307374730770
 
 MojoGrimoire.Parse.instanceRounds 13018609152452998201
 
 MojoGrimoire.Parse.Ty.structNames 12510233686119910091
 
 MojoGrimoire.Parse.FnParams.structNames 13919014169902147488
+
+MojoGrimoire.Parse.boundMarkers 6367148917348916238
+
+MojoGrimoire.Parse.markVia 7459767573161216108
 ```

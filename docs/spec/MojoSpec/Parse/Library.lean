@@ -24,7 +24,7 @@ MojoGrimoire.Parse.typeTokens 15446845420450118633
 
 MojoGrimoire.Parse.librarySplice 6773472850538407965
 
-MojoGrimoire.Parse.libraryStructs 13401164656957809963
+MojoGrimoire.Parse.libraryStructs 4692234692530917342
 
 MojoGrimoire.Parse.fromSource 1733872633642315287
 ```

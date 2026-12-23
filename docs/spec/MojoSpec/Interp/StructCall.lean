@@ -60,8 +60,8 @@ element out of the list into the loop's variable.
 location holding the struct with blank fields, passed as `out self`
 before the arguments; a struct with no initializer, such as a
 `@fieldwise_init` one, is built from its arguments, each field then moved
-into place. The places that die before the call die once the arguments
-are read.
+into place. The arguments are read in the order of the parameters
+(`calleeTurns`), and the places that die before the call die after that.
 :::
 
 :::readable MojoGrimoire.Interp.returnedValue
@@ -100,7 +100,7 @@ first difference.
 ```pins
 MojoGrimoire.Interp.returnedValue 12181138145976460597
 
-MojoGrimoire.Interp.constructWith 3720125236738015583
+MojoGrimoire.Interp.constructWith 2519351225625982058
 
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 

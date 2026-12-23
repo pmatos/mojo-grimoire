@@ -80,30 +80,47 @@ def getterKeeps (ctx : Ctx) (e : Expr) : List Place :=
 
 /-- How a call reads its operands once they are evaluated, beyond `loadRank`:
 as they are written; as the subscript assignment `q[i] = e`, which builds a
-literal `e` before it reads the index; or as a `reflected` operator, whose
+literal `e` before it reads the index; or by their `turns` (`operandTurns`),
+those of the operands not yet elaborated, as a reflected operator, whose
 method takes the right operand first. Its getters are called, its literals
-built and its copies made from right to left. -/
+built and its copies made by these turns. `earlier` gives the turn of each
+operand before them that is read late, with what it reads then. -/
 inductive OperandOrder where
-  | written | assignment | reflected
-  deriving DecidableEq
+  | written | assignment | turned (turns : List Nat) (earlier : List (Nat × List Place) := [])
 
 /-- How a call of `f` reads its operands. -/
 def operandOrder (f : Name) : OperandOrder :=
-  if setterCallee f then .assignment else if reflectedCallee f then .reflected else .written
+  if setterCallee f then .assignment else match operandTurns f with
+    | [] => .written
+    | ts => .turned ts
+
+/-- Whether a call reads its operands as a subscript assignment does. -/
+def OperandOrder.assigns : OperandOrder → Bool
+  | .assignment => true
+  | _ => false
 
 /-- The operands after one of a call's, `rest`, that are read after it, when
 it is a literal or a subscript read late. -/
 def readAfter (prog : Program) (order : OperandOrder) (rest : List Expr) : List Expr :=
   match order with
-  | .written => rest
   | .assignment => if rest.length == 1 && rest.any standingLiteral then [] else rest
-  | .reflected => rest.filter fun e => !(isGetter prog e || wrapLiteral e)
+  | .turned (t :: ts) _ => (rest.zip ts).filterMap fun (e, u) =>
+    if (isGetter prog e || wrapLiteral e) && u < t then none else some e
+  | _ => rest
 
-/-- The slots live once the operands after one are read, given those live
-once all are, `after`, and what that one reads late, `uses`: a reflected
-operator reads it after them. -/
-def afterRest (order : OperandOrder) (after uses : List Place) : List Place :=
-  if order = .reflected then union after uses else after
+/-- The order for the operands after one that reads `uses` late. -/
+def OperandOrder.past (order : OperandOrder) (uses : List Place) : OperandOrder :=
+  match order with
+  | .turned (t :: ts) earlier => .turned ts (if uses.isEmpty then earlier else (t, uses) :: earlier)
+  | order => order
+
+/-- The slots live once an operand is read, given those live once all are,
+`after`: also what the operands before it read whose turns come later. -/
+def OperandOrder.live (order : OperandOrder) (after : List Place) : List Place :=
+  match order with
+  | .turned (t :: _) earlier =>
+    union after ((earlier.filter (t < ·.1)).flatMap (·.2))
+  | _ => after
 
 /-- What the subscript `e` read late and passed `mut` reads besides its own
 operand, when its getter returns a reference that the call changes in place
@@ -192,6 +209,6 @@ that a subscript assignment assigns. It is made explicit as the
 value of a declaration is (`Ctx.valueOf`), while what the index reads
 lives. -/
 def assigned (order : OperandOrder) (e : Expr) (rest : List Expr) : Bool :=
-  order = .assignment && rest.isEmpty && standingLiteral e
+  order.assigns && rest.isEmpty && standingLiteral e
 
 end MojoGrimoire.Elab

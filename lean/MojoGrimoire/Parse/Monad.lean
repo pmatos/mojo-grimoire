@@ -27,6 +27,7 @@ structure Declared where
   line : Nat
   decl : FunDecl
   raises : Bool
+  markers : Markers := {}
 
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
@@ -61,11 +62,16 @@ structure PState where
   parameter. -/
   paramDefaults : List (Name × Expr) := []
   /-- The default values of the functions read so far, each under its
-  name, or `S.m` for a method. -/
+  name, or `S.m` for a method, and under its internal name for a later
+  declaration of a name (`overloadName`). -/
   defaults : List (Name × List (Name × Expr)) := []
-  /-- Whether the parameters of the initializer being read hold `*`, which
-makes the ones after it keyword-only. -/
-  keywordOnly : Bool := false
+  /-- The number of parameters read so far of the function being read, and
+  the markers `/` and `*` among them. -/
+  paramCount : Nat := 0
+  paramMarkers : Markers := {}
+  /-- The markers of the functions read so far, under the names that
+  `defaults` uses. -/
+  markers : List (Name × Markers) := []
   /-- The names that the file imports. -/
   imports : List Name := []
   /-- Whether the text being read is the library's own (#1770), which may

@@ -56,12 +56,15 @@ argument is stored back first, so what the stores of the arguments
 before it read lives through its store too (`backLive`).
 :::
 
-:::readable MojoGrimoire.Elab.OperandOrder MojoGrimoire.Elab.operandOrder MojoGrimoire.Elab.readAfter MojoGrimoire.Elab.afterRest MojoGrimoire.Elab.assigned
-*Definition: calls that read their operands in another order.* A
-reflected operator, such as `a + b` that calls `b.__radd__(a)`, reads its
-right operand first. What a getter or a literal on its left reads lives
-until the right operand is read (`afterRest`), and only a plain operand
-on the right is read after them (`readAfter`). In
+:::readable MojoGrimoire.Elab.OperandOrder MojoGrimoire.Elab.operandOrder MojoGrimoire.Elab.readAfter MojoGrimoire.Elab.OperandOrder.assigns MojoGrimoire.Elab.OperandOrder.past MojoGrimoire.Elab.OperandOrder.live MojoGrimoire.Elab.assigned
+*Definition: calls that read their operands in another order.* The operands
+of a reflected operator, such as `a + b` that calls `b.__radd__(a)`, and
+those of a call whose arguments are given by keyword in another order than
+that of the parameters, have turns: a later one in the text may be read
+first. What a getter or a literal reads lives until the operands before it
+in the text whose turns are later are read (`OperandOrder.live`), and of the
+operands after it, only a plain one or one of a later turn is read after it
+(`readAfter`). In
 `q[i] = [...]` the literal is made explicit as the value of a declaration
 is. It is built before anything in the index is read, so what the index
 reads lives until after that, and nothing that the literal reads needs
@@ -89,15 +92,13 @@ MojoGrimoire.Elab.lateUses 1992672708096596675
 
 MojoGrimoire.Elab.getterKeeps 13116772467589869269
 
-MojoGrimoire.Elab.readAfter 14296100261293051790
+MojoGrimoire.Elab.readAfter 1796380024504011284
 
-MojoGrimoire.Elab.assigned 3472538659271155838
+MojoGrimoire.Elab.assigned 7068975025723666820
 
-MojoGrimoire.Elab.OperandOrder 373905325063487478
+MojoGrimoire.Elab.OperandOrder 8252811658395668614
 
-MojoGrimoire.Elab.operandOrder 9992642939123793369
-
-MojoGrimoire.Elab.afterRest 13091506697450076157
+MojoGrimoire.Elab.operandOrder 8085322547418722876
 
 MojoGrimoire.Elab.mutUse 17402208595470236463
 
@@ -118,4 +119,10 @@ MojoGrimoire.Elab.backReads 14023360694608032426
 MojoGrimoire.Elab.backUses 9062157325513455177
 
 MojoGrimoire.Elab.backLive 1138019186009632312
+
+MojoGrimoire.Elab.OperandOrder.assigns 15563092099955111947
+
+MojoGrimoire.Elab.OperandOrder.past 4804621913060102892
+
+MojoGrimoire.Elab.OperandOrder.live 5499304419071982038
 ```

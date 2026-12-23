@@ -255,8 +255,8 @@ class as a documented gap. A name that String lacks, such as
 since String has no `__imul__`, once it has required a destination that
 may change; a named call, `s.__imul__(2)`, is `unknownAttribute`. A type operand such as `String * 2`
 gives `typeMismatch`, since the type declares `__mul__`. The keyword
-arguments of a member, such as `count(substr="a")`, wait for keyword
-arguments in general (#1740).
+arguments of a member, such as `count(substr="a")`, are outside the
+subset until the model names its parameters (#1740).
 
 The recordings under `tests/conformance/strings` and
 `tests/conformance/rejected/string_*` exercise these operations.

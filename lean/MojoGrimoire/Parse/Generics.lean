@@ -18,7 +18,8 @@ bounds are checked there, and the function is checked once with them.
 An instance of a generic function, named by its type arguments
 (`MojoGrimoire.Core.instanceName`), is the function's declaration with
 each archetype replaced by its type argument, in the types and in the
-calls it holds.
+calls it holds. A call of a method there keeps the names that the
+archetype's parameters have (`markVia`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -149,6 +150,13 @@ def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
     methods := ms, conformances := bs, archetype := true, required := ms.map (·.name),
     statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
 
+/-- The markers of the methods of the archetype `a`, each those of the
+trait's method that it stands for (`boundMethods`). -/
+def boundMarkers (prog : Program) (a : StructDecl) : List (Name × Markers) :=
+  a.methods.filterMap fun fd =>
+    ((conformedTraits prog a).find? fun t => t.methods.any (·.name == fd.name)).bind fun t =>
+      (prog.markers.lookup (t.name ++ "." ++ fd.name)).map (a.name ++ "." ++ fd.name, ·)
+
 /-- The program `prog` with the archetypes of the generic function `g`,
 whose type parameters are `tps`, before `g` in the order of the
 declarations, and with each parameter replaced by its archetype in `g`'s
@@ -162,6 +170,7 @@ def withArchetypesOf (prog : Program) (g : Name) (tps : List (Name × List Name)
   let entries := (List.range arch.length).zip arch |>.map fun (i, sd) =>
     Decl.struct (n + i) ((List.range sd.methods.length).map .method)
   let mapped (fd : FunDecl) := FunDecl.mapIn ty (renameCall σ) fd
+  let prog := { prog with markers := prog.markers ++ arch.flatMap (boundMarkers prog) }
   match g.splitOn "." with
   | [s, m] =>
     let i := prog.structs.findIdx (·.name == s)
@@ -187,6 +196,18 @@ def withArchetypes (prog : Program) : Program :=
   let prog := mapFuns prog (FunDecl.mapIn id (explicitCall prog))
   prog.generics.foldl (fun p (g, tps) => withArchetypesOf p g tps) prog
 
+/-- The method call `e` in an instance whose type arguments `views` pairs
+with their archetypes, marked with these (`viaMethod`) when the names of
+the archetype's parameters matter: the call gives one, or the method of a
+type argument has a parameter that takes its name alone. -/
+def markVia (prog : Program) (views : List (Name × Name)) : Expr → Expr
+  | .method p m args =>
+    let alone := prog.markers.any fun (key, mk) => mk.star.isSome &&
+      views.any fun (s, _) => baseName key == s ++ "." ++ m
+    if alone || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
+    else .method p m args
+  | e => e
+
 /-- The instance `f` of a generic function of the program `prog`, whose
 archetypes stand in its declaration (`withArchetypes`): the declaration,
 named `f`, with each archetype replaced by its type argument; none when
@@ -199,7 +220,8 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let tys ← args.mapM fun a => (typeArgTy prog a).toOption
   let arch := tps.map (archetypeName g ·.1)
   let σ := arch.zip tys
-  pure { FunDecl.mapIn (Ty.substStructs σ) (renameCall (arch.zip args)) fd with name := f }
+  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args)
+  pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
 
 mutual
 /-- The names of the structs in the type `t`. -/
@@ -264,7 +286,7 @@ end
 def programCallNames (prog : Program) : List Name :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  bodies.flatMap Stmt.blockCallNames
+  (bodies.flatMap Stmt.blockCallNames).map calleeName
 
 /-- The program `prog` with the instances `insts` declared after its other
 declarations: an instance of a generic method `S.m`, named `S.m[…]`, as

@@ -203,20 +203,30 @@ The name before `=` is an identifier, `mut` or one in backticks included
 ## Classes
 
 "Unexpected keyword argument", "unexpected keyword parameter" and the
-message of rule 9 on the new value fit no class of the model: #352 kept
-`arityMismatch` for a wrong number of arguments. The human ruled on
-2026-12-21 that they get a new class, which step 4 adds with its patterns.
-Until then these rejections are recorded with no class, and any rejection
-of the model agrees with them.
+message of rule 9 on the new value have a class of their own,
+`unexpectedKeyword`, as the human ruled on 2026-12-21. #352 kept
+`arityMismatch` for a wrong number of arguments.
 
 ## The model
 
-The model reads neither a keyword in a call nor a `*` or `/` among the
-parameters, so it agrees with 6 of the 558 probes: those that hold no
-keyword (`cp_copy_pos`, `er_toomany_type`, `ev_del_mixed_pos`,
-`ev_tmps_pos`, `lb_list_init_pos` and `nm_shorthand`). This folder's own
-`behind.json` lists the other 552 under #1740, and
-`../string-members/behind.json` six more (`*_kw`).
+The model agrees with 516 of the 618 probes. This folder's own `behind.json`
+lists the others under #1740. It reports them as outside the subset, or as
+a syntax error, by cause:
+
+- a keyword in a call of the standard library (`lb_*`, `pr_*`), whose
+  parameters the model does not name yet, and `../string-members/*_kw`;
+- a keyword in a subscript (`rc_get_*`, `rc_set_*`) or in the brackets of a
+  generic function or struct (`br_*`, `gi_*`, `gn_*`);
+- a function value whose function has default values or keyword-only
+  parameters, and a function type with `*` (`fv_*`);
+- a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
+  value other than a literal (`df_*`);
+- constructs of other features: `assert`, a result `ref[a, b]`, `Int(copy=x)`
+  and a `var` argument copied before a later one converts
+  (`cv_conv_order`, #1753).
+
+`br_f_param_toomany` and `lb_array_init` differ for a reason that needs no
+keyword: too many brackets on a generic function, and `Array[T, n](fill)`.
 
 ## Left out
 
@@ -246,6 +256,9 @@ keyword (`cp_copy_pos`, `er_toomany_type`, `ev_del_mixed_pos`,
   and `gn_` generic functions, `ct_` and `cp_` initializers, `rc_`
   receivers, operators and subscripts, `br_` brackets, `lb_` and `pr_` the
   library, `nm_` names and `ex_` other constructs.
+- `mx_`: keywords with conditionals and `@implicit` (`mixed.cases.json`,
+  `conversions.cases.json`), and initializers that only a keyword tells
+  apart (`initializers.cases.json`).
 
 The rule was also checked, without recording, on 6,600 generated calls of
 random signatures (rules 1 and 2), 900 orders of three operands (rules 3

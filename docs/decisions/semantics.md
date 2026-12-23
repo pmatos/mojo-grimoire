@@ -15,7 +15,8 @@ subset](semantics-subset.md), [error order](semantics-error-order.md),
 [the order inside a place](semantics-error-order-place.md),
 [the order of type errors](semantics-error-order-types.md),
 [the depth of calls](semantics-call-depth.md),
-[functions as values](semantics-function-values.md) and
+[functions as values](semantics-function-values.md),
+[keyword arguments](semantics-keyword-arguments.md) and
 [soundness](semantics-soundness.md).
 
 ## The reference

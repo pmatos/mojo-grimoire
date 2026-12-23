@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "unexpectedKeyword",
   "diagnostic": "unexpected keyword parameter 'z'"
 }

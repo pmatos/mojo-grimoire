@@ -193,15 +193,15 @@ def fieldRank (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : 
 /-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
 getters of the subscripts read late, builds literals and copies into `var`
 parameters (#191, #782, #1148), reads the other operands, and then moves the
-places that transfers take, once every argument is read. A `reflected`
-operator reads each rank from its right operand. `stage` calls the getter of
+places that transfers take, once every argument is read. Operands that have
+`turns` (`operandTurns`) are read by them in each rank. `stage` calls the getter of
 an operand of the first rank whose reading waits for the second, in its turn
 among the other operands (#1550): what it gives is read then. -/
 def loadFirst {α β : Type} (rank : α → Nat) (load : α → EvalM β) (xs : List α)
-    (reflected := false) (stage : α → EvalM (Option α) := fun _ => pure none) :
+    (turns : List Nat := []) (stage : α → EvalM (Option α) := fun _ => pure none) :
     EvalM (List β) := do
   if xs.all (rank · == 2) then return ← xs.mapM load
-  let order := if reflected then xs.zipIdx.reverse else xs.zipIdx
+  let order := inTurn turns xs.zipIdx
   let mut out : Array (Option β) := xs.toArray.map fun _ => none
   let mut staged : Array (Option α) := xs.toArray.map fun _ => none
   for r in [1, 2, 3] do

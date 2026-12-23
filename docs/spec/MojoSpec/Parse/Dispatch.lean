@@ -227,7 +227,7 @@ MojoGrimoire.Parse.borrowedOperand 15592028213812557815
 
 MojoGrimoire.Parse.seqTy 15428422105485981685
 
-MojoGrimoire.Parse.unsignedResult 12045875649350821552
+MojoGrimoire.Parse.unsignedResult 710139596603851952
 
 MojoGrimoire.Parse.borrowedSource 9709780713391748732
 

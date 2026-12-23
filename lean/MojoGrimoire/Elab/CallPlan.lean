@@ -80,8 +80,8 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
       let held' := if turn then held else if isGetter ctx.prog e then union held (placeUses ctx [e])
         else union held (literalReads ctx e)
       let last := if isGetter ctx.prog e then placeUses ctx [e] else literalReads ctx e
-      let rs := tail.run (afterRest order after last) held' copies.tail order backs.tail callLive
-        turns.tail
+      let rs := tail.run after held' copies.tail (order.past last) backs.tail callLive turns.tail
+      let after := order.live after
       let due := copies.headD []
       let r := if assigned order e rest then elabExpr (ctx.valueOf e) false e (union after held)
         else if turn then p.run false (union (union after held) rs.uses)
@@ -109,7 +109,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
       intro after held copies order backs callLive turns
       cases h : ctx.standing
       · have ht : ∀ x, ctx.inTurn x = false := fun x => by simp [Ctx.inTurn, h]
-        have hf : rest.filter (fun _ => true) = rest := List.filter_eq_self.2 (by simp)
+        have hf : ∀ l : List Expr, l.filter (fun _ => true) = l := fun _ => List.filter_eq_self.2 (by simp)
         simp only [Bool.false_eq_true, ↓reduceIte, elabOps, p.run_eq, tail.run_eq, ht,
           Bool.not_false, hf, Ctx.plain_eq ctx h, Bool.false_or]
       · simp only [↓reduceIte] }

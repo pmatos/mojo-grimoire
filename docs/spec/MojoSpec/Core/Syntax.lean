@@ -244,7 +244,7 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -253,7 +253,9 @@ method, and of a method call written through the struct's name,
 $`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
 method's first two parameters: a reflected operator, such as $`a + b`
 that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
-right and passes the right one as the receiver (`reflectedCallee`). No name of a program
+right and right and passes the right one as the receiver (`reflectedCallee`). Its
+operands have turns, as those of a call whose arguments are given by keyword
+do (`operandTurns`). No name of a program
 holds `.` or `~`, so no such callee names a function or a struct. The
 setter callee is the one that $`q[i] = e` calls. The
 in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
@@ -291,7 +293,7 @@ MojoGrimoire.Core.tempsList 1253913538173496302
 
 MojoGrimoire.Core.methodCallee 14960764588044258106
 
-MojoGrimoire.Core.calleeMethod 9592899382467372921
+MojoGrimoire.Core.calleeMethod 2175520020605458417
 
 MojoGrimoire.Core.inPlaceCallee 11668075239845913782
 
@@ -317,7 +319,7 @@ MojoGrimoire.Core.Stmt.refCalls 1274052793807496599
 
 MojoGrimoire.Core.rootTemps 4705107940402127017
 
-MojoGrimoire.Core.setterCallee 14480750003695377986
+MojoGrimoire.Core.setterCallee 12741270477827170471
 
 MojoGrimoire.Core.reflectedCallee 13776870662275014099
 
@@ -354,6 +356,8 @@ MojoGrimoire.Core.Expr.dyingAfter? 12114723334419258906
 MojoGrimoire.Core.takenReceiver 16416675919327801821
 
 MojoGrimoire.Core.Expr.takenReceiver? 2371428892621251381
+
+MojoGrimoire.Core.operandTurns 12705862937368358253
 
 MojoGrimoire.Core.resultName 18229700242914446116
 ```

@@ -12,9 +12,21 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The function named `f`, if the program declares one. -/
+/-- The declaration `fd` as a call sees it whose arguments have the turns
+`turns`: its parameters in the order of the arguments, and its result last
+(#1740). -/
+def turnedDecl (turns : List Nat) (fd : FunDecl) : FunDecl :=
+  if turns.isEmpty then fd else
+    let (outs, ps) := fd.params.partition (·.conv == .out)
+    { fd with params := inText turns ps ++ outs }
+
+/-- The function named `f`, if the program declares one, as a call of `f`
+sees it when its arguments have turns (`turnedDecl`). -/
 def findFun (prog : Program) (f : Name) : Option FunDecl :=
-  prog.funs.find? (·.name == f)
+  prog.funs.find? (·.name == f) <|>
+    if !f.startsWith "#" then none else
+      let (ts, g) := calleeTurns f
+      (prog.funs.find? (·.name == g)).map (turnedDecl ts)
 
 /-- The type of `t[K]`, the field `f` of the tuple type `sd`, when it has no
 element `K`: the type of its elements when they share one, and otherwise
