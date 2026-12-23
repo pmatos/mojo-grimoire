@@ -72,6 +72,11 @@ number is its own truth value.
 `0x`, `0b` or `0o`, then the digits of its magnitude in the base 16, 2 or 8.
 :::
 
+:::readable MojoGrimoire.Parse.exitSource
+*Rule: `exit(code)`.* The program ends at once with the code `Int(code)`. The
+rest of the text is there for its type alone, and never runs.
+:::
+
 :::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
@@ -114,9 +119,11 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 16742019613628718724
+MojoGrimoire.Parse.functionSource 10903984838518084898
 
-MojoGrimoire.Parse.functionNames 7777409988474913996
+MojoGrimoire.Parse.functionNames 4356550737296233182
 
 MojoGrimoire.Parse.functionDecl 5094027741929361107
+
+MojoGrimoire.Parse.exitSource 1237611985396900545
 ```

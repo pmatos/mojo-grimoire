@@ -236,7 +236,8 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   `__getitem__` and `__setitem__`, with a `behind.json` of their own.
 - `bits/`, `atomics/` and `system/`: the probes of #1906, low-level
   functions of the library: those of `std.bit`, `Atomic`, the environment, the
-  clock and `prefetch`. The README of each states its rule.
+  clock and `prefetch`. The README of each states its rule. `exit/`: the
+  probes of the same feature on `exit` and calls that never return.
 - `modules/`, `modules-order/` and `modules-flow/`: the probes of #1817,
   programs of several files, the second holding those on when an imported
   file's declarations are checked, the third those on variables without a

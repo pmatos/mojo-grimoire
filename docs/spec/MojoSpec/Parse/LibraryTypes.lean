@@ -15,9 +15,16 @@ open MojoSpecSite
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
 :::
 
+:::readable MojoGrimoire.Parse.neverDecl
+*Definition: the type `Never`.* It is a struct that nothing can make a value
+of. It converts to no other type, and can be neither printed nor tested.
+:::
+
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 14903491002703058409
+MojoGrimoire.Parse.libraryDecl 12851614431097278562
 
 MojoGrimoire.Parse.libraryParts 7998367654508958873
+
+MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

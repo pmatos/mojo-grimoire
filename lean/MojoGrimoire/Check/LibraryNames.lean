@@ -91,6 +91,7 @@ def libraryFunction : Name → List (List Formal)
   | "any" | "all" => [formNamed "iterable", formNamed "value"]
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
   | "repr" => List.replicate 2 (required ["value"])
+  | "exit" => [[], required ["code"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
   | f => mathParameters f ++ assertParameters f ++ bitParameters f
 

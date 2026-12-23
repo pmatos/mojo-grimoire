@@ -29,10 +29,11 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
 /-- The names of the functions of numbers: those of one or two floating-point
 numbers, the product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
-there is one, those of the bits of an integer and a turn of them. -/
+there is one, those of the bits of an integer and a turn of them, and the end
+of the run with an integer as its code. -/
 def numberFunctions : List Name :=
   floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++ bitFunctionTable.map (·.1) ++
-    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn"]
+    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -40,6 +41,7 @@ def numberSig (f : Name) : Option Signature := do
   guard (numberFunctions.contains g)
   let t := Ty.num t
   match g with
+  | "stop" => some (readingSig [t] .noneType)
   | "digits" => some (readingSig [t, .int] .string)
   | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)

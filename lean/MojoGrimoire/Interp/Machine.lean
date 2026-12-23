@@ -70,6 +70,8 @@ inductive RunError where
   | indexOutOfBounds
   | negativePower
   | raised (message : String)
+  /-- `exit(code)` (#1906). -/
+  | exited (code : Int)
   | stuck (what : String)
   deriving DecidableEq, Repr
 

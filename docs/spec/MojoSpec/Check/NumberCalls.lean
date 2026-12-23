@@ -17,7 +17,8 @@ parts of a number, a product and a sum rounded once, a number times a power of
 two, the digits of an integer, and a power by a modulus, or say whether there
 is such a power. Others count, reverse or turn the bits of an integer. They read
 arguments of that one type, but the exponent of a power of two is an `Int32`,
-and the places of a turn are an `Int`. No program can name them: the functions of the
+and the places of a turn are an `Int`. One more ends the program with an
+integer as its code. No program can name them: the functions of the
 standard library are written with them.
 :::
 
@@ -52,9 +53,9 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 15785227025470156752
+MojoGrimoire.Check.numberFunctions 17658560250827145050
 
-MojoGrimoire.Check.numberSig 9895843169366682965
+MojoGrimoire.Check.numberSig 11348672596047951522
 
 MojoGrimoire.Check.unfitSig 16813702502500579775
 

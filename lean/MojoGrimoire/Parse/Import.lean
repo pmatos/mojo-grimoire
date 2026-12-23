@@ -28,6 +28,8 @@ def importable : List (String × List Name) :=
    ("std.hash.hasher", ["Hasher"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
+   ("std.sys", exitFunctions),
+   ("std.sys.terminate", exitFunctions),
    ("std.testing", assertFunctions)]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/

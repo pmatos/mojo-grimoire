@@ -23,9 +23,9 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `Hashable` and `hash` of the module `std.hash`, and `List` and `Optional` of
 `std.collections`. `std.hash.hash`, `std.hash.hasher` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. It may also name the functions of `std.math`, `std.testing` and `std.bit` that the
+for them. It may also name the functions of `std.math`, `std.testing`, `std.bit` and `std.sys` that the
 section on types of the library lists, and the constants `pi`, `tau` and `e` of
-`std.math`. A program with any other import is one of several files, whose
+`std.math`. `std.sys.terminate` may stand for `std.sys`. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.
 :::
 
@@ -56,7 +56,7 @@ MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 7667428426144526050
+MojoGrimoire.Parse.importable 5275716907776998573
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

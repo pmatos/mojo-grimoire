@@ -74,13 +74,16 @@ def hashIntoResult (prepare : EvalM (List Pending)) (load : List Pending → Eva
   pure (.value .none)
 
 /-- A call that `result` gives the value of from those of its arguments
-(#1770), which are read before the values last used are released. -/
-def readingResult (result : List Value → Option Value) (prepare : EvalM (List Pending))
+(#1770), which are read before the values last used are released. The run ends
+there when `stop` gives a code for them. -/
+def readingResult (result : List Value → Option Value) (stop : List Value → Option Int) (prepare : EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
   let args ← load ps
-  let some v := result (← args.mapM (·.read)) | stuck "a call on values that it does not take"
+  let vs ← args.mapM (·.read)
+  if let some code := stop vs then fail (.exited code)
+  let some v := result vs | stuck "a call on values that it does not take"
   drop
   finish ps (pure v) args
   pure (.value v)
@@ -99,9 +102,9 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
   if let some sig := Check.hashSig f then
     return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
-      else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
+      else readingResult (hashResult f) (fun _ => none) (prepare sig.params args) load drop cleanup
   if let some sig := Check.numberSig f then
-    return ← readingResult (numberResult f) (prepare sig.params args) load drop cleanup
+    return ← readingResult (numberResult f) (stopCode? f) (prepare sig.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release

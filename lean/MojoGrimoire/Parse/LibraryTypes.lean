@@ -10,12 +10,18 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The type `Never`: a struct that nothing can make a value of. -/
+def neverDecl : StructDecl :=
+  { name := neverName, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none,
+    methods := [], conformances := ["Movable", "Deinitable"] }
+
 /-- The declaration of the type named `s`, the generic type of
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. -/
 def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :=
   match genericOf? s, ts with
   | some "Hasher", [] => hasherDecl
   | some "Hasher", [t] => hashDecl prog s t
+  | some "Never", [] => some neverDecl
   | _, _ => none
 
 /-- The types that the declaration of the type named `s` names, `ts` being

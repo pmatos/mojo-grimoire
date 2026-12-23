@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Program
 
 /-!
@@ -37,6 +38,7 @@ def Ty.bindBuiltin (prog : Program) : Ty → Ty
   | .num t => if declaresStruct prog t.name then .struct t.name else .num t
   | .bool => if declaresStruct prog "Bool" then .struct "Bool" else .bool
   | .string => if declaresStruct prog "String" then .struct "String" else .string
+  | .struct "Never" => .struct (if declaresStruct prog "Never" then "Never" else neverName)
   | .struct "Byte" => if declaresStruct prog "Byte" then .struct "Byte" else .num (.int .uint8)
   | .list t => .list (Ty.bindBuiltin prog t)
   | .array t n => .array (Ty.bindBuiltin prog t) n

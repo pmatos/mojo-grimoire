@@ -38,6 +38,7 @@ def settled (f : Name) (xs : List Name) (rs : List (Expr × Option Ty)) : Option
     | _ => front)
   | "perm" => some (if front.length == 1 then front ++ [(.int (-1), some .int)] else front)
   | "rotate_bits_left" | "rotate_bits_right" => some (if named.isEmpty then front.take 1 else rs)
+  | "exit" => some (if rs.isEmpty then [(.int 0, some .int)] else rs)
   | "sort" => some (front ++ [value "stable" (.bool false, some .bool)])
   | _ => some front
 

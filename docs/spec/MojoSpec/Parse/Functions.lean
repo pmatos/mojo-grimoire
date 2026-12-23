@@ -35,6 +35,7 @@ expects does not count.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1.
 - `repr` takes a value that `print` can write.
+- `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
   of them by `read`, gives a `Bool` and does not raise.
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.ordersValues 13944155853866541104
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8029626463143457549
+MojoGrimoire.Parse.TyEnv.fittingCall 6391546298142536038
 
 MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
 

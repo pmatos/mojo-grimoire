@@ -50,6 +50,7 @@ import MojoSpec.Parse.ConditionalStmts
 import MojoSpec.Parse.InferRounds
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.NeverReturns
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -143,6 +144,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.WriteTargets "Destinations of writes" MojoSpec.Parse.WriteTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.NeverReturns "Calls that never return" MojoSpec.Parse.NeverReturns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.RefValues "References bound to values" MojoSpec.Parse.RefValues (level := 1)}
 

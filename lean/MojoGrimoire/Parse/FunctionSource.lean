@@ -158,10 +158,20 @@ what it writes before them unless told otherwise. -/
 def digitBase? (g : Name) : Option (Nat × String) :=
   [("hex", 16, "0x"), ("bin", 2, "0b"), ("oct", 8, "0o")].lookup g
 
+/-- `exit` with a code: the run ends there. No statement after that runs, so
+the loop, which has no end, is never reached. -/
+def exitSource : String := "
+def F(code: T) -> Never:
+    Stop(Int(code))
+    while True:
+        pass
+"
+
 /-- The text of the function `g` of the prelude for arguments of the types
 `ts`, if it takes them. -/
 def functionSource (g : Name) (ts : List Ty) : Option String :=
   match g, ts with
+  | "exit", _ => some exitSource
   | "min", [.num _, .num _] | "max", [.num _, .num _] => some (chosenSource (g == "max"))
   | "min", [.bool, .bool] | "max", [.bool, .bool] => some (chosenBoolSource (g == "max"))
   | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)
@@ -191,7 +201,8 @@ def functionNames (ts : List Ty) : List (Name × Ty) :=
     | _ => [("Part", "sort_part"), ("Less", "sort_less"), ("Insert", "sort_insert"), ("Merge", "sort_merge")].map (fun (x, g) =>
           (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++
         [("Swap", .struct (functionName "sort_swap" [Print.tyText t])), ("L", t), ("Order", ts.getLastD .unknown)]
-  ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
+  ("Never", .struct neverName) :: ("Stop", .struct (numberCallee "stop" (.int .int))) ::
+    ("Pair", .struct (tupleName [Print.tyText t, Print.tyText t])) ::
     ("Close", .struct (functionName "isclose" ([t, t, .num (.float .float64), .num (.float .float64), .bool].map Print.tyText))) ::
     numbers
 

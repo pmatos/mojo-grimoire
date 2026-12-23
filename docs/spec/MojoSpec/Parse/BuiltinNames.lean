@@ -39,7 +39,7 @@ resolved and before inference writes the types that the program does not.
 (`declaresStruct`) when one of its struct declarations has that name. A
 type of a name `Int`, `Int8` or another number type, `Bool` or `String` is
 the struct when the program declares one of that name, and the builtin type
-otherwise, with `Byte` another name of `UInt8`, also
+otherwise, with `Byte` another name of `UInt8`, and so is `Never`, also
 as the element type of a list or an array and as a parameter's type or
 the result of a function type, which are bound in the same way. `None` and the other types are left as they are.
 :::
@@ -66,7 +66,7 @@ destructor's and its methods' types too. A whole program is bound before
 ```pins
 MojoGrimoire.Parse.declaresStruct 13236940521970835563
 
-MojoGrimoire.Parse.Ty.bindBuiltin 4744330658908223015
+MojoGrimoire.Parse.Ty.bindBuiltin 3906382718985373624
 
 MojoGrimoire.Parse.Place.bindBuiltin 14392350113387909633
 

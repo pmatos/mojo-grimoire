@@ -18,6 +18,12 @@ functions that hash a $`T`. The name of each is a text with brackets, as
 for a type of tuples.
 :::
 
+:::readable MojoGrimoire.Core.neverName
+*Definition: the name of `Never`.* `Never` is the type of a call that does not
+return. It has such a name too, so that a struct of the program that is called
+`Never` is another type.
+:::
+
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr` and `sort`
@@ -28,10 +34,10 @@ no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.importedFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.importedFunctions
 *Definition: the functions that a program must import.* These functions of
-the modules `std.math`, `std.testing` and `std.bit` are declared by a text in the
-same way. A program has them only when it imports them, and may otherwise
+the modules `std.math`, `std.testing`, `std.bit` and `std.sys` are declared by a
+text in the same way. A program has them only when it imports them, and may otherwise
 use their names for its own.
 :::
 
@@ -43,7 +49,7 @@ MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 3007539800995079321
 
-MojoGrimoire.Core.isLibraryName 3227218809864997867
+MojoGrimoire.Core.isLibraryName 17679189814814867206
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -59,9 +65,13 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 7105408093979728223
+MojoGrimoire.Core.importedFunctions 7560703824111049656
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
+
+MojoGrimoire.Core.neverName 7922401424129063922
+
+MojoGrimoire.Core.exitFunctions 12784107724853559328
 ```

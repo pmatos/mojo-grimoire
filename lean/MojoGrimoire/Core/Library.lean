@@ -23,10 +23,14 @@ def genericOf? (s : Name) : Option Name :=
 def libraryGenerics : List Name := ["Hasher"]
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
-def isLibraryName (s : Name) : Bool := s.startsWith "Hasher[" && s.endsWith "]"
+def isLibraryName (s : Name) : Bool := (s.startsWith "Hasher[" || s.startsWith "Never[") && s.endsWith "]"
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
+
+/-- The name of the type `Never` of the calls that never return (#1906), which
+has no values. -/
+def neverName : Name := "Never[]"
 
 /-- The name of the function `g` of the prelude for arguments of the types
 written `args` (#1824), which no program can write. A text of the library
@@ -62,8 +66,11 @@ def bitFunctions : List Name :=
    "bit_width", "log2_floor", "log2_ceil", "next_power_of_two", "prev_power_of_two"] ++
     turnFunctions
 
+/-- The functions of `std.sys` that a text of the library declares. -/
+def exitFunctions : List Name := ["exit"]
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions
+def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions ++ exitFunctions
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/

@@ -157,6 +157,8 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     if t == .noneType then return (.str "None", some .string)
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
+  | "exit", 1 =>
+    if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
   | "hex", 2 | "bin", 2 | "oct", 2 => do
     let (t, rs) ← match t, rs with
