@@ -35,7 +35,7 @@ private def runLines (ls : List String) : Option Outcome :=
   | .error _ => none
 
 /-- A member of a String that the model lacks. -/
-private def findMember : String := outsideStringMember "find"
+private def reserveMember : String := outsideStringMember "reserve_bytes"
 
 /-- The function `f` used as a value, which the walk without types finds. -/
 private def fValue : String := outsideFunValue "f"
@@ -78,17 +78,17 @@ private def inMain (body : List String) : List String :=
 -- initializer.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
   "        return reversed(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).find(String(2))", "def main():", "    print(String(1).find(String(2)))"] 4 outsideRange
+  "        self.n = String(1).reserve_bytes(2)", "def main():", "    print(String(1).reserve_bytes(2))"] 4 outsideRange
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(String(1).find(String(2)))",
-  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 findMember
+  "    def __deinit__(deinit self):", "        print(String(1).reserve_bytes(2))",
+  "    def __init__(out self):", "        self.n = reversed(range(1))"] 6 reserveMember
 -- A length in those positions leaves the other as the first exclusion.
 #guard outside ["struct S(Movable):", "    var n: Int", "    def m(self) -> Int:",
   "        return len(range(1))", "    def __init__(out self):",
-  "        self.n = String(1).find(String(2))", "def main():", "    print(reversed(range(1)))"] 6 findMember
+  "        self.n = String(1).reserve_bytes(2)", "def main():", "    print(reversed(range(1)))"] 6 reserveMember
 #guard outside ["def main():", "    print(1)", "struct S(Movable):", "    var n: Int",
-  "    def __deinit__(deinit self):", "        print(String(1).find(String(2)))",
-  "    def __init__(out self):", "        self.n = len(range(1))"] 6 findMember
+  "    def __deinit__(deinit self):", "        print(String(1).reserve_bytes(2))",
+  "    def __init__(out self):", "        self.n = len(range(1))"] 6 reserveMember
 #guard outside ["def f() -> Int:", "    return 1", "struct S(Movable):", "    var n: Int",
   "    def __deinit__(deinit self):", "        print(f.x)",
   "    def __init__(out self):", "        self.n = reversed(range(1))", "def main():", "    pass"]

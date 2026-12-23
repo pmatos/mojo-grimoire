@@ -123,6 +123,14 @@ def F(base: T, exp: T, mod: T) -> T:
     return PowMod(base, exp, mod)
 "
 
+/-- `chr` of the number of a codepoint. A number of none ends the program. -/
+def chrSource : String := "
+def F(c: T) -> String:
+    if not HasChr(c):
+        return String(T(2) ** -1)
+    return Chr(c)
+"
+
 /-- `swap` of two places. -/
 def swapSource : String := "
 def F(mut lhs: T, mut rhs: T):
@@ -171,6 +179,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "divmod", _ => some divmodFloatSource
   | "pow", _ => some powModSource
   | "swap", _ => some swapSource
+  | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2)
@@ -181,7 +190,8 @@ what the texts of `sort` name. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
-    | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod")].map
+    | .num t => [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"), ("HasPowMod", "haspowmod"),
+        ("Chr", "chr"), ("HasChr", "haschr")].map
         fun (x, f) => (x, Ty.struct (numberCallee f t))
     | _ => [("Part", "sort_part"), ("Less", "sort_less")].map (fun (x, g) =>
           (x, Ty.struct (functionName g (ts.map Print.tyText)))) ++

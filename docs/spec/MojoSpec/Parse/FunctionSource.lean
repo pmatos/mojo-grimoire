@@ -72,6 +72,11 @@ number is its own truth value.
 `0x`, `0b` or `0o`, then the digits of its magnitude in the base 16, 2 or 8.
 :::
 
+:::readable MojoGrimoire.Parse.chrSource
+*Rule: `chr`.* `chr(n)` is the text of the codepoint with the number $`n`. For a number
+that names no codepoint the program ends at run time.
+:::
+
 :::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
@@ -114,9 +119,11 @@ MojoGrimoire.Parse.digitBase? 6212516099162417371
 
 MojoGrimoire.Parse.digitsSource 7464612149643390419
 
-MojoGrimoire.Parse.functionSource 14584425315101613327
+MojoGrimoire.Parse.functionSource 11325176186459729183
 
-MojoGrimoire.Parse.functionNames 14162581988745926104
+MojoGrimoire.Parse.functionNames 1227363923742965054
 
 MojoGrimoire.Parse.functionDecl 15515440660592499575
+
+MojoGrimoire.Parse.chrSource 15225176054275583755
 ```

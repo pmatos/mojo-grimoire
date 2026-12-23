@@ -34,6 +34,11 @@ parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
   | "len" | "Int" | "Bool" | "Error" => [required ["value"], []]
   | "range" => [required ["end"], required ["start", "end"], required ["start", "end", "step"]]
+  | "chr" => [required ["c"]]
+  | "ord" => [required ["s"], required ["s"]]
+  | "ascii" => [required ["value"]]
+  | "atol" => [required ["str_slice"] ++ [optional "base"]]
+  | "atof" => [required ["str_slice"]]
   | "min" | "max" => [unnamed ["x", "y"], unnamed ["x", "y", "z"]]
   | _ => []
 

@@ -25,7 +25,7 @@ last, so `"ab"` with the empty text replaced by `-` is `-a-b`, and
 empty text stays empty.
 :::
 
-:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.hexByte MojoGrimoire.Interp.reprText MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show)
+:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show) (pin := MojoGrimoire.Core.textRepr)
 *Joining and formatting.* `sep.join(xs)` writes the elements of `xs`
 as `print` writes them, with `sep` between them: `",".join([1, 2])` is
 `1,2`. `t.format(a, b, …)` writes the pieces of its template `t` in
@@ -56,7 +56,13 @@ ASCII is outside the subset, since it pads with one byte of that
 character. A repetition or padding of more bytes than the fuel left
 stops the run, as a list's `resize` does.
 :::
-:::readable MojoGrimoire.Interp.stringValue (pin := MojoGrimoire.Core.stringUpper) (pin := MojoGrimoire.Core.stringLower) (pin := MojoGrimoire.Core.stringAffixMatches) (pin := MojoGrimoire.Core.intOfString)
+:::readable MojoGrimoire.Interp.textValue (pin := MojoGrimoire.Core.textFind) (pin := MojoGrimoire.Core.graphemes) (pin := MojoGrimoire.Core.textOrd) (pin := MojoGrimoire.Core.textAscii) (pin := MojoGrimoire.Core.floatOfText)
+*Operations that read a text.* Each gives what the definitions of its name say,
+for the text as it is when the operation runs, after the arguments. `find` and
+`rfind` give an optional value that holds the position, or an empty one.
+:::
+
+:::readable MojoGrimoire.Interp.stringValue (pin := MojoGrimoire.Core.stringUpper) (pin := MojoGrimoire.Core.stringLower) (pin := MojoGrimoire.Core.stringAffixMatches) (pin := MojoGrimoire.Core.integerOfText)
 A copy has the same text. `upper` and `lower` give the Unicode case
 conversions of the text. `byte_length` counts UTF-8 bytes. The empty
 String is false and any other String is true. An integer conversion
@@ -82,7 +88,7 @@ MojoGrimoire.Interp.Arg.read 12995874260835769979
 
 MojoGrimoire.Interp.Arg.text 18084631518206715041
 
-MojoGrimoire.Interp.stringValue 46975071251500187
+MojoGrimoire.Interp.stringValue 12325853783049000691
 
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
@@ -91,7 +97,7 @@ MojoGrimoire.Core.stringLower 1524135086659761234
 
 MojoGrimoire.Core.stringAffixMatches 3069569755890227316
 
-MojoGrimoire.Core.intOfString 12552796595614973222
+MojoGrimoire.Core.integerOfText 4051922809284661659
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 
@@ -114,11 +120,7 @@ MojoGrimoire.Interp.stringReplace 17729343003785573548
 MojoGrimoire.Interp.Value.hasStruct 8851364438309486455
 
 
-MojoGrimoire.Interp.hexByte 16962508517438823462
-
-MojoGrimoire.Interp.reprText 17194712342599124933
-
-MojoGrimoire.Interp.reprValue 13839235683167128638
+MojoGrimoire.Interp.reprValue 14777117094327880572
 
 
 MojoGrimoire.Interp.stringFormat 15412628385756557605
@@ -129,4 +131,17 @@ MojoGrimoire.Core.formatTemplate 15766538413868762508
 
 MojoGrimoire.Interp.Value.show 9672177794868327214
 
+MojoGrimoire.Core.textRepr 17322295111548609949
+
+MojoGrimoire.Interp.textValue 17058563443208378402
+
+MojoGrimoire.Core.textFind 5795899418967415343
+
+MojoGrimoire.Core.graphemes 12057619547725321457
+
+MojoGrimoire.Core.textOrd 3542264821489979498
+
+MojoGrimoire.Core.textAscii 17370654172391031903
+
+MojoGrimoire.Core.floatOfText 6752694163689872059
 ```

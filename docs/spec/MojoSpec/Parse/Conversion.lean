@@ -34,9 +34,9 @@ Any other value has no conversion, and the program is rejected.
 own rule (`tupleConversion`). With no argument, a number type gives
 zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
-$`\mathsf{Int}` by the operations on Strings.
+$`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`), and so
-have the functions of the prelude, such as `min` (`TyEnv.functionCall`).
+have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
 of them.
 :::
@@ -44,7 +44,8 @@ of them.
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
-variable's type.
+variable's type. The constants of `String` are read in the same way
+(`TyEnv.textMember`).
 :::
 
 ```pins
@@ -54,12 +55,12 @@ MojoGrimoire.Parse.TyEnv.numberConversion 3890701871086120715
 
 MojoGrimoire.Core.Number.ofInt 864531371149240249
 
-MojoGrimoire.Parse.TyEnv.conversion 4612165441738207336
+MojoGrimoire.Parse.TyEnv.conversion 7079378018936758225
 
 
 MojoGrimoire.Parse.numberCallee? 17556078145968708453
 
-MojoGrimoire.Parse.TyEnv.typeMember 5697011972897663568
+MojoGrimoire.Parse.TyEnv.typeMember 8356244812834137085
 
 MojoGrimoire.Parse.numberBound 18182399455066696346
 

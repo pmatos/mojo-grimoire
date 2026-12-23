@@ -28,7 +28,8 @@ and `__ge__`. `count`, `count_codepoints`, `isupper`, `islower` and
 the left or both sides, and `replace` replaces one text in it with
 another. `join` writes the elements of a list or an array with the
 text between them, and `format` writes its arguments into the text,
-its template (`formatTemplate`). `w.write(a, b, …)` on a String `w` appends the
+its template (`formatTemplate`). Further operations only read the text
+(`TextOp`). `w.write(a, b, …)` on a String `w` appends the
 text of each argument, as `print` writes it, with nothing between them:
 it checks its destination first, as an in-place operator does, so a `w`
 that is not mutable is `immutablePlace`, and an argument that cannot be
@@ -54,7 +55,7 @@ whose arguments do not fit keeps the bare name, and is rejected
 
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
 String declares further members that this specification does not
-define yet, such as `find`, `strip` and `split`. A call of one is
+define yet, such as `strip` and `split`. A call of one is
 outside the subset. A name that String does not declare at all is
 `unknownAttribute`.
 :::
@@ -78,7 +79,7 @@ A quoted literal has a member set of its own. It shares most of the
 String's operations, but lacks some, such as `replace`, `__iadd__`,
 `__getitem__` and `__len__`, and a use of a name that it lacks is
 `unknownAttribute`, even when String has it. The members it declares
-that this specification does not define yet, such as `find` and
+that this specification does not define yet, such as `strip` and
 `split`, are outside the subset. A literal has `join` and `format`, as a
 String has. A literal's `+` and its comparisons
 and its `*` are overloaded, so an operand that fits none of them is
@@ -95,7 +96,7 @@ same method, since only the operator is overloaded. A local name or a method of 
 cannot change which operation this call performs.
 :::
 
-:::readable MojoGrimoire.Check.StringOp.signature MojoGrimoire.Check.StringOp.literalParam MojoGrimoire.Check.missingInPlace
+:::readable MojoGrimoire.Check.StringOp.signature MojoGrimoire.Check.StringOp.literalParam MojoGrimoire.Check.StringOp.raises MojoGrimoire.Check.missingInPlace
 The receiver is borrowed for reading, except for `__iadd__`, which
 requires a mutable place. Both additions borrow the second String.
 `__add__` returns a new String and `__iadd__` returns `None`. A
@@ -114,16 +115,19 @@ String. The case and digit tests give a `Bool`.
 `__mul__` takes an `Int` count, `n`, and gives a String. A padding
 method takes an `Int` width and a fill, a space unless given, and gives
 a String. The fill is a `StaticString`: only a value of a literal type
-converts to it, so a String is a type mismatch (`literalParam`).
+converts to it, so a String is a type mismatch (`literalParam`). So is what the
+`find` of a literal looks for.
+The conversion to `Int` can raise, as can `format` on a String, whose template
+is only known when the program runs.
 `p *= e` on a String or a literal calls `__imul__`, which neither
 declares, so it is `missingMethod` (`missingInPlace`). A named call of
 `__imul__` lacks the attribute.
 :::
 
 ```pins
-MojoGrimoire.Check.StringOp 4834776852373084508
+MojoGrimoire.Check.StringOp 2532007740540199847
 
-MojoGrimoire.Check.StringOp.ofMethod 3190602418538171129
+MojoGrimoire.Check.StringOp.ofMethod 12507830860006370890
 
 MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
 
@@ -131,35 +135,35 @@ MojoGrimoire.Check.stringCallee 15686672487407731769
 
 MojoGrimoire.Check.stringMethod 18161352607131572067
 
-MojoGrimoire.Check.stringOp 4563316536124320658
+MojoGrimoire.Check.stringOp 13042460260198901982
 
-MojoGrimoire.Check.StringOp.signature 6117812456380080479
+MojoGrimoire.Check.StringOp.signature 14192423257748662138
 
 MojoGrimoire.Check.stringInPlace 14021357899251519646
 
 MojoGrimoire.Check.inPlaceCall 5862358191667991768
 
-MojoGrimoire.Check.unmodelledStringMembers 5249178686614570643
+MojoGrimoire.Check.unmodelledStringMembers 11705047790131848091
 
 MojoGrimoire.Check.stringHasMember 10830920415012580173
 
-MojoGrimoire.Check.unmodelledLiteralMembers 15805321749963728040
+MojoGrimoire.Check.unmodelledLiteralMembers 14310554083327165661
 
 MojoGrimoire.Check.literalHasMember 880195898990004300
 
-MojoGrimoire.Check.literalModelled 356225902939975604
+MojoGrimoire.Check.literalModelled 1359651670077305774
 
-MojoGrimoire.Check.StringOp.overloaded 3762348361824129405
+MojoGrimoire.Check.StringOp.overloaded 8133299572601375748
 
 MojoGrimoire.Check.stringLiteralCallee 13466633754096337528
 
 MojoGrimoire.Check.stringLiteralCall 15439426604519245215
 
-MojoGrimoire.Check.StringOp.literalResult 10629713774862262583
+MojoGrimoire.Check.StringOp.literalResult 10132286906508475476
 
 MojoGrimoire.Check.JustifySide 403555315471680637
 
-MojoGrimoire.Check.StringOp.literalParam 1839388457957969655
+MojoGrimoire.Check.StringOp.literalParam 8136239571117988923
 
 MojoGrimoire.Check.missingInPlace 6771407014629436048
 
@@ -196,4 +200,6 @@ MojoGrimoire.Check.textWriterOp 5184917038826424925
 MojoGrimoire.Check.textWriterBase 18220711983734814300
 
 MojoGrimoire.Check.materialized 16447005504595026372
+
+MojoGrimoire.Check.StringOp.raises 4616619071525762586
 ```

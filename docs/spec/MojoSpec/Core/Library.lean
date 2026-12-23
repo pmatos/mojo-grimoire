@@ -20,8 +20,8 @@ for a type of tuples.
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
-`divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr` and `sort`
-are functions that a text in the language declares, once for each list of
+`divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
+and `chr` are functions that a text in the language declares, once for each list of
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
 no program can call: one that sorts a part of the list, one that compares
@@ -42,7 +42,7 @@ MojoGrimoire.Core.hasherName 4948858142422557284
 
 MojoGrimoire.Core.functionName 17687071460241504966
 
-MojoGrimoire.Core.libraryFunctions 16066975084622520040
+MojoGrimoire.Core.libraryFunctions 17303617094638481979
 
 MojoGrimoire.Core.libraryFunction? 7864966323429331930
 

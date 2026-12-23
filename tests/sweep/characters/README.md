@@ -74,17 +74,20 @@ This rule explains the recorded result of every probe in this folder.
      optional sign, and digits with single `_` between them (`nm_int`).
    - `atol(t, base)` takes a base from 2 to 36, or 0, with the letters in
      either case. `0x`, `0o` and `0b` are allowed when they fit the base, and
-     choose it for base 0, where a plain number is decimal and may not begin
-     with 0 unless it is 0 (`nm_atol`, `nm_atol_base`).
+     choose it for base 0, where a plain number is decimal. One that begins
+     with 0 may hold only `0` and `_` up to the end of the text, so even
+     `atol("0 ", 0)` raises (`nm_atol`, `nm_atol_base`).
    - The messages are `String is not convertible to integer with base 10:
-     '12a'`, with the text as `repr` gives it, and one of its own for a number
-     that doesn't fit an `Int` (`int_*`, `nm_int_noraise`).
+     '12a'`, with the text as it is between the quotes, and one of its own for
+     a number that doesn't fit an `Int`. That one comes as soon as the
+     magnitude exceeds the limit divided by the base and a character that is
+     no whitespace follows, whatever it is (`int_*`, `nm_int_noraise`).
    - `UInt(t)`, `UInt8(t)`, `Float32(t)` and `Int(t, 16)` are
      `noMatchingInit` (`nm_uint*`, `nm_f32`, `nm_int_base`). `Bool(t)` tests
      that `t` isn't empty (`nm_bool`).
 9. **`Float64(t)`**, the same as `atof(t)`, can raise. After the same
    whitespace and one sign come digits with at most one `.`, at least one
-   digit, then an optional `e` or `E` with a sign and digits. One `f` or `F`
+   digit, then an optional `e` or `E` with a sign and digits. `f`, `F` or `Ff`
    may end it. `nan`, `inf` and `infinity` are taken in any case.
    - The result is the closest `Float64`, ties to even, for any number of
      digits, `inf` when too large and 0 when too small (`nm_float`,

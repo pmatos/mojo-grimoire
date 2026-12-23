@@ -167,8 +167,9 @@ def programTuples (prog : Program) : List Name :=
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
   -- A static call `T.m(…)` names the type `T`.
-  let called := (programCallNames prog).map fun f =>
-    if f.contains '$' then (calleeMethod f).elim f (·.1) else f
+  let called := (programCallNames prog).flatMap fun f =>
+    if let some op := stringOp f then Ty.structNames op.signature.result
+    else [if f.contains '$' then (calleeMethod f).elim f (·.1) else f]
   ((declared ++ called).filter isAppliedName).eraseDups
 
 /-- The program `prog`, before inference, with the types of tuples that it

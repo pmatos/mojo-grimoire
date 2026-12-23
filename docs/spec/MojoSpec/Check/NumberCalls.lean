@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Check.numberCallee MojoGrimoire.Check.numberCall? MojoGrimoire.Check.numberFunctions MojoGrimoire.Check.numberSig
 *Definition: the hidden functions of numbers.* For each type of numbers
 there are functions that give a whole number near a value, the digits of an
-integer, and a power by a modulus, or say whether there is such a power. They
+integer, a power by a modulus, or the text of the codepoint with a number, or
+say whether there is such a power or such a codepoint. They
 read arguments of that one type. No program can name them: the functions of
 the standard library's prelude are written with them.
 :::
@@ -21,7 +22,7 @@ the standard library's prelude are written with them.
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap` and `hash` have one declaration each, for every type that has
-what it needs. A call with another number of arguments is an `arityMismatch`,
+what it needs, and `chr` has one that takes an `Int`. A call with another number of arguments is an `arityMismatch`,
 and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
@@ -32,9 +33,9 @@ MojoGrimoire.Check.numberCallee 16072549106416828148
 
 MojoGrimoire.Check.numberCall? 7108702774462610389
 
-MojoGrimoire.Check.numberFunctions 4977070476450994174
+MojoGrimoire.Check.numberFunctions 15209580004257858989
 
-MojoGrimoire.Check.numberSig 11424770214666080721
+MojoGrimoire.Check.numberSig 2568245526634668800
 
-MojoGrimoire.Check.unfitSig 1322608128160562818
+MojoGrimoire.Check.unfitSig 2288983357073995713
 ```

@@ -26,8 +26,8 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
 
 /-- The names of the functions of numbers: a whole number near a value, the
 digits of an integer in a base, a power by a modulus and whether there is
-one. -/
-def numberFunctions : List Name := wholeFunctions.map (·.1) ++ ["digits", "powmod", "haspowmod"]
+one, and the text of the codepoint with a number and whether there is one. -/
+def numberFunctions : List Name := wholeFunctions.map (·.1) ++ ["digits", "powmod", "haspowmod", "chr", "haschr"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -36,6 +36,8 @@ def numberSig (f : Name) : Option Signature := do
   let t := Ty.num t
   match g with
   | "digits" => some (readingSig [t, .int] .string)
+  | "chr" => some (readingSig [t] .string)
+  | "haschr" => some (readingSig [t] .bool)
   | "powmod" => some (readingSig [t, t, t] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
   | _ => some (readingSig [t] t)
@@ -48,6 +50,7 @@ def unfitSig (f : Name) : Option Signature :=
   | "abs" => some ⟨none, [⟨.read, "value", .struct "Absable"⟩], .int, none, false⟩
   | "divmod" => some ⟨none, [⟨.read, "numerator", .struct "SIMD"⟩, ⟨.read, "denominator", .struct "SIMD"⟩], .int, none, false⟩
   | "swap" => some ⟨none, [⟨.mutable, "lhs", .struct "Movable"⟩, ⟨.mutable, "rhs", .struct "Movable"⟩], .noneType, none, false⟩
+  | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
   | "hash" => some hashFunSig
   | _ => none
 

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Check.Generics
 
 /-!
@@ -66,11 +67,14 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
-      hashConversion prog f args <|> env.functionCall prog f args then some r else
+      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
-    | [(e, u)] => some (env.numberConversion prog t e u)
+    | [(e, u)] =>
+      if t == .float .float64 && textTy u then
+        some (stringCall (textFunctionName "atof") e [] (u matches some (.str _)))
+      else some (env.numberConversion prog t e u)
     | _ => none
   | none =>
     if f != "Bool" || !builtinName prog f then none else
@@ -85,8 +89,10 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives. -/
-def TyEnv.typeMember (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
+is a number, which its type alone gives, or the constant of `String` that it
+is (`TyEnv.textMember`). -/
+def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
+  env.textMember prog p <|> match p with
   | .field (.var x) m => do
     let t ← match env.lookup x with
       | some (.num t) => some t

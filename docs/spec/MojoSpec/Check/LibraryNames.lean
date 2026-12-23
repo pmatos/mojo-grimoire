@@ -25,7 +25,8 @@ position or by its name, or by position alone, and some may be left out.
 :::readable MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.libraryMethod
 *Table: the names.* `len`, `Int`, `Bool` and `Error` take `value`; `range` takes
 `end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take no
-keyword. The methods of a list, an array, a view and a String have the names that the
+keyword; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol` `str_slice` and `base`,
+and `atof` `str_slice`. The methods of a list, an array, a view and a String have the names that the
 definitions list. The library states a list's `append` and `insert` with
 names, yet they take none by keyword.
 :::
@@ -54,7 +55,7 @@ MojoGrimoire.Check.unnamed 6793423703558507973
 
 MojoGrimoire.Check.optional 8689573844571786063
 
-MojoGrimoire.Check.libraryFunction 1308527268372629284
+MojoGrimoire.Check.libraryFunction 1317427427913165116
 
 MojoGrimoire.Check.listParameters 12485433524510754439
 
