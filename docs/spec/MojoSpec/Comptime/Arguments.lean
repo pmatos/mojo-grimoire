@@ -32,7 +32,8 @@ their types.
 
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
-takes a type that has each of them, and any other type is `typeMismatch`. A
+takes a type that has each of them, and any other type is `typeMismatch`. So is
+`None`, which is a value: its type is `NoneType`. A
 bound may be a constant that names several traits. A parameter with a type takes
 a value, which converts to that type as an argument of a call does.
 :::
@@ -76,7 +77,7 @@ MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
 MojoGrimoire.Comptime.checkBounds 4206950337568976688
 
-MojoGrimoire.Comptime.argumentFor 5039826822616062733
+MojoGrimoire.Comptime.argumentFor 11203862009818425014
 
 MojoGrimoire.Comptime.bindParams 6365572809481419088
 ```
