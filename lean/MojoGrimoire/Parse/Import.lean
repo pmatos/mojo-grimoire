@@ -14,6 +14,11 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- The constants of `std.math`, each a literal of its value. -/
+def mathConstants : List (Name × Decimal) :=
+  [("pi", ⟨3141592653589793238462643383279502884, -36⟩), ("tau", ⟨6283185307179586476925286766559005768, -36⟩),
+   ("e", ⟨2718281828459045235360287471352662498, -36⟩)]
+
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
   [("std.collections", ["Dict", "List", "Optional"]),
@@ -21,7 +26,9 @@ def importable : List (String × List Name) :=
    ("std.collections.optional", ["Optional"]),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
    ("std.hash.hash", ["Hashable", "hash"]),
-   ("std.hash.hasher", ["Hasher"])]
+   ("std.hash.hasher", ["Hasher"]),
+   ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.testing", assertFunctions)]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String
@@ -61,6 +68,30 @@ def importsOf (toks : List Token) : List Name :=
     | _, .newline => (0, acc.2)
     | n, _ => (n, acc.2)
   (toks.foldl step (0, [])).2
+
+/-- Whether the tokens `toks` bind the name `x`: a variable, a parameter, an
+argument by its name, or a declaration. -/
+def bindsName (x : Name) (toks : List Token) : Bool :=
+  (toks.zip (toks.drop 1)).any fun (a, b) =>
+    match a.tok, b.tok with
+    | .ident w, .ident y => y == x && ["var", "ref", "for", "def", "struct", "as"].contains w
+    | .ident y, .sym s => y == x && (s == ":" || s == "=")
+    | _, _ => false
+
+/-- The tokens `toks` with a literal for each use of a constant of
+`std.math` that the file imports, one of `imports`, and binds nowhere. A
+field of that name stays, and so do the lines of the imports. -/
+def withConstants (imports : List Name) (toks : List Token) : List Token :=
+  let known := mathConstants.filter fun (x, _) => imports.contains x && !bindsName x toks
+  if known.isEmpty then toks else
+  let step (acc : Bool × Bool × List Token) (t : Token) : Bool × Bool × List Token :=
+    let (inImport, afterDot, out) := acc
+    let inImport := t.tok == .ident "from" || inImport && t.tok != .newline
+    let used := match t.tok with
+      | .ident x => if inImport || afterDot then none else known.lookup x
+      | _ => none
+    (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
+  (toks.foldl step (false, false, [])).2.2.reverse
 
 /-- What stands for the import of a name that the program `prog` declares
 too, one of the file's `imports`: a second declaration of the name. -/

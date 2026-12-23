@@ -46,16 +46,33 @@ def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
    "repr", "sort"]
 
+/-- The functions of `std.math` that a text of the library declares, as
+those of the prelude. Only a program that imports one has it. -/
+def mathFunctions : List Name :=
+  ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
+   "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
+   "gcd", "lcm", "factorial", "comb", "perm"]
+
+/-- The asserts of `std.testing` that a text of the library declares. Only a
+program that imports one has it. -/
+def assertFunctions : List Name :=
+  ["assert_equal", "assert_not_equal", "assert_true", "assert_false", "assert_almost_equal"]
+
+/-- The functions of the library that a program must import. -/
+def importedFunctions : List Name := mathFunctions ++ assertFunctions
+
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
-def libraryHelpers : List Name := ["sort_part", "sort_less", "sort_swap"]
+def libraryHelpers : List Name :=
+  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
-/-- The function of `libraryFunctions` or `libraryHelpers` that `f` names, with the text of the
-types of its arguments, if it is one (`functionName`). -/
+/-- The function of `libraryFunctions`, `importedFunctions` or
+`libraryHelpers` that `f` names, with the text of the types of its arguments,
+if it is one (`functionName`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || libraryHelpers.contains g)
+  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g)
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 end MojoGrimoire.Core
