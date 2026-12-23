@@ -38,7 +38,7 @@
 {"name": "syntax_prose_em_struct_field_eof", "statements": ["def main():\n    print(1)\nstruct S:\n    var x:"], "line": 5, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_em_expr_eof", "statements": ["def main():\n    print(1 +"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_em_assign_eof", "statements": ["def main():\n    var x ="], "line": 2, "diagnostic": "'=' must be followed by an expression on the same line"},
-{"name": "syntax_prose_em_deco_method", "statements": ["struct S:\n    @staticmethod\n    var x: Int\ndef main(): pass"], "excused": "#1600", "line": 2, "diagnostic": "decorators not supported on this statement"},
+{"name": "syntax_prose_em_deco_method", "statements": ["struct S:\n    @staticmethod\n    var x: Int\ndef main(): pass"], "line": 2, "diagnostic": "decorators not supported on this statement"},
 {"name": "syntax_prose_em_deco_str", "statements": ["@always_inline\n\"a\"\ndef main(): print(1)"], "line": 2, "diagnostic": "statement does not support decorators; remove the decorator"},
 {"name": "syntax_prose_jo_fbody__fbody_sq", "statements": ["def f1():\n    print(1 +)\ndef g2():\n    print(nosuch)\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_jo_fbody__fsig_sq", "statements": ["def f1():\n    print(1 +)\ndef g2(a: Nosuch):\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unexpected token in expression"},

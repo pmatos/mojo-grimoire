@@ -50,20 +50,21 @@ values must be destroyed by a call, and which functions may be used. They are
 outside the model. -/
 def outsideDecorators : List Name := ["explicit_destroy", "unavailable", "stable"]
 
-/-- Reads the decorators before a declaration, each on a line of its own. The
-form of `@always_inline("builtin")`, which also limits the body to some
+/-- Reads the decorators before a declaration, each on a line of its own, and
+gives the line of each. The form of `@always_inline("builtin")`, which also limits the body to some
 operations that the compiler evaluates itself, is outside the model, as are
 `outsideDecorators`. -/
-def decorators : Nat → P (List Decorator)
+def decorators : Nat → P (List (Nat × Decorator))
   | 0 => fail "too many decorators"
   | n + 1 => do
+    let line ← curLine
     unless ← acceptSym "@" do return []
     let d : Decorator := { name := ← name, args := ← (do if ← acceptSym "(" then some <$> decoratorArgs n else pure none) }
     if d == { name := "always_inline", args := some [.text "builtin"] } then fail "`@always_inline(\"builtin\")`"
     if outsideDecorators.contains d.name then fail s!"`@{d.name}`"
     unless (← peek) == some .newline do fail "a decorator must be on a line of its own"
     let _ ← next
-    return d :: (← decorators n)
+    return (line, d) :: (← decorators n)
 
 /-- The first of the decorators `ds` that `keep` takes, and the others. -/
 def takeDecorator (keep : Decorator → Bool) (ds : List Decorator) : Option Decorator × List Decorator :=
@@ -72,39 +73,48 @@ def takeDecorator (keep : Decorator → Bool) (ds : List Decorator) : Option Dec
   | none => (none, ds)
 
 /-- What the decorators of a method say: that it takes no receiver
-(`@staticmethod`), that it is a conversion (`@implicit`), and the others,
-with the line of the first. -/
+(`@staticmethod`), that it is a conversion (`@implicit`), and the others;
+`all` is every one with its line. -/
 structure MethodDecorators where
   static : Bool := false
   implicit : Bool := false
   others : List Decorator := []
-  line : Nat := 0
+  all : List (Nat × Decorator) := []
 
 /-- Reads the decorators of a method, or of a constant or a field when no
 `def` follows. `@implicit` may have empty parentheses, or say that the
 conversion is deprecated. A second `@staticmethod` or `@implicit` says
 nothing new. A `@staticmethod` with arguments is kept too, for its error. -/
 def methodDecorators (fuel : Nat) : P MethodDecorators := do
-  let line ← curLine
-  let ds ← decorators fuel
+  let all ← decorators fuel
+  let ds := all.map (·.2)
   let converts (d : Decorator) := d.name == "implicit" &&
     [none, some [], some [.keyBool "deprecated" true], some [.keyBool "deprecated" false]].contains d.args
   if ← atKw "fn" then fnRemoved
   pure { static := ds.any (·.name == "staticmethod"), implicit := ds.any converts
          others := ds.filter fun d => d != { name := "staticmethod" } && !converts d
-         line }
+         all }
 
-/-- Fails unless the decorators `ds`, just read from the line `line`, are
-right before the constant or the field that follows: `@doc_hidden`, and
-`@deprecated` with its reason before a constant. They say nothing that the program keeps. -/
-def valueDecorators (ds : List Decorator) (line : Nat) : P Unit := do
+/-- Fails unless the decorators `ds`, just read, each with its line, are right
+before the constant or the field that follows: `@doc_hidden`, and
+`@deprecated` with its reason before a constant. They say nothing that the
+program keeps. -/
+def valueDecorators (ds : List (Nat × Decorator)) : P Unit := do
   let constant ← atKw "comptime"
   unless constant || (← atKw "var") do fail "expected a declaration after a decorator"
-  for d in ds do
+  for (line, d) in ds do
     let right := match d.name, d.args with
       | "doc_hidden", none | "doc_hidden", some [] => true
       | "deprecated", some [.text _] => constant
       | _, _ => false
     unless right do throw ⟨line, s!"`@{d.name}` before a constant or a field"⟩
+
+/-- Fails at the first `@fieldwise_init` of the decorators `ds` of a struct,
+each with its line, unless it stands alone or with the argument `"implicit"`.
+The struct is read before, so an error in it comes first. -/
+def checkFieldwise (ds : List (Nat × Decorator)) : P Unit := do
+  let some (line, d) := ds.find? (·.2.name == "fieldwise_init") | return
+  unless [none, some [.text "implicit"]].contains d.args do
+    throw ⟨line, "unrecognized argument to 'fieldwise_init' decorator"⟩
 
 end MojoGrimoire.Parse

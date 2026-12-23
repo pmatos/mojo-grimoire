@@ -132,7 +132,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
-        valueDecorators ds.others ds.line
+        valueDecorators ds.all
         return ← members s n sd ms
       let fd ← funDecl (some (.struct s)) n ds.others
       checkImplicit ds.implicit fd
@@ -163,8 +163,8 @@ def addDecorators (s : Name) (ds : List Decorator) : P Unit :=
   unless ds.isEmpty do modify fun st => { st with decorators := st.decorators ++ [(s, ds)] }
 
 /-- Reads a struct, from its `struct`, with whether it is
-`@fieldwise_init` and its other decorators, and gives the order of its members. Its body stands on
-the lines after its `:`, where a string literal alone on the first line is
+`@fieldwise_init` and its other decorators, and gives the order of its
+members. Its body stands on the lines after its `:`, where a string literal alone on the first line is
 its docstring, or on the line of the `:` (#925, #939). A body that holds
 only the docstring is "body must not be empty", unless the file ends after
 it (`docstringOnly`, #980). -/
@@ -224,7 +224,7 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
     | some (.sym "@") | some (.ident "def") =>
       let ds ← methodDecorators n
       unless ← acceptKw "def" do
-        valueDecorators ds.others ds.line
+        valueDecorators ds.all
         return ← traitMembers k n sd ms
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n ds.others
@@ -290,16 +290,15 @@ def addFun (prog : Program) (fd : FunDecl) (tps : List (Name × List Name) := []
 /-- Reads a declaration at file scope, with the decorators before it, and adds
 it to the program `prog`. -/
 def declaration (n : Nat) (prog : Program) : P Program := do
-  let line ← curLine
-  let ds ← decorators n
+  let all ← decorators n
+  let ds := all.map (·.2)
   match ← peek with
   | some (.ident "struct") =>
     let _ ← next
     let (made, ds) := takeDecorator (·.name == "fieldwise_init") ds
     let implicit := made.any (·.args.isSome)
-    if implicit && made != some { name := "fieldwise_init", args := some [.text "implicit"] } then
-      fail "unrecognized argument to 'fieldwise_init' decorator"
     let (sd, ms) ← structDecl made.isSome n ds
+    checkFieldwise all
     let sd := if implicit then
         { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
     return addStruct prog sd ms (← takeMemberGenerics)
@@ -313,7 +312,7 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     let fd ← funDecl none n ds
     return addFun prog fd (← get).typeParams
   | some (.ident "comptime") =>
-    valueDecorators ds line
+    valueDecorators all
     let _ ← next
     constDecl none prog.order.length n
     let _ ← lineEnd
