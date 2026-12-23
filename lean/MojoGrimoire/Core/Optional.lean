@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Pattern
@@ -28,13 +29,15 @@ def isOptionalTy : Ty → Bool
   | _ => false
 
 /-- Whether `s` names a type of the prelude applied to its arguments that
-the program declares as a struct: one of tuples, of optional values or of
-hashers, or `Slice`. -/
+the program declares as a struct: one of tuples, of optional values, of
+dictionaries, of their pairs or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
   isTupleName s || isOptionalName s || isLibraryName s || s == sliceTyName
 
-/-- Whether `t` is a type of tuples or of optional values. -/
-def isAppliedTy (t : Ty) : Bool := isTupleTy t || isOptionalTy t
+/-- Whether `t` is a type whose name `isAppliedName` accepts. -/
+def isAppliedTy : Ty → Bool
+  | .struct s => isAppliedName s
+  | _ => false
 
 /-- The field of an optional value that holds what it has. -/
 def heldField : Name := heldPrefix
@@ -43,8 +46,17 @@ def heldField : Name := heldPrefix
 def heldPlace (p : Place) : Place := .index (.field p heldField) (.int 0)
 
 /-- The place that a reference returned by a method of the value at `p`, of
-the type `t`, points into: what it holds, for an optional value. -/
-def referent (t : Ty) (p : Place) : Place := if isOptionalTy t then heldPlace p else p
+the type `t`, points into: what it holds, for an optional value, and the
+value of a pair, for a dictionary. -/
+def referent (t : Ty) (p : Place) : Place :=
+  if isOptionalTy t then heldPlace p else if isDictTy t then entryValue p else p
+
+/-- Whether the place `p` lies in a hidden field of the variable `self`, a
+part that the struct of a library type holds for its user. -/
+def insideHidden : Place → Bool
+  | .field (.var "self") f => f.startsWith "$"
+  | .field p _ | .index p _ | .transferred p => insideHidden p
+  | _ => false
 
 /-- The type of the values that the field `f` of the type `t` holds for its
 struct: the elements of the hidden list of an optional value or of a case of

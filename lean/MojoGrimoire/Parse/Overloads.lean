@@ -32,7 +32,8 @@ function written by its name, of a method written `p.m(…)` or `S.m(…)`,
 and of an initializer written `S(…)` (`resolvedName`). The other overload sets stay outside the
 subset (#417): those of `print`, `len` and `range`; those of a method
 that the language calls by an operator, a subscript, a test, a call of a
-value or a copy, whose name is a special name `__m__` or `copy`. A call that
+value or a copy, whose name is a special name `__m__` or `copy`, but not
+those that a `with` calls. A call that
 fits two declarations equally well names `ambiguousName f`, which validation rejects as
 `ambiguousCall`, as the compiler does (#761). -/
 
@@ -111,11 +112,12 @@ def overloads (prog : Program) (d : Declared) (ds : List Declared) : Bool :=
 scope `owner`: a free function's, but `print`, `len` and `range`, which
 name the standard library's too, and a method's, but one that the
 language calls by an operator, a subscript, a test, a call of a value, a
-construction or a copy, whose name is a special name `__m__` or `copy`. -/
+construction or a copy, whose name is a special name `__m__` or `copy`. The
+`__enter__` and `__exit__` that a `with` calls are resolved (#1821). -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
   | none => !["print", "len", "range"].contains f
-  | some _ => f == "__init__" || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
+  | some _ => ["__init__", "__enter__", "__exit__"].contains f || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and

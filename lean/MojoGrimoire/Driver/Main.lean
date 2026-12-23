@@ -96,6 +96,7 @@ def CheckError.className : CheckError → String
   | .invalidCase .. => "invalidCase"
   | .caseWithoutType => "caseWithoutType"
   | .guardFallsThrough => "guardFallsThrough"
+  | .consumingManager .. => "consumingManager"
   | .unprovenConstraint .. => "unprovenConstraint"
   | .notMaterializable .. => "notMaterializable"
   | .failedEvaluation => "failedEvaluation"

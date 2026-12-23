@@ -66,7 +66,7 @@ names, in a function that returns a reference, and otherwise with the
 value of $`e`; a bare `return` leaves it with no value.
 :::
 
-:::readable MojoGrimoire.Interp.runFinally MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runCases MojoGrimoire.Interp.runBranches
+:::readable MojoGrimoire.Interp.completion MojoGrimoire.Interp.runCleanup MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runCases MojoGrimoire.Interp.runBranches
 *Handling errors.* A `try` runs its body first. On an error it skips
 the rest of that body and transfers control to `except`, binding the
 error if the clause names it. On normal completion it runs `else`, if
@@ -81,6 +81,9 @@ the value as it was. If it completes normally, the pending transfer
 resumes. If it transfers control itself, that transfer takes precedence, and the
 value that waited is destroyed.
 A case of a `match` runs first, and the cases after it only when it fails.
+
+In a `with` whose `__exit__` takes errors, an error of the body goes to that
+method, and any other end of the body runs the plain `__exit__` as a cleanup.
 An exhausted evaluation budget, a failed bounds check or a request
 outside the subset bypasses these clauses.
 :::
@@ -107,11 +110,10 @@ MojoGrimoire.Interp.unwindStep 14479326577753235382
 
 MojoGrimoire.Interp.protectedEnv 7953862066187985462
 
-MojoGrimoire.Interp.runBranches 1509756329831596065
+MojoGrimoire.Interp.runBranches 6459104048609093652
 
-MojoGrimoire.Interp.runHandler 15607090089268251547
+MojoGrimoire.Interp.runHandler 1382215345543461017
 
-MojoGrimoire.Interp.runFinally 1635521483532413452
 
 MojoGrimoire.Interp.iterate 10065702915195399555
 
@@ -140,6 +142,10 @@ MojoGrimoire.Core.FloatRange.element 3072847740567748215
 MojoGrimoire.Interp.Signal.way? 18008736146215496669
 
 MojoGrimoire.Interp.holdingResult 10633835339848970958
+
+MojoGrimoire.Interp.completion 1116431021177563688
+
+MojoGrimoire.Interp.runCleanup 3027225114796857302
 
 MojoGrimoire.Interp.runCases 15874745916410871483
 ```

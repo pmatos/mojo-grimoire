@@ -6,7 +6,8 @@ be unrecognized.
 
 - `SIMD` vectors of more than one lane and `DType` as a value
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
-- `Dict`, `Set` and the operators `in` and `not in`
+- `Set`, the operators `in` and `not in`, and of `Dict` the loops,
+  `keys()`, `values()`, `items()`, `take_items()`, `keep_if` and `fromkeys`
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
@@ -21,7 +22,12 @@ be unrecognized.
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statements `with` and `assert`.
+- The statement `assert`.
+- Some forms of `with`
+  ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): an
+  `__exit__` for errors that is generic or takes an error of the program's
+  own type in a function declared `raises T`, a static `__enter__` or
+  `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
 - An `enum` or a `union` with parameters, `comptime match`, and a list
   pattern or a struct pattern in an assignment or a `for` loop
   ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).

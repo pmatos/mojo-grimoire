@@ -100,7 +100,7 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   else if f == "len" then
     match args.get with
     | [(e, some t)] =>
-      if (tupleTypes? prog t).isSome || sized prog t then
+      if isAppliedTy t && (declaredMethod prog (some t) "__len__").isSome || sized prog t then
         some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int)
       else none
     | _ => none

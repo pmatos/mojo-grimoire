@@ -85,6 +85,10 @@ structure TyEnv where
   /-- What the names of the pattern of the case around the statement stand
   for (#1810). -/
   parts : List Part := []
+  /-- Whether the function may raise, and whether a `try` around the
+  statement takes its errors (#1821). -/
+  raises : Bool := false
+  guarded : Bool := false
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x

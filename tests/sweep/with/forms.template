@@ -191,7 +191,7 @@ struct RBox(Movable):
         self.c = C(1)
         self.d = C(2)
 
-    def __getitem__(ref self, i: Int) -> ref[self.c] C:
+    def __getitem__(ref self, i: Int) -> ref[self] C:
         print("get", i)
         return self.c
 

@@ -70,6 +70,8 @@ fits, `invalidCase` the declaration of a case that its type cannot have,
 `caseWithoutType` a case `.c` where no type is expected, and
 `guardFallsThrough` the block of a `guard` that a way leaves at its end: they
 are classes of their own (#1810).
+`consumingManager` is a `with` on a value of the type `struct`, whose
+`__enter__` consumes it although an `__exit__` waits for it (#1821).
 The next five are errors that only compile-time code has (#1814).
 `unprovenConstraint` is a `where` clause of `callee` that nothing at the call
 shows to hold, while one that is known not to hold is `violatedConstraint`, and so is a
@@ -138,6 +140,7 @@ inductive CheckError where
   | invalidCase (type : Name) (what : String)
   | caseWithoutType
   | guardFallsThrough
+  | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)
   | notMaterializable (ty : Ty)
   | failedEvaluation

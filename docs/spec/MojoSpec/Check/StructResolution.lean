@@ -17,7 +17,7 @@ build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot (pin := MojoGrimoire.Check.isIndexInvalid) (pin := MojoGrimoire.Check.indexInvalidType)
+:::readable MojoGrimoire.Check.synthesizesFieldwise MojoGrimoire.Check.waitingStruct MojoGrimoire.Check.PendingStruct MojoGrimoire.Check.fieldwiseCycle MojoGrimoire.Check.checkTyNames MojoGrimoire.Check.checkParamNames MojoGrimoire.Check.argumentStructs MojoGrimoire.Check.checkFieldTypes MojoGrimoire.Check.Resolution MojoGrimoire.Check.queueBound MojoGrimoire.Check.resolveStruct MojoGrimoire.Check.resolveRoot (pin := MojoGrimoire.Check.isIndexInvalid) (pin := MojoGrimoire.Check.indexInvalidType)
 *Rule: struct declarations.* A struct's declaration is resolved at its
 place in the source, or earlier, when a struct resolved before it, or a
 free function's signature before it, reaches it. Its conformances are
@@ -47,7 +47,9 @@ can require a method. If an unnamed parameter follows a named one
 in that method's signature, the lookup gives `invalidType` for the
 offending type at this point. A field that wraps a struct in two
 or more lists or arrays, in any combination, resolves that struct
-as part of its type, before the next field's type. For example, the
+as part of its type, before the next field's type, and so does one whose
+type is a tuple, an `Optional` or a `Dict` with a struct among its arguments
+(`argumentStructs`). For example, the
 element struct of a field of type `List[Array[S, 2]]` is resolved
 before the element struct of an earlier `Array[T, 2]` field.
 
@@ -131,7 +133,7 @@ MojoGrimoire.Check.resolveRoot 15314193178183866241
 
 MojoGrimoire.Check.waitingStruct 12513234226469487006
 
-MojoGrimoire.Check.checkFieldTypes 15457035857650704991
+MojoGrimoire.Check.checkFieldTypes 9874289879731420329
 
 MojoGrimoire.Check.queueBound 12401933414108398766
 
@@ -144,4 +146,6 @@ MojoGrimoire.Check.checkParamNames 1638585044704636649
 MojoGrimoire.Check.isIndexInvalid 3097318758897084542
 
 MojoGrimoire.Check.indexInvalidType 15096751451405190353
+
+MojoGrimoire.Check.argumentStructs 12963817651481485673
 ```

@@ -265,7 +265,7 @@ def wayInput (sl : Slots) (i : Inputs) : Way → LiveSum
 (`Slots.armExits`), given the trees `tb` of its second block and the inputs
 `i` of the statement. -/
 def armSums (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : WaySums :=
-  if c == .call "$finally" [] then WaySums.of fun w => blockSum tb (before (wayInput sl i w) i)
+  if c == .call "$finally" [] || c == .call "$leaving" [] then WaySums.of fun w => blockSum tb (before (wayInput sl i w) i)
   else WaySums.of fun
     | .raised => orSum (blockSum tb i) (i .next)
     | .exit .nextCase => blockSum tb i
@@ -275,8 +275,8 @@ def armSums (sl : Slots) (c : Expr) (tb : List LiveTree) (i : Inputs) : WaySums 
 ways out go: a protected body reads those that the statement binds. -/
 def armInputs (c : Expr) (ways : WaySums) (i : Inputs) : Inputs
   | .next => i .next
-  | .out w => if c == .call "$finally" [] || (c == .call "$try" [] && w == .raised) ||
-        (c == casesHead && w == .exit .nextCase) then ways.at w
+  | .out w => if c == .call "$finally" [] || (c == .call "$leaving" [] && w != .raised) ||
+        (c == .call "$try" [] && w == .raised) || (c == casesHead && w == .exit .nextCase) then ways.at w
       else i (.out w)
 
 /-- Whether the way `w` out of the first block of an `if` headed by `c`
@@ -284,7 +284,7 @@ reads where that way goes from the statement: a handler ends the way of an
 error, the cases after it that of a case that fails, and a cleanup goes on along each way that does not leave the
 function (`Slots.jumps`). -/
 def wayPasses (sl : Slots) (c : Expr) (w : Way) : Bool :=
-  if c == .call "$finally" [] then sl.jumps w
+  if c == .call "$finally" [] || (c == .call "$leaving" [] && w != .raised) then sl.jumps w
   else !(c == .call "$try" [] && w == .raised) && !(c == casesHead && w == .exit .nextCase)
 
 /-- The ways out of an `if` headed by `c` whose blocks have the trees `ta` and `tb`. -/

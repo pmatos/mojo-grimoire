@@ -46,7 +46,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.condition MojoGrimoire.Parse.matchRest MojoGrimoire.Parse.matchCases MojoGrimoire.Parse.guardRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.condition MojoGrimoire.Parse.matchRest MojoGrimoire.Parse.matchCases MojoGrimoire.Parse.guardRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -62,6 +62,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
+ & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
+\mathit{item} & ::= & e~(\mathsf{as}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{target})^? \\
 \mathit{case} & ::= & \mathsf{case}~\mathit{pattern}~(\mathsf{if}~e)^?~\mathit{block} \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
@@ -133,6 +135,11 @@ condition. The cases of a `match` are indented, or stand at the column of the
 declared at the start of the block of its case, before the `if` clause, and
 those of a `guard case` after the `guard`.
 
+A $`\mathit{target}` is a name, names in parentheses, or, with neither
+`var` nor `ref`, an expression that names a place. It has no type: in
+`with M as x: Int`, the body is the statement `Int`. No comma may follow the
+last item.
+
 `comptime` before an `if` or a `for` makes it one of compile time, and each
 `elif` of such an `if` is one too. The word `comptime` is not repeated there.
 `comptime assert` takes a claim and may take a message. `comptime` before a
@@ -148,13 +155,18 @@ MojoGrimoire.Parse.exprTail 12483881985887383024
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 12293996995305212128
+MojoGrimoire.Parse.stmt 4702879171168787690
 
 MojoGrimoire.Parse.ifRest 12985681914934364457
 
 MojoGrimoire.Parse.stmts 6823830832748999153
 
 MojoGrimoire.Parse.patternRest 16388169622100272096
+
+MojoGrimoire.Parse.withRest 16013317879976728832
+
+MojoGrimoire.Parse.withTarget 14771965273433007421
+
 
 MojoGrimoire.Parse.condition 13314631735035448484
 

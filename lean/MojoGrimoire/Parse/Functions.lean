@@ -148,6 +148,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     callFor prog env f [t, t] rs (.struct (tupleName [Print.tyText t, Print.tyText t]))
   | "pow", 3 => if t matches .num (.int _) then callFor prog env f [t, t, t] rs t else none
   | "swap", 2 => some (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+  | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none
   | "repr", 1 => do
