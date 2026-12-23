@@ -13,7 +13,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 copied argument. Neither the index nor the type of the elements matters. -/
 example {prog : Program} {s out : State} {x f : Name} {v : VarState} {u t : Ty} {i : Expr}
     {sig : Signature} (found : s.vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-    (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (callee : callSig prog f = .ok sig)
     (params : sig.params = [⟨.mutable, "a", u⟩, ⟨.read, "b", .int⟩, ⟨.read, "c", .list u⟩]) :
     (checkExprAs prog false (.call f [.place (.index (.var x) i), .int 3, .place (.var x)])).run s ≠

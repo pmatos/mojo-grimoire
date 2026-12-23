@@ -16,7 +16,7 @@ to a direct field, with its exact update of the starting variable. -/
 theorem checkedDirectField {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {receiver : VarState} {p : Place} {steps : List Step} {e : Expr} {u : Ty} {Q : Ty → Prop}
     (found : s.vars.find? (·.name == receiver.name) = some receiver)
-    (plain : ∀ os m sub tmp, receiver.access ≠ .alias os m sub tmp)
+    (plain : ∀ os ss m tmp, receiver.access ≠ .alias os ss m tmp)
     (target : fieldSteps p = some (receiver.name, steps))
     (field : ∀ x, p ≠ .var x) (typed : typeOfPath prog receiver.ty p = some u)
     (origins : Check.RefFacts.VarOrigins s.vars)

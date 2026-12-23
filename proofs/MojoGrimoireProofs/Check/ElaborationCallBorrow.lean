@@ -20,7 +20,7 @@ def retainedAtEntry (prog : Program) (param : Param) (arg : Expr) : Bool :=
 
 /-- A visible, initialized whole variable with any non-alias access mode. -/
 def wholeBinding (x : Name) (s : State) : Prop := ∃ v, visible x s = some v ∧
-  (∀ origins m subs tmp, v.access ≠ .alias origins m subs tmp) ∧ v.uninit = [] ∧ v.moved = [] ∧ v.pieces = []
+  (∀ origins ss m tmp, v.access ≠ .alias origins ss m tmp) ∧ v.uninit = [] ∧ v.moved = [] ∧ v.pieces = []
 
 /-- Each retained argument refers to a whole binding outside the pre-call release list. -/
 def Borrowed (prog : Program) (params : List Param) (args : List Expr) (pre : List Place) (s : State) : Prop :=

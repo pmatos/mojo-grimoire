@@ -26,7 +26,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- At a call, each reference names one whole variable. Other bindings,
 including a receiver under construction, are never resolved as references. -/
 def CallShape (a : Access) : Prop :=
-  (∀ os m sub tmp, a ≠ .alias os m sub tmp) ∨ ∃ y m sub, a = .alias [.var y] m sub false
+  (∀ os ss m tmp, a ≠ .alias os ss m tmp) ∨ ∃ y ss m, a = .alias [.var y] ss m false
 
 /-- In an ordinary frame the local classification identifies each
 borrowed struct. During construction each forwarded place supplies its
@@ -47,13 +47,13 @@ theorem LocalVars.calls {L R P vars prog args params} (locals : LocalVars L R P 
 reference is a reference into a whole variable. -/
 theorem CallShape.aliasOf {vars : List VarState} {x : Name} (shapes : ∀ v ∈ vars, CallShape v.access)
     (plain : ¬ ScalarCheck.PlainVar vars x) :
-    ∃ v, vars.find? (·.name == x) = some v ∧ ∃ y m sub, v.access = .alias [.var y] m sub false := by
-  obtain ⟨v, found, notPlain⟩ : ∃ v, vars.find? (·.name == x) = some v ∧ ¬ (∀ os m sub tmp, v.access ≠ .alias os m sub tmp) :=
+    ∃ v, vars.find? (·.name == x) = some v ∧ ∃ y ss m, v.access = .alias [.var y] ss m false := by
+  obtain ⟨v, found, notPlain⟩ : ∃ v, vars.find? (·.name == x) = some v ∧ ¬ (∀ os ss m tmp, v.access ≠ .alias os ss m tmp) :=
     Classical.byContradiction fun none => plain fun v seen =>
       Classical.byContradiction fun notPlain => none ⟨v, seen, notPlain⟩
-  rcases shapes v (List.mem_of_find?_eq_some found) with access | ⟨y, m, sub, access⟩
+  rcases shapes v (List.mem_of_find?_eq_some found) with access | ⟨y, m, ss, access⟩
   · exact absurd access notPlain
-  · exact ⟨v, found, y, m, sub, access⟩
+  · exact ⟨v, found, y, m, ss, access⟩
 
 namespace ScalarCheck
 

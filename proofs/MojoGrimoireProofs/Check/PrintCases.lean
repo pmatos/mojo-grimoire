@@ -69,4 +69,16 @@ theorem checkPrintLiteralDrops_wrapped (prog : Program) (t : Ty) (es : List Expr
       let _ ← endDrops prog (early ++ post) .noneType) := by
   rw [checkPrintLiteralDrops.eq_def]
 
+/-- `print` checks no drops around an argument that is not a wrapped
+literal. -/
+theorem checkPrintLiteralDrops_other (prog : Program) {e : Expr}
+    (notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post) :
+    checkPrintLiteralDrops prog e = pure () := by
+  cases e with
+  | withDrops inner pre early post =>
+    cases inner with
+    | list t es => exact absurd rfl (notWrapped t es pre early post)
+    | _ => simp [checkPrintLiteralDrops.eq_def]
+  | _ => simp [checkPrintLiteralDrops.eq_def]
+
 end MojoGrimoire.Check
