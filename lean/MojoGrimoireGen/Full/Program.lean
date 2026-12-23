@@ -1,5 +1,6 @@
 import MojoGrimoireGen.Full.Block
 import MojoGrimoireGen.Full.Traits
+import MojoGrimoireGen.Full.Keywords
 
 /-!
 The declarations of the generator over the whole subset (#501): structs,
@@ -39,7 +40,8 @@ def genFeatures : G Features := do
          transfers := ← chance 3 4, loops := ← chance 3 4,
          fors := ← chance 3 4, exits := ← chance 3 4, owners := ← chance 1 2,
          numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
-         tuples := ← chance 1 2, optionals := ← chance 1 2, conditionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
+         tuples := ← chance 1 2, optionals := ← chance 1 2, conditionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2,
+         keywords := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -230,6 +232,7 @@ def genProgram (sh : Shape := {}) : G Program := do
   let generics := (env.funs.filter (!·.bounds.isEmpty)).map fun fi =>
     (fi.name, fi.bounds.map fun (x, b) => (x, b.names))
   let prog : Program := { structs, generics, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
+  let prog ← if features.keywords then namedProgram prog else pure prog
   pure (keyedProgram { prog with order := prog.declOrder })
 
 end MojoGrimoireGen.Full
