@@ -48,30 +48,6 @@ $`-1`, while `Int16(UInt8(-1))` is $`255`. Converting the largest
 `UInt64` to `Int` preserves all its bits and gives $`-1`.
 :::
 
-:::readable MojoGrimoire.Core.intOfString (pin := MojoGrimoire.Core.IntKind.width)
-Decimal conversion of text to `Int` accepts an optional `+` or `-`
-followed by one or more ASCII decimal digits. Leading zeros are allowed.
-A single underscore may separate adjacent digits. For example, the
-text `" -00_42 "` gives $`-42`. No base prefix is allowed.
-
-Only the ends of the text may contain spacing characters. These are
-the space `U+0020`, the controls `U+0009` through `U+000D`, and the
-separators `U+001C` through `U+001E`. A nonbreaking space is invalid.
-
-Read from left to right. The first error raises
-`String is not convertible to integer with base 10: 's'`, with the
-entire original text in place of `s`, including any surrounding spaces.
-For overflow, append a space and the sentence
-`String expresses an integer too large to store in Int.`
-
-Overflow occurs as soon as the signed value falls outside the range
-from $`-2^{63}` to $`2^{63}-1` inclusive. It also occurs when a digit
-brings the magnitude above $`922337203685477580` and is followed
-immediately by a character outside the spacing set. This test precedes checking
-whether that character is valid. Thus `"922337203685477581x"` reports
-overflow and `"922337203685477581 x"` reports only an invalid spelling.
-:::
-
 ```pins
 MojoGrimoire.Core.IntKind 12538009696366988942
 
@@ -95,5 +71,4 @@ MojoGrimoire.Core.ScalarInt.ofInt 693476954959724768
 
 MojoGrimoire.Core.ScalarInt.cast 18333279859197106093
 
-MojoGrimoire.Core.intOfString 18158279182383728606
 ```
