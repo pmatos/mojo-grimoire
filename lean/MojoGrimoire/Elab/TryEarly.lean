@@ -39,9 +39,11 @@ def methodRaises (prog : Program) (m : Name) : Bool :=
   ms.isEmpty || ms.any (·.raises)
 
 /-- Whether an operator, a subscript or a condition may call a special
-method that raises: some struct declares one. -/
+method that raises: some struct declares one, other than those that only a
+`with` calls. -/
 def dunderRaises (prog : Program) : Bool :=
-  prog.structs.any (·.methods.any fun m => m.raises && m.name.startsWith "__")
+  prog.structs.any (·.methods.any fun m =>
+    m.raises && m.name.startsWith "__" && !["__enter__", "__exit__"].contains (baseName m.name))
 
 mutual
 /-- Whether evaluating `e` may raise. -/
@@ -75,7 +77,7 @@ mutual
 def stmtRaises (prog : Program) : Stmt → Bool
   | .decl _ _ e | .ret e => (e.map (exprRaises prog)).getD false
   | .refDecl _ e | .expr e | .discard e => exprRaises prog e
-  | .assign p e => dunderRaises prog || placeRaises prog p || exprRaises prog e
+  | .assign p e => placeRaises prog p || exprRaises prog e
   | .print es => exprsRaise prog es
   | .ifElse c a b => dunderRaises prog || exprRaises prog c || blockRaises prog a || blockRaises prog b
   | .whileLoop c b => dunderRaises prog || exprRaises prog c || blockRaises prog b
@@ -111,7 +113,7 @@ def tryEarly (prog : Program) (owned keep : List Place) (b : List Stmt) : List S
   let k := b.length - (b.reverse.findIdx? (stmtRaises prog)).getD b.length
   let j := k + ((b.drop k).takeWhile isDrop).length
   let rest := b.drop j
-  let early := if blockLeaves rest || b.any (· matches .ifElse (.call "$success" []) ..) then [] else
+  let early := if blockLeaves rest || b.any (· matches .ifElse (.call "$success" []) .. | .ifElse (.call "$leaving" []) ..) then [] else
     owned.filter fun q => keep.contains q && !(stmtsNames rest).contains (rootOf q)
   (b.take j ++ drops owned early (fun _ => true) ++ rest, early)
 

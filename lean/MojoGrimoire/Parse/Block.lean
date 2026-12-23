@@ -9,18 +9,12 @@ share a line when `;` separates them, and a `;` may end the line, as in
 `x = 1; print(x);` (#780). A `;` where a statement starts, `;;` and
 `return;` are syntax errors, as the compiler fails to parse them, and so
 is a compound statement after a `;` or on the line of a block's `:`, with
-the compiler's first error. A `;` that starts a line, the lexer's
-`lineSemi`, ends the simple statement on the line before, as a `;` on its
-line would, when it stands further right than the innermost `if`, `def`
-or `struct` around that statement. Neither `while` nor `for` counts. Elsewhere it
-is a `;` where a statement starts, a syntax error, as in the compiler
-(#906). `elif` is an `if` in
+the compiler's first error. A `;` may also start the next line, even after
+a `return` (`MojoGrimoire.Parse.layout`, #906). `elif` is an `if` in
 the `else` block. `print(…)` is a statement of its own, and `x += e`,
 `x -= e` and `x *= e` are calls of the callees `+=`, `-=` and `*=` with
 `x` and `e`, which inference replaces: by `x.__iadd__(e)` when `x` is a
 struct, and otherwise by `x = x + e`, `x = x - e` or `x = x * e` (#191).
-A slice assigned or augmented is an expression statement of its own
-(`sliceStore`).
 No name of a program is such a callee. `_ = e` is the statement
 `discard e` (#250), and so are `var _ = e` and `ref _ = e`, which declare
 nothing, so that a read of `_` after either is `unknownVariable` (#399,
@@ -36,9 +30,7 @@ binds the counter. This puts the iterable in the enclosing scope and the
 counter in the body before inference introduces a cursor (#1029). A string
 literal on a line of its own is skipped. The first statement of a
 function's body, when it is one, is the function's docstring, which is no
-statement: a `;` that starts the next line is a syntax error. Any other is
-an expression statement whose value is discarded, and a `;` that starts
-the next line continues it, as in the compiler (#906). The line where each
+statement. Any other is an expression statement whose value is discarded. The line where each
 statement starts is recorded with its function, for the check of the
 constructs outside the subset (`MojoGrimoire.Parse.Subset`).
 -/
@@ -56,10 +48,7 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "pass" then pure [.pass]
-    else if (← get).ellipsis.isSome && (← peek) == some (.sym ".") &&
-        (← peek2) == some (.sym ".") && (← peek3) == some (.sym ".") then
-      let _ ← next
-      let _ ← next
+    else if (← atSym "...") && (← get).ellipsis.isSome then
       let _ ← next
       modify fun s => { s with ellipsis := some true }
       pure [.pass]
@@ -70,9 +59,12 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
       let args ← if bare then pure [] else do pure [← expr n]
       pure [.expr (.call "$raise" args)]
     else if ← acceptKw "return" then
-      if (← peek) == some .newline then pure [.ret none] else pure [.ret (some (← exprs n))]
+      let bare := (← peek) == some .newline || (← atSym ";") && (← get).last < (← curLine)
+      if bare then pure [.ret none] else pure [.ret (some (← exprs n))]
     else if ← acceptKw "var" then
+      let line := (← get).last
       let bound ← namePattern (fun t => t == .sym "=" || t == .sym ":") n
+      if ← atSym "(" then throw ⟨line, "'var' patterns are only valid on the left side of an assignment"⟩
       let t ← if ← acceptSym ":" then pure (some (← annotation n)) else pure none
       let init ← if ← acceptSym "=" then pure (some (← exprs n)) else pure none
       match bound, t, init with
@@ -169,7 +161,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     markStmt
-    if ← acceptKw "if" then withCtx (ifRest none n)
+    if ← acceptKw "if" then ifRest none n
     else if ← acceptKw "comptime" then ctStmt n
     else if ← acceptKw "try" then
       let start := (← get).lines
@@ -206,6 +198,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "while" then
       let c ← expr n
       pure [.whileLoop c (← block false n)]
+    else if ← acceptKw "with" then withRest n
     else if ← acceptKw "for" then
       markStmt
       let binding ← if ← acceptKw "var" then pure LoopBinding.var
@@ -223,6 +216,36 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]
     else simpleStmts n
 
+/-- Reads the rest of a `with` after its keyword, or after the comma that ends
+a manager and its target: `with A, B: body` is `with A:` around `with B: body`
+(`withForm`, #1821). -/
+def withRest (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    let held := heldManager (← expr n)
+    let target ← if ← acceptKw "as" then some <$> withTarget n else pure none
+    let taken := bindEntered target (enterCall held.2)
+    let _ ← markParts (.pass :: .pass :: .pass :: held.1 ++ taken.1)
+    let body ← withLocals (boundIn taken.1) (do
+      if ← acceptSym "," then
+        markStmt
+        withRest n
+      else block false n)
+    pure [withForm held taken body]
+
+/-- Reads what follows the `as` of a `with`: a name after an optional `var` or
+`ref`, a pattern in parentheses, or a place that exists. -/
+def withTarget (fuel : Nat) : P WithTarget :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    let written ← if ← acceptKw "var" then pure (some PatternKind.var)
+      else if ← acceptKw "ref" then pure (some .ref) else pure none
+    match written with
+    | some k => if ← atSym "(" then pure (k, ← namePattern (· == .sym ":") n) else pure (k, .place (.var (← declName)))
+    | none => pure (.var, ← expr n)
+
 /-- Reads a statement after its `comptime`: an `if` or a `for` whose
 condition or values are known before the program runs, a claim, or a
 constant (#1814). -/
@@ -230,7 +253,7 @@ def ctStmt (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
-    if ← acceptKw "if" then withCtx (ifRest (some ctIfCall) n)
+    if ← acceptKw "if" then ifRest (some ctIfCall) n
     else if ← acceptKw "for" then
       markStmt
       let x ← declName
@@ -265,10 +288,9 @@ def ifRest (mark : Option Name) (fuel : Nat) : P (List Stmt) :=
 simple statements on the same line are recorded where they start. A
 function's docstring, a string literal alone at the start of its body, is
 skipped on lines of its own, and on the line of the `:` it is a statement
-of its own, which a `;` that starts the next line does not continue
-(#906). A body that holds only the docstring, where it is no syntax
+of its own. A body that holds only the docstring, where it is no syntax
 error, is read as `pass`, recorded at the docstring's line
-(`docstringOnly`, #980). -/
+(`docstringOnly`, #980). A block may be empty only where the file ends. -/
 def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a block too deeply nested"
@@ -276,18 +298,21 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
     expectSym ":"
     if (← peek) == some .newline then
       expectNewline
-      let some (.indent col) ← peek | fail "expected an indented block"
+      if ← atEnd then
+        markStmt
+        return [.pass]
+      if !doc && (← peek2) matches some (.indent _) then failBefore emptyBody
+      let some (.indent _) ← peek | failBefore emptyBody
       let _ ← next
-      withBlock col do
-        if doc && (← atDocstring) then
-          let l ← curLine
-          if ← docstringOnly false then
-            modify fun s => { s with lines := l :: s.lines }
-            let _ ← stmts n
-            return [.pass]
-          let _ ← next
-          let _ ← next
-        stmts n
+      if doc && (← atDocstring) then
+        let l ← curLine
+        if ← docstringOnly false then
+          modify fun s => { s with lines := l :: s.lines }
+          let _ ← stmts n
+          return [.pass]
+        let _ ← next
+        let _ ← next
+      stmts n
     else
       ownLine
       markStmt

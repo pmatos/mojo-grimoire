@@ -1,0 +1,5 @@
+{"template": "plain_main.template", "cases": [
+{"name": "df_noimp", "statements": ["print(is_defined[\"FOO\"]())"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'is_defined'; did you mean to import it from 'std.sys'? Add 'from std.sys import is_defined'"},
+{"name": "ta_noimp", "statements": ["print(CompilationTarget.is_linux())"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'CompilationTarget'; did you mean to import it from 'std.sys'? Add 'from std.sys import CompilationTarget'"},
+{"name": "ta_width_noimp", "statements": ["print(simd_width_of[DType.float32]())"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'simd_width_of'; did you mean to import it from 'std.sys'? Add 'from std.sys import simd_width_of'"}
+]}

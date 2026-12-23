@@ -1,7 +1,9 @@
 import MojoGrimoire.Core.TypeText
 import MojoGrimoire.Core.StringCase
 import MojoGrimoire.Core.StringAffix
-import MojoGrimoire.Core.Integer
+import MojoGrimoire.Core.TextSearch
+import MojoGrimoire.Core.Graphemes
+import MojoGrimoire.Core.Optional
 import MojoGrimoire.Interp.Args
 
 /-!
@@ -103,21 +105,6 @@ def Value.hasStruct : Value → Bool
   | _ => false
 decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
-/-- The two lowercase hexadecimal digits of the byte `n`. -/
-def hexByte (n : Nat) : String :=
-  String.singleton (Nat.digitChar (n / 16 % 16)) ++ String.singleton (Nat.digitChar (n % 16))
-
-/-- The representation of the text `s`, as `{!r}` writes it: in single
-quotes, with a quote, a backslash, a newline, a tab and a carriage return
-escaped by a backslash, every other ASCII control character as `\xHH`,
-and every other character as it is (`string-literals/repr_str`). -/
-def reprText (s : String) : String :=
-  let esc (c : Char) : String :=
-    if c == '\'' then "\\'" else if c == '\\' then "\\\\"
-    else if c == '\n' then "\\n" else if c == '\t' then "\\t" else if c == '\r' then "\\r"
-    else if c.toNat < 32 || c.toNat == 127 then "\\x" ++ hexByte c.toNat
-    else String.singleton c
-  "'" ++ String.join (s.toList.map esc) ++ "'"
 
 /-- The representation of the value `v` of type `t`, as `{!r}` writes it
 (`string-literals/repr_*`): an `Int` names its type, as `Int(1)`, and a
@@ -129,7 +116,7 @@ def reprValue : Ty → Value → Option String
   | .num .bool, .num _ => none
   | .num t, .num x => do pure s!"{t.name}({← x.show?})"
   | .bool, .bool b => some (if b then "True" else "False")
-  | .string, .string s | .str _, .string s => some (reprText s)
+  | .string, .string s | .str _, .string s => some (textRepr s)
   | t@(.list u), .list es _ | t@(.array u _), .list es _ => do
     pure s!"{← typeText (fun _ _ => none) 0 t}([{", ".intercalate (← es.toList.attach.mapM fun ⟨v, _⟩ => reprValue u v)}])"
   | _, _ => none
@@ -161,6 +148,23 @@ def stringJoin (sep : String) (es : List Value) : EvalM String := do
   if es.any Value.hasStruct then throw (.outside "a struct written by join")
   pure (sep.intercalate (es.map Value.show))
 
+/-- What the operation `op` gives for `text` with the values `vs` of its
+other arguments, or the message of the error that it raises (#1820). -/
+def textValue (op : TextOp) (text : String) (vs : List Value) : EvalM (Except String Value) := do
+  match op, vs with
+  | .find last _, [.string sub, start] =>
+    let at? := textFind text sub (← asInt start) last
+    pure (.ok (.struct (optionalName "Int") [(heldField, .packed (at?.toList.map fun (i : Nat) => .int i))]))
+  | .contains, [.string sub] => pure (.ok (.bool (textFind text sub 0 false).isSome))
+  | .isSpace, [] => pure (.ok (.bool (onlySpace text)))
+  | .isPrintable, [] => pure (.ok (.bool (onlyPrintable text)))
+  | .countGraphemes, [] => pure (.ok (.int (graphemes text).length))
+  | .ord, [] => pure ((textOrd text).map fun n => .int n)
+  | .ascii, [] => pure (.ok (.string (textAscii text)))
+  | .integer, [base] => pure ((integerOfText text (← asInt base)).map .int)
+  | .float, [] => pure ((floatOfText text).map fun x => .ofNumber (.float x))
+  | _, _ => stuck "unexpected arguments to an operation on text"
+
 /-- Apply the selected operation with the `fuel` left. Return a
 conversion error as data until the call has released the arguments it
 borrowed. -/
@@ -173,7 +177,7 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .lower, [] => pure (.ok (.string (stringLower text)))
   | .byteLength, [] => pure (.ok (.int text.utf8ByteSize))
   | .truth, [] => pure (.ok (.bool (!text.isEmpty)))
-  | .toInt, [] => pure ((intOfString text).map Value.int)
+  | .toInt, [] => pure ((integerOfText text).map Value.int)
   | .add, [other] => pure (.ok (.string (text ++ (← other.text))))
   | .append, [other] =>
     let some r := self.cell | stuck "append without a location"
@@ -200,6 +204,7 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
     let .list es _ ← elems.read | stuck "join of a value that is not a list"
     pure (.ok (.string (← stringJoin text es.toList)))
   | .format ts, args => stringFormat text ts args
+  | .text op, args => do textValue op text (← args.mapM (·.read))
   | _, _ => stuck "unexpected arguments to a String operation"
 
 /-- Evaluate an ordinary argument list, preserving the lifetime of a

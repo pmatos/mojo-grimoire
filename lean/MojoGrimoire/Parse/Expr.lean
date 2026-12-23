@@ -3,7 +3,6 @@ import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
-import MojoGrimoire.Parse.Continuation
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
 
@@ -81,8 +80,8 @@ def nonOperandKeywords : List String :=
 def startsOperand : Tok → Bool
   | .int _ | .float _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
-  | .lineSemi _ | .newline | .indent _ | .dedent => false
+  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
+  | .newline | .indent _ | .dedent => false
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
@@ -99,11 +98,12 @@ def atListField : P Bool := do
   | _, _ => pure false
 
 /-- After the first string literal of an expression, join the decoded
-text of every adjacent literal (#1205). A docstring must still be a
+text of every adjacent literal (#1205), from the one on the line `line`,
+and give the line of the last. A docstring must still be a
 single token, so only a primary expression reads a run. -/
-def stringRest (s : String) : List Token → String × List Token
-  | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
-  | toks => (s, toks)
+def stringRest (s : String) (line : Nat) : List Token → String × Nat × List Token
+  | ⟨.str t, l⟩ :: rest => stringRest (s ++ t) l rest
+  | toks => (s, line, toks)
 
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
@@ -129,9 +129,10 @@ def condRest (fuel : Nat) (a : Expr) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    unless ← acceptTernaryIf do return a
+    unless ← acceptKw "if" do return a
     let c ← orRest n (← andExpr n)
-    expectTernaryElse
+    unless ← acceptKw "else" do
+      failMissing "expected 'else' clause in ternary; add 'else' and the false branch"
     pure (.call condCall [c, a, ← expr n])
 
 /-- Reads the rest of a chain of `or`. -/
@@ -337,15 +338,15 @@ def primary (fuel : Nat) : P Term :=
     | some (.float d) => let _ ← next; .expr <$> floatLiteral d
     | some (.str s) =>
       let _ ← next
-      let (text, rest) := stringRest s (← get).toks
-      modify fun st => { st with toks := rest }
+      let (text, line, rest) := stringRest s (← get).last (← get).toks
+      modify fun st => { st with toks := rest, last := line }
       pure (.expr (.str text))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
     | some (.ident "comptime") =>
       let _ ← next
-      expectSym "("
+      unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
       let e ← expr n
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
@@ -364,7 +365,7 @@ def primary (fuel : Nat) : P Term :=
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
-      if appliedGenerics.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
         expectSym "("
         return .expr (.list t (← exprList n ")"))
@@ -382,7 +383,9 @@ def primary (fuel : Nat) : P Term :=
     | some (.sym "[") =>
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
-    | _ => pure (.place (.var (← name)))
+    | some (.sym "{") => let _ ← next; .expr <$> braces n [] []
+    | some (.indent _) => fail "a line at the column of no statement"
+    | _ => fail "expected an expression"
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a
@@ -400,6 +403,20 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
       expectSym close
       pure [e]
 
+/-- Reads what follows the keys `ks` and the values `vs` of a dictionary
+literal, up to its `}`. -/
+def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "a dictionary literal too long"
+  | n + 1 => do
+    if ← acceptSym "}" then return .call dictCall (ks ++ vs)
+    let k ← expr n
+    unless ← acceptSym ":" do fail "outside the subset: a set literal"
+    let (ks, vs) := (ks ++ [k], vs ++ [← expr n])
+    if ← acceptSym "," then braces n ks vs else
+      expectSym "}"
+      return .call dictCall (ks ++ vs)
+
 /-- Reads expressions separated by commas, up to the closing symbol
 `close`. -/
 def exprList (fuel : Nat) (close : String) : P (List Expr) :=
@@ -411,7 +428,7 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
       let e ← expr n
       if ← acceptSym "," then pure (e :: (← exprList n close))
       else
-        expectSym close
+        unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
 /-- A written type, with the arithmetic grammar for value indices. -/
