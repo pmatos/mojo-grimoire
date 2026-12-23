@@ -266,12 +266,16 @@ commands until it succeeds. Start agents in another worktree with
   [`proofs-broken/`](proofs-broken/README.md). No module of `lean/`
   imports `proofs/`.
 - Until the main soundness theorems hold again, CI runs no pinned-statement
-  check and no fragment widens. A pinned statement still changes only with
-  the human's approval ([proof trust](docs/decisions/lean-model-trust.md),
-  ADR-2026-12-05-0915, ADR-2026-12-07-1250). Mergify still leaves a PR that changes the manifest, its
-  check or the build config for the human to queue: leave such a PR a
-  draft, and never post `@mergifyio queue` or any other Mergify command
-  on it.
+  check and no fragment widens. The other rules for pinned statements hold,
+  though no check enforces them
+  ([proof trust](docs/decisions/lean-model-trust.md#pinned-statements),
+  ADR-2026-12-05-0915, ADR-2026-12-07-1250): a PR that changes only the
+  manifest in `docs/pinned-statements/`, which the human approves and
+  queues, lands before the Lean that changes a pinned statement. An
+  approval given in chat does not replace that PR. Mergify leaves a PR
+  that changes the manifest, its check or the build config for the human
+  to queue: leave such a PR a draft, and never post `@mergifyio queue` or
+  any other Mergify command on it.
 - Build `lean/` only with `scripts/build-lean.sh`, `proofs/` only with
   `scripts/build-proofs.sh` and the spec only with `scripts/build-spec.sh`;
   they apply the guards that keep Lake's git calls and CI tokens away from
