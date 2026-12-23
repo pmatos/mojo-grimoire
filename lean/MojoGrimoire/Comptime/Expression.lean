@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Comptime.Questions
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -33,6 +34,8 @@ def madeImplicitly (prog : Program) : Ty → Bool
 def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   match m with
   | .value e t =>
+    if t == lengthTy then outside "a number of lanes as a value"
+    if t == dtypeTy then outside "a value of `DType`"
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
@@ -92,10 +95,6 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
-/-- Whether the text `s` of a type names the parameter `x`. -/
-def Name.mentions (x s : Name) : Bool :=
-  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
-
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
 def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
@@ -121,7 +120,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
     let ps := (fd.params.filter (·.conv != .out)).map (·.ty)
-    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
+    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     let places := sig.params.countP (·.kind != .inferred)
     let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
     if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
@@ -194,7 +193,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .index q i => do
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
-      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
+      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
       let e ← r.expr sc e
@@ -213,25 +212,13 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
       | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
       | _ => pure none
   match e with
-  | .place p => known p
+  | .place p => match p with
+    | .var x => match VectorTy.ofName? x with
+      | some v => pure (some (.type v.ty))
+      | none => known p
+    | _ => known p
   | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
   | _ => pure none
-
-/-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
-whose bounds do not give the trait it is not known. -/
-def conforms (t : Ty) (ks : List Name) : M Expr := do
-  let parts ← ks.mapM fun k => do
-    let st ← get
-    let a := match t with
-      | .struct a => if isArchetype st.out a then a else ""
-      | _ => ""
-    if a.isEmpty || (meetsBound st.out t k && !st.widened.contains (a, k)) then return .bool (meetsBound st.out t k)
-    let key := s!"conforms_to({a}, {k})"
-    unless st.conforms.any (·.1 == key) do set { st with conforms := (key, a, k) :: st.conforms }
-    symbolFor (.other key) .bool
-  match parts with
-  | [] => pure (.bool true)
-  | p :: ps => pure (ps.foldl (.binary .and) p)
 
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
@@ -242,7 +229,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if let [a, b] := args then
       if let (.type t, .traits ks) := (← r.meaning sc .unknown a, ← r.meaning sc .unknown b) then
         return ← conforms t ks
-  let args' := args.mapM (r.expr sc)
+  let args' := args.mapM (if takesLength f then asInt r sc else r.expr sc)
   if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
     if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
     return .call f (← args')
@@ -273,7 +260,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     pure (.call g (← args'))
   | some (.value e (.fn ..)) => pure (.callValue .unknown e (← args'))
   | some m => do let _ ← args'; use sc f m
-  | none => pure (.call f (← args'))
+  | none => pure (.call (← vectorCallee r sc f) (← args'))
 
 /-- Calls the static method `m` of the struct `s`, whose own parameters the
 arguments `args` give: `Box.make(4)`. -/
@@ -318,18 +305,15 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
     | none, t => pure (.method (.var (Print.tyText t)) m args)
   | _ =>
     let q ← r.place sc p
+    if (← get).checking && ["join", "interleave", "split", "deinterleave"].contains m then
+      if ((← typeOf sc (.place q)).bind Ty.lanes?).any (·.isOpen) then
+        outside "a vector of twice or half an unknown number of lanes"
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
     if !generic && structs.eraseDups.length < 2 then finish "" q else
     match ← typeOf sc (.place q) with
     | some (.struct x) => finish x q
     | _ => finish "" q
-
-/-- One step of the reading of a call of the method `m` of `p`. -/
-def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Expr :=
-  match bracketed? (.var m) with
-  | some (m, brackets) => methodCall r sc p m brackets args
-  | none => methodCall r sc p m [] args
 
 /-- Whether some method of the program named `m` has parameters in brackets.
 -/
@@ -338,15 +322,14 @@ def isOpenMethod (m : Name) : M Bool := do
   let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
   pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
 
-/-- `t == u` for two types, or `t != u` when `equal` does not hold. For a type
-parameter it is not known, unless both are the same. -/
-def sameType (t u : Ty) (equal : Bool) : M Expr := do
-  let st ← get
-  let unknown (t : Ty) : Bool := (Ty.structNames t).any (isArchetype st.out)
-  if t == u || !(unknown t || unknown u) then return .bool ((t == u) == equal)
-  let (a, b) := (Print.tyText t, Print.tyText u)
-  let e ← symbolFor (.other (if a ≤ b then s!"{a} is {b}" else s!"{b} is {a}")) .bool
-  pure (if equal then e else .unary .not e)
+/-- One step of the reading of a call of the method `m` of `p`. -/
+def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Expr) : M Expr :=
+  match bracketed? (.var m) with
+  | some (m', brackets) => do
+    if vectorParameters.contains m' && !(← isOpenMethod m') then
+      methodCall r sc p (← vectorCallee r sc m) [] args
+    else methodCall r sc p m' brackets args
+  | none => methodCall r sc p m [] args
 
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
@@ -355,7 +338,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   | .place p =>
     match ← r.known sc p with
     | some m => use sc (placeRoot p) m
-    | none => .place <$> r.place sc p
+    | none =>
+      if (dtypeName? e).isSome && (← sourceStruct? "DType").isNone then outside "a value of `DType`"
+      .place <$> r.place sc p
   | .transfer p =>
     match ← r.known sc p with
     | some .dynamic | none => .transfer <$> r.place sc p
@@ -368,7 +353,10 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     if op == .eq || op == .ne then
       if let some (.type t) ← typeOrTraits? r sc a then
         if let some (.type u) ← typeOrTraits? r sc b then return ← sameType t u (op == .eq)
-    pure (.binary op (← r.expr sc a) (← r.expr sc b))
+      if let some e ← sameDType? r sc a b (op == .eq) then return e
+    -- The comparison and the shift of a number of lanes are those of an `Int`.
+    let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
+    pure (.binary op a (← asInt r sc b))
   | .list t es => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>

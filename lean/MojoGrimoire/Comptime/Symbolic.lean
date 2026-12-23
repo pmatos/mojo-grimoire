@@ -45,11 +45,13 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         set { st with out := { st.out with
           structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
         pure (Meaning.type (.struct sd.name))
-      | some t => do
-        let t := if p.kind == .variadic then .list t else t
+      | some t => if t == dtypeTy then pure (.value (dtypeValue ("$" ++ p.name)) t) else do
+        let lanes := t == lengthTy
+        let t := if p.kind == .variadic then .list t else if lanes then .int else t
         addExtra (.decl s!"check__{p.name}" t none)
         -- The values of a variadic parameter are no list: a use makes them.
-        pure (.value (← symbolFor (unknownNorm t p.name) t) (if p.kind == .variadic then .unknown else settledTy t))
+        pure (.value (← symbolFor (unknownNorm t p.name) t)
+          (if p.kind == .variadic then .unknown else if lanes then lengthTy else settledTy t))
     bound := bound ++ [(p.name, m)]
   pure bound
 

@@ -347,7 +347,9 @@ def primary (fuel : Nat) : P Term :=
         return .expr (.list t (← exprList n ")"))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
-        return .place (.var (← simdArguments x).name)
+        match (simdArguments x).run (← get) with
+        | .ok (v, st) => set st; return .place (.var v.name)
+        | .error _ => return .place (.var (x ++ (← bracketText (expr n) (annotation n) n)))
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
@@ -356,6 +358,10 @@ def primary (fuel : Nat) : P Term :=
       if ← acceptSym "," then return .expr (.call tupleCall (e :: (← exprList n ")")))
       expectSym ")"
       pure (.expr e)
+    | some (.sym ".") =>
+      let some (.ident _) ← peek2 | fail "expected a name"
+      let _ ← next
+      pure (.expr (.call expectedMember [.str (← memberName)]))
     | some (.sym "[") =>
       if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
         return .expr e

@@ -92,9 +92,9 @@ def acceptParameter (x : Name) : P Bool := do
   else pure false
 
 /-- Reads the parameters after the name `x`, `Scalar` or `SIMD`, and gives
-the type that it names, which has one lane for `Scalar`. A type whose lanes the
-model has no values of, or whose number of lanes is no number in the text, is
-outside the subset. -/
+the type that it names, which has one lane for `Scalar`. It fails for a type
+whose lanes the model has no values of, and for one whose parameters are not
+written out (`MojoGrimoire.Comptime.vectorApplied`). -/
 def simdArguments (x : Name) : P VectorTy := do
   expectSym "["
   if ← acceptParameter "length" then
