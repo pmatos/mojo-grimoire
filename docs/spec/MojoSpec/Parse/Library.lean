@@ -20,14 +20,14 @@ starts with one underscore stands for a name that no program can write.
 
 ```pins
 
-MojoGrimoire.Parse.typeTokens 15446845420450118633
+MojoGrimoire.Parse.typeTokens 4314572740277799956
 
-MojoGrimoire.Parse.librarySplice 6773472850538407965
+MojoGrimoire.Parse.librarySplice 16157586104162491518
 
-MojoGrimoire.Parse.libraryStructs 12411942878572746326
+MojoGrimoire.Parse.libraryStructs 9199365798379830822
 
 
-MojoGrimoire.Parse.fromSource 1733872633642315287
+MojoGrimoire.Parse.fromSource 16367162621310753601
 
-MojoGrimoire.Parse.libraryText 17445265910178440052
+MojoGrimoire.Parse.libraryText 6166224389765692952
 ```

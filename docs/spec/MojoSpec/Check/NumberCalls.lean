@@ -44,29 +44,29 @@ of them with numbers of the other kind is a `violatedConstraint`.
 
 ```pins
 
-MojoGrimoire.Check.numberCallee 16072549106416828148
+MojoGrimoire.Check.numberCallee 2653215002268210483
 
-MojoGrimoire.Check.numberCall? 7108702774462610389
+MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 12571694320431870596
+MojoGrimoire.Check.numberFunctions 490326026596756369
 
-MojoGrimoire.Check.numberSig 6125031506374103413
+MojoGrimoire.Check.numberSig 854319803503999274
 
-MojoGrimoire.Check.unfitSig 140170007900709481
+MojoGrimoire.Check.unfitSig 16813702502500579775
 
-MojoGrimoire.Check.misfitMark 8488053270896045759
+MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 1629312509719451917
+MojoGrimoire.Check.mathSig 16942439423818838146
 
-MojoGrimoire.Check.mathSig.numbers 2935545431884113380
+MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
-MojoGrimoire.Check.unmetMark 5383937547398869304
+MojoGrimoire.Check.unmetMark 17589033570321219970
 
-MojoGrimoire.Check.numbersOfKind 4951804099332246906
+MojoGrimoire.Check.numbersOfKind 337441438352976411
 
-MojoGrimoire.Check.unmetError? 5797665934345541504
+MojoGrimoire.Check.unmetError? 4916325630157056944
 
-MojoGrimoire.Check.mathSig.number 12550538924280255221
+MojoGrimoire.Check.mathSig.number 17023348537823621228
 
-MojoGrimoire.Check.mathSig.closeness 10778308308740777692
+MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 ```

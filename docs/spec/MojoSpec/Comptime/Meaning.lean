@@ -50,33 +50,33 @@ variable, `var b: Box = Box(1)`, may leave them out.
 
 ```pins
 
-MojoGrimoire.Comptime.madeMark 9645416637153815469
+MojoGrimoire.Comptime.madeMark 9349384147257307921
 
-MojoGrimoire.Comptime.madeInit 17735497745718063843
+MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 11963023181122175462
+MojoGrimoire.Comptime.makeStruct 15033091814580448103
 
-MojoGrimoire.Comptime.shownField? 13151123624387481665
+MojoGrimoire.Comptime.shownField? 16134918015088402652
 
-MojoGrimoire.Comptime.literalText? 12015304527320906478
+MojoGrimoire.Comptime.literalText? 6004532326584160982
 
-MojoGrimoire.Comptime.unknownValue 16995886985897617742
+MojoGrimoire.Comptime.unknownValue 12449895544364102833
 
-MojoGrimoire.Comptime.valueOf 11965271589588478838
+MojoGrimoire.Comptime.valueOf 8594337214931205149
 
-MojoGrimoire.Comptime.functionValue 12740714045942353144
+MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.sizeOf 14886071694784537195
+MojoGrimoire.Comptime.sizeOf 5558392393760718409
 
-MojoGrimoire.Comptime.applied 17829504567287923213
+MojoGrimoire.Comptime.applied 6364064141336630004
 
-MojoGrimoire.Comptime.headOf 13912312098473387964
+MojoGrimoire.Comptime.headOf 17682802552757261879
 
-MojoGrimoire.Comptime.memberMeaning 4817953787825844010
+MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 16850077701836152046
+MojoGrimoire.Comptime.knownStep 14905462658443916862
 
-MojoGrimoire.Comptime.meaningStep 7036167943287567310
+MojoGrimoire.Comptime.meaningStep 12563730577187181731
 
-MojoGrimoire.Comptime.tyStep 11561874496597695486
+MojoGrimoire.Comptime.tyStep 13517691323361982597
 ```

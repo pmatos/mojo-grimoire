@@ -80,14 +80,14 @@ body adds the same slots whatever is live at its end and at its
 :::
 
 ```pins
-MojoGrimoire.Elab.liveBlock 7887461284912270342
+MojoGrimoire.Elab.liveBlock 6647219039567389958
 
-MojoGrimoire.Elab.liveStmt 1881531524751895877
+MojoGrimoire.Elab.liveStmt 17651608612228970640
 
-MojoGrimoire.Elab.raiseCall 13044962482154238882
+MojoGrimoire.Elab.raiseCall 9778155944016005866
 
-MojoGrimoire.Elab.withHeld 14343751628532633891
+MojoGrimoire.Elab.withHeld 2521518291255979050
 
-MojoGrimoire.Elab.heldBy 394740406129415764
+MojoGrimoire.Elab.heldBy 12886121084249346934
 
 ```

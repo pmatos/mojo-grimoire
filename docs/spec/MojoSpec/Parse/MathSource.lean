@@ -91,47 +91,47 @@ choose the text, as for a function of the prelude.
 
 ```pins
 
-MojoGrimoire.Parse.exactSource 8147169455312817543
+MojoGrimoire.Parse.exactSource 11919318988641829305
 
-MojoGrimoire.Parse.wholeSource 14509911019654257145
+MojoGrimoire.Parse.wholeSource 6473510417893839380
 
-MojoGrimoire.Parse.exactNames 5140814924040574242
+MojoGrimoire.Parse.exactNames 9254581131579338740
 
-MojoGrimoire.Parse.exactPairSource 15073572666554417478
+MojoGrimoire.Parse.exactPairSource 13724820495075737164
 
-MojoGrimoire.Parse.copySignSource 5088974927125572741
+MojoGrimoire.Parse.copySignSource 384798490990325987
 
-MojoGrimoire.Parse.fmaSource 15087901698067844757
+MojoGrimoire.Parse.fmaSource 4142324095812068430
 
-MojoGrimoire.Parse.clampSource 14889935547242769699
+MojoGrimoire.Parse.clampSource 912659298858751353
 
-MojoGrimoire.Parse.ceildivSource 606888745750367953
+MojoGrimoire.Parse.ceildivSource 15235381440375465852
 
-MojoGrimoire.Parse.alignSource 14157461513322698829
+MojoGrimoire.Parse.alignSource 5901374346689564294
 
-MojoGrimoire.Parse.iscloseSource 8665505630988872697
+MojoGrimoire.Parse.iscloseSource 11908272823628005464
 
-MojoGrimoire.Parse.kindSource 6103785333832970176
+MojoGrimoire.Parse.kindSource 10924807946277980153
 
-MojoGrimoire.Parse.modfSource 11312924152522889935
+MojoGrimoire.Parse.modfSource 10617982318735422437
 
-MojoGrimoire.Parse.frexpSource 7391646711711316908
+MojoGrimoire.Parse.frexpSource 11016734345538412339
 
-MojoGrimoire.Parse.ldexpSource 9067142526328289527
+MojoGrimoire.Parse.ldexpSource 8328930391534510074
 
-MojoGrimoire.Parse.gcdSteps 5973900080362568739
+MojoGrimoire.Parse.gcdSteps 10171592195756902701
 
-MojoGrimoire.Parse.lcmSteps 4393594785528904111
+MojoGrimoire.Parse.lcmSteps 17685227003908067532
 
-MojoGrimoire.Parse.divisorSource 7601035259419278166
+MojoGrimoire.Parse.divisorSource 2749147755323286771
 
-MojoGrimoire.Parse.divisorListSource 13130013375720802448
+MojoGrimoire.Parse.divisorListSource 16209962185165870460
 
-MojoGrimoire.Parse.factorialSource 9063691829335539269
+MojoGrimoire.Parse.factorialSource 13157143131994394099
 
-MojoGrimoire.Parse.permSource 12049553158599261217
+MojoGrimoire.Parse.permSource 10837827524067671204
 
-MojoGrimoire.Parse.combSource 3102695121058614990
+MojoGrimoire.Parse.combSource 6399476793527856147
 
-MojoGrimoire.Parse.mathSource 11523925976924756092
+MojoGrimoire.Parse.mathSource 7727784903816345822
 ```

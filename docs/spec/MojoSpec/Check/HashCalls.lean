@@ -25,15 +25,15 @@ type conforms to `Hashable`. An argument of another type is a
 
 ```pins
 
-MojoGrimoire.Check.hashCall 3911795493143942388
+MojoGrimoire.Check.hashCall 4460462302526653649
 
-MojoGrimoire.Check.hashedTy? 703169978068811101
+MojoGrimoire.Check.hashedTy? 17343193687142741028
 
-MojoGrimoire.Check.hashParams 4044925015067373876
+MojoGrimoire.Check.hashParams 5161825196023820545
 
-MojoGrimoire.Check.readingSig 5958078870110572567
+MojoGrimoire.Check.readingSig 5275745115118935376
 
-MojoGrimoire.Check.hashSig 9248274974346281734
+MojoGrimoire.Check.hashSig 2149831129943266750
 
-MojoGrimoire.Check.hashFunSig 771306625112682553
+MojoGrimoire.Check.hashFunSig 6816491475783886135
 ```

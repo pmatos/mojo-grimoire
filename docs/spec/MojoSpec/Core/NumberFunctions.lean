@@ -70,31 +70,31 @@ $`b` and $`m` share a divisor greater than 1. Nothing overflows on the way.
 
 ```pins
 
-MojoGrimoire.Core.FloatNumber.nearest 18176663718462672900
+MojoGrimoire.Core.FloatNumber.nearest 8869569504073829116
 
-MojoGrimoire.Core.FloatNumber.ceil 6229152924359541804
+MojoGrimoire.Core.FloatNumber.ceil 16938719937997889549
 
-MojoGrimoire.Core.floatFunctions 124431718840688090
+MojoGrimoire.Core.floatFunctions 11546711961165665072
 
-MojoGrimoire.Core.FloatNumber.sqrt 5088214130789721691
+MojoGrimoire.Core.FloatNumber.sqrt 17241747657735055169
 
-MojoGrimoire.Core.FloatNumber.parts 10330390910109133442
+MojoGrimoire.Core.FloatNumber.parts 2131501174907736403
 
-MojoGrimoire.Core.FloatNumber.copySign 11423762839257737324
+MojoGrimoire.Core.FloatNumber.copySign 14040148542429438711
 
-MojoGrimoire.Core.FloatNumber.nearestRemainder 10511455037828714736
+MojoGrimoire.Core.FloatNumber.nearestRemainder 14903228041621965711
 
-MojoGrimoire.Core.floatPairFunctions 3323028124011053811
+MojoGrimoire.Core.floatPairFunctions 15821702118386916100
 
-MojoGrimoire.Core.ScalarFloat.scaleBy 11113698126515395911
+MojoGrimoire.Core.ScalarFloat.scaleBy 14708810348547048040
 
-MojoGrimoire.Core.ScalarInt.root 7018172424155103527
+MojoGrimoire.Core.ScalarInt.root 10124330733687178247
 
-MojoGrimoire.Core.magnitudeDigits 4096335499738342748
+MojoGrimoire.Core.magnitudeDigits 16439460885357606045
 
-MojoGrimoire.Core.ScalarInt.powMod? 5027456776913488973
+MojoGrimoire.Core.ScalarInt.powMod? 2505616781868140001
 
-MojoGrimoire.Core.ScalarInt.powMod?.inverse 16536341272206129184
+MojoGrimoire.Core.ScalarInt.powMod?.inverse 9250773041937817393
 
-MojoGrimoire.Core.ScalarInt.powMod?.bezout 5070210595241197401
+MojoGrimoire.Core.ScalarInt.powMod?.bezout 10567240575705267169
 ```

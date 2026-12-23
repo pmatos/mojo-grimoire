@@ -68,17 +68,17 @@ array has other getters, so the error is `noMatchingMethod` of
 :::
 
 ```pins
-MojoGrimoire.Check.operation 11476703450569774566
+MojoGrimoire.Check.operation 8677178464009519967
 
-MojoGrimoire.Check.rejectAfter 10796053347223665177
+MojoGrimoire.Check.rejectAfter 6631156798241556546
 
-MojoGrimoire.Check.rejectMisfit 2374949963433748596
+MojoGrimoire.Check.rejectMisfit 10153403368702689558
 
-MojoGrimoire.Check.callOrder 4692337122464703614
+MojoGrimoire.Check.callOrder 8785426352198096248
 
-MojoGrimoire.Check.arityMisfit 10957337802406929653
+MojoGrimoire.Check.arityMisfit 183623437602831817
 
-MojoGrimoire.Check.turnLiteral 14739050913189577405
+MojoGrimoire.Check.turnLiteral 16557516624300001907
 
-MojoGrimoire.Check.rejectSliceReceiver 10123325048129139944
+MojoGrimoire.Check.rejectSliceReceiver 18224799175260752883
 ```

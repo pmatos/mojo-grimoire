@@ -58,29 +58,29 @@ Only which values the `finally` uses matters, not their order.
 ```pins
 MojoGrimoire.Elab.spareFor_congr 14313079684200060745
 
-MojoGrimoire.Elab.spareFor 11328076387074589363
+MojoGrimoire.Elab.spareFor 9208608381405880779
 
-MojoGrimoire.Elab.callRaises 11107036495471961148
+MojoGrimoire.Elab.callRaises 4774392038215625833
 
-MojoGrimoire.Elab.methodRaises 2637108068919096678
+MojoGrimoire.Elab.methodRaises 1157516866383699011
 
-MojoGrimoire.Elab.dunderRaises 5259100396324531089
+MojoGrimoire.Elab.dunderRaises 10355552201017342377
 
-MojoGrimoire.Elab.exprRaises 15623694576782147366
+MojoGrimoire.Elab.exprRaises 2020635748858284221
 
-MojoGrimoire.Elab.exprsRaise 11844617455660431518
+MojoGrimoire.Elab.exprsRaise 4391646946306946221
 
-MojoGrimoire.Elab.placeRaises 3380251959757655727
+MojoGrimoire.Elab.placeRaises 12392852804423562401
 
-MojoGrimoire.Elab.stmtRaises 4409109492360104016
+MojoGrimoire.Elab.stmtRaises 212848277404446610
 
-MojoGrimoire.Elab.blockRaises 7318643243632541406
+MojoGrimoire.Elab.blockRaises 14754762948397140266
 
-MojoGrimoire.Elab.blockLeaves 10910265768176013024
+MojoGrimoire.Elab.blockLeaves 4956496616564896666
 
-MojoGrimoire.Elab.isDrop 12001245674940805405
+MojoGrimoire.Elab.isDrop 111388403712458260
 
-MojoGrimoire.Elab.tryEarly 3944544910175185151
+MojoGrimoire.Elab.tryEarly 6579132115753587218
 
 MojoGrimoire.Elab.tryEarly_congr 14572507616626657816
 ```

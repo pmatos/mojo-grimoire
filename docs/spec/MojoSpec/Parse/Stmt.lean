@@ -131,43 +131,43 @@ whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 12061812208696435524
+MojoGrimoire.Parse.traitComposition 5902382481808745832
 
-MojoGrimoire.Parse.conformances 8592667026029636792
+MojoGrimoire.Parse.conformances 18291440700138064277
 
-MojoGrimoire.Parse.PState.deinitScope 13040314945258057213
+MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
-MojoGrimoire.Parse.memberEnd 9651604206980622779
+MojoGrimoire.Parse.memberEnd 7473701068562182479
 
-MojoGrimoire.Parse.members 2550081651607324957
+MojoGrimoire.Parse.members 9111962761000826735
 
-MojoGrimoire.Parse.structDecl 6530776282339496607
+MojoGrimoire.Parse.structDecl 15688693918469203407
 
-MojoGrimoire.Parse.emptyBody 14400839984932252793
+MojoGrimoire.Parse.emptyBody 8647727197620823249
 
-MojoGrimoire.Parse.fileScopeError 1876619016853678309
+MojoGrimoire.Parse.fileScopeError 17741026532665321954
 
-MojoGrimoire.Parse.docstringOnly 6797765923486382213
+MojoGrimoire.Parse.docstringOnly 2334292704040325422
 
-MojoGrimoire.Parse.addStruct 6580071358309137707
+MojoGrimoire.Parse.addStruct 17789646104589206210
 
-MojoGrimoire.Parse.addFun 4739321968855832743
+MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 3338556742266722443
+MojoGrimoire.Parse.decls 8581168219767868128
 
-MojoGrimoire.Parse.parseLines 15830767443724967908
+MojoGrimoire.Parse.parseLines 7953842507451957354
 
-MojoGrimoire.Parse.parseTokens 5133932714723259998
+MojoGrimoire.Parse.parseTokens 8671610013833621114
 
-MojoGrimoire.Parse.parseRaw 10897762275554237166
+MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 16864611879749202431
+MojoGrimoire.Parse.simpleMember 3616779572987700253
 
-MojoGrimoire.Parse.lineMembers 9646865178051628953
+MojoGrimoire.Parse.lineMembers 12774654031615810044
 
-MojoGrimoire.Parse.traitMembers 16314048447511742478
+MojoGrimoire.Parse.traitMembers 6372247559260082143
 
-MojoGrimoire.Parse.traitDecl 18298849395834434523
+MojoGrimoire.Parse.traitDecl 16973016666259076582
 
-MojoGrimoire.Parse.takeMemberGenerics 10913114523267473539
+MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 ```

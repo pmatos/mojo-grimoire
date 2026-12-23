@@ -58,19 +58,19 @@ program declares a move initializer, no move can be seen.
 :::
 
 ```pins
-MojoGrimoire.Interp.exchangeMoves 16849724105807894655
+MojoGrimoire.Interp.exchangeMoves 10864277129192399553
 
-MojoGrimoire.Interp.positions 14221612151976542729
+MojoGrimoire.Interp.positions 15739191729552435518
 
-MojoGrimoire.Interp.roomFor 7585140154908537792
+MojoGrimoire.Interp.roomFor 17083758197172985894
 
-MojoGrimoire.Interp.extendsBySpan 17256769137693450732
+MojoGrimoire.Interp.extendsBySpan 6406780803770972156
 
-MojoGrimoire.Interp.movesBefore 16050049497915251335
+MojoGrimoire.Interp.movesBefore 8333578746203114819
 
-MojoGrimoire.Interp.movesInto 17364005923639091422
+MojoGrimoire.Interp.movesInto 13281095454993011575
 
-MojoGrimoire.Interp.moveElements 11949473153184866754
+MojoGrimoire.Interp.moveElements 12682058381595175535
 
-MojoGrimoire.Interp.withMoves 15661092256022255491
+MojoGrimoire.Interp.withMoves 5484190809054877798
 ```

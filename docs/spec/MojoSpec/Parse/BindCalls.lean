@@ -35,19 +35,19 @@ keyword. Anything else in them is `noMatchingInit`.
 
 ```pins
 
-MojoGrimoire.Parse.bindBinary 8011869007548988776
+MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 5474008417773456792
+MojoGrimoire.Parse.bindPlace 2504218784981348193
 
-MojoGrimoire.Parse.bindExpr 14594270626878754308
+MojoGrimoire.Parse.bindExpr 5625557449817544334
 
-MojoGrimoire.Parse.bindList 3415147452990305077
+MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 9072144517965972153
+MojoGrimoire.Parse.bindCalls 10584459060873027930
 
-MojoGrimoire.Parse.bindsIndex 15693202689221694109
+MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
-MojoGrimoire.Parse.sortBrackets 3258813168210206473
+MojoGrimoire.Parse.sortBrackets 4343516144014940369
 
-MojoGrimoire.Parse.bindSort 3764852875508705770
+MojoGrimoire.Parse.bindSort 11739208403584474822
 ```

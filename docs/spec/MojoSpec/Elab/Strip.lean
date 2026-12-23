@@ -118,21 +118,21 @@ MojoGrimoire.Elab.stripBlock_of_drops 3320362373919505892
 
 MojoGrimoire.Elab.takeWhile_holds 3548177285871272350
 
-MojoGrimoire.Elab.stripPlace 4326087745263758902
+MojoGrimoire.Elab.stripPlace 6552404384500111560
 
-MojoGrimoire.Elab.stripExpr 7260168864519526470
+MojoGrimoire.Elab.stripExpr 9414606451189143821
 
-MojoGrimoire.Elab.stripExprs 2697620207272560440
+MojoGrimoire.Elab.stripExprs 15439843102789124901
 
-MojoGrimoire.Elab.stripStmt 3525715093259679254
+MojoGrimoire.Elab.stripStmt 4150931220263273537
 
-MojoGrimoire.Elab.stripBlock 4552548916396914129
+MojoGrimoire.Elab.stripBlock 14094523031349604129
 
-MojoGrimoire.Elab.stripFun 17402266493753991643
+MojoGrimoire.Elab.stripFun 15127526454931798303
 
-MojoGrimoire.Elab.stripStruct 14297705154973360037
+MojoGrimoire.Elab.stripStruct 1852859502674451487
 
-MojoGrimoire.Elab.stripProgram 13764369348608289445
+MojoGrimoire.Elab.stripProgram 9933640476205358432
 
 MojoGrimoire.Elab.stripBlock_skipEntry 15517074564439788736
 

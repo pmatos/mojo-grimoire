@@ -80,29 +80,29 @@ its structs' methods, initializers and destructors, are renamed.
 :::
 
 ```pins
-MojoGrimoire.Parse.shadowName 17394174670514156627
+MojoGrimoire.Parse.shadowName 6283453529332672899
 
-MojoGrimoire.Parse.Scopes 9003369322687840435
+MojoGrimoire.Parse.Scopes 4737736847147567697
 
-MojoGrimoire.Parse.Scopes.find? 7311970160491076092
+MojoGrimoire.Parse.Scopes.find? 14761417084567470056
 
-MojoGrimoire.Parse.Scopes.resolve 965818261791001285
+MojoGrimoire.Parse.Scopes.resolve 8010973383506837084
 
-MojoGrimoire.Parse.Scopes.declare 11713836773638746814
+MojoGrimoire.Parse.Scopes.declare 2356540397657632219
 
-MojoGrimoire.Parse.Place.unshadow 7292624511161453041
+MojoGrimoire.Parse.Place.unshadow 397290505026681528
 
-MojoGrimoire.Parse.Expr.unshadow 15623862554983889395
+MojoGrimoire.Parse.Expr.unshadow 13710205120664281095
 
-MojoGrimoire.Parse.Expr.listUnshadow 17422040226074304847
+MojoGrimoire.Parse.Expr.listUnshadow 17364863388056254886
 
-MojoGrimoire.Parse.Stmt.unshadow 7893380420999938935
+MojoGrimoire.Parse.Stmt.unshadow 11737851800436209539
 
-MojoGrimoire.Parse.Stmt.blockUnshadow 13960452519360021509
+MojoGrimoire.Parse.Stmt.blockUnshadow 13686609018086244873
 
-MojoGrimoire.Parse.bodyUnshadow 1846078109159984701
+MojoGrimoire.Parse.bodyUnshadow 5808732190224349572
 
-MojoGrimoire.Parse.FunDecl.unshadow 7074669407514745116
+MojoGrimoire.Parse.FunDecl.unshadow 12117507977117786072
 
-MojoGrimoire.Parse.unshadow 13290127994610955666
+MojoGrimoire.Parse.unshadow 14455040863563330925
 ```

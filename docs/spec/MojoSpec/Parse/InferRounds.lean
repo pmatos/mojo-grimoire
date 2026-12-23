@@ -38,13 +38,13 @@ outside this definition.
 
 ```pins
 
-MojoGrimoire.Parse.pickDecl? 3282122261680140395
+MojoGrimoire.Parse.pickDecl? 2623384167642624063
 
-MojoGrimoire.Parse.declarePick 5301264622381925898
+MojoGrimoire.Parse.declarePick 12081410486128052531
 
-MojoGrimoire.Parse.inferRounds 13222999660738620418
+MojoGrimoire.Parse.inferRounds 15948548106814602708
 
-MojoGrimoire.Parse.roundLimit 343848799940353595
+MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 11217564528002923782
+MojoGrimoire.Parse.functionDecl? 13203909676661308621
 ```

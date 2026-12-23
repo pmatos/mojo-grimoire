@@ -64,19 +64,19 @@ program can name.
 
 ```pins
 
-MojoGrimoire.Parse.sortSource 2026157492365046381
+MojoGrimoire.Parse.sortSource 1875562008068417189
 
-MojoGrimoire.Parse.sortLessSource 13982059722854555994
+MojoGrimoire.Parse.sortLessSource 9940959246622922695
 
-MojoGrimoire.Parse.sortSwapSource 13912269571517943547
+MojoGrimoire.Parse.sortSwapSource 4740109862677995220
 
-MojoGrimoire.Parse.sortPartSource 16925660966918241315
+MojoGrimoire.Parse.sortPartSource 1312130586347482242
 
-MojoGrimoire.Parse.sortFunction? 17947519033071789726
+MojoGrimoire.Parse.sortFunction? 4941135737948098132
 
-MojoGrimoire.Parse.sortInsertSource 16190316990807477990
+MojoGrimoire.Parse.sortInsertSource 14394984164118899827
 
-MojoGrimoire.Parse.sortStableSource 5175811612501646647
+MojoGrimoire.Parse.sortStableSource 15519700993923664272
 
-MojoGrimoire.Parse.sortMergeSource 17832501220166657050
+MojoGrimoire.Parse.sortMergeSource 2044254070576156523
 ```

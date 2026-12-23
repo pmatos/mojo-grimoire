@@ -28,19 +28,19 @@ the main one imports it is checked only where something uses it.
 
 ```pins
 
-MojoGrimoire.Comptime.widen 2095210171405158404
+MojoGrimoire.Comptime.widen 8705453441604879001
 
-MojoGrimoire.Comptime.withFacts 10297001986633744579
+MojoGrimoire.Comptime.withFacts 16323363837926962858
 
-MojoGrimoire.Comptime.conditionClaim 16639930297209530903
+MojoGrimoire.Comptime.conditionClaim 428247077656817201
 
-MojoGrimoire.Comptime.errorStmt 2702288614904232757
+MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
-MojoGrimoire.Comptime.visitedType 11158392058973624739
+MojoGrimoire.Comptime.visitedType 5605010329208094349
 
-MojoGrimoire.Comptime.declaredStep 10946629294847110549
+MojoGrimoire.Comptime.declaredStep 6000597568204687499
 
-MojoGrimoire.Comptime.declaredBlock 3897283329247739697
+MojoGrimoire.Comptime.declaredBlock 3236336531403964958
 
-MojoGrimoire.Comptime.inOtherFile 12190372671211949119
+MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 ```

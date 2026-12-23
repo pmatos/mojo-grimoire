@@ -76,13 +76,13 @@ result of a `return` dies in the cleanup that it goes to.
 :::
 
 ```pins
-MojoGrimoire.Elab.bindsAfter 16883820515821233880
+MojoGrimoire.Elab.bindsAfter 8426316130643297200
 
-MojoGrimoire.Elab.fuseMove 8414066453848418053
+MojoGrimoire.Elab.fuseMove 497316486841237083
 
-MojoGrimoire.Elab.moveStmt 12706131525258821866
+MojoGrimoire.Elab.moveStmt 3964818248437958573
 
-MojoGrimoire.Elab.moveBlock 4893618842645643159
+MojoGrimoire.Elab.moveBlock 15159014484337759841
 
 MojoGrimoire.Elab.stripBlock_fuseMove 5532099209918510877
 
@@ -90,35 +90,35 @@ MojoGrimoire.Elab.stripStmt_moveStmt 13712175722942406086
 
 MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
-MojoGrimoire.Elab.unmovePlace 2980636721750424268
+MojoGrimoire.Elab.unmovePlace 5859435510218321384
 
-MojoGrimoire.Elab.unmoveExpr 5160740496594035296
+MojoGrimoire.Elab.unmoveExpr 6184507337789533576
 
-MojoGrimoire.Elab.unmoveExprs 9603219043185819877
+MojoGrimoire.Elab.unmoveExprs 17533104816173909996
 
-MojoGrimoire.Elab.unmoveStmt 1511278984134494341
+MojoGrimoire.Elab.unmoveStmt 7067882128635549472
 
-MojoGrimoire.Elab.unmoveBlock 4567559388742678659
+MojoGrimoire.Elab.unmoveBlock 12858071288883933511
 
-MojoGrimoire.Elab.unmoveFun 18210064332260779432
+MojoGrimoire.Elab.unmoveFun 6619197160153503547
 
-MojoGrimoire.Elab.unmoveStruct 1801143175479799831
+MojoGrimoire.Elab.unmoveStruct 17161035099156918548
 
-MojoGrimoire.Elab.unmoveProgram 4112986642851136682
+MojoGrimoire.Elab.unmoveProgram 13844987140854143937
 
-MojoGrimoire.Elab.movedCopy? 4956736256620568704
+MojoGrimoire.Elab.movedCopy? 3965384761094548833
 
 MojoGrimoire.Elab.stripStmt_movedCopy 2024223649876337417
 
-MojoGrimoire.Elab.deathsAmong 14002339766350106742
+MojoGrimoire.Elab.deathsAmong 16895858474054832959
 
-MojoGrimoire.Elab.deathsWithin 4736277797638625810
+MojoGrimoire.Elab.deathsWithin 14852848406790707248
 
-MojoGrimoire.Elab.dyingOnce 11574606189724595760
+MojoGrimoire.Elab.dyingOnce 15171566601585610403
 
-MojoGrimoire.Elab.dropsAround 17128293475172103659
+MojoGrimoire.Elab.dropsAround 3052388281848064371
 
-MojoGrimoire.Elab.moveCond 17375988232146653261
+MojoGrimoire.Elab.moveCond 3688212222176194690
 
 MojoGrimoire.Elab.wayOf_moveCond 5043305043938451983
 

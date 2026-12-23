@@ -22,7 +22,7 @@ comparison is that of the view with the literal.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.viewCompared 7254336627102544465
+MojoGrimoire.Parse.TyEnv.viewCompared 7335370607193779833
 
-MojoGrimoire.Parse.TyEnv.viewComparison 9643353367283590038
+MojoGrimoire.Parse.TyEnv.viewComparison 8777094767499567066
 ```

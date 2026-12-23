@@ -63,41 +63,41 @@ the call names, after the others, and with their names.
 
 MojoGrimoire.Core.Markers 10958678841450048335
 
-MojoGrimoire.Core.Markers.keywordOnly 2328190202706314750
+MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 
-MojoGrimoire.Core.keywordPrefix 6723014321182465159
+MojoGrimoire.Core.keywordPrefix 10676541165896481943
 
-MojoGrimoire.Core.keywordArg 15817665203144439431
+MojoGrimoire.Core.keywordArg 15898363713781004640
 
-MojoGrimoire.Core.keywordName? 18298197533752443187
+MojoGrimoire.Core.keywordName? 16904487811905388006
 
-MojoGrimoire.Core.splitKeyword 11685108407348524260
+MojoGrimoire.Core.splitKeyword 17489638240860132040
 
 MojoGrimoire.Core.Misbinding 6958224889671139559
 
-MojoGrimoire.Core.misboundCallee 6475476535568727307
+MojoGrimoire.Core.misboundCallee 5269983981598217183
 
-MojoGrimoire.Core.misbinding? 268514890975231622
+MojoGrimoire.Core.misbinding? 5647916280663278603
 
-MojoGrimoire.Core.viaMethod 15982255697112582321
+MojoGrimoire.Core.viaMethod 5686676972107286868
 
-MojoGrimoire.Core.viaParts 1232749953087770997
+MojoGrimoire.Core.viaParts 246478136392236064
 
-MojoGrimoire.Core.boundCallee 9224850042854982556
+MojoGrimoire.Core.boundCallee 371330478716639487
 
-MojoGrimoire.Core.boundName? 11954170309499579470
+MojoGrimoire.Core.boundName? 18195396023309003390
 
-MojoGrimoire.Core.indicesCall 5724106500504567563
+MojoGrimoire.Core.indicesCall 1433267028508205265
 
-MojoGrimoire.Core.indices 9688948069384424445
+MojoGrimoire.Core.indices 16775981835087571081
 
-MojoGrimoire.Core.indices? 1241065703086723035
+MojoGrimoire.Core.indices? 7630462474147011836
 
-MojoGrimoire.Core.indexOf 15256247591034228639
+MojoGrimoire.Core.indexOf 13783702731917771116
 
-MojoGrimoire.Core.givenPrefix 2803191517856450113
+MojoGrimoire.Core.givenPrefix 14801060496208980626
 
-MojoGrimoire.Core.givenCallee 12113687149620255500
+MojoGrimoire.Core.givenCallee 7147990281097939407
 
-MojoGrimoire.Core.givenNames 9671386676975059844
+MojoGrimoire.Core.givenNames 15670333150891055908
 ```

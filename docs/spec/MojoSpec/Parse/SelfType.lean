@@ -61,27 +61,27 @@ type in `Box` uses a getter of `U`, the getter's result `Self` denotes
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.withSelf 18022850074103989544
+MojoGrimoire.Parse.Ty.withSelf 4454362375872075634
 
-MojoGrimoire.Parse.Place.withSelf 9347018735249138338
+MojoGrimoire.Parse.Place.withSelf 14121006113796392296
 
-MojoGrimoire.Parse.Expr.withSelf 8775128756299557317
+MojoGrimoire.Parse.Expr.withSelf 11924660245409636536
 
-MojoGrimoire.Parse.Expr.listWithSelf 4881502216053505668
+MojoGrimoire.Parse.Expr.listWithSelf 2319002514083281973
 
-MojoGrimoire.Parse.Stmt.withSelf 11980204134700010897
+MojoGrimoire.Parse.Stmt.withSelf 2579066361036017883
 
-MojoGrimoire.Parse.Stmt.blockWithSelf 2003818576468509597
+MojoGrimoire.Parse.Stmt.blockWithSelf 111376009153762654
 
-MojoGrimoire.Parse.FunDecl.withSelf 3181662310316905032
+MojoGrimoire.Parse.FunDecl.withSelf 11323606535337360163
 
-MojoGrimoire.Parse.resolveSelf 7848064812672484684
+MojoGrimoire.Parse.resolveSelf 4293030817348818199
 
-MojoGrimoire.Parse.StructDecl.withSelfFields 12460125438836545975
+MojoGrimoire.Parse.StructDecl.withSelfFields 2991062861569065401
 
-MojoGrimoire.Parse.FnParams.withSelf 6344755649490537741
+MojoGrimoire.Parse.FnParams.withSelf 14916172399001312213
 
-MojoGrimoire.Parse.indexWithSelf 11001649877861588838
+MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
-MojoGrimoire.Parse.FunDecl.withSelfSignature 522592300948015895
+MojoGrimoire.Parse.FunDecl.withSelfSignature 7106216764225556981
 ```

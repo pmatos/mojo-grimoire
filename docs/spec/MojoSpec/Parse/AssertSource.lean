@@ -38,13 +38,13 @@ file, which this semantics leaves open: it writes `?` there.
 
 ```pins
 
-MojoGrimoire.Parse.assertParams 16509634111813964990
+MojoGrimoire.Parse.assertParams 9062982498770005227
 
-MojoGrimoire.Parse.assertEqualSource 12791923344022527847
+MojoGrimoire.Parse.assertEqualSource 17989382191877657508
 
-MojoGrimoire.Parse.assertTrueSource 12527412548002533038
+MojoGrimoire.Parse.assertTrueSource 1732336309766819181
 
-MojoGrimoire.Parse.assertCloseSource 6732146442083405267
+MojoGrimoire.Parse.assertCloseSource 9436338105649192022
 
-MojoGrimoire.Parse.assertSource 11237223384637006661
+MojoGrimoire.Parse.assertSource 9396466599229325191
 ```

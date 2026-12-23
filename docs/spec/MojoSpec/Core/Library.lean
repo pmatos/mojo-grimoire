@@ -37,27 +37,27 @@ use their names for its own.
 
 ```pins
 
-MojoGrimoire.Core.appliedName 11131257750672118347
+MojoGrimoire.Core.appliedName 17271882989180540959
 
-MojoGrimoire.Core.genericOf? 17768018540401446580
+MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 13846801828712649778
+MojoGrimoire.Core.libraryGenerics 3007539800995079321
 
-MojoGrimoire.Core.isLibraryName 6190556955548152750
+MojoGrimoire.Core.isLibraryName 3227218809864997867
 
-MojoGrimoire.Core.hasherName 4948858142422557284
+MojoGrimoire.Core.hasherName 5916206096141227314
 
-MojoGrimoire.Core.functionName 17687071460241504966
+MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 16066975084622520040
+MojoGrimoire.Core.libraryFunctions 2162786217507334886
 
-MojoGrimoire.Core.libraryFunction? 2146755518582188391
+MojoGrimoire.Core.libraryFunction? 2437136177648650549
 
-MojoGrimoire.Core.libraryHelpers 1057573308681150086
+MojoGrimoire.Core.libraryHelpers 9312160774152729725
 
-MojoGrimoire.Core.mathFunctions 17321361945835393935
+MojoGrimoire.Core.mathFunctions 14738869062811582049
 
-MojoGrimoire.Core.assertFunctions 15774776674772501735
+MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 7413138184506106442
+MojoGrimoire.Core.importedFunctions 11404001535482298494
 ```

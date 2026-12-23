@@ -77,33 +77,33 @@ any releases, identifies no consumed argument this way.
 :::
 
 ```pins
-MojoGrimoire.Check.receiverByCopy 17396927207367682626
+MojoGrimoire.Check.receiverByCopy 13707396083365222328
 
-MojoGrimoire.Check.consumedTemp 12677308093068718573
+MojoGrimoire.Check.consumedTemp 5425244776382253924
 
-MojoGrimoire.Check.bindOrigins 7553732517718448602
+MojoGrimoire.Check.bindOrigins 11037604077250517808
 
 MojoGrimoire.Check.deadCall_of_core 7156438942945082738
 
-MojoGrimoire.Check.deadValue 5353385535747154928
+MojoGrimoire.Check.deadValue 472672731158735009
 
 MojoGrimoire.Check.Signature.liveRef_parts 2315213379628565475
 
 MojoGrimoire.Check.Signature.ownedOrigin_none 1563442148761376880
 
-MojoGrimoire.Check.callCore 10573102115296801530
+MojoGrimoire.Check.callCore 6574801341720775734
 
-MojoGrimoire.Check.deadCall 9632723383360827117
+MojoGrimoire.Check.deadCall 16020807631172702596
 
-MojoGrimoire.Check.copiedReceiver 7405160971401239626
+MojoGrimoire.Check.copiedReceiver 12316303786186664898
 
-MojoGrimoire.Check.deadUse 6215307648100031029
+MojoGrimoire.Check.deadUse 16135124691601747031
 
-MojoGrimoire.Check.ownedTemp 11134522294195357257
+MojoGrimoire.Check.ownedTemp 10724719759649281734
 
-MojoGrimoire.Check.ownedArgs 3574113856667737827
+MojoGrimoire.Check.ownedArgs 14976899705537223071
 
-MojoGrimoire.Check.Signature.liveRef 18097143750362831397
+MojoGrimoire.Check.Signature.liveRef 7112218624945838055
 
-MojoGrimoire.Check.Signature.ownedOrigin 17055626177372101744
+MojoGrimoire.Check.Signature.ownedOrigin 2173099425480872869
 ```

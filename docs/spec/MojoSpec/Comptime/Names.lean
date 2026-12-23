@@ -47,27 +47,27 @@ the error of its type.
 
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
-MojoGrimoire.Comptime.sourceStruct? 1494428288987611636
+MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
-MojoGrimoire.Comptime.signature? 2195178376803033408
+MojoGrimoire.Comptime.signature? 11374485088318994690
 
-MojoGrimoire.Comptime.declScope 4357380519083198361
+MojoGrimoire.Comptime.declScope 9991891437438598929
 
-MojoGrimoire.Comptime.constMeanings 4194939068962819808
+MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 11610307783122775563
+MojoGrimoire.Comptime.constantOf 15713614287339604202
 
-MojoGrimoire.Comptime.promised 7298889265298733899
+MojoGrimoire.Comptime.promised 7839622524545261523
 
-MojoGrimoire.Comptime.force 4992504049805196345
+MojoGrimoire.Comptime.force 6957040282646543675
 
-MojoGrimoire.Comptime.memberOf 16390413453491004043
+MojoGrimoire.Comptime.memberOf 6598229311350627744
 
-MojoGrimoire.Comptime.isMemberName 15281084342677619764
+MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
-MojoGrimoire.Comptime.typeOf 2009503267029949592
+MojoGrimoire.Comptime.typeOf 13978584208643014656
 
-MojoGrimoire.Comptime.preludeType? 4204381866119015274
+MojoGrimoire.Comptime.preludeType? 10846281219498512678
 
-MojoGrimoire.Comptime.dynamicError 14688020747372711325
+MojoGrimoire.Comptime.dynamicError 12617692517360173433
 ```

@@ -72,37 +72,37 @@ which convert to it. Anything but a type in the brackets is
 
 ```pins
 
-MojoGrimoire.Parse.TypedArg 15283891667462560220
+MojoGrimoire.Parse.TypedArg 5473650941349002676
 
-MojoGrimoire.Parse.argumentFor 15741939589961096871
+MojoGrimoire.Parse.argumentFor 5366040928508031086
 
-MojoGrimoire.Parse.callFor 13830911149749921173
+MojoGrimoire.Parse.callFor 5274875007899077902
 
-MojoGrimoire.Parse.comparedAndCopied 6803416800013404509
+MojoGrimoire.Parse.comparedAndCopied 8740719146198896634
 
-MojoGrimoire.Parse.walksTruths 16557715137105594365
+MojoGrimoire.Parse.walksTruths 1219734880488384945
 
-MojoGrimoire.Parse.walksTruths.boolable 16006778908218452103
+MojoGrimoire.Parse.walksTruths.boolable 45647587282034914
 
-MojoGrimoire.Parse.ordersValues 4245216171446252594
+MojoGrimoire.Parse.ordersValues 13944155853866541104
 
-MojoGrimoire.Parse.TyEnv.sortCall 16482394974278493484
+MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 6135853853079472228
+MojoGrimoire.Parse.TyEnv.fittingCall 8029626463143457549
 
-MojoGrimoire.Parse.TyEnv.functionCall 1155686261532401614
+MojoGrimoire.Parse.TyEnv.functionCall 9423338633489022343
 
-MojoGrimoire.Parse.libraryNames 11093561164539990057
+MojoGrimoire.Parse.libraryNames 11008680006439131692
 
-MojoGrimoire.Parse.unmet 960199740000778790
+MojoGrimoire.Parse.unmet 6757622618577290253
 
-MojoGrimoire.Parse.TyEnv.mathCall 6794927203413523753
+MojoGrimoire.Parse.TyEnv.mathCall 17861555363884322095
 
-MojoGrimoire.Parse.divisorOfNone 4698910689823570937
+MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
-MojoGrimoire.Parse.TyEnv.assertCall 9841074911961433059
+MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
-MojoGrimoire.Parse.typedFunctions 4584343389527028184
+MojoGrimoire.Parse.typedFunctions 680957925873325401
 
-MojoGrimoire.Parse.explicitFunction 3610875826098585181
+MojoGrimoire.Parse.explicitFunction 13461322825855784299
 ```
