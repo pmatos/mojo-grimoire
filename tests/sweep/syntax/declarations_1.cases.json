@@ -35,7 +35,7 @@
 {"name": "df_params_infer", "statements": ["def f[n: Int, //, m: Int](): print(n)\ndef main(): print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "df_params_slash", "statements": ["def f[n: Int, /](): print(n)\ndef main(): f[1]()"], "outcome": "finished", "stdout": ["1"]},
 {"name": "df_params_star", "statements": ["def f[*, n: Int](): print(n)\ndef main(): f[n=1]()"], "outcome": "finished", "stdout": ["1"]},
-{"name": "df_params_notype", "statements": ["def f[n](): print(1)\ndef main(): f[1]()"], "outcome": "rejected", "diagnostic": "parameters must always have a type"},
+{"name": "df_params_notype", "statements": ["def f[n](): print(1)\ndef main(): f[1]()"], "outcome": "rejected", "class": "invalidParameter", "diagnostic": "parameters must always have a type"},
 {"name": "df_params_space", "statements": ["def f [n: Int] (): print(n)\ndef main (): f [1] ()"], "outcome": "finished", "stdout": ["1"]},
 {"name": "df_where", "statements": ["def f[n: Int]() where n > 0: print(n)\ndef main(): f[1]()"], "outcome": "finished", "stdout": ["1"]},
 {"name": "df_where_noparam", "statements": ["def f() where True: print(1)\ndef main(): f()"], "outcome": "finished", "stdout": ["1"]},

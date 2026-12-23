@@ -60,7 +60,8 @@ through a reference bound with `ref`, even one that may be changed, nor
 a subscript of a struct that declares `__getitem__`, a call of the getter
 (`subscriptTransfer`). Mojo rejects all of them alike (`transferFromElement`), once the place has a
 type and before anything else; a struct with no getter is no list
-($`\mathsf{notAList}`). Its later errors, which such a transfer
+($`\mathsf{notAList}`), and the name of a type is no variable
+(`transferFromConstant`). Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
@@ -101,5 +102,5 @@ MojoGrimoire.Check.usePlace 16086786302874762867
 
 MojoGrimoire.Check.requireCopyable 12084719305364095369
 
-MojoGrimoire.Check.subscriptTransfer 330493700124186005
+MojoGrimoire.Check.subscriptTransfer 12147706959122164753
 ```
