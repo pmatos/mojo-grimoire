@@ -34,7 +34,7 @@ message gets a new class only where no older class says the same.
 | `raisingCall` | cannot call raising function in X |
 | `arityMismatch` | 'P' has no free parameters; 'P' refers to an unbound parameter; cannot use parametric function as a runtime closure |
 | `typeMismatch` | cannot implicitly convert 'T' to a `StringSpan`, the message of a `comptime assert` |
-| `missingExplicitDestruction` | 'x' abandoned without being explicitly destroyed: Use `deinit_with()` |
+| `missingExplicitDestruction` | 'x' abandoned without being explicitly destroyed: M, for any M, since a struct may state its own |
 | `unknownVariable` | cannot access instance field 'x' without an instance of 'P' |
 | `noMain` | 'main()' does not accept parameters |
 

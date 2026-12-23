@@ -1,0 +1,4 @@
+{"template": "mixed_top.template", "cases": [
+{"name": "nm_param_float", "statements": ["struct P[n: Float64]: pass\n\n\nstruct Q[n: UInt8]: pass\n\n\nstruct R[n: PW]: pass\n\n\ndef main():\n    print(reflect[P[1.5]].name())\n    print(reflect[Q[3]].name())\n    print(reflect[R[PW(1, True)]].name())"], "outcome": "finished", "stdout": ["nm_param_float.P[1.5 : SIMD[DType.float64, 1]]", "nm_param_float.Q[3 : SIMD[DType.uint8, 1]]", "nm_param_float.R[{1 : SIMD[DType.int, 1], True}]"]},
+{"name": "nm_somewhere", "statements": ["def f(x: Some[AnyType]) -> StaticString: return reflect[type_of(x)].base_name()\n\n\ndef main(): print(f(1), f(PW(1, True)))"], "outcome": "finished", "stdout": ["SIMD PW"]}
+]}
