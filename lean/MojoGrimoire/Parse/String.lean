@@ -41,6 +41,14 @@ def justifyFill : List Expr → List Expr
   | [width] => [width, .str " "]
   | args => args
 
+/-- Supply the value of the last parameter of a call that leaves it out: the
+start of a search, or the base of a number. Retain the written arguments of a
+malformed call for its arity check. -/
+def textDefaults : TextOp → List Expr → List Expr
+  | .find .., [sub] => [sub, .int 0]
+  | .integer, [] => [.int 10]
+  | _, args => args
+
 /-- Borrow the receiver and arguments, including a bare transfer.
 The mutable receiver of an append is a location. An `operator` on a
 literal has a callee of its own, since only the operator is overloaded. -/
@@ -52,6 +60,7 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
   let args := match op with
     | some .startsWith | some .endsWith => affixBounds args
     | some (.justify _) => justifyFill args
+    | some (.text op) => textDefaults op args
     | _ => args
   (.call callee ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
@@ -105,12 +114,12 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   guard (textTy t)
   return receiverCall t (if f == "Int" then "__int__" else "__bool__") e []
 
-/-- A computed String or its raising conversion to Int supplies
+/-- A computed String or an Int that is read from its text supplies
 fresh mutable storage for a reference binding. A String place or a
 reference returned by a call still aliases the original location. -/
 def TyEnv.stringTemporary (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Bool :=
   let converted := match e with
-    | .call f _ => (stringOp f matches some .toInt)
+    | .call f _ => (stringOp f matches some .toInt | some (.text .integer) | some (.text .ord))
     | _ => false
   converted || (t == some .string && !(e matches .place _) && !env.refResult prog e)
 

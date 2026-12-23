@@ -39,8 +39,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
   callOrder typing
     (lateResolution prog (← get).resolved f <|> arityMisfit fit f sig.params.length n) locs (check fit)
     fun marks => do
-      if op matches some .toInt then checkRaises true
-      if op matches some (.format _) then checkRaises !(stringLiteralCall f)
+      if let some op := op then checkRaises (op.raises (stringLiteralCall f))
       finish marks
 
 /-- The result of a method of a literal: its copy is a literal of the

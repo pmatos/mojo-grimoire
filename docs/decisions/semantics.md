@@ -1,27 +1,10 @@
 # Current decisions: semantics
 
-This page records the reference and the rules of the model. Companion
-pages cover [references](semantics-references.md),
-[references invalidated by a change](semantics-references-invalidation.md),
-[lists and
-arrays](semantics-lists.md), [indexing an `Int`](semantics-int-index.md),
-[numbers](semantics-numbers.md),
-[slices](semantics-slices.md), [Strings and printing](semantics-strings.md),
-[operators and calls on structs](semantics-operators.md),
-[comparisons](semantics-comparisons.md), [transfers that do not
-move](semantics-transfers.md), [the parser and
-driver](semantics-parser.md), [constructs outside the
-subset](semantics-subset.md), [error order](semantics-error-order.md),
-[the order inside a place](semantics-error-order-place.md),
-[the order of type errors](semantics-error-order-types.md),
-[the depth of calls](semantics-call-depth.md),
-[functions as values](semantics-function-values.md),
-[keyword arguments](semantics-keyword-arguments.md),
-[compile-time code](semantics-compile-time.md),
-[what a program finds around it](semantics-input.md),
-[C functions](semantics-c-functions.md),
-[memory with addresses](semantics-memory.md) and
-[soundness](semantics-soundness.md).
+This page records the reference and the rules of the model. Each other
+subject has a page of its own beside this one, `semantics-SUBJECT.md`, whose
+title names it: `head -qn1 docs/decisions/semantics-*.md` lists the titles.
+No page lists them, because every feature that adds one would change that
+list.
 
 ## The reference
 
