@@ -32,6 +32,16 @@ that of its parent, breaks a rule of a declared trait too, so its three
 messages have the class `traitConformance`
 ([the rule](../../tests/sweep/conditional-conformance/README.md#rule)).
 
+Two traits that each give a default for one method, or for one `comptime`
+member, leave a struct with no choice between them, so "trait method
+requirement 'f' has conflicting default implementations in 'P' and 'Q'" and
+its form for a member are `traitConformance`: the struct lacks a member of
+its own (#2057,
+[the rule](../../tests/sweep/trait-inheritance/README.md#rule)). A trait that
+inherits a struct is `traitConformance` as a struct that does is. "cannot
+bind type 'M' to trait 'Copyable'" is `typeMismatch`, the class of a type
+argument that does not meet its bound.
+
 `TrivialRegisterPassable` sets two rules on a declaration, which the pin
 reports where it resolves the struct, as errors of its parse phase:
 
