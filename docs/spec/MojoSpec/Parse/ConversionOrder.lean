@@ -17,14 +17,8 @@ it runs the conversions, in the order of its parameters. So in
 `f(e(1), e(2))`, where both arguments convert, both calls of `e` run before
 either conversion, and `f(b=e(1), a=e(2))` runs `e(1)` first and converts
 the value of `a` first. An element of a list or a tuple literal converts as soon
-as it is evaluated.
-:::
-
-:::readable MojoGrimoire.Parse.TyEnv.inert MojoGrimoire.Parse.TyEnv.settled
-*Definition: an argument that does nothing.* A constant does nothing before
-the call that takes it. Nor does a place found without a call, which is read
-when its value is converted, borrowed or copied. So a conversion of `x` sees
-what a later argument assigned to `x`.
+as it is evaluated. The arguments are also evaluated first when a getter waits
+for one of them (see when a field of a subscript is read).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.storedAs
@@ -38,15 +32,11 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 12283126120397035193
+MojoGrimoire.Parse.TyEnv.waits 5087922466895922013
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
 MojoGrimoire.Parse.hasConversions 408383929183260023
-
-MojoGrimoire.Parse.TyEnv.inert 17917919962670200934
-
-MojoGrimoire.Parse.TyEnv.settled 18194814828640365097
 
 MojoGrimoire.Parse.TyEnv.storedAs 148599141326192887
 ```

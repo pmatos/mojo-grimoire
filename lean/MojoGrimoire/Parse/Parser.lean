@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -126,27 +127,48 @@ def fnConv : P (Option Conv) := do
     else pure none
   | _ => pure none
 
-/-- Reads the effects of a function type after its `)`, `thin` and
-`raises` in either order, each at most once, and gives whether it is `thin`
-and whether it raises. A function type that is not `thin` is a trait
-(`functionTrait`, #937). -/
-def fnEffects : P (Bool × Bool) := do
+/-- Reads `abi("…")` if it is next, and gives its text (#1907). The text may be
+any constant, but the model reads a literal alone. -/
+def abiEffect : P (Option String) := do
+  unless ← acceptKw "abi" do return none
+  unless ← acceptSym "(" do fail "expected '(' after 'abi'"
+  let some (.str text) ← peek | fail "an `abi` whose text is not a literal"
+  let _ ← next
+  expectSym ")"
+  pure (some text)
+
+/-- Reads the effects of a function after its parameters, or with `thin` those
+of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
+type, in any order, each at most once. What has the conventions of C cannot be
+marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
+a trait (`functionTrait`, #937). -/
+def effects (type : Bool) : P (Bool × Effect) := do
   let mut thin := false
   let mut raises := false
-  for _ in [0, 1] do
-    if ← acceptKw "thin" then
+  let mut abi := none
+  for _ in [0, 1, 2] do
+    -- Only a function type takes a `thin`.
+    if ← if type then acceptKw "thin" else pure false then
       if thin then fail "function effect 'thin' was already specified"
       thin := true
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
-  pure (thin, raises)
+    else if let some text ← abiEffect then
+      if abi.isSome then fail "'abi()' effect was already specified"
+      abi := some text
+  match abi with
+  | none | some "Mojo" | some "mojo" => pure (thin, raises)
+  | some "C" | some "c" =>
+    if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
+    pure (thin, .abiC)
+  | some text => pure (thin, .abi text)
 
 /-- The name of the trait of what a call takes as the function type `t` says,
 the text of the type (`isFunctionTrait`). -/
 def functionTrait : Ty → Name
-  | .fn ps r raises =>
-    "def(" ++ Print.fnParamsText none ps ++ ")" ++ (if raises then " raises" else "") ++
+  | .fn ps r effect =>
+    "def(" ++ Print.fnParamsText none ps ++ ")" ++ Print.effectText effect ++
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
 
@@ -267,7 +289,7 @@ mutual
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
 type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
-which names none, is no type (#1225). The argument reader
+which names none, is no type (#1225), and no more is `Pointer[T]` (#1822). The argument reader
 distinguishes a subscript on a local name from a type application. A type
 that takes other arguments in brackets, and a member of a type, is the type
 named by its text (`MojoGrimoire.Parse.bracketText`), whose values `value`
@@ -279,11 +301,11 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, raises) ← fnEffects
+      let (thin, effect) ← effects true
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
-      let t := Ty.fn ps r raises
+      let t := Ty.fn ps r effect
       return if thin then t else .struct (functionTrait t)
     if let some (.int n) ← peek then
       let _ ← next
@@ -320,6 +342,14 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           modify fun s => { s with viewOrigin := os }
           return .listIter t (.view access)
       if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
+      if let some kind := Check.pointerNames.lookup s then
+        if ← acceptSym "[" then
+          let kind := match ← viewMut with
+            | some .changing => .changing
+            | some _ => .reading
+            | none => kind
+          let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
+          return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return (← simdArguments s).ty
