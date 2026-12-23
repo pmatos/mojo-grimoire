@@ -2,7 +2,7 @@
 (docs/decisions/conformance-pin.md#programs-built-together).
 
 Most of the time of a build goes to what every program needs, so a build of
-200 programs takes about as long as one of five. `repeated` takes programs
+200 programs takes about as long as four builds of one. `repeated` takes programs
 that finished on another compiler. It checks that the compiler accepts them,
 as the modules of a package. Then it puts them into one binary, each as a
 module of its own with its text unchanged, and runs each `main` in a process

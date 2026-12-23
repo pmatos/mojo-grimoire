@@ -255,7 +255,7 @@ eight shares of the weekly run did not finish in 150 minutes. Nearly all of the
 time went to about 28,000 programs that finish: each took about 4 seconds of
 processor time at each level, most of it for what every program needs, while a
 rejection takes a fifth of a second. A build of 200 programs takes about as
-long as five builds of one.
+long as four builds of one, or as fourteen at `-O0`.
 
 So `scripts/conformance_batch.py` answers one question for many programs at
 once: does the new compiler repeat the recorded result? A batch vouches for a
