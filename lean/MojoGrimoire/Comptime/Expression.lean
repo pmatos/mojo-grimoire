@@ -131,7 +131,9 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
-    if brackets.length ≤ sig.params.length && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
+    let places := sig.params.countP (·.kind != .inferred)
+    let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
+    if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
       if let .ok filled := filled i fd then
         for (t, a) in filled do
           if !open_ t then addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with static := true } t) (some a))
@@ -272,7 +274,7 @@ def conforms (t : Ty) (ks : List Name) : M Expr := do
       | .struct a => (Ty.struct a, a)
       | t => (t, "")
     if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
-    if !isArchetype st.out a || conformsTo st.out t k then return .bool (conformsTo st.out t k)
+    if !isArchetype st.out a || meetsBound st.out t k then return .bool (meetsBound st.out t k)
     let key := s!"conforms_to({a}, {k})"
     let e ← symbolFor (.other key) .bool
     modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }

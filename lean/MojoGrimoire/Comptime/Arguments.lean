@@ -135,7 +135,7 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
     | .struct a => (st.conforms.find? fun (b, l, _) => a == b && k == l).all fun (_, _, claim, _) =>
       proved? sc.facts claim == some true
     | _ => true
-  if let some k := bounds.find? fun k => !(conformsTo st.out t k && given_ k) then
+  if let some k := bounds.find? fun k => !(meetsBound st.out t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)
 
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
@@ -151,7 +151,17 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       pure (.type t)
     | .traits ks => pure (.traits ks)
     | .family g => reject sc (.invalidType (.struct g))
-    | _ => reject sc (.typeMismatch (.struct "AnyType") .int)
+    | _ =>
+      let named := match e with
+        | .place p => (bracketed? p).map (·.1)
+        | _ => none
+      if let some g := named then
+        let p := (← get).source
+        unless (sc.names.lookup g).isSome || p.structs.any (·.name == g) || p.funs.any (·.name == g) ||
+            p.constants.any (·.name == g) do
+          if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
+          unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
+      reject sc (.typeMismatch (.struct "AnyType") .int)
   | some t =>
     let m ← r.meaning sc t e
     match m with

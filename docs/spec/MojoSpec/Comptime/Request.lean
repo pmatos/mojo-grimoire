@@ -42,7 +42,7 @@ parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
 trait promises, come with it; any other method is reached when something calls
-it. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
 :::
 

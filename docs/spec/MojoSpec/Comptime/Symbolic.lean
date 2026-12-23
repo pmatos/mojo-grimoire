@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
+:::readable MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered
 *Definition: the order of the errors.* Errors are found in the order of the
 file. Those of a constant, of a parameter and of a claim stand where the
 declaration does.
@@ -38,30 +38,10 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
-*Rule: the error of a use whose condition fails.* A method, an operator or a
-subscript that a type lacks only because a condition does not hold is
-`violatedConstraint`, or `unprovenConstraint` where the condition is not known.
-So is printing a struct with parameters that is `Writable` and has a field that
-is not. Where a function or a type asks for the trait, the error is that of any
-type without it.
-:::
-
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.usedMark MojoGrimoire.Comptime.expand
-*Rule: programs with compile-time code.* A program is valid when every
-declaration is valid for all values of its parameters, no computation at compile
-time fails in reached code, and each claim and each `comptime assert` that is
-reached holds. All errors of the first kind come before the others. Such a
-program runs as the program does that expansion gives, which has no
-compile-time code.
-:::
-
 ```pins
 MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
-
-MojoGrimoire.Comptime.withStrings 14907253813209203538
 
 MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
@@ -79,15 +59,5 @@ MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
 MojoGrimoire.Comptime.declared 3004251484256478070
 
-MojoGrimoire.Comptime.checkDeclared 9474886318826921534
-
-MojoGrimoire.Comptime.expand 4095209227502616456
-
 MojoGrimoire.Comptime.forgetting 118286320386605829
-
-MojoGrimoire.Comptime.usedMark 12832077460282324239
-
-MojoGrimoire.Comptime.writtenByFields 16398501932247684334
-
-MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

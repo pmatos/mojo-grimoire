@@ -83,16 +83,18 @@ def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × O
   let es := if es.isEmpty then (us.mapM (defaultElement prog)).getD [] else es.map Prod.fst
   (.call (typeName t) es, some t)
 
-/-- The calls of the prelude that tuples have: `len(t)` is the method of
-the tuple, and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
+/-- The calls of the prelude that tuples have: `len(x)` is the method
+`__len__` of a tuple, and of a value of a struct that conforms to `Sized`,
+and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
 arguments have on their own. `args` holds the inferred arguments. -/
 def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) :=
   if !builtinName prog f then none
   else if f == "len" then
     match args.get with
-    | [(e, some t)] => (tupleTypes? prog t).map fun _ =>
-      (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int)
+    | [(e, some t)] =>
+      if (tupleTypes? prog t).isSome || (conformsTo prog t "Sized" && (declaredMethod prog t "__len__").isSome)
+      then some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int) else none
     | _ => none
   else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)
   else none

@@ -2,7 +2,7 @@ import MojoGrimoireGen.Changes
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Comptime.Program
-import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Comptime.Expand
 
 /-!
 Rejected programs (#503): for each class of rejection that
