@@ -1,0 +1,57 @@
+@fieldwise_init
+struct Empty(Copyable, Movable):
+    pass
+
+
+@fieldwise_init
+struct Small(Copyable, Movable):
+    var a: UInt32
+    var b: UInt8
+
+
+@fieldwise_init
+struct Trivial(TrivialRegisterPassable):
+    var a: UInt8
+    var b: UInt16
+    var c: UInt8
+
+
+@fieldwise_init
+struct OneList(Copyable, Movable):
+    var xs: List[Int]
+
+
+@align(16)
+@fieldwise_init
+struct Aligned(Copyable, Movable):
+    var a: UInt8
+
+
+@fieldwise_init
+struct HoldsAligned(Copyable, Movable):
+    var a: UInt8
+    var b: Aligned
+
+
+@fieldwise_init
+struct Mixed(Copyable, Movable):
+    var a: UInt8
+    var small: Small
+    var b: UInt8
+    var empty: Empty
+    var c: UInt8
+    var o: Optional[UInt32]
+    var d: UInt8
+    var wide: UInt128
+    var s: String
+    var e: Bool
+
+
+def offset[T: AnyType, U: AnyType](ref whole: T, ref part: U) -> Int:
+    return Int(Pointer(to=part)) - Int(Pointer(to=whole))
+
+
+def main():
+#each
+    $body
+#end
