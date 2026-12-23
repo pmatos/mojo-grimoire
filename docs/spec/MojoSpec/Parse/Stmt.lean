@@ -152,7 +152,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 7737302071375942108
+MojoGrimoire.Parse.decls 13297337255600536849
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
@@ -160,7 +160,7 @@ MojoGrimoire.Parse.parseTokens 17335002129467165363
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 13830446684868585545
+MojoGrimoire.Parse.simpleMember 15613682866664573458
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 

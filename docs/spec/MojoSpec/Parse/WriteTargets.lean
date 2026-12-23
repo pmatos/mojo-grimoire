@@ -207,4 +207,8 @@ MojoGrimoire.Parse.setsSubscript 17403089798196950656
 MojoGrimoire.Parse.writtenCalls 7268876816577556602
 
 MojoGrimoire.Parse.writesThrough 11849041177925604552
+
+MojoGrimoire.Parse.saveDestination 14100079108243466380
+
+MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 ```

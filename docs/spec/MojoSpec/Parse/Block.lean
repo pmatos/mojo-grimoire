@@ -138,13 +138,13 @@ name declares a constant, which is described with the constants of a file.
 ```pins
 MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 13079389419498801551
+MojoGrimoire.Parse.simpleStmt 14061816462510427165
 
 MojoGrimoire.Parse.exprTail 5547303874886648305
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 10277260525582116857
+MojoGrimoire.Parse.stmt 4463656606062285852
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 
@@ -156,4 +156,7 @@ MojoGrimoire.Parse.withRest 16013317879976728832
 
 MojoGrimoire.Parse.withTarget 14771965273433007421
 
+MojoGrimoire.Parse.loopElse 9093201280918117381
+
+MojoGrimoire.Parse.loopTarget 49007779071057753
 ```

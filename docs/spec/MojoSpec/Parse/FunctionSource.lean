@@ -125,7 +125,7 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 6271223281550243504
+MojoGrimoire.Parse.functionSource 2805421802294496766
 
 MojoGrimoire.Parse.functionNames 12148884680434640480
 
@@ -134,4 +134,6 @@ MojoGrimoire.Parse.functionDecl 14552440622700752402
 MojoGrimoire.Parse.chrSource 695975392353660349
 
 MojoGrimoire.Parse.codepointNames 16754841639015635
+
+MojoGrimoire.Parse.uncheckedSource 18007074825993123061
 ```
