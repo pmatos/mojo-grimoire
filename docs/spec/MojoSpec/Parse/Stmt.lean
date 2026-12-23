@@ -41,7 +41,7 @@ $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
 \mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
+\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
@@ -128,7 +128,7 @@ whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 5902382481808745832
+MojoGrimoire.Parse.traitComposition 8742463182203813731
 
 MojoGrimoire.Parse.conformances 18291440700138064277
 
