@@ -29,7 +29,7 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) : Expr × Option Ty :=
   match env.lookup x with
   | some t => (.place (.var x), some t)
   | none => match findFun prog x with
-    | some fd => (.funRef x, some (funTy fd))
+    | some fd => (.funRef x, some (funTy prog fd))
     | none => if x == "None" then (.call noneCall [], some .noneType) else (.place (.var x), none)
 
 /-- The call of the value `c`, of type `t`, with the arguments that

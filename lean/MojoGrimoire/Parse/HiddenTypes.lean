@@ -121,7 +121,7 @@ def TyEnv.collectionParams (lookup : CollectionLookup) (env : TyEnv) : FnParams 
   | .nil => (.nil, env)
   | .cons x c t ps =>
     let t := (env.collectionUse lookup false t).1
-    let inner := x.elim env fun name => env.collectionParam name c t
+    let inner := (typeParamName? x).elim env fun name => env.collectionParam name c t
     let (ps, result) := inner.collectionParams lookup ps
     (.cons x c t ps, result)
 end
@@ -170,7 +170,7 @@ after its own type, and an unnamed parameter binds nothing. -/
 def FnParams.markHidden (vs : List Name) : FnParams → FnParams × List Name
   | .nil => (.nil, vs)
   | .cons x c t ps =>
-    let (ps, inner) := FnParams.markHidden (x.toList ++ vs) ps
+    let (ps, inner) := FnParams.markHidden ((typeParamName? x).toList ++ vs) ps
     (.cons x c (Ty.markHidden vs t) ps, inner)
 end
 
