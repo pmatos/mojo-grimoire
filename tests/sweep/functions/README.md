@@ -94,7 +94,11 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
      `dm_zerof`). That is `(x // y, x % y)` unless `y` is infinite.
    - The parameters are `numerator` and `denominator` (`dm_kw_2`).
 7. **`pow(b, e)`** is `b ** e` (`pw_int`, `pw_var`, `pw_neg`, `pw_f_int`).
-   `pow(b, e, m)` is `b ** e % m` without overflow (`pw_mod`).
+   `pow(b, e, m)` is `b ** e % m` without overflow (`pw_mod`,
+   `pw_mod_inverse_type`), with the sign of `m`. For a negative `e` it is
+   the power `-e` of the inverse of `b` modulo `m` (`pw_mod_inverse`,
+   `pw_mod_inverse_sign`). Everything is 0 modulo 1 (`pw_mod_zero_exp`).
+   The program ends at run time when `m` is 0 or `b` has no inverse.
 8. **`swap(a, b)`** takes two places of one type. It moves `a` out, `b`
    into `a`, and what it holds into `b` (`sw_MV`, `zmswapl`); nothing is
    copied, and a type that only moves is fine (`sw_M`).
@@ -142,12 +146,17 @@ compared with what it predicts:
 - `divmod` of floats: 3,621 pairs, all right.
 - `abs`, `min`, `max`, `round` and `divmod` of `Int`, `Int8` and `UInt8`:
   1,500 pairs each, all right but for the least integer divided by -1.
+- `pow` of a negative exponent and a modulus: 150 of 150 right.
 
 ## Not recorded
 
 - `min` and `max` of `0.0` and `-0.0`: which zero comes out depends on the
   optimization level and on whether the values are constants.
 - `divmod` of the least integer and -1, for the same reason.
+- `pow(6, -1, 9)` and `pow(2, 3, 0)`, which end the program with a message
+  on standard output that the runner does not separate from what the program
+  prints: "base is not invertible for the given modulus" and "pow() 3rd
+  argument cannot be 0".
 - Syntax errors, such as `any(x for x in xs)`.
 - Errors that have no class yet:
 

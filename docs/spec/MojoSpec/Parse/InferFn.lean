@@ -25,13 +25,14 @@ value, of its function type.
 *Definition: what a call of a value calls.* A call of a value of a
 function type takes the parameters of that type and gives its result. A
 value of a struct that declares `__call__` calls that method, with the
-value as its receiver. The call of a value of any other type has no type.
+value as its receiver. `max[T](…)` and `min[T](…)` call a function of the
+prelude. The call of a value of any other type has no type.
 A call through a name, a field or `print` is the call of a value only when
 the value has a function type or declares `__call__`.
 :::
 
 ```pins
-MojoGrimoire.Parse.valueCall 17085738848314709334
+MojoGrimoire.Parse.valueCall 4896317147779345308
 
 MojoGrimoire.Parse.nameValue 10059835994949914730
 

@@ -6,16 +6,8 @@
     "comptime-if/for_else": 1814,
     "comptime-if/if_list_cond": 1814,
     "comptime-if/if_str_cond": 1814,
-    "comptime-if/known_abs": 1814,
     "comptime-if/known_chain": 1814,
-    "comptime-if/known_max": 1814,
-    "comptime-if/known_min": 1814,
-    "comptime-if/known_min_L": 1814,
-    "comptime-if/known_rt_abs": 1814,
     "comptime-if/known_rt_chain": 1814,
-    "comptime-if/known_rt_max": 1814,
-    "comptime-if/known_rt_min": 1814,
-    "comptime-if/known_rt_min_L": 1814,
     "comptime-if/while": 1814
   }
 }

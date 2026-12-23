@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Parse.FunctionSource
 
 /-!
 The declarations that only inference finds a program to need.
@@ -26,11 +27,20 @@ def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
     [.ifElse (.place (.var "c")) (give "a") (give "b")], some ["a", "b"], false⟩
 
+/-- The function of the prelude named `f`, if it is one that a text of the
+library declares (`functionDecl`, #1824). -/
+def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
+  let (g, inner) ← libraryFunction? f
+  let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
+    else appliedArguments prog (tupleName [inner])
+  FunDecl.withTuples prog <$> functionDecl f g ts
+
 /-- The program `prog` with the function named `f` declared after its other
-declarations, if it returns a reference to one of two places (`pickDecl?`). -/
+declarations, if it returns a reference to one of two places (`pickDecl?`) or
+is one of the prelude's (`functionDecl?`). -/
 def declarePick (prog : Program) (f : Name) : Program :=
   if prog.funs.any (·.name == f) then prog else
-  match pickDecl? prog f with
+  match pickDecl? prog f <|> functionDecl? prog f with
   | none => prog
   | some fd => { prog with
       funs := prog.funs ++ [fd]

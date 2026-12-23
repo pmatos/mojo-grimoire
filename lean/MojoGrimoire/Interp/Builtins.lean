@@ -1,6 +1,7 @@
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.HashCalls
+import MojoGrimoire.Interp.NumberCalls
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
@@ -99,6 +100,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
   if let some sig := Check.hashSig f then
     return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
+  if let some sig := Check.numberSig f then
+    return ← readingResult (numberResult f) (prepare sig.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release
