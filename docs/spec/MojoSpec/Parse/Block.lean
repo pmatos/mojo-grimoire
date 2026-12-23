@@ -53,7 +53,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{raise}~e^? \mid \mathsf{assert}~e~(,~e)^? \mid \mathsf{...} \\
  & \mid & \mathsf{comptime}~x~(:\mathit{type})^? = e \mid \mathsf{comptime~assert}~e~(,~e)^? \\
  & \mid & \mathsf{if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
- & \mid & \mathsf{while}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
+ & \mid & \mathsf{while}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \mid \mathit{nested} \\
  & \mid & \mathsf{for}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{pattern}~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
@@ -144,7 +144,7 @@ MojoGrimoire.Parse.exprTail 5547303874886648305
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 4463656606062285852
+MojoGrimoire.Parse.stmt 4730271363795487614
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 

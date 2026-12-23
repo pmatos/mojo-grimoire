@@ -1,0 +1,147 @@
+import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Comptime
+import MojoGrimoire.Core.Keywords
+
+/-!
+Functions inside functions, and what they capture (#937).
+
+A `def` in a block with no capture list declares a plain function. With a
+list in braces, `def f(a: Int) {imm x, var y} -> Int`, it makes a closure: a
+value with the variables that the list names, or that the body uses where the
+list gives a default. `lambda (a: Int) {imm}: e` is an expression with such a
+value.
+
+No program that runs holds one of these: each is replaced by a struct and its
+method `__call__` (`MojoGrimoire.Comptime`). Until then a `def` in a block is
+an `if` whose condition is a marked call that holds the head, and a `lambda`
+a marked call that holds its head and its body.
+
+A function type that is not `thin`, `def(Int) -> Int`, is a trait of
+the values that a call takes so. It is named by its text.
+-/
+
+namespace MojoGrimoire.Core
+
+/-- An entry of a capture list: how it captures, `imm`, `mut`, `ref` or `var`,
+with `^` for a move, and what it names. An entry that names nothing is
+the default for the variables that the body uses. -/
+structure Capture where
+  mode : Name
+  target : Option Expr := none
+  deriving BEq
+
+/-- The head of a function inside a function: its name, its parameters in
+brackets and its claims, its parameters with their default values and
+markers, whether it is declared `raises`, its capture list if it has one, and
+its result. A `lambda` may leave out the type of its result and of a
+parameter, which are `unknown` then. -/
+structure NestedHead where
+  name : Name
+  brackets : List CtParam := []
+  claims : List Expr := []
+  params : List Param := []
+  defaults : List (Name × Expr) := []
+  markers : Markers := {}
+  raises : Bool := false
+  captures : Option (List Capture) := none
+  origin : Option (List Name) := none
+  result : Ty := .noneType
+  deriving BEq
+
+/-- The callee that marks the condition which holds the head of a `def` in a
+block. -/
+def nestedCall : Name := "$def"
+
+/-- The callee of a `lambda`: its arguments are its body and its head. -/
+def lambdaCall : Name := "$lambda"
+
+/-- The callee that stands for the assignment `x = e` as the body of a
+`lambda`. -/
+def lambdaSet : Name := "$set"
+
+/-- The conventions of parameters, by their numbers in a written head. -/
+def convOrder : List Conv := [.read, .mutable, .owned, .ref, .out, .deinit]
+
+/-- The kinds of parameters in brackets, by their numbers in a written head. -/
+def kindOrder : List CtKind := [.either, .keyword, .inferred, .variadic]
+
+/-- The parameter `p` as an expression, with its default value. -/
+def paramExpr (ds : List (Name × Expr)) (p : Param) : Expr :=
+  .call "$param" ([.int (convOrder.idxOf p.conv), .str p.name, typeValue p.ty] ++ (ds.lookup p.name).toList)
+
+/-- The parameter in brackets `p` as an expression. -/
+def bracketExpr (p : CtParam) : Expr :=
+  .call "$bracket" ([.int (kindOrder.idxOf p.kind), .str p.name, .call "$bounds" (p.bounds.map .str), typeValue p.ty]
+    ++ p.default.toList)
+
+/-- The head `h` as the arguments of a marked call. -/
+def NestedHead.toExprs (h : NestedHead) : List Expr :=
+  let count (n : Option Nat) : Expr := .int ((n.map fun (k : Nat) => (k : Int)).getD (-1))
+  [.str h.name, .call "$brackets" (h.brackets.map bracketExpr), .call "$claims" h.claims,
+    .call "$params" (h.params.map (paramExpr h.defaults)), count h.markers.slash, count h.markers.star,
+    .bool h.raises,
+    .call "$captures" ((h.captures.getD []).map fun c => .call c.mode c.target.toList), .bool h.captures.isSome,
+    .call "$origin" ((h.origin.getD []).map .str), .bool h.origin.isSome, typeValue h.result]
+
+/-- The text of a string literal. -/
+def Expr.text? : Expr → Option String
+  | .str s => some s
+  | _ => none
+
+/-- The parameter that `paramExpr` writes, with its default value. -/
+def exprParam? : Expr → Option (Param × Option Expr)
+  | .call "$param" (.int c :: .str x :: .call "$type" [.list t []] :: d) => do
+    pure (⟨← convOrder[c.toNat]?, x, t⟩, d.head?)
+  | _ => none
+
+/-- The parameter in brackets that `bracketExpr` writes. -/
+def exprBracket? : Expr → Option CtParam
+  | .call "$bracket" (.int k :: .str x :: .call "$bounds" bs :: .call "$type" [.list t []] :: d) => do
+    pure { kind := ← kindOrder[k.toNat]?, name := x, bounds := ← bs.mapM Expr.text?, ty := t, default := d.head? }
+  | _ => none
+
+/-- The entry of a capture list that `NestedHead.toExprs` writes. -/
+def exprCapture? : Expr → Option Capture
+  | .call m es => some { mode := m, target := es.head? }
+  | _ => none
+
+/-- The head that `NestedHead.toExprs` writes as `es`. -/
+def NestedHead.ofExprs? (es : List Expr) : Option NestedHead := do
+  let [.str name, .call _ brackets, .call _ claims, .call _ params, .int slash, .int star, .bool raises,
+    .call _ captures, .bool closed, .call _ origin, .bool byRef, .call _ [.list result []]] := es | none
+  let count (n : Int) : Option Nat := if n < 0 then none else some n.toNat
+  let params ← params.mapM exprParam?
+  let captures ← captures.mapM exprCapture?
+  let origin ← origin.mapM Expr.text?
+  pure { name, claims, raises, result
+         brackets := ← brackets.mapM exprBracket?
+         params := params.map (·.1)
+         defaults := params.filterMap fun (p, d) => d.map (p.name, ·)
+         markers := { slash := count slash, star := count star }
+         captures := if closed then some captures else none
+         origin := if byRef then some origin else none }
+
+/-- The statement that stands for the `def` in a block with the head `h` and
+the body `body`. -/
+def nestedStmt (h : NestedHead) (body : List Stmt) : Stmt := .ifElse (.call nestedCall h.toExprs) body []
+
+/-- The head and the body of the `def` in a block that the statement `s` is, if
+it is one. -/
+def Stmt.nested? : Stmt → Option (NestedHead × List Stmt)
+  | .ifElse (.call "$def" es) body _ => (NestedHead.ofExprs? es).map (·, body)
+  | _ => none
+
+/-- The `lambda` with the head `h` and the body `body`. -/
+def lambdaExpr (h : NestedHead) (body : Expr) : Expr := .call lambdaCall (body :: h.toExprs)
+
+/-- The head and the body of the `lambda` that the expression `e` is, if it is
+one. -/
+def Expr.lambda? : Expr → Option (NestedHead × Expr)
+  | .call "$lambda" (body :: es) => (NestedHead.ofExprs? es).map (·, body)
+  | _ => none
+
+/-- The name of the trait of the values that a call takes as the function type
+`t` says. -/
+def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
+
+end MojoGrimoire.Core

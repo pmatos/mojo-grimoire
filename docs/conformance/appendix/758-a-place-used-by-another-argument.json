@@ -1,0 +1,7 @@
+{
+  "program": 277916102727482,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "uninitializedUse",
+  "diagnostic": "use of uninitialized value 'b'"
+}

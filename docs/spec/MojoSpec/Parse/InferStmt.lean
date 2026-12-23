@@ -145,7 +145,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 11173949129514777648
+MojoGrimoire.Parse.inferSimpleStmt 14437100615917905734
 
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573

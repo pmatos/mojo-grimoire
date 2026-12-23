@@ -32,7 +32,6 @@
     "views/li_ref_list": 1225,
     "views/lit_slice": 1225,
     "views/lit_slice_var": 1225,
-    "views/mx_ctor_recv": 1225,
     "views/mx_late_init": 1225,
     "views/mx_late_init_missing": 1225,
     "views/mx_late_list": 1225,

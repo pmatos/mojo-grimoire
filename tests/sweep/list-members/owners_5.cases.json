@@ -1,0 +1,8 @@
+{"template": "owners.template", "cases": [
+{"name": "t_pop_two", "statements": ["var xs = lt3(3)\nprint(xs.pop().n + xs.pop().n * 10)\nprint(\"==\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "--", "del 1", "del 2", "del 3", "23", "=="]},
+{"name": "t_pop_use", "statements": ["var xs = lt3(3)\nuse(xs.pop())\nprint(\"==\")\ntake(xs.pop())\nprint(\"==\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "--", "use 3", "del 3", "==", "del 1", "take 2", "del 2", "=="]},
+{"name": "t_resize", "statements": ["var xs = lt3(1)\nxs.resize(3, T(7))\nprint(\"==\")\ndump(xs)"], "outcome": "finished", "stdout": ["new 1", "--", "new 7", "copy 7", "copy 7", "del 7", "==", "at 0 1", "at 1 107", "at 2 107", "del 1", "del 107", "del 107"]},
+{"name": "t_resize_less", "statements": ["var xs = lt3(3)\nxs.resize(1, T(7))\nprint(\"==\")\ndump(xs)"], "outcome": "finished", "stdout": ["new 1", "new 2", "new 3", "--", "new 7", "del 2", "del 3", "del 7", "==", "at 0 1", "del 1"]},
+{"name": "t_resize_self", "statements": ["var xs = lt3(2)\nxs.resize(4, xs[0].copy())\nprint(\"==\")\ndump(xs)"], "outcome": "finished", "stdout": ["new 1", "new 2", "--", "copy 1", "copy 101", "copy 101", "del 101", "==", "at 0 1", "at 1 2", "at 2 201", "at 3 201", "del 1", "del 2", "del 201", "del 201"]},
+{"name": "ti_T", "statements": ["var xs = lt3(2)\nprint(xs.try_index(T(1)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'try_index': violated constraint"}
+]}

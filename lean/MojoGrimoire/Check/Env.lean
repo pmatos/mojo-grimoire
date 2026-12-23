@@ -135,6 +135,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
+  if let some (unproven, m) := unmetMethod? f then
+    throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩

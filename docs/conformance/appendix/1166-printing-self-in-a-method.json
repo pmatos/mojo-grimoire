@@ -1,0 +1,7 @@
+{
+  "program": 111013294015642,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notPrintable",
+  "diagnostic": "invalid call to 'print': an element of 'values' with type 'AnyStruct[T]' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"
+}
