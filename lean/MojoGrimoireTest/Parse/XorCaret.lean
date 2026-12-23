@@ -40,14 +40,14 @@ private def shows (e : String) : Ran :=
 #guard shows "x^ ~x" == .ok (.finished ["-1"])
 #guard shows "x^ (1), x^ 5, x^ x" == .ok (.finished ["2 6 0"])
 #guard withX "var y = x^ [1]" == .ok (.finished ["3"])
-#guard withX "print(~)" == .error 3 "expected a name"
+#guard withX "print(~)" == .error 3 "expected an expression"
 #guard withX "var y = x^ \"a\"" matches .ok (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard withX "var y = x^ True" matches .ok (.rejected ⟨"main", .typeMismatch ..⟩)
 
 -- An operator that starts no operand does not make `^` a transfer again:
 -- the compiler rejects these three too.
-#guard withX "var y = x^ * 2" == .error 3 "expected a name"
-#guard withX "var y = x^ == 3" == .error 3 "expected a name"
+#guard withX "var y = x^ * 2" == .error 3 "expected an expression"
+#guard withX "var y = x^ == 3" == .error 3 "expected an expression"
 #guard withX "var y = x^ not True" == .error 3 "`not` is a keyword"
 
 -- XOR takes any term, not a place alone.
@@ -80,9 +80,8 @@ private def shows (e : String) : Ran :=
   "    var s = S(4)", "    var y = s^.f", "    print(y)"] == .ok (.finished ["4"])
 
 -- A deeper-indented next line continues the statement for the compiler,
--- which reads `x^` and `+ 1` below as XOR. The model's lexer ends the
--- logical line, and the indented line is a syntax error.
+-- which reads `x^` and `+ 1` below as XOR and prints `2` (#1600).
 #guard runLines ["def main():", "    var x = 3", "    var y = x^", "        + 1", "    print(y)"] ==
-  .error 4 "expected a name"
+  .ok (.finished ["2"])
 
 end MojoGrimoireTest.Parse.XorCaret

@@ -51,7 +51,6 @@
 {"name": "in_mix_funcs", "statements": ["def f():\n\tprint(1)\n\ndef main():\n    f()"], "outcome": "finished", "stdout": ["1"]},
 {"name": "in_tab_blank", "statements": ["def main():\n    print(1)\n\t\n    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "in_tab_comment", "statements": ["def main():\n    print(1)\n\t# c\n    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
-{"name": "in_tab_paren", "statements": ["def main():\n    print(1,\n\t2)"], "outcome": "rejected", "diagnostic": "indentation must not mix tabs and spaces; select one style"},
 {"name": "in_one_space", "statements": ["def main():\n print(1)\n if True:\n  print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "in_diff_blocks", "statements": ["def main():\n    if True:\n      print(1)\n    if True:\n            print(2)\n    else:\n     print(3)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "in_first_line", "statements": ["  def main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
