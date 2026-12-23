@@ -49,6 +49,8 @@ argument gives the type, and the later ones convert to it.
 - `remainder`, `isclose`, `frexp` and `ldexp` take floating-point numbers, and
   `align_up` and `align_down` integers.
 - `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
+- The functions of `std.bit` take one integer, and a turn of its bits also a
+  count, an `Int` in brackets.
 - `assert_equal` and `assert_not_equal` take two values of a type that is
   `Equatable` and that `print` can write. `assert_true` and `assert_false` take
   one that can be tested for truth, and `assert_almost_equal` two
@@ -94,9 +96,9 @@ MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
-MojoGrimoire.Parse.unmet 6757622618577290253
+MojoGrimoire.Parse.unmet 15747937701582916530
 
-MojoGrimoire.Parse.TyEnv.mathCall 17861555363884322095
+MojoGrimoire.Parse.TyEnv.mathCall 11387819822034631279
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 

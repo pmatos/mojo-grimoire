@@ -111,7 +111,9 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "gcd" | "lcm" => if t matches .list .int then same 1 .int true else same rs.length .int (t == .int)
   | "factorial" => same 1 .int (t == .int)
   | "comb" | "perm" => same 2 .int (t == .int)
-  | _ => none
+  | "rotate_bits_left" | "rotate_bits_right" =>
+    if integer then callFor prog env f [t, .int] rs t else none
+  | f => same 1 t (integer && bitFunctions.contains f)
 
 /-- The call of the assert `f` of `std.testing` on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them: two values
@@ -182,7 +184,8 @@ a type for which `f` is not declared (`MojoGrimoire.Check.numbersOfKind`). -/
 def unmet (f : Name) (rs : List TypedArg) : Bool :=
   let ts := (if f == "isclose" || f == "assert_almost_equal" then rs.take 2 else rs).map fun r => materialized r.1 r.2
   (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (· matches .num _)) &&
-    ts.head?.join.any fun t => (numbersOfKind f).any (· != (t matches .num (.float _)))
+    ts.head?.join.any fun t => (numbersOfKind f).any fun float =>
+      if float then !(t matches .num (.float _)) else !(t matches .num (.int _))
 
 /-- The call of the library's function that `callee` names (`givenCallee`,
 `libraryNames`) on the inferred arguments `args`: that of the declaration that takes them. One that

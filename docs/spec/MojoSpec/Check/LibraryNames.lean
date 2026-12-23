@@ -35,8 +35,9 @@ String have the names that the definitions list. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
 :::
 
-:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.keywordOnly
-*Table: the names in `std.math` and `std.testing`.* The definitions list them.
+:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.bitParameters MojoGrimoire.Check.keywordOnly
+*Table: the names in `std.math`, `std.testing` and `std.bit`.* The definitions
+list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 `gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
 `rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
 `lhs` and `rhs`, those of one take `val`, and each may take `msg`.
@@ -68,7 +69,7 @@ MojoGrimoire.Check.optional 14672164875551407909
 
 MojoGrimoire.Check.formNamed 5544139618501633935
 
-MojoGrimoire.Check.libraryFunction 6220891527979317111
+MojoGrimoire.Check.libraryFunction 11027894302214934304
 
 MojoGrimoire.Check.listParameters 5526807179590715567
 
@@ -93,4 +94,6 @@ MojoGrimoire.Check.assertParameters 1759569397203307210
 MojoGrimoire.Check.keywordOnly 17825894756171618854
 
 MojoGrimoire.Check.unmodelledParameters 6604695525728762356
+
+MojoGrimoire.Check.bitParameters 9195227664932632756
 ```

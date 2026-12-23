@@ -2,6 +2,7 @@ import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.AssertSource
+import MojoGrimoire.Parse.BitSource
 import MojoGrimoire.Parse.MathSource
 import MojoGrimoire.Parse.SortSource
 
@@ -176,7 +177,7 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | _, _ => (digitBase? g).map (fun (b, _) => digitsSource b) <|> sortFunction? g (ts.length == 2) <|>
-    mathSource g ts <|> assertSource g ts
+    mathSource g ts <|> assertSource g ts <|> bitSource g
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, the functions of numbers of that type, and
@@ -184,7 +185,7 @@ what the texts of `sort` name. -/
 def functionNames (ts : List Ty) : List (Name × Ty) :=
   let t := ts.headD .unknown
   let numbers := match t with
-    | .num t => (exactNames ++ [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"),
+    | .num t => (exactNames ++ bitNames ++ [("Nearest", "nearest"), ("Trunc", "trunc"), ("Digits", "digits"), ("PowMod", "powmod"),
         ("HasPowMod", "haspowmod")]).map
         fun (x, f) => (x, Ty.struct (numberCallee f t))
     | _ => [("Part", "sort_part"), ("Less", "sort_less"), ("Insert", "sort_insert"), ("Merge", "sort_merge")].map (fun (x, g) =>
