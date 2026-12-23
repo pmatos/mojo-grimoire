@@ -192,6 +192,8 @@ move.
 - `mo_`: written while the model was made, on what the others leave open:
   pointers to values of other types, a copy of a value onto itself through a
   pointer, and what a returned pointer to a temporary keeps alive.
+- `ho_`: a field read through a pointer to a temporary, before an operand that
+  is evaluated in a branch.
 - `im_`: the pointer that a call returns, used at once, when the call may change
   what it points into.
 - `gv_`: pointers to what a subscript's getter gives, `h[4]`; the ones that end
