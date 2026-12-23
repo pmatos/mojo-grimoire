@@ -37,9 +37,9 @@ before the call is matched.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 9411484412922031197
+MojoGrimoire.Check.funRefTy 9117414268093386278
 
-MojoGrimoire.Check.valueAt 16010846027042022602
+MojoGrimoire.Check.valueAt 18401030233006061598
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 

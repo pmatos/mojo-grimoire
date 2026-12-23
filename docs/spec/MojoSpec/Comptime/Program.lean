@@ -46,7 +46,7 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 7597429976786301951
+MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 

@@ -61,7 +61,7 @@ MojoGrimoire.Core.sourceBlock_iff 2923033711555252239
 
 MojoGrimoire.Core.FunDecl.sourceSyntax 5162986059466297915
 
-MojoGrimoire.Core.StructDecl.sourceSyntax 17131596123048793663
+MojoGrimoire.Core.StructDecl.sourceSyntax 120767501900651273
 
 MojoGrimoire.Core.Program.IsSource 16089228113659267738
 

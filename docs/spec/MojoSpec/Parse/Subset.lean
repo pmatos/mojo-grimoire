@@ -192,7 +192,7 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-MojoGrimoire.Parse.thinValue 15585397910767671890
+MojoGrimoire.Parse.thinValue 12787582704707248331
 
 MojoGrimoire.Parse.subsetProgram 12559710965196536740
 

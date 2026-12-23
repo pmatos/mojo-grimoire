@@ -49,9 +49,9 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 7769396270771022022
+MojoGrimoire.Comptime.declared 17258796251688283528
 
-MojoGrimoire.Comptime.checkDeclared 614082195418167239
+MojoGrimoire.Comptime.checkDeclared 11401601315644727544
 
 MojoGrimoire.Comptime.expand 17709519604320881024
 ```

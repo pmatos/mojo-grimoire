@@ -83,7 +83,7 @@ the call, so a list is no `notMaterializable` here.
 ```pins
 MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
-MojoGrimoire.Comptime.isBasic 0
+MojoGrimoire.Comptime.isBasic 6723348988203480327
 
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
@@ -115,7 +115,7 @@ MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 
-MojoGrimoire.Comptime.compute 8870412986271929346
+MojoGrimoire.Comptime.compute 5499076844632993478
 
 MojoGrimoire.Comptime.checkerOf 9340969247253369246
 

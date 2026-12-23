@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 6902766704232818722
+MojoGrimoire.Comptime.declaredStep 14226767686862794228
 
 MojoGrimoire.Comptime.declaredBlock 3236336531403964958
 

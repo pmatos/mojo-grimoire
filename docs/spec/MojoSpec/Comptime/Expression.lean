@@ -46,12 +46,6 @@ bounds give the trait. Otherwise the answer is a condition that a claim or a
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
-
-MojoGrimoire.Comptime.use 16463636103739306670
-
-MojoGrimoire.Comptime.construct 2405171770962575543
-
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
@@ -65,14 +59,6 @@ MojoGrimoire.Comptime.Name.mentions 671269062050386370
 MojoGrimoire.Comptime.callOpen 16043044390621559766
 
 MojoGrimoire.Comptime.methodOpen 6422860911638667383
-MojoGrimoire.Comptime.staticOpen 17806986518922509293
-
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
-
-MojoGrimoire.Comptime.methodCall 4539734943917089724
-
-MojoGrimoire.Comptime.methodStep 8442296851327400843
-
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
@@ -80,9 +66,4 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 MojoGrimoire.Comptime.placeStep 7050925520147139548
 
 MojoGrimoire.Comptime.conforms 17970536078396594006
-MojoGrimoire.Comptime.sameType 11876443661277083607
-
-MojoGrimoire.Comptime.callStep 13614722845405245442
-
-MojoGrimoire.Comptime.exprStep 7611480477143828203
 ```
