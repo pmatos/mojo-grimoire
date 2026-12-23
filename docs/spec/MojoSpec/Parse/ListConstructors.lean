@@ -26,9 +26,11 @@ The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.
 :::
 
-:::readable MojoGrimoire.Parse.filledArray
+:::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.filledArray
 *Rule: `Array[T, n](fill=v)`.* `T` must be copyable, and `v` a $`T` or a
-value that converts to it. The type is always written.
+value that converts to it. The type is always written. A name that no
+constructor of an array has is `noMatchingInit`, and the names of its other
+constructors are outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.bindNewList
@@ -40,7 +42,9 @@ something of its own.
 ```pins
 MojoGrimoire.Parse.TyEnv.newList 7559205915374101081
 
-MojoGrimoire.Parse.filledArray 14880151933572363330
+MojoGrimoire.Parse.arrayKeywords 14005794219305241800
 
-MojoGrimoire.Parse.bindNewList 7132814532516796072
+MojoGrimoire.Parse.filledArray 6871186959411384367
+
+MojoGrimoire.Parse.bindNewList 16573575179141668755
 ```
