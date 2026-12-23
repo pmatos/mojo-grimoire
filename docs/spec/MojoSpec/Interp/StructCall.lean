@@ -40,18 +40,18 @@ field or an element with an initializer of its own runs it. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
 A view is copied as it is. A list made from the elements of another value
-holds copies of them, made in their order.
+holds copies of them, made in their order: each is copied, then moved
+three times on its way into the list, before the next one is copied. The
+other value is only borrowed. If the call makes it, it is destroyed once
+the list is done.
 :::
 
-:::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.literalElems MojoGrimoire.Interp.literalMoved MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.fieldsMoved
+:::readable MojoGrimoire.Interp.takesValue MojoGrimoire.Interp.movedFrom MojoGrimoire.Interp.fieldsMoved
 *Rule: where a value moves.* A value taken out of a place, by `p^` or by
 a variable's last use, moves into the variable that a declaration binds,
 the place that an assignment writes and the result of `return`. A value
 that a call or a construction makes goes there with no move. A `var`
-parameter takes its argument where it is, with no move. Each element of a
-list literal moves into the list once the places that die at the literal
-have died, and a variable used for the last time there moves once more
-before, as the literal's operand. Each field of a fieldwise construction
+parameter takes its argument where it is, with no move. Each field of a fieldwise construction
 moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
 element out of the list into the loop's variable.
@@ -127,17 +127,13 @@ MojoGrimoire.Interp.moved 8318165709871160556
 
 MojoGrimoire.Interp.takesValue 13612540029528511093
 
-MojoGrimoire.Interp.literalElems 17503982323807255659
-
-MojoGrimoire.Interp.literalMoved 1634728899463224201
-
-MojoGrimoire.Interp.movedFrom 15814274905099617586
+MojoGrimoire.Interp.movedFrom 18386239328582754712
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
 MojoGrimoire.Interp.methodCallWith 16092437787889191523
 
 
-MojoGrimoire.Interp.listFrom 11657008055947501227
+MojoGrimoire.Interp.listFrom 328513674043462736
 
 ```

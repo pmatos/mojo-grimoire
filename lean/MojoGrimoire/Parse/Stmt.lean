@@ -40,7 +40,8 @@ groups, so that each name is added once (#862). -/
 def traitComposition : Nat → List Name → P (List Name)
   | 0, _ => fail "too many conformances"
   | n + 1, ns => do
-    let names ← if ← acceptSym "(" then do
+    let names ← if ← atKw "def" then do pure ((← boundName n) :: ns)
+      else if ← acceptSym "(" then do
         let group ← traitComposition n ns
         expectSym ")"
         pure group

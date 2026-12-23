@@ -71,7 +71,8 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 7026811562752321194
+MojoGrimoire.Parse.TyEnv.binary 11038715688496009149
+
 
 
 MojoGrimoire.Parse.chooseBinary 8542944342238075348

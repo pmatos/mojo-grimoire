@@ -30,6 +30,39 @@ inductive ReadError where
   | rejected (r : Check.Rejection)
   deriving BEq
 
+/-- What a function inside a function, a `lambda` or their trait is (#937). -/
+def outsideNested : String := "a function inside a function, a `lambda` or a function type that is not `thin`"
+
+/-- Whether the function type is `thin` whose tokens after its `def` are the
+ones given, with `d` parentheses open. -/
+def isThin : Nat → List Token → Bool
+  | _, [] => false
+  | d, t :: ts =>
+    if t.tok == .sym "(" then isThin (d + 1) ts
+    else if t.tok != .sym ")" then isThin d ts
+    else if d > 1 then isThin (d - 1) ts
+    else (ts.take 2).takeWhile (fun u => u.tok == .ident "raises" || u.tok == .ident "thin") |>.any (·.tok == .ident "thin")
+
+/-- The line of the first function inside a function, `lambda`, or function
+type that is not `thin`, among the tokens after `before` at the depth `d` of
+blocks, where `members` says that the block of the file they stand in is a
+struct's or a trait's. A word after `.` or `def` is a name. -/
+def nestedLine (d : Nat) (members : Bool) (before : Tok) : List Token → Option Nat
+  | [] => none
+  | t :: ts =>
+    if before == .sym "." || before == .ident "def" && t.tok != .sym "(" then nestedLine d members .newline ts
+    else match t.tok with
+    | .indent _ => nestedLine (d + 1) members t.tok ts
+    | .dedent => nestedLine (d - 1) members t.tok ts
+    | .ident "lambda" => some t.line
+    | .ident "struct" | .ident "trait" => nestedLine d (d == 0 || members) t.tok ts
+    | .ident "def" =>
+      if (ts.head?.map (·.tok)) == some (.sym "(") then
+        if isThin 0 ts then nestedLine d members t.tok ts else some t.line
+      else if d ≥ 2 || (d == 1 && !members) then some t.line
+      else nestedLine d (members && d != 0) t.tok ts
+    | _ => nestedLine d members t.tok ts
+
 /-- What a free function with an `out` parameter named `self` is. -/
 def outsideOutSelf : String := "a free function with an `out` parameter named `self`"
 

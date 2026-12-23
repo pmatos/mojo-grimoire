@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.SignatureForm
 import MojoGrimoire.Check.ArrayMembers
+import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Check.ByteLength
@@ -190,7 +191,9 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "__init__", _ => some ⟨none, [], .list t, none, false⟩
   | "__deinit__", _ | "_unsafe_assume_destroyed_and_deallocate", _ =>
     some ⟨some ⟨.deinit, "self", .list t⟩, [], .noneType, none, false⟩
-  | _, _ => match extendSpanLength m with
+  | _, _ => if let some j := toArrayLength? m then
+      some ⟨some { self with conv := .owned }, [], .array t j, none, false⟩ else
+    match extendSpanLength m with
     | some j => some ⟨some self, [⟨.read, "other", .array t j⟩], .noneType, none, false⟩
     | none => if (byteLengthSize m).isSome then some ⟨some read, [], .int, none, false⟩ else sliceMethod t m
 
