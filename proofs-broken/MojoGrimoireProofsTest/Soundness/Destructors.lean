@@ -48,7 +48,7 @@ theorem passDestructors {prog : Program} {W : Ty → Value → Prop} (rel : Whol
     rw [DeclPreservation.findStruct_eq] at lowered
     obtain ⟨src, source, rfl⟩ := Option.map_eq_some_iff.mp lowered
     obtain ⟨body, declared, rfl⟩ := Option.map_eq_some_iff.mp deinit
-    have mem := (findStruct_some source).1
+    have mem := source.mem
     obtain ⟨k, rfl⟩ := pass src mem body declared
     rw [elabDeinit_passes, EntryPreservation.drops_entry, drops_fields]
     refine (runBody_of_block (done := fun store => Spares [⟨loc, []⟩] m.store store)

@@ -15,11 +15,6 @@ namespace MojoGrimoireTest.Soundness.RefScalars
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse MojoGrimoire.Soundness
 
-/-- Running `ref r = x` gives `withRef`. -/
-example (prog : Program) (fuel : Nat) (m : Machine) :
-    ReadOnly (execStmt prog fuel false [("x", plain)] (.refDecl "r" (.place (.var "x")))) m withRef :=
-  execRef_var rfl prog fuel false "r" m
-
 /-- `r` reads the cell of `x`. -/
 example (prog : Program) (fuel : Nat) (m : Machine) (slot : m.store[0]? = some (.int 3)) :
     ScalarEvaluation prog fuel withRef m (.place (.var "r")) .int :=

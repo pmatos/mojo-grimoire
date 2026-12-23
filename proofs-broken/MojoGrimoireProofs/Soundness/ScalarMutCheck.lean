@@ -51,7 +51,7 @@ theorem changeVarReads (prog : Program) (s : Check.State) (x : Name)
   by_cases plain : PlainVar s.vars x
   · exact changePlaceReads prog s x whole plain
   · intro c a s' ok
-    obtain ⟨v, found, y, m, sub, access⟩ := CallShape.aliasOf shapes plain
+    obtain ⟨v, found, y, m, ss, access⟩ := CallShape.aliasOf shapes plain
     rw [Check.RefFacts.changePlace_refVar (s := {s with changes := c}) prog found access whole] at ok
     cases ok
     exact ⟨rfl, trivial⟩
@@ -205,7 +205,7 @@ theorem scalarLocationArgs {prog : Program} {P : List (Name × Ty)} {s : Check.S
                 exact CheckReads.pure _ fun _ => by simp [mutLoc, PlainVar.root plain, lentMutably]
               · rw [isMut]
                 by_cases shaped : (∀ v ∈ s.vars, CallShape v.access)
-                · obtain ⟨v, found, y, m, sub, access⟩ := CallShape.aliasOf shaped plain
+                · obtain ⟨v, found, y, m, ss, access⟩ := CallShape.aliasOf shaped plain
                   exact CheckReads.ofRun (fun c => Check.RefFacts.passedPlace_refVar (s := {s with changes := c})
                     prog .mutable found access) fun _ => by simp [mutLoc, varRoot_alias found access rfl]
                 · exact (passedPlaceReads prog s _ _).weaken fun _ _ sh => absurd sh shaped

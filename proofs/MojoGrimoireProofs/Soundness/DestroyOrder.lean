@@ -32,6 +32,36 @@ def InOrder {α : Type} (act : α → EvalM Unit) : List α → Machine → (Mac
   | [], m, post => post m
   | x :: xs, m, post => RunsAs (act x) m fun _ s => InOrder act xs s post
 
+/-- Acting on the items of a list in turn runs the actions in the order of
+the list, each from the machine that the one before it leaves. -/
+theorem InOrder.runs {α : Type} {act : α → EvalM Unit} :
+    ∀ {xs : List α} {m : Machine} {post : Machine → Prop}, InOrder act xs m post →
+      RunsAs (xs.forM act) m fun _ s => post s
+  | [], _, _, h => RunsAs.pure h
+  | _ :: _, _, _, h => by
+    rw [List.forM]
+    exact RunsAs.bind h fun _ _ rest => rest.runs
+
+/-- One destruction of the place `r`, which holds `w`, when `w` holds
+something or the destruction is unconditional: the place is left holding
+what is left of `w` once it is taken (`Value.blank`), and `w` is destroyed
+from that machine, which printed nothing more. -/
+theorem destroyRefOrder {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {v v' w : Value}
+    {ifPresent : Bool} {post : Unit → Machine → Prop} (slot : m.store[r.loc]? = some v)
+    (part : v.get r.path = some w) (set : v.set r.path w.blank = some v')
+    (runs : ifPresent = false ∨ w.empty = false)
+    (next : RunsAs (destroy w) {m with store := m.store.set! r.loc v'} post) :
+    RunsAs (destroyRef r destroy ifPresent) m post := by
+  have skip : (ifPresent && w.empty) = false := by rcases runs with h | h <;> simp [h]
+  unfold destroyRef
+  refine ReadOnly.bindRuns (a := w) (fun depth => .inl (inspectRun (m := {m with depth}) (by
+    simp [partAt, slot, part]))) ?_
+  simp only [skip, Bool.false_eq_true, ite_false]
+  refine RunsAs.bind (q := fun _ s => s = {m with store := m.store.set! r.loc v'}) ?_ fun _ _ eq => eq ▸ next
+  intro depth
+  rw [writeRun (m := {m with depth}) slot set]
+  exact ⟨rfl, rfl⟩
+
 /-- A conditional destruction of a place that holds nothing destroys
 nothing and changes nothing. -/
 theorem destroyRef_skip {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {w : Value}
@@ -49,6 +79,22 @@ holds is taken out and destroyed. -/
 def dropPlace (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Unit := do
   destroyRef (← placeRef prog fuel env p) (destroy prog fuel)
 
+/-- A drop of a place located with no change destroys what the place
+holds, from the machine it starts from. -/
+theorem dropPlace_located {prog : Program} {fuel : Nat} {env : Env} {p : Place} {r : Ref} {m : Machine}
+    {post : Unit → Machine → Prop} (located : ReadOnly (placeRef prog fuel env p) m r)
+    (next : RunsAs (destroyRef r (destroy prog fuel)) m post) : RunsAs (dropPlace prog fuel env p) m post :=
+  located.bindRuns next
+
+/-- The order of an operation's drops: the places are destroyed in the
+order of their list, each from the machine that the one before it
+leaves. -/
+theorem dropAllOrder {prog : Program} {n : Nat} {env : Env} {ps : List Place} {m : Machine}
+    {post : Machine → Prop} (order : InOrder (dropPlace prog n env) ps m post) :
+    RunsAs (dropAll prog (n + 1) env ps) m fun _ s => post s := by
+  rw [dropAll]
+  exact order.runs.nested 1
+
 /-- The destruction of one value that a call made: the temporary passed as
 its `i`th argument, with `destroy`, or the hidden variable `p`, with
 `drop`. -/
@@ -65,5 +111,19 @@ and destroys what it holds, if it holds anything. -/
 def dropStmtRun (prog : Program) (fuel : Nat) (env : Env) : Place × Bool → EvalM Unit
   | (p, false) => dropAll prog fuel env [p]
   | (p, true) => do destroyRef (← placeRef prog fuel env p) (destroy prog fuel) (ifPresent := true)
+
+/-- The order of what a function still owns when it returns: its owned
+variables are destroyed, each only if it holds something, in the reverse
+of the order in which the scope `env` lists them, each from the machine
+that the one before it leaves. -/
+theorem destroyOwnedOrder {prog : Program} {n : Nat} {env : Env} {m : Machine} {post : Machine → Prop}
+    (order : InOrder (fun x : Name × Binding => destroyRef x.2.ref (destroy prog n) (ifPresent := true))
+      (env.reverse.filter (·.2.owned)) m post) :
+    RunsAs (destroyOwned prog (n + 1) env) m fun _ s => post s := by
+  rw [destroyOwned]
+  refine RunsAs.nested 1 ?_
+  have visit := forM_filter (fun x : Name × Binding => destroyRef x.2.ref (destroy prog n) (ifPresent := true))
+    (·.2.owned) env.reverse
+  exact visit ▸ order.runs
 
 end MojoGrimoire.Soundness

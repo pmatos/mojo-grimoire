@@ -27,13 +27,6 @@ theorem elabPlace_fields (ctx : Ctx) (after : List Place) (defer : Bool) {x : Na
     simp [elabPlace, elabPlace_fields ctx after false hq]
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
 
-/-- A call of the fragment is no subscript read late. -/
-theorem lateGetter_field {prog : Program} {f : Name} (h : structFree prog f = true ∨ constructs prog f = true) :
-    Check.lateGetter prog f = false := by
-  rcases h with h | h
-  · exact lateGetter_free h
-  · exact lateGetter_constructs h
-
 /-- No argument of the fragment is read late. -/
 theorem opArg_not_late {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
     lateValue prog e = false ∧ isGetter prog e = false := by

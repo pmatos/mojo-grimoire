@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 /-- A typed place whose reference origins, if any, are visible. -/
 def Readable (p : Program) (s : State) (q : Place) : Prop :=
   ∃ v t, visible (splitPlace q).1 s = some v ∧ (placeTy p q).run s = .ok (t,s) ∧
-    ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w
+    ∀ os ss m tmp, v.access = .alias os ss m tmp → ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w
 
 /-- What a callee borrows from an argument at entry is readable, and apart
 from the locations `R` that an in-place release ended: a place by its

@@ -27,7 +27,7 @@ theorem WholeValue.reached {q : List Step} (whole : WholeValue prog t v) (read :
         obtain ⟨_, look, get⟩ := Option.bind_eq_some_iff.mp read
         obtain ⟨_, decl, child⟩ := fields.declared look
         obtain ⟨path, rfl, u, rest, typed⟩ := ih child get
-        exact ⟨f :: path, rfl, u, .field found (fieldTy_some.mpr decl) rest, typed⟩
+        exact ⟨f :: path, rfl, u, .field found decl rest, typed⟩
 
 /-- A typed write preserves the type of every whole observation,
 including those that contain it or lie within it. -/

@@ -47,20 +47,4 @@ theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
       args.forM (checkPrintLiteralDrops prog)) := by
   rw [checkSimple.eq_def]
 
-/-- `print` checks no drops around an argument that is not a wrapped
-literal. -/
-theorem checkPrintLiteralDrops_other (prog : Program) {e : Expr}
-    (notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post) :
-    checkPrintLiteralDrops prog e = pure () := by
-  cases e with
-  | withDrops inner pre early post =>
-    cases inner with
-    | list t es => exact absurd rfl (notWrapped t es pre early post)
-    | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-    | unary _ _ | binary _ _ _ | listInit _ _ | temp _ _ | withDrops _ _ _ _ =>
-      simp [checkPrintLiteralDrops.eq_def]
-  | int _ | bool _ | str _ | place _ | transfer _ | copy _ | call _ _ | method _ _ _
-  | unary _ _ | binary _ _ _ | list _ _ | listInit _ _ | temp _ _ =>
-    simp [checkPrintLiteralDrops.eq_def]
-
 end MojoGrimoire.Check

@@ -44,4 +44,10 @@ theorem ScalarChanges.assign {vars : List VarState} {old new : VarState}
       simp only [setVar.go, beq_eq_false_iff_ne.mpr hit, Bool.false_eq_true, ite_false]
       exact .cons ⟨rfl, id, by simp [beq_eq_false_iff_ne.mpr hit]⟩ (ih nameFacts.2 tail)
 
+/-- An assigned value satisfies the whole variable's new cell when the
+checker records it as occupied. -/
+theorem filledScalarCell {v : VarState} {w} (access : ScalarAccess v.access)
+    (typed : ScalarValue v.ty w) (held : initialized v.held [] = false) : ScalarCell v w :=
+  .filled access (.scalar typed) held
+
 end MojoGrimoire.Soundness
