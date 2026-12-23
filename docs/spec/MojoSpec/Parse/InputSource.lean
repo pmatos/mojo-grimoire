@@ -69,7 +69,6 @@ parts or take any number of them, and those that write bytes.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.handleSource 11868658275169528535
 
 MojoGrimoire.Parse.openSource 14608007806829039972
@@ -94,7 +93,9 @@ MojoGrimoire.Parse.withDeclarations 11923281425228961313
 
 MojoGrimoire.Parse.inputLibrary 16473784311058826537
 
-MojoGrimoire.Parse.withInput 12376424178346243464
+MojoGrimoire.Parse.withInput 11954964821506136854
 
 MojoGrimoire.Parse.unmodelledFileMember 4059043979228814126
+
+MojoGrimoire.Parse.mapConstants 7701408871155203000
 ```
