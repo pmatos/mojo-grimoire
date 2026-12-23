@@ -32,7 +32,7 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 5087922466895922013
+MojoGrimoire.Parse.TyEnv.waits 1443575882587987404
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 

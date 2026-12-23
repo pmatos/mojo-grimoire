@@ -84,7 +84,7 @@ with a typed variable for each (`BodyScope.typedStandIn`). -/
 def TypedScope.withoutComps (sc : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Unit)
     (env : TyEnv) (e : Expr) : Except TypedExclusion (Expr × TyEnv) := do
   (Stmt.comprehensions (.discard e)).forM (walk env)
-  pure ((Expr.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) e).run env)
+  pure ((Expr.visit (BodyScope.typedStandIn { prog := sc.prog, result := sc.result, out := none }) e).run env)
 
 /-- Fails with the construct `found`, if any. -/
 def foundWithin : Option String → Except TypedExclusion Unit
@@ -132,7 +132,7 @@ def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
   if !Stmt.names listCompCall s then return (s, env)
   let (s, _) := (Stmt.visit (freshTargets clauseDepth) s).run env.vars.length
   ((Stmt.comprehensions s).forM (sc.clausesOutside clauseDepth env)).mapError (k, ·)
-  pure ((Stmt.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) s).run env)
+  pure ((Stmt.visit (BodyScope.typedStandIn { prog := sc.prog, result := sc.result, out := none }) s).run env)
 
 /-- The expression `e` that the statement with the index `k` evaluates before
 its blocks, as `Stmt.compsOutside` gives those of a statement. -/

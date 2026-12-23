@@ -1,0 +1,199 @@
+import MojoGrimoire.Parse.Hoist
+
+/-!
+What changing a part of a subscript read late does (#1599).
+
+`s[i]`, where `s` is a struct with a getter and a setter, is no place: the
+getter gives a value, and the setter takes one. So a change of a part of it,
+`s[i].f = v`, changes a copy of the whole, which is then stored back:
+`t = s[i]`, `t.f = v`, `s[i] = t`. When what holds the part is itself such a
+part, as in `s[i].g.f = v`, storing it back is a change of that kind again.
+
+A part that a call changes, as an argument for a `mut` parameter or as the
+receiver of a method that changes it, is copied into a temporary, which the
+call changes, and is then stored back in the same way. The compiler reads the
+operands of the call that it does not change first, then the parts, from left
+to right, and stores the parts back from right to left. An augmented
+assignment is such a change, of a copy of the part, by the value on its right.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+mutual
+/-- The place `p` with each hidden variable that holds one of its indices
+read, and not moved out, since the setter reads the index again. -/
+def readAgain : Place → Place
+  | .field p f => .field (readAgain p) f
+  | .index p i => .index (readAgain p) (indexAgain i)
+  | .transferred p => if isCondValue (.transferred p) then p else .transferred (readAgain p)
+  | p => p
+
+/-- The index `i` as `readAgain` gives it. -/
+def indexAgain : Expr → Expr
+  | .place p => .place (readAgain p)
+  | .transfer p => if isCondValue (.transferred p) then .place p else .transfer p
+  | e => e
+end
+
+/-- Whether the operand `e` is a whole subscript read late, whose getter gives
+the value. -/
+def TyEnv.wholeLate (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  match e with
+  | .place p => !env.lateField prog p && match (inferExpr prog env .unknown e).1 with
+      | .call f _ => lateGetter prog f
+      | _ => false
+  | _ => false
+
+/-- Whether the operand `e` is converted to a struct of the type `t` where that
+is expected. -/
+def TyEnv.converts (prog : Program) (env : TyEnv) (t : Ty) (e : Expr) : Bool :=
+  t matches .struct _ && (inferExpr prog env .unknown e).2.any (· != t)
+
+/-- The value `e` in a hidden variable of the type `t`. -/
+def BodyScope.valueNow (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
+  if (← get).env.refResult sc.prog (inferExpr sc.prog (← get).env .unknown e).1 then return ← sc.save e
+  let h ← hiddenName
+  sc.emit (.decl h t (some e))
+  sc.heldValue h
+
+/-- The value `e`, of which the type `t` is expected, evaluated before the
+place that takes it is read, but for a place other than a whole subscript read
+late, and a constant, which are read when they are stored if nothing converts
+them. -/
+def BodyScope.storedValue (sc : BodyScope) (t : Ty) (e : Expr) : LowerM Expr := do
+  match e with
+  | .place p =>
+    let e := .place (← sc.hoistPlace p)
+    let env := (← get).env
+    if env.wholeLate sc.prog e || env.converts sc.prog t e then sc.valueNow t e else pure e
+  | .transfer p => do pure (.transfer (← sc.hoistPlace p))
+  | .list .. => do sc.valueNow t (← sc.hoist e)
+  | e => if constantArg e && !(← get).env.converts sc.prog t e then pure e else sc.valueNow t e
+
+/-- The operand `e` that a call does not change, once its getter is called and
+once it is copied into the parameter `prm` or converted to its type, before the parts that the call
+changes are read. -/
+def BodyScope.readFirst (sc : BodyScope) (prm : Option Param) (e : Expr) : LowerM Expr := do
+  let env := (← get).env
+  let owned := prm.any (·.conv == .owned)
+  let t := (prm.map (·.ty)).getD .unknown
+  match e with
+  | .place p =>
+    if owned || env.wholeLate sc.prog e || env.converts sc.prog t e then sc.valueNow t e
+    else if env.lateField sc.prog p then
+      let h ← hiddenName
+      sc.emit (.refDecl h e)
+      pure (.place (.var h))
+    else pure e
+  | .list .. => do if constantArg e then pure e else sc.valueNow t (← sc.loadLiteral e)
+  | e => if env.converts sc.prog t e then sc.valueNow t e else pure e
+
+/-- Stores the value `v` into the place `p`, whose indices are evaluated: into
+a copy of what holds it, which is stored in turn, when `p` is a part of a
+subscript read late. A getter in an index is called before that of what holds
+`p`. -/
+def BodyScope.storePart (sc : BodyScope) : Place → Expr → LowerM Unit
+  | .field p f, v => do
+    if (← get).env.storedBack sc.prog p then
+      let h ← hiddenName
+      sc.emit (.decl h .unknown (some (.place p)))
+      sc.emit (.assign (.field (.var h) f) v)
+      sc.storePart p (← sc.heldValue h)
+    else sc.emit (.assign (.field p f) v)
+  | .index p i, v => do
+    if (← get).env.partOfLate sc.prog (.index p i) then
+      let i ← sc.readFirst none i
+      let h ← hiddenName
+      sc.emit (.decl h .unknown (some (.place p)))
+      sc.emit (.assign (.index (.var h) i) v)
+      sc.storePart p (← sc.heldValue h)
+    else sc.emit (.assign (.index p i) v)
+  | p, v => sc.emit (.assign p v)
+
+/-- Assigns the value `e` to the place `p`, a part of a subscript read late. A
+setter of the part itself takes its index and `e` as operands, whose getters
+come first. -/
+def BodyScope.assignPart (sc : BodyScope) (p : Place) (e : Expr) : LowerM Unit := do
+  let t := (inferPlace sc.prog (← get).env p).ty.getD .unknown
+  let p := readAgain (← sc.hoistPlace p)
+  let e ← sc.storedValue t e
+  match p with
+  | .index q i => do
+    let i ← sc.readFirst none i
+    sc.storePart (.index q i) (← sc.readFirst none e)
+  | p => sc.storePart p e
+
+/-- Does the augmented assignment `f` of `e` to the place `p`, a part of a
+subscript read late. -/
+def BodyScope.augmentPart (sc : BodyScope) (f : Name) (p : Place) (e : Expr) : LowerM Unit := do
+  let p := readAgain (← sc.hoistPlace p)
+  let e ← sc.readFirst none (← sc.hoist e)
+  if !(← get).env.partOfLate sc.prog p then return ← sc.emit (.expr (.call f [.place p, e]))
+  let h ← hiddenName
+  sc.emit (.decl h .unknown (some (.place p)))
+  sc.emit (.expr (.call f [.place (.var h), e]))
+  sc.storePart p (← sc.heldValue h)
+
+/-- The operands of the call `e`, with the receiver of a method first, and the
+parameters that take them. -/
+def TyEnv.operands (prog : Program) (env : TyEnv) (e : Expr) : List Expr × List Param :=
+  let prms := match (inferExpr prog env .unknown e).1 with
+    | .call f _ => ((callSig prog f).toOption.map (·.params)).getD []
+    | .method p m es => ((env.placeTy prog p).bind fun t => (methodSig prog t m es.length).toOption.map
+        (·.allParams)).getD []
+    | _ => []
+  match e with
+  | .method p _ es => (.place p :: es, prms)
+  | .call _ es => (es, prms)
+  | _ => ([], [])
+
+/-- Whether the call that takes the operand `e` with the parameter `prm`
+changes a part of a subscript read late. -/
+def TyEnv.changesPart (prog : Program) (env : TyEnv) (prm : Param) : Expr → Bool
+  | .place p => prm.conv == .mutable && env.partOfLate prog p
+  | _ => false
+
+/-- Whether the call `e` changes a part of a subscript read late. -/
+def TyEnv.writesPart (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
+  hasLateSubscripts prog &&
+    let part (e : Expr) : Bool := match e with | .place p => env.partOfLate prog p | _ => false
+    (match e with | .method p _ es => env.partOfLate prog p || es.any part | .call _ es => es.any part | _ => false) &&
+    let (es, prms) := env.operands prog e
+    (es.zip prms).any fun (e, prm) => env.changesPart prog prm e
+
+/-- The call `e`, whose operands are evaluated, of which it changes a part of a
+subscript read late: the value that it gives, once each part is stored back. -/
+def BodyScope.callChanging (sc : BodyScope) (e : Expr) : LowerM Expr := do
+  let (es, prms) := (← get).env.operands sc.prog e
+  let changes (env : TyEnv) (prm : Option Param) (e : Expr) : Bool :=
+    prm.any fun prm => prm.conv == .mutable && match e with
+      | .place p => env.partOfLate sc.prog p || env.storedBack sc.prog p
+      | _ => false
+  let es ← es.zipIdx.mapM fun (e, i) => do
+    if changes (← get).env prms[i]? e then pure e else sc.readFirst prms[i]? e
+  let mut args : List Expr := []
+  let mut stores : List (Place × Name) := []
+  for (e, i) in es.zipIdx do
+    let env := (← get).env
+    match e with
+    | .place p =>
+      if changes env prms[i]? e then
+        let p := readAgain p
+        let h ← hiddenName
+        sc.emit (.decl h .unknown (some (.place p)))
+        stores := (p, h) :: stores
+        args := args ++ [.place (.var h)]
+      else if prms[i]?.any fun prm => registerValue sc.prog prm.ty && prm.conv != .mutable && prm.conv != .ref then
+        args := args ++ [← sc.valueNow ((prms[i]?.map (·.ty)).getD .unknown) e]
+      else args := args ++ [e]
+    | e => args := args ++ [e]
+  let r ← sc.save (match e, args with
+    | .method _ m _, .place p :: args => .method p m args
+    | .call f _, args => .call f args
+    | e, _ => e)
+  for (p, h) in stores do sc.storePart p (← sc.heldValue h)
+  pure r
+
+end MojoGrimoire.Parse

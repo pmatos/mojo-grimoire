@@ -91,7 +91,6 @@
     "dict/oo_stmt_missing": 1770,
     "dict/oo_two_take_T": 1770,
     "dict/ord_missing_store": 1770,
-    "dict/ord_mutmeth_missing": 1770,
     "dict/ow_entry_copy": 1770,
     "dict/ow_get_key_place": 1770,
     "dict/ow_listctor_dict": 1770,

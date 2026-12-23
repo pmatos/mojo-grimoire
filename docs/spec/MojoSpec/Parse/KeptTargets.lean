@@ -1,0 +1,44 @@
+import VersoManual
+import MojoGrimoire.Parse.KeptTargets
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "What the places of a pattern keep" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.keptTargets MojoGrimoire.Parse.keptTarget MojoGrimoire.Parse.keptName MojoGrimoire.Parse.hasIndex
+*Rule: finding the places of a pattern.* In `a, b = e`, a variable and a field of
+one keep nothing. A place inside an element of a list or an array, or in the
+result of a call, is found before `e` and kept as a reference to it. So in
+`xs[f()], b = e` the call of `f` comes first, and the element is the one that
+the index named then.
+:::
+
+:::readable MojoGrimoire.Parse.keptPart MojoGrimoire.Parse.keptIndex MojoGrimoire.Parse.keptPlace
+*Rule: the index that a setter takes.* When a struct has a setter, `s[f()]`
+and `s[f()].n` keep the value of the call `f()`, and `s[i]` keeps nothing: the
+index is read when the element is stored. So `i, s[i] = 3, x` stores `x`
+at 3. An index that names an element, as in `s[xs[0]]`, keeps a reference to it,
+and one that is itself a part of such a subscript keeps what its own indices
+compute.
+:::
+
+```pins
+MojoGrimoire.Parse.keptTargets 15174102521177516721
+
+MojoGrimoire.Parse.keptTarget 15690921205275318618
+
+MojoGrimoire.Parse.keptName 14042153879580933560
+
+MojoGrimoire.Parse.hasIndex 9133221831341157629
+
+MojoGrimoire.Parse.keptPart 2557558169914698118
+
+MojoGrimoire.Parse.keptIndex 14985091213504310730
+
+MojoGrimoire.Parse.keptPlace 13603964073133177779
+```

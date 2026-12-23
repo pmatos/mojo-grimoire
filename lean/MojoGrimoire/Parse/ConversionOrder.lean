@@ -33,7 +33,7 @@ def TyEnv.convertsArg (prog : Program) (env : TyEnv) (raw arg : Expr) : Bool :=
 does something: the conversion waits for it. One of a call whose arguments
 stand in another order than the parameters (`calleeTurns`) waits for its
 parameter's turn. So does the getter of a field of a subscript read late
-(`gettersWait`), the receiver of a method included. -/
+(`gettersWait`, `mixedTuple`), the receiver of a method included. -/
 def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   let late (es : List Expr) (turned : Bool := false) : Bool :=
     let args := match e, (inferExpr prog env .unknown e).1 with
@@ -43,7 +43,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     let converts := List.zipWith (env.convertsArg prog) es args
     (converts.zipIdx.any fun (c, i) => c && (turned || (es.drop (i + 1)).any (!env.inert prog false ·)))
   let getters := match e with
-    | .call f es => f != condCall && (augOps.lookup f).isNone &&
+    | .call f es => f == tupleCall && env.mixedTuple prog es || f != condCall && (augOps.lookup f).isNone &&
         (env.gettersWait prog es || env.loadsWait prog e es)
     | .method p _ es => env.gettersWait prog (.place p :: es) || env.loadsWait prog e es
     | _ => false

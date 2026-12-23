@@ -20,6 +20,9 @@ structure BodyScope where
   prog : Program
   result : Ty
   out : Option Name
+  /-- Whether the places that the statement at hand, a pattern, assigns to
+  keep their indices already (`keptTargets`). -/
+  kept : Bool := false
 
 /-- Resolve a destination in its own scope, then expand a write into a
 read, late through a setter (`lateStore`), and a write. Each saved index
@@ -32,10 +35,11 @@ def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option
   return ((rev.modifyHead late).reverse, final)
 
 /-- `inferUnpack`, or what the write `s` to a slice stands for
-(`sliceWrite`), or `bindTargets`, when `s` is one of these. -/
-def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+(`sliceWrite`), or `bindTargets`, when `s` is one of these; `kept` as in
+`BodyScope`. -/
+def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) (kept : Bool) :
     Option (List Stmt × TyEnv) :=
-  inferUnpack prog result env s rest <|>
+  inferUnpack prog result env s rest kept <|>
   match sliceWrite prog env (inferExpr prog env .unknown) s with
   | some s => bindTargets prog result env s <|>
     let (s', env') := inferSimpleStmt prog result env s
@@ -65,7 +69,7 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
-    match inferWrites sc.prog sc.result env s rest with
+    match inferWrites sc.prog sc.result env s rest sc.kept with
     | some r => r
     | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
 
