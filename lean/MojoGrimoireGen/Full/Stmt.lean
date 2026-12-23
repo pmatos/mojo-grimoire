@@ -59,9 +59,8 @@ def callStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let args ← fi.params.mapM fun p => genArg env p sh.exprDepth
   let some args := args.mapM id | pure none
   let c ← get
-  let borrowed := args.filterMap fun
-    | .place p => (c.var? (Place.root p)).bind fun v => if showsEnd v.ty then some v.name else none
-    | _ => none
+  let borrowed := (args.flatMap placesOf).filterMap fun p =>
+    (c.var? (Place.root p)).bind fun v => if showsEnd v.ty then some v.name else none
   if fi.origin.isSome && borrowed.eraseDups.length > 1 then return none
   let call ← callExpr fi args
   pure (some [if fi.result == .noneType then .expr call else .discard call])
@@ -78,7 +77,8 @@ def pin (xs : List Name) : GC Unit := do
   modify fun c => { c with vars := c.vars.map pinned }
 
 /-- `ref r = p` for a struct place, or `ref r = f(…)` for a function that
-returns a reference: `r` and the root it refers into are pinned. -/
+returns a reference, or `ref r = p if c else q`: `r` and the roots that it
+refers into are pinned. -/
 def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   if !env.features.refs then return none
   let c ← get
@@ -87,7 +87,7 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let some fi ← choose? refFuns | pure none
     let args ← fi.params.mapM fun p => genArg env p sh.exprDepth
     let some args := args.mapM id | pure none
-    let roots := args.filterMap fun | .place q => some (Place.root q) | _ => none
+    let roots := (args.flatMap placesOf).map Place.root
     pin roots
     let c' ← get
     let mutable := roots.all fun x => (c'.var? x).any (·.mutable)
@@ -96,6 +96,17 @@ def refStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     declare { name := r, ty := fi.result, mutable, pinned := true, depth := c.depth, roots }
     pure (some [.refDecl r (← callExpr fi args)])
   else
+    if env.features.conditionals && (← lift (chance 2 3)) then
+      let several := fun si : SInfo => 2 ≤
+        ((readablePlaces env c (.struct si.name)).filter fun (p, v) => namesStorage v .noneType p).length
+      let some si ← choose? (env.structs.filter several) | return none
+      let t := Ty.struct si.name
+      if let some (e, vs) ← attempt (conditionalPlace t (condition env 1) (readablePlaces env · t)) then
+        pin (vs.map (·.name))
+        let r ← lift (fresh "r")
+        declare { name := r, ty := t, mutable := vs.all (·.mutable), pinned := true, depth := c.depth,
+                  roots := (vs.map (·.name)).eraseDups }
+        return some [.refDecl r e]
     let options := c.vars.flatMap fun v =>
       if readable c v && !v.counter then
         (paths env v).filterMap fun (p, t) => match t with

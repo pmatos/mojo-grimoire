@@ -93,7 +93,7 @@ def constructs : List (String × String) := [
   ("an empty optional", "None"), ("the value of an optional", ".value()"),
   ("a taken value", ".take()"), ("a value or another", ".or_else("),
   ("an optional struct", "Optional[S"),
-  ("a call", "f0("), ("a deferred initialization", "var u"),
+  ("a conditional expression", " else "), ("a call", "f0("), ("a deferred initialization", "var u"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/

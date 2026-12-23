@@ -52,6 +52,9 @@ def printPart (env : Env) (v : Var) : List Stmt :=
 def wholeCall? (env : Env) (e : Expr) : Option FInfo :=
   let find (f : Name) := env.funs.find? fun fi => fi.name == f && (showsEnd fi.result || fi.result == .string)
   match e with
+  | .call "$if" [_, a, b] => match wholeCall? env a, wholeCall? env b with
+    | some f, some g => some (if f.raises then f else g)
+    | f?, g? => f? <|> g?
   | .call f _ | .callValue _ (.place (.index (.var f) _)) _ => find f
   | _ => none
 
@@ -136,9 +139,10 @@ def optionalStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
 
 /-- A value of the type `t` for the variable `v` or a part of it. A string
 from outside the loop is given no text that another string goes into, or a
-bare literal. -/
-def valueFor (env : Env) (sh : Shape) (v : Var) (t : Ty) : GC Expr := do
-  if (heldTy? t).isSome then return (← optionalFor env t sh.exprDepth).1
+bare literal. An `Optional` takes a conditional expression that has no type of
+its own only where `typed` holds. -/
+def valueFor (env : Env) (sh : Shape) (v : Var) (t : Ty) (typed : Bool := true) : GC Expr := do
+  if (heldTy? t).isSome then return (← optionalFor env t sh.exprDepth typed).1
   if t != .string then return ← genE env t sh.exprDepth
   if ← lift (chance 1 4) then return ← lift textLit
   if !outside (← get) v then return ← genE env t sh.exprDepth
@@ -215,7 +219,7 @@ def appendStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     readable c v && lockable c v) | pure none
   let .list u := v.ty | pure none
   markLocked v.name
-  let e ← valueFor env sh v u
+  let e ← valueFor env sh v u (typed := false)
   modifyVar v.name fun w => { w with minLen := w.minLen + 1 }
   pure (some [.expr (.method (.var v.name) "append" [e])])
 
