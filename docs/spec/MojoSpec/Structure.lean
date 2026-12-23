@@ -54,6 +54,7 @@ import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.ParameterText
 import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
 import MojoSpec.Core.HashTable
@@ -247,6 +248,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ParameterText "Numbers in the name of a struct" MojoSpec.Core.ParameterText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 

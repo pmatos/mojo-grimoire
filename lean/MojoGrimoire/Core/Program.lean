@@ -184,7 +184,10 @@ and `*` among them, `markers`, stand under its name, `S.m` for a method;
 those of the later declarations of an overloaded name under their internal
 names (`overloadName`, #1740). In a program of several files, the name of a
 declaration ends in the number of its file, after `mark`, which no name of
-the files holds before a digit (#1817). A declaration whose parameters in
+the files holds before a digit (#1817), and `modules` gives the names of the
+files as modules, by their numbers. A struct that stands for one with values
+for its parameters writes itself under the name that `shown` gives, which is
+empty when the model has no text for a parameter (#1814). A declaration whose parameters in
 brackets are more than such type parameters has them in `signatures`, under
 its name or `S.m` for a method (`signatureKey`), with the claims of its
 `where`; `constants` holds the constants of the file and of its structs and
@@ -201,6 +204,8 @@ structure Program where
   defaults : List (Name × List (Name × Expr)) := []
   markers : List (Name × Markers) := []
   mark : String := ""
+  modules : List String := []
+  shown : List (Name × String) := []
   signatures : List (Name × CtSig) := []
   constants : List CtConst := []
   decorators : List (Name × List Decorator) := []
@@ -227,6 +232,16 @@ def ofOtherFile (mark n : Name) : Bool :=
   match n.splitOn mark with
   | _ :: rest => !mark.isEmpty && (rest.find? fun s => (s.toList.head?.map (·.isDigit)).getD false).any (!·.startsWith "0")
   | [] => false
+
+/-- The name with which a value of the struct `s` writes itself. -/
+def Program.shownName (prog : Program) (s : Name) : String :=
+  (prog.shown.lookup s).getD (writtenName prog.mark s)
+
+/-- The module of the program that declares the struct or function `n`. -/
+def Program.moduleOf (prog : Program) (n : Name) : String :=
+  let number := if prog.mark.isEmpty then 0 else
+    ((n.splitOn prog.mark).drop 1).findSome? (fun s => (String.ofList (s.toList.takeWhile (·.isDigit))).toNat?) |>.getD 0
+  prog.modules.getD number "main"
 
 /-- The name of the `i`th declaration that only checks the one named `n` of
 another file, where the main file imports it: a name of the main file that no
