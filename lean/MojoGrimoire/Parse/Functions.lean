@@ -125,7 +125,6 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (
     Option (Expr × Option Ty) := do
   guard (libraryFunctions.contains f && builtinName prog f)
   let rs := args.get
-  if let some r := vectorFunction f rs then return r
   if f == "pow" then if let [a, b] := rs then
     if rs.all fun r => (materialized r.1 r.2).any (· matches .num _) then return env.binary prog .pow a.1 b.1 a b
   let fitting := do

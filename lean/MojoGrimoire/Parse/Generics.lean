@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Parse.VectorTypes
 
 /-!
 The archetypes and instances of generic functions (#1333).
@@ -282,11 +283,12 @@ def Stmt.blockCallNames : List Stmt → List Name
   | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
 end
 
-/-- The names of the functions that the bodies of the program call. -/
+/-- The names of the functions that the bodies of the program call, and of
+the types of vectors that one of these is an operation on. -/
 def programCallNames (prog : Program) : List Name :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  (bodies.flatMap Stmt.blockCallNames).map calleeName
+  (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f)
 
 /-- The program `prog` with the instances `insts` declared after its other
 declarations: an instance of a generic method `S.m`, named `S.m[…]`, as

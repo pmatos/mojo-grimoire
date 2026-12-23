@@ -179,7 +179,6 @@ def programTuples (prog : Program) : List Name :=
   -- A static call `T.m(…)` names the type `T`.
   let called := (programCallNames prog).map fun f =>
     if f.contains '$' then (calleeMethod f).elim f (·.1) else f
-  let called := called ++ called.flatMap vectorStructs
   ((declared ++ called).filter isAppliedName).eraseDups
 
 /-- The program `prog`, before inference, with the types of tuples that it

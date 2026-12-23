@@ -1,8 +1,8 @@
+import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
-import MojoGrimoire.Parse.VectorCalls
 
 /-!
 Selection of a binary operation from its two inferred operands.

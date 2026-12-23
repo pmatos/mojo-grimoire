@@ -65,12 +65,10 @@ arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
+  if let some r := vectorConversion prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
       hashConversion prog f args <|> env.functionCall prog f args then some r else
-  if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get else
-  if f == "SIMD" && builtinName prog f then some (.call (noMatchName "SIMD.__init__") (args.get.map (·.1)), none) else
-  if let some r := vectorByName prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
@@ -87,12 +85,12 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       else structConversion prog "Boolable" "__bool__" e u
     | _ => none
 
-/-- What the type alone gives of the place `p`: the bound of a number type,
-`T.MIN` or `T.MAX`, where no variable hides the type's name, or `x.MAX` of a
-variable `x` that is a number, and the same of a type of vectors, in every
-lane, or its length (#1813). -/
+/-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
+where no variable hides the type's name, or `x.MAX` of a variable `x` that
+is a number, which its type alone gives. -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) : Place → Option (Expr × Option Ty)
   | .field (.var x) m => do
+    -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?
       | none => ((numberCallee? prog x).map (⟨·, 1⟩)) <|> VectorTy.ofName? x

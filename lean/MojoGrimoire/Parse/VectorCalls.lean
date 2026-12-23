@@ -215,6 +215,7 @@ def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
     if (rs.drop 1).all (fun r => (given v.ty r).2 == some v.ty) then vectorCall { fn := f, self := v } es
     else pure (.call (noMatchName f) es, some v.ty)
   | "divmod", 2 => vectorCall { fn := f, self := v } es
+  | "len", 1 => vectorCall { fn := "__len__", self := v } es
   | "any", 1 | "all", 1 => vectorCall { fn := f, self := v } es
   | "round", 2 => pure (.call vectorOutside (rs.map (·.1)), some v.ty)
   | "abs", 1 | "round", 1 => vectorCall { fn := "__" ++ f ++ "__", self := v } es
@@ -244,13 +245,18 @@ def bitsFunction (f : Name) (rs : List Operand) : Option Operand := do
   | some t => vectorCall { fn, self := { v with lane := .bool }, to := ⟨t, n.toNat⟩ } [e]
   | none => pure (.call vectorOutside [e], none)
 
-/-- The operation on vectors that the callee `f` alone tells: `V(fill=b)`, or a
-function of `std.memory` that `prog` does not declare itself. -/
-@[irreducible] def vectorByName (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
-  if f.startsWith (fillCallee "") then vectorFilled f args.get
+/-- The operation on vectors that a call of `f` is, by its name and the
+inferred arguments `args`: the construction of a vector, `V(fill=b)`, `len` or
+another function of the prelude, or a function of `std.memory` that `prog`
+does not declare itself. -/
+@[irreducible] def vectorConversion (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
+  if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get
+  else if f.startsWith (fillCallee "") then vectorFilled f args.get
   else if f.startsWith "bitcast" || f.startsWith "pack_bits" then
-    if (MojoGrimoire.Check.findFun prog f).isSome || (MojoGrimoire.Check.findStruct prog f).isSome then none
-    else bitsFunction f args.get
+    if (findFun prog f).isSome || (findStruct prog f).isSome then none else bitsFunction f args.get
+  else if !builtinName prog f then none
+  else if f == "SIMD" then some (.call (noMatchName "SIMD.__init__") (args.get.map (·.1)), none)
+  else if f == "len" || libraryFunctions.contains f then vectorFunction f args.get
   else none
 
 end MojoGrimoire.Parse

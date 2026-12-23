@@ -179,6 +179,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
       let ⟨p', t, _⟩ := inferPlace prog env p
+      let vectors := if (lanesOf (.place p', t)).isNone then none else
+        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
+        vectorOperator op a b
+      if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
         let rhs := (inferExpr prog env .string e).1
         (.expr (stringCall "+=" (stringReceiver p') [rhs]).1, env)
@@ -186,10 +190,6 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let callee := textMulInPlace (t matches some (.str _))
         (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)
       else
-      let vectors := if (lanesOf (.place p', t)).isNone then none else
-        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
-        vectorOperator op a b
-      if let some r := vectors then (.assign p' r.1, env) else
       match t with
       | some (.struct s) =>
         let m := inPlaceMethod op

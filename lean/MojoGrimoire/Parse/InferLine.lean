@@ -25,7 +25,7 @@ structure BodyScope where
 read, late through a setter (`lateStore`), and a write. Each saved index
 sees the preceding bindings. -/
 def bindTargets (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option (List Stmt × TyEnv) := do
-  let (bindings, store, late) ← bindTarget prog env s
+  let (bindings, store, late) ← bindWrite prog env s
   let (rev, final) := (bindings ++ [store]).foldl (init := ([], env)) fun (ss, scope) st =>
     let (st', scope') := inferSimpleStmt prog result scope st
     (st' :: ss, scope')

@@ -1,11 +1,11 @@
 import MojoGrimoire.Check.Members
+import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
-import MojoGrimoire.Check.VectorCalls
 
 /-!
 What the checker looks up in a program: the signature of each call and method call
@@ -125,9 +125,9 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := numInPlaceSig f then pure sig else
   if let some sig := hashSig f then pure sig else
   if let some sig := numberSig f then pure sig else
-  if let some sig := vectorSig f then pure sig else
   if f == tupleCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if let some why := misbinding? f then throw why.error else

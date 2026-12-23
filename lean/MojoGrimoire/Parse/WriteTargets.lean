@@ -177,7 +177,7 @@ def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
 element, as inference read it, as a literal of one `Int`, which is read after
 the value, and the value `e` inferred on its own, never an operand of a method
 of its type (#1582). For an element of another number type, the value is made
-first (`bindTarget`). -/
+first (`bindWrite`). -/
 def elementAfterValue (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Expr → Expr
   | .binary _ a _ | .call _ (a :: _) =>
     let t := ((env.leafTy prog a).filter (·.isNum)).getD .int
@@ -286,8 +286,7 @@ one of two places is located first too (#1753).
 An augmented assignment also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
 in a block are the same. With them comes what the inferred store then needs:
-`lateStore` into an element that a getter reads (`lateElement`), where a value
-that runs a call is saved unless the element is an `Int`, and
+`lateStore` into an element that a getter reads (`lateElement`), and
 `inPlaceThrough` into one that changes in place (`inPlaceStruct`). -/
 def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × Stmt × (Stmt → Stmt))
   | .assign p rhs => do
@@ -300,11 +299,6 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let (_, op) ← augOps.find? (·.1 == f)
     let late := lateElement prog env p
     let through := inPlaceStruct prog env p
-    let h := "$value" ++ toString env.vars.length
-    let first := late && (inferExpr prog env .unknown (.place p)).2 != some .int &&
-      exprRunsCall (inferExpr prog env .unknown rhs).1
-    let (value, rhs) : List Stmt × Expr :=
-      if first then ([.decl h .unknown (some rhs)], .place (.var h)) else ([], rhs)
     let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
       then (fun q => .assign q (.binary op (.place q) rhs), lateStore prog env op rhs)
       else if let some (s, t) := through
@@ -315,13 +309,30 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
     match key with
-    | none => if late || through.isSome then pure (value, store p, after) else none
+    | none => if late || through.isSome then pure ([], store p, after) else none
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
       let (bindings, q, _) := saveDestination key generic (inElement prog env)
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (getterCalls prog env key p)
-      pure (bindings ++ value, store q, after)
+      pure (bindings, store q, after)
   | _ => none
+
+/-- `bindTarget` of the write `s`, which saves the value too, after the
+destination, when that is an element read late (`lateElement`) of another
+number type than `Int` and the value runs a call (#1813). -/
+def bindWrite (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
+  let first := match s with
+    | .expr (.call f [.place p, rhs]) =>
+      if augOps.any (·.1 == f) && lateElement prog env p &&
+          (inferExpr prog env .unknown (.place p)).2 != some Ty.int && exprRunsCall (inferExpr prog env .unknown rhs).1
+      then some (f, p, rhs) else none
+    | _ => none
+  match first with
+  | some (f, p, rhs) =>
+    let h := "$value" ++ toString env.vars.length
+    (bindTarget prog env (.expr (.call f [.place p, .place (.var h)]))).map fun (bindings, store) =>
+      (bindings ++ [Stmt.decl h .unknown (some rhs)], store)
+  | none => bindTarget prog env s
 
 mutual
 /-- The literal `e` that initializes a value of a known type where it

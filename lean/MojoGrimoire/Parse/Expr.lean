@@ -63,8 +63,9 @@ function with parameters in brackets, and is then outside the subset
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
+  | .expr e@(.unary ..) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.binary ..) | .expr e@(.unary ..) => if member then callPlace e else fail message
+  | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
 /-- The compiler's keywords that cannot start an expression: those of
