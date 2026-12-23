@@ -3,6 +3,7 @@ import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.ReachedBodies
+import MojoGrimoire.Check.Inlining
 
 /-!
 The instantiation phase, and the checking of whole programs in the
@@ -318,14 +319,18 @@ def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
   pure last.events
 
-/-- Instantiates only the bodies called from `main`, using the explicit
-bodies `ir`, synthetic destructors and derived field comparisons. -/
+/-- Instantiates only the bodies called from `main` or from an exported
+function (`exports`), using the explicit bodies `ir`, synthetic destructors
+and derived field comparisons. Then no function that is always inlined may
+call itself (`checkInlining`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
   let bodies := declared ++ synthesizedDestructors decls ++ derivedEqualities decls
-  let _ ← instantiate bodies (bodies.length + 1) "main" []
-  pure ()
+  let exported := exports decls
+  let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
+  checkExports exported
+  checkInlining decls bodies visited
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=

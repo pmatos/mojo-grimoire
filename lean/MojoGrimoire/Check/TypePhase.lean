@@ -28,7 +28,7 @@ def laterDecl (prog : Program) (name : Name) : Option FunDecl :=
 /-- What Mojo reports for a later free function of the name `name`, which
 it checks where the first of that name stands, once the first one's
 signature, shape and body are checked, before any later declaration: its
-signature resolved from `started` (`resolveSignature`), then a
+signature resolved from `started` (`resolveSignature`), its decorators, then a
 redefinition, `duplicate`. A second `main` that takes anything but `out`
 parameters, which the first `main()` does not, has the shape no `main`
 has, `noMain`, instead. Only the declarations of a name that are no
@@ -39,6 +39,7 @@ def laterDecls (prog : Program) (started : List Name) (name : Name) : Except Rej
   | none => pure ()
   | some fd => do
     let _ ← resolveSignature prog started fd
+    (decoratorErrors prog .function (overloadName name 1)).mapError (⟨name, ·⟩)
     if name == "main" && !fd.params.all (·.conv == .out) then throw ⟨"main", .noMain⟩
     throw ⟨"", .duplicate fd.name⟩
 
@@ -50,7 +51,8 @@ Then visit declarations in the order of the names first declared
 (`typeOrder`). For each free function check its name, that it has at most
 one `out` parameter, and its signature, each parameter's convention with
 its type (`resolveSignature`). Resolve `main`'s signature before checking
-that it takes nothing and returns nothing. Check each body before the
+that it takes nothing and returns nothing. Then reject a decorator that the
+language does not know (`unknownDecorators`). Check each body before the
 next overload or a redefinition (`laterDecls`). At a struct resolve its
 own declaration unless a struct before it resolved it already
 (`resolveRoot`). Last visit each struct in declaration order
@@ -91,6 +93,7 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
       if fd.name == "main" then
         (checkSignature prog fd).mapError (⟨"main", ·⟩)
         unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
+      (unknownDecorators prog .function fd.name).mapError (⟨fd.name, ·⟩)
       missing := missing ++ (← located fd.name (checkFun prog strict .type .ends fd resolved))
       laterDecls prog started fd.name
     | .struct i ms =>
