@@ -50,7 +50,8 @@ A subscript read late whose element is a number (`lateElement`), such as
 $`p = p \mathbin{op} e` with the operator of the number: its getter reads the
 element as a literal of one number on the left of the operator is read, after
 the value, which is typed on its own, as in `x op= e` into an `Int`
-(`lateStore`), and its setter then reads the index again. A value whose
+(`lateStore`), and its setter then reads the index again. When the element has
+another number type and the value runs a call, the value is made first and kept. A value whose
 type has only `__radd__` does not fit that operator. In `s[r[k]] += r[k]`, the getter of `r` in the value runs first,
 then the one in the index, twice. A key saved from a call stands for that
 call's temporary: a `var` parameter takes it by move (`movedKeys`), so when
@@ -130,7 +131,7 @@ element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 
 :::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
 *Rule: a literal that stands.* Where a literal initializes a list, an
-array or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
+array, a vector or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
 assignment or a `return` that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
 call of its getter as a method there too: in
 `var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.

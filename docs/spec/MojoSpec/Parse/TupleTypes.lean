@@ -50,7 +50,7 @@ type of tuples that it writes and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
-so is `Slice`, after the type of its parts.
+so are those of vectors, and `Slice`, after the type of its parts.
 :::
 
 ```pins

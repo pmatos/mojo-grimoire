@@ -14,8 +14,8 @@ open MojoSpecSite
 *Definition: a type of optional values.* `Optional[T]` is a type like that of
 a struct, and its name is its text, as for a type of tuples. Two such types
 are equal when they hold values of the same type. The types of tuples, those
-of optional values, those of hashers and `Slice` are declared by the programs
-that use them.
+of optional values, those of vectors, those of hashers and `Slice` are declared
+by the programs that use them.
 :::
 
 :::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.heldBy
@@ -23,7 +23,7 @@ that use them.
 one value of the type $`T`, which no program can name. What it holds is a
 place, the element of that list, and the reference that a method of the
 optional value returns points there. An optional value can be copied when
-what it holds can.
+what it holds can. The lanes of a vector are held in the same way.
 :::
 
 :::readable MojoGrimoire.Core.isCall MojoGrimoire.Core.isNotCall

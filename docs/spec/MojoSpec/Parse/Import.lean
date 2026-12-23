@@ -20,8 +20,8 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 An import stands among the declarations of a file. It may name `Hasher`,
-`Hashable` and `hash` of the module `std.hash`, and `List` and `Optional` of
-`std.collections`. `std.hash.hash`, `std.hash.hasher` and
+`Hashable` and `hash` of the module `std.hash`, `List` and `Optional` of
+`std.collections`, and `bitcast` and `pack_bits` of `std.memory`. `std.hash.hash`, `std.hash.hasher` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. A program with any other import is one of several files, whose
 imports have more forms and rules of their own.

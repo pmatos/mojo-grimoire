@@ -31,7 +31,8 @@ Conversion of a String to `Int` must be allowed to raise, even if its
 argument is known to represent an integer, and so must a String's
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
-instantiated, and an error there is `violatedConstraint`. So
+instantiated, and an error there is `violatedConstraint`. The conditions of an operation on
+vectors are checked then too (`vectorFault`). So
 `"{}{}".format(1)` in a function that `main` reaches is rejected, and in
 one that it never calls is not. Finally apply the changes
 to the borrowed places and return the result type. The late getters

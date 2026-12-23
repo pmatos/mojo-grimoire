@@ -32,7 +32,8 @@ Any other value has no conversion, and the program is rejected.
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
-zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. `Bool(e)` is the truth
+zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. The construction of a vector
+has its own rule (`vectorOf`), and `SIMD` without brackets is `noMatchingInit`. `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings.
 `Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`), and so
@@ -44,7 +45,8 @@ of them.
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
-variable's type.
+variable's type. A type of vectors has the bound of its lanes in every lane, and
+`v.length` is the number of lanes.
 :::
 
 ```pins

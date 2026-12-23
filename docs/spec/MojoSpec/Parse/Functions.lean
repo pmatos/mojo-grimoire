@@ -43,7 +43,8 @@ expects does not count.
 :::readable MojoGrimoire.Parse.TyEnv.functionCall
 *Rule: a call that no declaration takes.* It is `noMatchingInit`, except for
 a function with one declaration, whose error names the argument
-that does not fit. A function that the program declares hides the prelude's
+that does not fit. A call whose first argument is a vector is an operation on
+vectors (`vectorFunction`). A function that the program declares hides the prelude's
 function of its name.
 :::
 

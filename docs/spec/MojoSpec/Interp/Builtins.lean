@@ -50,8 +50,8 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
-:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.readingResult
-*The operations on a hasher.* Each reads its arguments before it releases
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.known MojoGrimoire.Interp.readingResult
+*The operations on a hasher and on vectors.* Each reads its arguments before it releases
 the values last used there. The one that takes a value into a hasher then
 changes the hasher in its place.
 :::

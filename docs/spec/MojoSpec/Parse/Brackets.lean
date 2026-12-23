@@ -29,11 +29,13 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
-:::readable MojoGrimoire.Parse.appliedPlace
+:::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
-no value, or nothing before the arguments of a call, as in `f[](x)`. A single value, or a slice, reads as an index, and is an argument
+no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
+single value after the name of a method of vectors that is called,
+`v.slice[4]()`. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 

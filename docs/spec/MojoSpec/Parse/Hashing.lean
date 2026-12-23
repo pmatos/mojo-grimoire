@@ -12,7 +12,7 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.hashConversion
 *Rule: `hash(x)`.* The call reads $`x`, a value of a type that has a hash,
-and gives a `UInt64`. A literal is hashed as the value that it becomes where nothing gives it a
+and gives a `UInt64`. The hash of a vector is outside the subset. A literal is hashed as the value that it becomes where nothing gives it a
 type.
 :::
 

@@ -18,7 +18,7 @@ the program has its own name. Two types deep or more, that name starts with
 the name of the file, which a program here does not have.
 :::
 
-:::readable MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
@@ -26,6 +26,9 @@ the name of the file, which a program here does not have.
 - An error is `Error('x')`, with the representation of its message.
 - A list or an array is the name of its type, then `([`, the
   representations of its elements separated by `, `, and `])`.
+- A vector is the name of its type, then in parentheses its lanes as they are
+  printed: `SIMD[DType.int32, 2](1, 2)`. A type of vectors has its name
+  everywhere.
 - An optional value is the name of its type, then in parentheses the
   representation of what it holds, or `None`.
 - A tuple is the name of its type, then in parentheses the representations

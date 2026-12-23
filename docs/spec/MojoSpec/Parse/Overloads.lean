@@ -97,7 +97,7 @@ call returns.
 A view is one of these: `for ref` goes through the elements that it shows.
 :::
 
-:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -110,8 +110,8 @@ declares a setter being a place, which may change when its receiver may
 `h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits,
 whether it is a constant (`constantArg`), and the types that it converts to:
-those of optional values that hold it, and structs with an `@implicit`
-initializer that takes it. When each argument
+those of optional values that hold it, structs with an `@implicit`
+initializer that takes it, and vectors that it fills. When each argument
 has a type, the call names the declaration that
 fits best, with its arguments inferred for that declaration's parameters,
 and has its result; when none fits, the call is no matching function, or
@@ -142,6 +142,8 @@ declaration (`TyEnv.elementCall`): a `mut self` is then stored back by
 the setter, or is the reference that a getter with no setter returns.
 `None`, and a value of the type $`T`, fit a parameter of the type
 `Optional[T]` by a conversion, so a declaration that takes a $`T` fits better.
+A method that is an operation on vectors has one declaration, by the section on
+expressions with vectors.
 :::
 
 ```pins

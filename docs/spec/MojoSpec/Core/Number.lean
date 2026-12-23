@@ -16,7 +16,7 @@ neither type is given where the other is expected, but a `Bool` converts to
 the scalar. Every value of a number type is one number, a `SIMD` vector of
 one lane.
 
-:::readable MojoGrimoire.Core.NumTy MojoGrimoire.Core.NumTy.name MojoGrimoire.Core.NumTy.ofName? MojoGrimoire.Core.NumTy.ofPrelude? MojoGrimoire.Core.NumTy.ofDType? MojoGrimoire.Core.NumTy.simdName MojoGrimoire.Core.NumTy.all MojoGrimoire.Core.NumTy.isInt MojoGrimoire.Core.NumTy.isFloat
+:::readable MojoGrimoire.Core.NumTy MojoGrimoire.Core.NumTy.name MojoGrimoire.Core.NumTy.ofName? MojoGrimoire.Core.NumTy.ofPrelude? MojoGrimoire.Core.NumTy.ofDType? MojoGrimoire.Core.NumTy.dtypeName MojoGrimoire.Core.NumTy.simdName MojoGrimoire.Core.NumTy.all MojoGrimoire.Core.NumTy.isInt MojoGrimoire.Core.NumTy.isFloat
 *Definition: number types.* A number type is an integer type, a
 floating-point type, one of the two special floating-point types or the
 boolean scalar. An integer or floating-point type is written with its name,

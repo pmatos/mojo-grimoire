@@ -79,7 +79,7 @@ with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
 the signatures of `hashSig`, and the hidden functions of numbers those of
-`numberSig`. A call that does not fit a function of the prelude with one
+`numberSig`, as those on vectors have those of `vectorSig`. A call that does not fit a function of the prelude with one
 declaration has the signature of `unfitSig`.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of

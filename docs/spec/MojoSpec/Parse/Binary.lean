@@ -58,13 +58,14 @@ These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` on an optional value come first, by the rule of optional values,
-and those on a view next, by the rule of views.
+and those on a view next, by the rule of views. An operator with a vector as an
+operand is one on vectors.
 :::
 
 :::readable MojoGrimoire.Parse.unaryCall
 *Definition: unary operators.* `-x`, `+x` and `~x` on a struct that declares
 the method of the operator are calls of that method. `not x` inverts what
-the `__bool__` of a struct gives. On any other operand the operator is the
+the `__bool__` of a struct gives. The signs and `~` of a vector act on each lane. On any other operand the operator is the
 one of numbers and Booleans, and `not` borrows a transfer.
 :::
 

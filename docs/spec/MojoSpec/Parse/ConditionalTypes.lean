@@ -23,7 +23,8 @@ such as `Int` for `1`.
 *Definition: an arm that converts to the other.* An integer literal converts
 to every number type and to a floating-point literal, which converts to an
 integer literal in turn. A list literal converts to a list whose elements
-have the type of its own, and to an array of as many. A value converts to
+have the type of its own, and to an array of as many. A literal of a number and
+a number of the type of the lanes convert to a vector. A value converts to
 another type as it does in a call. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::

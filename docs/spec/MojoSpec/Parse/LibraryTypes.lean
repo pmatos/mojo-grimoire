@@ -13,6 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
 *Definition: the types of hashers of a program.* A program declares the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
+A type of vectors is declared once.
 :::
 
 ```pins
