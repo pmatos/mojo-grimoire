@@ -185,10 +185,7 @@ reads but the subset excludes end with exit 3 too
   inside call arguments and subscripts, onto any line, so there `x^` with
   `+ 1` on the next line is XOR. Inside a parenthesized expression or a
   list literal it does not, and `(x^` with `+ 1)` at the statement's column
-  fails to parse. The model's lexer ignores line breaks inside brackets, so
-  it reads XOR in all of these, and ends the logical line outside them,
-  where the indented line is a syntax error: each is a syntax error in the
-  model as in the compiler.
+  fails to parse. The model does the same (`Parse/Layout.lean`, #1600).
 - `x^` followed by `.` goes on as a postfix chain, as in the compiler:
   `s^.f`, `s^ .f`, `s^.m(…)`, `s^.copy()`, `s^.r.id` and `s^.r^` read a
   field or call a method of the place `s^` (#66; see the static checker in
@@ -242,18 +239,15 @@ reads but the subset excludes end with exit 3 too
   [conformance-parse-rejections.md](conformance-parse-rejections.md#semicolons).
   The compound keywords are those of the compiler's `parseStmt`, `match`
   among them.
-- A `;` that starts a line ends the simple statement on the line before,
-  as the compiler reads it (#906): the lexer gives it the token
-  `lineSemi` with the line's indentation, and changes no indentation for
-  that line. The parser takes it as a `;` after that statement when its
-  column is greater than the column of the innermost `if`, `def` or
-  `struct` around the statement. Neither `while` nor `for` counts.
-  Otherwise it is a `;` where a statement starts, a syntax error, as it
-  is after a `;` that
-  already ended the statement, as a block's first line, and after a
-  function's or a struct's docstring. So after a one-line `if`, a deeper
-  `; print(2)` joins the `if`'s body, as on the pin, while a deeper plain
-  line stays a syntax error, which the compiler's bug of #930 accepts.
+- The lexer gives each line's tokens with its column, and `layout`
+  (`Parse/Layout.lean`) decides which lines go on with a statement and
+  which blocks they form, by the rule in
+  [the syntax probes](../../tests/sweep/syntax/README.md) (#1600). The
+  parser reads whole statements and never looks at a column. A `;` that
+  starts a line goes on with the statement before when it stands right of
+  the innermost `if`, `try`, `def` or `struct` around it (#906). A deeper
+  plain line after a one-line `if` stays a syntax error, which the
+  compiler's bug of #930 accepts.
 - A struct's body may stand on the line of its `:`: fields and `pass`
   that `;` joins (#925); a method there is the compiler's "'def'
   statement must be on its own line". A struct's docstring is a string
@@ -270,10 +264,9 @@ reads but the subset excludes end with exit 3 too
   function's body there as `pass` (#980). A later top-level line that
   declares nothing comes first
   ([parse order](conformance-parse-order.md), #1035). A docstring on the line of
-  the `:` followed by a deeper line is not the whole body; the compiler
-  reads the deeper lines as the body, and the model rejects them (#1007).
-  Docstrings at another indentation than the members' are still syntax
-  errors (#981). For all four delimiters, see
+  the `:` followed by a deeper line is not the whole body: the deeper lines
+  go on with it (#1007). A docstring may stand at another column than what
+  follows it (#981), and the file may start with one (#1008). For all four delimiters, see
   [String literals](conformance-parse-docstrings.md#string-literals).
 - `List[T]()` is an empty list. `List[T](e1, …, en)` with arguments is
   read as its own expression, which the checker accepts only for one
