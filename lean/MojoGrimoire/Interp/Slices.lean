@@ -33,22 +33,24 @@ def slicePositions (len : Nat) (start stop : Option Int) (step : Int) : List Nat
 
 /-- The values of the parts `ps` of a slice, given those `vs` of the
 written ones, in order. A part that is not written, or whose value is
-`None`, is omitted. -/
+`None` or an empty optional value, is omitted. -/
 def sliceValues : List SlicePart → List Value → EvalM (List (Option Int))
   | [], [] => pure []
   | [], _ => stuck "a slice with more values than parts"
   | .absent :: ps, vs => do pure (none :: (← sliceValues ps vs))
   | _ :: ps, v :: vs => do
-    let k ← if v matches .none then pure none else some <$> asInt v
+    let k ← match v with
+      | .none => pure none
+      | .struct _ [(_, .list held _)] => held.toList.head?.mapM asInt
+      | v => some <$> asInt v
     pure (k :: (← sliceValues ps vs))
   | _ :: _, [] => stuck "a slice with fewer values than parts"
 
 /-- What the strided slice `s` of the list `es` gives, its written parts
-having the values `vs`. -/
+having the values `vs`. An omitted step is 1. -/
 def stridedSlice (s : Slice) (es : Storage Value) (vs : List Value) : EvalM Value := do
-  let [start, stop, some step] ← sliceValues s.parts vs
-    | stuck "a contiguous slice, which the model does not run"
-  let copies ← (slicePositions es.length start stop step).mapM fun k => do
+  let [start, stop, step] ← sliceValues s.parts vs | stuck "a slice with other parts"
+  let copies ← (slicePositions es.length start stop (step.getD 1)).mapM fun k => do
     let some e := es[k]? | stuck "a slice out of range"
     readValue e
   pure (.packed copies)

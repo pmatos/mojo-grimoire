@@ -54,6 +54,7 @@
     {"pattern": "^function instantiation failed: constraint failed: negative indexing is not supported.*$", "class": "negativeIndex"},
     {"pattern": "^function instantiation failed: constraint failed: index is out of bounds.*$", "class": "constantIndexOutOfBounds"},
     {"pattern": "^(function instantiation failed: constraint failed:.*|violated constraint)$", "class": "violatedConstraint"},
+    {"pattern": "^'pop\\.(load|store)' op invalid atomic ordering '.*' for .*$", "class": "violatedConstraint"},
     {"pattern": "^function instantiation failed: failed to compile-time evaluate function call$", "class": "failedEvaluation"},
     {"pattern": "^invalid (call to '.*'|bindings in signature): lacking evidence to prove correctness$", "class": "unprovenConstraint"},
     {"pattern": "^cannot materialize comptime value of type '.*' to runtime because it is not '.*'$", "class": "notMaterializable"},

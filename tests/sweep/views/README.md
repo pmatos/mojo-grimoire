@@ -223,11 +223,12 @@ copy and `M` can only move.
 
 Steps 1 to 3 of the loop are done: 880 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 771 of them. The other 109
+each result. The model has the rule: it agrees on 791 of them. The other 89
 are in the two folders' `behind.json` under #1225. They wait for:
 
-- slices of structs, `Slice` values and `Optional` bounds (`sl_*`), 27, which
-  are the next step;
+- structs with several getters
+  ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)), and the types
+  `ContiguousSlice` and `StridedSlice`, which need `import` (`sl_*`);
 - structs with parameters for an origin, `import`, and the name `Span` used
   as a type of its own, as in `Span([1, 2])`;
 - conditional expressions that give a view, and a view declared with no

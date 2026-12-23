@@ -302,7 +302,7 @@ MojoGrimoire.Check.seqCompare.conforms 14737167579891389017
 
 MojoGrimoire.Check.seqMisfit 3188569542585576544
 
-MojoGrimoire.Check.seqCallMisfit 17083394411987800923
+MojoGrimoire.Check.seqCallMisfit 14701811726894589222
 
 MojoGrimoire.Check.lenMisfit 1809338336874740612
 
