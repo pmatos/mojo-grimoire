@@ -57,7 +57,7 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 
 ```pins
 
-MojoGrimoire.Parse.moduleName 16653450065636120583
+MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 2211857713731931880
 
