@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "ti_twice", "statements": ["from std.time import perf_counter_ns\n\n\ndef main() raises:\n    var s = 0\n    var last = perf_counter_ns()\n    for i in range(1000):\n        var t = perf_counter_ns()\n        if t < last:\n            s += 1\n        last = t\n    print(s)"], "outcome": "finished", "stdout": ["0"]},
+{"name": "ti_type", "statements": ["from std.time import global_perf_counter_ns, monotonic, perf_counter, perf_counter_ns\n\n\ndef main() raises:\n    var a: Int = perf_counter_ns()\n    var f = perf_counter()\n    var g: Float64 = f\n    var m: Int = monotonic()\n    var h: UInt64 = global_perf_counter_ns()\n    print(a > 0, f > 0, g > 0, m > 0, h > 0)"], "outcome": "finished", "stdout": ["True True True True True"]},
+{"name": "ti_uint", "statements": ["from std.time import perf_counter_ns\n\n\ndef main() raises:\n    var a: UInt = perf_counter_ns()\n    print(a > 0)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'UInt'"},
+{"name": "ti_uint64", "statements": ["from std.time import perf_counter_ns\n\n\ndef main() raises:\n    var a: UInt64 = perf_counter_ns()\n    print(a > 0)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Int' value to 'UInt64'"},
+{"name": "ti_unused", "statements": ["from std.time import perf_counter_ns\n\n\ndef main() raises:\n    perf_counter_ns()\n    print(\"ok\")"], "outcome": "finished", "stdout": ["ok"]}
+]}
