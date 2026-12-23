@@ -12,7 +12,6 @@
     "comptime/decl_partial_under": 1814,
     "comptime/decl_trait_assoc": 1814,
     "comptime/eval_abort": 1814,
-    "comptime/eval_assert": 1814,
     "comptime/lit_dict": 1814,
     "comptime/lit_dict_mat": 1814,
     "comptime/lit_int_shift": 1814,
@@ -25,8 +24,6 @@
     "comptime/reach_ret_const": 1814,
     "comptime/reach_unused_eval_type": 1814,
     "comptime/use_ct_paren_type": 1814,
-    "comptime/use_list_in": 1814,
-    "comptime/use_list_in_ct": 1814,
     "comptime/use_mat_type": 1814,
     "comptime/use_optional_none": 1814,
     "comptime/use_ret_ref": 1814

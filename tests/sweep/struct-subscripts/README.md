@@ -45,7 +45,7 @@ a setter.
 
 ## Status
 
-The model agrees with 704 of the 745 probes, and `behind.json` lists the
+The model agrees with 705 of the 745 probes, and `behind.json` lists the
 other 41. It reads and changes a part of a late subscript as rules 4 and 5
 say. The others wait for more of the language: subscripts with several
 indices as places, static methods called through a value, `-> ref [self.f]`,

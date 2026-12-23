@@ -267,7 +267,7 @@ a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
 hidden variables. The model now agrees with 422 of the
-580 probes here, and with 704 of the 745 in struct-subscripts. The others are
+580 probes here, and with 705 of the 745 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over
