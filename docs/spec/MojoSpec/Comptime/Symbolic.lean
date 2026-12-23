@@ -10,27 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
+:::readable MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
 *Definition: the order of the errors.* Errors are found in the order of the
-file. Those of a parameter and of a claim stand where the
-declaration does, and those of a constant where it is first used.
-:::
-
-:::readable MojoGrimoire.Comptime.unknownParams MojoGrimoire.Comptime.declaredClaims
-*Rule: parameters and claims of a declaration.* A parameter in brackets needs a
-type or a bound, and a name that no other parameter has (`duplicate`). One
-without a default value may not follow one that has one, unless it is given by
-name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
-:::
-
-:::readable MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
-*Rule: constants of a declaration.* The type of every constant is checked,
-used or not. A struct with a trait must have each constant that the trait
-promises without a value, of the type that it promises, or it is
-`traitConformance`. A field whose type is a parameter, or a list or an array of
-it, needs a bound that says how
-to destroy it, such as `Deinitable`.
+file. Those of the default values of a trait's method stand with the method:
+they are found where something first uses it, and otherwise after the errors of
+all functions and of what each struct holds.
+A constant to which a trait gives a value has its error among the members of
+the trait, where it stands.
 :::
 
 :::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
@@ -51,22 +37,9 @@ compile-time code.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.addError 14881037303580076214
-
-MojoGrimoire.Comptime.declareChecks 14145706834961638414
-
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.withStrings 17695309885062924607
-
-MojoGrimoire.Comptime.unknownParams 14809874135695179724
-
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
-
-MojoGrimoire.Comptime.declaredConstants 7708314168290973961
-
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -76,13 +49,9 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 12990331571703445464
+MojoGrimoire.Comptime.declared 7769396270771022022
 
-MojoGrimoire.Comptime.checkDeclared 6868892264192920196
+MojoGrimoire.Comptime.checkDeclared 614082195418167239
 
-MojoGrimoire.Comptime.expand 17516817303307366975
-
-MojoGrimoire.Comptime.destroyed 5496168256922207443
-
-MojoGrimoire.Comptime.isPlainType 9481613131335148780
+MojoGrimoire.Comptime.expand 17709519604320881024
 ```

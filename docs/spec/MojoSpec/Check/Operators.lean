@@ -51,27 +51,6 @@ without `__add__`. The equality of a `String` has several overloads, so none
 of them fits, `noMatchingMethod`.
 :::
 
-:::readable MojoGrimoire.Check.binaryMethod MojoGrimoire.Check.reflectedMethod MojoGrimoire.Check.unaryMethod
-*Definition: the method of an operator.* $`a + b` calls `__add__` on
-$`a`, and likewise `__sub__`, `__mul__`, `__floordiv__`, `__mod__`,
-`__truediv__` and `__pow__` for $`-`, $`\times`, `//`, `%`, `/` and `**`;
-`__and__`, `__or__`, `__xor__`, `__lshift__` and `__rshift__` for `&`, `|`,
-`^`, `<<` and `>>`; $`<`, $`\le`, $`>`, $`\ge`, $`==`
-and $`!=` call `__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__` and
-`__ne__`. The reflected method of a binary operator, called on its right
-operand, has an `r` before the operation, as `__radd__` and `__rlshift__` do; `__gt__`, `__ge__`,
-`__lt__` and `__le__` for $`<`, $`\le`, $`>` and $`\ge`; and `__eq__`
-and `__ne__` for $`==` and $`!=`. Negation calls `__neg__`, unary `+` calls
-`__pos__`, a conversion the initializer of its type, and
-$`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}` and $`\mathsf{or}`
-call `__bool__` on each operand.
-:::
-
-:::readable MojoGrimoire.Check.compares
-*Definition: comparisons.* $`<`, $`\le`, $`>`, $`\ge`, $`==` and $`!=`
-compare.
-:::
-
 :::readable MojoGrimoire.Check.boolLiteralMisfit
 *Rule: a $`\mathsf{Bool}` compared with an empty literal.* When the left
 operand of $`<`, $`\le`, $`>`, $`\ge`, $`==` or $`!=` is a
@@ -83,10 +62,9 @@ A nonempty literal may reach the initializers of $`\mathsf{Bool}`
 (`boolRhsMisfit`). An empty literal on the left has no type at all.
 :::
 
-:::readable MojoGrimoire.Check.computes MojoGrimoire.Check.binaryResult
-*Definition: the result of an operator.* An operator computes when it is no
-comparison and neither $`\mathsf{and}` nor $`\mathsf{or}`. Its result has the
-type of its left operand when that is a number, or a $`\mathsf{Bool}` under a
+:::readable MojoGrimoire.Check.binaryResult
+*Definition: the result of an operator.* The result of an operator that
+computes has the type of its left operand when that is a number, or a $`\mathsf{Bool}` under a
 bitwise operator, and is an $`\mathsf{Int}` otherwise, where the operation is an
 error. Every other operator gives a $`\mathsf{Bool}`. Inference types an
 expression by it, but for $`\mathsf{and}` and $`\mathsf{or}` on two operands of
@@ -122,30 +100,12 @@ $`\mathsf{Bool}`, a number, a `String`, a quoted literal or a
 list, and give a $`\mathsf{Bool}` (`testable`).
 :::
 
-:::readable MojoGrimoire.Check.hasOperator MojoGrimoire.Check.binaryConstraint
-*Rule: the operators that a number type has.* An operator on two numbers
-whose types it accepts can still be one that their type lacks. That is
-`violatedConstraint` of the type of the left operand, found at
-instantiation, after every error in the types.
-
-- An integer type has every operator, with an exponent of an integer type.
-- The boolean scalar has `&`, `|` and `^` alone.
-- A floating-point type has `+`, `-`, `*`, `/`, `//`, `%` and `**`. The
-  exponent has any integer type, or, for a type of at least 16 bits, the
-  type of the base.
-- The special floating-point types have `*` alone.
-
-Every number type has the six comparisons.
-:::
-
-:::readable MojoGrimoire.Check.hasConversion MojoGrimoire.Check.unaryConstraint
-*Rule: the signs and conversions that a number type has.* The boolean scalar
-and the special floating-point types have neither sign, and no
-floating-point type has `~`. A conversion that a type lacks is
-`violatedConstraint` too: of a $`\mathsf{Bool}` to a floating-point type
-other than `Float64`, of a floating-point number of 8 bits to an integer
-type, the boolean scalar or `Float4_e2m1fn`, and of a floating-point literal
-to an integer type or the boolean scalar.
+:::readable MojoGrimoire.Check.binaryConstraint
+*Rule: an operator that a number type lacks.* An operator on two numbers
+whose types it accepts can still be one that their type lacks
+(`hasOperator`). That is `violatedConstraint` of the type of the left operand,
+found at instantiation, after every error in the types. Every number type has
+the six comparisons.
 :::
 
 :::readable MojoGrimoire.Check.inferredOperatorArity MojoGrimoire.Check.operatorArity MojoGrimoire.Check.methodOnlyOperator MojoGrimoire.Check.operatorMisfit MojoGrimoire.Check.repeatMisfit MojoGrimoire.Check.malformedRepeat
@@ -223,14 +183,6 @@ A test result is a temporary, so that case gives `immutablePlace`.
 ```pins
 MojoGrimoire.Check.hasMethod 13613835429060303015
 
-MojoGrimoire.Check.binaryMethod 2657204740635476333
-
-MojoGrimoire.Check.reflectedMethod 3976198704371670148
-
-MojoGrimoire.Check.unaryMethod 13625269259197235382
-
-MojoGrimoire.Check.compares 11754630122435171420
-
 MojoGrimoire.Check.boolLiteralMisfit 7548574162988841886
 
 MojoGrimoire.Check.binaryResult 12140789799041336058
@@ -269,15 +221,7 @@ MojoGrimoire.Check.textual 13132904508370128358
 
 MojoGrimoire.Check.decidingTy 4798938459190285267
 
-MojoGrimoire.Check.computes 2239215230512336301
-
-MojoGrimoire.Check.hasOperator 7213670943785101918
-
 MojoGrimoire.Check.binaryConstraint 9520996618406410528
-
-MojoGrimoire.Check.hasConversion 16830955731473361618
-
-MojoGrimoire.Check.unaryConstraint 1104090237189391988
 
 MojoGrimoire.Check.intLiteral 5703673939411129637
 

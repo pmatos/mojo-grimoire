@@ -63,6 +63,15 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
     let some e := c.value | pure none
     pure ((constMeanings keys names (declScope (owner.getD x)) id c.name c.ty e).lookup x)
 
+/-- Whether the type `t` of a constant names no trait: such a constant is a
+value, and one of a trait a type. -/
+def isPlainType (source : Program) (t : Ty) : Bool :=
+  (Ty.structNames t).all fun s =>
+    !(preludeTraits.contains s || source.structs.any fun sd => sd.trait && sd.name == s) && (nameParts s).isNone
+
+/-- Whether `t` is the type of a number, a truth value or a text. -/
+def isBasic (t : Ty) : Bool := t matches .num _ | .bool | .string
+
 /-- The value of the constant `m`, which is computed once, from its own scope. A
 constant that needs its own value is `recursiveStruct`. A value of another type
 than the declared one has its own errors first. -/
@@ -73,8 +82,16 @@ def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   if st.open_.contains key then reject sc (.recursiveStruct key)
   modify fun st => { st with open_ := key :: st.open_ }
   let sc : Scope := { names, within, wrap, static := true }
+  let isValue := t != .unknown && isPlainType st.source t
   let t ← if t == .unknown then pure t else r.ty sc t
-  let m ← caught (r.meaning sc t e) fun err => do
+  let read := do
+    let m ← r.meaning sc t e
+    if isValue && m matches .type _ | .traits _ then reject sc (.typeMismatch t .unknown)
+    -- An unknown value, such as a parameter in brackets, converts to no other type.
+    if let .value (.call f []) u := m then
+      if ((← get).table f).isSome && u != t && isBasic u && isBasic t then reject sc (.typeMismatch t u)
+    pure m
+  let m ← caught read fun err => do
     let _ ← r.meaning sc .unknown e
     let mark := Expr.call (← marked err) []
     addExtra (.expr mark)
@@ -137,7 +154,7 @@ archetype is `a` is: an unknown value, or a type of which the bounds are
 known. -/
 def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let st ← get
-  let traits := conformedTraits st.source a
+  let traits := (if a.trait then [a] else []) ++ conformedTraits st.source a
   let cs := st.source.constants.filter fun c => c.name == k && traits.any fun tr => some tr.name == c.owner
   let some c := cs.head? | pure none
   let key := s!"{a.name}.{k}"
@@ -158,7 +175,7 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let .struct i := t | pure none
   let some (s, params) := (← get).structs.lookup i
     | match findStruct (← get).out i with
-      | some sd => if sd.archetype then promised sd k else pure none
+      | some sd => if sd.archetype || sd.trait then promised sd k else pure none
       | none => pure none
   if let some m := params.lookup k then return some m
   let names := [("Self", Meaning.type t)]

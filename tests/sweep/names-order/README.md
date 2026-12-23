@@ -51,6 +51,9 @@ needed it.
      field, the brackets of a call (`brackets_*`) and inside another such type;
      it does not in a `var`, `mut` or `ref` parameter or in `var s: List[S]`,
      nor for a pointer or a function type (`su_*`, `ge_*`, `gt_*`, `param_*`).
+     What a pointer points to counts on its own: `Pointer[List[S], o]` needs
+     level (b) of `S`, `List[Pointer[S, o]]` does not (`su_p_ptrlist_ftype`,
+     `su_p_listptr_ftype`).
 2. **The turns.** What no use brings forward is checked in rounds, each in
    the order of the text.
    - *Round 0*: names used twice at the top level, unless both are
@@ -129,6 +132,12 @@ a declared type and constants as sizes of arrays. The model gives the class of
 the compiler's first error in each, and in each of 600 more, written after
 its last change.
 
+`trait_default_*`, `trait_constant_*` and `constant_*_as_*` are programs whose
+error is in a default value or a constant that a trait gives, or in a constant
+of another type than the declared one. A trait's default value belongs to the
+signature of its method (point 1): a call through a struct that takes the method
+needs it, and otherwise it comes in round 2.
+
 ## Folded issues
 
 - #790: a struct is checked where an earlier body first refers to it, to
@@ -152,5 +161,9 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,325 probes here the model agrees with 1,221. The others are in this
-folder's `behind.json`: most need default values other than literals.
+Of the 1,366 probes here the model agrees with 1,328. The others are in this
+folder's `behind.json`. They are, by cause: the type of a function with a
+default value (`fn_*_default`), a field of a function type in a struct that
+needs more than that type (`*_ftype`), a type of a trait that a constant gives
+(`constant_trait_*`), the choice between overloads (`choice_*`), a repeated name
+in a use of a struct (`twice_*`), and forms that the model does not read yet.

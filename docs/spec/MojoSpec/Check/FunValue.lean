@@ -25,7 +25,8 @@ call of it does. Where a value of a function type is expected, as by a
 declaration, an assignment, a value argument, a returned value or an
 element of a typed literal, the name has that type when its own converts
 to it as a function's name does, and its own type otherwise; any other
-value has its own type.
+value has its own type. A C function has no type of its own. It has the type
+that its call gives it.
 
 The name of several functions is a value only where the type expected chooses
 one of them: `var g: def(Bool) thin -> Int = h` takes the `h` whose type
@@ -36,9 +37,9 @@ before the call is matched.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 5500064565170039366
+MojoGrimoire.Check.funRefTy 9411484412922031197
 
-MojoGrimoire.Check.valueAt 17546256645032234043
+MojoGrimoire.Check.valueAt 16010846027042022602
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 

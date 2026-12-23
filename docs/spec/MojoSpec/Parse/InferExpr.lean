@@ -7,8 +7,7 @@ open MojoSpecSite
 
 /-!
 The readable blocks of the section that renders `MojoGrimoire.Parse.InferExpr`
-(ADR-2026-11-15-2030). Each block explains declarations of that module and
-pins their fingerprint; the build fails when the Lean changes under it.
+(ADR-2026-11-15-2030).
 -/
 
 #doc (Manual) "Type inference in expressions: readable blocks" =>
@@ -28,16 +27,15 @@ assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
 A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e`, as Mojo's `SIMD` initializer from a list literal
-makes it. Mojo reads it as it reads the operand `e`: a place in it
-is read once every operand of the operation is evaluated, and destroyed
-then. So inference puts `e` there, unless `e` is made only of
+makes it, read as the operand `e` is: a place in it once every operand of
+the operation is evaluated. So inference puts `e` there, unless `e` is made only of
 literals and operators: that literal stays, typed `Int`, since Mojo does
 not compute an index that holds it when it compiles the program. Passed
 `mut` or `ref`, the literal is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
-its elements, as SIMD's initializer takes them; validation rejects it. An `Int`
+its elements; validation rejects it. An `Int`
 is also expected by a list, array or `Int` index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it,
 but for a literal on the left of a comparison or arithmetic operation
@@ -59,13 +57,11 @@ either way.
 The right operand of `==` or `!=` whose left operand is a list is
 expected to have the list's type unless it does not fit it, also when its
 fit is not known. Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first, as in Mojo: inference gives that type to what
-holds the literal, and leaves the literal's own type `unknown`, so that validation tells a literal that initializes an expected type from one that
-takes the type of its elements. Passed to the built-in `len`, a
+the type `t` of the first: inference gives that type to what holds the
+literal, and leaves the literal's own type `unknown`, which tells it from a
+literal that initializes an expected type. Passed to the built-in `len`, a
 literal with no type expected is expected to have the type `Array[t, n]`
-of its first element's type `t`, which this rule gives when that element
-is such a literal, so that its other elements are converted to `t`, as
-Mojo converts the literal to `len`'s parameter; an empty literal,
+of its first element's type `t`; an empty literal,
 or one whose first element is, has none (`inferLenLiteral`). What
 inference cannot find stays `unknown`, which validation rejects as a type
 that may not be declared, once it has checked the initializer, whose own
@@ -99,7 +95,10 @@ of a variable that may change, also through `q^`, whose transfer has no
 effect there, as validation's `refTarget` reads it. The value of an
 assignment through a setter is read as it is evaluated (`eagerValue`).
 A subscript of a user-defined struct passed `mut` or `ref`, bound with
-`ref` or returned as a reference stays a place. A range subscript gives
+`ref` or returned as a reference stays a place. The part of such a subscript
+that a member names, as in `s[i].f`, `s[i][j]` or `s[i].m()`, is a part of what
+the getter gives: of the value, held in a temporary, or of what the reference
+refers to (`inferBase`). A range subscript gives
 an element by value in all these positions.
 
 A bare `p^` in a comparison that borrows it, on Strings, arrays,
@@ -113,17 +112,13 @@ right and under `not`, the call follows the convention of `self`.
 
 Inference also gives `p^` its meaning when `p` is an `Int`, a `Bool` or
 `None`.
-Mojo does not move such a value: it warns that the transfer has no effect,
-and uses the place `p`, which inference puts there. That
-holds wherever `p` is, also an element of a list or an array, or a field of
-one, which keeps its value. It also holds before a field or a method.
+Mojo does not move such a value, and uses the place `p`, which inference puts
+there. That holds wherever `p` is, also an element of a list or an array, or
+a field of one, which keeps its value. It also holds before a field or a method.
 For example, if `x` is an `Int` parameter, `x^.copy()` copies `x` and
 `x^.nope` is rejected: `Int` has no such field.
 
-
-
-
-:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
+:::readable MojoGrimoire.Parse.inferPlace MojoGrimoire.Parse.inferBase MojoGrimoire.Parse.inferExpr MojoGrimoire.Parse.inferOwn MojoGrimoire.Parse.inferArgs MojoGrimoire.Parse.inferArgsWith MojoGrimoire.Parse.inferArg MojoGrimoire.Parse.getterSubscript MojoGrimoire.Parse.inferLenArgs MojoGrimoire.Parse.inferLenLiteral MojoGrimoire.Parse.inferList (pin := MojoGrimoire.Parse.literalResult) (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Check.iterationResult) (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Parse.TyEnv.mutableAt) (pin := MojoGrimoire.Parse.TyEnv.mutableArgs) (pin := MojoGrimoire.Parse.TyEnv.collectionType) (pin := MojoGrimoire.Parse.TyEnv.stringConversion) (pin := MojoGrimoire.Parse.TyEnv.binary) (pin := MojoGrimoire.Parse.stringReceiver)
 *Definition: the types of places and expressions.* A written collection
 name is resolved before the arguments of its call. A variable named
 `List` or `Array` takes the brackets as a subscript (`collectionType`).
@@ -286,15 +281,15 @@ MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 12211017868726213528
+MojoGrimoire.Parse.inferPlace 9907198461361244594
 
-MojoGrimoire.Parse.inferExpr 2499268654662785168
+MojoGrimoire.Parse.inferExpr 575792163600843821
 
-MojoGrimoire.Parse.literalResult 18116825370769992715
+MojoGrimoire.Parse.literalResult 15780159645619119737
 
 MojoGrimoire.Parse.inferArgs 9662830012869568668
 
@@ -312,7 +307,7 @@ MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
 MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
 
-MojoGrimoire.Parse.TyEnv.mutableAt 115932303347414866
+MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
 
@@ -320,11 +315,13 @@ MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
 MojoGrimoire.Parse.TyEnv.stringConversion 9303416295335783096
 
-MojoGrimoire.Parse.TyEnv.binary 17764428416212803606
+MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.getterSubscript 15319410197671245045
+MojoGrimoire.Parse.getterSubscript 11985858839109925788
 
-MojoGrimoire.Parse.inferOwn 16123597822488356583
+MojoGrimoire.Parse.inferOwn 3884483838022162880
+
+MojoGrimoire.Parse.inferBase 14921306669373274883
 ```

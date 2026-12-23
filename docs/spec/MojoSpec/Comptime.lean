@@ -8,6 +8,9 @@ import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Expression
+import MojoSpec.Comptime.Foreign
+import MojoSpec.Comptime.TraitDefaults
+import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.PrintedName
@@ -15,6 +18,7 @@ import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Declared
+import MojoSpec.Comptime.Declaration
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Program
 import MojoSpec.Parse.BuildSource
@@ -60,7 +64,13 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
@@ -75,6 +85,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Declared "Statements checked for all values" MojoSpec.Comptime.Declared (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Declaration "What a declaration is checked for" MojoSpec.Comptime.Declaration (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 

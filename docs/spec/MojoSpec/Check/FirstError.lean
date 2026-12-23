@@ -50,9 +50,14 @@ that constant, so the error of the innermost one is the first.
 *Definition: the names in a type.* The names in a written type are taken from
 left to right, each with the number of containers around it: `S` stands in
 none in `S`, in one in `List[S]`, and in two in `List[List[S]]`. An
-`Optional`, a tuple, an array and a view are containers too. The type of a
-function starts a count of its own. A function type that repeats the name of a
+`Optional`, a tuple, an array and a view are containers too. A pointer is
+none, since it can be copied whatever it points to, and what it points to
+starts a count of its own: `S` stands in none in `List[Pointer[S, o]]`, and in
+one in `Pointer[List[S], o]`. The type of a function starts a count of its own
+too. A function type that repeats the name of a
 parameter is an error at the repeat, so what follows it is not needed.
+One whose `abi` names no conventions is an error before its names, so it gives
+none.
 :::
 
 :::readable MojoGrimoire.Check.overloadsOf MojoGrimoire.Check.leastDepth MojoGrimoire.Check.resolveUses
@@ -111,7 +116,7 @@ MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 17728119851784337296
+MojoGrimoire.Check.typeUses 2967002381125168178
 
 MojoGrimoire.Check.paramUses 6398127456511966792
 

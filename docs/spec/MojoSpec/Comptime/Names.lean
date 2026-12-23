@@ -23,11 +23,14 @@ for each part of `e`. A constant that a trait declares without a value is known
 of a type parameter with that trait only by its type or its bounds.
 :::
 
-:::readable MojoGrimoire.Comptime.compute
+:::readable MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.isBasic MojoGrimoire.Comptime.compute
 *Rule: a constant is computed when it is used.* It is computed at most once
 for each set of values of the parameters around it, in the scope of its own
 declaration. A constant that nothing uses is checked, but not computed. One
-that needs its own value is `recursiveStruct`.
+that needs its own value is `recursiveStruct`. A constant with a declared type
+holds a value of that type, or a type when that is a trait, so
+`comptime C: Int = Int` is `typeMismatch`. A parameter in brackets does not
+convert: with `[N: Int]`, `comptime K: Bool = N` is `typeMismatch` too.
 :::
 
 :::readable MojoGrimoire.Comptime.checkerOf MojoGrimoire.Comptime.force MojoGrimoire.Comptime.markedUse
@@ -78,6 +81,9 @@ the call, so a list is no `notMaterializable` here.
 :::
 
 ```pins
+MojoGrimoire.Comptime.isPlainType 9481613131335148780
+
+MojoGrimoire.Comptime.isBasic 0
 
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
@@ -91,11 +97,11 @@ MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
 MojoGrimoire.Comptime.constantOf 15713614287339604202
 
-MojoGrimoire.Comptime.promised 7839622524545261523
+MojoGrimoire.Comptime.promised 12231161122837599063
 
 MojoGrimoire.Comptime.force 8457803810505065450
 
-MojoGrimoire.Comptime.memberOf 6598229311350627744
+MojoGrimoire.Comptime.memberOf 7209269443240763368
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 

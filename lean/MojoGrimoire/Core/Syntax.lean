@@ -279,6 +279,10 @@ inductive LoopBinding where
   | ref
   deriving DecidableEq, Repr
 
+/-- The hidden variable that holds each value of a `for` which assigns it to a
+place. -/
+@[match_pattern] def targetName : Name := "$target"
+
 /-- The raw `for` head of a loop that binds each element as `b` does. -/
 def LoopBinding.header : LoopBinding → Name
   | .plain => forHeader
@@ -348,13 +352,22 @@ so no such callee names a function or a struct. -/
 def methodCallee (s m : Name) (reflected : Bool := false) : Name :=
   (if reflected then "~" else "") ++ s ++ "." ++ m
 
+/-- The parts of the name `g` between its dots outside brackets. -/
+def dotParts (g : Name) : List String :=
+  let step := fun (depth, part, parts) c =>
+    if c == '.' && depth == 0 then (0, [], part :: parts)
+    else (if c == '[' then depth + 1 else if c == ']' then depth - 1 else depth, c :: part, parts)
+  let (_, part, parts) := g.toList.foldl step (0, ([] : List Char), ([] : List (List Char)))
+  (part :: parts).reverse.map (String.ofList ·.reverse)
+
 /-- The struct and the method that the callee `f` names, and whether it is
 reflected, when it is a `methodCallee`, whatever its arguments' turns
 (`turnedCallee`). -/
 def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
   let f := calleeName f
   let (reflected, g) := if f.startsWith "~" then (true, (f.drop 1).toString) else (false, f)
-  match g.splitOn "." with
+  -- The brackets of a type, `SIMD[DType.int8, 4]`, may hold dots.
+  match if g.contains '[' then dotParts g else g.splitOn "." with
   | [s, m] => some (s, m, reflected)
   | _ => none
 

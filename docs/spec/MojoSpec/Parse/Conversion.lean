@@ -32,7 +32,8 @@ Any other value has no conversion, and the program is rejected.
 :::readable MojoGrimoire.Parse.TyEnv.conversion MojoGrimoire.Parse.elementsConversion (pin := MojoGrimoire.Parse.numberCallee?)
 *Definition: calls that convert.* A tuple has its own `len`, and `Tuple(…)` its
 own rule (`tupleConversion`). With no argument, a number type gives
-zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. `Bool(e)` is the truth
+zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. A call that is an
+operation on vectors comes first (`vectorConversion`). `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads it.
 `Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`), and so
@@ -44,8 +45,9 @@ of them.
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
-variable's type. The constants of `String` are read in the same way
-(`TyEnv.textMember`).
+variable's type. A type of vectors has the bound of its lanes in every lane, and
+`v.length` is the number of lanes. The constants of `String` are read in the
+same way (`TyEnv.textMember`).
 :::
 
 ```pins
@@ -55,12 +57,11 @@ MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 18050825814824558754
-
+MojoGrimoire.Parse.TyEnv.conversion 9102602859006493974
 
 MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
-MojoGrimoire.Parse.TyEnv.typeMember 13278328202954848838
+MojoGrimoire.Parse.TyEnv.typeMember 14542568851344876569
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

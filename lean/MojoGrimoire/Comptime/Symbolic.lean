@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Program
+import MojoGrimoire.Comptime.Declaration
 
 /-!
 A program with compile-time code as a program without it that is valid, up
@@ -16,127 +16,6 @@ where the body is written, and for no call of it
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- Adds the error `e` to what checks the current declaration. -/
-def addError (e : CheckError) : M Unit := do addExtra (← errorStmt e)
-
-/-- The values that stand for the parameters in brackets `sig` of the
-declaration `key`, where `outer` are the names in scope. The archetypes of
-the types come next in the order of the program. -/
-def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name × Meaning)) :
-    M (List (Name × Meaning)) := do
-  let mut bound : List (Name × Meaning) := []
-  let plain := sig.params.filter (·.kind == .either)
-  if let some p := (plain.dropWhile (·.default.isNone)).find? (·.default.isNone) then
-    addError (.invalidParameter p.name)
-  for p in sig.params do
-    let sc : Scope := { names := bound ++ outer, within := declScope key, static := true }
-    if bound.any (·.1 == p.name) then addError (.duplicate p.name)
-    let t ← caught (paramTy r sc p) fun e => do
-      addError e
-      pure (some .int)
-    let m ← match t with
-      | none => do
-        let bounds ← boundsOf r sc p
-        if p.bounds.isEmpty then addError (.invalidParameter p.name)
-        let st ← get
-        let sd := boundedType st.out key p.name bounds
-        let i := st.out.structs.length
-        set { st with out := { st.out with
-          structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
-        pure (Meaning.type (.struct sd.name))
-      | some t => do
-        let t := if p.kind == .variadic then .list t else t
-        addExtra (.decl s!"check__{p.name}" t none)
-        -- The values of a variadic parameter are no list: a use makes them.
-        pure (.value (← symbolFor (unknownNorm t p.name) t) (if p.kind == .variadic then .unknown else settledTy t))
-    bound := bound ++ [(p.name, m)]
-  pure bound
-
-/-- The claims of the signature `sig`, whose parameters are `bound`, after the
-checks of its default values and of the claims, which may not name an argument
-of the function, one of `args`. -/
-def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (Name × Meaning))
-    (facts : List Claim) (args : List Param := []) : M (List Claim) := do
-  let sc : Scope := { names := bound ++ outer, within := declScope key, static := true, facts }
-  for (p, i) in sig.params.zipIdx do
-    if let some e := p.default then
-      let sc := { sc with names := bound.take i ++ outer }
-      let _ ← caught (argumentFor r sc sc p e) fun e => do
-        addError e
-        pure (.type .unknown)
-  let claims ← sig.claims.mapM fun c => do
-    let c ← r.expr (sc.dynamics (args.map (·.name))) c
-    addExtra (.ifElse c [.pass] [])
-    conditionClaim c
-  pure (← withFacts sc claims).facts
-
-/-- Declares a function that holds the statements that check what stands in no
-body, if there are any, next in the order of the program. They are of the
-declaration `owner`, which names the function when it is of a file that the
-main one imports (`importedCheck`). They have the turn `turn`. -/
-def declareChecks (owner : Name := "") (turn : Turn := .file) : M Unit := do
-  let ss ← takeExtra
-  if ss.isEmpty then return
-  let (_, i) ← declareCheck owner turn ss
-  modify fun st => { st with out := { st.out with order := st.out.order ++ [.func i] } }
-
-/-- Checks the constants of the declaration `owner`, or of the file, that
-`chosen` tells. -/
-def declaredConstants (r : Reader) (owner : Option Name) (names : List (Name × Meaning))
-    (chosen : CtConst → Bool) : M Unit := do
-  for c in (← get).source.constants do
-    if c.owner == owner && chosen c then
-      let name := owner.elim c.name (· ++ "." ++ c.name)
-      let sc : Scope := { names, within := declScope name, static := true }
-      let turn := owner.elim .file (Turn.member · c.before)
-      if c.sig.params.isEmpty then
-        for x in c.name.splitOn ", " do
-          if let some m ← constantOf owner (owner.elim "" (· ++ ".")) names x then
-            let f ← checkerOf r sc m
-            setTurn f turn
-            modify fun st => { st with out := { st.out with
-              order := st.out.order ++ (List.range st.out.funs.length).filterMap fun i =>
-                if (st.out.funs[i]?).any (·.name == f) then some (Decl.func i) else none } }
-      else
-        let params ← unknownParams r name c.sig names
-        if let some e := c.value then
-          caught (do
-            let sc := { sc with names := params ++ names }
-            let t ← if c.ty == .unknown then pure c.ty else r.ty sc c.ty
-            let _ ← r.meaning sc t e) addError
-      declareChecks (owner.getD c.name) turn
-
-/-- Whether a value of the type `t` can be destroyed: the elements of a list and of
-an array too, and a value of the type of a parameter when its
-bounds say so. -/
-def destroyed (prog : Program) : Ty → Bool
-  | .struct a => !isArchetype prog a ||
-    conformsTo prog (.struct a) "Deinitable" || conformsTo prog (.struct a) "TrivialRegisterPassable"
-  | .list t | .array t _ => destroyed prog t
-  | _ => true
-
-/-- Checks the struct `sd` against the constants that its traits promise: each
-that has no value there needs one of its type in the struct. Each
-field needs a type whose values can be destroyed. -/
-def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
-  let source := (← get).source
-  let self := Ty.struct sd.name
-  let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
-  for tr in conformedTraits source sd do
-    for c in source.constants do
-      if c.owner == some tr.name && c.value.isNone then
-        let wrong : CheckError := .traitConformance sd.name tr.name
-        match ← memberOf self c.name with
-        | none => addError wrong
-        | some m => caught (do
-            match ← force r sc m with
-            | .value _ t => if t == c.ty || c.ty matches .struct _ | .unknown then pure () else reject sc wrong
-            | _ => pure ()) fun e => if e == wrong then addError e else pure ()
-  let out := (← get).out
-  let some made := findStruct out sd.name | return
-  if made.fields.any (!destroyed out ·.2) then
-    addError (if made.deinit.isSome then .missingExplicitDestruction "self" else .recursiveStruct sd.name)
 
 /-- A function or a method as written, with what its parameters in brackets
 are in the program that is checked, and its name there. -/
@@ -167,12 +46,6 @@ def plainSignature (fd : FunDecl) : Bool :=
 def ofSelf (s : Name) (fd : FunDecl) : FunDecl :=
   { fd with params := fd.params.map fun p =>
       if p.name == "self" && p.ty == .struct s then { p with ty := .struct "Self" } else p }
-
-/-- Whether the type `t`, which a trait promises a constant of, names no trait:
-such a constant is a value, and one of a trait a type. -/
-def isPlainType (source : Program) (t : Ty) : Bool :=
-  (Ty.structNames t).all fun s =>
-    !(preludeTraits.contains s || source.structs.any fun sd => sd.trait && sd.name == s) && (nameParts s).isNone
 
 /-- Runs `x`, and gives the declarations that it puts next in the order. -/
 def ordered (x : M Unit) : M (List Decl) := do
@@ -294,14 +167,31 @@ def declared (r : Reader) : M Program := do
       let some sd := source.structs[i]? | pure ()
       let names := [("Self", Meaning.type (.struct sd.name))]
       let (outer, ms) := (owns[i]?).getD ([], [])
+      -- What a trait gives its parameters, and what a struct takes from it.
+      let given := source.defaults.filterMap fun (x, _) =>
+        if sd.trait && x.startsWith (sd.name ++ ".") then some (x, x, (defaultParams source x).1) else none
+      order := order ++ (← ordered do
+        let constants := sd.trait && source.constants.any fun c => c.owner == some sd.name && c.value.isSome
+        if constants || !given.isEmpty then
+          -- In a trait, `Self` is any type that has the trait.
+          let self := boundedType (← get).out sd.name "Self" [sd.name]
+          modify fun st => { st with out := { st.out with structs := st.out.structs ++ [self] } }
+          declaredConstants r (some sd.name) [("Self", .type (.struct self.name))] (·.value.isSome)
+          for (x, key, ps) in given do
+            copyDefaults r key x ps [("Self", .type (.struct self.name))] true (memberSite sd x)
+        -- The methods that a struct takes from a trait come after its own.
+        for ((x, key, ps), j) in (if sd.trait then [] else inheritedKeys source sd).zipIdx sd.methods.length do
+          copyDefaults r key x ps names true (some (.method sd.name j))
+        declareChecks sd.name (.member sd.name sd.methods.length))
       unless sd.trait do
         let sig := (signature? source sd.name).getD {}
         order := order ++ (← ordered do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
           declareChecks sd.name (.promised sd.name)
-          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
-            if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x names (memberSite sd x))
+          for x in declaredKeys source do
+            if x == sd.name || x.startsWith (sd.name ++ ".") then
+              copyDefaults r x x (defaultParams source x).1 names true (memberSite sd x))
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
           if fd.name == "__init__" then body (.replaced i k) fd names facts []
@@ -318,7 +208,7 @@ def declared (r : Reader) : M Program := do
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
       let nth (fds : List FunDecl) (y : Name) := (fds.take i).countP (·.name == y)
       copyDefaults r (overloadName o.source.name (nth source.funs o.source.name))
-        (overloadName o.name (nth (← get).out.funs o.name)) o.params (.func i)
+        (overloadName o.name (nth (← get).out.funs o.name)) o.source.params o.params true (some (.func i))
       order := order ++ (← ordered declareChecks)
       body (.func i) o.source o.params facts (o.params.map (·.1))
       order := order ++ [d]
@@ -340,9 +230,9 @@ def withStrings (prog : Program) : Program :=
 
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
-path does with its variables. Otherwise what is known of its conditions.
+path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
 `uncovered` finds a construct outside the subset. -/
-def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop (List (Nat × Option Bool)) := do
+def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
   let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
@@ -351,15 +241,16 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
   checks.mapError fun r => .rejected (unmarked st r)
-  pure st.decided
+  pure st
 
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := numbered source
-  let decided ← checkDeclared uncovered (withOpened source)
-  let (prog, _) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided }
+  let found ← checkDeclared uncovered (withOpened source)
+  let (prog, st) ← (reached (reader readerFuel)).run
+    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+  if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
   pure prog

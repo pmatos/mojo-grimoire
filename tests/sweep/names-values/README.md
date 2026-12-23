@@ -75,8 +75,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Of the 505 probes here the model agrees with 448: 202 of the 210 in the grid and
-246 of the 295 others. The rest are in this folder's `behind.json`. They are, by
+Of the 505 probes here the model agrees with 454: 205 of the 210 in the grid and
+249 of the 295 others. The rest are in this folder's `behind.json`. They are, by
 cause:
 
 - the name of a generic type or function with no parameters given, and `List[Int]`

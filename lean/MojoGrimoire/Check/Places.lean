@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.State
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.RangeMethods
@@ -103,28 +104,6 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
       .error (.immutablePlace (.var f))
     else fieldOf prog t f
 
-/-- What stands for a member in the subscript of the name of a type. -/
-def typeSubscript : Name := "[]"
-
-/-- The error of the member `m` of the type named `x` when that type lacks it
-(`lackedMember`): a struct of the program, or a type of the prelude, none of
-whose members is a value here. A subscript (`typeSubscript`) gives a type its
-parameters, which these have none of; a trait takes none at all (#1597). A
-function has no members and no parameters either, and one of several of a name
-is `ambiguousCall`. -/
-def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
-  if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
-  else if (findFun prog x).isSome then
-    some (if overloadedFun prog x then .ambiguousCall x
-      else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
-  else if m == typeSubscript then
-    if (findStruct prog x).any (·.trait) then some (.notAList (.struct x))
-    else if (findStruct prog x).isSome || namedTy x != .struct x
-    then some (.arityMismatch x 0 1) else none
-  else match findStruct prog x with
-  | some sd => if hasMember sd m then none else some (lackedMember x m)
-  | none => if preludeTypes.contains x then some (.unknownAttribute x m) else none
-
 /-- Rejects the member `m` of the place `p` when `p` is the name of a type,
 with no variable in scope of that name, and the type lacks `m`
 (`lackedError?`, #1037). A member that a struct has is left to the lookup
@@ -209,7 +188,7 @@ def iteratorOrigins (vars : List VarState) (p : Place) : List Place :=
 
 /-- Whether a declaration owns an array of borrowed list iterators. -/
 def iteratorArray : Ty → Bool
-  | .array (.listIter _ k) _ => k != .consuming
+  | .array (.listIter _ k) _ => !(k matches .consuming | .pointer ..)
   | .array t _ => iteratorArray t
   | _ => false
 
@@ -412,7 +391,9 @@ def requireReadable (prog : Program) (p : Place) : CheckM Unit := do
       requireInit target o
       if let .iteratorArray sources := target.access then
         for source in sources do requireInit (← lookup (splitPlace source).1) source
-  | _ => requireInit v p
+  | _ =>
+    requireInit v p
+    requirePointers v p
 
 /-- The type of a place that is initialized, so that its value may be read;
 it rejects a use of a part that is uninitialized. A place reached through a

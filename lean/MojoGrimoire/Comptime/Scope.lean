@@ -141,6 +141,12 @@ structure State where
   owners : List (Name × Name) := []
   /-- When those functions have their turns, and which signatures need them. -/
   checks : Checks := {}
+  /-- What tells the body being read from others in both passes. -/
+  current : String := ""
+  /-- The method calls on a value of a type parameter, by the bodies that they
+  stand in and their texts, each with the trait whose default values it
+  takes. -/
+  viaTrait : List (String × Name) := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
@@ -227,7 +233,8 @@ def symbolFor (n : Norm) (t : Ty) : M Expr := do
   let fd : FunDecl := ⟨f, [], t, [.whileLoop (.bool true) [.pass]], none, false⟩
   set { st with
     symbols := (key, f) :: st.symbols, norms := (f, n) :: st.norms
-    out := { st.out with funs := st.out.funs ++ [fd] } }
+    out := { st.out with funs := st.out.funs ++ [fd] }
+    checks := { st.checks with turns := st.checks.turns ++ [(f, Turn.used)] } }
   return .call f []
 
 /-- The normal form of the unknown value of the type `t` that has the name

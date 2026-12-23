@@ -82,6 +82,8 @@ A method of an optional value named without a call is
 `unsupportedBoundMethod`.
 A view has element places too, which are places in what it shows. They may
 be changed when the view can change its elements.
+A value that holds a pointer may be read only while the pointer is valid, as the
+rule on the use of a pointer says.
 :::
 
 :::readable MojoGrimoire.Check.rangeIndexed MojoGrimoire.Check.rangeIndexBase.indexed MojoGrimoire.Check.rangeIndexBase (pin := MojoGrimoire.Check.checkAssign) (pin := MojoGrimoire.Check.subscriptType)
@@ -137,18 +139,12 @@ whole origin instead: it and the fields and elements of arrays after it
 are left out (`wholeOrigin`).
 :::
 
-:::readable MojoGrimoire.Check.typeSubscript MojoGrimoire.Check.lackedError? MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
-*Rule: a member that a struct's name lacks.* In $`S.m`, where $`S` names a
-struct and no variable in scope, a member $`m` that $`S` lacks is rejected
-before $`S` is looked up as a variable, so before the value assigned,
-the indices and the arguments: an unknown attribute of $`S`, or
-`notCopyable` for `copy`. A member that $`S` has leaves $`S` to be looked
-up, which is `unknownVariable`. The names of the types of the prelude, of
-functions and of modules follow the same rule. A subscript of a type's name
-gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
-none, and `notAList` for a trait or a module. Any member or subscript of the
-name of several functions is `ambiguousCall`. Typing a field $`p.f` applies this rule,
-types $`p`, then the field.
+:::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
+*Rule: when a lacked member is found.* In $`S.m`, where $`S` names a type, a
+function or a module and no variable in scope, a member $`m` that $`S` lacks is
+rejected before $`S` is looked up as a variable, so before the value assigned,
+the indices and the arguments. Typing a field $`p.f` applies this rule, types
+$`p`, then the field.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
@@ -170,7 +166,7 @@ MojoGrimoire.Check.iteratorArrayAccess 11495845769476770006
 
 MojoGrimoire.Check.iteratorSources 11078957149660612303
 
-MojoGrimoire.Check.iteratorArray 2633570467449801026
+MojoGrimoire.Check.iteratorArray 14575953183581165998
 
 MojoGrimoire.Check.findVar 9969240668472142703
 
@@ -208,13 +204,14 @@ MojoGrimoire.Check.rejectLackedMember_run 6941655394339735547
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 10383470066270908804
+MojoGrimoire.Check.requireReadable 13405558310055961408
 
 MojoGrimoire.Check.typedPrefix 10143429120434420934
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 10247231352984684792
+MojoGrimoire.Check.checkAssign 185417831217421211
+
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
@@ -249,8 +246,4 @@ MojoGrimoire.Check.wholeOrigin 2433083551232660984
 MojoGrimoire.Check.wholeOrigin.go 10008751913471653495
 
 MojoGrimoire.Check.checkTupleIndex 9189077624081422990
-
-MojoGrimoire.Check.typeSubscript 4776282864535645055
-
-MojoGrimoire.Check.lackedError? 15341461185368365658
 ```

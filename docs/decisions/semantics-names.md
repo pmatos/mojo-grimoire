@@ -54,6 +54,11 @@ first calls it. `Check.Checks` tells it which of the functions are checks,
 which parameter, result or field needs which of them, and the turn of one that
 nothing has used (`Check.Turn`).
 
+A default value other than a literal is checked as a constant is, and belongs to
+the signature right after the type of its parameter (`Check.defaultPart`). One that
+a trait gives belongs to the trait's method and to each struct that takes the
+method. If nothing uses it, it has its turn among the members of the trait.
+
 A wrong constant has no value. The call of its check stands where its value
 would, so an error is reported at the first use and hides what the use itself
 would be wrong for.

@@ -1,0 +1,107 @@
+import MojoGrimoire.Check.State
+import MojoGrimoire.Check.PointerMethods
+
+/-!
+When a pointer may be used (#1822).
+
+A pointer is a reference kept in a value. The type of what holds it names the
+places that it may point to, and each use of the pointer needs all of them:
+none may have been invalidated, as an element of a list is when the list
+changes, and none moved away. A use of the pointer alone, such as a copy,
+finds a part of what it names destroyed; one that may reach the target finds
+it uninitialized.
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- The shape of the place that the part `p` of an origin names. -/
+def _root_.MojoGrimoire.Core.OriginPart.shape (p : OriginPart) : Shape :=
+  (p.root, p.steps.flatMap fun
+    | .field f => [.field f]
+    | .element | .index => [.listElem]
+    | .pointee | .origin => [])
+
+/-- The shapes of the places that the pointers in a value of type `t` may
+point to. -/
+def originShapes (t : Ty) : List Shape := (originParts t).map (·.shape)
+
+/-- The targets of the pointers in a value of type `t` whose origin a caller
+gives (`MojoGrimoire.Core.openRoot`), each a variable that holds a value and
+that no name reaches. -/
+def openTargets : Ty → List VarState
+  | .listIter t (.pointer k (.parts ps)) =>
+    let access : Access := match k with
+      | .changing => .mutable
+      | .reading => .readOnly
+      | _ => .refParam
+    ((ps.filter fun p => isOpenRoot p.root).map fun p => ⟨p.root, t, access, [], [], [[]], [], []⟩) ++ openTargets t
+  | .list t | .array t _ | .listIter t _ => openTargets t
+  | _ => []
+
+/-- The targets of the pointers that the parameters of `fd` take, as its body
+finds them (`openTargets`). -/
+def openStates (fd : FunDecl) : List VarState := fd.params.flatMap fun p => openTargets p.ty
+
+/-- Rejects a use of the place `p` of the variable `v` when a change
+invalidated a pointer in it. -/
+def requireFresh (v : VarState) (p : Place) : CheckM Unit := do
+  if (← get).stale.contains v.name then flowThrow (.invalidatedReference p)
+
+/-- Rejects a use of a pointer of type `t` when a place that it may point to
+holds no value: as an uninitialized value when the use `reaches` the target
+or the target was an element of a list, and otherwise as one partly
+destroyed. -/
+def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
+  for q in originParts t do
+    if q.root == consumedRoot then flowThrow (.uninitializedUse q.place)
+    if let some w := (← get).vars.find? (·.name == q.root) then
+      let path := (splitPlace q.place).2
+      unless initialized w.uninit path && !(w.moved ++ w.pieces).any (path.isPrefixOf ·) do
+        flowThrow (if reaches || q.steps.contains .element then .uninitializedUse q.place
+          else .partiallyDestroyed q.root)
+
+/-- Rejects a use of a pointer of type `t` when a part of a place that it may
+point to was moved away, whatever part the use reaches. -/
+def requireWhole (t : Ty) : CheckM Unit := do
+  for q in originParts t do
+    if let some w := (← get).vars.find? (·.name == q.root) then
+      let path := (splitPlace q.place).2
+      if !w.uninit.any (·.isPrefixOf path) && w.uninit.any (fun u => path.isPrefixOf u && u != path) then
+        flowThrow (.partiallyDestroyed q.root)
+
+/-- The error of an origin in a type of the signature of `fd` that names no
+parameter: a name that is none and no origin parameter. -/
+def signatureOriginError (fd : FunDecl) : Option CheckError :=
+  (fd.params.map (·.ty) ++ [fd.result]).findSome? fun t =>
+    (pointedParts t).findSome? fun (k, p) => match originName? p.root with
+      | some x => if k == .inferred then some (.unknownVariable x) else none
+      | none => if fd.params.any (·.name == p.root) then none else some (.unknownVariable p.root)
+
+/-- Rejects an origin in the type `t` that names nothing in scope, or a
+variable where an origin is expected. -/
+def rejectOriginNames (t : Ty) : CheckM Unit := do
+  let vars := (← get).vars
+  let known (x : Name) := vars.any (·.name == x)
+  for q in originParts t do
+    if let some x := originName? q.root then
+      -- The origin that a parameter `x: Pointer[T, _]` leaves open.
+      if vars.any fun v => v.name == x && (originParts v.ty).any (·.root == q.root) then continue
+      if known x then throw (.valueAsType x)
+      unless known q.root do throw (.unknownVariable x)
+    else unless known q.root || q.root == consumedRoot do throw (.unknownVariable q.root)
+
+/-- Rejects a use of the pointers in the place `p` of the variable `v`: one
+that was invalidated, or whose target is gone (`requireTargets`). -/
+def requirePointers (v : VarState) (p : Place) (reaches : Bool := false) : CheckM Unit := do
+  if holdsPointer v.ty then
+    requireFresh v p
+    requireTargets v.ty reaches
+
+/-- Whether the receiver `p`, of type `t`, of the method `m` is read again
+once the arguments are evaluated: a pointer whose target the call names is
+not. -/
+def readAgain (reads : Bool) (t : Ty) (m : Name) : Bool := reads && !(isPointer t && pointeeMethod m)
+
+end MojoGrimoire.Check

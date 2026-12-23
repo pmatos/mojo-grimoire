@@ -34,6 +34,8 @@ the declaration alone (`MojoGrimoire.Check.Shape`).
 declarable types, and its result type is declarable or $`\mathsf{None}`;
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
+So is an origin in one of these types that names neither a parameter nor an
+origin parameter.
 :::
 
 :::readable MojoGrimoire.Check.checkConformances
@@ -57,6 +59,8 @@ initializer a list or array of a struct, at any depth, reaches the
 struct. For `mut`, `var` and `ref`, it takes at least two layers of lists
 or arrays. So `mut x: Array[List[Pair], 2]` reaches `Pair`, while
 `mut x: List[Pair]` and `x: Pair` reach no struct declaration.
+A pointer to a list or an array reaches what that list or array does, and one to
+a struct reaches nothing.
 :::
 
 :::readable MojoGrimoire.Check.DeclChecks MojoGrimoire.Check.overloadKind MojoGrimoire.Check.initSignature MojoGrimoire.Check.initParams MojoGrimoire.Check.checkInits MojoGrimoire.Check.checkInitDecls
@@ -104,11 +108,11 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 9167655101113847734
+MojoGrimoire.Check.checkSignature 2781114944930507817
 
 MojoGrimoire.Check.checkConformances 9570565090500803075
 
-MojoGrimoire.Check.containerStruct 4402289356835674062
+MojoGrimoire.Check.containerStruct 14167890282955224465
 
 MojoGrimoire.Check.nestedContainer 15257486730128099263
 

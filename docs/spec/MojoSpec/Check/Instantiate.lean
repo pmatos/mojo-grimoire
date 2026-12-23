@@ -42,6 +42,8 @@ error of the body reaches it. Otherwise either branch can continue or break. A l
 with a constant false test skips its body. A loop with a constant true
 test continues past the loop only through a reachable `break` of its own.
 The test itself remains whole, including both operands of `and` and `or`.
+So are the targets that the pointers among the parameters leave open
+(`openStates`).
 :::
 
 :::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.instReturnDrops MojoGrimoire.Check.synthesizedDestructors
@@ -106,6 +108,7 @@ the index is read. A program that the tiers accept and that holds a
 constant test that makes code dead (`programFolds`) is rejected at
 its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
 (`checkFolded`).
+What the calls of C functions pass is compared last (`checkForeign`).
 :::
 
 :::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded
@@ -137,7 +140,7 @@ MojoGrimoire.Check.instBlock 7199110306763230023
 
 MojoGrimoire.Check.instStmt 15040401720153465554
 
-MojoGrimoire.Check.instBody 6715870963410230867
+MojoGrimoire.Check.instBody 17104160685273062651
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
@@ -155,9 +158,9 @@ MojoGrimoire.Check.instStmtTemps 8852060856737418769
 
 MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
-MojoGrimoire.Check.instantiate 8137230615195428413
+MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 17556229752099709625
+MojoGrimoire.Check.checkInstBodies 11831296173471069116
 
 MojoGrimoire.Check.checkInst 958236323809724191
 

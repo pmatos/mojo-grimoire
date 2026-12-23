@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
@@ -60,15 +61,16 @@ at most (`inferRounds`). -/
 def roundLimit : Nat := 64
 
 /-- The program `prog` with the types of tuples and the choices of places
-that it uses declared, and what `infer` makes of it. Each round declares
+that it uses declared, and what `infer` makes of it, with the `else` block of
+each loop where the loop ends (`joinLoopElses`). Each round declares
 what the one before it found, up to `fuel` of them. -/
 def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program × Program
-  | 0 => (prog, infer prog)
+  | 0 => (prog, joinLoopElses (infer prog))
   | fuel + 1 =>
     let q := infer prog
     let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
     let next := (programCallNames q).foldl declarePick next
-    if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, q)
+    if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel
 
 end MojoGrimoire.Parse

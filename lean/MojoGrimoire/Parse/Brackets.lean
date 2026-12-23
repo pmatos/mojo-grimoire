@@ -105,6 +105,37 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
     expectSym "]"
     return [a]
 
+/-- The generic types of the library that a file names only once it imports
+them. -/
+def importedGenerics : List Name := ["Set", "DictEntry"]
+
+/-- What the name `s` before brackets begins the text of. In a file that does
+not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which
+only the program itself can declare. -/
+def ownName (s : Name) : P Name := do
+  pure (if importedGenerics.contains s && !(← get).imports.contains s then s ++ " " else s)
+
+/-- The tokens `ts` in brackets, where the names before brackets begin texts
+as in `ownName`. -/
+def spelledNames (ts : List Tok) : P (List Tok) := do
+  let after := ts.drop 1 ++ [.newline]
+  (ts.zip after).mapM fun
+    | (.ident x, .sym "[") => return .ident (← ownName x)
+    | (t, _) => pure t
+
+/-- Whether the text `s` applies the generic type `g` of the library: a
+bracket follows its name directly, which begins no later than the word it
+ends. -/
+def appliesIn (g : Name) (s : String) : Bool :=
+  (s.splitOn (g ++ "[")).dropLast.any fun before =>
+    !before.toList.getLast?.any fun c => c.isAlphanum || c == '_'
+
+/-- Where the reading of the text `s` of a name begins, whose tokens are
+`toks`: the names that the file of the text imports are those that the text
+applies as such (`ownName`). -/
+def textState (s : String) (toks : List Token) : PState :=
+  { toks, lines := [], bodies := [], imports := importedGenerics.filter (appliesIn · s) }
+
 /-- Reads brackets with arguments, from their `[`, and gives their text. The
 arguments are read with `value` and `type` too, so that brackets that hold
 anything else are a syntax error, as are two for one name (#1740). -/
@@ -114,17 +145,7 @@ def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
   unless ((← bracketArgs value type fuel).filterMap (·.1)).Nodup do
     fail "a keyword parameter that was already used"
   let some (inner, _) := closedBrackets 0 st.toks | fail "expected `]`"
-  pure (spell none inner)
-
-/-- The generic types of the library that a file names only once it imports
-them. -/
-def importedGenerics : List Name := ["DictEntry"]
-
-/-- What the name `s` before brackets begins the text of. In a file that does
-not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which
-only the program itself can declare. -/
-def ownName (s : Name) : P Name := do
-  pure (if importedGenerics.contains s && !(← get).imports.contains s then s ++ " " else s)
+  pure (spell none (← spelledNames inner))
 
 /-- Reads the brackets after the name of a type, and the members after it,
 such as `.T`, if there are any, and gives their text. -/
@@ -140,6 +161,10 @@ def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
       return "." ++ x ++ (← typeSuffix value type n)
     return ""
 
+/-- Whether a call follows the brackets that the tokens `ts` start with. -/
+def called (ts : List Token) : Bool :=
+  (closedBrackets 0 ts).any fun (_, rest) => rest.head?.any (·.tok == .sym "(")
+
 /-- Whether an index in brackets that a unit of a text names is next,
 `[byte=0:2]` (#1820). -/
 def atUnitIndex : P Bool := do
@@ -150,7 +175,8 @@ def atUnitIndex : P Bool := do
 /-- The place that the brackets after the place `p` name, when they are
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
-none before the arguments of a call, `f[](x)`. The name of a unit, as in
+none before the arguments of a call, `f[](x)`, or those of an operation on
+vectors, `v.slice[4]()` (`vectorParameters`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -159,7 +185,8 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
-    let ordinary : Bool := !empty && match index.run { st with toks := st.toks.drop 1 } with
+    let operation := vectorParameters.contains x && called st.toks
+    let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
     if ordinary || (← atUnitIndex) then return none

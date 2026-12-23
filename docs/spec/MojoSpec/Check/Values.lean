@@ -76,6 +76,8 @@ In the type phase, which skips that literal's failure, it initializes the
 value with no other check.
 A variable whose value is a view is bound as a reference to the elements
 that the view shows.
+A pointer that does not convert has the error that the rule on such pointers
+gives.
 :::
 
 :::readable MojoGrimoire.Check.checkReturnValue
@@ -96,7 +98,7 @@ MojoGrimoire.Check.argOwn 3583634688912278876
 
 MojoGrimoire.Check.valueOwn 13818742343602425952
 
-MojoGrimoire.Check.checkInitValue 9501414848656321964
+MojoGrimoire.Check.checkInitValue 5040945466111637459
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 

@@ -114,10 +114,15 @@ end
 
 mutual
 /-- The names in the type `t`, from left to right, inside `depth`
-containers, up to the first repeated parameter name of a function type. -/
+containers, up to the first repeated parameter name of a function type. One
+whose `abi` names no conventions gives none: that is an error before its names
+(#1907). A pointer is no container, and what holds it does not hold what it
+points to. -/
 def typeUses (inFn : Bool) (depth : Nat) : Ty → List TypeUse
   | .struct s => [⟨s, depth, inFn⟩]
+  | .listIter t (.pointer ..) => typeUses inFn 0 t
   | .list t | .listIter t _ | .array t _ => typeUses inFn (depth + 1) t
+  | .fn _ _ (.abi _) => []
   | .fn ps r _ => paramUses [] ps ++ if (repeatedParam [] ps).isSome || anyRepeatsParam ps then [] else typeUses true 0 r
   | _ => []
 

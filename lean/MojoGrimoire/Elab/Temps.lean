@@ -70,7 +70,11 @@ def valueRootTy (prog : Program) (env : TyEnv) (e : Expr) : Option Ty :=
     let search := match e with
       | .method p m _ => searchResult (placeTyOf prog env p) m
       | _ => false
-    if sig.origin.isNone && !search then some sig.result else none
+    if sig.origin.isNone && !search then
+      some (if holdsPointer sig.result then
+        (exprTyAt prog (fun x => (env.lookup x).map (⟨·, .parts [⟨x, []⟩], .changing⟩)) e).getD sig.result
+        else sig.result)
+    else none
   | .copy p => placeTyOf prog env p
   | .list t _ => some t
   | _ => none
