@@ -63,7 +63,7 @@ a requirement, is in [traits](../traits/README.md) (#1333).
 10. **An initializer is a requirement** as any method: `Self(3)` and `T(3)`
     work when the trait asks for `__init__(out self, n: Int)`, which
     `@fieldwise_init` meets, and a trait may give one (`df_construct_arg`,
-    `df_construct_fieldwise`, `df_construct_missing`, `df_init_default`).
+    `df_construct_fieldwise`, `df_construct_missing`).
     A method that ends its receiver, `deinit self`, is one too
     (`df_deinit_self*`).
 
