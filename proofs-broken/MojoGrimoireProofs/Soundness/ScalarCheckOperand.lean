@@ -14,30 +14,6 @@ open CheckReads
 
 namespace ScalarCheck
 
-/-- No argument of the fragment reads a getter late, so none has cleanup
-until a getter is called. -/
-theorem scalarGetterCleanup (prog : Program) {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
-    getterHasCleanup prog e = false := by
-  rcases opArg_cases h with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨f, args, rfl, callee, -⟩ |
-    ⟨_, _, rfl, _⟩ | ⟨_, _, _, rfl, _, _⟩
-  · exact Check.getterHasCleanup_int prog _
-  · exact Check.getterHasCleanup_bool prog _
-  · exact Check.getterHasCleanup_place prog _
-  · simp [Check.getterHasCleanup_call, lateGetter_field callee]
-  · exact Check.getterHasCleanup_unary prog _ _
-  · exact Check.getterHasCleanup_binary prog _ _ _
-
-/-- No argument of a list of arguments of the fragment has cleanup until a
-getter is called. -/
-theorem scalarGettersCleanup (prog : Program) {P : List (Name × Ty)} :
-    ∀ {es params}, opActuals prog P es params = true → gettersHaveCleanup prog es = false
-  | [], _, _ => Check.gettersHaveCleanup_nil prog
-  | e :: es, _, h => by
-    obtain ⟨he | he, hes⟩ := opActuals_cons h
-    · simp [Check.gettersHaveCleanup_cons, scalarGetterCleanup prog he, scalarGettersCleanup prog hes]
-    · obtain ⟨_, _, _, _, rfl, -⟩ := forwardPlace_parts he
-      simp [Check.gettersHaveCleanup_cons, Check.getterHasCleanup_place, scalarGettersCleanup prog hes]
-
 mutual
 /-- An argument of the fragment destroys nothing inside it. -/
 theorem scalarExprDrops {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr}, opArg prog P e = true →

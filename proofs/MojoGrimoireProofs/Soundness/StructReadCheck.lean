@@ -18,8 +18,21 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 type `t`: each field is looked up in the struct of the type before it. -/
 def typeOfPath (prog : Program) (t : Ty) : Place → Option Ty
   | .var _ => some t
-  | .field q f => (typeOfPath prog t q).bind fun u => (fieldOf prog u f).toOption
+  | .field q f => match typeOfPath prog t q with
+    | some (.struct s) => (prog.structs.find? (·.name == s)).bind (declaredTy · f)
+    | _ => none
   | _ => none
+
+/-- A field has a type only as a declared field of a struct. -/
+theorem typeOfPath_field {prog : Program} {t u : Ty} {q : Place} {f : Name}
+    (h : typeOfPath prog t (.field q f) = some u) :
+    ∃ s sd, typeOfPath prog t q = some (.struct s) ∧ Declares prog s sd ∧ declaredTy sd f = some u := by
+  simp only [typeOfPath] at h
+  split at h
+  · next s typed =>
+    obtain ⟨sd, found, declared⟩ := Option.bind_eq_some_iff.mp h
+    exact ⟨s, sd, typed, found, declared⟩
+  · cases h
 
 /-- A path of fields followed by one more field. -/
 theorem FieldPath.snoc {prog : Program} {t mid u : Ty} {steps : List Step} {f : Name}
@@ -28,6 +41,26 @@ theorem FieldPath.snoc {prog : Program} {t mid u : Ty} {steps : List Step} {f : 
   induction h with
   | nil => exact last
   | field found declared _ ih => exact .field found declared (ih last)
+
+/-- The type of the place of fields `p` is the type that its path of
+fields leads to. -/
+theorem fieldPath_of_typeOf {prog : Program} {t : Ty} {x : Name} :
+    ∀ (p : Place) (steps : List Step) (u : Ty), fieldSteps p = some (x, steps) →
+      typeOfPath prog t p = some u → FieldPath prog t steps u
+  | .var _, steps, u, path, typed => by
+    simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
+    simp only [typeOfPath, Option.some.injEq] at typed
+    obtain ⟨-, rfl⟩ := path
+    subst typed
+    exact .nil
+  | .field q f, steps, u, path, typed => by
+    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
+    simp only [Prod.mk.injEq] at eq
+    obtain ⟨rfl, rfl⟩ := eq
+    obtain ⟨s, sd, before, found, declared⟩ := typeOfPath_field typed
+    exact (fieldPath_of_typeOf q inner _ hq before).snoc (.field found declared .nil)
+  | .index .., _, _, path, _ | .transferred _, _, _, path, _ | .deref .., _, _, path, _ => by simp [fieldSteps] at path
 
 /-- A place of fields goes through no getter. -/
 theorem throughGetter_fields (prog : Program) {x : Name} : ∀ {p : Place} {steps : List Step},

@@ -19,6 +19,10 @@ structure ReceiverField (prog : Program) (name : Name) (p : Place) (t : Ty) : Pr
 variable {prog : Program} {name : Name} {p : Place} {t : Ty} {m : Machine} {loc : Nat}
   {val : Value} {pending : List Path}
 
+theorem ReceiverField.declared (path : ReceiverField prog name p t) :
+    FieldPath prog (.struct name) ((splitPlace p).2.map Step.field) t :=
+  fieldPath_of_typeOf p _ t path.steps path.typed
+
 /-- A place made of fields alone needs no index evaluation. -/
 theorem fixIndices_fields (index : Expr → EvalM Int) (locate : Place → EvalM Ref) {root : Name} :
     ∀ {q : Place} {steps : List Step}, fieldSteps q = some (root, steps) →

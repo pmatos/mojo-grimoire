@@ -20,9 +20,9 @@ scalar expression of the grammar, in a frame of the fragment, records
 changes only, types `e` at the declared type of `r`, and, where ownership
 is validated, finds `y` initialized in the state it starts from. -/
 theorem refAssign_scalar {L R : List Name} {P : List (Name × Ty)} {prog : Program} {s out : Check.State}
-    {r y : Name} {v : VarState} {m sub tmp : Bool} {e : Expr} (mode : ScalarMode s)
+    {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool} {e : Expr} (mode : ScalarMode s)
     (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
-    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true)
     (ok : (checkAssign prog (.var r) e).run s = .ok ((), out)) :
     out = {s with changes := out.changes} ∧ ScalarTypedAs prog (Strict s) s.vars e v.ty ∧

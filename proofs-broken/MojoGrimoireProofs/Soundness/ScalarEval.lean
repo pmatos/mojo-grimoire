@@ -21,32 +21,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 namespace ScalarEval
 
-/-- An expression that is neither a place nor a call gives its value as
-its result and as its operand. -/
-theorem ofValue {prog : Program} {ctx : EvalContext prog} {vars env e t}
-    (direct : ∀ n, evalResult prog (n + 1) env e = nested 1 (do pure (.value (← evalExpr prog n env e))) ∧
-      evalOperand prog (n + 1) env e = nested 1 (do pure (Operand.ofResult (← evalResult prog n env e))))
-    (run : ∀ {building : Bool} fuel (m : Machine), ctx.ready fuel → ScalarFrameAt ctx.parts prog m.store vars env building →
-      Executes (evalExpr prog fuel env e) m (fun v store => ValueOf t v ∧ OverwritesAt ctx.fields env m.store store)) :
-    ScalarRunsAt prog ctx vars env e t := by
-  have result {building : Bool} (fuel : Nat) (m : Machine) (calls : ctx.ready fuel)
-      (frame : ScalarFrameAt ctx.parts prog m.store vars env building) :
-      Executes (evalResult prog fuel env e) m (fun r store => Returns t r ∧ OverwritesAt ctx.fields env m.store store) := by
-    cases fuel with
-    | zero => exact Executes.out _ _
-    | succ n =>
-      rw [(direct n).1]
-      exact ((run n m (ctx.mono calls (Nat.le_succ n)) frame).bind fun v _ ⟨hv, grown⟩ =>
-        Executes.pure ⟨⟨v, rfl, hv⟩, grown⟩).nested 1
-  intro building fuel m calls frame
-  refine ⟨run fuel m calls frame, ?_, result fuel m calls frame⟩
-  cases fuel with
-  | zero => exact Executes.out _ _
-  | succ n =>
-    rw [(direct n).2]
-    exact ((result n m (ctx.mono calls (Nat.le_succ n)) frame).bind fun r _ ⟨⟨v, eq, hv⟩, grown⟩ =>
-      Executes.pure ⟨eq ▸ .val hv, grown⟩).nested 1
-
 theorem testedScalar {prog : Program} {fuel : Nat} {m : Machine} {op ta t v}
     (arg : ScalarValue ta v) (checked : unaryTy op ta = .ok t) :
     Gives (testedResult op (.value v) (destroy prog fuel)) m (ValueOf t) := by
@@ -122,29 +96,6 @@ theorem arithmeticStep {prog : Program} {ctx : EvalContext prog} {vars env} {op 
 end ScalarEval
 
 open ScalarEval
-
-/-- Only calls in the expression need a rule for entering a body.
-Each rule receives the induction hypotheses for the arguments. -/
-structure CallSteps (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env)
-    (e : Expr) : Prop where
-  ordinary : ∀ {f fd args}, CallSite f args e → ScalarCallee prog f fd → ArgsRunAt prog ctx vars env fd args →
-    CallRunsAt prog ctx vars env f args (Returns fd.result)
-  initializer : ∀ {S sd fd args}, CallSite S args e → findStruct prog S = some sd → constructs prog S = true →
-    sd.init = some fd → initializerEligible prog sd fd = true →
-    ArgsRunAt prog ctx vars env {fd with params := fd.params.tail} args →
-    CallRunsAt prog ctx vars env S args (fun r => ∃ v, r = .value v ∧ WholeValue prog (.struct S) v)
-
-/-- The same call rules apply to every subexpression. -/
-theorem CallSteps.below {prog ctx vars env e a} (steps : CallSteps prog ctx vars env e)
-    (sub : ∀ {f args}, CallSite f args a → CallSite f args e) : CallSteps prog ctx vars env a where
-  ordinary site := steps.ordinary (sub site)
-  initializer site := steps.initializer (sub site)
-
-/-- Restricting call rules to an argument uses its membership in the
-argument list, even when the argument is paired with a parameter. -/
-theorem CallSteps.argument {prog ctx vars env g es a} (steps : CallSteps prog ctx vars env (.call g es))
-    {α : Type} {ps : List α} {p : α} (mem : (a, p) ∈ es.zip ps) : CallSteps prog ctx vars env a :=
-  steps.below (.arg (List.of_mem_zip mem).1)
 
 /-- All the evaluation forms of a well-typed expression preserve its type
 at any depth and fuel admitted by the call rules. A scalar expression

@@ -18,12 +18,12 @@ passed mutably. The variable is not an alias bound with `ref`. -/
 inductive ListBorrow (vars : List VarState) (x : Name) : Expr × Param → Prop where
   | root {v : VarState} {u : Ty} {n : Name} {c : Conv}
       (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-      (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+      (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
       (mode : c = .read ∨ c = .mutable) :
       ListBorrow vars x (.place (.var x), ⟨c, n, .list u⟩)
   | element {v : VarState} {u : Ty} {n : Name} {i : Expr}
       (found : vars.find? (·.name == x) = some v) (list : v.ty = .list u)
-      (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp) :
+      (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp) :
       ListBorrow vars x (.place (.index (.var x) i), ⟨.mutable, n, u⟩)
 
 end MojoGrimoire.Check
