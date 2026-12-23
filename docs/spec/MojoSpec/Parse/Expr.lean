@@ -232,4 +232,10 @@ MojoGrimoire.Parse.condRest 18419277342589371968
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
 MojoGrimoire.Parse.braces 380603128862363132
+
+MojoGrimoire.Parse.comparand 5296520794195784176
+
+MojoGrimoire.Parse.compareRest 1853366384269718739
+
+MojoGrimoire.Parse.chainLinks 14706334559303598642
 ```
