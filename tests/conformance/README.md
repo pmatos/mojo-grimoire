@@ -70,6 +70,28 @@ program by itself, because the model reads one file.
 Those on which the model is wrong are in
 [`tests/sweep/generated/`](../sweep/README.md).
 
+## Programs that need an input
+
+A program runs in an empty directory of its own, with no arguments, no
+variables in its environment and nothing on standard input. One that needs
+more says so in `NAME.input.json` beside it, or in the field `input` of its
+row in a cases file. Each field may be left out:
+
+```json
+{"stdin": "ab\n", "args": ["7"], "env": {"HOME": "/h"},
+ "files": {"in.txt": "1\n2\n", "raw": {"latin1": "a\u00ff"}, "empty/": ""}}
+```
+
+`files` holds the files below that directory. A path that ends in `/` is an
+empty directory. Bytes that are not UTF-8 are written as `latin1`, one
+character for each byte. The compiler's program and the model find the same
+input ([`conformance_input.py`](../../scripts/conformance_input.py)).
+
+`record` adds `wrote` to the result when the run changed files: each of them
+with what it holds after the run, or null when it is gone. The model must
+leave the same. Do not record a program that prints `argv()[0]`, which names
+the place where it was built.
+
 ## Running it
 
 ```sh
