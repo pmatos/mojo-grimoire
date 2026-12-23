@@ -175,6 +175,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
+    else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
@@ -189,11 +190,13 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > 0) ("lambda (" ++ markedText slash star (argTexts ps) ++ ")" ++ (if raises then " raises" else "") ++
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
+  | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
+    else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else f ++ "(" ++ argsText args ++ ")"
   | .method (.deref x (.list t es)) m [] =>
     match layoutName? m, t with

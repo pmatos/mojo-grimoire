@@ -116,8 +116,9 @@ def isArchetype (prog : Program) (s : Name) : Bool :=
 /-- Whether `t` is a type parameter whose bound does not give the trait
 `k`: `Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as
 they inherit it, and `Deinitable` only with itself or a trait that
-inherits it. A concrete type is never lacking here (#1333). -/
-def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
+inherits it. Of the concrete types, only memory of the program's own
+is lacking here, `Deinitable` (`givenAway`, #1333, #1822). -/
+def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := k == "Deinitable" && givenAway t || match t with
   | .struct s => match findStruct prog s with
     | some sd => sd.archetype && !conformsTo prog t k && !(k == "Movable" && sd.copying != .none)
     | none => false
@@ -217,7 +218,7 @@ def Ty.substStructs (σ : List (Name × Ty)) : Ty → Ty
   | .list t => .list (Ty.substStructs σ t)
   | .listIter t k => .listIter (Ty.substStructs σ t) k
   | .array t n => .array (Ty.substStructs σ t) n
-  | .fn ps r raises => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) raises
+  | .fn ps r effect => .fn (FnParams.substStructs σ ps) (Ty.substStructs σ r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with the structs `σ` replaced. -/

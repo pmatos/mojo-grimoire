@@ -20,7 +20,7 @@ what a caller may do with it.
 *Definition: the type of a function value.* The type of the function `f`
 used as a value has `f`'s parameters, but an `out` one, each with its
 name, convention, type, kind and default value, then `f`'s result, which an `out` parameter
-gives when there is one, and whether `f` raises. A value of a function
+gives when there is one, and `f`'s effect. A value of a function
 type is called with the parameters of its type, where a parameter written
 with no name has the empty name, and the call gives a value of the
 type's result, never a reference. Every type is larger than nothing, so a
@@ -47,14 +47,16 @@ a convention that takes what the other's is given: the same convention,
 or `read` for any, since a function that reads a parameter may also be
 given one that the caller moves or lends mutably. The results have the
 same shape, and a function that does not raise converts to a type that
-may raise, never the other way round.
+may raise, never the other way round. A function with the conventions of C
+converts only to a type with the same conventions, and no other function
+converts to such a type.
 :::
 
 :::readable MojoGrimoire.Check.paramsRenamed MojoGrimoire.Check.fnConverts MojoGrimoire.Check.converts MojoGrimoire.Check.implicitlyFits MojoGrimoire.Check.viewConverts
 *Definition: conversion of function values.* Any value of a function type
 converts to a function type that differs only in the names of its own
-parameters: the conventions, the parameter types, the result and whether
-it raises are the same, and a function type inside a parameter or the
+parameters: the conventions, the parameter types, the result and the
+effect are the same, and a function type inside a parameter or the
 result keeps its parameter names. So a value of type
 `def(x: Int) thin -> Int` converts to `def(Int) thin -> Int`, but one of
 type `def(f: def(x: Int) thin -> Int) thin -> Int` does not convert to
@@ -76,7 +78,7 @@ function type does.
 :::
 
 ```pins
-MojoGrimoire.Check.funTy 17661297558085355100
+MojoGrimoire.Check.funTy 4271682319351791231
 
 MojoGrimoire.Check.fnParamList 88369794800702570
 
@@ -92,7 +94,7 @@ MojoGrimoire.Check.fnParamsConvert 16336728071945060020
 
 MojoGrimoire.Check.fnConverts 5380705042433383725
 
-MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
+MojoGrimoire.Check.fnConverts_of_notFn 13373561965027001978
 
 MojoGrimoire.Check.fnConverts_int 8995305413423217931
 
@@ -102,7 +104,7 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 8032218730512518889
+MojoGrimoire.Check.nameConverts 2555537093984420396
 
 MojoGrimoire.Check.paramsRenamed 2224136646645580364
 

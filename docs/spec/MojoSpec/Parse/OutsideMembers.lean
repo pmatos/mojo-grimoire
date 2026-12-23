@@ -47,9 +47,11 @@ are not specified yet are those listed: the operators called by name, such as
 operations on the lanes of a vector. The operators themselves are specified.
 :::
 
-:::readable MojoGrimoire.Parse.numberCallOutside
+:::readable MojoGrimoire.Parse.numberCallOutside MojoGrimoire.Parse.vectorMemberOutside
 *Definition: vectors.* A call of a number type with several values, such as
-`Int8(1, 2)`, is outside the subset.
+`Int8(1, 2)`, is outside the subset. So are a member of a vector that the
+sections on vectors do not describe, such as `dtype`, and an operation whose
+result nothing fixes.
 :::
 
 ```pins
@@ -61,5 +63,7 @@ MojoGrimoire.Parse.unmodelledNumberMembers 9089556892213023573
 
 MojoGrimoire.Parse.outsideNumberMember 13902433124534579941
 
-MojoGrimoire.Parse.numberCallOutside 13579006730499347327
+MojoGrimoire.Parse.numberCallOutside 13219790993659793465
+
+MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 ```

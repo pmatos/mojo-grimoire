@@ -123,7 +123,7 @@ or a literal requires a choice of length unit. Leave an unknown type to
 checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
-  | .string | .str _ => some .ambiguousStringLength
+  | .string | .str _ | .struct "StaticString[]" | .listIter (.struct "$text") _ => some .ambiguousStringLength
   | .list _ | .array .. | .num _ | .unknown => none
   | .listIter _ (.view _) => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
@@ -211,7 +211,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     if m == "$moveIterator" && (t matches .listIter ..) then markMoved prog p
     if consumed.isNone then copiedReceiver sig self args
     for q in takenArgs sig.params args do markMoved prog q
-    leaveEdge
+    leaveEdge prog
     recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
       ((if changing then [.index p (.int 0)] else []) ++ (← changedArgs prog sig.allParams (.place p :: args)))
     recheckIntElemArgs prog sig.params args ks

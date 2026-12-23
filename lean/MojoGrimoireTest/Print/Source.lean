@@ -81,6 +81,10 @@ private def y : Expr := .place (.var "y")
   "    with f(2) as s.k:", "        with g() as xs[i]:", "            pass", "        print(1)"]
 #guard raw ["def main():", "    with f(1) as x, x as _, c:", "        print(x)"] ==
   raw ["def main():", "    with f(1) as x:", "        with x:", "            with c:", "                print(x)"]
+-- A request for memory names its argument (#1822).
+#guard printsAs ["from std.memory import alloc, dealloc, Layout", "", "def main():",
+  "    var a = alloc[Int]({length=2})", "    var b = alloc(Layout[Int](count=3))", "    dealloc(a^)",
+  "    dealloc(b^)"]
 -- Calls, methods, copies, transfers of fields, lists and arrays.
 #guard printsAs ["def f(xs: List[Int], mut a: Array[Int, 2], var s: S) -> Int:",
   "    var ys = List[Int](xs)", "    xs.append(s^.k)", "    var t = s^.copy()",

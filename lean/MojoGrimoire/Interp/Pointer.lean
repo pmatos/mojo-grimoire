@@ -11,9 +11,29 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The first of `n` new places for values of the type `t`, each of which holds
+`blank`: no value yet, or the fields of a struct without theirs. -/
+def newMemory (t : Ty) (n : Int) (blank : Value) : EvalM Ref := do
+  let n := n.toNat
+  let r ← allocAs (.array t n) (.list ((Storage.empty : Storage Value).pushMany n blank) n)
+  pure { r with path := [.elem 0] }
+
+/-- Gives back the memory that `r` is in. A value left there is not
+destroyed, and no place is there any more. -/
+def freeMemory (r : Ref) : EvalM Unit := writeRef ⟨r.loc, []⟩ (.list .empty 0)
+
+/-- What the methods of a pointer do with a value: `destroy` destroys one, `move`
+gives what moving it gives, and `blank` is a value of a type that is still to be
+built. -/
+structure ValueSteps where
+  destroy : Value → EvalM Unit
+  move : Value → EvalM Value
+  blank : Ty → EvalM Value
+
 /-- Runs the method `m` of a pointer to `target`, a value of type `t`, with
-the arguments `vs`. -/
-def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (destroy : Value → EvalM Unit) :
+the arguments `vs`. A value that `unsafe_write` puts into memory moves there, and
+moves again when `unsafe_take_pointee` takes it out. -/
+def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (steps : ValueSteps) :
     EvalM Result := do
   let moved (k : Int) : EvalM Result := do pure (.value (.pointer (← target.offset t k)))
   match m, vs with
@@ -32,16 +52,29 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (d
     let some n := (← get).book.alignment t
       | throw (.outside s!"the alignment of a value of type {Print.tyText t}")
     pure (.value (.int n))
+  | "$new", [k] => do pure (.value (.pointer (.place (← newMemory t (← asInt k) (← steps.blank t)))))
+  | "$held", [] => pure (.value (.pointer target))
+  | "$free", [] => do
+    freeMemory (← match target with
+      -- Memory for nothing has no place.
+      | .place ⟨loc, [.elem 0]⟩ => do
+        if (← get).book.arrays[loc]? matches some (.array _ 0) then pure ⟨loc, []⟩ else pointee t target (vacant := true)
+      | _ => pointee t target (vacant := true))
+    pure (.value .none)
   | "$address", [] => do pure (.value (.int (wrap (← target.number t))))
   | "unsafe_offset", [k] | "__add__", [k] => do moved (← asInt k)
   | "__sub__", [.pointer other] | "offset_from", [.pointer other] => do pure (.value (.int (← other.distance t target)))
-  | "unsafe_write", [v] | "unsafe_store", [v] => do
+  | "unsafe_write", [v] => do
+    let r ← pointee t target (vacant := true)
+    writeRef r (← steps.move v)
+    pure (.value .none)
+  | "unsafe_store", [v] | "$write", [v] => do
     writeRef (← pointee t target (vacant := true)) v
     pure (.value .none)
-  | "unsafe_take_pointee", [] => do pure (.value (← take (← pointee t target)))
+  | "unsafe_take_pointee", [] => do pure (.value (← steps.move (← take (← pointee t target))))
   | "unsafe_load", [] => do pure (.value (← readRef (← pointee t target)))
   | "unsafe_deinit_pointee", [] => do
-    destroyRef (← pointee t target) destroy
+    destroyRef (← pointee t target) steps.destroy
     pure (.value .none)
   | "unsafe_mut_cast", [] => pure (.value (.pointer target))
   | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
@@ -55,9 +88,9 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (d
 /-- Calls the method `m` of the pointer to `target`, of type `t`, with the
 arguments that `load` gives for its parameters. -/
 def pointerCall (t : Option Ty) (target : PointerTarget) (m : Name) (args : List Expr)
-    (load : List Param → List Expr → EvalM (List Arg)) (destroy : Value → EvalM Unit) : EvalM Result := do
+    (load : List Param → List Expr → EvalM (List Arg)) (steps : ValueSteps) : EvalM Result := do
   let some (.listIter u k) := t | stuck "a pointer with no pointer type"
   let some sig := pointerMethod u k m args.length | stuck s!"unknown method {m} of a pointer"
-  pointerRun u target m (← (← load sig.params args).mapM (·.read)) destroy
+  pointerRun u target m (← (← load sig.params args).mapM (·.read)) steps
 
 end MojoGrimoire.Interp

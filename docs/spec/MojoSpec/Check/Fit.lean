@@ -156,7 +156,7 @@ MojoGrimoire.Check.arityMisfit 183623437602831817
 
 MojoGrimoire.Check.Fit 11003472406119733517
 
-MojoGrimoire.Check.extendShape 7846671643651418520
+MojoGrimoire.Check.extendShape 16716996214855975815
 
 MojoGrimoire.Check.extendParams 11275979340126317544
 
@@ -194,7 +194,8 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
-MojoGrimoire.Check.typeName 9670098884772521881
+MojoGrimoire.Check.typeName 4404053807430594616
+
 
 MojoGrimoire.Check.staticArg 4945165691095300610
 

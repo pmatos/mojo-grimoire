@@ -233,12 +233,20 @@ def readValue (v : Value) : EvalM Value := do
   unless v.initialized do stuck "reading an uninitialized or destroyed value"
   pure v
 
+/-- Whether `r` lies in memory with a number of places, such as that of
+`alloc`, that is still there. A place in it may hold no value yet (#1822). -/
+def inMemory (r : Ref) : EvalM Bool := do
+  let m ← get
+  pure (m.book.arrays[r.loc]? matches some (.array ..) && m.store[r.loc]? matches some (.list ..))
+
 /-- Stops the run when the location of `r` has an address: a pointer made of
-that address has led to a value that is gone (#1903). -/
+that address has led to a value that is gone (#1903). Memory of the program's
+own may hold no value yet, which stops it too. -/
 def goneAt (r : Ref) : EvalM Unit := do
   let book := (← get).book
   if let some e := book.places[r.loc]?.bind (book.entries[·]?) then
     fail (.noValueAt e.start "the value there is gone")
+  if ← inMemory r then throw (.outside "reading memory that holds no value")
 
 /-- Reads the value reached by `r`. An operation on a list's storage,
 such as locating an index, only needs the list itself to be present. -/
@@ -269,6 +277,7 @@ theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
 def writeRef (r : Ref) (w : Value) : EvalM Unit := do
+  if (← get).book.readOnly.contains r.loc then throw (.outside "a write to memory that is only to be read")
   let some v := (← get).store[r.loc]? | stuck "no such location"
   let some v' := v.set r.path w | do
     if r.path.getLast? matches some (.listLength _) then fail .indexOutOfBounds

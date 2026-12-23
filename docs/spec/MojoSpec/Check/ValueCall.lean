@@ -28,6 +28,8 @@ a callee that is an expression is evaluated before the arguments, and a
 callee that is a place is read after them. The arguments are passed by
 the type's conventions, and the call gives a value of the type's result.
 Its late getters wait for it, as those of an ordinary call do.
+When the callee is a C function, the kinds of what the call passes and takes
+are noted.
 A callee of a function type other than the recorded one is a type
 mismatch; a callee of any other type has no `__call__`: once its
 arguments are typed, the call is `missingMethod`.
@@ -45,9 +47,9 @@ reach the next statement through it.
 :::
 
 ```pins
-MojoGrimoire.Check.checkErrorCall 7581760442034223504
+MojoGrimoire.Check.checkErrorCall 7030451440847143299
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 
-MojoGrimoire.Check.checkValueCall 9861602198069956126
+MojoGrimoire.Check.checkValueCall 17851200460654927912
 ```

@@ -22,7 +22,8 @@ without a type, which is `noMatchingInit`.
 :::readable MojoGrimoire.Parse.emptyBraces MojoGrimoire.Parse.bracesValue
 *Rule: empty braces.* `{}` where a type is expected is a call of that type
 without arguments: an empty dictionary, a zero, or a value of a struct of the program.
-Where none is expected it has no type, as `[]` has none.
+Where none is expected it has no type, as `[]` has none. `{length = n}` is a
+`Layout` where one is expected.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCreation
@@ -42,7 +43,7 @@ MojoGrimoire.Parse.dictLiteral 1434656406706178311
 
 MojoGrimoire.Parse.emptyBraces 18069432371450611019
 
-MojoGrimoire.Parse.bracesValue 7951846887675977231
+MojoGrimoire.Parse.bracesValue 319111188665564371
 
-MojoGrimoire.Parse.appliedCreation 5832479135089395709
+MojoGrimoire.Parse.appliedCreation 13951692061674666804
 ```

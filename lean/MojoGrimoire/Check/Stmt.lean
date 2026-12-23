@@ -266,6 +266,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
       (finishText prog false args)
+    recordPrint
     for a in args do
       if a matches .call .. then
         if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)"

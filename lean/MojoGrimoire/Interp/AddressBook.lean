@@ -22,7 +22,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Memory that has an address. `ty` is the type of what lies in it, and for
 a buffer that of an array of as many elements as it has room for. `home` is
 where the value is, and for a buffer where its list was last seen. `gone`
-holds once the memory was given back. -/
+holds once the memory was given back. `reserved` memory is what a program asked
+the system for: it can be given back in parts, `gaps`, each from an address on
+and before another one, and its type is `unknown` until it is used. -/
 structure AddressEntry where
   start : Nat
   size : Nat
@@ -30,17 +32,21 @@ structure AddressEntry where
   home : Ref
   buffer : Bool
   gone : Bool := false
+  reserved : Bool := false
+  gaps : List (Nat × Nat) := []
 
 /-- The entries, in the order of their addresses, the first free address, the
 entry of each location that has one, the types of the locations that hold an
 array, whose value looks like that of a list, the entries of the texts in each
-location, and the layouts of the structs of the program. -/
+location, the locations that hold memory which a program may only read, and
+the layouts of the structs of the program. -/
 structure AddressBook where
   entries : Array AddressEntry := #[]
   free : Nat := 65536
   places : Std.HashMap Nat Nat := {}
   arrays : Std.HashMap Nat Ty := {}
   texts : Std.HashMap Nat (List (List Step × Nat)) := {}
+  readOnly : List Nat := []
   structs : List StructDecl := []
   layouts : Thunk (List (Name × TypeLayout)) := Thunk.pure []
 

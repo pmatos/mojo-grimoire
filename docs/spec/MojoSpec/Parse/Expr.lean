@@ -48,8 +48,9 @@ argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
-*Definition: expressions.*
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.keywordIndex MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
+*Definition: expressions.* An index that has a name may be a slice, as in
+`s[byte=1:3]`.
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
@@ -89,13 +90,13 @@ called, `g[S, R](x)`, calls the instance of a generic function at those
 type arguments; with one, `g[S](x)`, it reads as the call of an indexed
 value until the generic functions are known (`explicitCall`). A field, an index or `^` after a
 call or a method call reads the location that the call names
-(`Term.asPlace`), and so does a field or a method after an operator
+(`Term.asPlace`), and so does a field, a method or an index after an operator
 expression in parentheses. `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
+`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -125,6 +126,7 @@ The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
 `Pointer[Int, o].unsafe_dangling()` and the casts of a pointer (`pointerCast`)
 are read here too. `size_of[T]()` and `align_of[T]()` are the sizes of the type
 $`T` when the program imports them and no local variable has the name.
+`Layout[T](length=n)` asks for memory (`layoutLength?`).
 :::
 
 ```pins
@@ -142,15 +144,15 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 14372483214037985335
+MojoGrimoire.Parse.trailers 4750191292109021554
 
-MojoGrimoire.Parse.primary 18311181338335279584
+MojoGrimoire.Parse.primary 8239754740669996950
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.annotation 3754713262587861387
+MojoGrimoire.Parse.annotation 1230914507192336700
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
@@ -164,9 +166,11 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 7035561193437032008
+MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 18419277342589371968
 
-MojoGrimoire.Parse.braces 380603128862363132
+MojoGrimoire.Parse.braces 15956902335597468132
+
+MojoGrimoire.Parse.keywordIndex 16745557508899711649
 ```

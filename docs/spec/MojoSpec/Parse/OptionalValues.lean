@@ -32,11 +32,12 @@ with the type `Optional` alone, hold a value of the type that $`x` has with
 nothing expected of it.
 :::
 
-:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
-*Rule: tests for `None`.* `o is None`, `o == None` and `None == o` hold when
+:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.sameValue MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
+*Rule: identity.* `o is None`, `o == None` and `None == o` hold when
 $`o` is empty, and `o is not None`, `o != None` and `None != o` when it is
 full. This needs no comparison of what $`o` holds. `None is o` is rejected:
-`is` belongs to the optional value on its left.
+`is` belongs to the optional value on its left. Between two shared owners, `a is b`
+holds when both own the same value.
 :::
 
 :::readable MojoGrimoire.Parse.besideOptional MojoGrimoire.Parse.optionalComparison
@@ -53,6 +54,8 @@ $`T` beside it optional ones of that type.
 :::
 
 ```pins
+MojoGrimoire.Parse.sameValue 11273778020656137154
+
 
 MojoGrimoire.Parse.inferWrapped 17306480104824226624
 
@@ -68,7 +71,7 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 9566693919987873397
+MojoGrimoire.Parse.identity 12919254270356627245
 
 MojoGrimoire.Parse.identityCall 13452467606469266262
 

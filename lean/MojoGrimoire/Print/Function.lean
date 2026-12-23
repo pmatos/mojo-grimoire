@@ -210,13 +210,18 @@ def paramText (p : Param) : String :=
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
-view, nothing for one that returns `None`, and `-> T` otherwise. -/
+view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
+one that returns `None`, and `-> T` otherwise. -/
 def resultText (fd : FunDecl) : String :=
+  let view (o : Name) := fd.params.any fun p => p.name == o && p.ty matches .listIter _ (.view _)
   match fd.origin, fd.result with
+  | some os, .listIter (.struct "$text") _ =>
+    let places := os.map fun o => o ++ if view o then ".origin" else "[0]"
+    " -> StringSpan[origin_of(" ++ ", ".intercalate places ++ ")]"
   | some os, .listIter t (.view _) =>
     " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
   | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
-      if fd.params.any fun p => p.name == o && (p.ty matches .listIter _ (.view _)) then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
+      if view o then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
 /-- The lines of a function at the depth `d`, with its parameters in brackets
@@ -235,7 +240,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    effectText fd.effect ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

@@ -17,8 +17,14 @@ namespace MojoGrimoire.Core
 
 /-- The names that the origin of a function's result may have beside the
 parameters (#1903): the reference leads to memory that no variable is known
-to hold, `-> ref[MutUntrackedOrigin] T`, and may change it or not. -/
-def untrackedResults : List String := ["MutUntrackedOrigin", "ImmUntrackedOrigin"]
+to hold, `-> ref[MutUntrackedOrigin] T`, and may change it or not. The last
+is `sharedOrigin`. -/
+def untrackedResults : List String := ["MutUntrackedOrigin", "ImmUntrackedOrigin", "$shared"]
+
+/-- The name in the origin of a result that lets a program change what the
+reference leads to, also through a parameter that is only read (#1822). Only
+a type of the library has it, `MojoGrimoire.Core.sharedOwner`. -/
+def sharedOrigin : String := "$shared"
 
 /-- Whether a reference whose origin has the names `os` may only be read,
 whatever is passed. -/

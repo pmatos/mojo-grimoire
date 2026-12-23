@@ -81,6 +81,11 @@ def passOn (c : Conv) (m : Bool) : Bool :=
   | .ref => m
   | _ => false
 
+/-- What `passOn` gives for the receiver of a method whose result has the
+origin `os`: what several owners share may always be changed. -/
+def receiverPassesOn (os : List Name) (c : Conv) (m : Bool) : Bool :=
+  os.contains sharedOrigin || passOn c m
+
 mutual
 /-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), or a
 call that returns a reference with one among its origin arguments, at any
@@ -146,7 +151,7 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     | some s =>
       if os.contains s.name && !receiverByCopy p s then
         let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-        pure (some (resolve (← get).vars target ++ rest, passOn s.conv (← mutableOf p) && mr))
+        pure (some (resolve (← get).vars target ++ rest, receiverPassesOn os s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
   | .withDrops e _ _ _ => locOfAs prog strict e mutableOf

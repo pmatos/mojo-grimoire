@@ -29,7 +29,7 @@ then the values.
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
-a comparison of tuples whose elements lack it.
+a comparison of tuples, or of shared owners, whose values lack it.
 :::
 
 ```pins
@@ -50,5 +50,5 @@ MojoGrimoire.Core.copyingLookups 12769608295199296786
 
 MojoGrimoire.Core.constrainedLookup 8123758007501323528
 
-MojoGrimoire.Core.constrainedMethod 14155896599993483100
+MojoGrimoire.Core.constrainedMethod 9018075964600125945
 ```

@@ -22,13 +22,14 @@ The syntax of a function's declaration, which a method shares.
 *Definition: functions.*
 
 $$`\begin{array}{lcl}
-\mathit{fun} & ::= & \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathsf{raises}^?~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block} \\
+\mathit{fun} & ::= & \mathsf{def}~f~\mathit{tparams}^?(\mathit{param}^*)~\mathit{effects}~(\to \mathit{result})^?~(\mathsf{where}~e)^?~\mathit{block} \\
 \mathit{result} & ::= & \mathit{type} \mid \mathsf{ref}~[x^+]~\mathit{type}
 \end{array}`
 
 A function
-without a result returns $`\mathsf{None}`. `raises` is part of the
-function type. A call that may raise requires a surrounding handler or a
+without a result returns $`\mathsf{None}`. The effects `raises` and `abi(s)`
+are written as in a function type, but never `thin`, and are part of the
+function's type. A call that may raise requires a surrounding handler or a
 function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
 parameters named; it names at least one. In either kind of result,
 `lambda:` starts a `lambda`, which is no type. The syntax
@@ -78,7 +79,7 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 11690948944694732619
+MojoGrimoire.Parse.funDecl 15660076654871912451
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 

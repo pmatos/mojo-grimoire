@@ -134,6 +134,36 @@ def bufferHome (i : Nat) (e : AddressEntry) : EvalM (Option Ref) := do
 /-- Stops the run: a program used `address`, where there is no value. -/
 def noValue {α : Type} (address : Nat) (what : String) : EvalM α := fail (.noValueAt address what)
 
+/-- The value of the type `t` that zero bytes make. There is none to give for
+an optional value, and none for a list or a text. -/
+def zeroOf (book : AddressBook) : Nat → Ty → Option Value
+  | 0, _ => none
+  | fuel + 1, t => match t with
+    | .num _ | .bool => Value.ofBits t 0
+    | .listIter _ (.pointer ..) => some (.pointer (.address 0))
+    | .array t n => do pure (.list (Storage.empty.pushMany n (← zeroOf book fuel t)) n)
+    | .struct s => do
+      if isOptionalName s then none
+      let sd ← book.structs.find? (·.name == s)
+      let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← zeroOf book fuel t)
+      return .struct s fields
+    | _ => none
+
+/-- Gives the entry `i`, of memory that no one has used, the type `t`, which
+is used `offset` bytes after its start. Where no value of `t` lies in a row of
+them, it holds bytes. -/
+def settleReserved (i : Nat) (e : AddressEntry) (t : Ty) (offset : Nat) : EvalM AddressEntry := do
+  let size ← strideOf t
+  let t := if size == 0 || offset % size != 0 then .num (.int .uint8) else t
+  let count := e.size / (← strideOf t)
+  -- Memory that holds no value yet can still be written to.
+  let zero := (zeroOf (← get).book partDepth t).getD .uninit
+  writeRef e.home (.list (Storage.empty.pushMany count zero) count)
+  let e := { e with ty := .array t count }
+  modify fun m => { m with book := { m.book with
+    entries := m.book.entries.set! i e, arrays := m.book.arrays.insert e.home.loc e.ty } }
+  pure e
+
 /-- The place of the value of the type `t` at `address`. With `vacant`, memory
 that a value may be written to will do. -/
 def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
@@ -143,7 +173,9 @@ def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
   if e.gone then noValue address was
   let offset := address - e.start
   let size ← strideOf t
+  if e.gaps.any fun (low, high) => low < address + size && address < high then noValue address "no memory"
   if e.size < offset + size then noValue address "too little memory"
+  let e ← if e.ty == .unknown then settleReserved i e t offset else pure e
   let book := (← get).book
   let path ← match book.pathTo (AddressBook.plainTy t) partDepth e.ty offset with
     | some path => pure path

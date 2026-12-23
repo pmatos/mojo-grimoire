@@ -24,7 +24,7 @@ def $pick[T](c: Bool, ref a: T, ref b: T) -> ref [a, b] T:
 
 The parameters of `$view[T]` are `read` ones instead, so what it returns
 cannot change. A function of the prelude is declared in the same way, for the
-types of the arguments of each call, and so is `repr`.
+types of the arguments of each call, and so are `repr`, `alloc` and `dealloc`.
 :::
 
 :::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.roundLimit
@@ -46,5 +46,5 @@ MojoGrimoire.Parse.inferRounds 15948548106814602708
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 13203909676661308621
+MojoGrimoire.Parse.functionDecl? 14556005770644087893
 ```

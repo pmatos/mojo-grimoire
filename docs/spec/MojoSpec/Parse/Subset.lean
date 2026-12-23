@@ -156,9 +156,10 @@ an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
-The library's declarations that read the surroundings are part of the program
-from the start (`withInput`), and so are the declarations of the questions about
-the build that the file imports. In the absence of an error or exclusion the result is the program
+The declarations of the questions about the build that the file imports
+are added first. Those of the library that read the surroundings are part of the
+program from the start too (`withInput`).
+In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::

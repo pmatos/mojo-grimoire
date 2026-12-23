@@ -21,12 +21,12 @@ in scope, and the binding adds one variable of its type, a reference
 whose origins are the places that the variable may be, which may point
 into no temporary, and changes nothing else. -/
 theorem refVar_check {prog : Program} {sig : FunDecl} {s out : Check.State} {x y : Name}
-    (notTemp : ∀ w, s.vars.find? (·.name == y) = some w → ∀ os m sub, w.access ≠ .alias os m sub true)
+    (notTemp : ∀ w, s.vars.find? (·.name == y) = some w → ∀ os ss m, w.access ≠ .alias os ss m true)
     (ok : (checkSimple prog sig (.refDecl x (.place (.var y)))).run s = .ok ((), out)) :
-    ∃ w m sub, s.vars.find? (·.name == y) = some w ∧ s.vars.any (·.name == x) = false ∧
-      out = {s with vars := ⟨x, w.ty, .alias (resolvePlace s.vars (.var y)) m sub false,
+    ∃ w ss m, s.vars.find? (·.name == y) = some w ∧ s.vars.any (·.name == x) = false ∧
+      out = {s with vars := ⟨x, w.ty, .alias (resolvePlace s.vars (.var y)) ss m false,
         [], [], [], [], []⟩ :: s.vars} := by
-  obtain ⟨mid, t, m, sub, tmp, fresh, checked, read, temp, rfl⟩ := Check.RefFacts.refPlace_ok ok
+  obtain ⟨mid, t, m, ss, tmp, fresh, checked, read, temp, rfl⟩ := Check.RefFacts.refPlace_ok ok
   rw [Check.checkIndices_var] at checked
   cases checked
   cases found : s.vars.find? (·.name == y) with
@@ -63,14 +63,14 @@ theorem refVar_check {prog : Program} {sig : FunDecl} {s out : Check.State} {x y
       cases temp
       simp only [Option.any_some, Bool.or_false]
     subst none
-    exact ⟨w, m, sub, rfl, fresh, rfl⟩
+    exact ⟨w, m, ss, rfl, fresh, rfl⟩
 
 /-- An accepted `ref` binding to a variable gives a reference that may be
 changed through exactly when the variable may. -/
 theorem refVar_mutable {prog : Program} {sig : FunDecl} {s out : Check.State} {x y : Name}
     (ok : (checkSimple prog sig (.refDecl x (.place (.var y)))).run s = .ok ((), out)) :
-    ∃ t os sub tmp, out.vars.head? =
-      some ⟨x, t, .alias os (canChangeIn s.vars (.var y)) sub tmp, [], [], [], [], []⟩ := by
+    ∃ t os ss tmp, out.vars.head? =
+      some ⟨x, t, .alias os ss (canChangeIn s.vars (.var y)) tmp, [], [], [], [], []⟩ := by
   have get (st : Check.State) : (MonadState.get : CheckM Check.State).run st = .ok (st, st) := rfl
   unfold checkSimple at ok
   rw [bind_value (get s)] at ok
@@ -108,9 +108,9 @@ theorem refVar_mutable {prog : Program} {sig : FunDecl} {s out : Check.State} {x
       split at target
       · cases target
       · cases target
-        obtain ⟨sub, mid', subs, rest⟩ := bind_success ok
-        change Except.ok (ε := CheckError) (_, s) = _ at subs
-        cases subs
+        obtain ⟨ss, mid', ss, rest⟩ := bind_success ok
+        change Except.ok (ε := CheckError) (_, s) = _ at ss
+        cases ss
         obtain ⟨tmp, mid2, temp, last⟩ := bind_success rest
         have same : mid2 = s := tempOrigin_place prog _ s mid2 tmp temp
         subst mid2
@@ -128,7 +128,7 @@ theorem checkedRefDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog : Pro
     (ok : (checkSimple prog sig (.refDecl x (.place (.var y)))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.refDecl x (.place (.var y))) s s' := by
   obtain ⟨t, os, sub0, tmp, head⟩ := refVar_mutable ok
-  obtain ⟨w, m, sub, found, fresh, rfl⟩ := refVar_check (fun w found =>
+  obtain ⟨w, m, ss, found, fresh, rfl⟩ := refVar_check (fun w found =>
     (locals.access.shape (List.mem_of_find?_eq_some found)).notTemp) ok
   simp only [List.head?_cons, Option.some.injEq, VarState.mk.injEq, Access.alias.injEq] at head
   have mem := List.mem_of_find?_eq_some found
@@ -146,7 +146,7 @@ theorem checkedRefDeclStmt {L R : List Name} {P : List (Name × Ty)} {prog : Pro
       shape rfl head.2.2.1.2.1
   · intro v hv
     rcases List.mem_singleton.mp hv with rfl
-    refine .inr ⟨named, out, notP, locals.access.scalarTy (v := w) mem (nameY ▸ outY) (nameY ▸ notPY), z, m, sub, ?_⟩
+    refine .inr ⟨named, out, notP, locals.access.scalarTy (v := w) mem (nameY ▸ outY) (nameY ▸ notPY), z, m, ss, ?_⟩
     simp only [resolved]
 
 end MojoGrimoire.Soundness

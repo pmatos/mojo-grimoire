@@ -283,7 +283,7 @@ origins of all of them, and two that may change their target are
 :::
 
 ```pins
-MojoGrimoire.Check.lenMisfit 12546174551641488367
+MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
@@ -291,7 +291,7 @@ MojoGrimoire.Check.printArg 10150647998398576404
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 2923598621650449904
+MojoGrimoire.Check.checkExprAs 15136635573349553079
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 

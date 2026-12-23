@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Check.ForeignKinds
 
 /-!
 The checking of functions used as values and of calls of values (#418),
@@ -16,7 +17,8 @@ once the arguments are evaluated, the arguments are passed by the type's
 conventions, and the call gives the type's result, a value. A callee of
 any other type lacks the method `__call__`. Inference records the
 callee's type in the call, and the interpreter passes the arguments as
-that type says.
+that type says. A C function takes what a call passes, but for a `String`,
+and two calls of one agree on the kinds of values (`foreignEvent`, #1907).
 -/
 
 namespace MojoGrimoire.Check
@@ -26,14 +28,14 @@ open MojoGrimoire.Core
 /-- A message can be made from a writable value, including a literal
 string. With no operand, `raise` forwards the current exception. A
 `raise` leaves by its error edge once its message is made. -/
-def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : CheckM Ty := do
+def checkErrorCall (prog : Program) (f : Name) (args : List Expr) (message : CheckM Unit) : CheckM Ty := do
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
   message
   if f == "$raise" then
     modify fun s => { s with raising := true }
-    leaveEdge
+    leaveEdge prog
     modify fun s => { s with live := false }
   pure (if f == "$raise" then .noneType else .struct "Error")
 
@@ -52,13 +54,14 @@ def checkValueCall (prog : Program) (asRef late : Bool) (t : Ty) (c : Expr) (arg
     (callee : CheckM Ty) (typing own : CheckM Unit)
     (check : List Param → Nat → Nat → CheckM (List (List Place × Nat))) : CheckM Ty := do
   match t with
-  | .fn ps r raises =>
+  | .fn ps r effect =>
     let sig := { fnSig ps r with params := ⟨.read, valueCallee, t⟩ :: fnParamList ps }
     let n := sig.params.length
     let locs ← locationArgs prog sig.params (c :: args)
     callOrder own (arityMisfit .call valueCallee n (args.length + 1)) locs
       (check sig.params n (args.length + 1)) fun ks => do
-        checkRaises raises
+        checkRaises (effect == .mayRaise)
+        if let some f := foreignCallee? c then (foreignEvent prog f ps r).forM instRecord
         finishCall prog asRef late valueCallee sig (c :: args) ks
   | _ =>
     match ← callee with

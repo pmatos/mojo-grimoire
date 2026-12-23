@@ -36,11 +36,11 @@ theorem placeRef_origins {prog : Program} {vars : List VarState} {env : Env} (fr
   cases found : vars.find? (·.name == (splitPlace p).1) with
   | some v =>
     cases access : v.access with
-    | alias os may sub tmp =>
+    | alias os may ss tmp =>
       cases tmp with
       | true => simp [found, access] at named
       | false =>
-        obtain ⟨b, bound, o, mem, origin⟩ := frame.origins _ _ os may sub found access
+        obtain ⟨b, bound, o, mem, origin⟩ := frame.origins _ _ os may ss found access
         rw [resolvePlace_alias found access]
         exact ⟨rebase o p, List.mem_map_of_mem mem, here.rebase bound origin⟩
     | _ =>
@@ -49,26 +49,6 @@ theorem placeRef_origins {prog : Program} {vars : List VarState} {env : Env} (fr
   | none =>
     rw [resolvePlace_plain fun w seen => by rw [found] at seen; cases seen]
     exact ⟨p, List.mem_singleton_self p, here⟩
-
-/-- Running a `ref` binding to a bound variable is never stuck. It binds
-the new name to the variable's own reference and changes nothing else, or
-runs out of fuel or stack. -/
-theorem execRef_var {env : Env} {y : Name} {b : Binding} (bound : env.lookup y = some b) (prog : Program)
-    (fuel : Nat) (refs : Bool) (x : Name) (m : Machine) :
-    ReadOnly (execStmt prog fuel refs env (.refDecl x (.place (.var y)))) m
-      ((x, ⟨b.ref, false, b.ty, true⟩) :: env) := by
-  cases fuel with
-  | zero => exact ReadOnly.out _ _
-  | succ n =>
-    have located : ReadOnly (evalRef prog n env (.place (.var y))) m b.ref := by
-      cases n with
-      | zero => exact ReadOnly.out _ _
-      | succ k => simp only [evalRef]; exact (readVariableRef bound prog k m).nested 1
-    have ty : refTy prog env (.place (.var y)) = b.ty := by simp [refTy, Interp.placeTy, bound]
-    simp only [execStmt, ty]
-    apply ReadOnly.nested
-    apply located.bind
-    exact ReadOnly.pure _ m
 
 /-- A `ref` binding to a place, accepted and run, keeps the agreement of
 the checker's references with the run's, when checking the indices of the
@@ -79,7 +59,7 @@ theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {en
     (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
     (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
     RefFrame out.vars env' := by
-  obtain ⟨mid, t, may, sub, tmp, fresh, checked, read, temp, rfl⟩ := refPlace_ok accepted
+  obtain ⟨mid, t, may, ss, tmp, fresh, checked, read, temp, rfl⟩ := refPlace_ok accepted
   obtain ⟨n, _, _, r, located, rfl⟩ := execRef_ok ran
   have same := indices mid checked
   have now := frame.aligned same

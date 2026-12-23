@@ -132,11 +132,12 @@ Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
 :::
 
-:::readable MojoGrimoire.Interp.noteArray MojoGrimoire.Interp.allocAs MojoGrimoire.Interp.goneAt
+:::readable MojoGrimoire.Interp.noteArray MojoGrimoire.Interp.allocAs MojoGrimoire.Interp.inMemory MojoGrimoire.Interp.goneAt
 *Definition: locations with an address.* A location that holds a list or an array remembers
 the type of its elements, which gives them their size. A pointer that was made
 of an address can lead to a location whose value is gone. A read there stops the
-program with `noValueAt`.
+program with `noValueAt`. A read of memory from `alloc` that holds no value
+stops the program too.
 :::
 
 :::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none
@@ -195,6 +196,8 @@ list is built.
 :::
 
 ```pins
+MojoGrimoire.Interp.inMemory 10446703874997615453
+
 MojoGrimoire.Interp.fieldStep 11809316958254382367
 
 MojoGrimoire.Interp.missingPart 6661352313074638036
@@ -233,7 +236,7 @@ MojoGrimoire.Interp.readValue 7098949112041349641
 
 MojoGrimoire.Interp.readRef 1583881493287826863
 
-MojoGrimoire.Interp.writeRef 16318355598751963693
+MojoGrimoire.Interp.writeRef 2635318375422508548
 
 MojoGrimoire.Interp.emit 11346800339520605651
 
@@ -285,5 +288,5 @@ MojoGrimoire.Interp.noteArray 17069079197530089236
 
 MojoGrimoire.Interp.allocAs 2051904462702429978
 
-MojoGrimoire.Interp.goneAt 12684505278751337706
+MojoGrimoire.Interp.goneAt 2479566967808091974
 ```

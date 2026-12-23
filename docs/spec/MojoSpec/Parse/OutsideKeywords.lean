@@ -17,7 +17,8 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-Some uses of keywords and markers are not specified yet.
+Some uses of keywords and markers, and some calls of C functions, are not
+specified yet.
 
 :::readable MojoGrimoire.Parse.outsideKeyword
 *Rule: the standard library.* An argument given to a function or a method of
@@ -32,6 +33,13 @@ function value whose arguments have effects and stand in another order than
 that of the parameters.
 :::
 
+:::readable MojoGrimoire.Parse.foreignOutside MojoGrimoire.Parse.resultUnused
+*Limit: calls of C functions.* A call of a C function is outside the subset
+when it passes or takes a value whose kinds are not specified. So is a use of a
+result of the type `NoneType`. A statement that calls the function for nothing
+is no use of it.
+:::
+
 :::readable MojoGrimoire.Parse.indicesOutside
 *Limit: several indices.* A subscript with several indices or a keyword is not
 covered where it is a place: a field of it, a reference to it, or an augmented
@@ -39,6 +47,10 @@ assignment whose indices have effects.
 :::
 
 ```pins
+MojoGrimoire.Parse.resultUnused 14011089129997185233
+
+MojoGrimoire.Parse.foreignOutside 14648047046722609099
+
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 
 MojoGrimoire.Parse.functionValueOutside 839045195643722116

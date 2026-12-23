@@ -59,7 +59,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let m := (← get).paramMarkers
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (·.name)
-  let raises ← acceptKw "raises"
+  let (_, effect) ← effects false
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
@@ -95,8 +95,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
   let body ← withLocals names (block true fuel)
   writerMisused writers body
-  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
-  let d : Declared := ⟨owner, line, fd, raises, m⟩
+  let fd : FunDecl := ⟨f, ps, result, body, origin, effect⟩
+  let d : Declared := ⟨owner, line, fd, fd.raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }

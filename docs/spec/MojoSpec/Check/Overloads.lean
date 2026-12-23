@@ -126,7 +126,7 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 11869772041249859820
+MojoGrimoire.Check.argConversions 1484564232751279371
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 

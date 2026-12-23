@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Core.Foreign
 
 /-!
 The imports of a file (#1770).
@@ -6,8 +7,10 @@ The imports of a file (#1770).
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
 model has are read, each from the module that declares it, or a module that
-exports it, under its own name. The prelude has all of them but `Hasher` and
-`DictEntry`, so importing another changes nothing.
+exports it, under its own name. The prelude has all of them but `Hasher`,
+`DictEntry` and those of `std.math`, `std.testing` and `std.ffi`, so importing
+another changes nothing. A name of `std.ffi` is a constant of the file
+(`MojoGrimoire.Core.foreignImport?`, #1907).
 -/
 
 namespace MojoGrimoire.Parse
@@ -24,7 +27,10 @@ def importable : List (String × List Name) :=
   [("std.collections", ["Dict", "List", "Optional"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
+   ("std.ffi", externalCall :: foreignTypes.map (·.1)),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
+   ("std.memory", importedOwners ++ allocationFunctions ++ memoryFunctions),
+   ("std.memory.arc_pointer", [sharedOwner]),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
    ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions ++ machineFunctions),
@@ -35,6 +41,7 @@ def importable : List (String × List Name) :=
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"] ++ layoutFunctions),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
+   ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),
    ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
    ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
@@ -55,6 +62,8 @@ def importedNames (m : String) (parens : Bool) : Nat → P Unit
     let x ← name
     unless ((importable.lookup m).getD []).contains x do fail s!"outside the subset: an import of `{x}` from `{m}`"
     if ← atKw "as" then fail "outside the subset: an import under another name"
+    if let some c := foreignImport? x then
+      modify fun st => { st with constants := st.constants.filter (· != c) ++ [c] }
     if ← acceptSym "," then
       if parens then if ← acceptSym ")" then return
       importedNames m parens n

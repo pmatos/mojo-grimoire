@@ -41,11 +41,13 @@ the program. A pointer with one of the origins `MutAnyOrigin` and
 value.
 :::
 
-:::readable MojoGrimoire.Core.untrackedResults MojoGrimoire.Core.readsUntracked
+:::readable MojoGrimoire.Core.untrackedResults MojoGrimoire.Core.sharedOrigin MojoGrimoire.Core.readsUntracked
 *Definition: results with an untracked origin.* A function with the result
 `-> ref[MutUntrackedOrigin] T` gives a reference that may change its target, and
 one with `-> ref[ImmUntrackedOrigin] T` a reference that only reads. The
-reference keeps no variable alive.
+reference keeps no variable alive. The value of an `ArcPointer` has an origin that
+no program can write: a reference to it may change it, also through an owner
+that is only read.
 :::
 
 :::readable MojoGrimoire.Core.OriginPart.within
@@ -75,6 +77,8 @@ untracked origin adds no place.
 :::
 
 ```pins
+MojoGrimoire.Core.sharedOrigin 13061852760326365911
+
 MojoGrimoire.Core.OriginStep 14201740781095598316
 
 MojoGrimoire.Core.OriginPart 15714029345098818717
@@ -109,7 +113,7 @@ MojoGrimoire.Core.PointerKind.join.insert 10820318845087569662
 
 MojoGrimoire.Core.PointerOrigin.join 3561543175849544154
 
-MojoGrimoire.Core.untrackedResults 4525480368514986840
+MojoGrimoire.Core.untrackedResults 1151407391860701247
 
 MojoGrimoire.Core.readsUntracked 3378537165149793701
 ```

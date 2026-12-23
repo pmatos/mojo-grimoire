@@ -85,7 +85,7 @@ MojoGrimoire.Check.pointeeMethod 12502323812573930411
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 13539435603597341494
+MojoGrimoire.Check.pointerMethod 10627954915072622287
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -109,5 +109,5 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 16031557639692693634
+MojoGrimoire.Check.changesTarget 2683382082548978169
 ```

@@ -108,11 +108,11 @@ def TyEnv.collectionUse (lookup : CollectionLookup) (env : TyEnv) (expression : 
     let nested := expression && (env.sourceVar "Array").isSome
     let (u, value) := lookup t env "Array" (env.collectionUse lookup nested t) expression
     (.array u n, value)
-  | .fn ps r raises =>
-    if isIndexInvalid ps raises then (.fn ps r raises, none)
+  | .fn ps r effect =>
+    if isIndexInvalid ps effect then (.fn ps r effect, none)
     else
       let (ps, inner) := env.collectionParams lookup ps
-      (.fn ps (inner.collectionUse lookup false r).1 raises, none)
+      (.fn ps (inner.collectionUse lookup false r).1 effect, none)
   | t => (t, (t.hidden.bind env.sourceVar).map Prod.snd)
 
 /-- Resolve each type before adding its name to the scope in which
@@ -159,9 +159,9 @@ def Ty.markHidden (vs : List Name) : Ty → Ty
   | .struct s => if s != "Self" && vs.contains s then hiddenTy s else .struct s
   | .list t => .list (Ty.markHidden vs t)
   | .array t n => .array (Ty.markHidden vs t) n
-  | .fn ps r raises =>
+  | .fn ps r effect =>
     let (ps, inner) := FnParams.markHidden vs ps
-    .fn ps (Ty.markHidden inner r) raises
+    .fn ps (Ty.markHidden inner r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with the names in their types

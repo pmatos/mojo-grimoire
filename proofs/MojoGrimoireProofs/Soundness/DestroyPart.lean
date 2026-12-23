@@ -130,6 +130,25 @@ theorem Cleared.cons {α : Type} {ref : α → Ref} {x : α} {xs : List α} {a b
     subst mem
     exact (apart b hb).symm
 
+/-- Actions that each destroy a place of their own that may be destroyed,
+run in order, leave nothing in those places and change no part apart from
+them. -/
+theorem destroyEach {α : Type} {destroy : Value → EvalM Unit} {act : α → EvalM Unit} {ref : α → Ref}
+    {ifPresent : α → Bool} (xs : List α) (apart : xs.Pairwise fun a b => RefApart (ref a) (ref b))
+    (step : ∀ a ∈ xs, ∀ s : Machine, Due destroy s.store (ref a) (ifPresent a) →
+      Executes (act a) s (fun _ store => Cleared [ref a] s.store store))
+    (m : Machine) (due : ∀ a ∈ xs, Due destroy m.store (ref a) (ifPresent a)) :
+    Executes (xs.forM act) m (fun _ store => Cleared (xs.map ref) m.store store) := by
+  induction xs generalizing m with
+  | nil => exact Executes.pure (Cleared.nil _)
+  | cons x xs ih =>
+    rw [List.pairwise_cons] at apart
+    rw [List.forM]
+    refine (step x (.head _) m (due x (.head _))).bind fun _ s first => ?_
+    refine (ih apart.2 (fun a mem => step a (.tail _ mem)) s
+      (fun b mem => (due b (.tail _ mem)).spared first.spares (by simpa using apart.1 b mem))).weaken
+      fun _ _ rest => first.cons rest apart.1
+
 /-- Visiting a list and acting on the elements that a test selects acts on
 the selected ones in order. -/
 theorem forM_filter {α : Type} (act : α → EvalM Unit) (c : α → Bool) (xs : List α) :

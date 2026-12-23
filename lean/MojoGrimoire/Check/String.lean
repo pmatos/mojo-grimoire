@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.TextOps
+import MojoGrimoire.Check.TextViewOps
 import MojoGrimoire.Core.StringFormat
 
 /-!
@@ -50,6 +51,8 @@ inductive StringOp where
   | format (ts : List Ty)
   /-- One of the operations of `TextOp` (#1820). -/
   | text (op : TextOp)
+  /-- One of the operations that give a view of the text (#1820). -/
+  | view (op : ViewOp)
 
 /-- The code of a type `t` that a writer of text takes (`join`,
 `format`): a number, a `Bool`, text, a struct of the program, and a
@@ -59,7 +62,7 @@ a stride, so that every pass reads the same signature. -/
 def textArgCode : Ty → Option String
   | .num t => some ("N" ++ t.key ++ ";")
   | .bool => some "b"
-  | .string | .str _ => some "s"
+  | .string | .str _ | .struct "StaticString[]" | .listIter (.struct "$text") _ => some "s"
   | .struct s => some ("S" ++ s ++ ";")
   | .list u => (textArgCode u).map ("L" ++ ·)
   | .array u n => (textArgCode u).map (s!"A{n}," ++ ·)
@@ -138,14 +141,14 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
   | "replace" => some .replace
-  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (BinOp.ofMethod m).map .compare
+  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> (BinOp.ofMethod m).map .compare
 
 /-- The members of the prelude String, each probed on the pin, that
 the model has no operation for yet. A use of one is outside the subset
 until it is modelled, by the human's ruling of 2026-12-17 on #243, as
 for a list (#911). A name that String lacks stays `unknownAttribute`. -/
 def unmodelledStringMembers : List Name :=
-  ["_add", "_add_ref", "_alloc", "append", "as_bytes", "ascii_letters",
+  ["_add", "_add_ref", "_alloc", "append", "ascii_letters",
    "ASCII_LETTERS", "ascii_lowercase", "ASCII_LOWERCASE",
    "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span", "bytes",
    "capacity_bytes", "_capacity_field", "_capacity_or_data",
@@ -160,14 +163,14 @@ def unmodelledStringMembers : List Name :=
    "INLINE_CAPACITY", "_inline_length_mask", "INLINE_LENGTH_MASK",
    "_inline_length_start", "INLINE_LENGTH_START", "_inline_string",
    "_InteriorOrigin", "_interior_slice", "_is_inline", "_is_ref_counted",
-   "_is_unique", "__iter__", "_len_or_data", "lstrip", "niche_count",
+   "_is_unique", "__iter__", "_len_or_data", "niche_count",
    "_niche_flags", "oct_digits", "OCT_DIGITS", "printable", "PRINTABLE",
    "_ptr_or_data", "punctuation", "PUNCTUATION", "__radd__",
    "_realloc_mutable", "_refcount", "_ref_count_size", "REF_COUNT_SIZE",
-   "removeprefix", "removesuffix", "reserve_bytes", "resize",
-   "__reversed__", "rstrip", "_set_byte_length", "_set_nul_terminated",
+   "reserve_bytes", "resize",
+   "__reversed__", "_set_byte_length", "_set_nul_terminated",
    "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
-   "strip", "to_python_object", "_unsafe_append_byte",
+   "to_python_object", "_unsafe_append_byte",
    "unsafe_as_bytes_mut", "_unsafe_ptr",
    "write_niche", "write_repr_to", "write_string", "write_to"]
 
@@ -175,10 +178,15 @@ def unmodelledStringMembers : List Name :=
 only reads the text, and one that may change it (#1903). -/
 def textPointers : List Name := ["unsafe_ptr", "unsafe_ptr_mut"]
 
+/-- Whether only a view of a text has the operation as a method (#1820). -/
+def StringOp.onlyView : StringOp → Bool
+  | .text op => op.onlyView
+  | _ => false
+
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
 def stringHasMember (m : Name) : Bool :=
-  (StringOp.ofMethod m).isSome || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
+  (StringOp.ofMethod m).any (!·.onlyView) || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
     unmodelledStringMembers.contains m
 
 /-- The members of the prelude String that are not methods: constants,
@@ -250,7 +258,7 @@ def textMulInPlace (literal : Bool) : Name :=
 /-- Whether `f` is the callee of an in-place operator, on a struct or
 on text. -/
 def inPlaceCall (f : Name) : Bool :=
-  inPlaceCallee f || f == stringInPlace || f == stringWrite || f == textMulInPlace true || f == textMulInPlace false
+  inPlaceCallee f || (viewedArgs f).1 == stringInPlace || f == stringWrite || f == textMulInPlace true || f == textMulInPlace false
 
 /-- Whether a literal has the String operation of the method `m`: all
 but the in-place append, `replace` and those that `TextOp.onLiteral` leaves
@@ -259,6 +267,7 @@ def literalModelled (m : Name) : Bool :=
   match StringOp.ofMethod m with
   | none | some .append | some .replace => false
   | some (.text op) => op.onLiteral
+  | some (.view (.remove _)) => false
   | some _ => true
 
 /-- The members of a literal, each probed on the pin, that the model
@@ -269,8 +278,8 @@ def unmodelledLiteralMembers : List Name :=
    "__reversed__", "__deinit__", "__unsafe_is_trivially_copyable",
    "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable",
    "ConversionToPythonErrorType", "value", "to_python_object", "ptr",
-   "as_c_string_span", "as_string_slice", "as_bytes", "write_to",
-   "write_repr_to", "strip", "rstrip", "lstrip", "codepoint_slices",
+   "as_c_string_span", "as_string_slice", "write_to",
+   "write_repr_to", "codepoint_slices",
    "codepoint_slices_reversed", "codepoints", "graphemes",
    "graphemes_reversed", "split"]
 
@@ -313,6 +322,8 @@ def textMemberOutside (literal call : Bool) (m : Name) : Bool :=
 /-- The method of a receiver-first call on a String or a literal,
 including one whose arguments or name will be rejected. -/
 def stringMethod (f : Name) : Option Name :=
+  if !f.startsWith "$String" then none else
+  let f := (viewedArgs f).1
   if f.startsWith "$String$" then some (f.drop "$String$".length).toString
   else if literalOperatorCall f then some (f.drop "$StringLiteralOp$".length).toString
   else if stringLiteralCall f then some (f.drop "$StringLiteral$".length).toString
@@ -375,7 +386,20 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .replace => sig [read, ⟨.read, "old", .string⟩, ⟨.read, "new", .string⟩] .string
   | .join t => sig [read, ⟨.read, "elems", t⟩] .string
   | .format ts => sig (read :: ts.mapIdx fun i t => ⟨.read, s!"args{i}", t⟩) .string
-  | .text op => sig (read :: op.params.1) op.params.2
+  | .text op => sig ({ read with ty := op.operand } :: op.params.1) op.params.2
+  | .view .bytes => { sig [{ read with conv := .ref }] byteSpan with origin := some ["self"] }
+  | .view op => { sig (read :: op.params) op.result with origin := some ["self"] }
+
+/-- The signature of the callee `f`, an operation on a text, where each
+argument that is a view takes the place of a `String` (`viewedArgs`). A view
+that the operation gives is one of what the view that it is taken from
+shows. -/
+def stringSig (f : Name) : Option Signature := do
+  let sig := (← stringOp f).signature
+  let views := (viewedArgs f).2
+  return { sig with params := sig.params.mapIdx fun i p =>
+    if !views.contains i || p.ty != .string then p
+    else { p with ty := textSpan, conv := if i == 0 && sig.origin.isSome then .ref else p.conv } }
 
 /-- Whether the operation `op` can raise, on a `literal` or on any other
 text: a conversion to a number, also of a known text, `format`, whose

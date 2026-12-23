@@ -16,7 +16,7 @@ open MojoGrimoire.Core ReceiverPreservation
 /-- At a construction the caller supplies the parameters after `out self`
 and receives a value of the struct type. -/
 theorem callSig_initializer {prog : Program} {name : Name} {sd : StructDecl} {fd : FunDecl} {ps : List Param}
-    (found : findStruct prog name = some sd) (init : sd.init = some fd)
+    (found : Check.Declares prog name sd) (init : sd.init = some fd)
     (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps) :
     callSig prog name = .ok ⟨none, ps, .struct name, none, false⟩ := by
   simp only [callSig, found, init, signature]
@@ -88,8 +88,8 @@ theorem initializerExitActive {s : State} (live : s.live = true) (flow : s.phase
   rfl
 
 /-- No parameter is a local reference binding, whatever its convention. -/
-theorem paramState_notAlias (p : Param) (os : List Place) (mu sub temp : Bool) :
-    (paramState p).access ≠ .alias os mu sub temp := by
+theorem paramState_notAlias (p : Param) (os : List Place) (ss : List Shape) (mu : Bool) (temp : Bool) :
+    (paramState p).access ≠ .alias os ss mu temp := by
   cases conv : p.conv <;> simp [paramState, conv]
 
 end MojoGrimoire.Check

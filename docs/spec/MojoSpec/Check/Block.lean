@@ -113,7 +113,7 @@ MojoGrimoire.Check.guardedHead 2088635954109061725
 
 MojoGrimoire.Check.checkCond 7909191457462506766
 
-MojoGrimoire.Check.checkStmt 11372363599921592727
+MojoGrimoire.Check.checkStmt 13149571370269837133
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -139,7 +139,7 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 1798338354225325586
+MojoGrimoire.Check.prepareRefs 9610514573468545947
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
 

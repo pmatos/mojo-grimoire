@@ -140,13 +140,13 @@ MojoGrimoire.Check.queueBound 12401933414108398766
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 13180944727831732762
+MojoGrimoire.Check.checkTyNames 4932426570526727759
 
 MojoGrimoire.Check.checkParamNames 1638585044704636649
 
-MojoGrimoire.Check.isIndexInvalid 3097318758897084542
+MojoGrimoire.Check.isIndexInvalid 12347953731298580096
 
-MojoGrimoire.Check.indexInvalidType 15096751451405190353
+MojoGrimoire.Check.indexInvalidType 15802102634424194906
 
 MojoGrimoire.Check.argumentStructs 12963817651481485673
 ```

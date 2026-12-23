@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -87,6 +88,7 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
+      | .foreign .. => pure ()
     pure seen
 
 /-- The bodies of the program `prog` written in its source, each with where
@@ -267,7 +269,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     if catches then modify fun s => { s with tries := { depth := before.vars.length, cleanup := false } :: s.tries }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
-    leaveEdge
+    leaveEdge prog
     endScope prog before.vars.length
     let afterYes ← get
     if catches then modify fun s => { s with tries := s.tries.drop 1 }
@@ -280,7 +282,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let own := if c == .call "$finally" [] then [] else afterYes.tries.take 1
       modify fun s => { s with tries := s.tries.drop own.length }
       let no ← instBlock prog fd b
-      leaveEdge
+      leaveEdge prog
       modify fun s => { s with tries := own ++ s.tries }
       endScope prog before.vars.length
       return { fallsThrough := yes.fallsThrough && no.fallsThrough
@@ -322,7 +324,8 @@ def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
 /-- Instantiates only the bodies called from `main` or from an exported
 function (`exports`), using the explicit bodies `ir`, synthetic destructors
 and derived field comparisons. Then no function that is always inlined may
-call itself (`checkInlining`). -/
+call itself (`checkInlining`), and what the calls of C functions pass comes
+last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
@@ -331,6 +334,7 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
   let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
   checkExports exported
   checkInlining decls bodies visited
+  checkForeign bodies visited exported
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=

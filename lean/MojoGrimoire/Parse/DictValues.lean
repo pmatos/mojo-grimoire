@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
@@ -58,10 +59,14 @@ def emptyBraces (prog : Program) (exp : Ty) : Expr × Option Ty :=
   | _ => (.list .unknown [], none)
 
 /-- What the callee `f` of a literal in braces stands for, with `n` arguments
-that `elements` gives, where the type `exp` is expected, if it is one. -/
+that `elements` gives, where the type `exp` is expected, if it is one. An
+argument that a request for memory names keeps its name (`layoutValue`). -/
 def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
-  if f != dictCall then none
+  if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
+  else if f == layoutCall then
+    if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none
+  else if f != dictCall then none
   else some (if n == 0 then emptyBraces prog exp else dictLiteral prog env exp (n / 2) elements)
 
 /-- The value that `T(e₁, …, eₙ)` makes when `t` is a type of tuples, of
@@ -70,6 +75,7 @@ inferred with the types that they are expected to have by `typed`, or for
 parameters by `passed`. -/
 def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → List (Expr × Option Ty))
     (passed : List Param → List Expr) : Option (Expr × Option Ty) :=
+  if (ownedBy? prog layoutOwner t).isSome then some (layoutValue t (typed (List.replicate n .int))) else
   if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))

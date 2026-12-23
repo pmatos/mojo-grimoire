@@ -240,7 +240,9 @@ last member, located at the struct on it that the compiler names
 (`deinitCycle`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6), and then a cycle through a struct that declares `__deinit__`, which
-the search for trivial moves finds (`cycleThrough`, #1401). A Comparable
+the search for trivial moves finds (`cycleThrough`, #1401). A struct with
+memory in a field and no `__deinit__` to give it away (`givenAway`) cannot be
+destroyed, which is the same error (#1822). A Comparable
 struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
     (resolved : List Name := resolvedInOrder prog) :
@@ -259,6 +261,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   for (_, t) in sd.fields do
     if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
   if sd.init.isNone then checkCopying prog sd
+  if sd.deinit.isNone && !givenAway (.struct sd.name) && sd.fields.any (givenAway ·.2) then throw ⟨sd.name, .recursiveStruct sd.name⟩
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkComparable sd)

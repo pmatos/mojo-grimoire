@@ -22,7 +22,7 @@ an `Int` or a `Bool`, pointing into a whole variable, and never into a
 temporary. -/
 def RefLocal (L R : List Name) (P : List (Name × Ty)) (v : VarState) : Prop :=
   v.name ∈ R ∧ v.name ∉ L ∧ P.lookup v.name = none ∧ (v.ty = .int ∨ v.ty = .bool) ∧
-    ∃ y m sub, v.access = .alias [.var y] m sub false
+    ∃ y ss m, v.access = .alias [.var y] ss m false
 
 /-- The variables of a checked function whose list variables are `L`,
 whose references are `R` and whose struct parameters are `P`: each is a
@@ -40,15 +40,15 @@ def LocalVars (L R : List Name) (P : List (Name × Ty)) (vars : List VarState) :
 /-- A variable that is no reference, or a reference into one whole
 variable that may point into no temporary. -/
 def VarShape (a : Access) : Prop :=
-  ScalarAccess a ∨ ∃ z m sub, a = .alias [.var z] m sub false
+  ScalarAccess a ∨ ∃ z ss m, a = .alias [.var z] ss m false
 
 /-- A variable of the function's frame is no reference, or a reference
 into one whole variable that may point into no temporary. -/
 theorem LocalVars.shape {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) : VarShape v.access := by
-  rcases h v mem with ⟨access, -⟩ | ⟨-, -, -, -, z, m, sub, access⟩
+  rcases h v mem with ⟨access, -⟩ | ⟨-, -, -, -, z, ss, m, access⟩
   · exact .inl access
-  · exact .inr ⟨z, m, sub, access⟩
+  · exact .inr ⟨z, ss, m, access⟩
 
 /-- A variable that no reference names is held as a scalar variable is. -/
 theorem LocalVars.access {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
@@ -115,8 +115,8 @@ theorem LocalVars.struct {L R : List Name} {P : List (Name × Ty)} {vars : List 
 /-- Every reference among the variables points into a whole variable. -/
 theorem LocalVars.varOrigins {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) : Check.RefFacts.VarOrigins vars := by
-  intro v mem os m sub tmp access o mem'
-  rcases h v mem with ⟨scalar, -⟩ | ⟨-, -, -, -, y, m', sub', alias⟩
+  intro v mem os ss m tmp access o mem'
+  rcases h v mem with ⟨scalar, -⟩ | ⟨-, -, -, -, y, m', ss', alias⟩
   · rcases scalar with h | h | h <;> rw [h] at access <;> cases access
   · rw [alias, Check.Access.alias.injEq] at access
     rw [← access.1, List.mem_singleton] at mem'

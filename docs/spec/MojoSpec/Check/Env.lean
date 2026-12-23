@@ -36,7 +36,8 @@ type, and none for any other type.
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type. A function type's name is
 `def`.
-The type of a view is named `Span`, and that of a pointer `Pointer`.
+The type of a view is named `Span`, that of a view of a text `StringSpan`, and
+that of a pointer `Pointer`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -78,12 +79,12 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, those on a table the ones of `tableSig`, the
-hidden functions of numbers those of `numberSig`, and those on files, input and
-arguments those of `inputSig`. A call that does not fit a
-function of the prelude with one declaration has the signature of `unfitSig`.
-The step that names an element which a loop made itself takes the value and
-gives it back.
+the signatures of `hashSig`, those on a table the ones of `tableSig`, those on
+vectors the ones of `vectorSig`, the hidden functions of numbers those of
+`numberSig`, and those on files, input and arguments those of `inputSig`. A
+call that does not fit a function of the prelude with one
+declaration has the signature of `unfitSig`. The step that names an element
+which a loop made itself takes the value and gives it back.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -197,8 +198,8 @@ trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
-and whose result is one or $`\mathsf{None}`,
-and no other. The same holds for a function's result, unless it is
+whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
@@ -249,11 +250,11 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 13243844209776771288
+MojoGrimoire.Check.fieldOf 5324369628345262979
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 9670098884772521881
+MojoGrimoire.Check.typeName 4404053807430594616
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -261,7 +262,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 17894833461174941414
+MojoGrimoire.Check.callSig 15389342790427121222
 
 MojoGrimoire.Check.methodSig 626654250602437943
 
@@ -275,7 +276,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 17894402501894909227
+MojoGrimoire.Check.validTy 11495101596347875093
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -297,7 +298,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 5985134919732424623
+MojoGrimoire.Check.StringOp.signature 13651859797095699032
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

@@ -100,10 +100,21 @@ def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
     flowThrowAt .ends (CheckError.missingExplicitDestruction name)
   else pure ()
 
+/-- Whether a field of `v` still holds memory of the program's own, which must be
+given away (`givenAway`, #1822). -/
+def holdsMemory (prog : Program) (v : VarState) : Bool :=
+  match v.ty with
+  | .struct s => (findStruct prog s).any fun sd =>
+      sd.fields.any fun (f, t) => givenAway t && initialized v.uninit [f]
+  | _ => false
+
 /-- Rejects the owned variable `v` where its value would be destroyed, when
-it holds one (`requireDeinitable`). -/
+it holds one (`requireDeinitable`), and the `self` of a destructor that has
+not given away the memory in its fields (`holdsMemory`). -/
 def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
   if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  else if v.access == .dying && holdsMemory prog v then
+    flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
   else pure ()
 
 /-- Rejects a variable that cannot end in its present state. Each direct

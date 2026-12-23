@@ -36,6 +36,8 @@ starts a count of its own: `S` stands in none in `List[Pointer[S, o]]`, and in
 one in `Pointer[List[S], o]`. The type of a function starts a count of its own
 too. A function type that repeats the name of a
 parameter is an error at the repeat, so what follows it is not needed.
+One whose `abi` names no conventions is an error before its names, so it gives
+none.
 :::
 
 :::readable MojoGrimoire.Check.overloadsOf MojoGrimoire.Check.leastDepth MojoGrimoire.Check.resolveUses
@@ -130,7 +132,7 @@ MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 14244679657434255558
+MojoGrimoire.Check.typeUses 2967002381125168178
 
 MojoGrimoire.Check.paramUses 6398127456511966792
 

@@ -34,7 +34,7 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
   match f, args, err with
   | "$caught", [], .unknownVariable _ => pure (errorTy prog)
   | "Error", _, .unknownVariable _ | "$raise", _, .unknownVariable _ =>
-    checkErrorCall f args (operation printing (finishPrint prog args))
+    checkErrorCall prog f args (operation printing (finishPrint prog args))
   | "iter", _, .unknownVariable _ | "next", _, .unknownVariable _ =>
     checkIteration prog f args owning check
   | "range", es, .unknownVariable _ => do

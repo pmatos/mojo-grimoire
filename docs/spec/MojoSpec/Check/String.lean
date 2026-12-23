@@ -59,8 +59,8 @@ Two methods of a String give a pointer to its first byte: `unsafe_ptr` and
 :::
 
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
-String declares further members that this specification does not
-define yet, such as `strip` and `split`. A call of one is
+String declares further members that this specification does not define yet,
+such as `split` and `splitlines`. A call of one is
 outside the subset. A name that String does not declare at all is
 `unknownAttribute`.
 :::
@@ -84,8 +84,7 @@ A quoted literal has a member set of its own. It shares most of the
 String's operations, but lacks some, such as `replace`, `__iadd__`,
 `__getitem__` and `__len__`, and a use of a name that it lacks is
 `unknownAttribute`, even when String has it. The members it declares
-that this specification does not define yet, such as `strip` and
-`split`, are outside the subset. A literal has `join` and `format`, as a
+that this specification does not define yet, such as `split`, are outside the subset. A literal has `join` and `format`, as a
 String has. A literal's `+` and its comparisons
 and its `*` are overloaded, so an operand that fits none of them is
 `noMatchingMethod`. The copy of a literal is the same literal, and the
@@ -99,6 +98,11 @@ call takes its receiver first. A literal's methods are named apart from
 a String's, and an operator on a literal apart from a named call of the
 same method, since only the operator is overloaded. A local name or a method of another type with the same spelling
 cannot change which operation this call performs.
+:::
+
+:::readable MojoGrimoire.Check.stringSig MojoGrimoire.Check.StringOp.onlyView
+*Rule: a view in the place of a `String`.* An operation on a text takes a view for each operand
+that is a text. An operation that gives a view borrows its first operand from then on.
 :::
 
 :::readable MojoGrimoire.Check.StringOp.signature MojoGrimoire.Check.StringOp.literalParam MojoGrimoire.Check.StringOp.raises MojoGrimoire.Check.missingInPlace
@@ -130,33 +134,33 @@ declares, so it is `missingMethod` (`missingInPlace`). A named call of
 :::
 
 ```pins
-MojoGrimoire.Check.StringOp 2532007740540199847
+MojoGrimoire.Check.StringOp 17679620144474999540
 
-MojoGrimoire.Check.StringOp.ofMethod 16868345656771508901
+MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
 MojoGrimoire.Check.stringCallee 18029693653488498407
 
-MojoGrimoire.Check.stringMethod 14073316457510262915
+MojoGrimoire.Check.stringMethod 6520670438830774077
 
 MojoGrimoire.Check.stringOp 14455946402195214492
 
-MojoGrimoire.Check.StringOp.signature 5985134919732424623
+MojoGrimoire.Check.StringOp.signature 13651859797095699032
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
-MojoGrimoire.Check.inPlaceCall 9241618012105888641
+MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 7952557779707881371
+MojoGrimoire.Check.unmodelledStringMembers 17165165427486103966
 
-MojoGrimoire.Check.stringHasMember 6822655915211869368
+MojoGrimoire.Check.stringHasMember 8766850790232919229
 
-MojoGrimoire.Check.unmodelledLiteralMembers 554512897480766176
+MojoGrimoire.Check.unmodelledLiteralMembers 10244967834796722643
 
 MojoGrimoire.Check.literalHasMember 12072450954295628939
 
-MojoGrimoire.Check.literalModelled 1856297532904911053
+MojoGrimoire.Check.literalModelled 7915712731384578248
 
 MojoGrimoire.Check.StringOp.overloaded 18107611017957020586
 
@@ -192,7 +196,7 @@ MojoGrimoire.Check.boundTextMember 13558559255040200597
 
 MojoGrimoire.Check.textMemberOutside 18126470309738998218
 
-MojoGrimoire.Check.textArgCode 6046179969019821629
+MojoGrimoire.Check.textArgCode 12677637624911206756
 
 MojoGrimoire.Check.decodeTextArg 553816827200337940
 
@@ -209,4 +213,7 @@ MojoGrimoire.Check.materialized 6346968065090968292
 MojoGrimoire.Check.StringOp.raises 17114573043357768444
 
 MojoGrimoire.Check.textPointers 352193824543576991
+MojoGrimoire.Check.stringSig 7499543613815255578
+
+MojoGrimoire.Check.StringOp.onlyView 8136012477547746715
 ```

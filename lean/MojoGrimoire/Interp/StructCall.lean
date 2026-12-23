@@ -237,7 +237,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
       dropPre (fin 0 [] · []) fuel r m args
-  | .pointer target => do give (← pointerCall (placeTy prog env p) target m args load ev.destroy)
+  | .pointer target => do
+    give (← pointerCall (placeTy prog env p) target m args load
+      { destroy := ev.destroy, move := moved prog fuel ev, blank := blankOf prog fuel })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
@@ -248,6 +250,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)
+  | .string s => do
+    -- The methods of a view of a text that are no operations on the text.
+    unless ["copy", "__iter__", "$reading", "$moveIterator"].contains m do
+      stuck s!"unknown method {m} of a view of a text"
+    dropPre
+    fin 0 [] (pure .none) []
+    pure (.ref (← alloc (.string s)))
   | _ => stuck "a method call on a value that is not a struct"
 
 end MojoGrimoire.Interp

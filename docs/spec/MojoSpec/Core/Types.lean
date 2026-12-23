@@ -40,6 +40,26 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
 
+:::readable MojoGrimoire.Core.Effect
+*Definition: effects.* A function, and the type of one, has an effect
+$`\epsilon`, which says of its calls more than their arguments and result:
+
+```grammar MojoGrimoire.Core.Effect
+\epsilon
+plain      \cdot
+mayRaise   \mathsf{raises}
+abiC       \mathsf{abi}(\text{"C"})
+abi        \mathsf{abi}(s)
+```
+
+With no effect, written $`\cdot`, a call follows Mojo's own conventions and
+raises nothing. With $`\mathsf{raises}`, it may raise. With
+$`\mathsf{abi}(\text{"C"})`, it follows the conventions of C, so that C code
+can call the function, and it raises nothing. A text $`s` that names no
+conventions makes a program invalid. Whether a function may raise, as `true`
+or `false`, is read as the effect $`\mathsf{raises}` or none.
+:::
+
 :::readable MojoGrimoire.Core.ListTraversal MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams MojoGrimoire.Core.ViewAccess
 *Definition: types.* A type $`t` is one of:
 
@@ -56,7 +76,7 @@ list       \mathsf{List}[t]
 listIter   \mathsf{ListIter}[t, k]
 array      \mathsf{Array}[t, n]
 unknown    \mathord{?}
-fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t
+fn         \mathsf{def}(\mathit{ps})~\mathsf{thin}~\epsilon\to t
 ```
 
 Here $`\mathit{num}` is a number type: $`\mathsf{Int}`, an integer type of
@@ -77,10 +97,10 @@ have different types. It converts implicitly to `String`.
 $`\mathsf{None}` is the type of a call to a function that returns nothing.
 The symbol $`?` stands for a type that a program leaves implicit.
 It remains where inference finds no type. This distinguishes a failed
-inference from a result of type $`\mathsf{None}`. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\mathsf{raises}^?\to t`
+inference from a result of type $`\mathsf{None}`. $`\mathsf{def}(\mathit{ps})~\mathsf{thin}~\epsilon\to t`
 is the type of a function used as a value: its parameters $`\mathit{ps}`,
 each with an optional name, a convention and a type, its result $`t`, and
-whether it may raise. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
+its effect. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
 and a parameter's name may be left out. A function type with no `thin`
 is not a type of the subset.
 The kind $`k` may also be that of a view, $`\mathsf{Span}[t]`, which shows
@@ -251,6 +271,8 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
 
 ```pins
+MojoGrimoire.Core.Effect 2730019298056416347
+
 MojoGrimoire.Core.ListTraversal 15150155363943923527
 
 MojoGrimoire.Core.Name 1001555193360169021
@@ -269,7 +291,7 @@ MojoGrimoire.Core.Name.keywords 16705694696628628281
 
 MojoGrimoire.Core.Name.isStructName 333205970629894182
 
-MojoGrimoire.Core.Ty 7738483193480295133
+MojoGrimoire.Core.Ty 16796035219467713232
 
 MojoGrimoire.Core.hiddenTy 14935599371562778402
 
@@ -309,7 +331,7 @@ MojoGrimoire.Core.FnParams.hidden 7514722358400523366
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 11775761013603454821
+MojoGrimoire.Core.Ty.reprTerm 14597848096336620258
 
 MojoGrimoire.Core.FnParams.reprTerm 16595888365388929767
 
@@ -323,9 +345,9 @@ MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
 MojoGrimoire.Core.FnParams.types_cons 17744378389943419913
 
-MojoGrimoire.Core.Ty.ind 9624575082441912359
+MojoGrimoire.Core.Ty.ind 17689221694077236596
 
-MojoGrimoire.Core.FnParams.ind 6400761189152211569
+MojoGrimoire.Core.FnParams.ind 11724309391233600871
 
 MojoGrimoire.Core.literalTy 14173418266466173109
 
@@ -346,5 +368,4 @@ MojoGrimoire.Core.BinOp.floatCmp? 15168424397533728530
 MojoGrimoire.Core.overloadIndex 12694516303182708125
 
 MojoGrimoire.Core.ViewAccess 6625130843439500168
-
 ```

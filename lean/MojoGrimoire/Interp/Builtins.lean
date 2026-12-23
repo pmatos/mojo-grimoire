@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Pointer
 import MojoGrimoire.Interp.String
@@ -76,29 +77,24 @@ def hashIntoResult (prepare : EvalM (List Pending)) (load : List Pending → Eva
   finish ps (pure .none) args
   pure (.value .none)
 
-/-- A call that `result` gives the value of from those of its arguments
-(#1770), which are read before the values last used are released. -/
-def readingResult (result : List Value → Option Value) (prepare : EvalM (List Pending))
+/-- A call that `result` computes from the values of its arguments, which are
+read before the values last used are released. -/
+def computedResult (result : List Value → EvalM Value) (prepare : EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   let ps ← prepare
   let args ← load ps
-  let some v := result (← args.mapM (·.read)) | stuck "a call on values that it does not take"
+  let v ← result (← args.mapM (·.read))
   drop
   finish ps (pure v) args
   pure (.value v)
 
-/-- A call on what surrounds the run (#1821), which reads its arguments and
-does its work before the values last used are released. One that raises
-releases them too. -/
-def inputCallResult (f : Name) (prepare : EvalM (List Pending)) (load : List Pending → EvalM (List Arg))
-    (drop : EvalM Unit) (finish : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
-  let ps ← prepare
-  let args ← load ps
-  let v ← inputResult f (← args.mapM (·.read))
-  drop
-  finish ps (pure v) args
-  pure (.value v)
+/-- A call that `result` gives the value of from those of its arguments
+(#1770), when it takes them (`computedResult`). -/
+def readingResult (result : List Value → Option Value) :=
+  computedResult fun args => match result args with
+    | some v => pure v
+    | none => stuck "a call on values that it does not take"
 
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
@@ -108,17 +104,19 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
-  if let some op := Check.stringOp f then
-    return ← stringResult fuel op (prepare op.signature.params args) load drop cleanup
+  if let (some op, some sig) := (Check.stringOp f, Check.stringSig f) then
+    return ← stringResult fuel op (prepare sig.params args) load drop cleanup
   if let (some (_, op, _), some sig) := (Check.numInPlaceOp f, Check.numInPlaceSig f) then
     return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
+  if let (some c, some sig) := (VectorCall.ofName? f, Check.vectorSig f) then
+    return ← computedResult (vectorResult c sig.result) (prepare sig.params args) load drop cleanup
   if let some sig := Check.hashSig f then
     return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.numberSig f then
     return ← readingResult (numberResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.inputSig f then
-    return ← inputCallResult f (prepare sig.params args) load drop cleanup
+    return ← computedResult (inputResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.tableSig f then
     return ← readingResult (tableResult f) (prepare sig.params args) load drop cleanup
   let release := drop *> cleanup [] (pure .none) []

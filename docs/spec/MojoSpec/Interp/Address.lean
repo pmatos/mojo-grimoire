@@ -38,6 +38,17 @@ the offset of the field. The element $`i` of an array, of a list or of a view of
 them lies $`i` times the size of an element after the first.
 :::
 
+:::readable MojoGrimoire.Interp.zeroOf MojoGrimoire.Interp.settleReserved
+*Rule: the type of reserved memory.* Memory from the system has no type at
+first. The first read or write in it says which values it holds: from its start
+to its end, values of that type, each of zero bytes. When the address used is
+not a multiple of the type's size away from the start, the memory holds bytes. A
+later use may have another type, and goes through the bytes.
+
+A number of zero bytes is 0, a Bool is `False`, and a pointer is one to the
+address 0. A list, a String or an `Optional` has no value of zero bytes.
+:::
+
 :::readable MojoGrimoire.Interp.bufferHome MojoGrimoire.Interp.noValue MojoGrimoire.Interp.placeAt
 *Rule: the target of an address.* A pointer with an address points to the part
 of the wanted type at that address, or to its bytes. The program stops
@@ -52,6 +63,10 @@ the program is no prediction of what they do.
 :::
 
 ```pins
+MojoGrimoire.Interp.zeroOf 10696077615068283739
+
+MojoGrimoire.Interp.settleReserved 5278162588146541975
+
 MojoGrimoire.Interp.partDepth 774444776378032844
 
 MojoGrimoire.Interp.strideOf 3808489646863967793
@@ -76,5 +91,5 @@ MojoGrimoire.Interp.bufferHome 14564538666360951010
 
 MojoGrimoire.Interp.noValue 5635338432059573114
 
-MojoGrimoire.Interp.placeAt 5190353183395985875
+MojoGrimoire.Interp.placeAt 14378448085687844510
 ```

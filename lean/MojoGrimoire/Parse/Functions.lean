@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.FunctionDefaults
 import MojoGrimoire.Parse.Representation
@@ -63,7 +64,7 @@ where
 /-- Whether `f` has the type of a function that says whether one value of the
 type `u` goes before another: it reads both, and does not raise. -/
 def ordersValues (u : Ty) : Ty → Bool
-  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool false => a == u && b == u
+  | .fn (.cons _ .read a (.cons _ .read b .nil)) .bool .plain => a == u && b == u
   | _ => false
 
 /-- The call of `sort` on the inferred arguments `rs`, the first of the type
@@ -108,7 +109,9 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "gcd" | "lcm" => if t matches .list .int then same 1 .int true else same rs.length .int (t == .int)
   | "factorial" => same 1 .int (t == .int)
   | "comb" | "perm" => same 2 .int (t == .int)
-  | _ => none
+  | "rotate_bits_left" | "rotate_bits_right" =>
+    if integer then callFor prog env f [t, .int] rs t else none
+  | f => same 1 t (integer && bitFunctions.contains f)
 
 /-- The call of the assert `f` of `std.testing` on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them: two values
@@ -154,6 +157,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
+  | "alloc", 1 | "dealloc", 1 => rs.head?.bind (memoryCall prog f t)
   | "hex", 2 | "bin", 2 | "oct", 2 => do
     let (t, rs) ← match t, rs with
       | .bool, (e, _) :: rs => some (Ty.int, (.unary (.cast (.int .int)) e, some Ty.int) :: rs)
@@ -180,7 +184,8 @@ a type for which `f` is not declared (`MojoGrimoire.Check.numbersOfKind`). -/
 def unmet (f : Name) (rs : List TypedArg) : Bool :=
   let ts := (if f == "isclose" || f == "assert_almost_equal" then rs.take 2 else rs).map fun r => materialized r.1 r.2
   (mathSig f).any (·.params.length == rs.length) && ts.all (·.any (· matches .num _)) &&
-    ts.head?.join.any fun t => (numbersOfKind f).any (· != (t matches .num (.float _)))
+    ts.head?.join.any fun t => (numbersOfKind f).any fun float =>
+      if float then !(t matches .num (.float _)) else !(t matches .num (.int _))
 
 /-- The call of the library's function that `callee` names (`givenCallee`,
 `libraryNames`) on the inferred arguments `args`: that of the declaration that takes them. One that
@@ -208,7 +213,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
 
 /-- The functions of the prelude whose one type a call may write in
 brackets. -/
-def typedFunctions : List Name := ["min", "max", "abs", "divmod", "swap", "any", "all", "repr"]
+def typedFunctions : List Name := ["min", "max", "abs", "divmod", "swap", "any", "all", "repr"] ++ allocationFunctions
 
 /-- The call of a function of the prelude with a type in brackets, such as
 `max[T](…)`, whose callee is `c`: `infer` gives the arguments for the
@@ -216,11 +221,12 @@ parameters. The functions that are not in `typedFunctions` have no such
 declaration. -/
 def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Expr) : Option (Expr × Option Ty) := do
   let .place (.index (.var f) a) := c | none
-  guard (libraryFunctions.contains f && builtinName prog f)
+  guard (libraryFunctions.contains f && builtinName prog f || allocationFunctions.contains f && prog.imported.contains f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
   let .ok t := typeArgTy prog (typeArgText a) | unfit
-  let conv := if f == "swap" then .mutable else .read
+  let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
+  let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)
   (TyEnv.fittingCall prog { vars := [], resolved := [] } f t (args.map (·, some t))) <|> unfit
 

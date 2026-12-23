@@ -72,15 +72,6 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
-:::readable MojoGrimoire.Check.viewSteps MojoGrimoire.Check.shownSteps MojoGrimoire.Check.argSteps MojoGrimoire.Check.viewShapes
-*Definition: what a view shows.* A view of a list shows the elements of the
-list, and one of an array the array itself, whose elements it holds in
-place. A view of a view shows what that view shows. A view that a call gives
-shows elements of a part of its origins that only the callee knows. So a
-change of the length of a list ends each view of it, as it ends a reference
-to an element.
-:::
-
 :::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -217,9 +208,9 @@ MojoGrimoire.Check.rangeResult.isRange 14792681227269091212
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.checkValueCall 9861602198069956126
+MojoGrimoire.Check.checkValueCall 17851200460654927912
 
-MojoGrimoire.Core.calleeMethod 15445872703816981238
+MojoGrimoire.Core.calleeMethod 7494290936530381237
 
 MojoGrimoire.Check.bindReference 15840132881666990464
 
@@ -235,11 +226,4 @@ MojoGrimoire.Check.registerValue 7489020698177068489
 
 MojoGrimoire.Check.returnsHeld 12875574370223737325
 
-MojoGrimoire.Check.viewSteps 4478006189107967794
-
-MojoGrimoire.Check.shownSteps 12630622454556666565
-
-MojoGrimoire.Check.argSteps 7006682977429613535
-
-MojoGrimoire.Check.viewShapes 116971273479771289
 ```

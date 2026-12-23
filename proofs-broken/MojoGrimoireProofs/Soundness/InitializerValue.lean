@@ -24,40 +24,6 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A declared field path in a partially initialized value has storage
-even when the final slot is empty. Writing a whole value of the path's
-type keeps the surrounding value suitable for initialization. -/
-theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
-    (typed : FieldPath prog t path u)
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
-    ∀ {v w}, InitializerValue prog t v → WholeValue prog u w →
-      ∃ v', v.set path w = some v' ∧ InitializerValue prog t v' := by
-  induction typed with
-  | nil =>
-    intro v w _ whole
-    exact ⟨w, rfl, whole.initializerValue⟩
-  | @field s sd f t u rest found declared typed ih =>
-    intro v w building whole
-    cases building with
-    | uninit leaf => exact absurd rfl (leaf s)
-    | emptyStruct found' empty =>
-      rw [found] at found'
-      cases found'
-      have field := fieldTy_some.mp declared
-      simp [empty] at field
-    | scalar scalar => cases scalar
-    | struct found' fields =>
-      rw [found] at found'
-      cases found'
-      obtain ⟨old, updated, lookup, updatedField, updatedFields⟩ :=
-        InitializerFields.modify (fun _ field => ih field whole) fields
-          (fieldTy_some.mp declared) (distinct sd (findStruct_some found).1)
-      refine ⟨_, ?_, .struct found updatedFields⟩
-      simp only [Value.set, lookup]
-      change (old.set rest w).bind _ = _
-      rw [updatedField]
-      rfl
-
 /-- Filling a declared slot of an initializer takes a safe interpreter
 step, preserves the type of the cell under construction, and spares all
 parts outside the reference being written. -/
@@ -83,89 +49,10 @@ theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t 
       simp [partAt, ← same, lt, get_set_apart w r.path q.path paths set, inner]
     · simp [partAt, Array.getElem?_setIfInBounds_ne same, cell, inner]
 
-/-- Making the blanks of the declared fields `ds`, each of whose types
-makes a blank (`BlankExecution`), gives blank fields of that shape. -/
-theorem initializeBlankFields {prog : Program} {fuel : Nat} :
-    ∀ (ds : List (Name × Ty)), (∀ f t, (f, t) ∈ ds → BlankExecution prog fuel t) →
-    ∀ m : Machine, Executes (ds.mapM fun (f, t) => do pure (f, ← blankOf prog fuel t)) m
-      (fun fs store => InitializerFields prog ds fs ∧ Value.emptyFields fs = true ∧ store = m.store)
-  | [], _, _ => Executes.pure ⟨.nil, rfl, rfl⟩
-  | (f, t) :: ds, blank, m => by
-    rw [List.mapM_cons]
-    apply Executes.bind (Executes.bind (blank f t (.head _) m) fun w m' hw =>
-      Executes.pure (post := fun (p : Name × Value) store =>
-        p.1 = f ∧ InitializerValue prog t p.2 ∧ p.2.empty = true ∧ store = m.store)
-        ⟨rfl, hw.1, hw.2.1, hw.2.2⟩)
-    intro field next head
-    apply Executes.bind (initializeBlankFields ds (fun g u mem => blank g u (.tail _ mem)) next)
-    intro fs _ tail
-    rcases field with ⟨g, w⟩
-    obtain ⟨rfl, typed, empty, store⟩ := head
-    exact Executes.pure ⟨.cons typed tail.1, by simp [Value.emptyFields, empty, tail.2.1],
-      tail.2.2.trans store⟩
-
-/-- When every field of a struct type names a struct of the program, the
-blank of any type whose struct is declared has the receiver's shape. -/
-theorem blankOfInitializer {prog : Program}
-    (known : ∀ sd ∈ prog.structs, ∀ f s, (f, .struct s) ∈ sd.fields → ∃ d, findStruct prog s = some d) :
-    ∀ fuel t, (∀ s, t = .struct s → ∃ sd, findStruct prog s = some sd) → BlankExecution prog fuel t
-  | 0, _, _, m => Executes.out m _
-  | fuel + 1, .struct s, found, m => by
-    obtain ⟨sd, lookup⟩ := found s rfl
-    simp only [blankOf, lookup]
-    cases fields : sd.fields with
-    | nil =>
-      exact Executes.pure ⟨.emptyStruct lookup fields, rfl, rfl⟩
-    | cons hd tl =>
-      simp only [List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte]
-      apply Executes.bind (initializeBlankFields _ (fuel := fuel) (prog := prog) (fun f t mem =>
-        blankOfInitializer known fuel t (fun name eq => known sd (findStruct_some lookup).1 f name
-          (by simpa only [fields, eq] using mem))) m)
-      intro fs _ result
-      have nonempty : fs.isEmpty = false := by cases result.1; rfl
-      refine Executes.pure ⟨.struct lookup ?_, ?_, result.2.2⟩
-      · simpa only [fields] using result.1
-      · simp [Value.empty, nonempty, result.2.1]
-  | _ + 1, .int, _, _ | _ + 1, .bool, _, _ | _ + 1, .str, _, _ | _ + 1, .noneType, _, _
-  | _ + 1, .unknown, _, _ | _ + 1, .list _, _, _ | _ + 1, .array _ _, _, _ =>
-    Executes.pure ⟨.uninit (by intro s h; cases h), rfl, rfl⟩
-
-/-- An initializer's blank `self` has the storage for all its declared
-fields. A declaration with no fields starts as a complete empty struct. -/
-theorem emptyStructInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
-    (found : findStruct prog sd.name = some sd)
-    (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', findStruct prog s = some d') :
-    Executes (emptyStruct prog fuel sd) m (fun v store =>
-      InitializerValue prog (.struct sd.name) v ∧
-        v.empty = !sd.fields.isEmpty ∧ store = m.store) := by
-  unfold emptyStruct
-  apply Executes.bind (initializeBlankFields sd.fields (fuel := fuel) (prog := prog) (fun f t mem =>
-    blankOfInitializer known fuel t (fun name eq => known sd (findStruct_some found).1 f name
-      (by simpa only [eq] using mem))) m)
-  intro fs _ result
-  exact Executes.pure ⟨.struct found result.1, by simp [Value.empty, result.1.sameEmpty, result.2.1], result.2.2⟩
-
-/-- Allocating the blank `out self` cell gives a fresh root reference and
-leaves every preexisting cell and field unchanged. The receiver holds
-nothing unless its struct has no fields. -/
-theorem allocateInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
-    (found : findStruct prog sd.name = some sd)
-    (known : ∀ d ∈ prog.structs, ∀ f s, (f, .struct s) ∈ d.fields → ∃ d', findStruct prog s = some d') :
-    Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
-      r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
-        ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
-          v.empty = !sd.fields.isEmpty) := by
-  apply Executes.bind (emptyStructInitializer found known)
-  intro v next ⟨typed, empty, state⟩
-  apply (allocRoot v next).weaken
-  rintro r _ ⟨rfl, rfl⟩
-  rw [state]
-  exact ⟨rfl, Spares.push m.store v, v, by simp, typed, empty⟩
-
 /-- The allocated blank receiver of any accepted program has the declared
 field layout and its own fresh cell. -/
 theorem allocateInitializer_of_check {prog : Program} {sd : StructDecl} {fuel : Nat} {m : Machine}
-    (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd) :
+    (ok : checkProgram prog = .ok ()) (found : Check.Declares prog sd.name sd) :
     Executes (do alloc (← emptyStruct prog fuel sd)) m (fun r store =>
       r = ⟨m.store.size, []⟩ ∧ Spares [] m.store store ∧
         ∃ v, store[r.loc]? = some v ∧ InitializerValue prog (.struct sd.name) v ∧
@@ -182,20 +69,5 @@ theorem InitializerValue.writeField_of_check {prog : Program} {m : Machine} {r :
         (∃ next, store[r.loc]? = some next ∧ InitializerValue prog t next) ∧
           Spares [r] m.store store) :=
   building.writeField whole slot path (acceptedFieldsDistinct ok)
-
-/-- After binding the other parameters, an `out self` parameter binds the
-same reference as a non-owned receiver. Binding it needs no initialized
-value and adds no change to the store. -/
-theorem bindOutReceiver {prog : Program} {fuel : Nat} {s : Name} {r : Ref} {params : List Param}
-    {args : List Arg} {m : Machine} {post : Env → Array Value → Prop}
-    (tail : Executes (bindParams prog fuel params args) m post) :
-    Executes (bindParams prog fuel (⟨.out, "self", .struct s⟩ :: params) (.place r :: args)) m
-      (fun env store => ∃ rest, env = ("self", ⟨r, false, .struct s, false⟩) :: rest ∧ post rest store) := by
-  rw [bindParams]
-  simp only [bne_self_eq_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true,
-    pure_bind]
-  apply tail.bind
-  intro rest next bound
-  exact Executes.pure ⟨rest, rfl, bound⟩
 
 end MojoGrimoire.Soundness

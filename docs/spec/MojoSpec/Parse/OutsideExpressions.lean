@@ -22,8 +22,7 @@ construction or $`p \mathrel{+}= e` calls.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-or of a quoted literal that are not specified yet, such as `find` or
-`strip`, when called, or when they are not methods, such as
+or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
 (`unmodelledFileMember`). A bare `__init__` or `__deinit__` on a list
@@ -102,7 +101,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 6745739178069853816
+MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -116,9 +115,9 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 8334072010343926445
 
-MojoGrimoire.Parse.primary 18311181338335279584
+MojoGrimoire.Parse.primary 8239754740669996950
 
-MojoGrimoire.Parse.TyEnv.collectionUse 4580267709530305863
+MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
 MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
@@ -126,7 +125,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 12553985625424375312
+MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 
@@ -146,11 +145,11 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 5338495928207240390
+MojoGrimoire.Parse.inferSimpleStmt 13567840921210196440
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
-MojoGrimoire.Parse.hidesPointer 4320144244768026347
+MojoGrimoire.Parse.hidesPointer 2638910806799051483
 
 MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
 

@@ -125,6 +125,22 @@ inductive ListTraversal where
   | pointer (kind : PointerKind) (origin : PointerOrigin)
   deriving DecidableEq, Repr
 
+/-- What a function, or the type of one, says of its calls beside their
+arguments and result: nothing (`plain`), that they may raise (`mayRaise`), or that they
+follow the conventions of C, Mojo's `abi("C")` (#1907). A function with the
+conventions of C cannot raise. `abi text` stands for an `abi` whose text names
+no conventions, which a program cannot use. Mojo's own conventions,
+`abi("Mojo")`, are those of every function without an `abi`. -/
+inductive Effect where
+  | plain
+  | mayRaise
+  | abiC
+  | abi (text : String)
+  deriving DecidableEq, Repr
+
+/-- `true` is the effect of what may raise, and `false` none. -/
+instance : Coe Bool Effect := ⟨fun raises => if raises then .mayRaise else .plain⟩
+
 mutual
 /-- The types of the core calculus. `num t` is a number type (`NumTy`),
 Mojo's `Int` among them (`Ty.int`). `str text` is the type of a quoted
@@ -137,8 +153,8 @@ leaves for inference, and stays where inference finds none (#131).
 `listIter t traversal` yields elements of type `t` from a list (#1214), and
 `listIter t (.view a)` is a view of such elements (#1225), and
 `listIter t (.pointer k o)` a pointer to a value of type `t` (#1822).
-`fn ps r raises` is the type of a function used as a value, Mojo's
-`def(ps) thin -> r`, with `raises` when it may raise (#418): a thin
+`fn ps r effect` is the type of a function used as a value, Mojo's
+`def(ps) thin -> r`, with its effect (#418, #1907): a thin
 function pointer, which captures nothing and which Mojo copies as it
 copies an `Int`. -/
 inductive Ty where
@@ -152,7 +168,7 @@ inductive Ty where
   | listIter (elem : Ty) (traversal : ListTraversal)
   | array (elem : Ty) (size : Nat)
   | unknown
-  | fn (params : FnParams) (result : Ty) (raises : Bool)
+  | fn (params : FnParams) (result : Ty) (effect : Effect)
   deriving DecidableEq
 
 /-- The parameters of a function type, in order: each with the name it
@@ -183,7 +199,7 @@ def Ty.reprTerm : Ty → Std.Format
   | .list t => "Ty.list (" ++ Ty.reprTerm t ++ ")"
   | .array t n => "Ty.array (" ++ Ty.reprTerm t ++ ") " ++ repr n
   | .unknown => "Ty.unknown"
-  | .fn ps r raises => "Ty.fn (" ++ FnParams.reprTerm ps ++ ") (" ++ Ty.reprTerm r ++ ") " ++ repr raises
+  | .fn ps r effect => "Ty.fn (" ++ FnParams.reprTerm ps ++ ") (" ++ Ty.reprTerm r ++ ") " ++ Repr.reprPrec effect max_prec
 
 /-- The parameters `ps` as the Lean term that builds them. -/
 def FnParams.reprTerm : FnParams → Std.Format
@@ -265,7 +281,7 @@ theorem Ty.ind {motive : Ty → Prop} (num : ∀ t, motive (.num t)) (bool : mot
     (list : ∀ t, motive t → motive (.list t))
     (listIter : ∀ t traversal, motive t → motive (.listIter t traversal))
     (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
-    (fn : ∀ ps r raises, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r raises)) :
+    (fn : ∀ ps r effect, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r effect)) :
     ∀ t, motive t
   | .num t => num t
   | .bool => bool
@@ -277,7 +293,7 @@ theorem Ty.ind {motive : Ty → Prop} (num : ∀ t, motive (.num t)) (bool : mot
   | .listIter t traversal => listIter t traversal (Ty.ind num bool str string noneType struct list listIter array unknown fn t)
   | .array t n => array t n (Ty.ind num bool str string noneType struct list listIter array unknown fn t)
   | .unknown => unknown
-  | .fn ps r raises => fn ps r raises (FnParams.ind num bool str string noneType struct list listIter array unknown fn ps)
+  | .fn ps r effect => fn ps r effect (FnParams.ind num bool str string noneType struct list listIter array unknown fn ps)
       (Ty.ind num bool str string noneType struct list listIter array unknown fn r)
 termination_by structural t => t
 
@@ -288,7 +304,7 @@ theorem FnParams.ind {motive : Ty → Prop} (num : ∀ t, motive (.num t)) (bool
     (list : ∀ t, motive t → motive (.list t))
     (listIter : ∀ t traversal, motive t → motive (.listIter t traversal))
     (array : ∀ t n, motive t → motive (.array t n)) (unknown : motive .unknown)
-    (fn : ∀ ps r raises, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r raises)) :
+    (fn : ∀ ps r effect, (∀ t ∈ ps.types, motive t) → motive r → motive (.fn ps r effect)) :
     ∀ ps : FnParams, ∀ t ∈ ps.types, motive t
   | .nil => fun _ h => by simp at h
   | .cons _ _ u ps =>

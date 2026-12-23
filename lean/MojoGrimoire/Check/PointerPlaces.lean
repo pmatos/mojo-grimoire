@@ -74,7 +74,9 @@ def referred (sig : Signature) (os : List Name) (passed : List PassedOrigin) : O
   match passed.filter (os.contains ·.name) with
   | [] => if os.any untrackedResults.contains then
       some ⟨t, .untracked, if readsUntracked os then .reading else .changing⟩ else none
-  | a :: as => some (as.foldl (fun l a => l.join ⟨t, .of a.places, a.kind⟩) ⟨t, .of a.places, a.kind⟩)
+  | a :: as =>
+    let l := as.foldl (fun l a => l.join ⟨t, .of a.places, a.kind⟩) ⟨t, .of a.places, a.kind⟩
+    some (if os.contains sharedOrigin then { l with kind := .changing } else l)
 
 mutual
 /-- The place `p`, if its type is known. -/

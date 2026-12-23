@@ -100,7 +100,7 @@ def castResult (m : Name) (t : Ty) (k : PointerKind) (o : PointerOrigin) : Ty :=
 /-- Whether the method `m` of a pointer changes what is in memory at its
 target, and needs no value there before or leaves none (#1903). -/
 def changesTarget (m : Name) : Bool :=
-  ["unsafe_write", "unsafe_store", "unsafe_take_pointee", "unsafe_deinit_pointee"].contains m
+  ["unsafe_write", "$write", "unsafe_store", "unsafe_take_pointee", "unsafe_deinit_pointee"].contains m
 
 /-- Whether the method `m` gives a place that a pointer names, or a view that
 starts there. -/
@@ -127,8 +127,12 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
       | _ => .inferred
     some ⟨some read, [⟨.read, "length", .int⟩], .listIter t (.view access), some ["self"], false⟩
   | .pointer .., "$size" | .pointer .., "$align" => some ⟨some read, [], .int, none, false⟩
+  | .pointer .., "$new" =>
+    some ⟨some read, [⟨.read, "length", .int⟩], .listIter t (.pointer .changing .untracked), none, false⟩
+  | .pointer .., "$held" => some ⟨some ⟨.ref, "self", self⟩, [], pointerTo t "self", none, false⟩
+  | .pointer .., "$free" => some ⟨some read, [], .noneType, none, false⟩
   | .pointer .., "$address" => some ⟨some read, [], .int, none, false⟩
-  | .pointer .., "unsafe_write" | .pointer .., "unsafe_store" =>
+  | .pointer .., "unsafe_write" | .pointer .., "unsafe_store" | .pointer .., "$write" =>
     some ⟨some read, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | .pointer .., "unsafe_take_pointee" | .pointer .., "unsafe_load" => some ⟨some read, [], t, none, false⟩
   | .pointer .., "unsafe_deinit_pointee" => some ⟨some read, [], .noneType, none, false⟩

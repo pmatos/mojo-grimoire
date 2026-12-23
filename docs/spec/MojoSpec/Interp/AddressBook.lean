@@ -25,6 +25,9 @@ program first asks for its address. No address is used twice, so an address of a
 value that is gone never leads to another value. After each entry some addresses stay
 unused.
 
+Memory that the program asked the system for has an entry too. It can be given
+back in parts, and the entry names the ranges that are gone.
+
 Each entry starts at an address that is a multiple of 64, which suits every type.
 :::
 
@@ -61,9 +64,9 @@ list is then found by the number that its memory has in the book.
 :::
 
 ```pins
-MojoGrimoire.Interp.AddressEntry 4702149009481418604
+MojoGrimoire.Interp.AddressEntry 12476239083282875660
 
-MojoGrimoire.Interp.AddressBook 6281639756469357064
+MojoGrimoire.Interp.AddressBook 11333694944348047318
 
 MojoGrimoire.Interp.AddressBook.ofStructs 16549452489992050012
 

@@ -74,6 +74,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | .string =>
     if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
+  | .listIter (.struct "$text") _ =>
+    if MojoGrimoire.Check.spanMemberOutside call m then some s!"the member `{m}` of a `StringSpan`" else none
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
@@ -82,7 +84,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
     if (findStruct sc.prog s).any (·.statics.contains m) then
-      some "a static method called through a value" else none
+      some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value
@@ -167,7 +169,8 @@ def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
 it. -/
 def hidesPointer : Ty → Bool
-  | .struct s => isAppliedName s && (s.splitOn "Pointer[").length > 1
+  -- The owners of a value are structs, whose text ends in the same letters.
+  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 
@@ -242,7 +245,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let params := match t with
       | .fn ps _ _ => MojoGrimoire.Check.fnParamList ps
       | _ => []
-    Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
+    foreignOutside sc.prog t c <|> Expr.typedOutside sc env c <|> Expr.listTypedOutside sc env args params
   | .call "$if" [c, a, b] =>
     if [a, b].any fun e => (inferExpr sc.prog env .unknown e).2.any (· matches .listIter _ (.view _)) then
       some outsideViewConditional

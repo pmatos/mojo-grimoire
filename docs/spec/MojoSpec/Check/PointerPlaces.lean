@@ -76,7 +76,7 @@ MojoGrimoire.Check.passedKind 9882600311808043552
 
 MojoGrimoire.Check.passedArgs 8782072872706991326
 
-MojoGrimoire.Check.referred 12094275834796531561
+MojoGrimoire.Check.referred 16200839672102269758
 
 MojoGrimoire.Check.Signature.settled 10011707921833589196
 

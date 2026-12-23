@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
 import MojoGrimoire.Parse.ListCalls
@@ -14,16 +15,26 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The operation `op` on two texts, one of them a view or a `StaticString`
+(#1820), which every other operand of an operator on a text may be too. -/
+def textBinary (op : BinOp) (a b : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  guard (op == .add || op == .mul || compares op)
+  guard (viewsText a.2 || textTy a.2 && viewsText b.2)
+  let b := given (if op == .mul then .int else .string) b
+  return receiverCall a.2 (binaryMethod op) a.1 [b.1] (operator := true) (ts := [b.2])
+
 /-- Short circuiting and ordinary operator resolution. A source
 method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
+  if let some r := textBinary op left right then r else
   let (left, right) := balanced op left right
   if let some r := optionalComparison prog op left right then r else
   if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
+  if let some r := vectorOperator op left right then r else
   if op == .and || op == .or then
     if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
@@ -106,6 +117,7 @@ call of the method of a struct that declares it, `not` on what its
 `__bool__` gives, and otherwise the operation (`foldUnary`). -/
 def unaryCall (prog : Program) (op : UnOp) : Expr × Option Ty → Expr × Option Ty
   | (a', ta) =>
+    if let some r := vectorUnary op (a', ta) then r else
     match declaredMethod prog ta (unaryMethod op), op with
     | some (s, fd), .neg | some (s, fd), .pos | some (s, fd), .invert =>
       (.call (methodCallee s (unaryMethod op)) [a'], some fd.result)

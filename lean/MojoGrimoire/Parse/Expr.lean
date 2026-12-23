@@ -7,6 +7,7 @@ import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
+import MojoGrimoire.Parse.LayoutArguments
 import MojoGrimoire.Parse.Comprehension
 import MojoGrimoire.Parse.Term
 
@@ -172,11 +173,11 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && (← peek2) == some (.ident "DType") then
+      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
         expectSym "("
         expectSym ")"
-        return ← trailers n (.expr (.call u.simdName [t.toExpr]))
+        return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
@@ -191,8 +192,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let target := (← peek2) == some (.sym "]") || (← peek2) == some (.ident "unsafe_offset")
-      let p ← t.asPlace "an index into a value that is not a place" (member := target)
+      let p ← t.asPlace "an index into a value that is not a place" (member := true)
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -221,6 +221,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let args ← argList n
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
+      | c@(.place (.field p m)) =>
+        trailers n (.expr (if isVectorMethod m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -275,6 +277,14 @@ def primary (fuel : Nat) : P Term :=
           return .expr (.listInit t args)
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
+        if x == layoutOwner then
+          if ← acceptSym "." then
+            expectKw "single"
+            expectSym "("
+            expectSym ")"
+            return .expr (.list t [keywordArg "length" (.int 1)])
+          expectSym "("
+          return .expr (.list t (← argList n))
         expectSym "("
         return .expr (.list t (← exprList n ")"))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
@@ -308,7 +318,7 @@ def primary (fuel : Nat) : P Term :=
             return .expr view
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
-        return .place (.var (← simdArguments x).simdName)
+        return .place (.var (← simdArguments x).name)
       pure (.place (.var (← name)))
     | some (.sym "(") =>
       let _ ← next
@@ -335,7 +345,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let e ← expr n
+    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
     let e := x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
@@ -349,6 +359,10 @@ def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
   | 0 => fail "a dictionary literal too long"
   | n + 1 => do
     if ← acceptSym "}" then return .call dictCall (ks ++ vs)
+    if ks.isEmpty && (← peek2) == some (.sym "=") then
+      let args ← argList n [] "}"
+      if (layoutLength? args).isSome then return .call layoutCall args
+      fail "outside the subset: braces with names other than those of a `Layout`"
     let k ← expr n
     unless ← acceptSym ":" do fail "outside the subset: a set literal"
     let (ks, vs) := (ks ++ [k], vs ++ [← expr n])
@@ -370,11 +384,28 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
+/-- Reads an index given by keyword: an expression, or a slice, as a call
+whose name is the slice's (`sliceCall`). -/
+def keywordIndex (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    let start ← sliceBound n [":", "]", ","]
+    unless ← acceptSym ":" do
+      let some e := start | fail "expected an index"
+      return e
+    let stop ← sliceBound n [":", "]", ","]
+    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
+    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
+    return .call m vs
+
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+  | n + 1 => do
+    if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
+    ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the

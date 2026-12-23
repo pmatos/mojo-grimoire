@@ -126,18 +126,9 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, and those of the functions that it
-imports. -/
-def importLines (prog : Program) : List String :=
-  let funs := prog.funs ++ prog.structs.flatMap (·.methods)
-  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    [("std.math", mathFunctions), ("std.sys", layoutFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
-      let used := prog.imported.filter xs.contains
-      if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
-
-/-- The text of a program: its imports, and its declarations in the order of
-`Program.declOrder`, a blank line between two, and a line break at the end. A constant stands where the program records it. -/
+/-- The text of a program: its imports and its declarations in the order of
+`Program.declOrder`, a blank line between two, and a line break at the end. A
+constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let prog := withOriginParams prog
   let text : Decl → List String

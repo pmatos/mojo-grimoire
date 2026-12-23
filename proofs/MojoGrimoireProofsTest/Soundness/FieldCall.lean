@@ -1,8 +1,6 @@
 import MojoGrimoireProofs.Soundness.FieldReturn
 import MojoGrimoireProofs.Soundness.ScopedBody
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 import MojoGrimoireProofs.Soundness.ScalarCallValue
 import MojoGrimoireProofs.Soundness.StructEffect
 

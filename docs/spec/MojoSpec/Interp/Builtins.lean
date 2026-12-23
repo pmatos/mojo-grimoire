@@ -51,15 +51,11 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
-:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.readingResult
-*The operations on a hasher and on a table.* Each reads its arguments before it releases
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult
+*The operations on a hasher, on a table, on vectors and on the surroundings.*
+Each reads its arguments, and does its work, before it releases
 the values last used there. The one that takes a value into a hasher then
 changes the hasher in its place.
-:::
-
-:::readable MojoGrimoire.Interp.inputCallResult
-*The operations on the surroundings.* Each reads its arguments and does its
-work before it releases the values last used there.
 :::
 
 :::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
@@ -85,17 +81,18 @@ MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 166162006289040683
+MojoGrimoire.Interp.builtinResult 1219048442343364920
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
 MojoGrimoire.Interp.hashIntoResult 2416932260659689415
 
-MojoGrimoire.Interp.readingResult 2503194443928757822
+MojoGrimoire.Interp.readingResult 8337430720738119578
+
+MojoGrimoire.Interp.computedResult 1067385663069257696
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
 MojoGrimoire.Interp.printLine 1524503029694070141
 
-MojoGrimoire.Interp.inputCallResult 8621032295326794209
 ```
