@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/string-methods/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "string-methods/contains": 1820,
-    "string-methods/contains_int": 1820,
     "string-methods/er_10": 1820,
     "string-methods/er_11": 1820,
     "string-methods/er_12": 1820,
@@ -21,7 +19,6 @@
     "string-methods/max_zero": 1820,
     "string-methods/or_1": 1820,
     "string-methods/or_16": 1820,
-    "string-methods/or_2": 1820,
     "string-methods/sp_eq_kw": 1820,
     "string-methods/split_basic": 1820,
     "string-methods/split_empty_empty": 1820,
