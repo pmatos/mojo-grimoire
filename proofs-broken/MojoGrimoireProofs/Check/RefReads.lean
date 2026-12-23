@@ -27,7 +27,7 @@ theorem readVar_ty {prog : Program} {s out : State} {x : Name} {v : VarState} {t
     cases h
     rfl
   cases access : u.access with
-  | alias os m sub tmp =>
+  | alias os ss m tmp =>
     simp only [access] at last
     rw [bind_value (get mid)] at last
     split at last
@@ -41,8 +41,8 @@ copy, gives its declared type and preserves the validation state. In
 reachable code during flow checking, the reference is valid and each of
 its origins is initialized. -/
 theorem checkedAliasVar {prog : Program} {s s' : State} {x : Name} {v : VarState} {asRef : Bool} {t : Ty}
-    {os : List Place} {m sub tmp : Bool} (found : s.vars.find? (·.name == x) = some v)
-    (access : v.access = .alias os m sub tmp)
+    {os : List Place} {ss : List Shape} {m tmp : Bool} (found : s.vars.find? (·.name == x) = some v)
+    (access : v.access = .alias os ss m tmp)
     (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s')) :
     t = v.ty ∧ s' = s ∧ (s.live = true → s.phase = .flow →
       s.stale.contains v.name = false ∧ s.interior.contains v.name = false ∧

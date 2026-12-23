@@ -8,6 +8,7 @@ import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
 import MojoGrimoire.Parse.With
+import MojoGrimoire.Parse.DictLoops
 
 /-!
 Type inference for what the parser leaves open: the type of a variable
@@ -56,6 +57,11 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       match loopBinding? f with
       | some b =>
         let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
+        if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
+          first ++ loop.setup ++ (.whileLoop loop.more
+            (loop.next ++ inferBlock prog result out loop.inner body') ::
+            inferBlock prog result out loop.outer rest)
+        else
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'

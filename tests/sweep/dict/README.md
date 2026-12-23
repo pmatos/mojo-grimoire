@@ -140,11 +140,21 @@ table instead (point 8), and a dictionary literal copies each pair twice.
    stored; a key popped and stored again goes last (`k_keys_order`).
    - `for k in d` and `d.keys()` bind references to the keys,
      `d.values()` to the values, `d.items()` to pairs with the parts
-     `.key` and `.value`. `for var` copies (`k_for_var`). `for ref v in
+     `.key` and `.value`. `for var` is an implicit copy
+     (`k_for_var`): `implicitCopy` for a type that has none and for every
+     pair (`lv_*`). `for ref v in
      d.values()` can change the values (`k_values_ref_mut`), a plain
      `for v` cannot (`k_values_mut`). A pair does not unpack
      (`so_items_unpack`, `typeMismatch`), and none of these has a `len`
-     or can be printed (`so_iter_*`). `reversed(d)` works.
+     or can be printed (`so_iter_*`). `reversed` takes `d`, `d.values()`
+     and `d.items()`, but not `d.keys()` (`loop_index_keys_rev`).
+   - The loop finds its dictionary once, before the first round. So a
+     call or an index in `xs[f()].values()` runs once, and the loop stays
+     on that dictionary when `i` changes in `for k in xs[i]`
+     (`loop_index_*`, `loop_getter_*`). A value that a call gives lives
+     until the loop ends, whole, and cannot change: a `for ref` loop that
+     changes an element and `take_items()` are `immutablePlace`
+     (`loop_made_*`, `loop_member_*`).
    - `for k in d^` moves the keys out: the value dies, the body runs, the
      key dies. The rest die when the loop is left, before the body of
      an iteration that always leaves (`k_for_owned_ref`,
@@ -251,7 +261,7 @@ converts to, so the error names the type of a value.
 - `l_*`, `mg_*`, `sy_*`: literals and their types; `wt_*`: the types of
   results; `kt_*`, `h_*`, `km_*`: keys, hashes and equality.
 - `o_*`, `k_*`, `ow_*`, `so_*`, `eq_*`: operations and methods; `m_*`:
-  values that cannot be copied; `loop_*`: loops.
+  values that cannot be copied; `loop_*`, `lv_*`: loops.
 - `ord_*`, `oo_*`: the order of evaluation; `raise_*`, `ra_*`: raising.
 - `x_*`, `ro_*`: references, and dictionaries that cannot change; `er_*`:
   which error comes first; `t_*`: the table and the hash; `r_*`: random
@@ -277,7 +287,7 @@ draft report for #177:
 
 ## Status
 
-The model has `Dict` with its literals and its methods, `hash(x)`,
+The model has `Dict` with its literals, its methods and its loops, `hash(x)`,
 `Hashable` and the imports of the names that it has. `behind.json` lists
-every probe here on which it is behind. Next in step 4 are the loops, then
-sets and `in`.
+every probe here on which it is behind. Next in step 4 are sets and
+`in`.

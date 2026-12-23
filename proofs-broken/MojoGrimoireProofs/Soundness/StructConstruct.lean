@@ -19,37 +19,11 @@ may overwrite the scalars of the caller's variables, keeps them.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- Evaluating the expressions `args` as operands, left to right, each
-from the store the one before it leaves, gives for each an operand of
-which `Q` holds at its type in `tys`, in the store the last one leaves. -/
-theorem operandsRun {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {F : Array Value → Prop}
-    {Q : Ty → Operand → Array Value → Prop}
-    (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
-    (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s') :
-    ∀ (args : List Expr) (tys : List Ty) (m : Machine), args.length = tys.length →
-      (∀ a t, (a, t) ∈ args.zip tys → ∀ m' : Machine, F m'.store →
-        Executes (evalOperand prog n env a) m' (fun o s => Q t o s ∧ OverwritesAt fields env m'.store s)) →
-      F m.store →
-      Executes (args.mapM (evalOperand prog n env)) m
-        (fun os s => os.length = tys.length ∧ (∀ p ∈ os.zip tys, Q p.2 p.1 s) ∧ OverwritesAt fields env m.store s)
-  | [], [], m, _, _, _ => Executes.pure ⟨rfl, by simp, OverwritesAt.refl _ _⟩
-  | [], _ :: _, _, len, _, _ | _ :: _, [], _, len, _, _ => by simp at len
-  | a :: rest, t :: tys, m, len, each, frame => by
-    rw [List.mapM_cons]
-    refine (each a t (.head _) m frame).bind fun o s ⟨qo, grown⟩ => ?_
-    refine Executes.bind (operandsRun keepF keepQ rest tys s (by simpa using len)
-      (fun b u mem => each b u (.tail _ mem)) (keepF _ _ frame grown)) fun os s' ⟨l, qs, later⟩ => ?_
-    refine Executes.pure ⟨by simp [l], fun p mem => ?_, grown.trans later⟩
-    simp only [List.zip_cons_cons, List.mem_cons] at mem
-    rcases mem with rfl | mem
-    · exact keepQ _ _ _ _ qo later
-    · exact qs p mem
-
 /-- Once evaluation supplies a readable operand for each field, loading
 in rank order and narrowing yield a whole struct without changing the
 machine. The operands may have been produced by effectful arguments. -/
 theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
-    {os : List Operand} {m : Machine} (found : findStruct prog S = some sd)
+    {os : List Operand} {m : Machine} (found : Check.Declares prog S sd)
     (size : os.length = (sd.fields.map (·.2)).length)
     (values : ∀ p ∈ os.zip (sd.fields.map (·.2)),
       ∃ v, WholeValue prog p.2 v ∧ ReadOnly (loadOperand prog n env p.1) m v) :
@@ -72,7 +46,7 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
     fun x => (x.1.fst, x.snd.narrow))
   have whole : WholeValue prog (.struct S) result := by
     unfold result
-    rw [(Check.findStruct_some found).2]
+    rw [found.name]
     refine .struct found (wholeFields_zip_narrow _ _ (by simp [size]) ?_)
     exact zip_map_zip (P := WholeValue prog) (·.2) g os sd.fields (by simpa using size)
       fun p mem => (pairs p mem).1
@@ -84,7 +58,7 @@ value of its field's type, gives a whole value of `S`, and overwrites
 only what its arguments overwrite. -/
 theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} {m : Machine} {F : Array Value → Prop} {Q : Ty → Operand → Array Value → Prop}
-    (found : findStruct prog S = some sd) (noInit : sd.init = none)
+    (found : Check.Declares prog S sd) (noInit : sd.init = none)
     (len : args.length = sd.fields.length)
     (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
     (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s')
@@ -110,14 +84,6 @@ theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env}
   exact (loads.bind (drop.bind ((drop.bind made).bind (result.bind
     (drop.bind result))))).executes.weaken fun r store ⟨eq, same⟩ =>
       ⟨⟨_, eq, whole⟩, same ▸ grown⟩
-
-/-- A call used as a result gives the result of the call step. -/
-theorem constructResult {prog : Program} {n : Nat} {env : Env} {S : Name} {args : List Expr}
-    {m : Machine} {post : Result → Array Value → Prop}
-    (run : Executes (evalCall prog n env (.call S args) [] [] [] false) m post) :
-    Executes (evalResult prog (n + 1) env (.call S args)) m post := by
-  simp only [evalResult]
-  exact run.nested 1
 
 /-- If a call returns a value and has no late getter, that value
 supplies the operand immediately. This includes both forms of construction. -/
