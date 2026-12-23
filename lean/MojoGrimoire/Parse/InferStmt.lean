@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.TypeOf
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
+import MojoGrimoire.Parse.StandingLiterals
 import MojoGrimoire.Parse.RefValues
 
 /-!
@@ -101,7 +102,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (inferExpr prog env t raw)
       (raw, if bare then bareOptional r else r)
-    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
+    let t := if t == .struct "SIMD" && builtinName prog "SIMD" && init'.any (·.2.2.any (·.vector?.isSome)) then .unknown else
+      if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let t' := if t == .unknown then
         ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
@@ -109,7 +111,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     | some (raw, e, _) =>
       if borrowedIterator t' then
         let e := iteratorOrigin false e
-        let e := if t matches .listIter _ (.view .reading) then readingView e else e
+        let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
         (.refDecl x e, { env.push x t' with fixed })
       else (.decl x t' (some (standing prog t raw e)), env.push x t')
@@ -178,9 +180,13 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
       let ⟨p', t, _⟩ := inferPlace prog env p
+      let vectors := if (lanesOf (.place p', t)).isNone then none else
+        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
+        vectorOperator op a b
+      if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
-        let rhs := (inferExpr prog env .string e).1
-        (.expr (stringCall "+=" (stringReceiver p') [rhs]).1, env)
+        let (rhs, u) := inferExpr prog env .string e
+        (.expr (receiverCall t "+=" (stringReceiver p') [rhs] (ts := [u])).1, env)
       else if op == .mul && textTy t then
         let callee := textMulInPlace (t matches some (.str _))
         (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)

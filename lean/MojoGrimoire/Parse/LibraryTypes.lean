@@ -1,10 +1,13 @@
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.TextTypes
+import MojoGrimoire.Parse.VectorTypes
 
 /-!
 The declarations of the generic types of the standard library that a text
 gives (#1770, `MojoGrimoire.Core.libraryGenerics`), one for each list of
-arguments that a program applies the type to.
+arguments that a program applies the type to. The types of vectors are
+declared by a text too (#1813).
 -/
 
 namespace MojoGrimoire.Parse
@@ -18,6 +21,8 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Dict", [k, v] => dictDecl prog s k v
   | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "Hasher", [] => hasherDecl
+  | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
+  | some "StaticString", [] => staticDecl
   | some "Hasher", [t] => hashDecl prog s t
   | _, _ => none
 

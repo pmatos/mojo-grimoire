@@ -65,29 +65,6 @@ theorem execFieldStep {mid after stmt body res live} {n : Nat}
   subst inner
   exact rest state done.frame (permit.weaken less)
 
-/-- A checked mutable argument contributes only a path at or below
-one of the caller's writable bindings. -/
-theorem FieldPermissions.covers {store} {args : List Expr} {params : List Param}
-    (permit : FieldPermissions vars env allowed)
-    (frame : ScalarFrameAt true prog store vars env)
-    (typed : ∀ a p, (a, p) ∈ args.zip params → CheckedFieldArg prog vars a p) :
-    ∀ r ∈ fieldWrites env args params, ∃ base ∈ allowed, base.loc = r.loc ∧ base.path <+: r.path := by
-  intro r mem
-  obtain ⟨⟨a, p⟩, pair, atRef⟩ := List.mem_filterMap.mp mem
-  obtain ⟨_, v, source, change⟩ := typed a p pair
-  cases source with
-  | @place q v steps _ path found access source declared =>
-    obtain ⟨base, _, bound, _, free, _⟩ := fieldBase frame found access source
-    by_cases writable : p.conv = .mutable
-    case neg =>
-      simp [guard, writable] at atRef
-      cases atRef
-    simp [guard, writable, path, bound, partBinding] at atRef
-    subst r
-    have can := change writable
-    have mutableAccess := (access.resolve_left free).resolve_left (canChange_readOnly can)
-    exact ⟨base, permit v (List.mem_of_find?_eq_some found) mutableAccess _ bound, rfl, List.prefix_append _ _⟩
-
 /-- After a nested call statement the caller has the same variables.
 Each field the call changed is covered by a mutable binding of this
 body. The only hypothesis about the callee's execution concerns its
@@ -110,7 +87,7 @@ theorem checkedFieldCall {s out : Check.State} {callee : Name} {args : List Expr
     obtain ⟨_, _, source⟩ := fields _ mem
     exact source.plain
   obtain ⟨same, live, _, _, _, run⟩ := checkStmt_directCall plain checked
-  have params := funSig_params_noOut (fd := fd) fun p mem => (each p mem).noOut
+  have params := funSig_params_noOut (fd := fd) (fun p mem => (each p mem).noOut) origin
   have argsOk := checkedFieldArgs fields (params.symm ▸ each) (callSig_of_found free found) run
   rw [params] at argsOk
   have covered := permit.covers frame argsOk.2.1

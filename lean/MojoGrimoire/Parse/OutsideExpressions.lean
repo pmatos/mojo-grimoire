@@ -74,12 +74,14 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.arrayOutsideMembers.contains m then some (outsideArrayMember m) else none
   | .string =>
     if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
+  | .listIter (.struct "$text") _ =>
+    if MojoGrimoire.Check.spanMemberOutside call m then some s!"the member `{m}` of a `StringSpan`" else none
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
   | .struct s => if (findStruct sc.prog s).any (·.statics.contains m) then
-      some "a static method called through a value" else none
+      some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value

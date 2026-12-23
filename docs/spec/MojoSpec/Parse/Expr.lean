@@ -42,21 +42,6 @@ named `List` follows the ordinary rules for variables.
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
-:::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr
-*Definition: terms.* A postfix chain is a place when it reads fields
-or indices of a name or of a call that returns a reference. A
-place used where an expression is expected is read as a value.
-:::
-
-:::readable MojoGrimoire.Parse.Term.asPlace
-*Definition: the place a postfix form reads.* A field, an index or a
-transfer reads from a place. After a call or a quoted literal, it reads
-from the location that the value names, and so does a field or a method
-after an operator expression in parentheses and after a list literal. A place in
-parentheses is that place. Any other value has none, and the program is outside
-the subset.
-:::
-
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
 expression when it is a number or a string literal, one of the symbols
@@ -66,12 +51,6 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
 `raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
 `__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
-:::
-
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
 :::
 
 :::readable MojoGrimoire.Parse.stringRest
@@ -90,14 +69,9 @@ argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
 :::
 
-:::readable MojoGrimoire.Parse.appliedCallee
-*Rule: brackets after a member.* The brackets in $`p.m[\mathit{args}](e^*)` hold
-arguments of the method $`m` where the arguments read as such. When no call follows,
-as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
-:::
-
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
-*Definition: expressions.*
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.keywordIndex MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
+*Definition: expressions.* An index that has a name may be a slice, as in
+`s[byte=1:3]`.
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
@@ -141,14 +115,14 @@ called, `g[S, R](x)`, calls the instance of a generic function at those
 type arguments; with one, `g[S](x)`, it reads as the call of an indexed
 value until the generic functions are known (`explicitCall`). A field, an index or `^` after a
 call or a method call reads the location that the call names
-(`Term.asPlace`), and so does a field or a method after an operator
+(`Term.asPlace`), and so does a field, a method or an index after an operator
 expression in parentheses. `^` is a transfer only when the token after
 it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
 `p^.m(…)`. A `^` after a transfer, or after an operator expression in parentheses,
-adds nothing. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, 1]` name a number type
+adds nothing. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -177,10 +151,6 @@ are known.
 :::
 
 ```pins
-MojoGrimoire.Parse.Term 12320195242334126305
-
-MojoGrimoire.Parse.Term.toExpr 14255258425248099652
-
 MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
 
 MojoGrimoire.Parse.startsOperand 13913076104536322388
@@ -201,26 +171,19 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 2697843065081949331
+MojoGrimoire.Parse.trailers 10841925224765532916
 
-MojoGrimoire.Parse.primary 3306098897771047369
-
+MojoGrimoire.Parse.primary 5422856558820704569
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.Term.asPlace 12408407219535807847
-
-MojoGrimoire.Parse.annotation 3754713262587861387
-
-
-MojoGrimoire.Parse.atListField 15062524428773369965
+MojoGrimoire.Parse.annotation 1230914507192336700
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
-
 
 MojoGrimoire.Parse.arith 10446449266142932724
 
@@ -230,11 +193,11 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 7035561193437032008
+MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 18419277342589371968
 
-MojoGrimoire.Parse.appliedCallee 3395105416270465912
-
 MojoGrimoire.Parse.braces 380603128862363132
+
+MojoGrimoire.Parse.keywordIndex 16745557508899711649
 ```

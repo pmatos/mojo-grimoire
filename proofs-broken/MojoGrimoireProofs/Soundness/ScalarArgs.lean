@@ -118,22 +118,6 @@ theorem operandVar {env : Env} {x : Name} {b : Binding} (lookup : env.lookup x =
   | zero => exact ReadOnly.out _ _
   | succ n => exact ((readVariableRef lookup prog n m).bind (ReadOnly.pure (Operand.loc b.ref) m)).nested 1
 
-/-- A call that runs no code of a struct is no subscript read late. -/
-theorem lateCall_free {prog : Program} {f : Name} (free : structFree prog f = true) (args : List Expr) :
-    Interp.lateCall prog (.call f args) = none := by
-  simp [Interp.lateCall, lateGetter_free free]
-
-/-- No typed operand is a subscript read late: its calls run no code of a
-struct, or construct one. -/
-theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
-    (typed : ScalarTypedAs prog strict vars a t) : Interp.lateCall prog a = none := by
-  cases typed with
-  | call callee => exact lateCall_free callee.free _
-  | len free | lenList free => exact lateCall_free free _
-  | construct _ cons | initializer _ cons => simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)]
-  | print free => exact lateCall_free free _
-  | _ => rfl
-
 /-- A variable passed to a scalar parameter is located, not read: it is
 passed as a copy of its cell to a `var` parameter, as a load of its cell
 to a `read` one, and as its cell to a `mut` one, and the machine is
@@ -271,29 +255,5 @@ theorem argsOrder {prog : Program} {env : Env} {prm : Param} {prms : List Param}
     RunsAs (evalArgs prog (n + 1) env (prm :: prms) (a :: rest) acc) m post := by
   rw [evalArgs]
   exact (first.nested 1).bind later
-
-/-- Once every argument is evaluated, the evaluated arguments are given
-in the order of the arguments, and nothing changes. -/
-theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine}
-    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
-    RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
-  (RunsAs.pure h).nested 1
-
-/-- The arguments `args` of a call of `fd`: one for each parameter, each an
-expression of its parameter's type that runs at it, a scalar expression
-or, for a struct parameter, a construction or a forwarded borrow.
-The argument of a `mut`
-parameter is a variable that may be changed, and no two of them reach the
-same variable. -/
-structure ArgsRunAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env) (fd : FunDecl)
-    (args : List Expr) : Prop where
-  arity : args.length = fd.params.length
-  typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty
-  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → TypedRunsAt prog ctx vars env a prm.ty
-  places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
-  exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup
-  changeable : MutChangeable vars args fd.params
-
-abbrev ArgsRun (prog : Program) := ArgsRunAt prog (.scalar prog)
 
 end MojoGrimoire.Soundness

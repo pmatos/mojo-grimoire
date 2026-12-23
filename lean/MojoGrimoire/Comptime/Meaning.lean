@@ -86,7 +86,7 @@ def unknownValue (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   addExtra (checks t)
   modify fun st => { st with fresh := st.fresh + 1 }
   if markIn? [e] |>.isSome then return .value (.call (← marked .failedEvaluation) []) t
-  match typeWhere st.out (declScope sc.within.name) id t e with
+  match ← typeWhere st.out (declScope sc.within.name) id t e with
   | none => pure (.value (.call (← marked .failedEvaluation) []) t)
   | some (u, _) =>
     let u := settledTy u
@@ -120,7 +120,7 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
     | _, .str _ => if t == .unknown then some (e, .string) else none
     | _, _ => none
   if let some (e, u) := quick then return .value e u
-  if t == staticString then
+  if isStaticString t then
     match literalText? e with
     | some s =>
       -- A literal of a declared type is not known when it is compared.
@@ -212,7 +212,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let first ← match start, parts with
         | none, .brackets args :: rest => match h, args with
           | "Array", [(_, t), (_, n)] => do
-            let .type t ← r.meaning sc .unknown t | reject sc (.typeMismatch (.struct "AnyType") .int)
+            let .type t ← r.meaning sc .unknown t | notType sc t
             match ← r.meaning { sc with static := true } .int n with
             | .value e _ => match (plainNorm e).int? with
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))

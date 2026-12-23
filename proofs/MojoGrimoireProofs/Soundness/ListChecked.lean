@@ -33,4 +33,20 @@ theorem CheckedListArg.borrow {s : Check.State} {a : Expr} {prm : Param}
   cases h with
   | root mode _ found access ty _ => exact ⟨_, rfl, .root found ty access.notAlias mode⟩
 
+/-- If two arguments borrow the same caller cell, both are reads.
+The call rules out repeating a mutable variable. Different variables
+at that root must both be read-only in the caller's frame. -/
+theorem ScalarFrame.rootBorrow_reads {prog store vars env building} {v w : VarState}
+    {a b : Conv} {i j : Nat} (frame : ScalarFrame prog store vars env building)
+    (hv : v ∈ vars) (hw : w ∈ vars)
+    (left : env.lookup v.name = some (varBinding i v)) (right : env.lookup w.name = some (varBinding j w))
+    (first : a = .read ∨ v.access.canChange = true) (second : b = .read ∨ w.access.canChange = true)
+    (repeated : v.name = w.name → a = .read ∧ b = .read) (same : i = j) :
+    a = .read ∧ b = .read := by
+  by_cases eq : v.name = w.name
+  · exact repeated eq
+  have reads := frame.apart v hv w hw eq _ _ left right rfl rfl ⟨same, .inl List.nil_prefix⟩
+  exact ⟨first.resolve_right (fun change => canChange_readOnly change reads.1),
+    second.resolve_right (fun change => canChange_readOnly change reads.2)⟩
+
 end MojoGrimoire.Soundness

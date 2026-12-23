@@ -13,6 +13,20 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- How the arguments of the operation `f` on a text fit its parameters: as
+those of one of several overloads for the operators of a literal, the
+equality of texts, the conversion from bytes, every comparison of a view, and the forms of a method
+that gives a view. -/
+def textFit (f : Name) : Fit :=
+  match stringOp f with
+  | some (.text (.decode _)) => .init .string
+  | some (.view op) => (op.overloaded.map Fit.overload).getD .call
+  | some op@(.compare c) =>
+    if op.overloaded && literalOperatorCall f || c matches .eq | .ne && !stringLiteralCall f ||
+      (viewedArgs f).2.contains 0 then .overload f else .call
+  | some op => if literalOperatorCall f && op.overloaded then .overload f else .call
+  | none => .call
+
 /-- Argument locations, arity, exclusivity and result in evaluation
 order. The late getters among the arguments wait for the call
 (`slotted`). The String conversion to `Int` may raise, even on a known input,
@@ -25,11 +39,12 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (check : Fit → CheckM (List (List Place × Nat)))
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
+  -- The conditions of an operation on vectors come after its arguments.
+  let finish := fun marks => do
+    (vectorFault f).forM instThrow
+    finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
-    else if literalOperatorCall f && op.any (·.overloaded) then .overload f
-    else if (op matches some (.compare .eq) | some (.compare .ne)) && !stringLiteralCall f then
-      .overload f
-    else .call
+    else textFit f
   let locs ← locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
     let s ← get
@@ -41,12 +56,22 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
       if let some op := op then checkRaises (op.raises (stringLiteralCall f))
       finish marks
 
+/-- Checks the position that a subscript of a text by a unit gives: a
+negative byte that the program's text fixes is rejected once the function is
+instantiated, while a codepoint or a bound of a slice is found out of range
+only as the program runs. -/
+def checkTextPosition (f : Name) (args : List Expr) : CheckM Unit := do
+  let (some (.view (.item .byte)), [_, i]) := (stringOp f, args) | return
+  let some k := constInt i | return
+  if k < 0 then instRecord (.fail (.negativeIndex (.index (.var "") i)))
+
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
 the number of arguments (`formatTemplate`). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
+  checkTextPosition f args
   unless stringLiteralCall f do return sig
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then

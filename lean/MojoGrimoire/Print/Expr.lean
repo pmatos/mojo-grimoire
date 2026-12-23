@@ -161,6 +161,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
+    else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
@@ -183,6 +184,7 @@ def exprText (ctx : Nat) : Expr → String
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
+    else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
     else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)

@@ -117,7 +117,7 @@ theorem FieldSource.scalarRead {q : Place}
     refine ⟨reads, fun n => ?_⟩
     obtain ⟨base, _, bound, held, _, whole, _⟩ := fieldBase frame found access source
     obtain ⟨_, part, full⟩ := whole.get (fieldPath_of_typeOf q _ _ path typed)
-    obtain ⟨_, type, read⟩ := fieldValue (prog := prog) (m := m) bound held path part (full.toScalar scalar) n
+    obtain ⟨_, type, read⟩ := fieldValue (prog := prog) (m := m) bound held (fieldPath_of_typeOf q _ _ path typed) path part (full.toScalar scalar) n
     exact read.executes.weaken (by
       rintro _ _ ⟨rfl, rfl⟩
       exact ⟨.scalar type, rfl⟩)

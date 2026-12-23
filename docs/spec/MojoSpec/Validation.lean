@@ -6,6 +6,8 @@ import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
 import MojoSpec.Check.TextOps
+import MojoSpec.Check.TextViewOps
+import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.LibraryNames
@@ -37,7 +39,9 @@ import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.FunValue
 import MojoSpec.Check.SetterIndex
+import MojoSpec.Check.OperatorNames
 import MojoSpec.Check.Operators
+import MojoSpec.Check.VectorCalls
 import MojoSpec.Check.Overloads
 import MojoSpec.Check.FreeFunctions
 import MojoSpec.Check.StructResolution
@@ -81,6 +85,7 @@ import MojoSpec.Check.Target
 import MojoSpec.Check.LocationProbe
 import MojoSpec.Check.CallPlan
 import MojoSpec.Check.Constructed
+import MojoSpec.Check.ShownSteps
 import MojoSpec.Check.Values
 import MojoSpec.Check.Stmt
 import MojoSpec.Check.StmtEquations
@@ -127,6 +132,10 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
 {includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SpanMembers "Members of a view of a text" MojoSpec.Check.SpanMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
@@ -185,7 +194,11 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.SetterIndex "Indices that a setter changes" MojoSpec.Check.SetterIndex (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.OperatorNames "The methods of operators" MojoSpec.Check.OperatorNames (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Operators "Operators" MojoSpec.Check.Operators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.VectorCalls "Operations on vectors" MojoSpec.Check.VectorCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Overloads "Overload resolution" MojoSpec.Check.Overloads (level := 1)}
 
@@ -267,6 +280,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.CallPlan "Origins of nested calls" MojoSpec.Check.CallPlan (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Constructed "Building an assigned value in place" MojoSpec.Check.Constructed (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ShownSteps "What a view shows" MojoSpec.Check.ShownSteps (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Values "Values of statements" MojoSpec.Check.Values (level := 1)}
 

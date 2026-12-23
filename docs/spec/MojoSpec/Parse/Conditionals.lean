@@ -136,7 +136,7 @@ MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
 
 MojoGrimoire.Parse.BodyScope.emitBefore 15015681054241055662
 
-MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
+MojoGrimoire.Parse.BodyScope.comprehend 11754996082821161010
 
 MojoGrimoire.Parse.emptyValue 5802110229557791313
 

@@ -61,6 +61,6 @@ private def unmatched (e : String) : Bool :=
 #guard shown "List[Tuple[Int, Bool]]()" == some ["List[Tuple[<unprintable>, {}]]([])"]
 #guard shown "List[List[Optional[Int]]]()" ==
   some ["List[List[std.collections.optional.Optional[SIMD[DType.int, 1]]]]([])"]
-#guard program ["print(repr(List[List[Q]]()))"] matches .error _
+#guard shown "List[List[Q]]()" == some ["List[List[main.Q]]([])"]
 
 end MojoGrimoireTest.Parse.Representation

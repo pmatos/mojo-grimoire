@@ -34,7 +34,8 @@ representation with `!r`. A representation writes text in single
 quotes, escaping a quote, a backslash and the ASCII control characters
 (`'it\'s'`, `'\x01'`), a number with its type, as `Int(1)` or `Float32(0.5)`, a `Bool` as `True` or
 `False`, and a list or an array with its type and the representations
-of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])` (`typeText`). A
+of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])` (`typeText`).
+A `Scalar[DType.bool]` is `SIMD[DType.bool, 1](True)`. A
 template error is raised with its message. A struct written by `join`
 or `format`, by its own writer or as its representation, is outside the
 subset for now.
@@ -60,6 +61,11 @@ stops the run, as a list's `resize` does.
 *Operations that read a text.* Each gives what the definitions of its name say,
 for the text as it is when the operation runs, after the arguments. `find` and
 `rfind` give an optional value that holds the position, or an empty one.
+:::
+
+:::readable MojoGrimoire.Interp.Arg.operand
+*Text from bytes.* The bytes that an operation reads are those that the view shows when it
+runs. Bytes that are not checked and spell no text give no value here.
 :::
 
 :::readable MojoGrimoire.Interp.stringValue (pin := MojoGrimoire.Core.stringUpper) (pin := MojoGrimoire.Core.stringLower) (pin := MojoGrimoire.Core.stringAffixMatches) (pin := MojoGrimoire.Core.integerOfText)
@@ -88,8 +94,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 11729208900550262042
-
+MojoGrimoire.Interp.stringValue 10831150923769067993
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
@@ -99,7 +104,7 @@ MojoGrimoire.Core.stringAffixMatches 16656637012084168879
 
 MojoGrimoire.Core.integerOfText 14891151995127345376
 
-MojoGrimoire.Interp.stringResult 12582258141987134503
+MojoGrimoire.Interp.stringResult 10242915062159472470
 
 MojoGrimoire.Interp.countIn 8368126203256578751
 
@@ -119,9 +124,7 @@ MojoGrimoire.Interp.stringReplace 14934544153759848765
 
 MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
 
-
-MojoGrimoire.Interp.reprValue 10613986601468269446
-
+MojoGrimoire.Interp.reprValue 12113106460338159743
 
 MojoGrimoire.Interp.stringFormat 2876538777386350066
 
@@ -133,7 +136,7 @@ MojoGrimoire.Interp.Value.show 3843744595027837951
 
 MojoGrimoire.Core.textRepr 6475095310786626606
 
-MojoGrimoire.Interp.textValue 3859557473813220708
+MojoGrimoire.Interp.textValue 6648822567924325408
 
 MojoGrimoire.Core.textFind 12047833150974110332
 
@@ -144,4 +147,6 @@ MojoGrimoire.Core.textOrd 6620426708283014004
 MojoGrimoire.Core.textAscii 16562877694147745073
 
 MojoGrimoire.Core.floatOfText 5922401261535300332
+
+MojoGrimoire.Interp.Arg.operand 8025305283775495197
 ```

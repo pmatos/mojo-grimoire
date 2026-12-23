@@ -42,13 +42,13 @@ struct Pairs:
 
     def _find(self, key: K, hash: Int) -> Int:
         var n = 0
-        while True:
-            var i = _tableFind(self._table, hash, n)
-            if i < 0:
-                return -1
+        var i = _tableFind(self._table, hash, n)
+        while i >= 0:
             if self._entries[i].key == key:
                 return i
             n += 1
+            i = _tableFind(self._table, hash, n)
+        return -1
 
     def _makeRoom(mut self):
         if _tableCrowded(self._table):
@@ -134,6 +134,16 @@ struct Pairs:
     def clear(mut self):
         self._entries.clear()
         self._table = _tableCleared(self._table)
+
+    def _next(mut self) -> K:
+        var entry = self._nextEntry()
+        return entry^.reap_key()
+
+    def _nextEntry(mut self) -> Entry:
+        var entry = self._take(_tableAt(self._table, 0))
+        if len(self._entries) == 0:
+            self._table = _tableCleared(self._table)
+        return entry^
 "
 
 /-- What a dictionary has whose values can be copied. -/

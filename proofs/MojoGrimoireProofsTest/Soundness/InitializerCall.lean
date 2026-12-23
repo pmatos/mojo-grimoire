@@ -58,7 +58,9 @@ private def outcome (text : String) : Option (Sum CheckError Outcome) := do
   | .error r => return .inl r.error
   | .ok ir => return .inr (runMain ir.core 1000)
 
-#guard shared (effects "x + bump(x)")
+-- The fragment asks that elaboration leave each struct as it is. The ends
+-- of values that it adds to an initializer take this program out.
+#guard !shared (effects "x + bump(x)")
 #guard outcome (effects "bump(x)") == some (.inr (.finished ["47 7"]))
 #guard outcome (effects "x + bump(x)") == some (.inr (.finished ["87 7"]))
 #guard outcome (effects "plus(bump(x))" "def plus(n: Int) -> Int:\n    return n + 1\n\n") ==
@@ -79,7 +81,8 @@ private def loopEffects := effects "bump(x)" mix "self.first" (
   "        if self.last > 12:\n" ++
   "            self.first = self.last\n")
 
-#guard shared loopEffects
+-- Out for the ends of its values too.
+#guard !shared loopEffects
 #guard outcome loopEffects == some (.inr (.finished ["440 9"]))
 
 -- Even a false condition commits the change to x.
@@ -174,7 +177,7 @@ private def mixed : String :=
   "    var n: Int = 3\n" ++
   "    print(readBox(Box(Seed(7), n)), n)\n"
 
-#guard shared mixed
+#guard !shared mixed
 #guard outcome mixed == some (.inr (.finished ["11 10"]))
 
 private def nested (first : String) : String :=
@@ -200,7 +203,7 @@ private def nested (first : String) : String :=
   "    var x: Int = 3\n" ++
   "    print(readBox(Box(x)), x)\n"
 
-#guard shared (nested "self.payload = Inner(x, 0)")
+#guard !shared (nested "self.payload = Inner(x, 0)")
 #guard outcome (nested "self.payload = Inner(x, 0)") == some (.inr (.finished ["535 3"]))
 #guard outcome (nested "self.payload.a = x") == some (.inl (.uninitializedAtExit "self"))
 #guard outcome (nested "self.payload.a = self.payload.b") ==

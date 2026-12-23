@@ -298,7 +298,7 @@ Steps 1 to 3 of the loop are done, with 1256 probes here and 495 in
 - The order of point 12, where a type error can come before a syntax error,
   is last.
 
-The model disagrees with 320 of the probes here, listed in `behind.json`, and
+The model disagrees with 302 of the probes here, listed in `behind.json`, and
 reports another line for 20 of those in `tests/parse/`, marked `excused`.
 Many need features that are modelled elsewhere, such as decorators and small
 forms (#1819), closures (#937) and patterns (#1810). The model never copies

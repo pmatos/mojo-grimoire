@@ -36,13 +36,14 @@ def outsideOperatorWrite := "a write to a field or element of an operator's resu
 
 /-- Whether the place `p` lies in the result of an operator. -/
 def inOperatorResult : Place → Bool
-  | .deref _ (.binary ..) | .deref _ (.withDrops (.binary ..) ..) => true
+  | .deref _ (.binary ..) | .deref _ (.unary ..) | .deref _ (.withDrops (.binary ..) ..) => true
   | .field p _ | .index p _ | .transferred p => inOperatorResult p
   | _ => false
 
-/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`). -/
+/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`).
+The whole result of an operator is no place that a statement can write. -/
 def writeOutside (p : Place) : Option String :=
-  if inOperatorResult p then some outsideOperatorWrite else none
+  if !(p matches .deref ..) && inOperatorResult p then some outsideOperatorWrite else none
 
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/
@@ -97,12 +98,24 @@ types in scope in the loop's body: `source` is the inferred iterable of the type
 `storage`, whose elements `x` holds as `b` says. -/
 def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
     (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
-  unless storage == invalidRangeResult || env.walkable sc.prog source storage do throw .loopHeader
+  unless storage == invalidRangeResult || env.walkable sc.prog source storage && !isTextSpan storage do
+    throw .loopHeader
   unless env.bindable sc.prog b source storage do throw (.expression outsideBinding)
   (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
   if let .place p := source then
     if b == .ref && env.valueRooted sc.prog p then throw (.expression outsideValueLoop)
   pure (env.forLoop sc.prog x source storage b).inner
+
+/-- Tests the iterable `source` of a loop as `loopOutside` does, and gives the
+types in scope in the loop's body. A loop over a dictionary
+(`TyEnv.dictLoop?`) passes. -/
+def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
+    (source : Expr) : Except TypedExclusion TyEnv := do
+  let source := bindExpr sc.prog env source
+  if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
+    return loop.inner
+  let (source, t) := inferExpr sc.prog env .unknown source
+  sc.loopOutside env x b source (t.getD .unknown)
 
 /-- Walks the clauses of a comprehension as the loops and tests that they
 stand for (#1826). The number bounds how many it walks. -/
@@ -117,9 +130,8 @@ def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Exc
   | n + 1, env, .call f [target, source, e] => do
     let b := (loopBinding? f).getD .plain
     let (source, env) ← sc.withoutComps (sc.clausesOutside n) env source
-    let (source, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env source)
     let (x, parts) := loopTarget b target
-    let inner ← sc.loopOutside env x b source (t.getD .unknown)
+    let inner ← sc.iterableOutside env x b source
     let inner := parts.foldl (init := inner) fun env s => (inferSimpleStmt sc.prog sc.result env s).2
     sc.clausesOutside n inner e
   | _, _, _ => pure ()
@@ -180,8 +192,7 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
       let (k', env') ← Stmt.typedOutside sc env k st
       Stmt.blockTypedOutside sc env' k' rest
     let (source, outer) ← sc.headOutside env k source
-    let (source, t) := inferExpr sc.prog outer .unknown (bindExpr sc.prog outer source)
-    let inner ← (sc.loopOutside outer x b source (t.getD .unknown)).mapError (k, ·)
+    let inner ← (sc.iterableOutside outer x b source).mapError (k, ·)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
     Stmt.blockTypedOutside sc env k' rest
   | st :: rest => do
