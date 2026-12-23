@@ -72,6 +72,7 @@ import MojoSpec.Parse.Hoist
 import MojoSpec.Parse.Assigned
 import MojoSpec.Parse.TargetNames
 import MojoSpec.Parse.Lowering
+import MojoSpec.Parse.ComprehensionKinds
 import MojoSpec.Parse.Conditionals
 import MojoSpec.Parse.ComprehensionTypes
 import MojoSpec.Parse.ConditionalStmts
@@ -236,6 +237,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Lowering "Statements before a statement" MojoSpec.Parse.Lowering (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Hoist "Operands evaluated before their operation" MojoSpec.Parse.Hoist (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ComprehensionKinds "What a comprehension builds" MojoSpec.Parse.ComprehensionKinds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 

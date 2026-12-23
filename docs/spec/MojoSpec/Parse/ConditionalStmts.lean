@@ -41,11 +41,11 @@ MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
 MojoGrimoire.Parse.BodyScope.lowerStmt 10254401628859689589
 
-MojoGrimoire.Parse.BodyScope.inferSimple 4087639145102156636
+MojoGrimoire.Parse.BodyScope.inferSimple 6890135204003656986
 
 MojoGrimoire.Parse.Stmt.splits 11837214366944604311
 
-MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
+MojoGrimoire.Parse.BodyScope.lowerHead 17477313974775748780
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
 ```

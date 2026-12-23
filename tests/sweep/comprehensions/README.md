@@ -60,8 +60,10 @@ the loop that it abbreviates.
    - The exception is a **literal as the element of a set or the key of a
      dictionary**. It keeps the type of a literal, which is no key:
      `{0: x for …}` and `{1 for …}` are `typeMismatch` (`lk1`, `lk3`,
-     `lk5`, `lk8`, `lk11`). `True`, a literal as the value, and a literal
-     with an expected type are fine (`lk14`, `lk2`, `lk4`, `lk9`).
+     `lk5`, `lk8`, `lk11`), and so are `"a" + "b"` and a `comptime` name that is
+     declared without a type (`br_key_concat`, `br_key_const`). `True`, a
+     literal as the value, and a literal with an expected type are fine
+     (`lk14`, `lk2`, `lk4`, `lk9`).
 4. **Scopes.** Each `for` opens a scope that holds what follows it and
    `e`, and nothing leaks out (`cm_leak`). The iterable of the first `for`
    is outside: `[x for x in x]` walks the outer `x` (`cm_scope_iter`). A
@@ -78,11 +80,18 @@ the loop that it abbreviates.
 
 ## In the model
 
-The model makes the loop of point 1 out of a list comprehension
-(`MojoGrimoire.Parse.BodyScope.comprehend`) and follows points 2 to 5 for
-it. It does not have comprehensions of sets and dictionaries (#1770), a place
-such as `a[0]` as a target, and what it lacks elsewhere: `in`, `:=`, `lambda`,
-and a loop over a value that cannot be walked. The list is in `behind.json`.
+The model makes the loop of point 1 out of a comprehension
+(`MojoGrimoire.Parse.BodyScope.comprehend`) and follows points 2 to 5
+(`MojoGrimoire.Parse.compType?`). It does not have a place such as `a[0]` as a
+target, a key that is a `comptime` name declared with a type
+(`br_key_const_int`), `None` as the value of a dictionary (`br_none_val`), and
+what it lacks elsewhere: `:=`, `lambda`, `repr` of a dictionary, and a loop over a
+value that cannot be walked. The list is in `behind.json`.
+
+`br_*` are 122 more programs with sets and dictionaries, written with the
+model. The rule explained all of them but for two details, which are in it now:
+a `comptime` name without a type is a literal in point 3, and so are texts that
+`+` joins (`br_key_const`, `br_key_concat`).
 
 ## Predictions
 
