@@ -1,0 +1,78 @@
+import VersoManual
+import MojoGrimoire.Parse.Subscripts
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Parse.Subscripts` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Subscripts with several indices or a keyword: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex MojoGrimoire.Parse.indexCallees
+*Rule: the indices.* The indices of a subscript bind to the parameters of the
+getter, and in an assignment to those of the setter but the last, which takes the
+assigned value. An index of that last parameter's name is an unexpected
+keyword.
+:::
+
+:::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices
+*Rule: reading.* A subscript that is read calls the getter with its indices, as
+a subscript with one index does.
+:::
+
+:::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
+*Rule: the types of the library.* A list, an array, a String, a number and a
+`range` take one index. For the first three, other indices match no method; for a
+number or a `range` they are an error of the arguments.
+:::
+
+:::readable MojoGrimoire.Parse.misfit?
+*Rule: the first error.* Of an assignment `s[i] = v`, plain or augmented, the
+error reported is that `s` has no getter; else that the getter does not take the
+indices; else an error of `v`; and else that the setter does not take them.
+:::
+
+:::readable MojoGrimoire.Parse.storeIndices
+*Rule: assignment.* `s[i, j] = v` binds the indices to the getter first, which the
+struct must have, and then to the setter, which it calls with the indices and
+`v`.
+:::
+
+:::readable MojoGrimoire.Parse.augmentIndices
+*Rule: augmented assignment.* `s[i, j] += v` binds the indices to the getter and
+then to the setter. It evaluates `v`, calls the getter, and stores the sum with
+the setter. Several indices are covered when none of them has an effect of its own
+and the getter gives a number.
+:::
+
+```pins
+
+MojoGrimoire.Parse.misboundIndices 6047142969807375226
+
+MojoGrimoire.Parse.oneIndex 17989258722460955109
+
+MojoGrimoire.Parse.indexCallees 13884197990454077431
+
+MojoGrimoire.Parse.bindIndices 9351982444088778674
+
+MojoGrimoire.Parse.readIndices 16113287730831052268
+
+MojoGrimoire.Parse.storeIndices 3696800359596009197
+
+MojoGrimoire.Parse.augmentIndices 8247985889758663180
+
+MojoGrimoire.Parse.libraryIndex 16758724506573183267
+
+MojoGrimoire.Parse.misfitIndices 10692312196830044096
+
+MojoGrimoire.Parse.misfit? 12305200703497838289
+```

@@ -94,7 +94,7 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 16078778916090895311
 
 MojoGrimoire.Parse.elementsOf 18421200779665375937
 
-MojoGrimoire.Parse.BodyScope.hoist 292512392502693561
+MojoGrimoire.Parse.BodyScope.hoist 6468757263653554638
 
 MojoGrimoire.Parse.BodyScope.hoistAll 7932756636395517359
 

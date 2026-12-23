@@ -143,6 +143,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | none => pure (funSig fd false)
   | none, none => if let some m := failedOperator f then throw (.noMatchingMethod m) else
     if isNoMatchName f then
+      if let some m := stringMethod (markedBaseName f) then throw (.noMatchingMethod m) else
       match calleeMethod (markedBaseName f) with
       | some (s, "__init__", _) => throw (.noMatchingInit (.struct s))
       | _ => throw (.noMatchingInit .unknown)
@@ -204,6 +205,7 @@ that two fit equally well `ambiguousCall` (#417, #761). -/
 def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError Signature :=
   let noMethod : Except CheckError Signature :=
     if m == "copy" && t matches .list _ | .array .. | .num _ | .bool | .string then pure (copySig t)
+    else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   match t with

@@ -84,8 +84,6 @@
     "operand-order/r_set_conv_ref_mut_int": 1582,
     "operand-order/r_set_conv_store_readonly_ref": 1582,
     "operand-order/r_set_mi_getter": 1582,
-    "operand-order/r_two_index_print": 1600,
-    "operand-order/r_two_index_var": 1600,
     "order11/decl_review_r02": 1595,
     "syntax/in_list_literal": 1600,
     "transfers/cf_field_last": 1594,

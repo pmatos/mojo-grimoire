@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Pass
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Core.TextLayout
 
 /-!
 A function of the program named as a value: its type, and the type it
@@ -11,8 +12,10 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- The type of the function `f` of the program used as a value
-(`funTy`), which instantiates `f` as a call of it does. -/
+(`funTy`), which instantiates `f` as a call of it does. The layout of a
+`print`, which is no function, stands for a literal (`TextLayout.mark`). -/
 def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
+  if isLayout f then return .str ""
   let some fd := findFun prog f | throw (.unknownVariable f)
   instCall prog f
   pure (funTy fd)

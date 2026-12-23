@@ -48,6 +48,11 @@ declaration that it runs, even among overloads, and has an argument for each
 parameter.
 :::
 
+:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices?
+*Definition: several indices.* A subscript `s[i, j]`, or one with a keyword,
+`s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`.
+:::
+
 ```pins
 
 MojoGrimoire.Core.Markers 10958678841450048335
@@ -75,4 +80,12 @@ MojoGrimoire.Core.viaParts 3873208883329667582
 MojoGrimoire.Core.boundCallee 9224850042854982556
 
 MojoGrimoire.Core.boundName? 11954170309499579470
+
+MojoGrimoire.Core.indicesCall 5724106500504567563
+
+MojoGrimoire.Core.indices 9688948069384424445
+
+MojoGrimoire.Core.indices? 1241065703086723035
+
+MojoGrimoire.Core.indexOf 15256247591034228639
 ```

@@ -150,6 +150,7 @@ def exprText (ctx : Nat) : Expr → String
       parenIf (ctx > binOpPrec .eq)
         (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
@@ -158,6 +159,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else if f == indicesCall then argsText args
     else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)

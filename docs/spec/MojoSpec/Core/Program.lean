@@ -255,7 +255,7 @@ MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
 
 MojoGrimoire.Core.instanceName 11131257750672118347
 
-MojoGrimoire.Core.typeArgText 11768476068402129994
+MojoGrimoire.Core.typeArgText 1875595571519650444
 
 MojoGrimoire.Core.copyInitName 10359633608812003542
 

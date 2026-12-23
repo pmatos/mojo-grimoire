@@ -105,6 +105,17 @@ def stringRest (s : String) : List Token → String × List Token
   | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
   | toks => (s, toks)
 
+/-- The declaration that brackets after the place `p` name, as `applied`
+reads them (`appliedPlace`). After a member they name a method only when a
+call follows: in `m.cells[i, j]` they hold indices (#1740). -/
+def appliedCallee (p : Place) (applied : P (Option Place)) : P (Option Place) := do
+  let st ← get
+  let q ← applied
+  if p matches .var _ then return q
+  if ← atSym "(" then return q
+  set st
+  return none
+
 mutual
 /-- Reads an expression. -/
 def expr (fuel : Nat) : P Expr :=
@@ -242,9 +253,10 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         trailers n (.place (.field p f))
     else if ← atSym "[" then
       let p ← t.asPlace "an index into a value that is not a place"
-      if let some q ← appliedPlace (expr n) (expr n) (annotation n) n p then
+      if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
+      if ← atIndexName then return ← trailers n (.place (.index p (indices (← argList n [] "]"))))
       let start ← sliceBound n [":", "]"]
       if ← acceptSym ":" then
         let stop ← sliceBound n [":", "]"]
@@ -254,6 +266,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         let some i := start
           | expectSym "]"; return ← trailers n (.expr (.method p "__getitem__" []))
+        if ← acceptSym "," then
+          return ← trailers n (.place (.index p (indexOf i (← argList n [] "]"))))
         expectSym "]"
         trailers n (.place (.index p i))
     else if ← atSym "^" then
@@ -340,19 +354,19 @@ def primary (fuel : Nat) : P Term :=
     | _ => pure (.place (.var (← name)))
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
-`x=e`, where no name of `seen`, those given before, comes again and no
-positional one follows (#1740). -/
-def argList (fuel : Nat) (seen : List Name := []) : P (List Expr) :=
+`x=e` (`argName`), after those of the names `seen`, or the indices of a
+subscript up to its `]` (#1740). -/
+def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr) :=
   match fuel with
   | 0 => fail "a list too long"
   | n + 1 => do
-    if ← acceptSym ")" then return []
-    let x? ← argName seen
+    if ← acceptSym close then return []
+    let x? ← argName seen (close == "]")
     let e ← expr n
     let e := x?.elim e (keywordArg · e)
-    if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen)))
+    if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
-      expectSym ")"
+      expectSym close
       pure [e]
 
 /-- Reads expressions separated by commas, up to the closing symbol
