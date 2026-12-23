@@ -1,0 +1,238 @@
+import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Core.Tuple
+import MojoGrimoire.Check.Binding
+
+/-!
+The values of parameters in brackets: given in brackets, or else inferred
+from the types of the arguments of the call, or else a default value.
+
+Nothing is solved: `Array[T, n]` as the type of an argument gives `n`, and
+`P[n + 1]` gives none. A value converts to the type of its parameter as an
+argument of a call does, and a type must meet the bounds of its parameter
+(`tests/sweep/comptime-params/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- What inference knows: the parameters that are open, and the values found
+for them. -/
+structure Found where
+  names : List Name
+  got : List (Name × Meaning) := []
+
+/-- `m` as the value of the parameter `x`, unless it is not open or has one. -/
+def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
+  if f.names.contains x && (f.got.lookup x).isNone then { f with got := f.got ++ [(x, m)] } else f
+
+/-- The parameter that the name `x` in the type of an argument is: `n`, or
+`Self.n` in a struct. -/
+def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
+
+/-- The value that the size `k` of an array stands for. -/
+def State.sizeValue (st : State) (k : Nat) : Expr :=
+  match st.sizes.find? (·.2 == k) with
+  | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
+  | none => .int k
+
+mutual
+/-- Compares the type `p` of a parameter of a call with the type `u` of its
+argument, and gives what this tells of the open parameters. `structs` and
+`source` tell what the structs are. -/
+def matchTy (st : State) : Nat → Ty → Ty → Found → Found
+  | 0, _, _, f => f
+  | n + 1, p, u, f => match p, u with
+    | .list p, .list u => matchTy st n p u f
+    | .array p k, .array u k' => if k == k' then matchTy st n p u f else f
+    | .struct s, u =>
+      if f.names.contains (paramName s) then f.add (paramName s) (.type (settledTy u)) else
+      match nameParts s, u with
+      | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
+        matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
+      | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
+        | some (s, params) =>
+          if s != h then f else
+          let ps := ((signature? st.source s).getD {}).params
+          match assignArgs s ps args with
+          | .error _ => f
+          | .ok given => given.foldl (init := f) fun f (q, es) =>
+              match es, params.lookup q.name with
+              | [e], some m => matchArg st n e m f
+              | _, _ => f
+        | none => f
+      | _, _ => f
+    | .fn ps r _, .struct i =>
+      if (appliedGeneric? r).isNone then f else
+      match writtenTy (.struct i) with
+      | .fn us r' _ => if r == r' then matchAll st n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else f
+      | _ => f
+    | .fn ps r _, .fn us r' _ =>
+      matchTy st n r r' (matchAll st n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f)
+    | _, _ => f
+
+/-- Compares types in pairs (`matchTy`). -/
+def matchAll (st : State) : Nat → List Ty → List Ty → Found → Found
+  | 0, _, _, f => f
+  | n + 1, p :: ps, u :: us, f => matchAll st n ps us (matchTy st n p u f)
+  | _, _, _, f => f
+
+/-- Compares an argument in brackets in the type of a parameter with the
+value `m` that it has in the type of the argument. -/
+def matchArg (st : State) : Nat → Expr → Meaning → Found → Found
+  | 0, _, _, f => f
+  | n + 1, e, m, f => match e, m with
+    | .place (.var x), m => f.add x m
+    | .place (.field (.var "Self") x), m => f.add x m
+    | .call "$type" [.list t []], .type u => matchTy st n t u f
+    | .place (.index (.var "List") (.list t [])), .type u => matchTy st n t u f
+    | _, _ => f
+end
+
+/-- The one argument in brackets that a place at an index is, such as `f[3]`,
+and the name before it. -/
+def bracketed? : Place → Option (Name × List BracketArg)
+  | .var x => match nameParts x with
+    | some (g, [.brackets args]) => some (g, args)
+    | _ => none
+  | .index (.var g) i => some (g, [(none, i)])
+  | _ => none
+
+/-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
+traits, or else the type of the value that it is. -/
+def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
+  if p.ty != .unknown then return some (← r.ty sc p.ty)
+  match p.bounds with
+  | [] => pure none
+  | [k] =>
+    if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
+    match sc.names.lookup k <|> (← constantOf none "" [] k) with
+    | some m => match ← force r sc m with
+      | .traits _ => pure none
+      | .type t => pure (some t)
+      | _ => reject sc (.valueAsType k)
+    | none => pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+  | _ => pure none
+
+/-- The traits that bound the type parameter `p`: a bound may be a constant
+that names several. -/
+def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
+  let parts ← p.bounds.mapM fun k => do
+    match sc.names.lookup k <|> (← constantOf none "" [] k) with
+    | some m => match ← force r sc m with
+      | .traits ks => pure ks
+      | _ => pure [k]
+    | none => pure [k]
+  pure parts.flatten
+
+/-- Rejects the type `t` for the parameter `p` when it does not meet a bound
+of it. -/
+def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
+  let bounds ← boundsOf r sc p
+  let st ← get
+  -- A trait that only a claim gives needs the claim here.
+  let given_ (k : Name) : Bool := match t with
+    | .struct a => !st.widened.contains (a, k) ||
+      proved? sc.facts (.fact s!"conforms_to({Print.tyText t}, {k})") == some true
+    | _ => true
+  if let some k := bounds.find? fun k => !(conformsTo st.out t k && given_ k) then
+    reject sc (.typeMismatch (.struct k) t)
+
+/-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
+bounds are read in the scope `own`. -/
+def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
+  match ← paramTy r own p with
+  | none =>
+    match ← r.meaning sc .unknown e with
+    | .type t =>
+      checkBounds r sc p t
+      pure (.type t)
+    | .traits ks => pure (.traits ks)
+    | .family g => reject sc (.invalidType (.struct g))
+    | _ => reject sc (.typeMismatch (.struct "AnyType") .int)
+  | some t =>
+    let m ← r.meaning sc t e
+    match m with
+    | .value .. => pure m
+    | .type _ | .family _ => reject sc (.typeMismatch t .unknown)
+    | _ => reject sc (.unclassed "a value that is no constant")
+
+/-- The values of the parameters `sig` of the declaration `g`: the arguments
+in brackets `args`, then what `infer` finds for those that are open, then the
+default values. `lost` is the error when that fits no parameter or leaves one
+without a value. The parameters may name the ones before them, and `outer`. -/
+def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
+    (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none) : M (List (Name × Meaning)) := do
+  let given ← match assignArgs g sig.params args with
+    | .ok given => pure given
+    | .error e => reject sc e
+  let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
+  let static : Scope := { sc with static := true }
+  let mut bound : List (Name × Meaning) := []
+  for (p, es) in given do
+    match p.kind, es with
+    | .variadic, es =>
+      let ms ← es.mapM (argumentFor r static (own bound) { p with kind := .either })
+      let t := (ms.head?.bind fun | .value _ t => some t | _ => none).getD .int
+      let es := ms.filterMap fun | .value e _ => some e | _ => none
+      -- Of no type, so that a use of it makes it whatever its type.
+      bound := bound ++ [(p.name, .value (.list (.array t es.length) es) .unknown)]
+    | _, e :: _ => bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
+    | _, [] => pure ()
+  let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone
+  let found ← if left.isEmpty then pure { names := [] } else infer { names := left }
+  let mut all : List (Name × Meaning) := []
+  for p in sig.params do
+    let m ← match bound.lookup p.name, found.got.lookup p.name, p.default with
+      | some m, _, _ => pure m
+      | none, some (.type t), _ =>
+        match lost with
+        | none => checkBounds r sc p t
+        | some e => if ((checkBounds r sc p t).run (← get)) matches .error (.rejected _) then reject sc e
+        pure (.type t)
+      | none, some m, _ => pure m
+      | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
+      | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
+    all := all ++ [(p.name, m)]
+  for c in sig.claims do
+    let claim ← r.expr (own all) c
+    let st ← get
+    match proved? sc.facts (claimOf st.table claim) with
+    | some true => pure ()
+    | some false => reject sc (.violatedConstraint (.struct g) "where")
+    | none => if st.checking then reject sc (.unclassed "lacking evidence to prove a claim")
+  pure all
+
+/-- The type of each parameter of `ps` that one of the arguments `args` of a
+call fills, by its place or its name, with that argument, in the order of the
+parameters; the others take their default values. `key` is the name of the
+declaration in `Program.defaults`. -/
+def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
+    Except Misbinding (List (Ty × Expr)) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  let filled ← bindArgs (formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) ps) names
+  pure (((ps.filter (·.conv != .out)).zip filled).filterMap fun (q, i) => (i.bind (values[·]?)).map (q.ty, ·))
+
+/-- The error of a call of `g`, with `n` arguments for its `k` parameters,
+that `why` says do not fit. -/
+def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
+  | .unexpected x => .unexpectedKeyword x
+  | _ => .arityMismatch g k n
+
+/-- What the arguments of a call, which stand in the scope `sc` beside the
+types of the parameters that they fill, tell of the parameters in brackets
+that these types name. -/
+def inferFrom (sc : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found := do
+  let st ← get
+  let mut f := f
+  for (p, e) in filled do
+    if f.got.length == f.names.length then break
+    if let some u ← typeOf sc e then
+      -- A literal `[e₁, …]` is a list where a list is expected.
+      let u := match p, e, u with
+        | .list _, .list .unknown _, .array u _ => .list u
+        | _, _, u => u
+      f := matchTy st 100 p u f
+  pure f
+
+end MojoGrimoire.Comptime

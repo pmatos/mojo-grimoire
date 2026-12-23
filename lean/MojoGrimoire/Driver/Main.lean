@@ -89,6 +89,7 @@ def CheckError.className : CheckError → String
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
+  | .unclassed _ => "unclassed"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String
@@ -140,6 +141,12 @@ def reportOutside (place message : String) : IO UInt32 := do
   IO.eprintln s!"outside the subset: {place}: {message}"
   pure 3
 
+/-- Writes the rejection `r`, whose declaration may have a file's number after
+`mark`, and gives the exit code. -/
+def reportRejected (mark : String) (r : Rejection) : IO UInt32 := do
+  IO.eprintln s!"rejected: {CheckError.className r.error} in {writtenName mark (baseName r.decl)}"
+  pure 1
+
 /-- Runs the program `prog`, with `fuel`, and gives the exit code. `linked`
 gives the exit code of an error of the checker that stands for one of
 another kind (`reportLinkError`). -/
@@ -148,8 +155,7 @@ def runProgram (prog : Program) (fuel : Nat) (linked : CheckError → Option (IO
   match run prog fuel with
   | .rejected r =>
     if let some report := linked r.error then return ← report
-    IO.eprintln s!"rejected: {CheckError.className r.error} in {writtenName prog.mark (baseName r.decl)}"
-    pure 1
+    reportRejected prog.mark r
   | .finished out =>
     out.forM IO.println
     pure 0
@@ -192,11 +198,15 @@ def runFiles (file source : String) (fuel : Nat) : IO UInt32 := do
     let place (line : Nat) : String :=
       let (file, line) := joined.place line
       s!"{MojoGrimoire.Parse.showFile file}:{line}"
+    let linked (e : CheckError) : Option (IO UInt32) :=
+      ((unknownName e).bind joined.errorOf).map reportLinkError
     match joined.parse with
     | .error (.syntax e) => reportSyntax (place e.line) e.message
     | .error (.outside o) => reportOutside (place o.line) o.message
-    | .ok prog =>
-      runProgram prog fuel fun e => ((unknownName e).bind joined.errorOf).map reportLinkError
+    | .error (.rejected r) =>
+      if let some report := linked r.error then return ← report
+      reportRejected joined.mark r
+    | .ok prog => runProgram prog fuel linked
 
 /-- Runs the driver on the command-line arguments `args`, and gives the
 exit code. -/
@@ -214,6 +224,7 @@ def main (args : List String) : IO UInt32 := do
   match MojoGrimoire.Parse.parseSubset source with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
+  | .error (.rejected r) => reportRejected "" r
   | .ok prog => runProgram prog fuel
 
 end MojoGrimoire.Driver

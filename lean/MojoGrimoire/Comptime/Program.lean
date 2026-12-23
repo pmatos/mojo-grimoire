@@ -1,0 +1,105 @@
+import MojoGrimoire.Comptime.Declared
+import MojoGrimoire.Comptime.Made
+import MojoGrimoire.Check.Instantiate
+
+/-!
+A program with compile-time code as the program without it that runs: its
+functions and structs that `main` reaches, each as many times as it has
+values of its parameters (`tests/sweep/comptime/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- The parts of the pass, `fuel` levels deep. -/
+def reader : Nat → Reader
+  | 0 =>
+    let deep {α : Type} : M α := outside "compile-time code too deeply nested"
+    { expr := fun _ _ => deep, place := fun _ _ => deep, ty := fun _ _ => deep
+      meaning := fun _ _ _ => deep, known := fun _ _ => deep, block := fun _ _ => deep }
+  | n + 1 =>
+    { expr := fun sc e => caught (do madeLast (reader n) sc e (← exprStep (reader n) sc e)) fun e => return .call (← marked e) []
+      place := fun sc p => placeStep (reader n) sc p
+      ty := fun sc t => caught (tyStep (reader n) sc t) fun e => return .struct (← marked e)
+      meaning := fun sc t e => meaningStep (reader n) sc t e
+      known := fun sc p => knownStep (reader n) sc p
+      block := fun sc ss => do
+        if (← get).checking then declaredBlock (reader n) sc ss else blockStep (reader n) sc ss }
+
+/-- The levels of the pass. -/
+def readerFuel : Nat := 20000
+
+/-- The declaration of the trait `tr` as a program without compile-time code
+holds it: its methods that take or give a type of such code are left out. -/
+def plainTrait (tr : StructDecl) : StructDecl :=
+  let plainTy : Ty → Bool
+    | .struct s => (nameParts s).isNone
+    | _ => true
+  let methods := (tr.methods.filter fun fd => plainTy fd.result && fd.params.all (plainTy ·.ty)).map fun fd =>
+    { fd with body := if tr.required.contains fd.name then fd.body else stubBody }
+  { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
+
+/-- The program that runs, from the functions that `main` reaches. -/
+def reached (r : Reader) : M Program := do
+  let source := (← get).source
+  modify fun st => { st with out :=
+    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark } }
+  requestPlain r "main"
+  drain r 1000000
+  pure (← get).out
+
+/-- The function `fd` with the signature `sig`, where the types of its
+arguments name the struct `b` with no brackets: the parameters of `b` are
+parameters of `fd` then, which only its arguments give. `k` tells apart those
+of each argument. -/
+def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
+  let step := fun ((ps, qs) : List Param × List CtParam) ((a, k) : Param × Nat) =>
+    match a.ty with
+    | .struct s => match p.structs.any (·.name == s), signature? p s with
+      | true, some own =>
+        let name (x : Name) := s!"_{k}_{x}"
+        let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }
+        let args := own.params.map fun q => (if q.kind == .keyword then q.name ++ "=" else "") ++ name q.name
+        (ps ++ [{ a with ty := .struct (instanceName s args) }], qs ++ new)
+      | _, _ => (ps ++ [a], qs)
+    | _ => (ps ++ [a], qs)
+  let (ps, qs) := fd.params.zipIdx.foldl step ([], [])
+  ({ fd with params := ps }, { sig with params := qs ++ sig.params })
+
+/-- The declarations `fds` of the struct `owner`, or of the file, with the
+parameters that `openedParams` finds, and the new signatures. The receiver of
+a method is of its own struct. -/
+def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
+    List FunDecl × List (Name × CtSig) :=
+  let step (acc : List FunDecl × List (Name × CtSig)) (fd : FunDecl) : List FunDecl × List (Name × CtSig) :=
+    let key := signatureKey owner fd.name (acc.1.countP fun (g : FunDecl) => g.name == fd.name)
+    let (self, others) := fd.params.partition fun (a : Param) => a.name == "self"
+    let sig := (signature? p key).getD {}
+    let (fd', sig') := openedParams p { fd with params := others } sig
+    if sig' == sig then (acc.1 ++ [fd], acc.2)
+    else (acc.1 ++ [{ fd' with params := self ++ fd'.params }], acc.2 ++ [(key, sig')])
+  fds.foldl step ([], [])
+
+/-- The program with the parameters that `openedDecls` finds. -/
+def withOpened (p : Program) : Program :=
+  if p.structs.all fun (sd : StructDecl) => (signature? p sd.name).isNone then p else
+  let (funs, new) := openedDecls p none p.funs
+  p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
+    fun (q : Program) (sd : StructDecl) =>
+      let (methods, new) := openedDecls p (some sd.name) sd.methods
+      { q with structs := q.structs ++ [{ sd with methods }], signatures := new ++ q.signatures }
+
+/-- The program `source` with each struct given the methods that it takes from
+its traits. -/
+def withDefaults (source : Program) : Program :=
+  { source with structs := source.structs.map fun sd =>
+      if sd.trait then sd else StructDecl.withTraitMethods source sd }
+
+/-- Whether the program declares a constant, or a parameter in brackets that
+is no plain type parameter bounded by traits. -/
+def usesComptime (p : Program) : Bool :=
+  let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
+  !p.constants.isEmpty || !p.signatures.isEmpty || p.generics.any fun (_, tps) => tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+
+end MojoGrimoire.Comptime

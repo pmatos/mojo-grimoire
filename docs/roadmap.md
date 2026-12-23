@@ -19,7 +19,7 @@ Build an executable, proof-carrying semantics of Mojo in Lean 4 whose fidelity i
 - The static checker (accept/reject plus error class) and the run-time semantics (output, run-time errors, destructor timing).
 - A soundness theorem in the style of "accepted programs never fail with an ownership or type error".
 
-**Out of scope for v1:** compile-time parameters and `comptime` evaluation (Phase 6), Python interop, async, GPU kernels and memory models, codegen correctness.
+**Out of scope for v1:** Python interop, async, GPU kernels and memory models, codegen correctness.
 
 ## Starting point
 
@@ -94,7 +94,8 @@ Phases 0 to 5 take us to a sound, conformance-tested Lean model of Mojo's runtim
 
 ### Phase 6: Compile-time semantics (research, 3+ months)
 
-- Parameters, `comptime` evaluation, trait resolution and overload resolution, with their own model and harness.
+- Parameters and `comptime` evaluation are in the model since December 2026 (#1814): a pass replaces them by the code they stand for ([decisions](decisions/semantics-compile-time.md)).
+- Trait resolution and overload resolution, with their own model and harness.
 - Start with a scoping study: which parts of the compile-time interpreter the stdlib actually depends on.
 
 ### Throughout: engagement with Modular

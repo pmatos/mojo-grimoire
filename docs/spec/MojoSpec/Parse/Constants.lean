@@ -34,6 +34,8 @@ $$`\begin{array}{lcl}
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
+A string literal alone on the line after a constant of the file, a struct or a
+trait is its docstring.
 :::
 
 ```pins
@@ -54,7 +56,7 @@ MojoGrimoire.Parse.constValue 13619150827241864524
 
 MojoGrimoire.Parse.constNames 15031215989726214990
 
-MojoGrimoire.Parse.constDecl 4335550965886664935
+MojoGrimoire.Parse.constDecl 13506886787900031892
 
 MojoGrimoire.Parse.ctConstant 3510657832515224446
 

@@ -39,11 +39,14 @@ inferred. An argument can hold brackets and commas of its own, as in
 :::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
-`Copyable` or `ImplicitlyCopyable` when its values are copied so. The
+`Copyable` or `ImplicitlyCopyable` when its values are copied so, and
+`Movable` and `Deinitable` always. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
-no trait of the program.
+no trait of the program. A list or an array is `Movable`, `Deinitable`, `Sized`
+and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
+its elements are.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound
@@ -106,17 +109,17 @@ MojoGrimoire.Check.decodeInstance 915461815183357207
 
 MojoGrimoire.Check.boundNames 5524143952752980335
 
-MojoGrimoire.Check.intTraits 13632208481863290670
+MojoGrimoire.Check.intTraits 8989548696180726851
 
-MojoGrimoire.Check.boolTraits 6744264376019678950
+MojoGrimoire.Check.boolTraits 8122422683684030169
 
 MojoGrimoire.Check.stringTraits 9239723477084813259
 
-MojoGrimoire.Check.conformsTo 2497229310178664361
+MojoGrimoire.Check.conformsTo 8316525504218181561
 
 MojoGrimoire.Check.isArchetype 5185527277748824065
 
-MojoGrimoire.Check.tyKey 3870455373107339879
+MojoGrimoire.Check.tyKey 1577373182985425551
 
 MojoGrimoire.Check.typeArgTy 239372594408932403
 
@@ -148,5 +151,5 @@ MojoGrimoire.Check.bindTypes 4272416772135004192
 
 MojoGrimoire.Check.tupleTypes? 11738870378591472631
 
-MojoGrimoire.Check.heldTy? 6042379766054808507
+MojoGrimoire.Check.heldTy? 13112543002231364247
 ```

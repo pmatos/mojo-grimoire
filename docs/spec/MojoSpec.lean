@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Reference
 import MojoSpec.Structure
+import MojoSpec.Comptime
 import MojoSpec.Implicit
 import MojoSpec.Validation
 import MojoSpec.Elaboration
@@ -53,7 +54,8 @@ $`A`. $`\epsilon` is the empty sequence, and $`|s|` the length of the
 sequence $`s`.
 
 The chapters follow the life of a program. Structure gives the syntax of
-programs. What a program leaves implicit fills in the types and calls that
+programs. Compile-time code says what runs before the program does, and what
+is left of it. What a program leaves implicit fills in the types and calls that
 a program does not write out. Validation decides which programs are valid,
 and which error an invalid one reports. Destruction of values says where a
 valid program destroys each value, and execution says what it does when it
@@ -67,6 +69,8 @@ describes.
 {includeReadable "." MojoGrimoire.Reference "Versions of Mojo" MojoSpec.Reference (level := 2)}
 
 {include 1 MojoSpec.Structure}
+
+{include 1 MojoSpec.Comptime}
 
 {include 1 MojoSpec.Implicit}
 

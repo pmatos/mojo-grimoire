@@ -97,6 +97,5 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 731 probes here the model agrees with 316. The others are in this
-folder's `behind.json`. It reads 92 of them and reports another error
-first.
+Of the 731 probes here the model agrees with 453. The others are in this
+folder's `behind.json`.
