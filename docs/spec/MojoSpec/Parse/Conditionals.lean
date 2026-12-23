@@ -84,7 +84,6 @@ MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
 MojoGrimoire.Parse.BodyScope.lower 12682581685183430119
 
-
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
 MojoGrimoire.Parse.BodyScope.lowerPlace 13564367771405892171
@@ -97,7 +96,7 @@ MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
-MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
+MojoGrimoire.Parse.BodyScope.comprehend 11754996082821161010
 
 MojoGrimoire.Parse.emptyValue 5802110229557791313
 

@@ -53,4 +53,21 @@ an address is outside the subset.
 :::
 
 ```pins
+MojoGrimoire.Interp.foreignNumbers 16560233879120234634
+
+MojoGrimoire.Interp.foreignInt 7843030707880239408
+
+MojoGrimoire.Interp.foreignResult 15732470445844965419
+
+MojoGrimoire.Interp.magnitude 14236393748386860018
+
+MojoGrimoire.Interp.shiftLetter 8100414792517775458
+
+MojoGrimoire.Interp.onDescriptor 12260010679264173243
+
+MojoGrimoire.Interp.runForeign 5956658436723696320
+
+MojoGrimoire.Interp.foreignDepth 14262368236175305799
+
+MojoGrimoire.Interp.callForeign 1551718391203531160
 ```

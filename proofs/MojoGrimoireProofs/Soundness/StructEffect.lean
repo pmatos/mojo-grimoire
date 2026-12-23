@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.InitializerWrite
+import MojoGrimoireProofs.Soundness.StructWrite
 
 /-!
 Turning one field assignment into a caller-visible effect. The store

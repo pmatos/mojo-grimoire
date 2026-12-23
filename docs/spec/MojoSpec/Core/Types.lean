@@ -40,7 +40,7 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
 
-:::readable MojoGrimoire.Core.Effect MojoGrimoire.Core.instCoeBoolEffect
+:::readable MojoGrimoire.Core.Effect
 *Definition: effects.* A function, and the type of one, has an effect
 $`\epsilon`, which says of its calls more than their arguments and result:
 
@@ -367,4 +367,5 @@ MojoGrimoire.Core.overloadIndex 12694516303182708125
 
 MojoGrimoire.Core.ViewAccess 6625130843439500168
 
+MojoGrimoire.Core.Effect 2730019298056416347
 ```

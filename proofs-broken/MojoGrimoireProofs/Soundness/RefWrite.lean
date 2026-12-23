@@ -27,8 +27,8 @@ an `Int` or a `Bool` into a whole variable `y` that is initialized, and let
 and their checker states, and changes only cells of the variables in
 scope. -/
 theorem RunsStmt.refAssign {prog : Program} {res : Ty} {vars : List VarState} {x y : Name} {v : VarState}
-    {m sub : Bool} {e : Expr} (found : vars.find? (·.name == x) = some v)
-    (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
+    {ss : List Shape} {m : Bool} {e : Expr} (found : vars.find? (·.name == x) = some v)
+    (access : v.access = .alias [.var y] ss m false) (scalar : v.ty = .int ∨ v.ty = .bool)
     (init : ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true)
     (typed : ScalarTyped prog vars e v.ty) :
     RunsStmt prog res vars vars true (.assign (.var x) e) := by
@@ -88,7 +88,7 @@ theorem checkedRefAssignStmt {L R : List Name} {P : List (Name × Ty)} {prog : P
   unfold checkSimple at ok
   obtain ⟨v, found⟩ := assignVar_found ok
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == x) found)
-  rcases locals.access v (List.mem_of_find?_eq_some found) with ⟨-, notR, -⟩ | ⟨-, -, -, scalar, y, m, sub, access⟩
+  rcases locals.access v (List.mem_of_find?_eq_some found) with ⟨-, notR, -⟩ | ⟨-, -, -, scalar, y, m, ss, access⟩
   · exact absurd (name ▸ inR) notR
   obtain ⟨state, typed, init⟩ := refAssign_scalar mode fragment locals found access h avoid ok
   rw [state]

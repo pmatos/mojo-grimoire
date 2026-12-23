@@ -59,16 +59,16 @@ theorem rebase_root (o : Place) : (q : Place) → (splitPlace (rebase o q)).1 = 
 any, are visible, succeeds and keeps the state. -/
 theorem quiet_read (p : Program) (s : State) (q : Place) (t : Ty) (v : VarState) (quiet : Silent s)
     (typed : (placeTy p q).run s = .ok (t,s)) (seen : visible (splitPlace q).1 s = some v)
-    (origins : ∀ os m sub tmp, v.access = .alias os m sub tmp → ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w) :
+    (origins : ∀ os ss m tmp, v.access = .alias os ss m tmp → ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w) :
     (readPlace p q).run s = .ok (t,s) := by
   unfold readPlace
   rw [bind_value typed,bind_value (lookup_visible _ s v seen)]
   cases kind : v.access with
-  | alias os mutable sub tmp =>
+  | alias os ss mutable tmp =>
     have ready := quiet_origins (os.map (rebase · q)) s quiet fun o mem => by
       obtain ⟨o', mem', rfl⟩ := List.mem_map.mp mem
       rw [rebase_root]
-      exact origins os mutable sub tmp kind o' mem'
+      exact origins os ss mutable tmp kind o' mem'
     have getState : (get : CheckM State).run s = .ok (s,s) := rfl
     rw [bind_value getState]
     by_cases bad : (s.stale.contains v.name || s.interior.contains v.name) = true
@@ -101,17 +101,11 @@ theorem quiet_ends (p : Program) (s : State) (quiet : Silent s) (rs : List Place
     rw [bind_value (lookup_visible _ s w seen),bind_value (skip_end p s quiet w _)]
     exact ih fun u h => roots u (List.mem_cons_of_mem _ h)
 
-/-- A mutable local reference whose place is typed and whose origins are
-visible. -/
-def Replaceable (p : Program) (s : State) (q : Place) : Prop :=
-  ∃ v t os sub tmp, visible (splitPlace q).1 s = some v ∧ v.access = .alias os true sub tmp ∧
-    (placeTy p q).run s = .ok (t,s) ∧ ∀ o ∈ os, ∃ w, visible (splitPlace o).1 s = some w
-
 theorem Replaceable.extends {p : Program} {s out : State} {q : Place} (h : Replaceable p s q) (frame : Extends s out) :
     Replaceable p out q := by
-  obtain ⟨v,t,os,sub,tmp,seen,kind,typed,origins⟩ := h
+  obtain ⟨v,t,os,ss,tmp,seen,kind,typed,origins⟩ := h
   obtain ⟨w,look,_,access⟩ := frame _ v seen
-  refine ⟨w,t,os,sub,tmp,look,access.trans kind,preserves_place p s out s q t frame typed,?_⟩
+  refine ⟨w,t,os,ss,tmp,look,access.trans kind,preserves_place p s out s q t frame typed,?_⟩
   intro o mem
   obtain ⟨u,found⟩ := origins o mem
   obtain ⟨u',found',_,_⟩ := frame _ u found
@@ -121,9 +115,9 @@ theorem Replaceable.extends {p : Program} {s out : State} {q : Place} (h : Repla
 without changing the state. -/
 theorem alias_step (p : Program) (q : Place) (s : State) (quiet : Silent s) (phase : s.phase ≠ .inst)
     (ref : Replaceable p s q) : (endStep p (some q) q false).run s = .ok (.yield true,s) := by
-  obtain ⟨v,t,os,sub,tmp,seen,kind,typed,origins⟩ := ref
+  obtain ⟨v,t,os,ss,tmp,seen,kind,typed,origins⟩ := ref
   have read := quiet_read p s q t v quiet typed seen (by
-    intro os' m sub' tmp' h; rw [kind] at h; cases h; exact origins)
+    intro os' ss m' tmp' h; rw [kind] at h; cases h; exact origins)
   have found : s.vars.find? (·.name == (splitPlace q).1) = some v := seen
   have resolved : resolvePlace s.vars q = os.map (rebase · q) := by
     unfold resolvePlace; rw [found]; obtain ⟨_,_,_,_,_,_,_,_⟩ := v; simp only at kind; rw [kind]
@@ -170,13 +164,6 @@ theorem legal_loop (p : Program) (target : Option Place) (xs : List Place) (flag
   obtain ⟨out,frame,shift⟩ := legal_prefix p target xs [] flag s quiet phase legal
   rw [List.append_nil] at shift
   exact ⟨out,frame,shift⟩
-
-/-- The releases of an expression boundary: strict releases of legal
-places, with at most one release of the assigned local reference, the
-in-place target, among them. -/
-def Schedule (p : Program) (s : State) (target : Option Place) (ds : List Place) : Prop :=
-  (∀ d ∈ ds, Legal p s d) ∨ ∃ before q after, ds = before ++ q :: after ∧ target = some q ∧
-    (∀ d ∈ before, Legal p s d) ∧ Replaceable p s q ∧ ∀ d ∈ after, Legal p s d
 
 /-- A schedule of releases keeps every visible declaration in a quiet state
 outside instantiation, including the release of the old target of an

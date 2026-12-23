@@ -1,7 +1,6 @@
 import MojoGrimoireProofs.Soundness.Execution
 import MojoGrimoire.Soundness.Statement
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
+import MojoGrimoireProofs.Soundness.ScalarScope
 import MojoGrimoireProofs.Soundness.ScalarCleanup
 
 /-!

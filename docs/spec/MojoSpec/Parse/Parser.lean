@@ -186,4 +186,8 @@ MojoGrimoire.Parse.functionTrait 3401585425185642271
 MojoGrimoire.Parse.textView 15546385681446800892
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
+
+MojoGrimoire.Parse.abiEffect 9273732734901484451
+
+MojoGrimoire.Parse.effects 11029405320165481115
 ```

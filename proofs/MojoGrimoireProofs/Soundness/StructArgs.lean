@@ -20,6 +20,20 @@ namespace MojoGrimoire.Soundness
 variable {building : Bool}
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- A struct parameter is passed by reference. -/
+theorem passedByValue_struct {prog : Program} {prm : Param} (h : structParam prog prm = true) :
+    passedByValue prog prm = false ∧ prm.conv = .read := by
+  simp only [structParam, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨conv, ty⟩ := h
+  refine ⟨?_, conv⟩
+  split at ty
+  · rename_i s hs
+    simp only [Option.any_eq_true] at ty
+    obtain ⟨sd, found, reg⟩ := ty
+    rw [Check.passedByValue_read prog conv, hs, Check.byValueIn_struct, Check.dataStruct_found found]
+    simpa using reg
+  · cases ty
+
 /-- A parameter that an argument of the fragment is passed to: `read`,
 `var` or `mut`, and passed by reference only when it is `mut` or a struct
 parameter. Each parameter of a scalar function, each struct parameter, and
@@ -32,6 +46,9 @@ theorem ArgParam.scalar {prog : Program} {prm : Param} (h : scalarParam prm = tr
   refine ⟨(scalarParam_parts h).1, fun byRef => .inl ?_⟩
   rw [passedByValue_scalar h] at byRef
   simpa using byRef
+
+theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm = true) : ArgParam prog prm :=
+  ⟨.inl (passedByValue_struct h).2, fun _ => .inr h⟩
 
 theorem ArgParam.owned {prog : Program} {prm : Param} (h : prm.conv = .owned) : ArgParam prog prm :=
   ⟨.inr (.inl h), fun byRef => by simp [Check.passedByValue_owned prog h] at byRef⟩

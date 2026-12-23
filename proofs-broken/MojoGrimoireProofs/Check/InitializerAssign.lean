@@ -35,7 +35,7 @@ the assigned path. The property of the value check is passed on. -/
 theorem checkSimple_directField {prog : Program} {fd : FunDecl} {s s' : State}
     {v : VarState} {q : Place} {f : Name} {e : Expr} {u : Ty} {shape : Shape} {P : Prop}
     (found : s.vars.find? (·.name == (splitPlace (.field q f)).1) = some v)
-    (plain : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (plain : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (flat : splitPlace.indexed (.field q f) = false)
     (indices : checkIndices prog (.field q f) = pure ())
     (getter : throughGetter prog (.field q f) = pure false)
@@ -98,7 +98,7 @@ parameter and the assignment to `self` on a value return. -/
 theorem checkAssign_initializerVar {prog : Program} {s s' : State}
     {x : Name} {v : VarState} {e : Expr} {P : Prop}
     (found : s.vars.find? (·.name == x) = some v)
-    (notAlias : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp)
+    (notAlias : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (origins : RefFacts.VarOrigins s.vars)
     (mode : checkExprAs prog false e false (some (.var x)) = checkExpr prog e)
     (noList : listUnknown e = false) (wrong : wrongIntLiteral e = none)

@@ -38,4 +38,13 @@ is a name that stands for nothing.
 :::
 
 ```pins
+MojoGrimoire.Comptime.callsForeign 15140194807474662389
+
+MojoGrimoire.Comptime.foreignCallee 15041613855062641744
+
+MojoGrimoire.Comptime.fitsRegisters 16588882548818613672
+
+MojoGrimoire.Comptime.foreignResult 328219773093421285
+
+MojoGrimoire.Comptime.foreignCall 8543776996840510877
 ```

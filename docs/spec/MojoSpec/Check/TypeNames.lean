@@ -183,8 +183,9 @@ MojoGrimoire.Check.nameError 3988497642199668925
 
 MojoGrimoire.Check.annotationErrorIn 242264641527643898
 
-
 MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
+
+MojoGrimoire.Check.abiError 9313158401731806181
 ```

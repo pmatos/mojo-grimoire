@@ -288,4 +288,6 @@ MojoGrimoire.Core.importedCheck 9008065754612252462
 MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
 MojoGrimoire.Core.isImported 1938566622513857265
+
+MojoGrimoire.Core.FunDecl.raises 6662490243834020992
 ```

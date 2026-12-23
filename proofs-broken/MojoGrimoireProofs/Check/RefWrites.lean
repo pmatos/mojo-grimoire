@@ -26,12 +26,6 @@ namespace MojoGrimoire.Check.RefFacts
 
 open MojoGrimoire.Core TypeCleanup CallInput RootCleanup
 
-/-- A variable bound with `ref` to the variable `y` may be `y` only. -/
-theorem resolvePlace_refVar {vars : List VarState} {r y : Name} {v : VarState} {m sub tmp : Bool}
-    (found : vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp) :
-    resolvePlace vars (.var r) = [.var y] :=
-  resolvePlace_alias (p := .var r) found access
-
 /-- A change invalidates no reference into a whole variable. -/
 theorem invalidatedBy_varOrigins (prog : Program) (m : Shape) {s : State} (whole : VarOrigins s.vars) :
     (invalidatedBy prog m).run s = .ok ([], s) := by
@@ -41,11 +35,11 @@ theorem invalidatedBy_varOrigins (prog : Program) (m : Shape) {s : State} (whole
   rw [forIn_keep s.vars _ (by
     intro v member acc
     cases access : v.access with
-    | alias os mu sub tmp =>
+    | alias os ss mu tmp =>
       simp only
       rw [forIn_keep os _ (by
         intro o inOs acc'
-        obtain ⟨z, rfl⟩ := whole v member os mu sub tmp access o inOs
+        obtain ⟨z, rfl⟩ := whole v member os ss mu tmp access o inOs
         simp [shapeOf, invalidates])]
       rfl
     | _ => rfl)]
@@ -54,8 +48,8 @@ theorem invalidatedBy_varOrigins (prog : Program) (m : Shape) {s : State} (whole
 /-- A change of a variable bound with `ref` to the variable `y` is recorded
 on `y`, as a whole. When every reference in scope points into whole
 variables, it invalidates none and changes nothing else. -/
-theorem changePlace_refVar (prog : Program) {s : State} {r y : Name} {v : VarState} {m sub tmp : Bool}
-    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+theorem changePlace_refVar (prog : Program) {s : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool}
+    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (whole : VarOrigins s.vars) :
     (changePlace prog (.var r)).run s = .ok ((), {s with changes := s.changes ++ [(y, [])]}) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
@@ -66,23 +60,12 @@ theorem changePlace_refVar (prog : Program) {s : State} {r y : Name} {v : VarSta
   change Except.ok (ε := CheckError) ((), {s with stale := union s.stale [], changes := s.changes ++ [(y, [])]}) = _
   simp [union]
 
-/-- Requiring that a variable bound with `ref` may be changed succeeds,
-changing nothing, exactly when the reference may be changed through. -/
-theorem requireMutable_alias {s : State} {r : Name} {v : VarState} {os : List Place} {m sub tmp : Bool}
-    (fit : Fit) (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias os m sub tmp) :
-    (requireMutable (.var r) fit).run s =
-      if m then .ok ((), s) else .error (fit.misfit (CheckError.immutablePlace (.var r))) := by
-  unfold requireMutable
-  simp only [splitPlace]
-  rw [bind_value (lookup_visible r s v found)]
-  cases m <;> simp [access, Access.canChange, throughTransfer] <;> rfl
-
 /-- Where the checker validates ownership, an accepted read of a variable
 `r` bound with `ref` to the variable `y` finds `r` still valid and `y`
 initialized. -/
 theorem readAlias_refVar {prog : Program} {s out : State} {r y : Name} {v : VarState} {t : Ty}
-    {m sub tmp : Bool} (read : (readPlace prog (.var r)).run s = .ok (t, out))
-    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+    {ss : List Shape} {m tmp : Bool} (read : (readPlace prog (.var r)).run s = .ok (t, out))
+    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (live : s.live = true) (flow : s.phase = .flow) :
     s.stale.contains r = false ∧ s.interior.contains r = false ∧
       ∃ w, s.vars.find? (·.name == y) = some w ∧ initialized w.uninit [] = true := by
@@ -96,9 +79,9 @@ theorem readAlias_refVar {prog : Program} {s out : State} {r y : Name} {v : VarS
 /-- The end of an accepted assignment through a variable bound with `ref`
 to the variable `y`: the change is recorded on `y`, and then the reference
 is read, under the invalidations `before` that held before the value. -/
-theorem assignRef_end {prog : Program} {c out : State} {r y : Name} {v : VarState} {m sub tmp : Bool}
+theorem assignRef_end {prog : Program} {c out : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool}
     {before : List Name} {other : VarState → CheckM Unit}
-    (found : c.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+    (found : c.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (whole : VarOrigins c.vars)
     (ok : (do
       changePlace prog (.var r)
@@ -132,8 +115,8 @@ theorem assignRef_end {prog : Program} {c out : State} {r y : Name} {v : VarStat
 
 /-- An accepted assignment `r = e`, where `r` is bound with `ref` to the
 variable `y`. -/
-theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : VarState} {m sub tmp : Bool}
-    {e : Expr} (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+theorem checkAssign_refVar {prog : Program} {s out : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool}
+    {e : Expr} (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (ok : (checkAssign prog (.var r) e).run s = .ok ((), out)) :
     m = true ∧ ∃ mid c, (assignValue prog r e).run s = .ok ((), mid) ∧
       (checkConstructed prog (.var r) e).run mid = .ok ((), c) ∧

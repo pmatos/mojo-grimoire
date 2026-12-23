@@ -42,6 +42,11 @@ theorem OperandAt.notStruct {store : Array Value} {S : Name} {o : Operand}
   | val typed => rcases typed with ⟨-, h⟩ | h <;> cases h
   | loc _ _ typed => cases typed
 
+/-- A call that runs no code of a struct is no subscript read late. -/
+theorem lateCall_free {prog : Program} {f : Name} (free : structFree prog f = true) (args : List Expr) :
+    Interp.lateCall prog (.call f args) = none := by
+  simp [Interp.lateCall, lateGetter_free free]
+
 /-- A call that runs no code of a struct is no test that copies its operand
 into a `var self`. -/
 theorem copiedTest_free {prog : Program} {f : Name} (free : structFree prog f = true) (args : List Expr) :
@@ -56,6 +61,17 @@ theorem copiedTest_free {prog : Program} {f : Name} (free : structFree prog f = 
       simp [methodStruct_free free h]
     · rfl
   · rfl
+
+/-- No typed operand is a subscript read late: its calls run no code of a
+struct, or construct one. -/
+theorem lateCall_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
+    (typed : ScalarTypedAs prog strict vars a t) : Interp.lateCall prog a = none := by
+  cases typed with
+  | call callee => exact lateCall_free callee.free _
+  | len free | lenList free => exact lateCall_free free _
+  | construct _ cons | initializer _ cons => simp [Interp.lateCall, Check.lateGetter_of_none prog (calleeMethod_constructs cons)]
+  | print free => exact lateCall_free free _
+  | _ => rfl
 
 /-- No typed scalar operand is a test that copies it into a `var self`:
 its calls run no code of a struct, or construct one. -/
@@ -92,5 +108,29 @@ then those of the rest. -/
 theorem placeLocs_cons (prm : Param) (prms : List Param) (p : Pending) (ps : List Pending) :
     placeLocs (prm :: prms) (p :: ps) = placeLocs [prm] [p] ++ placeLocs prms ps := by
   rcases p with (_ | _ | _ | _) | _ | _ | _ | _ | _ <;> first | rfl | simp [placeLocs]; split <;> rfl
+
+/-- Once every argument is evaluated, the evaluated arguments are given
+in the order of the arguments, and nothing changes. -/
+theorem argsDone {prog : Program} {env : Env} {acc : List Pending} {n : Nat} {m : Machine}
+    {post : List Pending → Machine → Prop} (h : post acc.reverse m) :
+    RunsAs (evalArgs prog (n + 1) env [] [] acc) m post :=
+  (RunsAs.pure h).nested 1
+
+/-- The arguments `args` of a call of `fd`: one for each parameter, each an
+expression of its parameter's type that runs at it, a scalar expression
+or, for a struct parameter, a construction or a forwarded borrow.
+The argument of a `mut`
+parameter is a variable that may be changed, and no two of them reach the
+same variable. -/
+structure ArgsRunAt (prog : Program) (ctx : EvalContext prog) (vars : List VarState) (env : Env) (fd : FunDecl)
+    (args : List Expr) : Prop where
+  arity : args.length = fd.params.length
+  typed : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → ScalarTyped prog vars a prm.ty
+  runs : ∀ a prm, (a, prm) ∈ args.zip fd.params → ¬ Forwarded prog vars a prm → TypedRunsAt prog ctx vars env a prm.ty
+  places : ∀ a prm, (a, prm) ∈ args.zip fd.params → prm.conv = .mutable → ∃ x, a = .place (.var x)
+  exclusive : ((mutNames args fd.params).map (varRoot vars)).Nodup
+  changeable : MutChangeable vars args fd.params
+
+abbrev ArgsRun (prog : Program) := ArgsRunAt prog (.scalar prog)
 
 end MojoGrimoire.Soundness
