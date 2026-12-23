@@ -164,14 +164,14 @@ def main (args : List String) : IO UInt32 := do
         else
           for (cls, mutate) in Reject.mutations do
             let q := mutate p
-            match run (inferRaw q) genFuel with
-            | o@(.rejected r) =>
+            match Reject.rejection? q with
+            | some r =>
               if CheckError.className r.error == cls && q.roundTrips then
-                writeProgram out s!"{cls}_{s}" q o
+                writeProgram out s!"{cls}_{s}" q (.rejected r)
               else
                 IO.eprintln s!"seed {s}: the mutation for {cls} is not rejected with it"
                 skipped := skipped + 1
-            | _ =>
+            | none =>
               IO.eprintln s!"seed {s}: the mutation for {cls} is accepted"
               skipped := skipped + 1
     pure (if skipped == 0 then 0 else 1)

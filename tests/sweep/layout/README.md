@@ -122,7 +122,8 @@ These are not recorded, since their result is not defined or not repeatable.
 `size` holds the sizes and alignments (`sz_*`), `part` the places of parts
 (`of_*`), `stay` the addresses that stay or change (`st_*`), `callee` those a
 callee sees (`ca_*`), and `bytes` the reads and writes at another type
-(`by_*`).
+(`by_*`). `elements` prints how many bytes the elements of a list take, with
+`byte_length()`, which needs no address (`el_*`).
 
 The rule was also tested on random programs, not recorded here, at -O0 and
 -O3: 34 programs of 14 random structs and 25 other random types each, nested
@@ -131,6 +132,8 @@ printed lines the rule predicts each one.
 
 ## Status
 
-Every probe is recorded, and the rule explains each result. The model has no
-addresses, so it is behind on all 89 (`behind.json`). Its layout,
-`lean/MojoGrimoire/Core/Layout.lean`, knows only the alignments 1 and 8.
+Every probe is recorded, and the rule explains each result. The model knows
+rule 1 for the types it has, `@align` excepted
+(`lean/MojoGrimoire/Core/TypeLayout.lean`), and prints it with
+`byte_length()` (`el_*`). It has no `size_of` and no addresses, so it is
+behind on the other 89 probes (`behind.json`).

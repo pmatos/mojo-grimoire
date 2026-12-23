@@ -20,8 +20,8 @@ declaration does.
 *Rule: parameters and claims of a declaration.* A parameter in brackets needs a
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
-name only. A default value and a claim must be valid for all values of the
-parameters. In the body, the claims are known to hold.
+name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
+parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -61,9 +61,9 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.withStrings 14907253813209203538
 
-MojoGrimoire.Comptime.unknownParams 5446149103878631066
+MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
-MojoGrimoire.Comptime.declaredClaims 17292201059672426762
+MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
@@ -77,7 +77,7 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 17057756007940183428
+MojoGrimoire.Comptime.declared 11644093968065616220
 
 MojoGrimoire.Comptime.checkDeclared 1227978884835027427
 

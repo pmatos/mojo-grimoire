@@ -34,8 +34,8 @@ opposite is in $`K`, or when its parts make it so, as is `n == 1` where
 equal claim, and is never false. Where the claims in $`K` contradict one
 another, such as `n == 0` and `n == 2`, every claim holds. There is no
 arithmetic: `n > 2` does not prove `n > 1`. A claim that is false is
-`violatedConstraint`, and one that is neither proved nor false is an error
-too.
+`violatedConstraint`, and one that is neither proved nor false is
+`unprovenConstraint`.
 :::
 
 :::readable MojoGrimoire.Comptime.Claim.otherwise MojoGrimoire.Comptime.Claim.holdsAny MojoGrimoire.Comptime.deniedParts

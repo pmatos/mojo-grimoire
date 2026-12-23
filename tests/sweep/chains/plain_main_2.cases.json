@@ -13,7 +13,7 @@
 {"name": "g_listlit_all", "statements": ["print([1] == [1] == [1])"], "outcome": "finished", "stdout": ["True"]},
 {"name": "g_opt_mid", "statements": ["var o: Optional[Int] = 3\nprint(o == 3 == o)"], "outcome": "finished", "stdout": ["True"]},
 {"name": "g_vec", "statements": ["var a = SIMD[DType.int32, 2](1, 2)\nprint(a == a == a)"], "outcome": "finished", "stdout": ["True"]},
-{"name": "g_vec_lt", "statements": ["var a = SIMD[DType.int32, 2](1, 2)\nprint(a < a < a)"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: Strict inequality is only defined for `Scalar`s; did you mean to use `SIMD.lt(...)`?"},
+{"name": "g_vec_lt", "statements": ["var a = SIMD[DType.int32, 2](1, 2)\nprint(a < a < a)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Strict inequality is only defined for `Scalar`s; did you mean to use `SIMD.lt(...)`?"},
 {"name": "h_nested_chain", "statements": ["print((e(1) < e(2) < e(3)) == flag(True) == (e(1) < e(2) < e(0)))"], "outcome": "finished", "stdout": ["e 1", "e 2", "e 3", "flag True", "e 1", "e 2", "e 0", "False"]},
 {"name": "h_mid_chain_args", "statements": ["print(e(1) < max(e(2), e(1)) < min(e(3), e(4)))"], "outcome": "finished", "stdout": ["e 1", "e 2", "e 1", "e 3", "e 4", "True"]},
 {"name": "h_mid_changes_place", "statements": ["var xs: List[Int] = [5]\ndef grow(mut xs: List[Int]) -> Int:\n    xs.append(1)\n    return 9\nprint(1 < xs[0] < grow(xs))"], "outcome": "finished", "stdout": ["True"]},
