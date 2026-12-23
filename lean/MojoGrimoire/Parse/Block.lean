@@ -1,5 +1,5 @@
 import MojoGrimoire.Parse.Constants
-import MojoGrimoire.Parse.Patterns
+import MojoGrimoire.Parse.PatternSyntax
 
 /-!
 The parsing of statements and blocks.

@@ -1,5 +1,5 @@
 import VersoManual
-import MojoGrimoire.Parse.Patterns
+import MojoGrimoire.Parse.PatternSyntax
 import MojoSpecSite.ReadableElab
 
 open Verso.Genre Manual
