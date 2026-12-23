@@ -135,10 +135,10 @@ private def summed (trait conv line : String) : String :=
   s!"def main():\n    var a = Q(1)\n    var n = 2\n{line}"
 
 /-- `rechecksWith`, where `main` holds an operator whose right operand is
-a wrapped call. -/
+a wrapped call. The operator is wrapped too, since `n` dies at it. -/
 private def sumRechecks : String → Bool :=
   rechecksWith "main" fun body => body.any fun
-    | .print [.binary _ _ b] | .decl _ _ (some (.binary _ _ b)) => wrapped b
+    | .print [.withDrops (.binary _ _ b) ..] | .decl _ _ (some (.withDrops (.binary _ _ b) ..)) => wrapped b
     | _ => false
 
 #guard sumRechecks (summed ic "var " "    print(1 + pk(a, n))\n")

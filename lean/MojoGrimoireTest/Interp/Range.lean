@@ -79,7 +79,7 @@ private def listed : Except Signal Value → Option (List Value × Nat)
 private def lastStep : EvalM (Value × Value × Value) := do
   let t := RangeType.mk .zero .int
   let slot ← alloc (.struct t.name [("curr", .int wide.stop), ("end", .int wide.start)])
-  let env : Env := [("r", ⟨slot, true, t.ty, false⟩)]
+  let env : Env := [("r", ⟨slot, true, t.ty, false, none⟩)]
   let x ← rangeStep env "r" true
   let pos ← readRef ⟨slot.loc, [.field "curr"]⟩
   return (x, pos, ← rangeStep env "r" false)
@@ -101,7 +101,7 @@ private def pairedStep : EvalM (List Value) := do
   let t := RangeType.mk .strided .int
   let live ← alloc (rangeValue t.form ⟨wide.stop - 1, wide.stop, 3⟩)
   let privateSlot ← alloc (← readRef live)
-  let env : Env := [("r", ⟨privateSlot, true, t.ty, false⟩)]
+  let env : Env := [("r", ⟨privateSlot, true, t.ty, false, none⟩)]
   let start (r : Ref) : Ref := ⟨r.loc, [.field "start"]⟩
   let idx (r : Ref) : Ref := ⟨r.loc, [.field "idx"]⟩
   let alias := start live

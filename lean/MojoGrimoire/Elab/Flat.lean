@@ -92,7 +92,7 @@ def run (stmt : Ctx → Stmt → LiveTree → List Place → List Place × List 
   | [] => ⟨after, [], ⟨⟨[], true⟩, 0⟩, 0⟩
   | s :: rest =>
     let (sl, env) := scopeAfter ctx.prog ctx.sl ctx.env s
-    let tail := run stmt bare { ctx with sl, env } rest ts.tail after
+    let tail := run stmt bare { ctx with sl, env, owned := ctx.ownedAfter s } rest ts.tail after
     let own := OpenMust.stmt ctx.sl s
     let known := writes sl ctx.mustWrite tail.sum.value (candidates ctx.sl s own.value)
     let here := stmt { ctx with mustWrite := known.value } s (ts.headD (.step .next LiveSum.id)) tail.live
