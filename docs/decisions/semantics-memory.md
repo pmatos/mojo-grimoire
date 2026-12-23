@@ -52,3 +52,11 @@ to the rule that the model never invents a behaviour. The human ruled it on
 
 Rejected: giving the old value back, which the default build often does not,
 and exit 3, since the program is in the subset.
+
+## A place that a running function holds
+
+While a function that is not inlined holds an argument, the default build takes
+for granted that no address reaches it, so a write through one may be lost.
+What such a program prints depends on what is inlined, and the build at -O0
+shows the write. The model shows it too. It has no rule for these programs, and
+they are not recorded (*Left out* in [layout](../../tests/sweep/layout/README.md)).

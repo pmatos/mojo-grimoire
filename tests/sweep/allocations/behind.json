@@ -9,7 +9,6 @@
     "allocations/al_nest": 1822,
     "allocations/al_new_T": 1822,
     "allocations/al_span": 1822,
-    "allocations/al_store_load": 1822,
     "allocations/al_swap": 1822,
     "allocations/al_take_var": 1822,
     "allocations/al_thin": 1822,

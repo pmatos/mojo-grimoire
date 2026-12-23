@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.PointerTarget
 import MojoGrimoire.Interp.String
+import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Check.PointerMethods
 
 /-!
@@ -80,7 +81,15 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
     pure (.value (.pointer (.address (addressWord (← target.number t)))))
   | "as_imm", [] | "copy", [] => pure (.value (.pointer target))
-  | m, [.pointer other] => do
+  | m, args => match laneMove? m, args with
+  | some ("unsafe_load", v), [] => do
+    let xs ← (List.range v.length).mapM fun (i : Nat) => do readRef (← pointee t (← target.offset t (i : Nat)))
+    pure (.value (.ofLanes v xs))
+  | some ("unsafe_store", _), [v] => do
+    let some xs := v.lanes? | stuck "a store of what is no vector"
+    for (x, i) in xs.zipIdx do writeRef (← pointee t (← target.offset t i) (vacant := true)) x
+    pure (.value .none)
+  | _, [.pointer other] => do
     let some op := BinOp.ofMethod m | stuck s!"unknown method {m} of a pointer"
     binary op (.int (← target.order t other)) (.int 0) >>= fun v => pure (.value v)
   | _, _ => stuck s!"unknown method {m} of a pointer"

@@ -46,6 +46,14 @@ def main():
 "
   ["4"]
 
+-- Only a type takes `thin` (`tests/parse/abi.cases.json`).
+#guard gives "def f(x: Int) thin abi(\"C\") -> Int:
+    return x
+def main():
+    print(f(3))
+"
+  "syntax"
+
 -- It does not convert to the type without them, nor to one that may raise.
 #guard gives "def f(x: Int) abi(\"C\") -> Int:
     return x

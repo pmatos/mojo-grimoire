@@ -204,7 +204,7 @@ MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
 MojoGrimoire.Parse.vectorMark 9525331593954097670
 
-MojoGrimoire.Parse.valueCandidates 12218153067981489253
+MojoGrimoire.Parse.valueCandidates 10114131705910993402
 
-MojoGrimoire.Parse.vectorMethodCall 1379817413052376832
+MojoGrimoire.Parse.vectorMethodCall 14695074720169594331
 ```

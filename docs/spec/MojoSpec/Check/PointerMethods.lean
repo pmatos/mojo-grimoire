@@ -13,7 +13,7 @@ open MojoSpecSite
 `Pointer(to=p)` makes a pointer to the value in the place `p`, and `p[]` is the
 place that the pointer `p` points to.
 
-:::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointerMakerSig
+:::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointedSelf MojoGrimoire.Check.pointerMakerSig
 *Rule: making a pointer.* `Pointer(to=p)` takes any place. The pointer has the
 origin of the place and can change its target when the place can change. It does
 not copy the value.
@@ -77,7 +77,9 @@ MojoGrimoire.Check.pointerMaker 12219713390485648566
 
 MojoGrimoire.Check.pointerTo 11412819247209104617
 
-MojoGrimoire.Check.pointerMakerSig 4094004366792377180
+MojoGrimoire.Check.pointedSelf 13270186223724055293
+
+MojoGrimoire.Check.pointerMakerSig 12855742028036885355
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
@@ -85,7 +87,7 @@ MojoGrimoire.Check.pointeeMethod 12502323812573930411
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 10627954915072622287
+MojoGrimoire.Check.pointerMethod 10957345251544842297
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -97,9 +99,9 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 11641810419567833450
+MojoGrimoire.Check.elementsPointer 14275356007527152802
 
-MojoGrimoire.Check.textPointer 5752240951106645815
+MojoGrimoire.Check.textPointer 4193378890144921262
 
 MojoGrimoire.Check.layoutMethods 5662649640466169279
 
@@ -109,5 +111,5 @@ MojoGrimoire.Check.castResult 18112774990283240805
 
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
-MojoGrimoire.Check.changesTarget 2683382082548978169
+MojoGrimoire.Check.changesTarget 2820031523366080668
 ```

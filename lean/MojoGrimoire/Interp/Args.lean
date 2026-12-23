@@ -277,10 +277,12 @@ def lookupVar (env : Env) (x : Name) : EvalM Ref := do
 
 /-- Moves the value `v` of a temporary into its hidden variable `x`, which
 its declaration left blank (`MojoGrimoire.Elab.tempBlock`), and gives the
-place `x`. -/
+place `x`. The condition of a loop fills it at each test: whatever value it held
+was destroyed, unless it is a pointer, which is never destroyed. -/
 def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
   let r ← lookupVar env x
-  unless (← inspectRef r).empty do stuck s!"a temporary {x} filled twice"
+  let old ← inspectRef r
+  unless old.empty || old matches .pointer _ do stuck s!"a temporary {x} filled twice"
   writeRef r v
   pure r
 

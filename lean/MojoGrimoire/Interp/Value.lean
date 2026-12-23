@@ -319,10 +319,10 @@ def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := d
 
 /-- The value `v` with the part that `path` names replaced by `w`, if there
 is such a part. A part of what a window shows is replaced in the value that
-its bytes make. -/
+its bytes make. Taking such a part away changes no byte. -/
 def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
   v.replace (path := path) (w := w) fun v window rest w => do
-    if rest.isEmpty then return ← v.writeWindow window w
+    if rest.isEmpty || w.empty then return ← v.writeWindow window w
     v.writeWindow window (← (← v.throughWindow window).replace (fun _ _ _ _ => Option.none) rest w)
 
 /-- How `print` writes a value: an integer in decimal, a `Bool` as `True` or

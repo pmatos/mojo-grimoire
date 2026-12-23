@@ -21,6 +21,14 @@ as it is evaluated. The arguments are also evaluated first when a getter waits
 for one of them (see when a field of a subscript is read).
 :::
 
+:::readable MojoGrimoire.Parse.constantTurns
+*Rule: constants come after conversions.* The constants among the arguments and
+the default values are made once every other argument is evaluated and
+converted, in the order of their parameters. In `f(1, N, 6)`, where `1` and `6`
+convert, both conversions come before the value of `N` is made, and that value
+dies first.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.storedAs
 *Rule: storing a converted value.* In `q[i] = v`, where a struct has a getter
 and a setter, `v` first takes the type that the getter gives. Then the setter
@@ -32,11 +40,13 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 5087922466895922013
+MojoGrimoire.Parse.TyEnv.waits 12279646893798282603
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
 MojoGrimoire.Parse.hasConversions 408383929183260023
 
 MojoGrimoire.Parse.TyEnv.storedAs 148599141326192887
+
+MojoGrimoire.Parse.constantTurns 5316265460817126126
 ```

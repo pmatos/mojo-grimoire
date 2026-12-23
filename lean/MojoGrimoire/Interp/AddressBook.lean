@@ -52,9 +52,10 @@ structure AddressBook where
 
 namespace AddressBook
 
-/-- The book of a program with the structs `structs`, before it runs. -/
-def ofStructs (structs : List StructDecl) : AddressBook :=
-  { structs, layouts := Thunk.mk fun _ => structLayouts structs }
+/-- The book of a program with the structs `structs` and their decorators,
+before it runs. -/
+def ofStructs (structs : List StructDecl) (decorators : List (Name × List Decorator) := []) : AddressBook :=
+  { structs, layouts := Thunk.mk fun _ => structLayouts structs decorators }
 
 /-- The bytes between one value of the type `t` and the next in an array. -/
 def stride (book : AddressBook) (t : Ty) : Option Nat :=
@@ -73,12 +74,14 @@ def field (book : AddressBook) (s f : Name) : Option (Nat × Ty) := do
   return (← fieldStart book.layouts.get sd f, t)
 
 /-- The book with an entry for `size` bytes of the type `ty` at `home`, and the
-number of the entry. Each starts at a multiple of 64. -/
+number of the entry. Each starts at a multiple of 64, or of the alignment of
+the type where that is more. -/
 def add (book : AddressBook) (ty : Ty) (size : Nat) (home : Ref) (buffer : Bool) :
     AddressBook × Nat :=
+  let start := (Alignment.mk (max 64 ((book.alignment ty).getD 1)).log2).roundUp book.free
   ({ book with
-     entries := book.entries.push { start := book.free, size, ty, home, buffer }
-     free := (book.free + size) / 64 * 64 + 128 }, book.entries.size)
+     entries := book.entries.push { start, size, ty, home, buffer }
+     free := (start + size) / 64 * 64 + 128 }, book.entries.size)
 
 /-- The number of the last entry from `lo` and before `lo + n` that starts at
 `address` or before it. -/

@@ -23,7 +23,7 @@ address, the number of bytes, the type of what lies there and its place in the
 store. A variable, or a list's memory, has an entry from the time that the
 program first asks for its address. No address is used twice, so an address of a
 value that is gone never leads to another value. After each entry some addresses stay
-unused.
+unused. An entry starts at a multiple of its type's alignment.
 
 Memory that the program asked the system for has an entry too. It can be given
 back in parts, and the entry names the ranges that are gone.
@@ -68,9 +68,9 @@ MojoGrimoire.Interp.AddressEntry 12476239083282875660
 
 MojoGrimoire.Interp.AddressBook 11333694944348047318
 
-MojoGrimoire.Interp.AddressBook.ofStructs 16549452489992050012
+MojoGrimoire.Interp.AddressBook.ofStructs 13161847544790658510
 
-MojoGrimoire.Interp.AddressBook.add 12903106477448558101
+MojoGrimoire.Interp.AddressBook.add 4940638384767630884
 
 MojoGrimoire.Interp.AddressBook.stride 8016048956071042742
 

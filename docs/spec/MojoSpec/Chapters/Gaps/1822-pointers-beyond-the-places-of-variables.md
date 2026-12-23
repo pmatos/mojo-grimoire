@@ -15,14 +15,13 @@ of these
 
 - The text of a pointer, `print(p)` or `String(p)`. The numbers that addresses
   have are not specified, so the output of `print(Int(p))` is not either.
-- Memory that a program allocates itself, with `alloc`.
 - Bytes of a list, a text, a pointer or an optional value, as in
-  `xs.unsafe_ptr().unsafe_bitcast[Int]()` for a list `xs` of texts, and vectors
-  read from memory ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
+  `xs.unsafe_ptr().unsafe_bitcast[Int]()` for a list `xs` of texts, and loads with
+  `volatile=True` ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
 - Whether two texts have the same bytes in memory, as in
   `s.unsafe_ptr() == t.unsafe_ptr()` after `var t = s`. The specification gives
   each String its own bytes.
-- The types `OwnedPointer` and `ArcPointer`.
+- The type `OwnedPointer`.
 - A pointer in a tuple, in an optional value or in a field of a struct, and a
   struct with an origin parameter, `struct V[o: Origin]`.
 - A pointer with an origin of any value, such as `MutAnyOrigin`, in a function

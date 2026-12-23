@@ -117,6 +117,27 @@ def vectorMethods : List Name :=
 `vectorMethods`. -/
 @[irreducible] def isVectorMethod (m : Name) : Bool := vectorMethods.contains (m.takeWhile (· != '[')).toString
 
+/-- The methods of a pointer to a number that read or write several, one
+after the other in memory, as the lanes of a vector (#1903). -/
+def laneMoves : List Name := ["unsafe_load", "unsafe_store"]
+
+/-- The name of the method `m` of `laneMoves` for the vectors `v`. -/
+def laneMoveName (m : Name) (v : VectorTy) : Name :=
+  if v.length == 1 then m else s!"{m}${v.lane.dtypeName}:{v.length}"
+
+/-- The method and the type of vectors that `laneMoveName` gave the name
+`m`. -/
+@[irreducible] def laneMove? (m : Name) : Option (Name × VectorTy) := do
+  let [fn, v] := m.splitOn "$" | none
+  guard (laneMoves.contains fn)
+  let [lane, length] := v.splitOn ":" | none
+  pure (fn, ⟨← NumTy.ofDType? lane, ← length.toNat?⟩)
+
+/-- Whether the brackets after the name `m` of a method may hold the number of
+lanes of a vector. -/
+@[irreducible] def takesLanes (m : Name) : Bool :=
+  isVectorMethod m || laneMoves.contains (m.takeWhile (· != '[')).toString
+
 /-! # Moving lanes -/
 
 /-- The lanes that `shuffle` picks from `xs`, by their indices. An index past

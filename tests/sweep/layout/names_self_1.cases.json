@@ -1,0 +1,16 @@
+{"template": "names_self.template", "cases": [
+{"name": "ns_store", "statements": ["Pointer(to=self.x).unsafe_offset(0).unsafe_store(5)"], "outcome": "finished", "stdout": ["5 2 [1, 2, 3] 4 5"]},
+{"name": "ns_store_i", "statements": ["var i = 1", "Pointer(to=self.row[0]).unsafe_offset(i).unsafe_store(50)"], "outcome": "finished", "stdout": ["1 2 [1, 2, 3] 4 50"]},
+{"name": "ns_write", "statements": ["Pointer(to=self.x).unsafe_offset(0)[] = 5"], "outcome": "finished", "stdout": ["5 2 [1, 2, 3] 4 5"]},
+{"name": "ns_read", "statements": ["print(Pointer(to=self.row[0]).unsafe_offset(2)[])"], "outcome": "finished", "stdout": ["6", "1 2 [1, 2, 3] 4 5"]},
+{"name": "ns_twice", "statements": ["print(Pointer(to=self.row[0]).unsafe_offset(2).unsafe_offset(1)[])"], "outcome": "finished", "stdout": ["7", "1 2 [1, 2, 3] 4 5"]},
+{"name": "ns_kept", "statements": ["var q = Pointer(to=self.xs[0]).unsafe_offset(1)", "print(q[])", "self.xs.append(4)"], "outcome": "finished", "stdout": ["2", "1 2 [1, 2, 3, 4] 4 5"]},
+{"name": "ns_grown", "statements": ["var q = Pointer(to=self.xs[0]).unsafe_offset(1)", "self.xs.append(4)", "print(q[])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'self.xs[\"element\"]'"},
+{"name": "ns_beside", "statements": ["var q = Pointer(to=self.xs[0]).unsafe_offset(1)", "self.x = 8", "print(q[])"], "outcome": "finished", "stdout": ["2", "8 2 [1, 2, 3] 4 5"]},
+{"name": "ns_other_field", "statements": ["var q = Pointer(to=self.other).unsafe_offset(0)", "self.other = 6", "print(q[])"], "outcome": "finished", "stdout": ["6", "1 6 [1, 2, 3] 4 5"]},
+{"name": "ns_whole", "statements": ["var p = Pointer(to=self)", "var pp = Pointer(to=p)", "pp[][].x = 5"], "outcome": "finished", "stdout": ["5 2 [1, 2, 3] 4 5"]},
+{"name": "ns_whole_offset", "statements": ["var p = Pointer(to=self).unsafe_offset(0)", "p[].x = 5", "print(p[].other)"], "outcome": "finished", "stdout": ["2", "5 2 [1, 2, 3] 4 5"]},
+{"name": "ns_swap", "statements": ["swap(Pointer(to=self.x).unsafe_offset(0)[], Pointer(to=self.other).unsafe_offset(0)[])"], "outcome": "finished", "stdout": ["2 1 [1, 2, 3] 4 5"]},
+{"name": "ns_swap_same", "statements": ["swap(Pointer(to=self.x).unsafe_offset(0)[], Pointer(to=self.x).unsafe_offset(0)[])"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'lhs' argument and passed mutably to 'rhs' argument in 'swap' call"},
+{"name": "ns_swap_plain", "statements": ["swap(Pointer(to=self.x).unsafe_offset(0)[], self.x)"], "outcome": "rejected", "class": "argumentExclusivity", "diagnostic": "aliasing values passed mutably to 'lhs' argument and passed mutably to 'rhs' argument in 'swap' call"}
+]}

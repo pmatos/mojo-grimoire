@@ -128,8 +128,9 @@ storage, as with a copied range or the result of a list search.
 The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
 A variable declared with the type `Optional` alone holds a value of the type
-that its initial value has, and one declared with the type `SIMD` alone has the
-type of its initial value.
+that its initial value has. So does one declared with another type without its
+parameters (`bareDecl`), and `ref x: T = e` needs $`T` to be the type of $`e`
+(`misfitRef`).
 An augmented assignment to a vector assigns the result of the operator.
 A declaration whose value is a view gives the variable the type of the
 view, and binds it to what the view shows.
@@ -146,7 +147,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 13567840921210196440
+MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 

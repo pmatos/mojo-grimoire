@@ -104,7 +104,9 @@ owns.
 literal becomes one here by wrapping to 64 bits; a condition a
 $`\mathsf{Bool}`, and a variable is looked up in scope; anything else is
 stuck. A temporary that the destruction of values names is moved into its hidden
-variable, which must still be blank, and passed as its place (`fillTemp`).
+variable, which must still be blank, and passed as its place (`fillTemp`). The
+condition of a loop fills it anew at each test, and a pointer, which is never
+destroyed, may still be there from the test before.
 :::
 
 
@@ -177,7 +179,7 @@ MojoGrimoire.Interp.asBool 3138541744479935456
 
 MojoGrimoire.Interp.lookupVar 9046589251107712285
 
-MojoGrimoire.Interp.fillTemp 5520031507296554525
+MojoGrimoire.Interp.fillTemp 11426014294557362254
 
 MojoGrimoire.Interp.intElem 14874337496032384127
 

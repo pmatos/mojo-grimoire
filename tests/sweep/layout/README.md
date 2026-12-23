@@ -39,7 +39,10 @@ numbers are bytes on x86-64.
      `of_tuple`, `sz_struct`, `sz_tuple`). A struct with no fields has
      size 0 (`sz_struct_empty`).
    - `@align(n)` raises the alignment of a struct to `n`, and so its size
-     (`sz_align`, `of_align`).
+     (`sz_align`, `of_align`). A smaller `n` changes nothing (`al_low`), and
+     the first written counts when there are several (`al_several`). A
+     variable, an element and memory of `alloc` start at a multiple of it
+     (`al_addresses`, `al_list`, `al_alloc`).
    - An array of `n` elements is `n` times the size of one, with the
      alignment of one, also when `n` is 0 (`sz_array`, `of_array`).
    - An `Optional` holds its value first, then a flag of one byte, and is
@@ -99,6 +102,20 @@ numbers are bytes on x86-64.
    and one to the whole struct reach each other's bytes
    (`by_whole_from_first`, `by_first_from_whole`).
 
+6. **Vectors.** `p.unsafe_load[width=w]()` reads `w` numbers from the target on
+   as the lanes of a vector, and `p.unsafe_store[width=w](v)` writes them
+   (`ln_load*`, `ln_store*`). A store takes `w` from `v` when it is not given,
+   and a number fills all lanes (`ln_store_inferred`, `ln_store_fill`). An
+   offset may stand first among the arguments (`ln_load_offset`,
+   `ln_store_offset`). Only a pointer to a number has them, and one to a
+   `Bool` has not (`ln_bool*`, `ln_strings`).
+
+7. **What a pointer points to.** `p.unsafe_offset(n)`, `p.as_imm()` and a cast
+   of `p` point into the variable that `p` points to, whatever that is called:
+   in `Pointer(to=offset[0]).unsafe_offset(1)` the variable `offset` has nothing
+   to do with the parameter of that name (`nm_*`). The same holds in a method,
+   where the target is a part of `self` (`ns_*`).
+
 ## Left out
 
 These are not recorded, since their result is not defined or not repeatable.
@@ -116,13 +133,23 @@ These are not recorded, since their result is not defined or not repeatable.
   nothing after the call keeps the variable alive but `_ = x`. At -O0 the
   callee may read garbage, because the compiler marks the call as a tail
   call. Known upstream as `modular/modular#7241`.
+- A read or a write through an address of a place that a running function
+  holds as an argument. Where the function is not inlined, the default build
+  takes for granted that nobody else reaches the place: such a write to a
+  field of a `mut self` is lost, or an `Int` passed `mut` keeps what the
+  function gave it. At -O0 the write is there, and so it is in the model.
 
 ## Probes
 
 `size` holds the sizes and alignments (`sz_*`), `part` the places of parts
 (`of_*`), `stay` the addresses that stay or change (`st_*`), `callee` those a
 callee sees (`ca_*`), and `bytes` the reads and writes at another type
-(`by_*`). `elements` prints how many bytes the elements of a list take, with
+(`by_*`). `align` holds structs with `@align` (`al_*`), and `lanes` the loads
+and stores of vectors (`ln_*`). `change` has functions and methods that change
+a part of memory read at another type, passed as an argument (`ch_*`).
+`names` has variables that are called as a parameter of a library method is
+(`nm_*`), and `names_self` pointers to the parts of `self` (`ns_*`).
+`elements` prints how many bytes the elements of a list take, with
 `byte_length()`, which needs no address (`el_*`).
 
 The rule was also tested on random programs, not recorded here, at -O0 and
@@ -135,7 +162,7 @@ printed lines the rule predicts each one.
 Every probe is recorded, and the rule explains each result. The model has rule 1
 (`lean/MojoGrimoire/Core/TypeLayout.lean`), addresses
 (`lean/MojoGrimoire/Interp/AddressBook.lean`) and memory read at another type
-(`Window.lean` beside it). It is behind on 68 probes (`behind.json`). They need
-`@align`, vectors, `List(capacity=n)`, pointers in fields or tuples, or
-`alloc`. The `st_text_*` ones are a gap of the model: it does not say whether
+(`Window.lean` beside it). It is behind on 47 probes (`behind.json`). They need
+`List(capacity=n)`, pointers in fields or tuples, the pointer of a
+`StaticString`, or `volatile`. The `st_text_*` ones are a gap of the model: it does not say whether
 two texts share their bytes, nor whether a short text lies inside its variable.
