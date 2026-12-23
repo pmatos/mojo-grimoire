@@ -27,8 +27,7 @@ the function calls or uses where that body refers to it. Validation does not fol
 Mojo finds as it resolves a signature, it asks which declarations
 may come first. It answers broadly, by name: everything declared before
 the function, and everything whose name appears in the text of what it
-has already, until nothing more joins. The human chose this broad rule
-on 2026-12-02 over a precise walk of what Mojo resolves: it may
+has already, until nothing more joins. This broad rule may
 take in more than Mojo resolves, which only keeps the error that
 validation reported before, never a wrong one.
 
@@ -40,8 +39,8 @@ the functions and structs it calls or constructs, the methods it calls, the stru
 its literals' types, the variables and fields that its places reach, and
 the names in its operands and in the indices of its places. A block also
 names the variables it declares. A block names those of its statements, and the structs of its
-declarations' types. The destruction of values's strict and conditional drops contribute no
-names.
+declarations' types. The strict and conditional drops that making destruction explicit adds
+contribute no names.
 :::
 
 :::readable MojoGrimoire.Check.isMethod MojoGrimoire.Check.resolvedBefore

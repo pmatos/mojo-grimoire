@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/simd/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "simd/bc_no_import": 1813,
     "simd/c_infer3": 1813,
     "simd/c_infer4": 1813,
     "simd/c_inferlen": 1813,
@@ -42,7 +41,6 @@
     "simd/pb_import_bit": 1813,
     "simd/pb_infer_2": 1813,
     "simd/pb_infer_w4": 1813,
-    "simd/pb_no_import": 1813,
     "simd/q_chain": 1813,
     "simd/r_bad_890000": 1813,
     "simd/x_brace": 1813,

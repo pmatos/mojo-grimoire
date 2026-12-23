@@ -225,12 +225,12 @@ it.
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-529 of the 587 probes, and with 1,000 more random programs that the rule
+531 of the 587 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others under #1813:
 
 - `Scalar[DType.t](v)` of a vector, which the model reads as
-  `v.cast[DType.t]()` (`cv_*_Scalarb`, `r_bad_890000`), and `bitcast` without
-  its import (`bc_no_import`). These it accepts wrongly.
+  `v.cast[DType.t]()` (`cv_*_Scalarb`, `r_bad_890000`). These it accepts
+  wrongly.
 - A lane passed to a `ref` parameter, or bound by `ref` (`e_refparam`,
   `e_lanemember`, `l_laneref`): the result of any getter has the same gap.
 - `SIMD` with parameters missing, inferred, wrong or computed (`c_infer*`,

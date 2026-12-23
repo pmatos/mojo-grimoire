@@ -144,10 +144,11 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
-    let ordinary : Bool := !empty && match index.run { st with toks := st.toks.drop 1 } with
+    let operation := vectorParameters.contains x && called st.toks
+    let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
-    if ordinary && !(vectorParameters.contains x && called st.toks) then return none
+    if ordinary then return none
     return some (x ++ (← bracketText value type fuel))
   match p with
   | .var g => return (← named g).map .var

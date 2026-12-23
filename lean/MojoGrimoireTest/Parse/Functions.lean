@@ -103,4 +103,18 @@ private def mismatched (body : List String) : Bool := rejection [] body matches 
 #guard printed ["print(hex(255), bin(-5), oct(8), hex(True), hex(UInt8(200)))"] == some ["0xff -0b101 0o10 0x1 0xc8"]
 #guard unmatched "print(hex(255, \"\"))"
 
+-- Arguments by name.
+#guard printed ["print(abs(value=-3), round(2.25, ndigits=1), divmod(denominator=2, numerator=7), pow(2, 3, mod=5))"]
+  == some ["3 2.2 (3, 1) 3"]
+#guard printed ["print(hex(-5, prefix=\"#\"), bin(5, prefix=\"\"), any(iterable=[False, True]), any(value=0), max(x=1))"]
+  == some ["-#5 101 True False 1"]
+#guard printed ["var a = 1", "var b = 2", "swap(rhs=a, lhs=b)", "print(a, b)"] == some ["2 1"]
+#guard unmatched "print(hex(value=5))"
+#guard unmatched "print(hex(5, \"\"))"
+#guard unmatched "print(hex(5, prefix=String(\"a\")))"
+#guard unmatched "print(all(value=[True]))"
+#guard unmatched "print(min(x=1, y=2))"
+#guard rejection [] ["print(abs(-3, value=1))"] matches some (.unexpectedKeyword _)
+#guard rejection [] ["print(divmod(a=7, b=2))"] matches some (.arityMismatch ..)
+
 end MojoGrimoireTest.Parse.Functions

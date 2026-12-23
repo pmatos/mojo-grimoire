@@ -141,4 +141,10 @@ private def failure (body : List String) : Option String :=
 #guard failure ["print(bitcast[DType.uint16, 4](UInt32(1)))"] == some "violatedConstraint"
 #guard failure ["print(bitcast[DType.uint8, 3](UInt32(1)))"] == some "violatedConstraint"
 
+/-! Only a program that imports `bitcast` has it. -/
+
+#guard (match parseSubset "def main():\n    print(bitcast[DType.uint32](Float32(1.0)))\n" with
+  | .ok prog => (checkProgram prog).toOption.isNone
+  | .error _ => false)
+
 end MojoGrimoireTest.Parse.VectorBits

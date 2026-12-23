@@ -54,7 +54,8 @@ or the call is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.bitsFunction
-*Rule: `bitcast` and `pack_bits`.* Both are functions of `std.memory`.
+*Rule: `bitcast` and `pack_bits`.* Both are functions of `std.memory`, and only
+a program that imports one has it.
 `bitcast[DType.t, n](v)` has as many lanes as $`v` unless $`n` says otherwise.
 `pack_bits[DType.t, n](m)` has one lane unless $`n` says otherwise, and without
 brackets it gives the unsigned integer with as many bits as $`m` has lanes. An
@@ -64,8 +65,8 @@ boolean scalars for `pack_bits`.
 
 :::readable MojoGrimoire.Parse.vectorConversion
 *Rule: the calls that are operations on vectors.* They are the constructions
-of a vector, a function of the prelude whose first argument is one, `bitcast`
-and `pack_bits`. `SIMD` without brackets is `noMatchingInit`. A function that
+of a vector, a function of the prelude or of `std.math` whose first argument is
+one, and `bitcast` and `pack_bits`. Those of `std.math` are outside the subset. `SIMD` without brackets is `noMatchingInit`. A function that
 the program declares hides the one of its name.
 :::
 
@@ -105,9 +106,9 @@ MojoGrimoire.Parse.vectorMethod.call? 13902214866998527792
 
 MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
 
-MojoGrimoire.Parse.vectorFunction 12216269611455211657
+MojoGrimoire.Parse.vectorFunction 9175099474357543605
 
 MojoGrimoire.Parse.bitsFunction 3060602259539412351
 
-MojoGrimoire.Parse.vectorConversion 13831022959479675384
+MojoGrimoire.Parse.vectorConversion 5906546159139973129
 ```

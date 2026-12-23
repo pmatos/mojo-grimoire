@@ -206,7 +206,8 @@ where
 
 /-- The call of the function `f` of the prelude or of `std.math` on the
 inferred arguments `rs`, the first of them a vector. The second argument of
-`min` and `max` becomes a vector of the first one's type. -/
+`min` and `max` becomes a vector of the first one's type. The model has none of
+those of `std.math` on vectors. -/
 def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
   let v ← lanesOf (← rs.head?)
   let es := rs.map (asVector v)
@@ -220,7 +221,7 @@ def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
   | "round", 2 => pure (.call vectorOutside (rs.map (·.1)), some v.ty)
   | "abs", 1 | "round", 1 => vectorCall { fn := "__" ++ f ++ "__", self := v } es
   | "pow", 2 => vectorOperator .pow (← rs[0]?) (← rs[1]?)
-  | _, _ => none
+  | _, _ => if mathFunctions.contains f then pure (.call vectorOutside (rs.map (·.1)), none) else none
 
 /-- The call of `bitcast` or `pack_bits` of `std.memory`, with its arguments
 in brackets in the name `f`, on the inferred arguments `rs`. Without them,
@@ -247,13 +248,13 @@ def bitsFunction (f : Name) (rs : List Operand) : Option Operand := do
 
 /-- The operation on vectors that a call of `f` is, by its name and the
 inferred arguments `args`: the construction of a vector, `V(fill=b)`, `len` or
-another function of the prelude, or a function of `std.memory` that `prog`
-does not declare itself. -/
+another function of the prelude, or a function of `std.math` or `std.memory`
+that `prog` imports. -/
 @[irreducible] def vectorConversion (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
   if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get
   else if f.startsWith (fillCallee "") then vectorFilled f args.get
-  else if f.startsWith "bitcast" || f.startsWith "pack_bits" then
-    if (findFun prog f).isSome || (findStruct prog f).isSome then none else bitsFunction f args.get
+  else if prog.imported.any fun g => memoryFunctions.contains g && f.startsWith g then bitsFunction f args.get
+  else if mathFunctions.contains f && prog.imported.contains f then vectorFunction f args.get
   else if !builtinName prog f then none
   else if f == "SIMD" then some (.call (noMatchName "SIMD.__init__") (args.get.map (·.1)), none)
   else if f == "len" || libraryFunctions.contains f then vectorFunction f args.get

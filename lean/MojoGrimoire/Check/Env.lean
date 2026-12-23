@@ -119,7 +119,8 @@ in-place method (#191), as is `p *= e` on a String or a literal
 overloaded name that no declaration fits is `noMatchingInit` for a
 function or a static call, `noMatchingMethod` for an operator. A call
 that two fit equally well is `ambiguousCall` of the function's or the
-method's name (#417, #761). -/
+method's name (#417, #761). Numbers of a kind that a function of `std.math`
+does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
@@ -158,7 +159,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if inPlaceCallee f then .missingMethod (.struct s) m
         else memberCallError prog s m)
-    | none => if let some sig := unfitSig f then pure sig else throw ((instanceError prog f).getD (.unknownVariable f))
+    | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
 
 /-- The result known from a callee's declaration, including the built-in
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
