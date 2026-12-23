@@ -5,6 +5,7 @@ import MojoSpec.Check.SignatureForm
 import MojoSpec.Check.MethodSignature
 import MojoSpec.Check.RangeMethods
 import MojoSpec.Check.ViewMethods
+import MojoSpec.Check.TextOps
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
 import MojoSpec.Check.LibraryNames
@@ -91,6 +92,8 @@ import MojoSpec.Check.Generics
 import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
 import MojoSpec.Check.TypePhase
+import MojoSpec.Check.Need
+import MojoSpec.Check.FirstError
 import MojoSpec.Check.SplitParts
 import MojoSpec.Check.ReachedBodies
 import MojoSpec.Check.Instantiate
@@ -122,6 +125,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.RangeMethods "The methods of a range" MojoSpec.Check.RangeMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ViewMethods "The methods of a view" MojoSpec.Check.ViewMethods (level := 1)}
+{includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypeNames "Names in type annotations" MojoSpec.Check.TypeNames (level := 1)}
@@ -286,6 +291,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Program "Programs" MojoSpec.Check.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.TypePhase "The type phase" MojoSpec.Check.TypePhase (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Need "What a statement needs" MojoSpec.Check.Need (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.FirstError "The first error" MojoSpec.Check.FirstError (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
 

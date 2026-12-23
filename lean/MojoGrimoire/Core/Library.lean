@@ -44,7 +44,7 @@ def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort"]
+   "repr", "sort", "chr"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
@@ -66,13 +66,51 @@ program can name. -/
 def libraryHelpers : List Name :=
   ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
-/-- The function of `libraryFunctions`, `importedFunctions` or
-`libraryHelpers` that `f` names, with the text of the types of its arguments,
-if it is one (`functionName`). -/
+/-- The constructors, operators and methods of a list that a text of the
+library declares, one declaration for each type of the elements (#1891). -/
+def listFunctions : List Name :=
+  ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
+   "listFind", "listEach", "listEachRead", "arrayFilled"]
+
+/-- The name of the method that makes an array of `n` elements of a list
+that holds as many, and moves none. -/
+def toArrayName (n : Nat) : Name := "$toArray" ++ toString n
+
+/-- The number of elements in the name `m`, if it is one of `toArrayName`. -/
+def toArrayLength? (m : Name) : Option Nat :=
+  if m.startsWith "$toArray" then (m.drop "$toArray".length).toNat? else none
+
+/-- The callee of a call of the method `m` of a list whose elements lack what
+it needs of them, or, when `unproven` holds, whose elements are of a type
+parameter that no bound gives it. -/
+def unmetCallee (unproven : Bool) (m : Name) : Name :=
+  (if unproven then "$unproven " else "$unmet ") ++ m
+
+/-- The method that the callee `f` stands for, if it is one of a call whose
+elements lack what it needs (`unmetCallee`), after whether that is unproven. -/
+def unmetMethod? (f : Name) : Option (Bool × Name) :=
+  [(false, "$unmet "), (true, "$unproven ")].findSome? fun (unproven, mark) =>
+    if f.startsWith mark then some (unproven, (f.drop mark.length).toString) else none
+
+/-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
+or `listFunctions` that `f` names, with the text of the types of its
+arguments, if it is one (`functionName`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g)
+  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
+    listFunctions.contains g)
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
+
+/-- The names of `std.sys` that ask about the build (#1947), which a text of
+the library declares (`MojoGrimoire.Parse.buildSource`). -/
+def buildFunctions : List Name :=
+  ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
+   "is_apple_gpu", "has_accelerator"]
+
+/-- The functions of `std.sys` that run instructions of the machine, which the
+model does not have. A program that calls one only where it is not reached is
+in the subset. -/
+def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
 
 end MojoGrimoire.Core

@@ -40,7 +40,7 @@ def nameParts (s : Name) : Option (Name × List Suffix) := do
   guard ((s.contains '[' || s.contains '.') && !s.startsWith "$")
   let toks ← (lex s).toOption
   let read : P (Name × List Suffix) := do
-    let x ← memberName
+    let x ← word
     return (x, ← suffixes (10 * toks.length + 100))
   let (r, _) ← (read.run { toks, lines := [], bodies := [] }).toOption
   return r

@@ -18,16 +18,13 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 The text of a program, a `.mojo` file, is a sequence of tokens.
 
-Mojo, like Python, marks blocks by indentation. The end of each logical
-line is the token `newline`, and a change of indentation is `indent` or
-`dedent`, so that the grammar sees blocks as brackets. A line that is
-empty or holds only a comment does not count. Inside parentheses, square
-brackets or braces, a line break does not end the line, and neither does one inside
-a triple-quoted or continued string. A comment runs from `#` to the end
-of the line. A line
-whose first character is `;` changes no indentation: its `;` is a token of
-its own, with the line's indentation, which the grammar reads as the end
-of the simple statement on the line before, or rejects.
+Mojo, like Python, marks blocks by indentation. Each line of the text that
+holds a token starts with the token `indent`, which gives its column, and
+ends with `newline`. The section on layout says which of these lines form a
+statement and which statements form a block. A line that is empty or holds
+only a comment does not count. A comment runs from `#` to the end of the
+line. A backslash at the end of a line joins the next line to it, and so
+does a string that is open there.
 
 :::readable MojoGrimoire.Parse.Tok MojoGrimoire.Parse.Token MojoGrimoire.Parse.SyntaxError
 *Definition: tokens and syntax errors.*
@@ -38,27 +35,39 @@ $$`\begin{array}{lcl}
  & \mid & c \times 10^{p} \\
  & \mid & \mathit{string} \\
  & \mid & \mathit{symbol} \\
- & \mid & \mathsf{lineSemi}~c \\
  & \mid & \mathsf{newline} \\
  & \mid & \mathsf{indent}~c \\
  & \mid & \mathsf{dedent}
 \end{array}`
 
 A token is a name or keyword, a natural-number literal, a decimal
-floating-point literal, a string literal, a symbol, a `;` that starts a line with indentation
-$`c`, the end of a logical line, or a change of indentation, where
-$`\mathsf{indent}~c` gives the new indentation $`c`. Each token
+floating-point literal, a string literal, a symbol, the end of a line, the
+start of a line or of a block, or the end of a block. In
+$`\mathsf{indent}~c`, $`c` is a column. Each token
 carries the line it starts on, counted from 1. A syntax error, in the
 tokens or in the grammar, gives a line and a message.
+:::
+
+:::readable MojoGrimoire.Parse.reservedWords MojoGrimoire.Parse.keywords
+*Definition: keywords.* A keyword is a word that is no name. Some have a
+meaning in this specification, and others are reserved for statements and
+expressions that it leaves out, or for later. The word `alias` is a name.
 :::
 
 :::readable MojoGrimoire.Parse.symbols MojoGrimoire.Parse.isNameStart MojoGrimoire.Parse.isNameChar
 *Definition: symbols and names.* The symbols are listed longest first, so
 that the longest symbol at a position is read: `->` before `-`, `==`
-before `=`. So are `**=` before `**`, and `//=` before `//`. The symbol `&` also joins
-traits in a struct's conformance list. The symbol `~` inverts its operand.
-A name starts with a letter or `_` and continues with letters,
-digits and `_`.
+before `=`. So are `**=` before `**`, `//=` before `//`, and `...` before `.`.
+The symbol `&` also joins traits in a struct's conformance list. The symbol
+`~` inverts its operand. A name starts with a letter or `_` and continues
+with letters, digits and `_`.
+:::
+
+:::readable MojoGrimoire.Parse.reservedNames MojoGrimoire.Parse.quotedName
+*Definition: names in backticks.* A word of letters, digits and `_` between
+backticks is a name, whatever the word is: a keyword, `True`, `_` or a word that
+starts with a digit. Around a word that is not reserved the backticks change
+nothing, so `mut` in backticks is still the convention where one may stand.
 :::
 
 :::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits
@@ -122,7 +131,7 @@ escape, which names the opening line. An unterminated string reports
 only its missing delimiter.
 :::
 
-:::readable MojoGrimoire.Parse.OpenString MojoGrimoire.Parse.scanString
+:::readable MojoGrimoire.Parse.scanString
 *Definition: string literals.* A string opens with `'`, `"`, `'''` or
 `"""`, taking three quotes when possible. It ends at the next unescaped
 occurrence of its opening delimiter. The other kind of quote is text,
@@ -133,76 +142,46 @@ Triple-quoted strings may span lines and retain their line breaks.
 With any delimiter a backslash immediately before a line break removes
 both the backslash and the break. The next line's leading spaces remain.
 An ordinary string must otherwise close on its opening line.
+
+After the prefix `r` or `R` a string is raw: a backslash and the character
+after it both belong to its text. A quote after a backslash does not close
+it.
 :::
 
-:::readable MojoGrimoire.Parse.lexChars MojoGrimoire.Parse.lexLine
-*Definition: the tokens of a line.* Read characters from left to right.
-Outside a string, blanks are skipped and `#` ends the line. A digit starts
-a number. A letter or `_` starts a name. Quotes start a string
-literal, whose token carries its opening line. A token after its closing
-delimiter starts on the line where it closes, regardless of how many
-line breaks the string denotes. Anything else is the longest symbol that
-matches, or an error. The bracket depth counts open parentheses, square
-brackets and braces across lines.
+:::readable MojoGrimoire.Parse.Spot MojoGrimoire.Parse.Spot.push MojoGrimoire.Parse.Spot.mixes
+*Definition: the column of a line.* The column of a line is the number of
+blanks before its first token, where a tab counts as one. Tabs and spaces may
+not be mixed: the blanks of a line must begin with all those of the last line
+that had a token, or be the beginning of them. Otherwise the line is a syntax
+error, even in brackets. A NUL character counts for nothing.
 :::
 
-:::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank
-*Definition: indentation and blank lines.* A line's indentation is its
-number of leading spaces. Outside a string, a line that is empty, or
-holds only blanks and a comment, is blank and holds no token.
-:::
+:::readable MojoGrimoire.Parse.joinedLine MojoGrimoire.Parse.lexChars MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.Lexed
+*Definition: the tokens of the lines.* Read characters from left to right.
+Blanks are skipped, and `#` skips the rest of the line. A digit starts a
+number, and so does a dot before a digit. A letter or `_` starts a name. Quotes
+start a string literal, whose token carries its opening line. A token after
+its closing delimiter starts on the line where it closes, regardless of how
+many line breaks the string denotes. Anything else is the longest symbol
+that matches, or an error.
 
-:::readable MojoGrimoire.Parse.settleBreaks MojoGrimoire.Parse.wordsBeforeOperand MojoGrimoire.Parse.endsOperand MojoGrimoire.Parse.carriesOn
-*Rule: a line break in brackets.* Such a break does not end the line, with
-one exception. A line is *flush* when it is no deeper than its statement. In
-the brackets of a group, a tuple, a list, `type_of(…)` or `comptime(…)`, a
-flush line may give what is still needed: an operand, a comma or the closing
-bracket. It may not carry on an expression that is complete, nor give an
-element after a comma. So
+A line feed ends a line, and so do a form feed, a vertical tab and a carriage
+return with no line feed after it. A backslash that only blanks separate from
+the line feed joins the next line, which then has neither an `indent` nor a
+`newline` before it. A backslash anywhere else outside a string is an error.
 
-```
-var a = (1
-+ 2)
-```
-
-is a syntax error at the `+`. When a call, a subscript or a signature is open
-anywhere around the break, a flush line may do both.
-:::
-
-:::readable MojoGrimoire.Parse.Lexed MojoGrimoire.Parse.closeFile MojoGrimoire.Parse.lexLines MojoGrimoire.Parse.lexAll MojoGrimoire.Parse.lex
-*Definition: layout.* The layout of the text is a stack of the
-indentations of the enclosing blocks, starting with $`[0]`. A line deeper than the top of the
-stack pushes it and starts with $`\mathsf{indent}`; a shallower line pops
-every deeper indentation, with one $`\mathsf{dedent}` each, and must land on
-one that is on the stack. A dedent to no indentation on the stack is a
-syntax error, "a dedent to no enclosing indentation". A logical line ends with $`\mathsf{newline}`,
-unless a bracket is still open: then the next line continues it, whatever
-its indentation, but for the rule above. A line that starts with a `;` changes no indentation:
-it starts with $`\mathsf{lineSemi}~c`, where $`c` is its indentation. A
-line that continues an open string is part of that logical line, whatever
-it holds. At the end of the file every open block closes and a last
-$`\mathsf{newline}` ends the tokens. A string still open there is a syntax
-error, "unterminated string", on the line where it opens.
-
-The tokens of a file (`Lexed`) keep two errors apart. An error in the
-characters, such as an unterminated string, an unexpected character or an
-integer prefix with no digit, ends the tokens before the line that started
-the open string, or before the offending line when no string was open.
-The first dedent to no indentation on the stack closes the deeper blocks
-and opens one at its own indentation, so that it is not at file scope.
-The tokens continue up to the final dedents and newline (`closeFile`).
-`lexAll` gives both errors, and `lex` the tokens of a file that has
-neither.
+The first error in the characters ends the tokens. It is kept beside them
+(`fileError`), since an error at file scope before it is reported first.
 :::
 
 ```pins
-MojoGrimoire.Parse.Tok 12284426620013379683
+MojoGrimoire.Parse.Tok 17012999407689313578
 
 MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 8993716106460563732
+MojoGrimoire.Parse.symbols 2419283792730906512
 
 MojoGrimoire.Parse.isNameStart 14760847261660135944
 
@@ -216,41 +195,35 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 7430553146587297401
+MojoGrimoire.Parse.lexChars 17127029964775526472
 
-MojoGrimoire.Parse.lexLine 6243607870575604677
+MojoGrimoire.Parse.Lexed 10729615270817283507
 
-MojoGrimoire.Parse.indentation 8696353157246760584
-
-MojoGrimoire.Parse.isBlank 16271072398623971701
-
-MojoGrimoire.Parse.Lexed 13129974476422489918
-
-MojoGrimoire.Parse.closeFile 9546945418583474089
-
-MojoGrimoire.Parse.lexLines 16054344974073213843
-
-MojoGrimoire.Parse.lexAll 3106722450968265066
-
-MojoGrimoire.Parse.lex 8808642419622684669
+MojoGrimoire.Parse.lexLines 11473473855733654681
 
 MojoGrimoire.Parse.escapeDigits 3508280918784367033
 
 MojoGrimoire.Parse.stringEscape 15739558306238146455
 
-MojoGrimoire.Parse.OpenString 806312218978061194
-
-MojoGrimoire.Parse.scanString 4603531368400449823
+MojoGrimoire.Parse.scanString 455243694483483322
 
 MojoGrimoire.Parse.scanNumber 17549419955886447730
 
 MojoGrimoire.Parse.scanDecimal 15819445901222245666
 
-MojoGrimoire.Parse.settleBreaks 1045549357731943160
+MojoGrimoire.Parse.reservedWords 3559082485805314603
 
-MojoGrimoire.Parse.wordsBeforeOperand 9372677984829865501
+MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.endsOperand 6690134386346052512
+MojoGrimoire.Parse.Spot 9181007935040854443
 
-MojoGrimoire.Parse.carriesOn 7577624829691208511
+MojoGrimoire.Parse.Spot.push 9676191857724751276
+
+MojoGrimoire.Parse.Spot.mixes 5211303168820393405
+
+MojoGrimoire.Parse.joinedLine 13899254675806699478
+
+MojoGrimoire.Parse.quotedName 16002720314085189188
+
+MojoGrimoire.Parse.reservedNames 9282424629528557192
 ```

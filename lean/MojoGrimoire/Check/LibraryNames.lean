@@ -73,6 +73,11 @@ def assertParameters : Name → List (List Formal)
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
+  | "chr" => [required ["c"]]
+  | "ord" => [required ["s"], required ["s"]]
+  | "ascii" => [required ["value"]]
+  | "atol" => [required ["str_slice"] ++ [optional "base"]]
+  | "atof" => [required ["str_slice"]]
   | "len" | "Int" | "Bool" | "Error" => [required ["value"], []]
   | "range" => [required ["end"], required ["start", "end"], required ["start", "end", "step"]]
   | "min" | "max" => [required ["x"], unnamed ["x", "y"], unnamed ["x", "y", "z"]]
@@ -93,8 +98,11 @@ def listParameters : Name → List (List Formal)
   | "insert" => [unnamed ["i", "value"]]
   | "__contains__" => [unnamed ["value"]]
   | "__eq__" | "__ne__" | "__iadd__" => [unnamed ["other"]]
+  | "__add__" => [required ["other"]]
+  | "__mul__" | "__imul__" => [required ["x"]]
+  | "deinit_with" => [unnamed ["deinit_func"]]
   | "count" => [required ["value"]]
-  | "index" => [required ["value"] ++ [optional "start", optional "stop"]]
+  | "index" | "try_index" => [required ["value"] ++ [optional "start", optional "stop"]]
   | "pop" => [[], required ["i"]]
   | "extend" => [required ["other"], required ["elements"], required ["value"]]
   | "reserve" => [required ["capacity"]]

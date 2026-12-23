@@ -1,0 +1,13 @@
+{
+  "program": 12541231714171,
+  "outcome": "error",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "build exit -11: #26 0x00007fb7e6e2a28b call_init ./csu/../csu/libc-start.c:128:20\n#27 0x00007fb7e6e2a28b __libc_start_main ./csu/../csu/libc-start.c:347:5\n#28 0x0000562219687955 (/opt/mojo-ref/venv/bin/mojo+0x330955)",
+  "unoptimized": {
+    "outcome": "error",
+    "stdout": [],
+    "class": null,
+    "diagnostic": "build exit -11: #26 0x00007fb01442a28b call_init ./csu/../csu/libc-start.c:128:20\n#27 0x00007fb01442a28b __libc_start_main ./csu/../csu/libc-start.c:347:5\n#28 0x000055f4be1d5955 (/opt/mojo-ref/venv/bin/mojo+0x330955)"
+  }
+}

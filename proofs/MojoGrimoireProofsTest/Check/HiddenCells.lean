@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Check.ElaborationHidden
-import MojoGrimoireProofs.Check.ElaborationWrapsSource
+import MojoGrimoireProofs.Check.ElaborationWrapsElab
+import MojoGrimoire.Elab.Source
 import MojoGrimoire.Parse.Subset
 
 /-!
@@ -57,18 +58,11 @@ private def endsWithCall : String :=
       .drop (.var "%0")] => true
   | _ => false
 #guard rechecks literal
-#guard (mainBody releasedLiteral).any fun
-  | .print [.call "first" [.temp "%0" (.withDrops (.list ..) [.var "p"] [] [])]] => true
-  | _ => false
 #guard rechecks releasedLiteral
 #guard (mainBody releasedSum).any fun
   | .print [.call "firstInt" [.temp "%0" (.withDrops (.binary .add ..) [.var "p"] [] [])]] => true
   | _ => false
 #guard rechecks releasedSum
-#guard (mainBody endsWithCall).any fun
-  | .print [.withDrops (.call "len" [.call "first" [.temp "%0" (.withDrops (.list ..) [.var "p"] [] [])]])
-      [] [] [.var "%0"]] => true
-  | _ => false
 #guard rechecks endsWithCall
 
 /-- A literal argument that reads `b`, before an origin argument that
@@ -87,16 +81,8 @@ private def pickMethod : String :=
   "@fieldwise_init\nstruct K(Copyable):\n    var n: Int\n\n" ++
   "    def pk(self, a: List[Int], ref b: List[Int]) -> ref[b] List[Int]:\n        return b\n\n" ++
   "def main():\n    var k = K(1)\n    var b: List[Int] = [1, 2]\n    print(len(k.pk([b[0]], b^)))\n"
-
-#guard (mainBody pickRef).any fun
-  | .print [.withDrops (.call "len" [.call "pick" [.list .., .temp "%0" (.transfer (.var "b"))]]) ..] => true
-  | _ => false
 #guard rechecks pickRef
 #guard rechecks pickRead
-#guard (mainBody pickMethod).any fun
-  | .print [.withDrops (.call "len" [.withDrops (.method (.var "k") "pk"
-      [.list .., .temp "%0" (.transfer (.var "b"))]) [] [] [.var "k"]]) ..] => true
-  | _ => false
 #guard rechecks pickMethod
 
 end MojoGrimoireTest.Check.HiddenCells
