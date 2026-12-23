@@ -83,30 +83,10 @@ A comma separates arguments, so `print("a", "b")` prints `a b`. A
 docstring must be a single token.
 :::
 
-:::readable MojoGrimoire.Parse.indexWord MojoGrimoire.Parse.indexPrefix MojoGrimoire.Parse.indexSpelling MojoGrimoire.Parse.scalarIndex MojoGrimoire.Parse.collectionArgument MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex (pin := MojoGrimoire.Parse.annotation) (pin := MojoGrimoire.Parse.ty)
-*Definition: indices in annotations.* Where a local value hides
-`List` or `Array`, a scalar expression can stand in the position
-normally occupied by a type argument. Its operands are integer and
-Boolean literals and names. Parentheses, negation, addition,
-subtraction, multiplication, floor division and remainder have
-their ordinary precedence. A bare name can still denote a type.
-With both names bound to integers, the inner `Array` in
-`List[Array]` is the integer variable. Within a struct, `Self`
-in an index designates that struct.
-A value index may occur inside another subscript, as in
-`Array[List[(i + 1) * 2], 1]`.
-:::
-
-:::readable MojoGrimoire.Parse.collectionApplication
-*Definition: a collection name used as a variable.* A local `List` or
-`Array` is a variable wherever a value is expected. Its brackets are a
-subscript. In `List[i]` with a local `i`, the index is that value.
-Likewise `List[1]` and `List[i + 1]` take ordinary value indices,
-including on the left of an assignment. In `List[i](a)` the call
-applies to the result of that subscript.
-A type as an index, the pair in `Array[T, n]`, and the callee in
-`List[T](…)` are resolved with the receiver's type. A further index or assignment
-still applies to the result of that subscript.
+:::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
+*Definition: the index in an annotation.* An index that stands where a type
+argument is expected is read as an expression from the text that the
+annotation keeps. Within a struct, `Self` there designates that struct.
 :::
 
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels)
@@ -124,6 +104,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
+ & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
 p & ::= & x \mid p.f \mid p[e] \mid p\,\hat{}.f
 \end{array}`
@@ -171,6 +152,12 @@ that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. A comma may follow the last element.
 `Span(e)` makes a view of the list, the array or the view $`e`.
+
+$`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
+after a name that hold several arguments, a type, or an argument with the
+name of its parameter are the arguments of a declaration with parameters
+(`appliedPlace`); a single value there is an index until the declarations
+are known.
 :::
 
 ```pins
@@ -198,39 +185,25 @@ MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 7750377549435957439
+MojoGrimoire.Parse.trailers 4144977764334828824
 
-MojoGrimoire.Parse.primary 13529147659843616559
+MojoGrimoire.Parse.primary 5842738856503990214
 
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
 MojoGrimoire.Parse.sliceBound 6354453140167829346
 
-MojoGrimoire.Parse.Term.asPlace 18039537431953373862
+MojoGrimoire.Parse.Term.asPlace 10520492180480624947
 
-MojoGrimoire.Parse.annotation 8346892147807966860
+MojoGrimoire.Parse.annotation 9790645418385936934
 
-MojoGrimoire.Parse.ty 1797723756214888821
-
-
-MojoGrimoire.Parse.collectionApplication 16415752793452872058
 
 MojoGrimoire.Parse.atListField 520547771868577349
 
-MojoGrimoire.Parse.indexWord 10260464015846497986
-
-MojoGrimoire.Parse.indexPrefix 17518326589711628852
-
-MojoGrimoire.Parse.indexSpelling 8265396238364557984
-
-MojoGrimoire.Parse.scalarIndex 11567165398637759224
-
-MojoGrimoire.Parse.collectionArgument 1747841102488133407
-
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 279753113013874409
+MojoGrimoire.Parse.writtenIndex 8760256275202080923
 
 
 MojoGrimoire.Parse.arith 6809656276786568183

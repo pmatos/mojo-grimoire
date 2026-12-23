@@ -1,4 +1,4 @@
-import MojoGrimoire.Print.Expr
+import MojoGrimoire.Print.Comptime
 import MojoGrimoire.Parse.Unpacking
 
 /-!
@@ -60,11 +60,13 @@ def line (d : Nat) (s : String) : List String := [indent d ++ s]
 def simpleText : Stmt → String
   | .pass => "pass"
   | .decl x t init =>
+    if let some c := constName? x then constText c {} t init else
     let annot := if t == .unknown then "" else ": " ++ tyText t
     "var " ++ x ++ annot ++ (init.map (" = " ++ exprText 0 ·)).getD ""
   | .refDecl x e => "ref " ++ x ++ " = " ++ exprText 0 e
   | .assign p e => placeText p ++ " = " ++ exprText 0 e
   | .expr (.call "$raise" []) => "raise"
+  | .expr (.call "$ctassert" args) => "comptime assert " ++ argsText args
   | .expr (.call "$raise" [e]) => "raise " ++ exprText 0 e
   | .expr (.call f [.place p, e]) => match augText f with
     | some op => placeText p ++ " " ++ op ++ " " ++ exprText 0 e
@@ -126,7 +128,11 @@ def stmtLines (d : Nat) : Stmt → List String
       line d "try:" ++ blockLines (d + 1) body ++ handler ++
         line d "else:" ++ blockLines (d + 1) success
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
-  | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines d b
+  | .ifElse (.call "$ctif" [c]) a b =>
+    line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
+  | .ifElse c a b => line d ("if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
+  | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
+    line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
     match loopBinding? f with
     | some b =>
@@ -140,12 +146,18 @@ def stmtLines (d : Nat) : Stmt → List String
   | s => line d (simpleText s)
 
 /-- The lines of the `else` block `b` of an `if` at the depth `d`: none
-when it is empty, and an `elif` when it holds one `if` alone. -/
-def elseLines (d : Nat) : List Stmt → List String
+when it is empty, and an `elif` when it holds one `if` alone, a `comptime
+if` as the `if` before it when `ct` holds. -/
+def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [] => []
   | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
-  | [.ifElse c a b] => line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines d b
+  | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
+    if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+    else line d "else:" ++ stmtLines (d + 1) s
+  | [s@(.ifElse c a b)] =>
+    if ct then line d "else:" ++ stmtLines (d + 1) s
+    else line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
   | b => line d "else:" ++ blockLines (d + 1) b
 
 /-- The lines of a block at the depth `d`. An empty block, which no program
@@ -178,19 +190,12 @@ def resultText (fd : FunDecl) : String :=
       if fd.params.any fun p => p.name == o && (p.ty matches .listIter _ (.view _)) then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
-/-- The type parameters `tps` of a generic function, `[T: K & L, U]`;
-nothing for a function that has none. -/
-def typeParamsText (tps : List (Name × List Name)) : String :=
-  if tps.isEmpty then "" else
-    "[" ++ ", ".intercalate (tps.map fun (t, bs) =>
-      t ++ (if bs.isEmpty then "" else ": " ++ " & ".intercalate bs)) ++ "]"
-
-/-- The lines of a function at the depth `d`, with its type parameters
-`tps`, if it is generic, and the default values and the markers of its
+/-- The lines of a function at the depth `d`, with its parameters in brackets
+and its claims, `sig`, and the default values and the markers of its
 parameters, which `extras` holds. A copy or a move initializer is an
 `__init__` whose parameter after `out self` is keyword-only, after `*`
 (`copyInitName`). -/
-def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := [])
+def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
     (extras : List (Name × Expr) × Markers := ([], {})) : List String :=
   let (ds, m) := extras
   let special := fd.name == copyInitName || fd.name == moveInitName
@@ -200,8 +205,8 @@ def funLines (d : Nat) (fd : FunDecl) (tps : List (Name × List Name) := [])
     (if star == some i then ["*"] else []) ++
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
-  line d ("def " ++ name ++ typeParamsText tps ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    (if fd.raises then " raises" else "") ++ resultText fd ++ ":") ++ blockLines (d + 1) fd.body
+  line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
+    (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The conformances of a struct that give how its values are copied. -/
 def copyingText : Copying → String
@@ -230,9 +235,9 @@ def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
-`__deinit__(deinit self)` with the body it records. A generic method's
-type parameters, which `prog` records under `S.m`, go with the first
-method of its name, a static method follows `@staticmethod`, an initializer
+`__deinit__(deinit self)` with the body it records. A
+method has the signature that the program `prog` records for it
+(`signatureOf`), a static method follows `@staticmethod`, an initializer
 that is a conversion `@implicit`, and the
 parameters have the default values and the markers that `prog` records
 (`paramExtras`). -/
@@ -242,7 +247,8 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .init => (sd.earlierInits ++ sd.init.toList).zipIdx.flatMap fun (fd, i) =>
       (if sd.implicitInits.contains i then line 1 "@implicit" else []) ++
-        funLines 1 fd [] (paramExtras prog (sd.name ++ ".__init__") i)
+        funLines 1 fd (signatureOf prog (signatureKey sd.name "__init__" i))
+          (paramExtras prog (sd.name ++ ".__init__") i)
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
@@ -250,25 +256,27 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
-      let tps := if sd.methods.findIdx (·.name == fd.name) == i then
-        (prog.generics.lookup (sd.name ++ "." ++ fd.name)).getD [] else []
-      let ds := paramExtras prog (sd.name ++ "." ++ fd.name) (earlierNamed sd.methods i)
+      let earlier := earlierNamed sd.methods i
+      let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
+      let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       (if sd.statics.contains fd.name then line 1 "@staticmethod" else []) ++
       if sd.trait && sd.required.contains fd.name then
-        (funLines 1 fd tps ds).take 1 ++ line 2 "..."
-      else funLines 1 fd tps ds
+        (funLines 1 fd sig ds).take 1 ++ line 2 "..."
+      else funLines 1 fd sig ds
     | none => []
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
 def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List String :=
+  let sig := signatureOf prog sd.name
   let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
   let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    [(if sd.trait then "trait " else "struct ") ++ sd.name ++
+    [(if sd.trait then "trait " else "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
-       else if sd.trait then "" else conformanceText sd) ++ ":"]
-  let body := ms.flatMap (memberLines prog sd)
+       else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
+  let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
+  let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   header ++ (if body.isEmpty then line 1 "pass" else body)
 
 /-- The import that the program `prog` needs: that of `Hasher`, when one of
@@ -279,14 +287,16 @@ def importLines (prog : Program) : List String :=
 
 /-- The text of a program: its import, if it needs one, and its declarations
 in the order of `Program.declOrder`, a blank line between two, and a line break at the
-end. The type parameters of a generic function go with the first function
-of its name. -/
+end. A constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
-  let decls := prog.declOrder.filterMap fun
-    | .func i => prog.funs[i]?.map fun fd =>
-      funLines 0 fd (if prog.funs.findIdx (·.name == fd.name) == i then (prog.generics.lookup fd.name).getD [] else [])
-        (paramExtras prog fd.name (earlierNamed prog.funs i))
-    | .struct i ms => prog.structs[i]?.map (structLines prog · ms)
+  let text : Decl → List String
+    | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
+      let earlier := earlierNamed prog.funs i
+      funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
+    | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
+  let order := prog.declOrder
+  let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
+    (constTexts prog none order.length order.length).map (line 0)
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 mutual

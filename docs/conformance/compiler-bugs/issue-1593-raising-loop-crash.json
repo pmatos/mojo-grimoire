@@ -1,0 +1,38 @@
+{
+ "issue": 1593,
+ "title": "the compiler segfaults when optimizing on a try after a while loop that always raises",
+ "ruled": "2026-12-23",
+ "decision_log": null,
+ "reference": {
+  "release": "1.4.0.dev2026121305",
+  "commit": "bc7fccf2"
+ },
+ "reproducer": "def main() raises:\n    var n = 0\n    while n < 3:\n        raise Error(\"loop\")\n    try:\n        if n < 0:\n            raise Error(\"body\")\n    except:\n        print(\"caught\")\n",
+ "compiler": "segfaults (exit status 139) with a stack dump at -O1, -O2 and the default level; at -O0 it builds, and the program ends with the unhandled error `loop`, as it should",
+ "fixed": "builds the program at every level, and it ends with the unhandled error `loop`",
+ "model": "ends with the error `loop`; the probe is not recorded, since the compiler gives no result, and the generator does not avoid the shape, which one program in about 9,000 had",
+ "upstream": {
+  "status": "unfiled",
+  "draft": null,
+  "draft_text": "**Title:** [BUG] Compiler segfaults on a `try` after a loop that always raises\n\n### Bug description\n\nA `while` loop whose body always raises stands before a `try` whose body raises under a condition that never holds. `mojo build` crashes with a segmentation fault. With `-O0` it builds and the program is right.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo` and run `mojo build repro.mojo`:\n\n```mojo\ndef main() raises:\n    var n = 0\n    while n < 3:\n        raise Error(\"loop\")\n    try:\n        if n < 0:\n            raise Error(\"body\")\n    except:\n        print(\"caught\")\n```\n\n### Expected behavior\n\nThe program builds and ends with the unhandled error `loop`, as with `-O0`.\n\n### Actual behavior\n\nThe compiler prints a stack dump and dies with a segmentation fault (exit status 139), at `-O1`, at `-O2` and at the default level. The top named frames are `mlir::Block::~Block()`, `mlir::Block::erase()` and `mlir::RewriterBase::inlineBlockBefore(...)`, called from a pass.\n\n- A `finally:` in place of the `except:` crashes too.\n- With a call of a function that always raises in place of the loop's `raise`, the program builds, unless the handler prints `n`.\n- Each of these changes makes the program build: `if n < 3` in place of `while n < 3`; `while True`; a loop body that raises on some iterations only; `n < 5`, which holds, in the `try`; no condition there.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+  "target": "new report",
+  "tracking": 177,
+  "report": null,
+  "related": [],
+  "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. No search of modular/modular for a duplicate was made from the cloud. issue-1593-nested-finally.json and issue-1821-finally-exit-crash.json are other crashes around `try`, in other passes."
+ },
+ "notes": [
+  "2026-12-22: the human asked that likely compiler bugs found by the threads be reported under #177 as before. So this has a draft and no decision-log entry.",
+  "2026-12-23: found by a program over strings that the widened generator made (#1866), and reduced from it. The variants in the draft were run on the pin."
+ ],
+ "confirmation": {
+  "status": "pending",
+  "notes": "none needed for the semantics"
+ },
+ "nightly": {
+  "version": "1.4.0.dev2026121305",
+  "checked": "2026-12-23",
+  "reproduces": true,
+  "result": "as in `compiler`; no newer nightly was run"
+ }
+}

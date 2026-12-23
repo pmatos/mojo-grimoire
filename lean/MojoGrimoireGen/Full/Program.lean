@@ -39,7 +39,7 @@ def genFeatures : G Features := do
          transfers := ← chance 3 4, loops := ← chance 3 4,
          fors := ← chance 3 4, exits := ← chance 3 4, owners := ← chance 1 2,
          numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
-         tuples := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
+         tuples := ← chance 1 2, optionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -48,6 +48,7 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
     let structTys := env.structs.map (.struct ·.name)
     let t ← if !structTys.isEmpty && (← chance 1 4) then pick structTys .int
       else if !env.tuples.isEmpty && (← chance 1 4) then pick env.tuples .int
+      else if !env.optionals.isEmpty && (← chance 1 5) then pick env.optionals .int
       else pick (.int :: env.scalars) .int
     pure (s!"f{j}", t)
   let wanted ← pick [Copying.none, .explicit, .implicit] .none
@@ -128,8 +129,12 @@ def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
   newStatement
   let c ← get
   let folds (v : Var) := (paths env v).flatMap fun (p, t) =>
-    if isScalar t then fold sh.verbose (.place p) t else []
+    if isScalar t then fold sh.verbose (.place p) t
+    else if (heldTy? t).isSome && printable t then [.print [.place p]] else []
   let each ← (c.vars.reverse.filter (readable c)).mapM fun v => do
+    if (heldTy? v.ty).isSome && v.minLen == 0 && (← lift (chance 1 2)) then
+      let body := folds { v with minLen := 1 }
+      return if body.isEmpty then [] else [.ifElse (.place (.var v.name)) body []]
     let .list u := v.ty | pure (folds v)
     if !env.features.fors || env.copying v.ty == .none || (← lift (chance 1 2)) then return folds v
     let x ← lift (fresh "x")
@@ -173,7 +178,9 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
       | some a, _, _ => pure ([Stmt.ret (some (.place (.var a)))], result)
       | none, some e, (x, _) :: _ => pure ([Stmt.ret (some e)], .struct x)
       | none, _, _ => if result == .noneType then pure ([], result) else do
-        pure ([Stmt.ret (some (← genE env result sh.exprDepth))], result)
+        let e ← if (heldTy? result).isSome then Prod.fst <$> optionalFor env result sh.exprDepth
+          else genE env result sh.exprDepth
+        pure ([Stmt.ret (some e)], result)
     pure (ss ++ folds ++ [checkpoint name] ++ ret, result)
   let ((stmts, result), _) ← body.run ctx
   let origin := refResult.map fun a => [a]
@@ -184,6 +191,8 @@ def genProgram (sh : Shape := {}) : G Program := do
   let features ← genFeatures
   let mut env : Env := { features }
   if features.tuples then env := { env with tuples := [← genTupleTy env.scalars] }
+  if features.optionals then
+    env := { env with optionals := [optionalTy (← pick (env.scalars ++ env.tuples) .int)] }
   let mut structs : List StructDecl := []
   if features.structs && features.traits then
     for i in List.range (← between 1 2) do
@@ -200,8 +209,11 @@ def genProgram (sh : Shape := {}) : G Program := do
     let owned := env.structs.map (.struct ·.name)
     let t ← genTupleTy (env.scalars ++ owned ++ owned)
     env := { env with tuples := (env.tuples ++ [t]).eraseDups }
+  if features.optionals && !env.structs.isEmpty && (← chance 2 3) then
+    let t ← pick (env.structs.map (.struct ·.name) ++ env.structs.map (.struct ·.name) ++ env.tuples) .int
+    env := { env with optionals := (env.optionals ++ [optionalTy t]).eraseDups }
   if features.owners && features.lists then
-    let ts := env.structs.map (.struct ·.name) ++ env.tuples
+    let ts := env.structs.map (.struct ·.name) ++ env.tuples ++ env.optionals
     if !ts.isEmpty then
       env := { env with elems := (← (List.range 2).mapM fun _ => pick ts .int).eraseDups }
   let nf ← if features.calls then between 1 4 else pure 0
