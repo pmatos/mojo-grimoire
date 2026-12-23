@@ -154,7 +154,8 @@ def libraryFiles : List (String × String) :=
      libc libc_close print setvbuf stdin stdout unsafe_cast"),
    ("std.itertools.itertools", "count cycle drop drop_while forget_deinit product repeat take take_while"),
    ("std.logger.logger",
-    "Color Level Logger SourceLocation Text abort call_location default_level get_defined_string"),
+    "Color DEFAULT_LEVEL Level Logger SourceLocation Text abort call_location default_level \
+     get_defined_string"),
    ("std.math.constants", "e log2e pi tau"),
    ("std.math.fast", "exp_approx_f32"),
    ("std.math.math",

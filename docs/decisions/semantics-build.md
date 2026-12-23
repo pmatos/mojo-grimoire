@@ -49,3 +49,20 @@ about what an instruction does.
 - A static method called through a value, `CompilationTarget().is_linux()`.
 - The number of processors and the optimization level depend on more than the
   build that the model is.
+
+## Small names of the library
+
+`debug_assert`, `global_constant`, `source_location` and their like (#2079,
+[tests/sweep/library-names](../../tests/sweep/library-names/README.md)) take the
+same way: `smallSource` declares each as a text in the language.
+
+- `platform_map`, `get_function_name` and the limits of numbers take all that
+  they need in brackets, so `smallCalls` puts an expression in the place of the
+  call. A declaration would need a parameter whose type is another parameter.
+- What a program does with a failed `debug_assert`, or with the path of its own
+  file, depends on where the file is. It is outside the subset.
+- `global_constant[c]()` is a hidden variable of the block that asks for it.
+  Rejected: a variable of the whole program, which the model does not have. A
+  function that returns the reference is outside until it does.
+- Which module offers which name is a table read from the library's files, not a
+  rule. A new pin needs a new one.

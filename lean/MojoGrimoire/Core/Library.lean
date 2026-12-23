@@ -37,9 +37,10 @@ def isLibraryName (s : Name) : Bool :=
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
 no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
 a program that does not import `Path` or that declares a type of the same name
-itself. -/
+itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
+name that the program imports. -/
 def hiddenFileTypes : List Name :=
-  ["BorrowedFileDescriptor", "FileHandle", "Path"].map (appliedName · [])
+  ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation"].map (appliedName · [])
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
@@ -150,7 +151,9 @@ def smallNames : List (Name × String) :=
    ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),
    ("SourceLocation", "std.reflection"), ("source_location", "std.reflection"),
-   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals")] ++
+   ("get_function_name", "std.reflection"), ("global_constant", "std.builtin.globals"),
+   ("Level", "std.logger"), ("Logger", "std.logger"),
+   ("default_level", "std.logger.logger"), ("DEFAULT_LEVEL", "std.logger.logger")] ++
     ["max_finite", "min_finite", "max_or_inf", "min_or_neg_inf", "inf", "neg_inf", "nan"].map (·, "std.utils.numerics")
 
 end MojoGrimoire.Core

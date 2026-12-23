@@ -299,10 +299,14 @@ def drain (r : Reader) : Nat → M Unit
     readTask r t
     drain r n
 
+/-- Whether the method `m` writes a value as a text. -/
+def writesValue (m : Name) : Bool := m == "write_to" || m == "write_repr_to"
+
 /-- The names that the run of the code that names `names` may call, by the
 bodies of the program `out`: a struct stands for its initializers, its
-destructor and the methods that the language calls. -/
-def mayCall (out : Program) : Nat → List Name → List Name → List Name
+destructor and the methods that the language calls, those that write a value
+only if `writes` holds. -/
+def mayCall (out : Program) (writes : Bool) : Nat → List Name → List Name → List Name
   | 0, seen, _ => seen
   | n + 1, seen, names =>
     let new := (names.filter (!seen.contains ·)).eraseDups
@@ -312,17 +316,27 @@ def mayCall (out : Program) : Nat → List Name → List Name → List Name
         let whole := new.contains sd.name
         (if whole then ((sd.init.toList ++ sd.replacedInits).flatMap (Stmt.blockCallNames ·.body)) ++
           sd.fields.flatMap (Ty.structNames ·.2) else []) ++
-        (sd.methods.filter fun fd => new.contains fd.name || (whole && calledByLanguage fd.name)).flatMap
+        (sd.methods.filter fun fd => new.contains fd.name || (whole && calledByLanguage fd.name && (writes || !writesValue fd.name))).flatMap
           (Stmt.blockCallNames ·.body)
-    mayCall out n (new ++ seen) next
+    mayCall out writes n (new ++ seen) next
 
-/-- Whether the run of the code that may call `names` may reach the body at
-`slot`. -/
-def Slot.mayRun (out : Program) (names : List Name) : Slot → Bool
+/-- The names that the run of the code that names `names` may call, and whether it
+may write a value as a text: only what the program does not declare does, but
+for the types of numbers. So a constant of a struct may stand in the `write_to`
+of that struct. -/
+def reachable (out : Program) (names : List Name) : List Name × Bool :=
+  let silent (x : Name) := (NumTy.ofName? x).isSome || x == "Int" || x == "Bool" || out.funs.any (·.name == x) ||
+    out.structs.any fun sd => sd.name == x || sd.methods.any (·.name == x)
+  let seen := mayCall out false 1000 [] names
+  if seen.all silent then (seen, false) else (mayCall out true 1000 [] names, true)
+
+/-- Whether the run of the code that may call `names`, and may write values if
+`writes` holds, may reach the body at `slot`. -/
+def Slot.mayRun (out : Program) (names : List Name) (writes : Bool) : Slot → Bool
   | .func i => out.funs[i]?.any (names.contains ·.name)
   | .init s | .deinit s | .replaced s _ => out.structs[s]?.any (names.contains ·.name)
   | .method s i => out.structs[s]?.any fun sd => sd.methods[i]?.any fun fd =>
-      names.contains fd.name || (names.contains sd.name && calledByLanguage fd.name)
+      names.contains fd.name || (names.contains sd.name && calledByLanguage fd.name && (writes || !writesValue fd.name))
 
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
 still being read cannot run. -/
@@ -332,10 +346,10 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let st ← get
     -- A conversion calls an initializer that no text names.
     let converted := (st.out.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map (·.name)
-    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted)
-    if st.reading.any (·.mayRun st.out names) then
+    let (names, writes) := reachable st.out (Expr.callNames e ++ converted)
+    if st.reading.any (·.mayRun st.out names writes) then
       outside "a constant that needs the function that it stands in"
-    let (now, later) := st.pending.partition (·.slot.mayRun st.out names)
+    let (now, later) := st.pending.partition (·.slot.mayRun st.out names writes)
     if now.isEmpty then return
     set { st with pending := later }
     now.forM (readTask r)

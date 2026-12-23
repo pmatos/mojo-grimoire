@@ -284,7 +284,7 @@ def Stmt.callNames : Stmt → List Name
   | .decl _ t init => Ty.structNames t ++ (init.map Expr.callNames).getD []
   | .refDecl _ e | .expr e | .discard e => Expr.callNames e
   | .assign p e => Place.callNames p ++ Expr.callNames e
-  | .print args => Expr.listCallNames args
+  | .print args => "print" :: Expr.listCallNames args
   | .ifElse c x y => Expr.callNames c ++ Stmt.blockCallNames x ++ Stmt.blockCallNames y
   | .whileLoop c body => Expr.callNames c ++ Stmt.blockCallNames body
   | .ret value => (value.map Expr.callNames).getD []

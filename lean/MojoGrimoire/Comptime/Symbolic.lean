@@ -191,6 +191,11 @@ def declared (r : Reader) : M Program := do
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
+  -- The structs with no parameters, which those of an earlier one may name.
+  for sd in source.structs do
+    if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
+      let key ← instanceKey sd.name []
+      modify fun st => { st with structs := (sd.name, sd.name, []) :: st.structs, instances := (key, sd.name) :: st.instances }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []

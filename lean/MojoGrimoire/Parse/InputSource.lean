@@ -236,13 +236,15 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let asked := fun (xs : List (Name × String)) => xs.filter fun (x, _) => imports.contains x && !taken x
   let system := asked (osSources ++ osPathSources)
   let outputs := asked descriptorSources
+  -- A `Logger` holds where it writes (`loggerSource`).
+  let logs := imports.contains "Logger" && !taken "Logger"
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false]
   let sources :=
     (if opens || path || handle || !system.isEmpty then [handleSource, pathSource] else []) ++ (if opens then [openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (·.2) ++
-    (if outputs.isEmpty then [] else [descriptorSource]) ++ outputs.map (·.2)
+    (if outputs.isEmpty && !logs then [] else [descriptorSource]) ++ outputs.map (·.2)
   (((libraryText σ (String.join sources)).getD { structs := [], funs := [] }), arguments)
 
 /-- The program `prog`, as parsed from the tokens `toks`, with the

@@ -126,6 +126,10 @@ def _globalConstant():
     pass
 "
   | "SourceLocation" | "source_location" => locationSource
+  | "Level" | "Logger" => ""
+  | "default_level" | "DEFAULT_LEVEL" => s!"
+comptime {x} = Level.notset
+"
   | "get_function_name" => ""
   | x => s!"
 def {x}[number: Bool]() -> Float64:
@@ -133,13 +137,23 @@ def {x}[number: Bool]() -> Float64:
     return 0
 "
 
-/-- The tokens of a text of `smallSource` with the names that no program can
-write: a call of `_outside` stops the program, since what it does then is
-outside the subset. -/
-def smallTokens (toks : List Token) : List Token :=
-  toks.map fun t => match t.tok with
-    | .ident "_outside" => { t with tok := .ident "$outside" }
-    | .ident "_globalConstant" => { t with tok := .ident "$globalConstant" }
+/-- The types that a text of the library declares beside a name that a program
+asks for. -/
+def besideTypes : List Name := ["SourceLocation", "Level"]
+
+/-- The tokens of a text of `smallSource`, for a program that asks for the names
+`asked`, with the names that no program can write: those of `besideTypes` that
+it does not ask for, `source_location`, and others that start with `_`. A call of `_outside` stops the program, since
+what it does then is outside the subset. -/
+def smallTokens (asked : List Name) (toks : List Token) : List Token :=
+  (toks.zip (toks.drop 1 ++ [⟨.newline, 0⟩])).map fun (t, after) => match t.tok with
+    | .ident x =>
+      let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
+      if hidden then { t with tok := .ident (appliedName x []) }
+      else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
+      else if ["_outside", "_globalConstant"].contains x || x.startsWith "_log" then
+        { t with tok := .ident ("$" ++ (x.drop 1).toString) }
+      else t
     | _ => t
 
 /-- The numbers of messages for which the tokens `toks` may call
