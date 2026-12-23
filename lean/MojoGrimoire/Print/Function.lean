@@ -1,5 +1,6 @@
-import MojoGrimoire.Print.Comptime
 import MojoGrimoire.Parse.Unpacking
+import MojoGrimoire.Parse.WithForm
+import MojoGrimoire.Print.Comptime
 
 /-!
 Printing statements and functions, with their decorators
@@ -101,6 +102,24 @@ def nestedText (h : NestedHead) : String :=
     capturesText h.captures.isSome ((h.captures.getD []).map fun c => (.call c.mode [], exprText 0 (.call c.mode c.target.toList))) ++
     result ++ claimsText { claims := h.claims }
 
+/-- The text of the target of a `with` that the statements `taken` bind
+(`bindEntered`), after its manager: nothing when the program names none. -/
+def targetText : List Stmt → String
+  | .decl "$unpack" _ _ :: ms =>
+    " as " ++ (if ms.any (· matches .decl ..) then "var " else if ms.any (· matches .refDecl ..) then "ref " else "") ++
+      "(" ++ patternText (patternSplit ms).1 unpackDepth unpackName ++ ")"
+  | .decl "$stored" _ _ :: .assign p _ :: _ => " as " ++ placeText p
+  | .decl x _ _ :: _ => if x == enteredName then "" else " as " ++ x
+  | .refDecl x _ :: _ => " as ref " ++ x
+  | _ => ""
+
+/-- The text of the head of a `with`, after its keyword: the manager and its
+target, from the statements `held` that it holds (`withForm`). -/
+def withText : List Stmt → String
+  | [.ifElse (.call "$within" [.place m]) taken _] => placeText m ++ targetText taken
+  | [.decl _ _ (some e), .ifElse _ taken _] => exprText 0 e ++ targetText taken
+  | _ => ""
+
 mutual
 /-- The lines of a statement at the depth `d`. An `else` block that holds
 one `if` alone is written `elif`, as the parser reads it. -/
@@ -119,6 +138,7 @@ def stmtLines (d : Nat) : Stmt → List String
       line d "try:" ++ blockLines (d + 1) body ++ handler ++
         line d "else:" ++ blockLines (d + 1) success
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
+  | .ifElse (.call "$with" []) held _ => line d ("with " ++ withText held ++ ":") ++ withLines d held
   | .ifElse (.call "$ctif" [c]) a b =>
     line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
   | .ifElse c@(.call "$def" es) a _ => match NestedHead.ofExprs? es with
@@ -138,6 +158,17 @@ def stmtLines (d : Nat) : Stmt → List String
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
   | .whileLoop c body => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) body
   | s => line d (simpleText s)
+termination_by s => (sizeOf s, 0)
+
+/-- The lines of the body of a `with` at the depth `d`, whose statements
+before the body are among those given (`withText`). -/
+def withLines (d : Nat) : List Stmt → List String
+  | [] => []
+  | s :: rest => (match s with
+    | .ifElse (.call "$body" _) body _ => blockLines (d + 1) body
+    | .ifElse _ inner _ => withLines d inner
+    | _ => []) ++ withLines d rest
+termination_by ss => (sizeOf ss, 0)
 
 /-- The lines of the `else` block `b` of an `if` at the depth `d`: none
 when it is empty, and an `elif` when it holds one `if` alone, a `comptime
@@ -154,17 +185,20 @@ def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
     if ct then line d "else:" ++ stmtLines (d + 1) s
     else line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
   | b => line d "else:" ++ blockLines (d + 1) b
+termination_by b => (sizeOf b, 2)
 
 /-- The lines of a block at the depth `d`. An empty block, which no program
 writes, is `pass`. -/
 def blockLines (d : Nat) : List Stmt → List String
   | [] => line d "pass"
   | s :: rest => stmtsLines d (s :: rest)
+termination_by b => (sizeOf b, 1)
 
 /-- The lines of the statements `ss` at the depth `d`. -/
 def stmtsLines (d : Nat) : List Stmt → List String
   | [] => []
   | s :: rest => (patternLines d s rest).getD (stmtLines d s) ++ stmtsLines d rest
+termination_by ss => (sizeOf ss, 0)
 end
 
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,

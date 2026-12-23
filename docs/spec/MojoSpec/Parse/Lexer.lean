@@ -21,8 +21,8 @@ The text of a program, a `.mojo` file, is a sequence of tokens.
 Mojo, like Python, marks blocks by indentation. The end of each logical
 line is the token `newline`, and a change of indentation is `indent` or
 `dedent`, so that the grammar sees blocks as brackets. A line that is
-empty or holds only a comment does not count. Inside parentheses or square
-brackets, a line break does not end the line, and neither does one inside
+empty or holds only a comment does not count. Inside parentheses, square
+brackets or braces, a line break does not end the line, and neither does one inside
 a triple-quoted or continued string. A comment runs from `#` to the end
 of the line. A line
 whose first character is `;` changes no indentation: its `;` is a token of
@@ -142,8 +142,8 @@ a number. A letter or `_` starts a name. Quotes start a string
 literal, whose token carries its opening line. A token after its closing
 delimiter starts on the line where it closes, regardless of how many
 line breaks the string denotes. Anything else is the longest symbol that
-matches, or an error. The bracket depth counts open parentheses and square
-brackets across lines.
+matches, or an error. The bracket depth counts open parentheses, square
+brackets and braces across lines.
 :::
 
 :::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank

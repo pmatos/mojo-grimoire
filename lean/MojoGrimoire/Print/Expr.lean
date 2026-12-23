@@ -1,6 +1,7 @@
 import MojoGrimoire.Print.Nested
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
+import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Slice
 
 /-! Printing places and expressions at their source precedence. -/
@@ -119,6 +120,12 @@ def methodText (r : String) (m : Name) (args : List String) : String :=
   | _, some s => slice s ++ " = None"
   | _, _ => r ++ "." ++ m ++ "(" ++ ", ".intercalate args ++ ")"
 
+/-- The text of the dictionary literal whose keys and then whose values have
+the texts `args`. -/
+def pairsText (args : List String) : String :=
+  let n := args.length / 2
+  "{" ++ ", ".intercalate (((args.take n).zip (args.drop n)).map fun (k, v) => k ++ ": " ++ v) ++ "}"
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -153,6 +160,7 @@ def exprText (ctx : Nat) : Expr → String
         (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
+    else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
@@ -168,6 +176,7 @@ def exprText (ctx : Nat) : Expr → String
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == indicesCall then argsText args
+    else if f == dictCall then pairsText (argTexts args)
     else f ++ "(" ++ argsText args ++ ")"
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)

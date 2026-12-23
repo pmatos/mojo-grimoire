@@ -44,6 +44,15 @@ gives `uninitializedUse` for the use of `a` after `return 5`. A type error in
 the cleanup is reported once, since types do not depend on the way.
 :::
 
+:::readable MojoGrimoire.Check.checkLeaving MojoGrimoire.Check.passErrors
+*Rule: a cleanup on every way but an error's.* When a `with` has an
+`__exit__` for errors, its plain `__exit__` runs at the normal end of the
+body, and before a `return`, a `break` or a `continue` leaves it, each a way
+of its own as above. An error of the body goes to the other `__exit__`. One
+that the plain `__exit__` raises goes past both, to the clause around the
+`with`.
+:::
+
 :::readable MojoGrimoire.Check.resultState
 *The result that waits.* The value of a `return` is made before the
 cleanup, and it waits in a variable of its own, which no program can name,
@@ -69,4 +78,8 @@ MojoGrimoire.Check.resultState 4833808451592354657
 MojoGrimoire.Check.leavesFunction 3404863093071583453
 
 MojoGrimoire.Check.endDying 15272814874607277318
+
+MojoGrimoire.Check.checkLeaving 1824185932846710235
+
+MojoGrimoire.Check.passErrors 10932450912747106650
 ```
