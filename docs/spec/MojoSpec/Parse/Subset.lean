@@ -158,7 +158,8 @@ in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
 are added first. Those of the library that read the surroundings are part of the
-program from the start too (`withInput`).
+program from the start too (`withInput`), and no construct in them is outside
+the subset.
 In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.

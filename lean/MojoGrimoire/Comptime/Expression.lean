@@ -229,6 +229,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   let args' := args.mapM (r.expr sc)
   if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
     if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
+    -- A function of the library under a name that no program can write (#1821).
+    requestPlain r f
     return .call f (← args')
   let open_ (g : Name) (brackets : List BracketArg) : M (Option Expr) := do
     if (sc.names.lookup g).isSome then return none
