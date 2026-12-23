@@ -16,14 +16,14 @@ one step of one job:
   ([conformance.md](conformance.md#the-suite)); `appendix`, which finds the
   [entries of Appendix A](conformance-pin.md#the-examples-of-appendix-a) that
   are out of date. `spec` runs only in the
-  merge queue, below. No job runs the pinned-statement check while the
-  proofs are parked (ADR-2026-12-13-1321).
+  merge queue, below. No job runs the pinned-statement check until the
+  main soundness theorems hold again (ADR-2026-12-13-1321).
 
 Four hooks run in separate workflows. `.github/workflows/kernels.yml` runs
 the manual-stage `kernels` hook nightly on `main`
 ([lean-model-trust.md](lean-model-trust.md#independent-kernels)), and
 `.github/workflows/proofs.yml` runs the manual-stage `proofs` hook, which
-builds the proofs in `proofs/` against the model, nightly on `main`
+builds the proofs that hold, in `proofs/`, against the model, nightly on `main`
 ([lean-model.md](lean-model.md#the-proofs-in-a-package-of-their-own)); a
 failure of either blocks nothing. The title and body hooks run as described
 below. `.github/workflows/nightly-mojo.yml` runs no hook: each week it runs
