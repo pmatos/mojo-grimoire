@@ -1,3 +1,6 @@
+import MojoGrimoire.Parse.BindCalls
+import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
@@ -36,6 +39,128 @@ way, before the first conversion (`TyEnv.waits`).
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+mutual
+/-- Whether evaluating the place `p` makes the value of a conditional. -/
+def Place.splits (prog : Program) (env : TyEnv) : Place → Bool
+  | .var _ => false
+  | .field p _ | .transferred p => Place.splits prog env p
+  | .index p i => Place.splits prog env p || Expr.splits prog env i
+  | .deref _ e => Expr.splits prog env e
+
+/-- Whether evaluating the expression `e` makes the value of a conditional,
+one that is no reference to two places, or runs a call whose conversions
+wait for its arguments (`TyEnv.waits`). -/
+def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
+  | .place p | .transfer p | .copy p => Place.splits prog env p
+  | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
+  | .call "$chain" _ | .call "$assign" _ | .call "$listcomp" _ => true
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es)
+  | .list _ es | .listInit _ es => Expr.listSplits prog env es
+  | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es)
+  | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
+  | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
+  | .binary _ a b => Expr.splits prog env a || Expr.splits prog env b
+
+/-- Whether one of the expressions `es` makes the value of a conditional. -/
+def Expr.listSplits (prog : Program) (env : TyEnv) : List Expr → Bool
+  | [] => false
+  | e :: es => Expr.splits prog env e || Expr.listSplits prog env es
+end
+
+/-- Evaluates `e` now, into a hidden variable, and gives what stands for it:
+the variable's value moved out, a reference bound to the one that `e`
+returns, or `None` when it returns nothing. -/
+def BodyScope.save (sc : BodyScope) (e : Expr) : LowerM Expr := do
+  let env := (← get).env
+  let (e', t) := inferExpr sc.prog env .unknown e
+  let h ← hiddenName
+  if t == some .noneType then
+    sc.emit (exprStmt e)
+    pure (.call noneCall [])
+  else if env.refResult sc.prog e' then
+    sc.emit (.refDecl h e)
+    pure (.place (.var h))
+  else
+    sc.emit (.decl h .unknown (some e))
+    sc.heldValue h
+
+mutual
+/-- The place `p` with the calls and the indices that locate it evaluated
+now. The index of a subscript read late waits (`lateBase`). -/
+def BodyScope.hoistPlace (sc : BodyScope) : Place → LowerM Place
+  | .var x => pure (.var x)
+  | .field p f => do pure (.field (← sc.hoistPlace p) f)
+  | .transferred p => do pure (.transferred (← sc.hoistPlace p))
+  | .index p i => do
+    let q ← sc.hoistPlace p
+    let env := (← get).env
+    let i' ← sc.hoist i
+    if (constInt i).isSome || lateBase sc.prog env p || !(i' matches .place _) then pure (.index q i')
+    else pure (.index q (← sc.save i'))
+  | .deref key e => do
+    match ← sc.save e with
+    | .place p => pure p
+    | .transfer p => pure (.transferred p)
+    | e => pure (.deref key e)
+
+/-- The operand `e` with what it evaluates before a later one evaluated
+now: its calls, but not the places that it reads, nor the literals. -/
+def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
+  | .place p => do
+    let p ← sc.hoistPlace p
+    let env := (← get).env
+    match (inferExpr sc.prog env .unknown (.place p)).1 with
+    | .call f _ => if lateGetter sc.prog f then pure (.place p) else sc.save (.place p)
+    | _ => pure (.place p)
+  | .transfer p => do pure (.transfer (← sc.hoistPlace p))
+  | .list .unknown es => do pure (.list .unknown (← sc.hoistAll es))
+  | .call "$tuple" es => do pure (.call tupleCall (← sc.hoistAll es))
+  | .call "$none" es => pure (.call noneCall es)
+  | .str s => pure (.str s)
+  | .funRef f => pure (.funRef f)
+  | .call f (.place q :: es) => do
+    -- The getter of a subscript with several indices is read late too.
+    if lateGetter sc.prog ((boundName? f).getD f) then
+      let q ← sc.hoistPlace q
+      pure (.call f (.place q :: (← sc.hoistAll es)))
+    else sc.save (.call f (.place q :: es))
+  | e => if constantArg e then pure e else sc.save e
+
+/-- Each of the operands `es` as `hoist` gives it, in order. -/
+def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
+  | [] => pure []
+  | e :: es => do
+    let e ← sc.hoist e
+    pure (e :: (← sc.hoistAll es))
+end
+
+/-- The arguments `es` of the call `e`, each evaluated now when a conversion
+of one waits for another (`TyEnv.waits`). -/
+def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
+  if (← get).env.waits sc.prog e then sc.hoistAll es else pure es
+
+/-- The call of `f` with the arguments `es`, evaluated now where a
+conversion waits for them (`beforeConversions`). What is left of the call
+is then in the order of the parameters, whatever the order of the text
+(`calleeTurns`). -/
+def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Expr := do
+  if !(← get).env.waits sc.prog (.call f es) then return .call f es
+  let es ← sc.hoistAll es
+  pure (match boundName? f with
+    | some g => let (ts, g) := calleeTurns g
+      .call (boundCallee g) (inTurn ts es)
+    | none => .call f es)
+
+/-- The two uses of the operand `e` that two comparisons of a chain borrow,
+the first and the last, once `e` is evaluated (#1819). A literal has no type
+of its own, and a getter that is read late runs for each. -/
+def BodyScope.twoUses (sc : BodyScope) (e : Expr) : LowerM (Expr × Expr) := do
+  match ← sc.hoist e with
+  | .transfer p => pure (.place p, .transfer p)
+  | .place (.transferred p) => pure (.place p, .place (.transferred p))
+  | e => pure (e, e)
 
 mutual
 /-- The place `p`, with the values of the conditionals in it made. A member
