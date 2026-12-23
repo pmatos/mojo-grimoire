@@ -23,7 +23,7 @@ that use them.
 one value of the type $`T`, which no program can name. What it holds is a
 place, the element of that list, and the reference that a method of the
 optional value returns points there. An optional value can be copied when
-what it holds can.
+what it holds can. The cases of a `union` hold their values in the same way.
 :::
 
 :::readable MojoGrimoire.Core.isCall MojoGrimoire.Core.isNotCall
@@ -43,13 +43,13 @@ MojoGrimoire.Core.isAppliedName 12363692027889318110
 
 MojoGrimoire.Core.isAppliedTy 2305166561800251944
 
-MojoGrimoire.Core.heldField 16764732899849390247
+MojoGrimoire.Core.heldField 17964420330779208588
 
 MojoGrimoire.Core.heldPlace 16422632311819507757
 
 MojoGrimoire.Core.referent 1251815933883365756
 
-MojoGrimoire.Core.heldBy 5148022817135942697
+MojoGrimoire.Core.heldBy 17888149273660617887
 
 MojoGrimoire.Core.isCall 4082286309660937074
 

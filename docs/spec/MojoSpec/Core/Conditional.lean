@@ -34,6 +34,12 @@ reference to the place `a` of the type `T` when `c` holds, and to the place
 `$view[T](c, a, b)` gives.
 :::
 
+:::readable MojoGrimoire.Core.fixedName MojoGrimoire.Core.fixedParam MojoGrimoire.Core.fixedArg?
+*Definition: a reference that may not change its place.* `$fixed[T](p)` is a
+reference to the place `p` of the type `T` through which it may not change,
+even where `p` itself may.
+:::
+
 ```pins
 
 MojoGrimoire.Core.condCall 6830717675438779615
@@ -47,4 +53,10 @@ MojoGrimoire.Core.pickMark 9253144919660484877
 MojoGrimoire.Core.pickName 17074771702971499539
 
 MojoGrimoire.Core.pickArg? 13431244136693003797
+
+MojoGrimoire.Core.fixedName 6292423961786412256
+
+MojoGrimoire.Core.fixedParam 11028255852856109423
+
+MojoGrimoire.Core.fixedArg? 2199096708677829483
 ```

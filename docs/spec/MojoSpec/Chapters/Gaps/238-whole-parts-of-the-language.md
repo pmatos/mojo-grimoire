@@ -21,7 +21,10 @@ be unrecognized.
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statements `with`, `match` and `assert`.
+- The statements `with` and `assert`.
+- An `enum` or a `union` with parameters, `comptime match`, and a list
+  pattern or a struct pattern in an assignment or a `for` loop
+  ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Closures, nested functions and function types that are not `thin`
   ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
   overloaded operators and the other overloaded methods that the

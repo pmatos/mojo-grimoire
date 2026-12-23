@@ -44,7 +44,7 @@ no error reaches the outer handler, since the inner one catches all that
 :::readable MojoGrimoire.Elab.stmtTakes MojoGrimoire.Elab.blockTakes MojoGrimoire.Elab.waysOf
 *Definition: the ways out of a body.* A statement may leave by a `return`
 that it holds, by an error that may leave it, and by a `break` or a
-`continue` of a loop around it. The cleanup of a `finally` has a copy for
+`continue` of a loop around it. A case of a `match` leaves by its failure too. The cleanup of a `finally` has a copy for
 each way by which its body may leave.
 :::
 
@@ -52,14 +52,14 @@ each way by which its body may leave.
 *Definition: branches that can run.* The first branch of an `if` can run
 unless its condition is a literal `False`, and the second unless it is a
 literal `True`. The handler of a `try` runs only when an error of its body
-reaches it. An `if` reads, for a branch that cannot run, what the other
+reaches it, and the cases after a case only when that may fail. An `if` reads, for a branch that cannot run, what the other
 branch reads, so such a branch keeps no value alive before the `if`.
 :::
 
 ```pins
 MojoGrimoire.Elab.runArms 639773899589377005
 
-MojoGrimoire.Elab.armsRun 16563199833843375527
+MojoGrimoire.Elab.armsRun 10314980001825034011
 
 MojoGrimoire.Elab.handlerReached 9715397215026569265
 
@@ -67,7 +67,7 @@ MojoGrimoire.Elab.blockLeaks 8652340876594653168
 
 MojoGrimoire.Elab.stmtLeaks 14367938546689092218
 
-MojoGrimoire.Elab.stmtTakes 4929506422967159966
+MojoGrimoire.Elab.stmtTakes 16234938522140765031
 
 MojoGrimoire.Elab.blockTakes 6859633812854520964
 

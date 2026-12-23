@@ -53,7 +53,8 @@ and [enums](../enums/README.md) the types with cases, point 9.
    | `p \| q` | what `p` or `q` matches | `p_or_*`, `li_or*` |
    | `p as a` | what `p` matches, and names it | `p_as_*`, `p_or_as*` |
 
-   - `as` binds loosest, then `,` with no parentheses, then `|`.
+   - `,` with no parentheses binds loosest, then `as`, then `|`
+     (`tu_as_noparen`).
    - **A literal or `== e` is tested by `subject == value`** under the usual
      rules, so the value may be converted, and a type with no fitting `==`
      is the error of that call (`p_int_str`, `p_bool_int`, `p_int_float`,
@@ -81,6 +82,13 @@ and [enums](../enums/README.md) the types with cases, point 9.
      and calls `len`, then the subscript for each element it needs
      (`li_custom`, `li_array*`). `String` and `Set` are out (`li_string`,
      `li_set`).
+   - **`*a` in a list pattern** is a view of the elements that the others
+     leave, a `Span`, made in the order of the elements even when the name is
+     not used. The name cannot be assigned, but its elements can be changed
+     when the subject can be, and those of an owned subject only read.
+     `*var a` is a variable that holds the view, `*_` makes none, and
+     `*ref a` is `escapingReference`. `*a as b` is a syntax error. In the
+     sides of `|` the name needs `var` (`rest_*`).
    - A tuple or list pattern may stand left of an assignment and in a
      `for` (`ds_*`). A list of another length raises there
      (`ds_list_wrong`).
@@ -113,10 +121,13 @@ and [enums](../enums/README.md) the types with cases, point 9.
    `while case` are never taken as covering, except by a pattern for
    everything (`ic_match_exh`, `ic_return_irref`).
 
-## Errors with no class yet
+## Errors
 
-The model step needs a class, or a ruling, for each of these. Those of the
-declarations are in [enums](../enums/README.md#errors-with-no-class-yet).
+These errors belong to patterns. Those of the declarations are in
+[enums](../enums/README.md#errors), and
+[the classes](../../../docs/decisions/conformance-classes.md#patterns-and-types-with-cases)
+says how the four new ones were chosen. The class is `invalidPattern` but for
+the last rows.
 
 | Error | The compiler's message | Probe |
 | --- | --- | --- |
@@ -127,19 +138,19 @@ declarations are in [enums](../enums/README.md#errors-with-no-class-yet).
 | a list pattern for another type | value of type 'String' does not conform to 'Sized' | `li_string` |
 | two `*` in a list | multiple starred expressions in list pattern | `li_star_two` |
 | fields by position | struct patterns do not support positional or unpacked arguments | `st_pos` |
-| a field twice | keyword argument 'x' was already used; remove the duplicate | `st_dup_field` |
-| no such field | 'z' is not a field of 'Pt' | `st_unknown_field` |
-| a member that is no field | 'g' is not a stored field of 'S' | `st_method_field` |
 | `{p}` with no name | initializer-list patterns require field names | `st_init_pos` |
-| no such case | 'zz' is not a case of 'E' | `ic_and`, `op_Some` |
 | a value for a case with none | enum case 'none' has no associated value | `op_none_parens` |
 | a case with no dot | enum case pattern must be written as 'Type.Case(...)' or '.Case(...)' | `op_bare` |
 | `\|` with different names | or-pattern alternatives must bind the same names; ... | `p_or_names_diff` |
 | `\|` with different types | or-pattern binding 'a' has incompatible types across alternatives | `p_or_names_types` |
 | `\|` with `var` on one side | or-pattern binding 'a' must use the same 'var'/'ref' kind in each alternative | `p_or_names_conv` |
-| a `guard` that goes on | guard 'else' block must not fall through | `gd_fallthrough` |
-| a runtime value in `comptime match` | cannot use a dynamic value in 'match' subject | `cm_runtime` |
-| a name returned as a reference that can change | cannot return reference with incompatible origin mutability: ... | `rs_ret_ref` in [match](../match/README.md) |
+| no such field: `unknownAttribute` | 'z' is not a field of 'Pt' | `st_unknown_field` |
+| a member that is no field: `unknownAttribute` | 'g' is not a stored field of 'S' | `st_method_field` |
+| no such case: `unknownAttribute` | 'zz' is not a case of 'E' | `ic_and`, `op_Some` |
+| a `guard` that goes on: `guardFallsThrough` | guard 'else' block must not fall through | `gd_fallthrough` |
+| a field twice: none yet | keyword argument 'x' was already used; remove the duplicate | `st_dup_field` |
+| a runtime value in `comptime match`: none yet | cannot use a dynamic value in 'match' subject | `cm_runtime` |
+| a name returned as a reference that can change: none yet | cannot return reference with incompatible origin mutability: ... | `rs_ret_ref` in [match](../match/README.md) |
 
 ## Forms the parser rejects
 
@@ -168,7 +179,7 @@ A syntax error has no class, so these are not recorded.
 `li_*`, `op_*`: patterns of structs, tuples, lists and `Optional`; `ic_*`,
 `wc_*`, `gd_*`: `if case`, `while case`, `guard`; `ds_*`: patterns in an
 assignment or a `for`; `cm_*`: `comptime match`; `unr_*`: cases that are
-never reached. `ret_*`, `x_*` and `y_*` test coverage by a function that
+never reached; `rest_*`: a `*` in a list pattern. `ret_*`, `x_*` and `y_*` test coverage by a function that
 returns only from its cases: in `x_*` and `y_*`, `b` stands for `Bool`, `e`
 an enum, `o` an `Optional`, `u` a union, `t` a tuple, `s` a struct, `i` an
 `Int`.

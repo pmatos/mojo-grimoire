@@ -31,6 +31,7 @@ import MojoSpec.Core.StringCase
 import MojoSpec.Core.StringAffix
 import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
+import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.TextLayout
@@ -56,6 +57,7 @@ import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
+import MojoSpec.Parse.Patterns
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Import
@@ -173,6 +175,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Pattern "Patterns and types with cases" MojoSpec.Core.Pattern (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
@@ -222,6 +226,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Lines "The pieces of a line" MojoSpec.Parse.Lines (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Patterns "The syntax of patterns" MojoSpec.Parse.Patterns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 

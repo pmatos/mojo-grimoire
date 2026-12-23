@@ -25,7 +25,7 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.outsideRest MojoGrimoire.Parse.outsideCases
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
@@ -38,7 +38,8 @@ a list of functions built with constructor arguments (`outsideFnListInit`),
 an overloaded function or method, a member of a list or of an array whose
 types are not specified yet, a member of a String or of a string literal that is not specified
 yet, a compile-time member of a value, or a field or method of the result of a
-call of a value (`outsideValueCall`). A type argument applied to
+call of a value (`outsideValueCall`), a pattern after the `*` of a list pattern
+that is no name, a `comptime match`, or a type with cases that has parameters. A type argument applied to
 a name that the program declares as a struct, $`\mathsf{List}[\ldots]` or
 $`\mathsf{Array}[\ldots, n]`, is outside the subset (`shadowApplication`),
 at the line of the name: the struct takes no type arguments, so Mojo
@@ -83,4 +84,8 @@ MojoGrimoire.Parse.outsideLiteralMember 6861595464121548945
 MojoGrimoire.Parse.outsideBinding 14969819853443873045
 
 MojoGrimoire.Parse.outsideValueCall 8401396810017132692
+
+MojoGrimoire.Parse.outsideRest 1779817625416678723
+
+MojoGrimoire.Parse.outsideCases 3439420556053804176
 ```

@@ -150,7 +150,7 @@ MojoGrimoire.Parse.TyEnv.stringTemporary 12937538958626936628
 
 MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 ```

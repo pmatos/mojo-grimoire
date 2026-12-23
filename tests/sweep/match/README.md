@@ -46,8 +46,9 @@ apart, which moves what `var a = part` would copy.
 
    Then the same is done with the tests that are left to them. A case with
    no test left, or whose next test looks at another part, ends the group,
-   and what was known is forgotten after it. A test by `==`, by `|`, by a
-   list or under `as` is never shared.
+   and what was known is forgotten after it. A test by `|`, by a list or
+   under `as` is never shared. `== 1` counts as the literal `1`, and no other
+   test by `==` is shared, such as `== (1 + 1)` or `== E.a`.
 
    This changes no answer. It decides which code can follow a test, and so
    when a variable that a later case uses dies (point 8). After
@@ -131,7 +132,9 @@ apart, which moves what `var a = part` would copy.
    - A subject and names that die together die in the reverse order of
      their creation, the names first (`us_del_order_*`, `w_*`, `u_*`).
    - A case that can never run, as point 5 or coverage tells, uses nothing
-     (`ra_*`).
+     (`ra_*`). It never runs either when the cases before it, without an `if`,
+     cover each combination that it may match. Its tests are still made when
+     it only repeats a literal.
    - **The order of errors.** The subject comes first. Then the patterns and
      conditions of all cases are checked, in the order of the text, and only
      then the bodies, those of cases that never run included (`z_two_err_*`).
@@ -158,7 +161,8 @@ record, and those with a draft report are listed on #177:
   ([record](../../../docs/conformance/compiler-bugs/issue-1810-covered-case.json)):
   the program traps. A newer nightly fixes this.
 - A list pattern in a `for`, which crashes the compiler at `-O0`:
-  `modular/modular#7958`.
+  `modular/modular#7958`. A list pattern with a `*` in a `guard case` crashes
+  it at both levels: `modular/modular#7960`.
 
 ## Tested by prediction
 
@@ -203,13 +207,28 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: the rule explains each result of the
-four folders, recorded at both of the suite's compiler settings. The model
-has no `match`, `enum` or `union`, and is behind on 1,323 of the 1,334
-probes, each in the `behind.json` of its folder. The other 11 use none of
-them: `sm_plain_*`, `ds_tuple`, `ds_for_tuple`, `mvb_ctrl_*` and
-`uu_ctrl_*`.
+Steps 1 to 4 of the loop are done. The rule explains each result of the four
+folders, 1,392 probes recorded at both of the suite's compiler settings. The
+model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
+and agrees with all but the 62 in the folders' `behind.json`:
 
-Step 4 is the model's change. It needs a class, or a ruling, for the errors
-listed in [match-patterns](../match-patterns/README.md#errors-with-no-class-yet)
-and [enums](../enums/README.md#errors-with-no-class-yet).
+- Forms that other features bring: types with cases that have parameters, and
+  `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
+  pattern left of an assignment (`ds_*`), `else` after a loop (`wc_*`), nested
+  functions (`us_closure_*`, `us_nested_fn_case`), `:=`, `Dict`, `Set`, and
+  the type `NoneType` written out (`x_none*`, `y_bnone`).
+- A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
+  `li_user_lit`).
+- A type or a case used as a value (`sb_type`, `z_alias_enum`, `un_nocall`,
+  `ub_fnvalue`).
+- A field moved out of a variable as the subject (`sb_field_xfer*`).
+- The order of effects and errors: an element of a list type of a program's
+  own is taken when its test is reached, and by the model after the tests
+  (`li_custom`), and which of two errors comes first (`z_two_err_guard_pat`,
+  `z_two_err_or`).
+- A name for the slice after `*` can be assigned as a whole in the model
+  (`rest_assign`).
+
+The random programs of the predictors were also run by the model: 12,000
+that match values and 16,000 that call `__eq__`. It printed what the
+predictor said for all but one and those that meet a bug above.

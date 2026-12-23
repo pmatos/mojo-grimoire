@@ -114,6 +114,10 @@
       "class": "uncopyableField"
     },
     {
+      "pattern": "^cannot implicitly convert '.*' value to '.*' in match binding$",
+      "class": "invalidPattern"
+    },
+    {
       "pattern": "^case '.*' has recursive payload type '.*'$",
       "class": "recursiveStruct"
     }

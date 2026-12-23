@@ -35,7 +35,8 @@ copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
-or moves each field in turn, and a list copies each element, so that a
+or moves each field in turn, what an `Optional` or a `union` holds included, and
+a list copies each element, so that a
 field or an element with an initializer of its own runs it. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
@@ -54,7 +55,8 @@ have died, and a variable used for the last time there moves once more
 before, as the literal's operand. Each field of a fieldwise construction
 moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
-element out of the list into the loop's variable.
+element out of the list into the loop's variable. A case of a `match` moves each
+part that it takes, but not the whole value, which only gets another name.
 :::
 
 :::readable MojoGrimoire.Interp.constructWith
@@ -114,7 +116,7 @@ MojoGrimoire.Interp.runInit 11149306946885941843
 
 MojoGrimoire.Interp.copyValue 17475176193215827803
 
-MojoGrimoire.Interp.moveValue 14462987494940658028
+MojoGrimoire.Interp.moveValue 14976493914889382762
 
 
 MojoGrimoire.Interp.ownsInits 12209250645464173319
@@ -129,9 +131,9 @@ MojoGrimoire.Interp.literalElems 17503982323807255659
 
 MojoGrimoire.Interp.literalMoved 1634728899463224201
 
-MojoGrimoire.Interp.movedFrom 15814274905099617586
+MojoGrimoire.Interp.movedFrom 4910432121190368720
 
-MojoGrimoire.Interp.fieldsMoved 10649689848483075032
+MojoGrimoire.Interp.fieldsMoved 17763009793486350205
 
 MojoGrimoire.Interp.methodCallWith 16018590836385172880
 

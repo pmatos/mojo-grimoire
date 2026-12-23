@@ -56,7 +56,7 @@ tokens or in the grammar, gives a line and a message.
 *Definition: symbols and names.* The symbols are listed longest first, so
 that the longest symbol at a position is read: `->` before `-`, `==`
 before `=`. So are `**=` before `**`, and `//=` before `//`. The symbol `&` also joins
-traits in a struct's conformance list. The symbol `~` inverts its operand.
+traits in a struct's conformance list. The symbol `~` inverts its operand. Braces stand only in patterns.
 A name starts with a letter or `_` and continues with letters,
 digits and `_`.
 :::
@@ -142,8 +142,8 @@ a number. A letter or `_` starts a name. Quotes start a string
 literal, whose token carries its opening line. A token after its closing
 delimiter starts on the line where it closes, regardless of how many
 line breaks the string denotes. Anything else is the longest symbol that
-matches, or an error. The bracket depth counts open parentheses and square
-brackets across lines.
+matches, or an error. The bracket depth counts open parentheses, square brackets
+and braces across lines.
 :::
 
 :::readable MojoGrimoire.Parse.indentation MojoGrimoire.Parse.isBlank
@@ -202,7 +202,7 @@ MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 16474291714392651199
+MojoGrimoire.Parse.symbols 2332484480509200897
 
 MojoGrimoire.Parse.isNameStart 14760847261660135944
 
@@ -216,7 +216,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 934542921578649223
+MojoGrimoire.Parse.lexChars 11523693375269915513
 
 MojoGrimoire.Parse.lexLine 6243607870575604677
 
@@ -248,7 +248,7 @@ MojoGrimoire.Parse.scanDecimal 15819445901222245666
 
 MojoGrimoire.Parse.settleBreaks 1045549357731943160
 
-MojoGrimoire.Parse.wordsBeforeOperand 9372677984829865501
+MojoGrimoire.Parse.wordsBeforeOperand 16068643005059940398
 
 MojoGrimoire.Parse.endsOperand 6690134386346052512
 

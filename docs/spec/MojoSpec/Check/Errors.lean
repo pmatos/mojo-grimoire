@@ -120,6 +120,10 @@ of these classes, each with the names or types it concerns:
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
   class for both, named by its keyword);
+* pattern matching: a pattern that is none or that fits no value of its type
+  (`invalidPattern`), a case that its type cannot declare (`invalidCase`), a case
+  `.c` where no type is expected (`caseWithoutType`), and the block of a `guard`
+  whose end can be reached (`guardFallsThrough`);
 * compile-time code: an error whose class is not chosen yet (`unclassed`),
   with what it is.
 :::
@@ -132,7 +136,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 3433213566029317871
+MojoGrimoire.Check.CheckError 4691836279916623275
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

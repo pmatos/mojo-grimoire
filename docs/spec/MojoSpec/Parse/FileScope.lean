@@ -37,7 +37,7 @@ These lines are errors at file scope:
 
 : a declaration with no bindable name
 
-  a `def`, `struct` or `trait` whose name is missing, `_` or a keyword
+  a `def`, `struct`, `trait`, `enum` or `union` whose name is missing, `_` or a keyword
   (`nameError`);
 
 : a statement
@@ -67,7 +67,7 @@ MojoGrimoire.Parse.indentedNext 3027263676565553087
 MojoGrimoire.Parse.nameError 1728757889961556809
 
 
-MojoGrimoire.Parse.fileLineError 18099528634167179950
+MojoGrimoire.Parse.fileLineError 13062271141540916669
 
 MojoGrimoire.Parse.fileScopeError 17741026532665321954
 

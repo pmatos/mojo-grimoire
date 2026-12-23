@@ -296,6 +296,25 @@ probes record none, and the model gives `unclassed` for each. The README of
 each folder that [the rule](../../tests/sweep/comptime/README.md) names lists
 the messages. A class for each is the human's to choose.
 
+## Patterns and types with cases
+
+On 2026-12-23 the human left the names of new classes to the agents. The
+errors of `match`, `enum` and `union` (#1810) got four, by what is wrong in
+the program:
+
+- `invalidPattern`: a pattern that is none, that no value of the type can
+  match, or whose sides of `|` bind different names.
+- `invalidCase`: an `enum` or a `union` that declares a case, a field or a
+  member that it cannot have.
+- `caseWithoutType`: `.c` where no type is expected.
+- `guardFallsThrough`: a `guard` whose `else` block can reach its end.
+
+A class for each message was rejected: there are about 30, and most say one
+of these in other words. An error that has a class elsewhere keeps it, such as
+`unknownAttribute` for a case or a field that the type lacks, `duplicate`,
+`recursiveStruct` and `uncopyableField`. A field named twice in a struct
+pattern has the message of a repeated keyword, which has no class yet.
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

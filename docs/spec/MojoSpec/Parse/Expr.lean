@@ -111,7 +111,7 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
- & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \\
+  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid .c \mid .c(e^*) \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
@@ -157,6 +157,8 @@ expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. A comma may follow the last element.
+A dot at the start of an operand, `.c`, names a case of the type that is
+expected there.
 `Span(e)` makes a view of the list, the array or the view $`e`.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
@@ -193,7 +195,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 6324472550562711958
 
-MojoGrimoire.Parse.primary 10903080237933644952
+MojoGrimoire.Parse.primary 13169167938060458422
 
 
 MojoGrimoire.Parse.exprList 7146525961933269165

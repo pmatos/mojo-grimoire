@@ -168,7 +168,8 @@ values and the markers `/` and `*` of each function's parameters, under its
 name, or `S.m` for a method, and the functions of the standard library that
 it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
-bounded types, and its constants, which run no code of their own. It runs by
+bounded types, and its constants, which run no code of their own. A program
+says which of its structs stand for an `enum` or a `union`, with their cases. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
 are.
 
@@ -232,7 +233,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 6749830311741610327
+MojoGrimoire.Core.Program 6447459051568035854
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 

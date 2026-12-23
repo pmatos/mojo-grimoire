@@ -45,12 +45,13 @@ $$`\begin{array}{lcl}
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid ((@\mathsf{staticmethod} \mid @\mathsf{implicit})~\mathsf{newline})^?~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
-\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass}
+\mathit{field} & ::= & \mathsf{var}~x:\mathit{type}~(\mathsf{newline}~\mathit{string})^? \mid \mathsf{pass} \mid \mathsf{case}~c~((\mathit{type}^*))^?
 \end{array}`
 
 The type of a field can itself be a function type. Its parameter
 names are in scope in later parameter types and in its result,
-including in subscripts. Neither a struct nor a field may be named
+including in subscripts. An `enum` or a `union` is written as a struct is,
+with its keyword, and only it has cases. Neither a struct nor a field may be named
 `_`, `None` or
 `__is_run_in_comptime_interpreter` (`nonDiscardName`). A struct's
 conformances are recorded in the order written. They say how
@@ -95,13 +96,20 @@ line among the members continues the line before when it stands right of
 the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
+:::readable MojoGrimoire.Parse.caseValues MojoGrimoire.Parse.caseMember
+*Definition: cases.* `case c` declares a case of an `enum` and
+`case c(T, U)` one of a `union`, with the types of the values that it holds.
+Cases may share a line, with `;` between them. Each is recorded as the static
+method that makes a value of it.
+:::
+
 :::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). Of the others, a dedent to no enclosing indentation and
 the first error of a declaration are reported in the order of the file, the
 former when both are on one line. A program is a
-sequence of structs, traits, functions and constants,
+sequence of structs, types with cases, traits, functions and constants,
 in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
 struct with the order of its members. The only decorator is
@@ -137,11 +145,11 @@ MojoGrimoire.Parse.conformances 18291440700138064277
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
-MojoGrimoire.Parse.memberEnd 7473701068562182479
+MojoGrimoire.Parse.memberEnd 10052322056530488715
 
 MojoGrimoire.Parse.members 9111962761000826735
 
-MojoGrimoire.Parse.structDecl 15688693918469203407
+MojoGrimoire.Parse.structDecl 5891266355427580163
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -153,7 +161,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 8581168219767868128
+MojoGrimoire.Parse.decls 15187032334699934024
 
 MojoGrimoire.Parse.parseLines 7953842507451957354
 
@@ -161,7 +169,7 @@ MojoGrimoire.Parse.parseTokens 8671610013833621114
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 3616779572987700253
+MojoGrimoire.Parse.simpleMember 10696170215070959862
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
@@ -170,4 +178,8 @@ MojoGrimoire.Parse.traitMembers 6372247559260082143
 MojoGrimoire.Parse.traitDecl 16973016666259076582
 
 MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
+
+MojoGrimoire.Parse.caseValues 16401800191345051269
+
+MojoGrimoire.Parse.caseMember 14406581460200085018
 ```

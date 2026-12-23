@@ -44,7 +44,7 @@ of them.
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
-variable's type.
+variable's type. The cases of an `enum` are read in the same two ways.
 :::
 
 ```pins
@@ -59,7 +59,7 @@ MojoGrimoire.Parse.TyEnv.conversion 5404461323233965545
 
 MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
-MojoGrimoire.Parse.TyEnv.typeMember 17852504548509226491
+MojoGrimoire.Parse.TyEnv.typeMember 17281573353024891379
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.Slices
+import MojoGrimoire.Parse.TupleValues
 
 /-!
 The parts of a sequence that a list pattern has patterns for (#1810).
@@ -16,13 +17,13 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The type of the elements of a value of the type `t`, if a list pattern
-can match one: a list, an array, a view, or a struct with a length and a
-subscript. -/
+can match one: a list, an array, a view, or a struct that is `Sized`
+and has a subscript. -/
 def sequenceElement? (prog : Program) (t : Ty) : Option Ty :=
   match t with
   | .list u | .array u _ | .listIter u (.view _) => some u
-  | .struct s => do
-    let _ ← findMethod (← findStruct prog s) "__len__"
+  | .struct _ => do
+    guard (sized prog t)
     let (_, fd) ← declaredMethod prog (some t) "__getitem__"
     pure fd.result
   | _ => none

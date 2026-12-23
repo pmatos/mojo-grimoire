@@ -23,7 +23,9 @@ def $pick[T](c: Bool, ref a: T, ref b: T) -> ref [a, b] T:
 ```
 
 The parameters of `$view[T]` are `read` ones instead, so what it returns
-cannot change. A function of the prelude is declared in the same way, for the
+cannot change. A name of a pattern that may not change its part refers to
+it through `$fixed[T]`, a function that gives a reference to its one argument
+through which that may not change. A function of the prelude is declared in the same way, for the
 types of the arguments of each call, and so is `repr`.
 :::
 
@@ -38,7 +40,7 @@ outside this definition.
 
 ```pins
 
-MojoGrimoire.Parse.pickDecl? 2623384167642624063
+MojoGrimoire.Parse.pickDecl? 9164899505229453107
 
 MojoGrimoire.Parse.declarePick 12081410486128052531
 

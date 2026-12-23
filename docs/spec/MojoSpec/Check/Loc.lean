@@ -62,12 +62,6 @@ promises read-only access, so it passes on no such reference. The rule
 is a function of the variables in scope (`canChangeIn`).
 :::
 
-:::readable MojoGrimoire.Check.passOn
-*Definition: mutability through a parameter.* A reference that a callee
-returns through a `mut` or `var` parameter may be changed; through a `ref`
-parameter, when its argument may be; through a `read` parameter, never.
-:::
-
 :::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf MojoGrimoire.Check.calledOn
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
@@ -182,7 +176,7 @@ list passed `ref` beside a reference to one of its elements passed by
 `read`. A reference with several origins passed by `read` is immutable
 too: `first(pick(a, b, True), b)` is accepted. An element passed `mut`
 beside its list passed by `ref` or `read` clashes, as their places
-overlap. The diagnostic names the place passed, or the first origin of a
+overlap. All that the cases of one `union` hold counts as one place. The diagnostic names the place passed, or the first origin of a
 call returning a reference.
 A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
 also counts as $`p` passed mutably.
@@ -201,8 +195,6 @@ MojoGrimoire.Check.placeMutable 12121618321811642098
 
 MojoGrimoire.Check.passedMutable 3454926414331759720
 
-MojoGrimoire.Check.passOn 9943099988669365418
-
 MojoGrimoire.Check.lateCall 18377012750233574639
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
@@ -211,7 +203,7 @@ MojoGrimoire.Check.locOfAs 12666213064423996633
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 17095825289270445488
+MojoGrimoire.Check.originsOf 10358842205959849520
 
 MojoGrimoire.Check.locOf 18007300832153335549
 
@@ -245,7 +237,7 @@ MojoGrimoire.Check.locationArgs 1056907510798942707
 
 MojoGrimoire.Check.shapesOverlap 7776769054144881637
 
-MojoGrimoire.Check.clashes 17686033342858633147
+MojoGrimoire.Check.clashes 1074855191798644204
 
 MojoGrimoire.Check.checkExclusive 1201852846908256652
 

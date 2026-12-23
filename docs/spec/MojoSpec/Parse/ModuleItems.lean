@@ -44,7 +44,7 @@ MojoGrimoire.Parse.joinDecorators 10493617752523576168
 
 MojoGrimoire.Parse.afterDecorators 675867765856382154
 
-MojoGrimoire.Parse.itemsOf 2731161102993179809
+MojoGrimoire.Parse.itemsOf 17831795706941842493
 
 MojoGrimoire.Parse.FileItems 9679352612869875403
 

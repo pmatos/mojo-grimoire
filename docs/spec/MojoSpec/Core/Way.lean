@@ -37,8 +37,8 @@ it follows on that way. When the body ends normally, the call of `use` still
 follows.
 
 :::readable MojoGrimoire.Core.Way MojoGrimoire.Core.Way.all
-*Definition: ways out.* The four ways that leave a body before its normal
-end, in a fixed order.
+*Definition: ways out.* The ways that leave a body before its normal end, in a fixed order: a
+`return`, a `break`, a `continue`, the failure of a case and an error.
 :::
 
 :::readable MojoGrimoire.Core.wayCopies MojoGrimoire.Core.wayCopy MojoGrimoire.Core.Way.name MojoGrimoire.Core.Way.head MojoGrimoire.Core.wayOf MojoGrimoire.Core.wayOf_head
@@ -54,13 +54,13 @@ the normal end.
 
 MojoGrimoire.Core.Way 16248664496735498638
 
-MojoGrimoire.Core.Way.all 17438573018785471107
+MojoGrimoire.Core.Way.all 8465209225444260614
 
 MojoGrimoire.Core.wayCopies 2825149622354901090
 
 MojoGrimoire.Core.wayCopy 9373060248659521358
 
-MojoGrimoire.Core.Way.name 16250070957859085778
+MojoGrimoire.Core.Way.name 7050894032336345461
 
 MojoGrimoire.Core.Way.head 13673554781445275746
 

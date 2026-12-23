@@ -21,12 +21,19 @@ of the receiver determines this choice. An integer result alone
 could also be a list element or an integer lane. The range index
 is inferred without an expected type. So is an index into a String or a
 tuple. An index into a tuple that is known before the program runs names a
-field (`tupleElement`).
+field (`tupleElement`). A member of a type, such as a case or `Int.MAX`, is a
+value too, also where it stands at the start of a longer place.
 In particular, `s[[0]]` fails to match the positional getter even in
 an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
 type, such as `List[Int]`, can fail to resolve. It then supplies no
 integer result to serve as a loop source.
+:::
+
+:::readable MojoGrimoire.Parse.typeMemberMark MojoGrimoire.Parse.TyEnv.memberPlace
+*Definition: a member of a type at the start of a place.* In `E.a.f()` the
+receiver is the value `E.a`. It has no name, so the place starts from that
+value.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.rangeAnnotation MojoGrimoire.Parse.TyEnv.rangeArgOutside
@@ -63,7 +70,7 @@ MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
@@ -74,4 +81,8 @@ MojoGrimoire.Check.bindsSourceName 11252559561738792655
 MojoGrimoire.Check.typeNameError 12858279880125092598
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
+
+MojoGrimoire.Parse.typeMemberMark 15771493292600711086
+
+MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
 ```

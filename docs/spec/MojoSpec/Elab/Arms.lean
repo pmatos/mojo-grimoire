@@ -29,7 +29,8 @@ a value that only an error would still use dies first.
 :::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.firstArm MojoGrimoire.Elab.elabLoopWith
 *Definition: branch and loop completion.* A branch combines the live slots
 of its two arms, makes the condition's destruction explicit, and releases
-values on each edge in ownership order. A protected body also keeps the
+values on each edge in ownership order. A value that dies when a case of a
+`match` fails dies before the jump to the cases after it. A protected body also keeps the
 values its handler or cleanup can read, and its `raise` statements go to
 the slots live where the handler starts and after the statement, or to
 those live where the cleanup starts when the error goes on after it, so
@@ -62,7 +63,7 @@ MojoGrimoire.Elab.elabCleanup 7591312282057288726
 
 MojoGrimoire.Elab.atWay 513377445007374667
 
-MojoGrimoire.Elab.elabIfWith 10482519102830218469
+MojoGrimoire.Elab.elabIfWith 15000328784807022142
 
 MojoGrimoire.Elab.firstArm 374996087020708865
 

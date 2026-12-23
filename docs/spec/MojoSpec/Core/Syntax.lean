@@ -137,7 +137,14 @@ then, or by a conversion such as $`\mathsf{Int8}(5)`.
 :::readable MojoGrimoire.Core.LoopExit MojoGrimoire.Core.LoopExit.keyword
 *Definition: loop exits.* A loop exit is $`\mathsf{break}`, which leaves
 the innermost loop, or $`\mathsf{continue}`, which goes on to its next
-test.
+test. A case of a `match` that fails jumps to the cases after it in the same
+way, which no program writes.
+:::
+
+:::readable MojoGrimoire.Core.casesHead
+*Definition: trying a case.* An `if` of this private condition holds a case of
+a `match` in its first block and the cases after it in its second one, which
+runs only when the case fails.
 :::
 
 :::readable MojoGrimoire.Core.Stmt
@@ -299,9 +306,9 @@ MojoGrimoire.Core.inPlaceCallee 8964843172228481350
 
 MojoGrimoire.Core.boolTest 1877369061317266151
 
-MojoGrimoire.Core.LoopExit 16051971981709104493
+MojoGrimoire.Core.LoopExit 12516829623004704813
 
-MojoGrimoire.Core.LoopExit.keyword 14084475138145968892
+MojoGrimoire.Core.LoopExit.keyword 11233618814940806032
 
 MojoGrimoire.Core.forHeader 3822790827266465733
 
@@ -360,4 +367,6 @@ MojoGrimoire.Core.Expr.takenReceiver? 3126912508144245168
 MojoGrimoire.Core.operandTurns 16966069897498059438
 
 MojoGrimoire.Core.resultName 12468819188964678822
+
+MojoGrimoire.Core.casesHead 7071879866385156014
 ```

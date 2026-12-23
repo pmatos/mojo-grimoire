@@ -35,7 +35,7 @@ that a call returns (`TyEnv.valueRooted`).
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
 may extend. The condition of an `if` or a `while` is inferred as a
-condition. In a `for`, the iterable must give a list, an array, a list iterator or a range, stored or
+condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator or a range, stored or
 given by an expression. Its type is inferred before the counter
 enters scope with the iterable's element type. The header and its declaration
 share a source line. An excluded header comes before other constructs
@@ -50,6 +50,13 @@ keeps its own error. In `for i in List[Int]():`, the index fails before the call
 or the loop. An ordinary value subscript gives the range's element
 type here. In `for i in List[True]:`, the header is therefore
 excluded before checking the Boolean index.
+:::
+
+:::readable MojoGrimoire.Parse.subjectName MojoGrimoire.Parse.TyEnv.withParts MojoGrimoire.Parse.TyEnv.matching MojoGrimoire.Parse.TyEnv.namedPart?
+*Definition: the names of a pattern.* Where the parts of a subject are looked
+for by their types alone, the subject stands under a name of its own, and each
+name of the pattern has the type of its part, or of the slice that it stands
+for after a `*`.
 :::
 
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -80,7 +87,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 17560111153684950018
+MojoGrimoire.Parse.Stmt.typedOutside 3075952413031745975
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 3008838114757244196
 
@@ -99,4 +106,12 @@ MojoGrimoire.Parse.inferExpr 2499268654662785168
 MojoGrimoire.Parse.Declared.typedOutside 5275405181285642903
 
 MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
+
+MojoGrimoire.Parse.subjectName 15724417657150038628
+
+MojoGrimoire.Parse.TyEnv.withParts 13963332403226547126
+
+MojoGrimoire.Parse.TyEnv.matching 5196173549887697390
+
+MojoGrimoire.Parse.TyEnv.namedPart? 435933257422151744
 ```

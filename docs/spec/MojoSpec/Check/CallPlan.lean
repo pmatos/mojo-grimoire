@@ -67,7 +67,7 @@ MojoGrimoire.Check.Probe.Node.pass 1007104683844331204
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 10426563755290140786
+MojoGrimoire.Check.Probe.Node.cons 14142612393388213851
 
 
 MojoGrimoire.Check.Probe.Args.finish 6504370744931338091

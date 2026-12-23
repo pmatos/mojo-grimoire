@@ -52,9 +52,9 @@ own, so that a value built in place can be told apart from them. The `mut`
 parameters whose
 values are dropped, `self` among them, are kept: the caller reads them once
 the function returns; so is each assigned part of one, and of an `out`
-parameter. Inside a loop's body, the slots live after the innermost
-loop and those live at its next test are where a `break` and a
-`continue` go. A `return` with a value gives a new value to the `self` of
+parameter. Inside a loop's body, the slots live after the innermost loop and those live at its next test are where a `break` and a
+`continue` go, and in a case of a `match` those live at the cases after it are
+where the case goes when it fails. A `return` with a value gives a new value to the `self` of
 an initializer and its assigned parts, so they are not live at it
 (`atReturn`): the old value dies at its last use, as the value an
 assignment replaces does. In a function that returns a reference,
@@ -79,7 +79,8 @@ uses, and those live where that way goes on to afterwards: the next cleanup,
 the loop, a handler, or outside the function. They differ from one way to
 the next, so a value may die before the cleanup on one way and after it on
 another. The body of a loop gives `break` and `continue` new destinations
-and leaves the others as they are.
+and leaves the others as they are, and a case of a `match` gives one to its
+failure.
 :::
 
 :::readable MojoGrimoire.Elab.OriginStep MojoGrimoire.Elab.Origin
@@ -108,7 +109,7 @@ its own.
 ```pins
 MojoGrimoire.Elab.Slots.noArm 13238394327922408469
 
-MojoGrimoire.Elab.Slots.yesArm 5257931399386429183
+MojoGrimoire.Elab.Slots.yesArm 8773199716788668586
 
 MojoGrimoire.Elab.Slots.raiseDest 1695751253563610408
 
@@ -116,9 +117,9 @@ MojoGrimoire.Elab.Slots.keptOut 12011195631424184013
 
 MojoGrimoire.Elab.Raising 2394944232087128838
 
-MojoGrimoire.Elab.Exits 9734595292417256924
+MojoGrimoire.Elab.Exits 15860962832195961992
 
-MojoGrimoire.Elab.Slots 6347056517046568491
+MojoGrimoire.Elab.Slots 9591820153642654271
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 
@@ -158,11 +159,11 @@ MojoGrimoire.Elab.Slots.atReturn 17552865223684376140
 
 MojoGrimoire.Elab.Slots.retDest 6215087175353868227
 
-MojoGrimoire.Elab.Exits.at 15467626286937800049
+MojoGrimoire.Elab.Exits.at 14744625110945298782
 
 MojoGrimoire.Elab.Slots.wayDest 5001564157007775158
 
-MojoGrimoire.Elab.Slots.armExits 2535695687563199882
+MojoGrimoire.Elab.Slots.armExits 1943921681827622262
 
 MojoGrimoire.Elab.Slots.atLoop 4909270911290499604
 
