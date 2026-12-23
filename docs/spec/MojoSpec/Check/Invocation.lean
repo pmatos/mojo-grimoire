@@ -37,6 +37,8 @@ one that it never calls is not. Finally apply the changes
 to the borrowed places and return the result type. The late getters
 among the arguments wait for the call, which checks its steps
 (`settleSteps`) and then makes their changes before its own.
+The origins in the type of any other result are those of the arguments
+(`settledSig`).
 :::
 
 :::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
@@ -88,8 +90,15 @@ for each, and `String` a string literal alone, so no form of `String` matches a
 String there. `sep` is checked before `end`, and both after the values.
 :::
 
+:::readable MojoGrimoire.Check.checkPointerAccess
+*Rule: pointers among printed values.* Two arguments of `print` or `String` that
+reach one place are `argumentExclusivity` when one of them is a pointer that can
+change it. So neither `print(p, p)` nor `print(p, a)` is valid for a pointer `p`
+that can change its target `a`.
+:::
+
 ```pins
-MojoGrimoire.Check.checkInvocation 3773161114897109494
+MojoGrimoire.Check.checkInvocation 6544305842307316730
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -113,7 +122,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 5364541815755430170
+MojoGrimoire.Check.literalResult 12630345108518964674
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
@@ -121,5 +130,7 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 6851062190722572689
+MojoGrimoire.Check.finishText 12158624286981649117
+
+MojoGrimoire.Check.checkPointerAccess 12698320904240562592
 ```

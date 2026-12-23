@@ -79,6 +79,9 @@ structure TyEnv where
   localRefs : List Name := []
   counters : List Name := []
   readParams : List Name := []
+  /-- The places that references are bound to, and whether each may change
+  what it is bound to (#1822). -/
+  origins : List (Name × PointerOrigin × PointerKind) := []
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
@@ -131,6 +134,7 @@ def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
     let t ← env.placeTy prog p
     if some t == env.invalidRange then return t
     return (← (methodSig prog t m args.length).toOption).result
+  | .deref _ (.list t@(.listIter _ (.pointer ..)) _) => some t
   | .deref .. => none
 
 /-- Whether the place is the element of a number, `k[i]`: its base is an
@@ -157,7 +161,9 @@ def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
     | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog os prms args
     | _ => false
   | .method p m args =>
-    match (env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption with
+    let t := env.placeTy prog p
+    if let some (_, k, _) := t.bind pointerTy? then pointeeMethod m && k == .changing else
+    match t.bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
       (self.all fun s => !os.contains s.name || s.conv == .mutable ||
         (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog os prms args
@@ -171,7 +177,7 @@ def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
   | prm :: prms, a :: as =>
     (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
-  | _, _ => true
+  | _, _ => !readsUntracked os
 end
 
 /-- Whether the operand `e` may be passed to the parameter `prm` with its

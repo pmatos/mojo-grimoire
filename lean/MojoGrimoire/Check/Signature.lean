@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.FreeFunctions
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
@@ -106,7 +107,9 @@ has no memory origin (`escapingReference`), which the compiler finds as it
 resolves the origin's names in order, once it has resolved the types of the
 parameters and the result, and before the conventions (#225). -/
 def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) : Except CheckError Unit := do
-  let some os := fd.origin | pure ()
+  let named := (originParts fd.result).map (·.root) |>.filter (!isOpenRoot ·)
+  let tracked := fd.origin.map (·.filter (!untrackedResults.contains ·))
+  let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
@@ -123,6 +126,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
     List Name → Except CheckError Unit
   | [] => pure ()
   | o :: os => do
+    if untrackedResults.contains o then return ← originNames prog fd byValue os
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
       throw (.escapingReference fd.name)

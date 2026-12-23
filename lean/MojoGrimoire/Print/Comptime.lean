@@ -47,6 +47,39 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
   (prog.signatures.lookup key).getD
     { params := ((prog.generics.lookup key).getD []).map fun (t, bs) => { name := t, bounds := bs } }
 
+/-- The origin parameters that the pointers in a type name, each with what
+such a pointer may do. -/
+def typeOrigins : Ty → List (Name × PointerKind)
+  | .listIter t (.pointer k (.parts ps)) =>
+    ps.filterMap (fun p => (originName? p.root).map (·, k)) ++ typeOrigins t
+  | .list t | .array t _ | .listIter t _ => typeOrigins t
+  | _ => []
+
+/-- The parameters in brackets of the function `fd` that its types name as
+origins, `[o: Origin]`, which only those types record (#1822). -/
+def originParams (fd : FunDecl) : List CtParam :=
+  let named := (fd.params.map (·.ty) ++ [fd.result]).flatMap typeOrigins
+  (named.map (·.1)).eraseDups.map fun o =>
+    { name := o, bounds := [match named.lookup o with
+        | some .changing => "MutOrigin"
+        | some .reading => "ImmOrigin"
+        | _ => "Origin"] }
+
+/-- The program `prog`, in which the signature of each function that has
+origin parameters names them first (`originParams`), but those that it
+already names. -/
+def withOriginParams (prog : Program) : Program :=
+  let add (fd : FunDecl) (key : Name) : Option (Name × CtSig) :=
+    let sig := signatureOf prog key
+    let os := (originParams fd).filter fun o => !sig.params.any (·.name == o.name)
+    if os.isEmpty then none else some (key, { sig with params := os ++ sig.params })
+  let named (owner : Option Name) (fs : List FunDecl) := fs.zipIdx.filterMap fun (fd, i) =>
+    add fd (signatureKey owner fd.name ((fs.take i).countP (·.name == fd.name)))
+  let inits (sd : StructDecl) := (sd.earlierInits ++ sd.init.toList).zipIdx.filterMap fun (fd, i) =>
+    add fd (signatureKey sd.name "__init__" i)
+  let methods := prog.structs.flatMap fun sd => inits sd ++ named sd.name sd.methods
+  { prog with signatures := named none prog.funs ++ methods ++ prog.signatures }
+
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all
 of them. -/

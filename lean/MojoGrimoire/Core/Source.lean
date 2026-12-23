@@ -106,9 +106,11 @@ def FunDecl.sourceSyntax (fd : FunDecl) : Bool :=
 earlier initializer declarations retained for diagnosis. A struct is bound
 by an identifier token, distinct from internal names for hidden type uses,
 or is a type of tuples or of optional values that the program uses
-(`isAppliedName`). -/
+(`isAppliedName`), or a library type that it cannot name
+(`hiddenFileTypes`). -/
 def StructDecl.sourceSyntax (sd : StructDecl) : Bool :=
-  (Name.isStructName sd.name || isAppliedName sd.name) && sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
+  (Name.isStructName sd.name || isAppliedName sd.name || hiddenFileTypes.contains sd.name) &&
+  sd.fields.all (fun (n, t) => !isTempName n && t.sourceNames) &&
   sd.init.all FunDecl.sourceSyntax && sd.deinit.all sourceBlock &&
   sd.methods.all FunDecl.sourceSyntax && sd.replacedInits.all FunDecl.sourceSyntax
 
@@ -122,7 +124,10 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
       refine beq_false_of_ne fun h => ?_
       simpa [sliceTyName] using congrArg String.toList h
     simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, String.startsWith_string_iff, slice]
-  simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start] at source
+  have file : "$" ++ x ∉ hiddenFileTypes := by
+    simp only [hiddenFileTypes, appliedName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    refine ⟨?_, ?_, ?_⟩ <;> intro h <;> simpa using congrArg String.toList h
+  simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start,file] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes
 ill-typed programs and does not consult the checker or interpreter. -/

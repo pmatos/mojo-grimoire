@@ -132,8 +132,10 @@ printed lines the rule predicts each one.
 
 ## Status
 
-Every probe is recorded, and the rule explains each result. The model knows
-rule 1 for the types it has, `@align` excepted
-(`lean/MojoGrimoire/Core/TypeLayout.lean`), and prints it with
-`byte_length()` (`el_*`). It has no `size_of` and no addresses, so it is
-behind on the other 89 probes (`behind.json`).
+Every probe is recorded, and the rule explains each result. The model has rule 1
+(`lean/MojoGrimoire/Core/TypeLayout.lean`), addresses
+(`lean/MojoGrimoire/Interp/AddressBook.lean`) and memory read at another type
+(`Window.lean` beside it). It is behind on 68 probes (`behind.json`). They need
+`@align`, vectors, `List(capacity=n)`, pointers in fields or tuples, or
+`alloc`. The `st_text_*` ones are a gap of the model: it does not say whether
+two texts share their bytes, nor whether a short text lies inside its variable.

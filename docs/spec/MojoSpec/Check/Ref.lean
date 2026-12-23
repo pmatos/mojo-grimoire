@@ -205,7 +205,6 @@ MojoGrimoire.Check.refLocated 3414694558311080052
 
 MojoGrimoire.Check.refReturn 11924931323558428988
 
-
 MojoGrimoire.Check.structMisfit 6465541099249038405
 
 MojoGrimoire.Check.withinOrigin 10733436545980443988
@@ -223,7 +222,6 @@ MojoGrimoire.Check.checkValueCall 9861602198069956126
 MojoGrimoire.Core.calleeMethod 15445872703816981238
 
 MojoGrimoire.Check.bindReference 15840132881666990464
-
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 

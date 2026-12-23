@@ -66,6 +66,7 @@ function's name converts to (`nameConverts`), or one it converts to
 (`implicitlyFits`).
 A view has the type of any view of elements of the same type. Whether it can
 be passed as one that changes them is a rule of its own.
+A pointer converts as the section on conversions of pointers says.
 :::
 
 :::readable MojoGrimoire.Check.fnConverts_of_notFn MojoGrimoire.Check.fnConverts_int MojoGrimoire.Check.fnConverts_bool MojoGrimoire.Check.fnConverts_list
@@ -105,7 +106,7 @@ MojoGrimoire.Check.nameConverts 8032218730512518889
 
 MojoGrimoire.Check.paramsRenamed 2224136646645580364
 
-MojoGrimoire.Check.converts 5914959116110552949
+MojoGrimoire.Check.converts 2004714118527678918
 
 MojoGrimoire.Check.implicitlyFits 9236775379614201571
 

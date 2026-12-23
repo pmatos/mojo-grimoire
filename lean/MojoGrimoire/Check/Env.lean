@@ -1,11 +1,13 @@
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.ViewMethods
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.IntInPlace
 import MojoGrimoire.Check.NumberCalls
+import MojoGrimoire.Check.InputCalls
 import MojoGrimoire.Check.TableCalls
 
 /-!
@@ -45,6 +47,7 @@ def typeName : Ty → Name
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
   | .listIter _ (.view _) => "Span"
+  | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -125,8 +128,9 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some op := stringOp f then pure op.signature else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
+  if f == fromAddress then pure fromAddressSig else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
@@ -217,12 +221,15 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
+  if m == pointerMaker then pure (pointerMakerSig t) else
+  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
-  | .listIter u k => match viewMethod u k m <|> iteratorMethod u k m with
+  | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      if changesTarget m && k matches .pointer .reading _ then throw (.noMatchingMethod m)
+      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with

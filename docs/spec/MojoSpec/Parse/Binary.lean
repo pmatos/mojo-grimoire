@@ -59,6 +59,8 @@ The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` on an optional value come first, by the rule of optional values,
 and those on a view next, by the rule of views.
+The operators of a pointer are those that the section on inference for pointers
+gives.
 :::
 
 :::readable MojoGrimoire.Parse.unaryCall
@@ -69,7 +71,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 11038715688496009149
+MojoGrimoire.Parse.TyEnv.binary 8890045155828469175
 
 
 MojoGrimoire.Parse.chooseBinary 8542944342238075348

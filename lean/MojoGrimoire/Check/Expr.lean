@@ -91,16 +91,20 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
   | l@(.list .unknown (e :: es)) => do
     let lit : CheckM Ty := bareLiteral prog late l do
       let u := textual (← checkExprAs prog false e true)
+      let u ← sharedPointer prog u (e :: es)
+      checkSharedAccess u (e :: es)
       checkArrayLiteral prog late e es u fun _ =>
         checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
+  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e) e
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
     pure .int
   | .list t es => typedFirst (do rejectHiddenIndex prog t; ownArgs prog es) do
     let u ← literalElem prog (.init t) t es.length
+    checkSharedAccess u es
     recheckBuilt prog es (← checkArgs prog (.init t) (typeName t) .operand
       (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)
     loadStanding prog es (loadLiteral prog late es t)

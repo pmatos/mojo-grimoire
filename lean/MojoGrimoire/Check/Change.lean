@@ -39,6 +39,7 @@ def invalidatedBy (m : Shape) : CheckM (List Name) := do
   for v in (← get).vars do
     if let .alias _ ss _ _ := v.access then
       if ss.any (invalidates m) then stale := v.name :: stale
+    if (originShapes v.ty).any (invalidates m) then stale := v.name :: stale
   pure stale
 
 /-- Records that the place `p` is changed as a whole, and invalidates every

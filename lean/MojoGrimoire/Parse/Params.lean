@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.WriteTo
+import MojoGrimoire.Parse.PointerSyntax
 
 /-!
 The parsing of the parameters of a function: their conventions, their types
@@ -96,11 +97,13 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
 
 /-- Reads the names of an origin, `[a, b]`, after its `[`. The origin of a
 view `s`, among the names `views`, is written `s.origin`: `s` itself is the
-place of the view, which the model does not follow (#1225). -/
+place of the view, which the model does not follow (#1225). An origin that names
+no variable stands under one of `untrackedResults`. -/
 def originNames (views : List Name) : Nat → P (List Name)
   | 0 => fail "an origin too long"
   | n + 1 => do
     let x ← name
+    let x := (← untrackedName? x).getD x
     if views.contains x then
       expectSym "."
       expectKw "origin"

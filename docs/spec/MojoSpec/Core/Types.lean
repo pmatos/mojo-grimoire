@@ -85,7 +85,9 @@ and a parameter's name may be left out. A function type with no `thin`
 is not a type of the subset.
 The kind $`k` may also be that of a view, $`\mathsf{Span}[t]`, which shows
 consecutive elements of a list or an array. The kind says whether the view
-can change them, or that its origin decides.
+can change them, or that its origin decides. The kind of a pointer,
+$`\mathsf{Pointer}[t, o]`, says whether the pointer can change its target, a
+value of type $`t`, and names the origin $`o` of the target.
 :::
 
 :::readable MojoGrimoire.Core.Ty.int MojoGrimoire.Core.Ty.isNum
@@ -123,7 +125,7 @@ also of the parameters and the result of a function type.
 
 :::readable MojoGrimoire.Core.Ty.byValue
 *Definition: values used by value.* Mojo copies a number, a
-$`\mathsf{Bool}`, a $`\mathsf{None}` or a function value where it would otherwise use its location: when it is
+$`\mathsf{Bool}`, a $`\mathsf{None}`, a pointer or a function value where it would otherwise use its location: when it is
 passed to a `read` parameter, and when it is transferred with `^`, which
 does not move it.
 :::
@@ -249,7 +251,7 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
 
 ```pins
-MojoGrimoire.Core.ListTraversal 8625177030352959936
+MojoGrimoire.Core.ListTraversal 15150155363943923527
 
 MojoGrimoire.Core.Name 1001555193360169021
 
@@ -273,7 +275,7 @@ MojoGrimoire.Core.hiddenTy 14935599371562778402
 
 MojoGrimoire.Core.Ty.hidden 13299840963217537824
 
-MojoGrimoire.Core.Ty.byValue 13411063986664355165
+MojoGrimoire.Core.Ty.byValue 1982801524571418546
 
 MojoGrimoire.Core.Conv 11609666784133341925
 

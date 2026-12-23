@@ -21,11 +21,10 @@ stands: the declared type of its variable, the type of the place it is
 assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
 A literal `[e]` of one `Int` element where an `Int` is expected is an
-`Int`, the value of `e` (#103). Mojo reads it as it reads the operand `e`: a place in it
-is read once every operand of the operation is evaluated, and destroyed
-then. So inference puts `e` in its stead, unless `e` is made only of
-literals and operators: that literal stays, typed `Int`, since Mojo does
-not compute an index that holds it when it compiles the program. Passed
+`Int`, the value of `e` (#103). A place in it is read once every operand
+is evaluated, and destroyed then. So inference puts `e` in its stead, unless it
+is made only of literals and operators: that literal stays, typed `Int`, since
+an index that holds it is not computed at compile time. Passed
 `mut` or `ref`, the literal is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
@@ -40,18 +39,15 @@ that does not fit `Int`: it keeps its own type, so its copies come first (#338, 
 literal compared with an array or a list takes that operand's type when it
 fits (`MojoGrimoire.Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first, as in Mojo: inference gives that type to what
-holds the literal, and leaves the literal's own type `unknown`, so that the
-checker tells a literal that initializes an expected type from one that
-takes the type of its elements (#46). Passed to the built-in `len`, a
+the type `t` of the first. The literal's own type stays
+`unknown`, so that the checker knows that nothing was expected (#46). Passed to the built-in `len`, a
 literal with no type expected is expected to have the type `Array[t, n]`
 of its first element's type `t`, which this rule gives when that element
 is such a literal, so that its other elements are converted to `t`; an empty literal,
 or one whose first element is, has none (`inferLenLiteral`, #341). What
-inference cannot find stays `unknown`, which the checker rejects as a type
-that may not be declared, once it has checked the initializer, whose own
-error comes first (#123).
-Nothing is expected of the arguments of `List[u](e₁, …, eₙ)`. A single one
+inference cannot find stays `unknown`, which the checker rejects after an
+error of the initializer (#123).
+Nothing is expected of the arguments of `List[u](e₁, …)`. A single one
 is taken by `ref`, which borrows `p^` (#103). For range
 bounds and subscripts see `MojoGrimoire.Parse.Range`. A call of a name
 that a variable in scope hides follows no signature and has no type: the
@@ -121,7 +117,7 @@ def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
 (`unknown` when nothing is expected), and gives its type, if it has one.
 An integer literal takes the type of a number expected (`given`). -/
 def inferExpr (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
-  given exp (inferConverted prog exp fun exp => inferOwn prog env exp e)
+  env.givenAs prog exp (inferConverted prog exp fun exp => inferOwn prog env exp e)
   termination_by (sizeOf e, 1)
 
 /-- `inferExpr`, but for the type that a literal takes. -/
@@ -227,7 +223,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
-    if textTy pt || getter.isSome then
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    if !pointer && (textTy pt || getter.isSome) then
       let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args)

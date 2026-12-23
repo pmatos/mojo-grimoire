@@ -1,0 +1,162 @@
+import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Print.Type
+
+/-!
+From a place to its address, and back (#1903).
+
+A place gets an address when a program first asks for it
+(`MojoGrimoire.Interp.AddressBook`). The address of a part is that of the
+whole plus its offset, and an element of a list lies in the list's buffer. To
+use an address, the model looks up the memory that it falls in, and then the
+part of the wanted type that starts there. An address at which no value is
+stops the run, for a write too (ADR-2026-12-23-0624).
+-/
+
+namespace MojoGrimoire.Interp
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- How deep types and values nest where the model looks for a part. -/
+def partDepth : Nat := 64
+
+/-- The size of a value of the type `t` in an array. -/
+def strideOf (t : Ty) : EvalM Nat := do
+  let some n := (← get).book.stride t
+    | throw (.outside s!"the size of a value of type {Print.tyText t}")
+  pure n
+
+/-- The address that the entry with the number `i` starts at. -/
+def entryStart (i : Nat) : EvalM Nat := do
+  let some e := (← get).book.entries[i]? | stuck "no such entry of the address book"
+  pure e.start
+
+/-- The number of a new entry for a value of the type `ty` at `home`. -/
+def newEntry (ty : Ty) (home : Ref) (buffer := false) : EvalM Nat := do
+  let size ← strideOf ty
+  modifyGet fun m =>
+    let (book, i) := m.book.add ty size home buffer
+    (i, { m with book })
+
+/-- The address of the location `loc`, which holds a value of the type `ty`. -/
+def locationStart (loc : Nat) (ty : Ty) : EvalM Nat := do
+  if let some i := (← get).book.places[loc]? then return ← entryStart i
+  let i ← newEntry ty ⟨loc, []⟩
+  modify fun m => { m with book := { m.book with places := m.book.places.insert loc i } }
+  entryStart i
+
+/-- The address of the first element of the list `es` at `r`, of the type
+`t`. An entry's number is one less than the number that the list holds. -/
+def bufferStart (r : Ref) (t : Ty) (es : Storage Value) (cap : Nat) : EvalM Nat := do
+  if es.buffer != 0 then return ← entryStart (es.buffer - 1)
+  let i ← newEntry (.array t cap) r true
+  writeRef r (.list { es with buffer := i + 1 } cap)
+  entryStart i
+
+/-- The address of the first byte of the text `text` at `r`. Its bytes stay
+there as long as the text does, with room for `text` and a zero byte. -/
+def textStart (r : Ref) (text : String) : EvalM Nat := do
+  let known := ((← get).book.texts[r.loc]?).getD []
+  let size := text.utf8ByteSize + 1
+  if let some i := known.lookup r.path then
+    if ((← get).book.entries[i]?).any (size ≤ ·.size) then return ← entryStart i
+  let i ← newEntry (.array (.num (.int .uint8)) size) r
+  modify fun m => { m with book := { m.book with
+    texts := m.book.texts.insert r.loc ((r.path, i) :: known.filter (·.1 != r.path)) } }
+  entryStart i
+
+/-- The type of the value `v` at a location, as far as the value tells. -/
+def rootType (loc : Nat) (v : Value) : EvalM Ty := do
+  match v with
+  | .struct s _ => pure (.struct s)
+  | .list .. => match (← get).book.arrays[loc]? with
+    | some t => pure t
+    | none => pure (.list .unknown)
+  | .string _ => pure .string
+  | _ => stuck "a part of a value that has none"
+
+/-- The address of the part of the type `wanted` that `path` leads to, from
+the part `at_` of the type `ty`, which starts `start` gives. -/
+def partAddress (wanted : Ty) (at_ : Ref) (ty : Ty) (start : EvalM Nat) : List Step → EvalM Nat
+  | [] => start
+  | .field f :: path => do
+    let .struct s := ty | stuck "a field of a value that is no struct"
+    let some (offset, t) := (← get).book.field s f
+      | throw (.outside s!"the place of the field {f} in {s}")
+    let next := { at_ with path := at_.path ++ [.field f] }
+    partAddress wanted next t (do pure ((← start) + offset)) path
+  | .elem i :: path => do
+    let next := { at_ with path := at_.path ++ [.elem i] }
+    match ty with
+    | .array t _ => partAddress wanted next t (do pure ((← start) + i * (← strideOf t))) path
+    | .list t => do
+      let t := if t == .unknown && path.isEmpty then wanted else t
+      let .list es cap ← inspectRef at_ | stuck "an element of a value that is no list"
+      partAddress wanted next t (do pure ((← bufferStart at_ t es cap) + i * (← strideOf t))) path
+    | .string => do
+      let .string text ← inspectRef at_ | stuck "a byte of a value that is no text"
+      partAddress wanted next (.num (.int .uint8)) (do pure ((← textStart at_ text) + i)) path
+    | _ => stuck "an element of a value that has none"
+  | .bytes w :: path => do
+    let next := { at_ with path := at_.path ++ [.bytes w] }
+    -- The bytes of a list are those of its elements.
+    let start := match ty with
+      | .list t => do
+        let .list es cap ← inspectRef at_ | stuck "the bytes of a value that is no list"
+        bufferStart at_ t es cap
+      | _ => start
+    partAddress wanted next w.ty (do pure ((← start) + w.offset)) path
+  | .listLength _ :: _ => throw (.outside "the address of the length of a list")
+
+/-- The address of the value of the type `t` at `r`. -/
+def addressOf (t : Ty) (r : Ref) : EvalM Nat := do
+  if r.path.isEmpty then return ← locationStart r.loc t
+  let some v := (← get).store[r.loc]? | stuck "no such location"
+  let ty ← rootType r.loc v
+  partAddress t ⟨r.loc, []⟩ ty (locationStart r.loc ty) r.path
+
+/-- Where the list whose elements are in the buffer with the entry `i` is
+now: where it was last seen, or else in the newest location that holds it. -/
+def bufferHome (i : Nat) (e : AddressEntry) : EvalM (Option Ref) := do
+  let store := (← get).store
+  let here (r : Ref) : Bool := match store[r.loc]?.bind (·.get r.path) with
+    | some (.list es _) => es.buffer == i + 1
+    | _ => false
+  if here e.home then return some e.home
+  let found := (List.range store.size).findSome? fun k =>
+    let loc := store.size - 1 - k
+    store[loc]?.bind fun v => (v.bufferPath (i + 1) partDepth).map (⟨loc, ·⟩)
+  let e := match found with
+    | some r => { e with home := r }
+    | none => { e with gone := true }
+  modify fun m => { m with book := { m.book with entries := m.book.entries.set! i e } }
+  pure found
+
+/-- Stops the run: a program used `address`, where there is no value. -/
+def noValue {α : Type} (address : Nat) (what : String) : EvalM α := fail (.noValueAt address what)
+
+/-- The place of the value of the type `t` at `address`. With `vacant`, memory
+that a value may be written to will do. -/
+def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
+  let some i := (← get).book.find address | noValue address "no memory"
+  let some e := (← get).book.entries[i]? | noValue address "no memory"
+  let was := s!"the {Print.tyText e.ty} there is gone"
+  if e.gone then noValue address was
+  let offset := address - e.start
+  let size ← strideOf t
+  if e.size < offset + size then noValue address "too little memory"
+  let book := (← get).book
+  let path ← match book.pathTo (AddressBook.plainTy t) partDepth e.ty offset with
+    | some path => pure path
+    | none => do
+      let some w := book.window t e.ty partDepth offset
+        | throw (.outside s!"reading {Print.tyText e.ty} as {Print.tyText t}")
+      pure [.bytes w]
+  let home ← if e.buffer then bufferHome i e else pure (some e.home)
+  let some home := home | noValue address was
+  let r : Ref := { home with path := home.path ++ path }
+  let some v := (← get).store[r.loc]? | stuck "no such location"
+  match v.get r.path with
+  | some w => if w.empty && !vacant && !r.throughBytes then noValue address was else pure r
+  | none => noValue address was
+
+end MojoGrimoire.Interp

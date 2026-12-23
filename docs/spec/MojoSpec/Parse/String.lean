@@ -47,7 +47,7 @@ A declaration or local binding can hide a prelude name. When the
 prelude constructor is selected, `String` borrows each writable
 argument. For a String or a quoted literal `s`, the prelude conversions
 `Int(s)` and `Bool(s)` use `s.__int__()` and `s.__bool__()`
-respectively.
+respectively. For a pointer `p`, `Int(p)` is the address of its target.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.stringTemporary (pin := MojoGrimoire.Parse.TyEnv.refResult)
@@ -70,7 +70,7 @@ MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
 MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
-MojoGrimoire.Parse.TyEnv.stringConversion 8373684798440251780
+MojoGrimoire.Parse.TyEnv.stringConversion 15050986989665603936
 
 MojoGrimoire.Parse.TyEnv.printArg 1478943294341118926
 

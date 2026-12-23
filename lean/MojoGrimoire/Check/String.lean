@@ -168,13 +168,17 @@ def unmodelledStringMembers : List Name :=
    "__reversed__", "rstrip", "_set_byte_length", "_set_nul_terminated",
    "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
    "strip", "to_python_object", "_unsafe_append_byte",
-   "unsafe_as_bytes_mut", "_unsafe_ptr", "unsafe_ptr", "unsafe_ptr_mut",
+   "unsafe_as_bytes_mut", "_unsafe_ptr",
    "write_niche", "write_repr_to", "write_string", "write_to"]
+
+/-- The methods of a String that give a pointer to its first byte: one that
+only reads the text, and one that may change it (#1903). -/
+def textPointers : List Name := ["unsafe_ptr", "unsafe_ptr_mut"]
 
 /-- Whether the prelude String declares the member `m`, modelled or
 not. -/
 def stringHasMember (m : Name) : Bool :=
-  (StringOp.ofMethod m).isSome || m == "write" || (textWriterBase m).isSome ||
+  (StringOp.ofMethod m).isSome || m == "write" || textPointers.contains m || (textWriterBase m).isSome ||
     unmodelledStringMembers.contains m
 
 /-- The members of the prelude String that are not methods: constants,

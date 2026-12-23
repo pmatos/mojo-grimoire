@@ -70,6 +70,8 @@ names in order, until a name it does not know, once it has resolved the
 types of the parameters and the result, and before the other
 parameters' conventions. Where a reference result is allowed, its type may
 be $`\mathsf{None}`, but the body has no location of that type to return.
+The parameters that the origin of a returned pointer names are subject to the
+same rule. An untracked origin names no parameter and is always allowed.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -163,9 +165,9 @@ MojoGrimoire.Check.resolveParams 2857138001897648109
 
 MojoGrimoire.Check.resolveSignature 6670339811718997281
 
-MojoGrimoire.Check.checkOrigin 1636383887334119985
+MojoGrimoire.Check.checkOrigin 4189540025884076550
 
-MojoGrimoire.Check.originNames 9876735308171453155
+MojoGrimoire.Check.originNames 8384721876169006083
 
 MojoGrimoire.Check.methodSignature 18227530861200327316
 

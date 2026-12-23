@@ -25,17 +25,24 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math` and `std.testing` that the
-section on types of the library lists, the constants `pi`, `tau` and `e` of
-`std.math`, and the questions about the build of `std.sys`, which the chapter on
-compile-time code describes. Those stand in inner modules of `std.sys` too. A program with any other import is one of several files, whose
+section on types of the library lists, and the constants `pi`, `tau` and `e` of
+`std.math`. It may name the questions about the build of `std.sys`, which the
+chapter on compile-time code describes. Those stand in inner modules of
+`std.sys` too. For files and input it may name `Path` of `std.pathlib`, `stdout`,
+`stderr` and `argv` of `std.sys`, `argv` of `std.sys.arg`, the functions of
+`std.os` and `std.os.path` that the section on changing files lists, and
+`SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It may also name `size_of` and
+`align_of` of `std.sys` or `std.sys.info`. A program with any other import
+is one of several files, whose
 imports have more forms and rules of their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher`, `DictEntry` and
-the names of `std.math`, `std.testing` and `std.sys` are known only in a file
-that imports them. The other names above are known in every file.
+file, also before the line that imports it. `Hasher`, `DictEntry` and the names
+of `std.math`, `std.testing`, `std.pathlib`, `std.sys`, `std.os` and
+`std.os.path` are known only in a file that imports them. The other names above
+are known in every file.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -56,14 +63,13 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 2211857713731931880
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 10293987953995952293
+MojoGrimoire.Parse.importable 2847006574393104743
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

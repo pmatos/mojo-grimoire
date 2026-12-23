@@ -69,6 +69,7 @@ If evaluation reaches a value outside the subset, `outside` carries
 the reason and evaluation stops with the output so far.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
+A program that uses an address where there is no value stops with `noValueAt`.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
@@ -85,7 +86,8 @@ stop with a signal; the machine is kept when it does, so a failed run
 still shows what it printed. While an error unwinds, it also records
 the call whose callee raised it, and the values made for an operation
 that never ran, which die once the parameters have died. It holds what
-surrounds the run, or nothing for code that runs at compile time.
+surrounds the run, or nothing for code that runs at compile time, and the
+address book.
 :::
 
 :::readable MojoGrimoire.Interp.onSystem
@@ -128,6 +130,13 @@ continues to name its element. A reference to a removed slot fails
 with an index out of bounds when used.
 Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
+:::
+
+:::readable MojoGrimoire.Interp.noteArray MojoGrimoire.Interp.allocAs MojoGrimoire.Interp.goneAt
+*Definition: locations with an address.* A location that holds a list or an array remembers
+the type of its elements, which gives them their size. A pointer that was made
+of an address can lead to a location whose value is gone. A read there stops the
+program with `noValueAt`.
 :::
 
 :::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none
@@ -194,7 +203,7 @@ MojoGrimoire.Interp.Binding 7813640023825317684
 
 MojoGrimoire.Interp.Env 1085648136421704798
 
-MojoGrimoire.Interp.RunError 8528747309887504325
+MojoGrimoire.Interp.RunError 5846064984600733249
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
@@ -202,7 +211,7 @@ MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
 MojoGrimoire.Interp.Signal 6066199510551655387
 
-MojoGrimoire.Interp.Machine 189671320112152337
+MojoGrimoire.Interp.Machine 16787142309571963303
 
 MojoGrimoire.Interp.EvalM 16457598684850865872
 
@@ -212,7 +221,7 @@ MojoGrimoire.Interp.stuck 16448775404317413052
 
 MojoGrimoire.Interp.take 15476577026623410413
 
-MojoGrimoire.Interp.destroyRef 10362519559408249407
+MojoGrimoire.Interp.destroyRef 14317075027503483088
 
 MojoGrimoire.Interp.nested 5144075156208119610
 
@@ -222,7 +231,7 @@ MojoGrimoire.Interp.inspectRef 15657005674361574663
 
 MojoGrimoire.Interp.readValue 7098949112041349641
 
-MojoGrimoire.Interp.readRef 14539357525652201071
+MojoGrimoire.Interp.readRef 1583881493287826863
 
 MojoGrimoire.Interp.writeRef 16318355598751963693
 
@@ -234,7 +243,7 @@ MojoGrimoire.Interp.outResult_none 11501713605856227014
 
 MojoGrimoire.Interp.placeTy 17413908678805692029
 
-MojoGrimoire.Interp.refTy 13064016380068671820
+MojoGrimoire.Interp.refTy 6040862936269359358
 
 MojoGrimoire.Interp.exprReads 12076707384647537151
 
@@ -271,4 +280,10 @@ MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
 MojoGrimoire.Interp.onSystem 12834849791408736274
+
+MojoGrimoire.Interp.noteArray 17069079197530089236
+
+MojoGrimoire.Interp.allocAs 2051904462702429978
+
+MojoGrimoire.Interp.goneAt 12684505278751337706
 ```

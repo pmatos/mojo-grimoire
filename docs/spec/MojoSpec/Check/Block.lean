@@ -102,6 +102,8 @@ a temporary holds has no origin and may not be changed. These facts
 are available throughout the statement. The call's arguments and their
 effects are checked where the call occurs. An error edge still pending
 leaves first.
+A statement that uses the target of a pointer needs every place that the pointer
+may point to whole.
 :::
 
 ```pins
@@ -137,7 +139,8 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 4519691393674447651
+MojoGrimoire.Check.prepareRefs 1798338354225325586
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
+
 ```

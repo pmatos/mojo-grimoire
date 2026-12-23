@@ -83,7 +83,8 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
       | none, [e] => if oneIndex cs false || cs.isEmpty then .index q e else kept
       | none, e :: _ => if cs.isEmpty then .index q e else kept
       | none, [] => kept
-    | _, [e] => if names == [none] then .index q e else kept
+    | _, [e] =>
+      if names == [none] || isPointer t && names == [some "unsafe_offset"] then .index q e else kept
     | _, _ => kept
   | none, e :: _ => match q with
     -- The brackets of a function hold its type arguments.

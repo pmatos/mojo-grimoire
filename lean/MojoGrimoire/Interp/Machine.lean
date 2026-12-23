@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
-import MojoGrimoire.Interp.Value
+import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Places
 
@@ -72,6 +72,9 @@ inductive RunError where
   | outOfFuel
   | indexOutOfBounds
   | negativePower
+  /-- A program used an address where no value is, or no longer (#1903). The
+  compiler gives such a program no defined result. -/
+  | noValueAt (address : Nat) (what : String)
   | raised (message : String)
   | stuck (what : String)
   deriving DecidableEq, Repr
@@ -113,6 +116,8 @@ structure Machine where
   /-- What surrounds the run; code that runs at compile time has nothing
   around it (#1907). -/
   system : Option System
+  /-- Which address belongs to which place (#1903). -/
+  book : AddressBook
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/
@@ -197,6 +202,19 @@ copied, and a run that allocates `n` locations takes time linear in `n`. -/
 def alloc (v : Value) : EvalM Ref :=
   modifyGet fun m => (⟨m.store.size, []⟩, { m with store := m.store.push v })
 
+/-- Keeps the type `t` of the location `loc` when it is that of a list or an
+array, whose value does not tell which it is, nor of what (#1903). -/
+def noteArray (loc : Nat) (t : Ty) : EvalM Unit :=
+  if t matches .array .. | .list _ then
+    modify fun m => { m with book := { m.book with arrays := m.book.arrays.insert loc t } }
+  else pure ()
+
+/-- A new location holding `v`, a value of the type `t`. -/
+def allocAs (t : Ty) (v : Value) : EvalM Ref := do
+  let r ← alloc v
+  noteArray r.loc t
+  pure r
+
 /-- An old element reference can outlive a raw change of length.
 The slot it names may now be beyond the initialized prefix. -/
 def missingPart {α : Type} (r : Ref) : EvalM α :=
@@ -215,11 +233,20 @@ def readValue (v : Value) : EvalM Value := do
   unless v.initialized do stuck "reading an uninitialized or destroyed value"
   pure v
 
+/-- Stops the run when the location of `r` has an address: a pointer made of
+that address has led to a value that is gone (#1903). -/
+def goneAt (r : Ref) : EvalM Unit := do
+  let book := (← get).book
+  if let some e := book.places[r.loc]?.bind (book.entries[·]?) then
+    fail (.noValueAt e.start "the value there is gone")
+
 /-- Reads the value reached by `r`. An operation on a list's storage,
 such as locating an index, only needs the list itself to be present. -/
 def readRef (r : Ref) (elements := true) : EvalM Value := do
   let v ← inspectRef r
+  if v matches .uninit && r.throughBytes then throw (.outside "reading bytes that no number has")
   if !elements && v matches .list .. then return v
+  unless v.initialized do goneAt r
   readValue v
 
 /-- What a call of the function `fd` gives, from what its body returned and
@@ -284,7 +311,7 @@ by `ifPresent`, skips a slot that holds nothing. A partial value is
 still passed to `destroy` to report the ownership error. -/
 def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) : EvalM Unit := do
   let v ← inspectRef r
-  if ifPresent && v.empty then return
+  if (ifPresent || r.throughBytes) && v.empty then return
   writeRef r v.blank
   destroy v
 
@@ -311,7 +338,9 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
   | .method p m args =>
     (((placeTy prog env p).bind fun t => (methodSig prog t m args.length).toOption).map
       (·.result)).getD .unknown
-  | .withDrops e _ _ _ => refTy prog env e
+  | .withDrops e _ _ _ | .temp _ e => refTy prog env e
+  | .transfer p | .copy p => (placeTy prog env p).getD .unknown
+  | .list t _ => t
   | _ => .unknown
 end
 

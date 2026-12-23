@@ -92,7 +92,7 @@ theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (loa
 
 def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) :=
   { origins := fun b os ps => match ps with
-      | [] => pure (some ([], true))
+      | [] => pure (some ([], !readsUntracked os))
       | prm :: prms => do
         let some (rest, m) ← tail.origins b os prms | pure none
         if os.contains prm.name && prm.conv == .owned then
@@ -119,7 +119,7 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
     locs := fun ps => match ps with
       | [] => pure []
       | prm :: prms => do
-        let rest ← tail.locs prms
+        let rest := (← pointerLocs prog prm e) ++ (← tail.locs prms)
         if let .transfer q := e then
           let c := if prm.conv == .owned then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest

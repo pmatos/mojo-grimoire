@@ -105,6 +105,7 @@ def RunError.name : RunError → String
   | .outOfFuel => "outOfFuel"
   | .indexOutOfBounds => "indexOutOfBounds"
   | .negativePower => "negativePower"
+  | .noValueAt n what => s!"noValueAt (address {n}: {what})"
   | .raised msg => s!"raised ({msg})"
   | .stuck what => s!"stuck ({what})"
 

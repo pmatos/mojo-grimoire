@@ -58,7 +58,7 @@ where
   register-passable origin gives the same error, so two such origins
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    unless (fd.origin.getD []).all (fun o => fd.params.any (·.name == o)) do
+    unless (fd.origin.getD []).all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
       throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
@@ -81,7 +81,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
-    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
+    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
       stage, folds, resolved, raises := fd.raises }
   let (missing, s) ← (do
       checkBlock prog fd fd.body

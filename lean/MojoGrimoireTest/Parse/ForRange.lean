@@ -107,7 +107,7 @@ private def exhausted : Program :=
 #guard outside ["for range in range(3):", "    for j in range(2): print(j)"] 2
 #guard rejects ["for k in range(range(3)): print(k)"] "noMatchingInit"
 #guard outside ["for k in range(1):", "    var values: List[Int] = [1]",
-  "    print(values.unsafe_ptr(k))"] 3
+  "    print(values.unsafe_take_allocation(k))"] 3
 #guard outside ["for i in range(2): print(i)", "var n = reversed(range(1))"] 2
 #guard outside ["for i in range(1):", "    \"ignored\"", "var n = reversed(range(1))"] 3
 

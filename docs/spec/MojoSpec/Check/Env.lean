@@ -36,7 +36,7 @@ type, and none for any other type.
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type. A function type's name is
 `def`.
-The type of a view is named `Span`.
+The type of a view is named `Span`, and that of a pointer `Pointer`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -78,8 +78,9 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, those on a table the ones of `tableSig`, and the
-hidden functions of numbers those of `numberSig`. A call that does not fit a
+the signatures of `hashSig`, those on a table the ones of `tableSig`, the
+hidden functions of numbers those of `numberSig`, and those on files, input and
+arguments those of `inputSig`. A call that does not fit a
 function of the prelude with one declaration has the signature of `unfitSig`.
 The step that names an element which a loop made itself takes the value and
 gives it back.
@@ -118,6 +119,8 @@ or `unprovenConstraint` when they are of a type parameter.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
 `missingMethod`.
+The methods of a pointer have the signatures that the section on them gives, and
+`Pointer(to=p)` that of a method of `p` which gives the pointer.
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
@@ -250,7 +253,7 @@ MojoGrimoire.Check.fieldOf 13243844209776771288
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 16909586586443073746
+MojoGrimoire.Check.typeName 9670098884772521881
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -258,9 +261,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 11480891314217883055
+MojoGrimoire.Check.callSig 17894833461174941414
 
-MojoGrimoire.Check.methodSig 8712328319192390508
+MojoGrimoire.Check.methodSig 626654250602437943
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 

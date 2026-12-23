@@ -42,6 +42,8 @@ error of the body reaches it. Otherwise either branch can continue or break. A l
 with a constant false test skips its body. A loop with a constant true
 test continues past the loop only through a reachable `break` of its own.
 The test itself remains whole, including both operands of `and` and `or`.
+So are the targets that the pointers among the parameters leave open
+(`openStates`).
 :::
 
 :::readable MojoGrimoire.Check.stmtDrops MojoGrimoire.Check.keptDrops MojoGrimoire.Check.withDropStmt MojoGrimoire.Check.instReturnDrops MojoGrimoire.Check.synthesizedDestructors
@@ -137,7 +139,7 @@ MojoGrimoire.Check.instBlock 7199110306763230023
 
 MojoGrimoire.Check.instStmt 15040401720153465554
 
-MojoGrimoire.Check.instBody 6715870963410230867
+MojoGrimoire.Check.instBody 17104160685273062651
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 

@@ -40,9 +40,11 @@ def typeLayout (table : List (Name × TypeLayout)) : Ty → Option TypeLayout
   | .list _ => some ⟨.list, true⟩
   | .listIter _ (.view _) => some ⟨.view, true⟩
   | .fn .. => some ⟨.pointer, false⟩
+  | .listIter _ (.pointer ..) => some ⟨.pointer, true⟩
+  | .noneType => some ⟨.aggregate [], false⟩
   | .array t n => (typeLayout table t).map fun e => ⟨e.layout.array n, false⟩
   | .struct s => table.lookup s
-  | .str _ | .noneType | .unknown | .listIter .. => none
+  | .str _ | .unknown | .listIter .. => none
 
 /-- The layout of the struct `sd`. Its fields lie in the order of their
 declaration. A tuple is laid out as a struct, and leaves a pattern unused

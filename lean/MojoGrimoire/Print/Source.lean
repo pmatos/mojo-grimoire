@@ -132,13 +132,14 @@ imports. -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
+    [("std.math", mathFunctions), ("std.sys", layoutFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
       let used := prog.imported.filter xs.contains
       if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
 
 /-- The text of a program: its imports, and its declarations in the order of
 `Program.declOrder`, a blank line between two, and a line break at the end. A constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
+  let prog := withOriginParams prog
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i

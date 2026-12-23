@@ -132,6 +132,9 @@ def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
       | some loc => pure loc
       | none => pure ([], ← searchReceiver prog e)
     bindReference prog x e t origins m
+    if let .method q "__getitem__" _ := e then
+      if let some u ← operandTy prog (.place q) then
+        if isPointer u then requireWhole u
 
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds

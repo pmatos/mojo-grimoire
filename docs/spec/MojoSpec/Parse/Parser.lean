@@ -106,6 +106,8 @@ element type says whether the view can change its elements. A place in
 `origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
 hold views, such as a list of views, is outside the subset.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
+$`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
+The section on the syntax of pointers gives its other names and origins.
 :::
 
 ```pins
@@ -127,7 +129,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 14346219417114831893
+MojoGrimoire.Parse.ty 1755151698375132732
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -161,7 +163,7 @@ MojoGrimoire.Parse.originPath 7601396701157422426
 
 MojoGrimoire.Parse.originPlaces 2316204971265821610
 
-MojoGrimoire.Parse.viewOrigin 1312474595681935654
+MojoGrimoire.Parse.viewOrigin 16443094036557579664
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 

@@ -1,0 +1,115 @@
+import VersoManual
+import MojoGrimoire.Core.Origin
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Origins" =>
+
+:::moduleDocs
+:::
+
+A pointer's type says which values the pointer may point to. It names them
+by an origin.
+
+:::readable MojoGrimoire.Core.OriginStep MojoGrimoire.Core.OriginPart MojoGrimoire.Core.OriginStep.key MojoGrimoire.Core.OriginPart.key
+*Definition: places in an origin.* A place in an origin is a variable and a
+path of steps to a part of its value. A step is a field or an element of a
+list. The position of the element is not recorded, so every element of a list
+has the same place. An element of an array has the place of the array itself.
+
+A program may also write a subscript, the target of a pointer, `p[]`, and the
+origin of a pointer, `p.origin`. They stand for the places that they lead to.
+:::
+
+:::readable MojoGrimoire.Core.PointerKind
+*Definition: what a pointer may do.* A pointer can change its target or can
+only read it. In the signature of a function it may depend on what the caller
+passes: a pointer to a `ref` parameter can change its target when the caller's
+place can change. When a program does not say, the place that the pointer is
+made of decides.
+:::
+
+:::readable MojoGrimoire.Core.PointerOrigin MojoGrimoire.Core.OriginPart.insert MojoGrimoire.Core.PointerOrigin.of MojoGrimoire.Core.PointerOrigin.places
+*Definition: origins.* An origin is a set of places. Their order in the text
+has no meaning: `origin_of(a, b)` and `origin_of(b, a)` are one origin. Three
+origins name no variable. An untracked origin says nothing about what the
+target is. The origin `ImmStaticOrigin` is that of values that live as long as
+the program. A pointer with one of the origins `MutAnyOrigin` and
+`ImmAnyOrigin` may point to any value. In a type, `_` leaves the origin to the
+value.
+:::
+
+:::readable MojoGrimoire.Core.untrackedResults MojoGrimoire.Core.readsUntracked
+*Definition: results with an untracked origin.* A function with the result
+`-> ref[MutUntrackedOrigin] T` gives a reference that may change its target, and
+one with `-> ref[ImmUntrackedOrigin] T` a reference that only reads. The
+reference keeps no variable alive.
+:::
+
+:::readable MojoGrimoire.Core.OriginPart.within
+*Definition: a place within another.* A place is within itself, and a field is
+within the value that holds it. An element of a list is not within the list,
+because the list leaves its elements behind when it moves them to new storage.
+The value that an optional value holds is not within it either.
+:::
+
+:::readable MojoGrimoire.Core.openRoot MojoGrimoire.Core.originName? MojoGrimoire.Core.isOpenRoot
+*Definition: an origin that the caller gives.* A parameter
+`p: Pointer[T, _]` takes a pointer of any origin. In the function, that origin
+is a place of its own, which no variable has. An origin parameter
+`[o: Origin]` is one too.
+:::
+
+:::readable MojoGrimoire.Core.consumedRoot
+*Definition: a value that a call took.* A `var` parameter ends with its call.
+A pointer that a function returns to such a parameter points to nothing. Any use
+of it is `uninitializedUse`.
+:::
+
+:::readable MojoGrimoire.Core.PointerKind.join MojoGrimoire.Core.PointerKind.join.insert MojoGrimoire.Core.PointerOrigin.join
+*Definition: one of two pointers.* What `p if c else q` gives may point to
+the places of both pointers, and can change its target only when both can. An
+untracked origin adds no place.
+:::
+
+```pins
+MojoGrimoire.Core.OriginStep 14201740781095598316
+
+MojoGrimoire.Core.OriginPart 15714029345098818717
+
+MojoGrimoire.Core.OriginStep.key 11179020165804175593
+
+MojoGrimoire.Core.OriginPart.key 6045108802078651259
+
+MojoGrimoire.Core.PointerKind 9528861889631943852
+
+MojoGrimoire.Core.PointerOrigin 17859317782945966216
+
+MojoGrimoire.Core.OriginPart.insert 6317168116085228253
+
+MojoGrimoire.Core.PointerOrigin.of 3800027878462718944
+
+MojoGrimoire.Core.PointerOrigin.places 2485792345815616495
+
+MojoGrimoire.Core.OriginPart.within 261365418993312865
+
+MojoGrimoire.Core.openRoot 8772298010494413385
+
+MojoGrimoire.Core.originName? 6076425599008941164
+
+MojoGrimoire.Core.isOpenRoot 12189620433583853399
+
+MojoGrimoire.Core.consumedRoot 6148396780223714908
+
+MojoGrimoire.Core.PointerKind.join 6246020359991026375
+
+MojoGrimoire.Core.PointerKind.join.insert 10820318845087569662
+
+MojoGrimoire.Core.PointerOrigin.join 3561543175849544154
+
+MojoGrimoire.Core.untrackedResults 4525480368514986840
+
+MojoGrimoire.Core.readsUntracked 3378537165149793701
+```

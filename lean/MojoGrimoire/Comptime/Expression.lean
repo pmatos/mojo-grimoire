@@ -49,6 +49,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
+  | .listIter _ (.pointer ..) => .list t args
   | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
 /-- The initializers of the struct `s` as written, by their names in
@@ -313,7 +314,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | .value (.place (.var g)) _ => pure (.call g args)
       | k => use sc m k
     | none, .struct x => finish x (.var x)
-    | none, t => pure (.method (.var (Print.tyText t)) m args)
+    | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
+      .method (.var (Print.tyText t)) m args)
   | _ =>
     let q ← r.place sc p
     -- The type of `q` matters where several methods have the name.

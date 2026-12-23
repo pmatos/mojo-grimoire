@@ -33,7 +33,7 @@ def writeMethod : Name := "$write_to"
 /-- Whether a value of type `t` can be written, `fuel` structs deep: a
 number but one of the four-bit format, whose conversion for it is not
 there (#1028), a `Bool`, a text, an error, a list or an array whose
-elements can be written, or a value of a struct that declares `Writable`,
+elements can be written, a pointer, or a value of a struct that declares `Writable`,
 if it writes itself or every field of it can be written. The value of a
 type parameter bound by `Writable` is written as its type writes it
 (#1333). -/
@@ -47,6 +47,7 @@ def printableIn (prog : Program) : Nat → Ty → Bool
         | 0 => false
         | n + 1 => (findStruct prog s).any fun sd =>
           writesItself sd || sd.fields.all (printableIn prog n ·.2))
+  | _, .listIter _ (.pointer ..) => true
   | _, _ => false
   termination_by n t => (n, sizeOf t)
 

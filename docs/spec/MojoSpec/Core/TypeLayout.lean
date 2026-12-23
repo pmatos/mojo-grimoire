@@ -16,14 +16,15 @@ and `align_of[T]()` give its two numbers.
 :::readable MojoGrimoire.Core.TypeLayout MojoGrimoire.Core.numberBits MojoGrimoire.Core.numberLayout MojoGrimoire.Core.typeLayout
 *Definition: the layout of a type.* A number takes as many bytes as its bits
 fill, so an `Int32` takes four, a `UInt128` 16, and a number of eight bits or
-fewer takes one. A `Bool` takes one byte. A `String`, a list, a view and a
-function used as a value have the layouts of the byte layout rules, whatever
-they hold. An array repeats the layout of its element type.
+fewer takes one. A `Bool` takes one byte. A `String`, a list, a view, a
+pointer and a function used as a value have the layouts of the byte layout rules, whatever
+they hold. An array repeats the layout of its element type. `None` takes no
+byte.
 
-A `String`, a list and a view leave a pattern of their bytes unused. The
+A `String`, a list, a view and a pointer leave a pattern of their bytes unused. The
 other types here do not, and neither does an array of them.
 
-A quoted literal and `None` have no layout as elements, and neither has a
+A quoted literal has no layout as an element, and neither has a
 struct that holds such a type, or itself, by value.
 :::
 
@@ -51,7 +52,7 @@ MojoGrimoire.Core.numberBits 13951911335673861062
 
 MojoGrimoire.Core.numberLayout 17354332555766535228
 
-MojoGrimoire.Core.typeLayout 9358757376211784295
+MojoGrimoire.Core.typeLayout 16802310788016669530
 
 MojoGrimoire.Core.structLayout 18311728775952666518
 

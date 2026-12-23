@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Check.PointerMethods
 
 /-! Printing places and expressions at their source precedence. -/
 
@@ -126,6 +127,19 @@ def pairsText (args : List String) : String :=
   let n := args.length / 2
   "{" ++ ", ".intercalate (((args.take n).zip (args.drop n)).map fun (k, v) => k ++ ": " ++ v) ++ "}"
 
+/-- What the cast `m` of a pointer has in its brackets when it makes one of
+the type `t` (`MojoGrimoire.Parse.pointerCast`). -/
+def castText (m : Name) : Ty → String
+  | .listIter t (.pointer k o) =>
+    if m == "unsafe_bitcast" then tyText t else
+    if m == "unsafe_origin_cast" then originText k o else
+    if k == .changing then "True" else "False"
+  | t => tyText t
+
+/-- The name of the function that gives the size `m` of a type
+(`MojoGrimoire.Check.layoutMethods`), if it is one. -/
+def layoutName? (m : Name) : Option Name := (Check.layoutMethods.find? (·.2 == m)).map (·.1)
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -181,6 +195,10 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else f ++ "(" ++ argsText args ++ ")"
+  | .method (.deref x (.list t es)) m [] =>
+    match layoutName? m, t with
+    | some f, .listIter u _ => s!"{f}[{tyText u}]()"
+    | _, _ => methodText (placeText (.deref x (.list t es))) m []
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
   | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)
@@ -193,7 +211,12 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
   -- Before inference only a literal leaves the type unknown.
   | .list .unknown es => "[" ++ argsText es ++ "]"
-  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
+  | .list t [.method p m []] =>
+    if Check.castMethods.contains m then s!"{placeText p}.{m}[{castText m t}]()"
+    else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
+  | .list t es =>
+    if es.any fun | .call f _ => f == Check.fromAddress | _ => false then s!"{tyText t}.{Check.danglingName}()"
+    else tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e

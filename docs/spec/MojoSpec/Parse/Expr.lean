@@ -42,57 +42,10 @@ named `List` follows the ordinary rules for variables.
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
-:::readable MojoGrimoire.Parse.Term MojoGrimoire.Parse.Term.toExpr
-*Definition: terms.* A postfix chain is a place when it reads fields
-or indices of a name or of a call that returns a reference. A
-place used where an expression is expected is read as a value.
-:::
-
-:::readable MojoGrimoire.Parse.Term.asPlace
-*Definition: the place a postfix form reads.* A field, an index or a
-transfer reads from a place. After a call or a quoted literal, it reads
-from the location that the value names, and so does a field or a method
-after an operator expression in parentheses. Any other value has none,
-and the program is outside the subset.
-:::
-
-:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
-*Definition: tokens that start an operand.* A token can start an
-expression when it is a number or a string literal, one of the symbols
-`+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
-keywords `and`, `as`, `assert`, `break`, `case`, `class`,
-`continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
-`global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
-`raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
-:::
-
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
-:::
-
-:::readable MojoGrimoire.Parse.stringRest
-*Definition: adjacent string literals.* In an expression, a run of string
-literal tokens forms one string. Join their decoded text in order with
-no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses. An
-error after the run is on the line of its last literal.
-A comma separates arguments, so `print("a", "b")` prints `a b`. A
-docstring must be a single token.
-:::
-
 :::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
 *Definition: the index in an annotation.* An index that stands where a type
 argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
-:::
-
-:::readable MojoGrimoire.Parse.appliedCallee
-*Rule: brackets after a member.* The brackets in $`p.m[\mathit{args}](e^*)` hold
-arguments of the method $`m` where the arguments read as such. When no call follows,
-as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
@@ -168,19 +121,13 @@ after a name that hold several arguments, a type, or an argument with the
 name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
+The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
+`Pointer[Int, o].unsafe_dangling()` and the casts of a pointer (`pointerCast`)
+are read here too. `size_of[T]()` and `align_of[T]()` are the sizes of the type
+$`T` when the program imports them and no local variable has the name.
 :::
 
 ```pins
-MojoGrimoire.Parse.Term 12320195242334126305
-
-MojoGrimoire.Parse.Term.toExpr 14255258425248099652
-
-MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
-
-MojoGrimoire.Parse.startsOperand 13913076104536322388
-
-MojoGrimoire.Parse.stringRest 18255458067004723072
-
 MojoGrimoire.Parse.expr 15177541071817879316
 
 MojoGrimoire.Parse.orRest 7078733576157587827
@@ -195,26 +142,19 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 6324472550562711958
+MojoGrimoire.Parse.trailers 14372483214037985335
 
-MojoGrimoire.Parse.primary 6639278487920205108
-
+MojoGrimoire.Parse.primary 18311181338335279584
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.Term.asPlace 16264334522822221062
-
 MojoGrimoire.Parse.annotation 3754713262587861387
-
-
-MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
-
 
 MojoGrimoire.Parse.arith 10446449266142932724
 
@@ -227,8 +167,6 @@ MojoGrimoire.Parse.binaryLevels 2220298516056654354
 MojoGrimoire.Parse.argList 7035561193437032008
 
 MojoGrimoire.Parse.condRest 18419277342589371968
-
-MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
 MojoGrimoire.Parse.braces 380603128862363132
 ```

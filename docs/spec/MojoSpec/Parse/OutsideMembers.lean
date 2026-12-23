@@ -16,7 +16,7 @@ no error: a name that the type lacks is.
 :::readable MojoGrimoire.Parse.unmodelledListMembers
 *Definition: unavailable list members.* The members of `List` whose
 types are not specified yet are those listed: methods that take or give
-an optional value, a hasher, a writer, a pointer, an
+an optional value, a hasher, a writer, an
 allocation or a closure, and private members that use these types.
 The length field, growth, annotations and storage teardown are defined.
 A name that `List` lacks is no such member, and stays an unknown
@@ -53,7 +53,7 @@ operations on the lanes of a vector. The operators themselves are specified.
 :::
 
 ```pins
-MojoGrimoire.Parse.unmodelledListMembers 16484522015683835417
+MojoGrimoire.Parse.unmodelledListMembers 179955696167515725
 
 MojoGrimoire.Parse.compileTimeMember 9383515009974940612
 

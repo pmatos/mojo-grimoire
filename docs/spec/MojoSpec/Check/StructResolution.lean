@@ -118,6 +118,7 @@ the repeat comes first. Lastly, a struct whose values a trait makes copyable, ex
 implicitly, has the method `copy`, so a field named `copy` redefines it,
 `duplicate` (`checkCopyField`), and then its decorators (`allDecorators`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
+A pointer type that leaves its origin open is no type of a field, `invalidType`.
 :::
 
 ```pins
@@ -133,7 +134,7 @@ MojoGrimoire.Check.resolveRoot 15314193178183866241
 
 MojoGrimoire.Check.waitingStruct 12513234226469487006
 
-MojoGrimoire.Check.checkFieldTypes 9874289879731420329
+MojoGrimoire.Check.checkFieldTypes 6635078901277256062
 
 MojoGrimoire.Check.queueBound 12401933414108398766
 

@@ -149,5 +149,4 @@ MojoGrimoire.Parse.patternRest 16388169622100272096
 MojoGrimoire.Parse.withRest 16013317879976728832
 
 MojoGrimoire.Parse.withTarget 14771965273433007421
-
 ```

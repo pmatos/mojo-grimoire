@@ -32,6 +32,13 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
 
+/-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
+no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
+a program that does not import `Path` or that declares a type of the same name
+itself. -/
+def hiddenFileTypes : List Name :=
+  ["BorrowedFileDescriptor", "FileHandle", "Path"].map (appliedName · [])
+
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
 
@@ -58,7 +65,12 @@ program that imports one has it. -/
 def assertFunctions : List Name :=
   ["assert_equal", "assert_not_equal", "assert_true", "assert_false", "assert_almost_equal"]
 
-/-- The functions of the library that a program must import. -/
+/-- The functions of `std.sys` that give the size of a type and the multiple
+that its addresses are of. Only a program that imports one has it. -/
+def layoutFunctions : List Name := ["size_of", "align_of"]
+
+/-- The functions of the library that a program must import, and that a text
+of the library declares. -/
 def importedFunctions : List Name := mathFunctions ++ assertFunctions
 
 /-- The functions that the texts of `libraryFunctions` call, which no

@@ -57,6 +57,12 @@ A result that is a view names its origin in its type, as in
 that is a view.
 :::
 
+:::readable MojoGrimoire.Parse.takeOrigins
+*Rule: origin parameters.* A function that takes `[o: Origin]`,
+`[o: MutOrigin]` or `[o: ImmOrigin]` names by $`o` the origin of a pointer that
+it is passed. A call does not write it, and it makes no function generic.
+:::
+
 :::readable MojoGrimoire.Parse.keywordInit
 *Definition: the copy and the move initializer.* Two initializers with
 one keyword-only parameter have a meaning of their own: the copy
@@ -72,16 +78,11 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-
-
-
-MojoGrimoire.Parse.funDecl 7060923931564875429
+MojoGrimoire.Parse.funDecl 11690948944694732619
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
-
-
-
-
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
+
+MojoGrimoire.Parse.takeOrigins 8123338890909628738
 ```

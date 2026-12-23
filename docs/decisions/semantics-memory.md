@@ -1,8 +1,7 @@
 # Current decisions: semantics, memory with addresses
 
 This page continues [semantics.md](semantics.md) with programs that turn a
-place into a number and a number back into a pointer. The model does not have
-them yet (#1903). What is below holds for the work that adds them.
+place into a number and a number back into a pointer (#1903).
 
 ## The design
 
@@ -19,7 +18,25 @@ being there is the rule of
 [destruction](../../tests/sweep/destruction/README.md) and
 [lifetimes](../../tests/sweep/lifetimes/README.md) (#1592).
 
-The human chose this on 2026-12-23. Rejected: addresses as mere labels of
+Memory read at another type is the last step of a path in the store
+(`Interp.Window`): it lists the numbers that the bytes belong to. So a `ref` to
+such a part, an in-place operator and an assignment work as they do for a
+field. Only numbers, `Bool` values and structs and arrays of them have bytes.
+What the layout leaves unused has none, so reading it is outside the subset.
+
+The elements of a list have an entry of their own, which the list names. They
+keep their addresses when the list moves, and get new ones when its capacity
+changes. The bytes of a String have an entry for each place that a String is
+at. Mojo lets a copy share the bytes of its original and keeps short texts
+inside the variable, and the model says neither (Appendix A of the
+specification).
+
+A result `-> ref[MutUntrackedOrigin] T` keeps the name of the origin in the
+function's declaration, where a parameter's name would stand
+(`Core.untrackedResults`). No parameter can have that name, so every rule about
+origins finds that the reference tracks nothing.
+
+The human chose the address book on 2026-12-23. Rejected: addresses as mere labels of
 places, which cannot give a pointer into the middle of a list or read a number
 as bytes; and all memory as bytes, which would rewrite how every value is
 stored and slow down programs that use no address.

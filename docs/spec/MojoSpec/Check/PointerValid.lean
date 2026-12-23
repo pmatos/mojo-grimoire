@@ -1,0 +1,75 @@
+import VersoManual
+import MojoGrimoire.Check.PointerValid
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "When a pointer is valid" =>
+
+:::moduleDocs
+:::
+
+A pointer is a reference that is kept in a value. Its type names every place
+that it may point to, and each use of the pointer needs all of them.
+
+:::readable MojoGrimoire.Core.OriginPart.shape MojoGrimoire.Check.originShapes
+*Definition: the shapes of the targets.* The places of an origin are compared
+with other places by their shapes, as the origins of a reference are.
+:::
+
+:::readable MojoGrimoire.Check.openTargets MojoGrimoire.Check.openStates
+*Definition: targets that the caller gives.* What the pointer parameters of a
+function point to has a value when the function starts. No name of the function
+reaches it except through the pointers.
+:::
+
+:::readable MojoGrimoire.Check.requireFresh MojoGrimoire.Check.requireTargets MojoGrimoire.Check.requirePointers MojoGrimoire.Check.readAgain
+*Rule: the use of a pointer.* Every use of a pointer is a use of its targets,
+even `p == p`.
+
+- A change of a list invalidates the pointers to its elements. A later use of
+  one is `invalidatedReference`.
+- A pointer whose target was moved away is `uninitializedUse` when the use may
+  reach the target, or when the target was an element of a list. Otherwise,
+  as in a copy of the pointer, it is `partiallyDestroyed`.
+
+A pointer that is given a new target is valid again.
+:::
+
+:::readable MojoGrimoire.Check.requireWhole
+*Rule: a reference to a target.* `ref r = p[]` needs the whole target: when a
+part of it was moved away, it is `partiallyDestroyed`, whichever part `r`
+names.
+:::
+
+:::readable MojoGrimoire.Check.signatureOriginError MojoGrimoire.Check.rejectOriginNames
+*Rule: names in an origin.* A name in an origin must be in scope. In a
+signature it must be a parameter or an origin parameter of the function.
+Otherwise it is `unknownVariable`. A variable written where an origin is
+expected, as in `Pointer[Int, x]`, is `valueAsType`.
+:::
+
+```pins
+MojoGrimoire.Core.OriginPart.shape 1116600131225694102
+
+MojoGrimoire.Check.originShapes 13554539721301911640
+
+MojoGrimoire.Check.openTargets 9928426420306786301
+
+MojoGrimoire.Check.openStates 1247646645255577752
+
+MojoGrimoire.Check.requireFresh 5211141056693598404
+
+MojoGrimoire.Check.requireTargets 5894101360673073364
+
+MojoGrimoire.Check.requirePointers 10691934638915890735
+
+MojoGrimoire.Check.readAgain 9906333739913519397
+
+MojoGrimoire.Check.requireWhole 4174591730411110251
+
+MojoGrimoire.Check.signatureOriginError 1267226303510824105
+
+MojoGrimoire.Check.rejectOriginNames 14633337941751893613
+```

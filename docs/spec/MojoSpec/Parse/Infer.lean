@@ -69,7 +69,8 @@ program's declarations resolve in their order (`resolvedInOrder`). The values a 
 are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
 location. The hidden variables of a function that hold what its views show
-are numbered once it is inferred (`numberedViews`). Reading a program splits
+are numbered once it is inferred (`numberedViews`). The library's declarations for the surroundings are added first
+(`withInput`). Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), makes each type
 parameter of a generic function stand for its archetype
@@ -92,32 +93,24 @@ call borrows written as a borrowed place (`borrowProgram`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
+The origins in the types of each signature are found before inference
+(`declaredOrigins`).
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 13609859674872770327
-
-MojoGrimoire.Parse.inferBlock 17429570750950112732
-
+MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
+MojoGrimoire.Parse.inferBlock 4513650769419919582
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
-
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
-
 MojoGrimoire.Parse.inferFun 8499057330695752215
-
 MojoGrimoire.Parse.inferStruct 1130725438402214616
-
 MojoGrimoire.Parse.inferProgram 11033903488176167484
+MojoGrimoire.Parse.inferRaw 16027233961283867206
 
-MojoGrimoire.Parse.inferRaw 10443803743408213607
-
-MojoGrimoire.Parse.parse 909073263098664137
+MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.inferDeclared 4166453173504041019
-
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
-
 MojoGrimoire.Parse.testedLoop 6407391156893366924
-
 ```

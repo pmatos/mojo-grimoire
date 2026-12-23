@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -204,13 +205,15 @@ def originPlaces : Nat → P (List Name)
     return [x]
 
 /-- Reads the origin of the type of a view: `_`, which leaves it to the
-value, `origin_of(…)`, or the origin of another view, `s.origin`. -/
+value, `origin_of(…)`, the origin of another view, `s.origin`, or one that
+names no variable (`untrackedName?`). -/
 def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
   if ← acceptKw "_" then return none
   let x ← name
   if x == "origin_of" then
     expectSym "("
     return some (← originPlaces fuel)
+  if let some o ← untrackedName? x then return some [o]
   expectSym "."
   unless ← acceptKw "origin" do fail "an origin that is no place's"
   return some [x]
@@ -235,7 +238,7 @@ mutual
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
 type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
-which names none, is no type (#1225). The argument reader
+which names none, is no type (#1225), and no more is `Pointer[T]` (#1822). The argument reader
 distinguishes a subscript on a local name from a type application. A type
 that takes other arguments in brackets, and a member of a type, is the type
 named by its text (`MojoGrimoire.Parse.bracketText`), whose values `value`
@@ -286,7 +289,19 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           let os ← viewOrigin fuel
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
+          let access := match os with
+            | some ["MutUntrackedOrigin"] => .changing
+            | some ["ImmUntrackedOrigin"] => .reading
+            | _ => access
           return .listIter t (.view access)
+      if let some kind := Check.pointerNames.lookup s then
+        if ← acceptSym "[" then
+          let kind := match ← viewMut with
+            | some .changing => .changing
+            | some _ => .reading
+            | none => kind
+          let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
+          return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)

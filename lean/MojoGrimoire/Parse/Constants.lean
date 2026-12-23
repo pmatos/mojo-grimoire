@@ -131,7 +131,8 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
   let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
-  modify fun st => { st with constants := st.constants ++ [c] }
+  unless ((← get).originNames.lookup x).isSome do
+    modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
     let _ ← next
     let _ ← next

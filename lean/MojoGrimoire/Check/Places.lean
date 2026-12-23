@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.State
+import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Check.String
 import MojoGrimoire.Check.RangeMethods
@@ -191,7 +192,7 @@ def iteratorOrigins (vars : List VarState) (p : Place) : List Place :=
 
 /-- Whether a declaration owns an array of borrowed list iterators. -/
 def iteratorArray : Ty → Bool
-  | .array (.listIter _ k) _ => k != .consuming
+  | .array (.listIter _ k) _ => !(k matches .consuming | .pointer ..)
   | .array t _ => iteratorArray t
   | _ => false
 
@@ -394,7 +395,9 @@ def requireReadable (prog : Program) (p : Place) : CheckM Unit := do
       requireInit target o
       if let .iteratorArray sources := target.access then
         for source in sources do requireInit (← lookup (splitPlace source).1) source
-  | _ => requireInit v p
+  | _ =>
+    requireInit v p
+    requirePointers v p
 
 /-- The type of a place that is initialized, so that its value may be read;
 it rejects a use of a part that is uninitialized. A place reached through a

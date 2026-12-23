@@ -112,11 +112,11 @@ def viewConverts : Ty → Ty → Bool
   | _, _ => false
 
 /-- Whether a value of type `actual` converts implicitly to `expected`:
-a function as `fnConverts` says, a literal to a `String` (#238), or a view
-as `viewConverts` says. -/
+a function as `fnConverts` says, a literal to a `String` (#238), a view as
+`viewConverts` says, or a pointer as `pointerConverts` does (#1822). -/
 def converts (actual expected : Ty) : Bool :=
   fnConverts actual expected || (actual matches .str _) && expected == .string ||
-    viewConverts actual expected
+    viewConverts actual expected || pointerConverts actual expected
 
 /-- Whether a value of type `actual` fits `expected`: of that type, a
 function's name that converts to it (`nameConverts`), or a value that

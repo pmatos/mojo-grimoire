@@ -82,6 +82,8 @@ An argument of `Tuple` that is `None`, a literal or a trait is
 type is expected, and `noMatchingInit` as a type argument.
 `Optional` takes exactly one type, and any other number is `arityMismatch`.
 The type of the elements of a view is resolved as that of a list.
+`Span` and `Pointer` take a type and an origin, and any other number of
+arguments is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.hiddenTypeError MojoGrimoire.Check.typeNameError MojoGrimoire.Check.indexMissing MojoGrimoire.Check.indexNoMatch MojoGrimoire.Check.indexCall MojoGrimoire.Check.indexCallError MojoGrimoire.Check.indexErrorType
@@ -171,7 +173,7 @@ MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
 MojoGrimoire.Check.nameError 3988497642199668925
 
-MojoGrimoire.Check.annotationErrorIn 8792916789436023308
+MojoGrimoire.Check.annotationErrorIn 6224848417870253415
 
 MojoGrimoire.Check.argumentError 3138904413754854658
 

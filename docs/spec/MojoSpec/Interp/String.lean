@@ -90,7 +90,6 @@ MojoGrimoire.Interp.Arg.text 13680594262740157317
 
 MojoGrimoire.Interp.stringValue 11729208900550262042
 
-
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
 MojoGrimoire.Core.stringLower 12995069881913597477
@@ -117,15 +116,13 @@ MojoGrimoire.Interp.replaceIn 3134164442832557849
 
 MojoGrimoire.Interp.stringReplace 14934544153759848765
 
-MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
-
+MojoGrimoire.Interp.Value.hasStruct 2676052452713137259
 
 MojoGrimoire.Interp.reprValue 10613986601468269446
 
+MojoGrimoire.Interp.stringFormat 18367289310869229849
 
-MojoGrimoire.Interp.stringFormat 2876538777386350066
-
-MojoGrimoire.Interp.stringJoin 5361885587653746784
+MojoGrimoire.Interp.stringJoin 8243812917908268870
 
 MojoGrimoire.Core.formatTemplate 13751744884269837875
 

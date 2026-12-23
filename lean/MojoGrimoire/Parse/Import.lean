@@ -27,14 +27,18 @@ def importable : List (String × List Name) :=
    ("std.hash", ["Hashable", "Hasher", "hash"]),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
-   ("std.sys", buildFunctions ++ machineFunctions),
+   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions ++ machineFunctions),
+   ("std.sys.arg", ["argv"]),
    ("std.sys._assembly", ["inlined_assembly"]),
    ("std.sys.compile", ["is_defined", "get_defined_int"]),
    ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
-   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
+   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"] ++ layoutFunctions),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
-   ("std.testing", assertFunctions)]
+   ("std.testing", assertFunctions),
+   ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
+   ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
+   ("std.pathlib", ["Path"])]
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String

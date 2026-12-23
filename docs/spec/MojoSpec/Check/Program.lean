@@ -55,6 +55,8 @@ statement, `notInLoop` (`exitOutside`); otherwise a body that can reach its end 
 must return a result gives its missing return instead of the check at a
 return. The flow phase reports either first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
+The targets that the pointers among the parameters leave open are places of the
+body that hold a value (`openStates`).
 :::
 
 :::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore)
@@ -170,9 +172,9 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 10716320196068106221
+MojoGrimoire.Check.checkBody 1269852333243484404
 
-MojoGrimoire.Check.resolvesBefore 16711719203562134277
+MojoGrimoire.Check.resolvesBefore 2796272678983980305
 
 MojoGrimoire.Check.resolvedBefore 5076273053420428553
 
