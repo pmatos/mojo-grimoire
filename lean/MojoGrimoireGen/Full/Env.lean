@@ -62,6 +62,7 @@ structure Features where
   owners : Bool := false
   /-- The number types that the program uses besides `Int`. -/
   numbers : List NumTy := []
+  strings : Bool := false
   tuples : Bool := false
   raising : Bool := false
   traits : Bool := false
@@ -165,11 +166,12 @@ def Env.fuel (env : Env) : Nat := 2 * env.structs.length + 3
 def Env.struct? (env : Env) (s : Name) : Option SInfo := env.structs.find? (·.name == s)
 
 /-- The types whose values are folded into the checksum and printed: `Int`,
-`Bool`, and the other number types that the program uses. -/
-def Env.scalars (env : Env) : List Ty := [.int, .bool] ++ env.features.numbers.map .num
+`Bool`, and the other number types and `String` as the program uses them. -/
+def Env.scalars (env : Env) : List Ty :=
+  [.int, .bool] ++ env.features.numbers.map .num ++ if env.features.strings then [.string, .string] else []
 
-/-- Whether `t` is a number type or `Bool`. -/
-def isScalar (t : Ty) : Bool := t.isNum || t == .bool
+/-- Whether `t` is a number type, `Bool` or `String`. -/
+def isScalar (t : Ty) : Bool := t.isNum || t == .bool || t == .string
 
 /-- Whether `t` is a list type. -/
 def isList : Ty → Bool
@@ -195,9 +197,9 @@ def meetCopying : Copying → Copying → Copying
   | .implicit, .implicit => .implicit
 
 /-- How a value of the type `t`, which is no tuple and no list, is copied: a
-number and a `Bool` implicitly, a struct as it declares. -/
+number, a `Bool` and a `String` implicitly, a struct as it declares. -/
 def Env.partCopying (env : Env) : Ty → Copying
-  | .num _ | .bool => .implicit
+  | .num _ | .bool | .string => .implicit
   | .struct s => ((env.struct? s).map (·.copying)).getD .none
   | _ => .none
 
@@ -302,6 +304,10 @@ def lockable (c : Ctx) (v : Var) : Bool := !c.busy.contains v.name && !c.locked.
 what it refers into is busy or locked. -/
 def passable (c : Ctx) (v : Var) : Bool :=
   (v.name :: v.roots).all fun x => !c.busy.contains x && !c.locked.contains x
+
+/-- Whether the variable `v` is from outside the loop that the statement
+stands in. -/
+def outside (c : Ctx) (v : Var) : Bool := v.depth < c.depth || !v.roots.isEmpty && c.depth > 0
 
 /-- Records that the statement reads `x`. -/
 def markBusy (x : Name) : GC Unit := modify fun c => { c with busy := x :: c.busy }

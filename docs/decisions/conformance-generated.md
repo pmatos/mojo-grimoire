@@ -23,12 +23,15 @@ which may conform to one and to `Writable`, each `@fieldwise_init` or with an
 `__deinit__` that prints and getters and setters; the integer types of
 every width, `Float64`, `Float32`, `Float16` and `BFloat16` (#1793), of
 which a program draws up to three beside `Int`, with their operators,
-conversions and bare literals; lists of `Int`, of one more of these
-types and of structs and tuples of the program, with literals, `len`,
-`append`, indexing and copies; `for` loops over ranges, lists and literals,
-which bind an element by its name, with `var`, with `ref` or by a pattern,
-and `break` and `continue` under an `if` in every loop (#1866); one or two tuple
-types of one to three elements, numbers and `Bool`s or structs of the
+conversions and bare literals; `String` in half of the programs (#1866),
+wherever a number may stand, with literals, `String(e)`, `+`, `*`, `+=`,
+comparisons, `if s` and `not s`, its length, `upper`, `lower`, `replace`,
+`join`, `format`, padding, counts and tests of the text; lists of `Int`, of
+one more of these types and of structs and tuples of the program, with
+literals, `len`, `append`, indexing and copies; `for` loops over ranges,
+lists and literals, which bind an element by its name, with `var`, with
+`ref` or by a pattern, and `break` and `continue` under an `if` in every
+loop (#1866); one or two tuple types of one to three elements, numbers and `Bool`s or structs of the
 program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
 and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
@@ -97,9 +100,18 @@ defined:
 - `Bool(x)` of a number is left out, since the model rejects it beside a
   `Bool` literal in `and` and `or` (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
+- a loop gives a string from outside it only texts that no other string
+  goes into, so that none doubles at each step; `format` has a literal for
+  its template; a string is tested by comparing it with `""` in a program
+  where a constant test makes code dead, which the model rejects otherwise
+  (#346), and in one with a `finally`, where its check of the elaborated
+  program does (`r_test_after_finally.mojo.held` in `tests/sweep/finally/`);
+  and no element of a list joins that list (`join_own_element` in
+  `tests/sweep/string-members/`);
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
-  checksum, and printing it.
+  checksum, and printing it, and prints the strings and floating-point
+  numbers that they hold.
 
 Every build checks 300 seeds of the scalar fragment and 200 of the whole
 subset, and that the latter together use every construct above

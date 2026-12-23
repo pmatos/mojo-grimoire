@@ -1,6 +1,7 @@
 {
   "note": "Probes of tests/sweep/finally/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "finally/e_cleanup_assigns": 1593,
     "finally/e_handler_of_quiet_body": 1593,
     "finally/e_handler_value_return": 1593,
     "finally/e_handler_value_return_finally": 1593,
