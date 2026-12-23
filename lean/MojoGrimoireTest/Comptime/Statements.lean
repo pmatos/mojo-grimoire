@@ -66,7 +66,7 @@ def main():
 def main():
     f[1]()
 "
-  "unclassed" "f__v1"
+  "violatedConstraint" "f__v1"
 
 -- Every branch is checked, also the one that never runs.
 #guard rejected "def main():

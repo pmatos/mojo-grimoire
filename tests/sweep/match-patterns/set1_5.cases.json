@@ -22,6 +22,6 @@
 {"name": "ds_tuple", "statements": ["var (a, b) = (1, 2)\nprint(a, b)"], "outcome": "finished", "stdout": ["1 2"]},
 {"name": "ds_for_tuple", "statements": ["for (a, b) in [(1, 2), (3, 4)]: print(a, b)"], "outcome": "finished", "stdout": ["1 2", "3 4"]},
 {"name": "cm_basic", "statements": ["comptime match 3:\n    case 3: print(\"x\")\n    case _: print(\"y\")"], "outcome": "finished", "stdout": ["x"]},
-{"name": "cm_runtime", "statements": ["var x = 3\ncomptime match x:\n    case 3: print(\"x\")\n    case _: print(\"y\")"], "outcome": "rejected", "diagnostic": "cannot use a dynamic value in 'match' subject"},
+{"name": "cm_runtime", "statements": ["var x = 3\ncomptime match x:\n    case 3: print(\"x\")\n    case _: print(\"y\")"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in 'match' subject"},
 {"name": "cm_guard", "statements": ["comptime guard 1 == 1 else: return\nprint(\"x\")"], "outcome": "finished", "stdout": ["x"]}
 ]}
