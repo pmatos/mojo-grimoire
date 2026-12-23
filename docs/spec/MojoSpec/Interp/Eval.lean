@@ -211,7 +211,7 @@ uses the same loading order and fills its hidden slot then. A literal
   outermost first, locating each element once its index is evaluated, so
   that an index out of bounds stops the run before the value is evaluated
   (`fixIndices`); then it evaluates the value, locates the element
-  again, in the list as the value left it (Appendix A), writes it, and
+  again, writes it, and
   destroys the previous value if the place held one. Into the element of an $`\mathsf{Int}`,
   it locates the $`\mathsf{Int}`, evaluates the index as an operand, then
   the value, and reads both as the arguments of `__setitem__`, the value
@@ -267,7 +267,7 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 12912881088257976469
+MojoGrimoire.Interp.evalExpr 3586356961672169133
 
 MojoGrimoire.Interp.evalResult 10726825941442623725
 

@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Compiler crashes on `except Optional:`\n\n### Bug description\n\nAn `except` clause names a generic type without its parameters. When the type has an implicit initializer that accepts the raised error, `mojo build` crashes instead of reporting an error.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    try:\n        raise \"a\"\n    except Optional:\n        print(1)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\n`error: 'Optional[_]' is not concrete, use '[]' to bind missing parameters`, which the compiler gives for `except Optional as e:`.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump that ends in `Crash parsing statement` at the `try`; exit status 134, at `-O0` and `-O3`.\n\n- A program's own `struct Box[T: Copyable & Deinitable]` with `@implicit def __init__(out self, var v: Self.T)` crashes in the same way with `except Box:`.\n- `except List:`, which cannot be made from the error implicitly, gives an error and no crash.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Compiler crashes on `except Optional:`\n\n### Bug description\n\nAn `except` clause names a generic type without its parameters. When the type has an implicit initializer that accepts the raised error, `mojo build` crashes instead of reporting an error.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    try:\n        raise \"a\"\n    except Optional:\n        print(1)\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\n`error: 'Optional[_]' is not concrete, use '[]' to bind missing parameters`, which the compiler gives for `except Optional as e:`.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump that ends in `Crash parsing statement` at the `try`; exit status 134, at `-O0` and `-O3`.\n\n- A program's own `struct Box[T: Copyable & Deinitable]` with `@implicit def __init__(out self, var v: Self.T)` crashes in the same way with `except Box:`.\n- `except List:`, which cannot be made from the error implicitly, gives an error and no crash.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -30,9 +30,9 @@
     "notes": "no ruling on the semantics is needed: the fixed compiler rejects the program"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the crash; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the crash"
   }
 }

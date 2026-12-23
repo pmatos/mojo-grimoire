@@ -22,8 +22,9 @@ With one argument, `List[u](e)` copies the elements of a list or an array
 of `u`, which can be copied: `e` is passed by `ref`, as `len` takes
 its list, and a mutable place passed so may be changed. `List[u](range(…))`,
 when neither the program nor a variable in scope is named `range`, takes
-one to three `Int`s, read as `read` arguments, and needs `u` to be `Int`;
-any misfit is `noMatchingInit`. Its errors come in Mojo's
+one to three numbers of one integer type, read as `read` arguments, and
+needs `u` to be that type; a misfit is `noMatchingInit`, but a range of
+floating-point numbers is `violatedConstraint`. Its errors come in Mojo's
 order of passes: typing errors in any argument first, then the misfits of
 `range`, then uses of uninitialized or invalidated values, then a
 constant index out of an array's or an `Int`'s range, a literal

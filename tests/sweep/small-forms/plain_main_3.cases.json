@@ -12,7 +12,7 @@
 {"name": "u_list_underscore", "statements": ["var xs: List[_] = [1, 2]\nprint(len(xs))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "u_list_ellipsis", "statements": ["var xs: List[...] = [1, 2]\nprint(len(xs))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "u_list_brackets", "statements": ["var xs: List[] = [1, 2]\nprint(len(xs))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'List' failed to infer parameter 'T', specify the parameter or use '_' or '...' to unbind the parameter explicitly"},
-{"name": "u_int_brackets", "statements": ["var xs: Int[] = 1\nprint(xs)"], "outcome": "rejected", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
+{"name": "u_int_brackets", "statements": ["var xs: Int[] = 1\nprint(xs)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "'Int' has no free parameters; remove the extra binding"},
 {"name": "u_for", "statements": ["for x in List([1, 2]):\n    print(x)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "u_comp", "statements": ["var xs: List = [i * 2 for i in range(3)]\nprint(len(xs), xs[2])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'append': l-value of type 'List[_]' cannot be converted to reference of type 'List[T]', it depends on an unresolved parameter 'T'"},
 {"name": "v_t_int", "statements": ["var xs: List = [1, 2]\nvar z: W = xs^"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'List[Int]' value to 'W'"},

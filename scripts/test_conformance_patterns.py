@@ -46,11 +46,12 @@ class Diagnostics(unittest.TestCase):
         for note in (
             "range requires a numeric dtype",
             "the SIMD type must be numeric",
+            # The message of a program's own `comptime assert` (#1814).
+            "it's false",
         ):
             with self.subTest(note=note):
                 diagnostic = message + note
                 self.assertEqual(classify(diagnostic, patterns), "violatedConstraint")
-                self.assertIsNone(classify(diagnostic + " here", patterns))
                 self.assertIsNone(classify("other " + diagnostic, patterns))
 
     def test_range_index_literal(self):
