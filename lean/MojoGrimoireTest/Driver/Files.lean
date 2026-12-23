@@ -65,6 +65,19 @@ private def main (body : List String) : List String := "def main():" :: body.map
     ("a", f 2 ++ ["def g() -> Int:", "    return f()", "@fieldwise_init", "struct S(Writable):", "    var n: Int"])] ==
   .prints ["1 2 S(n=4)"]
 
+-- A docstring goes with its constant, needed or not, and a constant that a
+-- trait asks for is needed (`ds_both`, `ds_none_used`, `ds_trait`).
+private def documented : List String :=
+  ["    comptime A = 1", "    \"\"\"First.\"\"\"", "    comptime B = 2", "    \"\"\"Second.\"\"\""]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]), ("a", "struct P:" :: documented)] ==
+  .prints ["1"]
+#guard runFiles [("main", "from a import P" :: main ["print(P(3).x)"]),
+    ("a", ["@fieldwise_init", "struct P:", "    var x: Int"] ++ documented)] == .prints ["3"]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
+    ("a", ["trait T:", "    comptime A: Int", "    comptime B: Int", "struct P(T):"] ++ documented)] == .prints ["1"]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
+    ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .other
+
 -- A parameter and a variable hide an imported name; a member does not.
 #guard runFiles [("main", ["from a import f", "struct S:", "    var f: Int", "    def __init__(out self):",
       "        self.f = f()", "def g(f: Int) -> Int:", "    return f"] ++
