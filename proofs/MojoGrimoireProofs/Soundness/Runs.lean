@@ -120,4 +120,34 @@ theorem Executes.runs {α : Type} {x : EvalM α} {m : Machine} {post : α → Ar
   | ok a => exact prior
   | error sig => exact prior
 
+/-- A run whose temporaries are released if it raises meets what it meets
+on its own, when the release always runs to its end. -/
+theorem RunsAs.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m : Machine} {post : α → Machine → Prop}
+    (run : RunsAs x m post) (safe : ∀ s, RunsAs release s fun _ _ => True) :
+    RunsAs (releasing release x) m post := by
+  intro depth
+  unfold Interp.releasing
+  rw [runReadBind]
+  change RunEnd m.depth depth post ((tryCatch x _ : EvalM α).run {m with depth})
+  rw [runTryCatch]
+  have prior := run depth
+  generalize x.run {m with depth} = res at prior ⊢
+  obtain ⟨r, s⟩ := res
+  cases r with
+  | ok a => exact prior
+  | error sig =>
+    cases sig with
+    | raised e =>
+      dsimp only
+      rw [runReadBind]
+      change RunEnd m.depth depth post ((release >>= fun _ => throw (.raised e)).run {s with depth := depth})
+      rw [runReadBind]
+      have last := safe s depth
+      generalize release.run {s with depth := depth} = res at last ⊢
+      obtain ⟨r, s'⟩ := res
+      cases r with
+      | ok a => trivial
+      | error sig => exact last
+    | _ => exact prior
+
 end MojoGrimoire.Soundness

@@ -23,4 +23,12 @@ theorem ScalarWeaker.refl (vs : List VarState) : ScalarWeaker vs vs := by
   | nil => exact .nil
   | cons _ rest ih => exact .cons ⟨rfl, rfl, rfl, id, id⟩ ih
 
+/-- A nested block can discharge any weaker description of its outer cells. -/
+theorem RunsScope.weaken {prog res before after target live body}
+    (run : RunsScope prog res before after live body)
+    (less : ScalarWeaker after target) : RunsScope prog res before target live body := by
+  intro fuel env m calls frame
+  exact (run fuel env m calls frame).weaken
+    (fun _ _ result => ⟨result.1, result.2.1.weaken less, result.2.2⟩)
+
 end MojoGrimoire.Soundness

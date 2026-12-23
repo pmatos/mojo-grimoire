@@ -25,18 +25,6 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A field path of a type names declared fields all the way down. -/
-theorem FieldPath.declaredNames {prog : Program} {t u : Ty} {path : Path}
-    (typed : FieldPath prog t (path.map Step.field) u) : DeclaredPath prog t path := by
-  induction path generalizing t with
-  | nil => trivial
-  | cons f rest ih =>
-    cases typed with
-    | field found field tail =>
-      refine ⟨fieldName_of_typedField found field, ?_⟩
-      rw [partTy_single_field found field]
-      exact ih tail
-
 /-- A blank part left after writing a whole value is apart from the
 written path: neither is a prefix of the other. -/
 theorem blank_after_set_apart {v next w : Value} {write blank : Path}
@@ -97,41 +85,6 @@ theorem ReceiverPathReady.write {prog : Program} {t u : Ty} {pending : List Path
   have bound := (getElem?_eq_some_iff.mp slot).choose
   exact ⟨steps.1, steps.2.1, ⟨next, by simp [r, bound], prior.set set typed whole⟩, steps.2.2.2⟩
 
-mutual
-/-- A receiver-shaped value with no blank at a declared path is whole. -/
-theorem InitializerValue.whole_of_noBlank {prog : Program}
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) : ∀ {t : Ty} {v : Value},
-    InitializerValue prog t v → NoBlankBelow prog t v → WholeValue prog t v
-  | _, _, .uninit _, ready | _, _, .emptyStruct _ _, ready =>
-    (ready (q := []) .nil rfl).elim
-  | _, _, .scalar typed, _ => .scalar typed
-  | _, _, .struct found fields, ready => by
-    refine .struct found (InitializerFields.whole_of_noBlank distinct fields (distinct _ (findStruct_some found).1) ?_)
-    intro f u w declared lookup path target tail blank
-    have nested : FieldPath prog (.struct _) ((f :: path).map Step.field) target :=
-      .field found (fieldTy_some.mpr declared) tail
-    exact ready nested (by simp [Value.get, lookup, blank])
-
-/-- Receiver-shaped fields with no blank at a declared path are whole. -/
-theorem InitializerFields.whole_of_noBlank {prog : Program}
-    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
-    ∀ {ds : List (Name × Ty)} {fs : List (Name × Value)}, InitializerFields prog ds fs →
-    (ds.map Prod.fst).Nodup →
-    (∀ {f u w}, (ds.find? (·.1 == f)).map (·.2) = some u → fs.lookup f = some w → NoBlankBelow prog u w) →
-    WholeFields prog ds fs
-  | _, _, .nil, _, _ => .nil
-  | _, _, .cons (x := x) (t := t) (v := v) head tail, names, ready => by
-    have one : NoBlankBelow prog t v := ready (f := x) (by simp) (by simp [List.lookup])
-    obtain ⟨fresh, namesTail⟩ := List.nodup_cons.mp names
-    refine .cons (InitializerValue.whole_of_noBlank distinct head one)
-      (InitializerFields.whole_of_noBlank distinct tail namesTail ?_)
-    intro f u w declared lookup
-    have ne : x ≠ f := fun eq => fresh (eq ▸ Check.fieldName_of_declared declared)
-    intro q target typed
-    exact ready (f := f) (by simpa only [List.find?_cons, beq_false_of_ne ne] using declared)
-      (by simpa [List.lookup, beq_false_of_ne (Ne.symm ne)] using lookup) typed
-end
-
 /-- A typed receiver is whole once the checker clears all pending paths. -/
 theorem ReceiverPathReady.whole {prog : Program} {t : Ty} {v : Value}
     (ok : checkProgram prog = .ok ()) (ready : ReceiverPathReady prog t [] v) : WholeValue prog t v := by
@@ -148,30 +101,6 @@ theorem ReceiverPathReady.whole_of_exit {prog : Program} {t : Ty} {v : Value}
   have pending := (complete (by rw [out]; rfl)).1
   rw [pending] at ready
   exact ready.whole ok
-
-/-- Following a field path of the receiver's shape reaches a value of
-that shape at the path's type. -/
-theorem InitializerValue.getField {prog : Program} {t u : Ty} {path : List Step}
-    (pathTyped : FieldPath prog t path u) : ∀ {v}, InitializerValue prog t v →
-      ∃ w, v.get path = some w ∧ InitializerValue prog u w := by
-  induction pathTyped with
-  | nil => intro v typed; exact ⟨v, rfl, typed⟩
-  | @field s sd f t u rest found declared pathTyped ih =>
-    intro v typed
-    cases typed with
-    | uninit leaf => exact absurd rfl (leaf s)
-    | emptyStruct lookup empty =>
-      rw [found] at lookup
-      cases lookup
-      have impossible := fieldTy_some.mp declared
-      simp [empty] at impossible
-    | scalar scalar => cases scalar
-    | struct lookup fields =>
-      rw [found] at lookup
-      cases lookup
-      obtain ⟨w, located, subTyped⟩ := fields.lookupTyped (fieldTy_some.mp declared)
-      obtain ⟨part, value, partTyped⟩ := ih subTyped
-      exact ⟨part, by simp [Value.get, located, value], partTyped⟩
 
 /-- A declared field the checker marks initialized holds a whole value,
 even while a different field of the receiver remains blank. -/

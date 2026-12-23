@@ -23,7 +23,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse
 /-- A struct with no destructor and two fields prints the line of its
 first field's destruction before that of its second's. -/
 example {prog : Program} {s : Name} {sd : StructDecl} {a b : Name} {va vb : Value} {n : Nat} {m : Machine}
-    {la lb : String} (found : findStruct prog s = some sd) (noDeinit : sd.deinit = none)
+    {la lb : String} (found : Check.Declares prog s sd) (noDeinit : sd.deinit = none)
     (built : (Value.struct s [(a, va), (b, vb)]).initialized = true)
     (first : RunsAs (destroy prog n va) m fun _ t => t.output = m.output.push la)
     (second : ∀ t : Machine, RunsAs (destroy prog n vb) t fun _ u => u.output = t.output.push lb) :
@@ -44,16 +44,6 @@ example {r0 r1 : Ref} {m : Machine} {destroy : Value → EvalM Unit} {drop : Pla
   dropMadeOrder_noBack (by simp) (second.weaken fun _ s h => (first s).weaken fun _ t h' => by
     show t.output = (m.output.push l1).push l0
     rw [h', h])
-
-/-- Dropping the variable `x`, whose cell holds the value `w`, empties the
-cell first and then runs `w`'s destruction from there. -/
-example {prog : Program} {env : Env} {x : Name} {b : Binding} {n : Nat} {m : Machine} {v v' w : Value}
-    {post : Machine → Prop} (name : env.lookup x = some b) (slot : m.store[b.ref.loc]? = some v)
-    (part : v.get b.ref.path = some w) (set : v.set b.ref.path w.blank = some v')
-    (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! b.ref.loc v'} fun _ s => post s) :
-    RunsAs (dropAll prog (n + 1) env [.var x]) m fun _ s => post s :=
-  dropAllOrder (dropPlace_located (readVariableRef name prog n m)
-    (destroyRefOrder slot part set (.inl rfl) destroyed))
 
 /-- A block that starts with `drop p` and `dropIfPresent q` prints the line
 of `p`'s destruction before that of `q`'s, and keeps its variables. -/
@@ -77,7 +67,7 @@ example {r : Ref} {m : Machine} {destroy : Value → EvalM Unit} {drop : Place �
 fields are `a` and `b` holds them in that order, and its destruction runs
 that of `a`'s value before that of `b`'s. -/
 example {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s a b : Name} {ta tb : Ty}
-    {sd : StructDecl} {v : Value} (whole : W (.struct s) v) (found : findStruct prog s = some sd)
+    {sd : StructDecl} {v : Value} (whole : W (.struct s) v) (found : Check.Declares prog s sd)
     (noDeinit : sd.deinit = none) (fields : sd.fields = [(a, ta), (b, tb)]) :
     ∃ va vb, v = .struct s [(a, va), (b, vb)] ∧ ∀ (n : Nat) (m : Machine) (post : Machine → Prop),
       RunsAs (destroy prog n va) m (fun _ t => RunsAs (destroy prog n vb) t fun _ u => post u) →

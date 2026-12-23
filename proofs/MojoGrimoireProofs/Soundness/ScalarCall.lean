@@ -1,10 +1,7 @@
 import MojoGrimoire.Interp.Run
-import MojoGrimoireProofs.Soundness.ScalarCallValue
-import MojoGrimoireProofs.Soundness.StructEval
-import MojoGrimoireProofs.Soundness.ScalarStore
+import MojoGrimoireProofs.Soundness.ListLen
 import MojoGrimoireProofs.Soundness.ScalarPrintValue
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
+import MojoGrimoireProofs.Soundness.ScalarScope
 import MojoGrimoireProofs.Soundness.StructCallCheck
 
 /-!

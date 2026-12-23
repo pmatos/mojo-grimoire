@@ -30,6 +30,16 @@ example {prog : Program} {env : Env} {p q : Place} {n : Nat} {m : Machine} {lp l
     show t.output = (m.output.push lp).push lq
     rw [h', h])
 
+/-- Dropping the variable `x`, whose cell holds the value `w`, empties the
+cell first and then runs `w`'s destruction from there. -/
+example {prog : Program} {env : Env} {x : Name} {b : Binding} {n : Nat} {m : Machine} {v v' w : Value}
+    {post : Machine → Prop} (name : env.lookup x = some b) (slot : m.store[b.ref.loc]? = some v)
+    (part : v.get b.ref.path = some w) (set : v.set b.ref.path w.blank = some v')
+    (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! b.ref.loc v'} fun _ s => post s) :
+    RunsAs (dropAll prog (n + 1) env [.var x]) m fun _ s => post s :=
+  dropAllOrder (dropPlace_located (readVariableRef name prog n m)
+    (destroyRefOrder slot part set (.inl rfl) destroyed))
+
 /-- A function that returns owning `x`, then `y`, in its scope's list
 `[y, x]`, where `x` holds a value and `y` holds nothing, destroys `x`'s
 value and then skips `y`: it prints only the lines of `x`'s destruction. -/

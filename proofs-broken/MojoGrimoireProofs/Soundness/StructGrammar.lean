@@ -31,7 +31,7 @@ theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = tru
     rw [init] at parts
     have eligible : initializerEligible prog sd fd = true := parts
     have signature := (initializerEligible_parts eligible).2.1
-    rw [(Check.findStruct_some found).2] at signature
+    rw [found.name] at signature
     exact .inr ⟨fd, rfl, eligible, Check.callSig_initializer found init signature⟩
 
 end MojoGrimoire.Soundness

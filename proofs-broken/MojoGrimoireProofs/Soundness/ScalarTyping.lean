@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Check.EnvCases
 import MojoGrimoireProofs.Soundness.Frame
 import MojoGrimoireProofs.Soundness.ScalarProgram
 import MojoGrimoireProofs.Soundness.StructFragment

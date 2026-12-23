@@ -14,33 +14,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- A call of a `@fieldwise_init` struct that declares no `__init__` calls
-its fieldwise initializer, which takes each field `var`. -/
-theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (found : findStruct prog f = some sd)
-    (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
-    callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩ := by
-  simp only [callSig, found, init, fieldwise, ite_true]
-  rfl
-
-/-- The non-method signature keeps all the declared parameters when
-the result is not passed through an output parameter. -/
-theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
-    (funSig fd false).params = fd.params := by
-  simp [funSig, resultOut_none h]
-
-/-- A struct that a name finds is one of the program's structs, and has
-that name. -/
-theorem findStruct_some {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
-    sd ∈ prog.structs ∧ sd.name = s := by
-  unfold findStruct at found
-  exact ⟨List.mem_of_find?_eq_some found, by simpa using List.find?_some found⟩
-
-/-- The type of a field is the type of the first declared field of its name. -/
-theorem fieldTy_some {sd : StructDecl} {f : Name} {u : Ty} :
-    fieldTy sd f = some u ↔ (sd.fields.find? (·.1 == f)).map (·.2) = some u := by
-  unfold fieldTy
-  exact Iff.rfl
-
 /-- A type that a variable may have names no struct that the program does
 not declare: `unknownTyName` finds none in it. -/
 theorem unknownTyName_eq_none_of_declarable (prog : Program) (t : Ty) :

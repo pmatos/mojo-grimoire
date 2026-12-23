@@ -25,6 +25,18 @@ namespace MojoGrimoire.Soundness
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
+/-- A field path of a type names declared fields all the way down. -/
+theorem FieldPath.declaredNames {prog : Program} {t u : Ty} {path : Path}
+    (typed : FieldPath prog t (path.map Step.field) u) : DeclaredPath prog t path := by
+  induction path generalizing t with
+  | nil => trivial
+  | cons f rest ih =>
+    cases typed with
+    | field found field tail =>
+      refine ⟨fieldName_of_typedField found field, ?_⟩
+      rw [partTy_single_field found field]
+      exact ih tail
+
 /-- Reading at a path of fields reads at its first part, then at the rest. -/
 theorem get_field_append (v : Value) (first last : Path) :
     v.get ((first ++ last).map Step.field) =
@@ -89,6 +101,41 @@ abbrev NoBlankBelow (prog : Program) (t : Ty) (v : Value) : Prop :=
   ∀ {q : Path} {u : Ty}, FieldPath prog t (q.map Step.field) u →
     v.get (q.map Step.field) ≠ some .uninit
 
+mutual
+/-- A receiver-shaped value with no blank at a declared path is whole. -/
+theorem InitializerValue.whole_of_noBlank {prog : Program}
+    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) : ∀ {t : Ty} {v : Value},
+    InitializerValue prog t v → NoBlankBelow prog t v → WholeValue prog t v
+  | _, _, .uninit _, ready | _, _, .emptyStruct _ _, ready =>
+    (ready (q := []) .nil rfl).elim
+  | _, _, .scalar typed, _ => .scalar typed
+  | _, _, .struct found fields, ready => by
+    refine .struct found (InitializerFields.whole_of_noBlank distinct fields (distinct _ found.mem) ?_)
+    intro f u w declared lookup path target tail blank
+    have nested : FieldPath prog (.struct _) ((f :: path).map Step.field) target :=
+      .field found declared tail
+    exact ready nested (by simp [Value.get, lookup, blank])
+
+/-- Receiver-shaped fields with no blank at a declared path are whole. -/
+theorem InitializerFields.whole_of_noBlank {prog : Program}
+    (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
+    ∀ {ds : List (Name × Ty)} {fs : List (Name × Value)}, InitializerFields prog ds fs →
+    (ds.map Prod.fst).Nodup →
+    (∀ {f u w}, (ds.find? (·.1 == f)).map (·.2) = some u → fs.lookup f = some w → NoBlankBelow prog u w) →
+    WholeFields prog ds fs
+  | _, _, .nil, _, _ => .nil
+  | _, _, .cons (x := x) (t := t) (v := v) head tail, names, ready => by
+    have one : NoBlankBelow prog t v := ready (f := x) (by simp) (by simp [List.lookup])
+    obtain ⟨fresh, namesTail⟩ := List.nodup_cons.mp names
+    refine .cons (InitializerValue.whole_of_noBlank distinct head one)
+      (InitializerFields.whole_of_noBlank distinct tail namesTail ?_)
+    intro f u w declared lookup
+    have ne : x ≠ f := fun eq => fresh (eq ▸ Check.fieldName_of_declared declared)
+    intro q target typed
+    exact ready (f := f) (by simpa only [List.find?_cons, beq_false_of_ne ne] using declared)
+      (by simpa [List.lookup, beq_false_of_ne (Ne.symm ne)] using lookup) typed
+end
+
 /-- A declared field of receiver-shaped fields is there, with the
 receiver's shape at its type. -/
 theorem InitializerFields.lookupTyped {prog : Program} {f : Name} {u : Ty} :
@@ -104,6 +151,27 @@ theorem InitializerFields.lookupTyped {prog : Program} {f : Name} {u : Ty} :
     · simp only [List.find?_cons, beq_false_of_ne same] at decl
       obtain ⟨value, located, typed⟩ := InitializerFields.lookupTyped tail decl
       exact ⟨value, by simp [List.lookup, beq_false_of_ne (Ne.symm same), located], typed⟩
+
+/-- Following a field path of the receiver's shape reaches a value of
+that shape at the path's type. -/
+theorem InitializerValue.getField {prog : Program} {t u : Ty} {path : List Step}
+    (pathTyped : FieldPath prog t path u) : ∀ {v}, InitializerValue prog t v →
+      ∃ w, v.get path = some w ∧ InitializerValue prog u w := by
+  induction pathTyped with
+  | nil => intro v typed; exact ⟨v, rfl, typed⟩
+  | @field s sd f t u rest found declared pathTyped ih =>
+    intro v typed
+    cases typed with
+    | uninit leaf => exact absurd rfl (leaf s)
+    | emptyStruct lookup empty =>
+      cases found.unique lookup
+      simp [declaredTy, empty] at declared
+    | scalar scalar => cases scalar
+    | struct lookup fields =>
+      cases found.unique lookup
+      obtain ⟨w, located, subTyped⟩ := fields.lookupTyped declared
+      obtain ⟨part, value, partTyped⟩ := ih subTyped
+      exact ⟨part, by simp [Value.get, located, value], partTyped⟩
 
 /-- Two field paths, one after the other, make a field path. -/
 theorem FieldPath.append {prog : Program} {t u : Ty} {path : List Step} (p : FieldPath prog t path u)

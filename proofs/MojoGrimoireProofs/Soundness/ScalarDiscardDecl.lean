@@ -11,7 +11,7 @@ import MojoGrimoireProofs.Soundness.ScalarPrintCheck
 import MojoGrimoireProofs.Soundness.ScalarCheckState
 import MojoGrimoireProofs.Soundness.ScalarAssignCheck
 import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ScalarLocals
+import MojoGrimoireProofs.Soundness.ListLiteral
 
 /-!
 The typed discard `_: T = e` of the fragment binds nothing (#401). It runs
@@ -24,6 +24,14 @@ frame.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 open ScalarStmtCheck ScalarCheck
+
+/-- A statement keeps its scope when it runs exactly as one that does. -/
+theorem RunsStmt.ofSameExec {prog : Program} {res : Ty} {before after : List VarState} {live : Bool}
+    {s s' : Stmt} (same : ∀ fuel env, execStmt prog fuel false env s = execStmt prog fuel false env s')
+    (runs : RunsStmt prog res before after live s') : RunsStmt prog res before after live s := by
+  intro fuel env m calls frame
+  rw [same]
+  exact runs fuel env m calls frame
 
 /-- A successful check of `_: T = e` or `_: T`, for a type `T` that may be
 declared, reads the state, and its value meets what its check gives. -/

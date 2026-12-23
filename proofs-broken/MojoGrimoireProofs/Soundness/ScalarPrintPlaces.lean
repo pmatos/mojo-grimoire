@@ -43,19 +43,5 @@ theorem printRecheck {prog : Program} {P : List (Name × Ty)} {s : Check.State} 
   simp only [Check.recheckPlaces_eq, printLocs fragment args ks fields, pure_bind]
   exact recheckLocsReads prog s _
 
-/-- Neither scalar operands nor literal text leave a getter to clean up. -/
-theorem printGettersCleanup {P : List (Name × Ty)} (prog : Program) (args : List Expr)
-    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) :
-    gettersHaveCleanup prog args = false := by
-  induction args with
-  | nil => exact Check.gettersHaveCleanup_nil prog
-  | cons a rest ih =>
-    have clean : getterHasCleanup prog a = false := by
-      rcases fields a (.head _) with arg | ⟨text, rfl⟩
-      · exact scalarGetterCleanup prog arg
-      · exact Check.getterHasCleanup_str prog text
-    rw [Check.gettersHaveCleanup_cons, clean, ih fun b mem => fields b (.tail _ mem)]
-    rfl
-
 end ScalarStmtCheck
 end MojoGrimoire.Soundness

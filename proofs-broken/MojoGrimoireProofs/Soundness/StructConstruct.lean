@@ -23,7 +23,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 in rank order and narrowing yield a whole struct without changing the
 machine. The operands may have been produced by effectful arguments. -/
 theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
-    {os : List Operand} {m : Machine} (found : findStruct prog S = some sd)
+    {os : List Operand} {m : Machine} (found : Check.Declares prog S sd)
     (size : os.length = (sd.fields.map (·.2)).length)
     (values : ∀ p ∈ os.zip (sd.fields.map (·.2)),
       ∃ v, WholeValue prog p.2 v ∧ ReadOnly (loadOperand prog n env p.1) m v) :
@@ -46,7 +46,7 @@ theorem readFieldValues {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : 
     fun x => (x.1.fst, x.snd.narrow))
   have whole : WholeValue prog (.struct S) result := by
     unfold result
-    rw [(Check.findStruct_some found).2]
+    rw [found.name]
     refine .struct found (wholeFields_zip_narrow _ _ (by simp [size]) ?_)
     exact zip_map_zip (P := WholeValue prog) (·.2) g os sd.fields (by simpa using size)
       fun p mem => (pairs p mem).1
@@ -58,7 +58,7 @@ value of its field's type, gives a whole value of `S`, and overwrites
 only what its arguments overwrite. -/
 theorem evalConstruct {fields : List Ref} {prog : Program} {n : Nat} {env : Env} {S : Name} {sd : StructDecl}
     {args : List Expr} {m : Machine} {F : Array Value → Prop} {Q : Ty → Operand → Array Value → Prop}
-    (found : findStruct prog S = some sd) (noInit : sd.init = none)
+    (found : Check.Declares prog S sd) (noInit : sd.init = none)
     (len : args.length = sd.fields.length)
     (keepF : ∀ s s', F s → OverwritesAt fields env s s' → F s')
     (keepQ : ∀ t o s s', Q t o s → OverwritesAt fields env s s' → Q t o s')

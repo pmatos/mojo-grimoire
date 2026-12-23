@@ -34,21 +34,18 @@ theorem fieldSteps_of_root : ∀ {p : Place} {x : Name}, placeRoot p = some x �
   | .index .., _, h | .transferred _, _, h => by simp [placeRoot] at h
 
 /-- The fragment and the checker give a place of fields the same type. -/
-theorem typeOfPath_of_pathTy {prog : Program} {t : Ty} : ∀ {p : Place} {u : Ty},
+theorem typeOfPath_of_pathTy {prog : Program} (plain : PlainStructs prog) {t : Ty} : ∀ {p : Place} {u : Ty},
     pathTy prog t p = some u → typeOfPath prog t p = some u
   | .var _, u, h => h
   | .field q f, u, h => by
     simp only [pathTy] at h
     split at h
     · rename_i s hq
-      have hq' := typeOfPath_of_pathTy hq
-      simp only [typeOfPath, hq', Option.bind_some]
-      cases found : findStruct prog s with
-      | none => simp [found] at h
-      | some sd =>
-        simp only [found, Option.bind_some] at h
-        rw [Check.fieldOf_found found h]
-        rfl
+      have hq' := typeOfPath_of_pathTy plain hq
+      obtain ⟨sd, found, typed⟩ := Option.bind_eq_some_iff.mp h
+      have declared : prog.structs.find? (·.name == s) = some sd := plain.declares found
+      simp only [typeOfPath, hq', declared, Option.bind_some]
+      exact plain.declaredTy found typed
     · cases h
   | .index .., _, h | .transferred _, _, h => by simp [pathTy] at h
 
