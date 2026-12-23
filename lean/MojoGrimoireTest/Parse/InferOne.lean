@@ -19,10 +19,10 @@ private def agrees (ls : List String) : Bool := Id.run do
   let mut r := ready decls
   for fd in raw.funs do
     unless (raw.generics.lookup fd.name).isSome do
-      let fd := { fd with name := valueName }
+      let fd := { fd with name := MojoGrimoire.Comptime.valueName }
       let whole := inferRaw { decls with funs := decls.funs ++ [fd] }
       let (one, r') := r.infer fd
-      unless whole.funs.find? (·.name == valueName) == some one do return false
+      unless whole.funs.find? (·.name == MojoGrimoire.Comptime.valueName) == some one do return false
       r := r'
   return true
 
@@ -62,5 +62,12 @@ private def structs : List String := [
   "def g(q: Pointer[Int, _], p: P) -> Int:", "    var r = Pointer(to=p.b[0])", "    return q[] + r[]",
   "def h(mut p: P):", "    f(p)[] = 3", "    var n = g(f(p), p)", "    print(n)",
   "def main():", "    var p = P(1, [2])", "    h(p)", "    print(p.a)"]
+
+-- The calls in a function say which copies of one with `*xs` it needs.
+#guard agrees [
+  "def count(*xs: Int) -> Int:", "    return len(xs)",
+  "def f() -> Int:", "    var n = count(1, 2, 3)", "    return n",
+  "def g(a: Int) -> Int:", "    return count() + count(a, a)",
+  "def main():", "    print(f(), g(1))"]
 
 end MojoGrimoireTest.Parse.InferOne
