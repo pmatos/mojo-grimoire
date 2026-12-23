@@ -1,0 +1,7 @@
+from std.ffi import c_int, external_call
+
+
+def main():
+#each
+    $body
+#end
