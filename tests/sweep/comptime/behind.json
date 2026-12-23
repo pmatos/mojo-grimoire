@@ -18,7 +18,6 @@
     "comptime/lit_dict": 1814,
     "comptime/lit_dict_mat": 1814,
     "comptime/lit_int_shift": 1814,
-    "comptime/lit_lit_min": 1814,
     "comptime/lit_lit_shift_neg": 1814,
     "comptime/lit_set": 1814,
     "comptime/lit_str_index": 1814,
