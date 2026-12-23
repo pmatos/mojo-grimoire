@@ -134,6 +134,16 @@ struct Pairs:
     def clear(mut self):
         self._entries.clear()
         self._table = _tableCleared(self._table)
+
+    def _next(mut self) -> K:
+        var entry = self._nextEntry()
+        return entry^.reap_key()
+
+    def _nextEntry(mut self) -> Entry:
+        var entry = self._take(_tableAt(self._table, 0))
+        if len(self._entries) == 0:
+            self._table = _tableCleared(self._table)
+        return entry^
 "
 
 /-- What a dictionary has whose values can be copied. -/
