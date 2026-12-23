@@ -2,13 +2,12 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveSummary
 
 /-!
-The live slots before a simple statement (#993). At a statement with many
-slots still live, comparing every one of them with all the slots live
-after it makes a block of declarations followed by reads cubic in its
-length. Before adding held parts, a simple statement has the slots it
-uses and those carried through from the slots live after it. Only a
-used slot can be absent from the latter. A return compares its uses
-with the slots the caller keeps.
+The live slots before a simple statement (#993). At a statement with many slots
+still live, comparing every one of them with all the slots live after it makes a
+block of declarations followed by reads cubic in its length. Before adding held
+parts, a simple statement has the slots it uses and those carried through from the
+slots live after it. Only a used slot can be absent from the latter. A return
+compares its uses with the slots the caller keeps.
 
 The original mutually recursive pair was compiled before these equalities.
 Both `liveStmt` and `liveBlock` therefore have replacements that recurse
