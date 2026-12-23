@@ -7,7 +7,8 @@ import MojoGrimoire.Core.Types
 The functions of numbers that no operator gives (#1824).
 
 Each has one exact result, which is then rounded once to the type of its
-arguments: the whole number nearest to a value or between it and zero, and
+arguments: the whole number nearest to a value or beside it, the square
+root, the parts of a number, the product and sum of three, and
 the remainder of a power. The digits of an integer are text.
 -/
 
@@ -22,9 +23,67 @@ def FloatNumber.nearest : FloatNumber → FloatNumber
     if m == 0 then .zero (q < 0) else .finite (if q < 0 then -(m : Rat) else m)
   | x => x
 
-/-- The functions that give a whole number near a value, by name. -/
-def wholeFunctions : List (Name × (FloatNumber → FloatNumber)) :=
-  [("trunc", .trunc), ("nearest", .nearest)]
+/-- The least whole number that is not less than `x`. -/
+def FloatNumber.ceil (x : FloatNumber) : FloatNumber := x.neg.floor.neg
+
+/-- A number that rounds to any format as the square root of `x` does: the
+root cut off after 64 bits or more, and one more bit when something was cut
+off. -/
+def FloatNumber.sqrt : FloatNumber → FloatNumber
+  | .finite q =>
+    if q < 0 then .nan else
+    let n : Nat := q.num.natAbs * q.den * 4 ^ 64
+    let r := n.sqrt
+    .finite (mkRat (2 * r + (if r * r == n then 0 else 1) : Nat) (2 * q.den * 2 ^ 64))
+  | .infinity true => .nan
+  | x => x
+
+/-- The parts of `x`: a fraction whose magnitude is a half or more and less
+than 1, with the sign of `x`, and the exponent of the power of two that it
+takes. Zero, an infinity and a NaN have the exponent 0. -/
+def FloatNumber.parts : FloatNumber → FloatNumber × Int
+  | .finite q =>
+    if q == 0 then (.finite 0, 0) else
+    let e := binaryExponent (if q < 0 then -q else q) + 1
+    (.finite (q * (2 : Rat) ^ (-e)), e)
+  | .negativeZero => (.finite 0, 0)
+  | x => (x, 0)
+
+/-- The functions of one floating-point number, by name. -/
+def floatFunctions : List (Name × (FloatNumber → FloatNumber)) :=
+  [("trunc", .trunc), ("nearest", .nearest), ("floor", .floor), ("ceil", .ceil), ("sqrt", .sqrt),
+   ("fraction", (·.parts.1)), ("exponent", fun x => .finite x.parts.2)]
+
+/-- `x` with the sign of `y`. -/
+def FloatNumber.copySign (x y : FloatNumber) : FloatNumber :=
+  if x.negative == y.negative then x else x.neg
+
+/-- What is left of `x` after the whole multiple of `y` that is nearest to
+it, the even one from the middle. A zero keeps the sign of `x`. -/
+def FloatNumber.nearestRemainder (x y : FloatNumber) : FloatNumber :=
+  match x, y with
+  | .nan, _ | _, .nan | .infinity _, _ => .nan
+  | _, .infinity _ => x
+  | _, _ =>
+    if !y.toBool then .nan else
+    let r := x.add ((x.div y).nearest.mul y).neg
+    if r.toBool then r else .zero x.negative
+
+/-- The functions of two floating-point numbers, by name. -/
+def floatPairFunctions : List (Name × (FloatNumber → FloatNumber → FloatNumber)) :=
+  [("copysign", .copySign), ("remainder", .nearestRemainder)]
+
+/-- `x` times two to the power of `e`. The power is the number whose bits are
+those of the exponent `e`, which wrap outside the exponents that `x`'s type
+has. -/
+def ScalarFloat.scaleBy (x : ScalarFloat) (e : Int) : ScalarFloat :=
+  let f := x.format
+  let bits := ((e + f.bias) * 2 ^ f.fractionBits) % (2 ^ f.width : Int)
+  .round f (x.value.mul (ScalarFloat.ofBits f bits.toNat).value)
+
+/-- The whole root of an integer, read as an `Int`: 0 for a negative one. -/
+def ScalarInt.root (x : ScalarInt) : ScalarInt :=
+  .ofInt x.kind (wrap x.toInt).toNat.sqrt
 
 /-- The digits of the magnitude of the integer `x` in the base `b`, at most
 16. -/

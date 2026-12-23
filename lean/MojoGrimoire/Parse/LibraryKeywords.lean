@@ -20,6 +20,17 @@ def leading (filled : List (Option Nat)) : Option (List Nat) :=
   let given := filled.takeWhile (·.isSome)
   if (filled.drop given.length).any (·.isSome) then none else some (given.filterMap id)
 
+/-- The arguments that fill the parameters `ps`, by the place of each in the
+text (`bindArgs`), and the names of the parameters that the last of them fill
+where the function has some that only a keyword reaches. Any other function has
+values only for its first parameters (`leading`). -/
+def fillers (ps : List Formal) (filled : List (Option Nat)) : Option (List Nat × List Name) :=
+  if !ps.any (·.kind == .keyword) then (leading filled).map (·, []) else
+  let given := filled.zip ps
+  let front := given.takeWhile fun (i, p) => i.isSome && p.kind != .keyword
+  let rest := (given.drop front.length).filterMap fun (i, p) => i.map (·, p.name)
+  some (front.filterMap (·.1) ++ rest.map (·.1), rest.map (·.2))
+
 /-- The callee and the arguments of a call of `f`, whose overloads have the
 parameters `cs`, with the values `values` given by the names `names`. `turned`
 says whether the order of the text differs from that of the parameters in
@@ -27,14 +38,14 @@ what the call does, which the model does not follow here. It gives none for
 that call and for one whose parameters the model does not name. -/
 def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name))
     (values : List Expr) (turned : List Nat → Bool) : Option (Name × List Expr) :=
-  let found := cs.filterMap fun ps => (bindArgs ps names).toOption
-  if names.contains (some uninitLength) then none else
+  let found := cs.filterMap fun ps => (bindArgs ps names).toOption.map (ps, ·)
+  if names.any (·.any unmodelledParameters.contains) then none else
   match cs, found with
   | [], _ => none
-  | _, filled :: _ => do
-    let order ← leading filled
+  | _, (ps, filled) :: _ => do
+    let (order, given) ← fillers ps filled
     guard (!turned order)
-    some (f, order.filterMap (values[·]?))
+    some (givenCallee given f, order.filterMap (values[·]?))
   | [ps], [] => match bindArgs ps names with
     | .error why => some (misboundCallee why, values)
     | .ok _ => none

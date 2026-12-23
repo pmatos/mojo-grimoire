@@ -324,9 +324,11 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
+      let imported := importedFunctions.filter fun f =>
+        st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, decorators := st.decorators }
+        constants := st.constants, decorators := st.decorators, imported }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
@@ -341,8 +343,9 @@ error is that of a declaration or `layout`, the first dedent to no enclosing
 indentation, the latter when both are on one line. -/
 def parseTokens (toks : List Token) (layout : Option SyntaxError := none) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  let imports := importsOf toks
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [], imports := importsOf toks }
+    { toks := withConstants imports toks, lines := [], bodies := [], imports }
   if let some layout := layout then
     if let .error e := parsed then
       if e.line < layout.line then throw e

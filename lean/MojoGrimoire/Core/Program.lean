@@ -188,7 +188,8 @@ its name or `S.m` for a method (`signatureKey`), with the claims of its
 traits (#1814). `decorators` holds the decorators of a function or a method,
 under the name that `defaults` uses, and of a struct or a trait under its
 name, but for `@fieldwise_init`, `@staticmethod` and `@implicit`, which the
-struct records (#1819). -/
+struct records (#1819). `imported` are the names of the library that the files
+import and that no program has otherwise (#1824). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -200,6 +201,7 @@ structure Program where
   signatures : List (Name × CtSig) := []
   constants : List CtConst := []
   decorators : List (Name × List Decorator) := []
+  imported : List Name := []
   deriving BEq
 
 /-- The name `n` of a declaration as its file writes it, without the number

@@ -21,8 +21,8 @@ The declarations of the core calculus: functions, structs and programs.
 A struct declares its fields, whether its values can be copied, and its
 lifecycle methods. Every struct can be moved: Mojo synthesizes a move
 initializer for a struct that declares no conformance, and the core
-calculus has no immovable struct. Copy and move initializers are always
-the synthesized ones.
+calculus has no immovable struct. A struct may declare its own copy
+and move initializers; Mojo synthesizes those it leaves out.
 
 :::readable MojoGrimoire.Core.Param
 *Definition: parameters.* A parameter $`c~x : t` has a convention $`c`, a
@@ -166,7 +166,8 @@ empty for a program that has no source, and the type parameters of each
 generic function, each with the traits that bound it, and the default
 values and the markers `/` and `*` of each function's parameters, and the
 decorators of each declaration that Mojo's syntax does not keep with it, under its
-name, or `S.m` for a method. A program with code of compile time also has the
+name, or `S.m` for a method, and the functions of the standard library that
+it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
@@ -232,7 +233,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 15110713682720054113
+MojoGrimoire.Core.Program 6030218182035265857
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 

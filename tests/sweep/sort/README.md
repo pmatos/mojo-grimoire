@@ -16,7 +16,8 @@ This rule explains the recorded result of every probe in this folder.
    function or a lambda with captures included (`so_kwcmp`, `so_closure`,
    `so_lambda`, `so_lam_cap`). The parameters are `span` and `cmp_fn`
    (`so_kw2`). `sort[stable=True](xs)` keeps equal elements in order
-   (`so_stable`, `so_stable_cmp`).
+   (`so_stable`, `so_stable_cmp`). The brackets take `stable`, a `Bool`, and
+   `T`, the type of the elements, by keyword only (`ns_s4` to `ns_s11`).
    - `xs` is a list, an array, a `Span` or a slice that can change: a
      variable, a field, an element or a `mut` parameter (`so_array`,
      `so_span`, `so_slice`, `so_field`, `so_elem`, `so_mutparam`).
