@@ -147,7 +147,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
     pure (simple (.assign (← r.place sc p) (← r.expr sc e)))
   | .expr (.call "$ctassert" (c :: _)) => do
-    unless ← truth r sc c do reject sc (.unclassed "constraint failed")
+    unless ← truth r sc c do reject sc (.violatedConstraint .bool "comptime assert")
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then

@@ -138,7 +138,6 @@ declarations are in [enums](../enums/README.md#errors-with-no-class-yet).
 | `\|` with different types | or-pattern binding 'a' has incompatible types across alternatives | `p_or_names_types` |
 | `\|` with `var` on one side | or-pattern binding 'a' must use the same 'var'/'ref' kind in each alternative | `p_or_names_conv` |
 | a `guard` that goes on | guard 'else' block must not fall through | `gd_fallthrough` |
-| a runtime value in `comptime match` | cannot use a dynamic value in 'match' subject | `cm_runtime` |
 | a name returned as a reference that can change | cannot return reference with incompatible origin mutability: ... | `rs_ret_ref` in [match](../match/README.md) |
 
 ## Forms the parser rejects

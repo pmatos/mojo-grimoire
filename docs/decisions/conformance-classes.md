@@ -298,13 +298,10 @@ that the name of an error class needs no ruling. It is an error of the type
 phase, found once the manager is typed, before the errors of the target and
 the body.
 
-## Compile-time errors with no class
+## Errors of compile-time code
 
-The errors that only compile-time code has, such as "lacking evidence to prove
-correctness" and a failed `comptime assert`, have no class yet (#1814). Their
-probes record none, and the model gives `unclassed` for each. The README of
-each folder that [the rule](../../tests/sweep/comptime/README.md) names lists
-the messages. A class for each is the human's to choose.
+See [compile-time code](conformance-classes-comptime.md) for the classes
+that only such code has, and for the messages it shares with older classes.
 
 ## Bound List methods
 

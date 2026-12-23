@@ -27,9 +27,7 @@ def problems (seed : Nat) : List String :=
   | none => ["the generator failed"]
   | some p => Reject.mutations.filterMap fun (cls, mutate) =>
     let q := mutate p
-    let got := match checkProgram (inferRaw q) with
-      | .ok _ => "nothing"
-      | .error r => CheckError.className r.error
+    let got := (Reject.rejection? q).elim "nothing" fun r => CheckError.className r.error
     if !q.roundTrips then some s!"{cls}: the printer's round trip fails"
     else if got != cls then some s!"{cls}: rejected with {got}\n{q.print}"
     else none
@@ -41,9 +39,9 @@ open Lean Elab Command in
     throwError m!"{failures.length} mutations are not rejected with their class:\n" ++
       "\n".intercalate failures
 
--- Every mutation is for a different class, and there are 46 of them, as
+-- Every mutation is for a different class, and there are 51 of them, as
 -- in `tests/conformance/diagnostics.json`.
-#guard (Reject.mutations.map (·.1)).eraseDups.length == 46
-#guard Reject.mutations.length == 46
+#guard (Reject.mutations.map (·.1)).eraseDups.length == 51
+#guard Reject.mutations.length == 51
 
 end MojoGrimoireTest.Gen.Reject

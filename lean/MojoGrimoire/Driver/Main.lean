@@ -90,7 +90,11 @@ def CheckError.className : CheckError → String
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
   | .consumingManager .. => "consumingManager"
-  | .unclassed _ => "unclassed"
+  | .unprovenConstraint .. => "unprovenConstraint"
+  | .notMaterializable .. => "notMaterializable"
+  | .failedEvaluation => "failedEvaluation"
+  | .transferFromConstant .. => "transferFromConstant"
+  | .invalidParameter .. => "invalidParameter"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String

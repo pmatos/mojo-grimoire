@@ -163,7 +163,7 @@ The excluded constructs, each temporary:
 - `List[…]` or `Array[…]` where the program declares a struct of that
   name: the compiler resolves the name to the struct, which takes no type
   arguments, and rejects the type with "'List' has no free parameters;
-  remove the extra binding", a message no class of the model maps. The
+  remove the extra binding", which is `arityMismatch`. The
   model reports it at the line of the name (`shadowApplication`) and exits
   3, as this ticket leaves the reading of the application unmodelled. A
   bare `List` or `Array`, with no `[…]`, is a syntax error, which the

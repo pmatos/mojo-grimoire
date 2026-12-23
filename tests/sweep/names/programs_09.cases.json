@@ -10,7 +10,7 @@
 {"name": "oo_ref_dup", "statements": ["def main():\n    var x = 1\n    ref x = nope"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
 {"name": "oo_ct_dup_var", "statements": ["def main():\n    comptime A = 1\n    var A = nope"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
 {"name": "oo_var_dup_ct", "statements": ["def main():\n    var A = 1\n    comptime A = nope"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'A'"},
-{"name": "oo_ct_uses_forvar", "statements": ["def main():\n    for i in range(2):\n        comptime A = i\n        print(A)"], "outcome": "rejected", "diagnostic": "cannot use a dynamic value in comptime initializer"},
+{"name": "oo_ct_uses_forvar", "statements": ["def main():\n    for i in range(2):\n        comptime A = i\n        print(A)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "cannot use a dynamic value in comptime initializer"},
 {"name": "oo_except_name_fn", "statements": ["def e() -> Int:\n    return 1\ndef main():\n    try:\n        raise Error(\"a\")\n    except e:\n        print(e)\n    print(e())"], "outcome": "finished", "stdout": ["a", "1"]},
 {"name": "oo_ct_in_for", "statements": ["def main():\n    for i in range(2):\n        comptime A = B\n        print(A)\n        comptime B = 4\ncomptime B = 2"], "outcome": "finished", "stdout": ["2", "2"]},
 {"name": "oo_ct_in_for2", "statements": ["def main():\n    comptime A = B\n    for i in range(2):\n        comptime B = 4\n        print(A)\ncomptime B = 2"], "outcome": "finished", "stdout": ["2", "2"]},

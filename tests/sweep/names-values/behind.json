@@ -20,6 +20,8 @@
     "names-values/Bx_raise": 1597,
     "names-values/Bx_ref": 1597,
     "names-values/Bx_stmt": 1597,
+    "names-values/Bx_sub": 1597,
+    "names-values/Bx_subto": 1597,
     "names-values/Bx_varT": 1597,
     "names-values/Int_add": 1597,
     "names-values/Int_addL": 1597,
@@ -41,6 +43,8 @@
     "names-values/Int_raise": 1597,
     "names-values/Int_ref": 1597,
     "names-values/Int_stmt": 1597,
+    "names-values/Int_sub": 1597,
+    "names-values/Int_subto": 1597,
     "names-values/Tr_add": 1597,
     "names-values/Tr_addL": 1597,
     "names-values/Tr_arg": 1597,
@@ -142,6 +146,7 @@
     "names-values/mod_stmt": 1597,
     "names-values/mod_sub": 1597,
     "names-values/mod_subto": 1597,
-    "names-values/mod_varT": 1597
+    "names-values/mod_varT": 1597,
+    "names-values/mod_xfer": 1597
   }
 }
