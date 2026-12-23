@@ -213,7 +213,7 @@ operators take a place where it is, without a copy.
 ```grammar MojoGrimoire.Core.BinOp
 \mathit{binop}
 add,sub,mul,floorDiv,mod  + \mid - \mid * \mid /\!/ \mid \%
-div,pow                   / \mid {*}{*}
+div,pow,matMul            / \mid {*}{*} \mid @
 bitAnd,bitOr,bitXor       \& \mid {|} \mid \hat{}
 shiftLeft,shiftRight      {<}{<} \mid {>}{>}
 
@@ -223,7 +223,8 @@ and,or                    \mathsf{and} \mid \mathsf{or}
 
 The first row is arithmetic, where $`/\!/` is division rounded
 towards negative infinity, the Lean's `floorDiv`, and $`\%` its remainder.
-The second row holds true division and the power, the third the bitwise
+The second row holds true division, the power and `@`, which only a struct
+gives a meaning, the third the bitwise
 operators and the fourth the shifts. The row after them compares two values. $`\mathsf{and}` and $`\mathsf{or}`
 short-circuit, as in Mojo: the right operand is evaluated only when the left
 one does not decide the result.
@@ -301,7 +302,7 @@ MojoGrimoire.Core.Conv 11609666784133341925
 
 MojoGrimoire.Core.UnOp 16792506552826566453
 
-MojoGrimoire.Core.BinOp 16759173266480774122
+MojoGrimoire.Core.BinOp 8793666798771603349
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 

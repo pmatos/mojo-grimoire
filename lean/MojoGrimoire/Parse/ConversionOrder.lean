@@ -29,11 +29,12 @@ def TyEnv.convertsArg (prog : Program) (env : TyEnv) (raw arg : Expr) : Bool :=
       (inferExpr prog env .unknown raw).2 != some (.struct sd.name)
   | _ => false
 
-/-- Whether the call `e` converts an argument that stands before one that
-does something: the conversion waits for it. One of a call whose arguments
-stand in another order than the parameters (`calleeTurns`) waits for its
-parameter's turn. So does the getter of a field of a subscript read late
-(`gettersWait`), the receiver of a method included. -/
+/-- Whether the call `e`, or the call that an operator makes, converts an
+argument that stands before one that does something: the conversion waits for
+it. One of a call whose arguments stand in another order than the parameters
+(`calleeTurns`) waits for its parameter's turn. So does the getter of a field
+of a subscript read late (`gettersWait`), the receiver of a method
+included. -/
 def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   let late (es : List Expr) (turned : Bool := false) : Bool :=
     let args := match e, (inferExpr prog env .unknown e).1 with
@@ -52,6 +53,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | .call f es => f != condCall && f != tupleCall && es.length ≥ 2 &&
       late es ((boundName? f).any fun g => !(calleeTurns g).1.isEmpty)
   | .method _ _ es => es.length ≥ 2 && late es
+  | .binary _ a b => late [a, b]
   | _ => false
 
 /-- The type that `v` takes first in `q[i] = v`, that of the getter, when the

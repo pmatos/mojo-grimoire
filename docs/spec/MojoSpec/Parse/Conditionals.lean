@@ -78,11 +78,11 @@ MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 11138560268885112235
 
-MojoGrimoire.Parse.Expr.splits 12538533548095896126
+MojoGrimoire.Parse.Expr.splits 6674844093199530650
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 12682581685183430119
+MojoGrimoire.Parse.BodyScope.lower 4184639989848467507
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 

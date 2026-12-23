@@ -268,6 +268,25 @@ def inPlaceStruct (prog : Program) (env : TyEnv) : Place → Option (Name × Opt
     | _ => none
   | _ => none
 
+/-- The inferred `r op= e` on the struct `s`, whose value `recv` is: the call of
+its in-place method, the instance of a generic one, or the overload of it
+that fits best (#2047). No other method stands in for it. -/
+def inPlaceCall (prog : Program) (env : TyEnv) (s : Name) (op : BinOp) (recv e : Expr) : Expr :=
+  let m := inPlaceMethod op
+  let build := fun n as =>
+    Expr.call (methodCallee s (if isNoMatchName n then operatorNoMatch m else n)) (recv :: as)
+  let typed := Thunk.mk fun _ => inferList prog env [] [e]
+  match (genericMethod prog (some (.struct s)) m).bind fun g => genericCall prog g (typed.get.map (·.2)) with
+  | some (i, ps, _) => build i (inferArgs prog env ps [e])
+  | none =>
+  match env.overloadCall prog (methodCandidates prog (.struct s) m) m
+      (Thunk.mk fun _ => (recv, some (.struct s)) :: typed.get) true
+      (fun ps => inferArgsWith prog env ps [e] (env.reusedArgs prog [e] typed.get)) build with
+  | some r => r.1
+  | none =>
+    let prms := ((declaredMethod prog (some (.struct s)) m).map (·.2.params.tail)).getD []
+    build m (inferArgs prog env prms [e] ++ defaultArgs prog (methodCallee s m) 2)
+
 /-- The inferred `p op= e` through the getter of the struct `s`, whose
 element has the type `t` (`inPlaceStruct`), from the inferred store
 `p = p op e`, a call of the setter with the receiver `q` and the index `i`:
@@ -284,9 +303,7 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op
       if op == .add then .expr (stringCall "+=" g [(inferExpr prog env .string e).1]).1
       else .expr (.call (textMulInPlace (t matches some (.str _))) [g, (inferExpr prog env .unknown e).1])
     | some (.struct u) =>
-      let m := inPlaceMethod op
-      let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
-      .expr (.call (methodCallee u m) (g :: inferArgs prog env prms [e]))
+      .expr (inPlaceCall prog env u op g e)
     | t =>
       let t := (t.filter (·.isNum)).getD .int
       let rhs := (balanced op (g, some t) (inferExpr prog env (if e matches .list .. then t else .unknown) e)).2

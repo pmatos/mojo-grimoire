@@ -83,7 +83,7 @@ MojoGrimoire.Parse.Ty.bindBuiltin 15152394360712422090
 
 MojoGrimoire.Check.typeNameError 12858279880125092598
 
-MojoGrimoire.Check.hasMethod 13613835429060303015
+MojoGrimoire.Check.hasMethod 458673647689357287
 
 MojoGrimoire.Check.methodUnaryTy 10629690792586770659
 
@@ -95,7 +95,7 @@ MojoGrimoire.Parse.TyEnv.indexOperand 6211418399831669260
 
 MojoGrimoire.Parse.TyEnv.indexBinary 6812928927969450435
 
-MojoGrimoire.Parse.chooseBinary 8542944342238075348
+MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 

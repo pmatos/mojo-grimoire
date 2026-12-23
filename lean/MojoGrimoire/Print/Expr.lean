@@ -15,6 +15,7 @@ def binOpText : BinOp → String
   | .add => "+"
   | .sub => "-"
   | .mul => "*"
+  | .matMul => "@"
   | .floorDiv => "//"
   | .mod => "%"
   | .div => "/"
@@ -45,7 +46,7 @@ def binOpPrec : BinOp → Nat
   | .bitAnd => 7
   | .shiftLeft | .shiftRight => 8
   | .add | .sub => 9
-  | .mul | .floorDiv | .mod | .div => 10
+  | .mul | .matMul | .floorDiv | .mod | .div => 10
   | .pow => 12
 
 /-- The precedences at which the left and the right operands of a binary

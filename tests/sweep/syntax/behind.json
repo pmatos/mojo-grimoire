@@ -200,7 +200,6 @@
     "syntax/pr_array_ctor_list": 1600,
     "syntax/pr_array_ctor_size": 1600,
     "syntax/pr_array_ctor_var": 1600,
-    "syntax/pr_at": 1600,
     "syntax/pr_chain": 1600,
     "syntax/pr_dot_lead": 1600,
     "syntax/pr_dot_lead_noctx": 1600,

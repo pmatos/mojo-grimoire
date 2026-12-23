@@ -200,9 +200,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       else
       match t with
       | some (.struct s) =>
-        let m := inPlaceMethod op
-        let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
-        (.expr (.call (methodCallee s m) (.place p' :: inferArgs prog env prms [e])), env)
+        (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)

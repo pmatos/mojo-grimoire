@@ -60,7 +60,7 @@ that of a method of a struct declared twice.
 *Definition: the overloads the subset keeps.* The subset keeps the
 overloads of a free function, but `print`, `len` and `range`, whose
 names are the standard library's too, and of a method, but one that the
-language calls by an operator, a subscript, a test, a call of a value or a
+language calls by a unary operator, a subscript, a test, a call of a value or a
 copy. These methods have a special name `__m__` or `copy`. The initializers
 of a struct are in the subset, and so are the methods `__enter__` and
 `__exit__`, which a `with` calls.
@@ -162,7 +162,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 5941516474804860537
+MojoGrimoire.Parse.resolvedName 2021851934737093357
 
 MojoGrimoire.Parse.supportedOverloads 12204191816112982094
 

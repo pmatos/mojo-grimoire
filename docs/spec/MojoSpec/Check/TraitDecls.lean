@@ -54,8 +54,17 @@ extra parameter optional.
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
-such trait. The trait `Sized` of the prelude requires
-`def __len__(self) -> Int`, and it is named before the traits of the program.
+such trait. These traits of the prelude require a method, and are named
+before the traits of the program:
+
+- `Sized` requires `def __len__(self) -> Int`.
+- `Boolable` requires `def __bool__(self) -> Bool`.
+- `Intable` requires `def __int__(self) -> Int`.
+- `Floatable` requires `def __float__(self) -> Float64`.
+- `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
+
+Under `SizedRaising`, `IntableRaising` and `FloatableRaising` the same method
+may raise.
 A default is not a requirement. A static requirement is met
 only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
@@ -76,7 +85,7 @@ MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 11137995717617212920
 
-MojoGrimoire.Check.preludeRequirement 11343156219543794581
+MojoGrimoire.Check.preludeRequirement 14480355705907997331
 
 MojoGrimoire.Check.unmetTrait 12586680189529407596
 

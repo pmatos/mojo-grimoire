@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Traits
 import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.Implicit
 
 /-!
 Comparison methods supplied by a struct's traits (#194). Put each default
@@ -13,7 +14,8 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The defaults available on `sd`. The two non-strict comparisons use
-the strict comparison directly, independently of any override of `__gt__`.
+the strict comparison directly, independently of any override of `__gt__`,
+and `is not` is `is` turned round, where the struct has that (#2047).
 A call through the trait names the implementation of the trait signature,
 even when the source also has a method with a different signature. -/
 def comparisonDefaults (sd : StructDecl) : List FunDecl :=
@@ -29,22 +31,42 @@ def comparisonDefaults (sd : StructDecl) : List FunDecl :=
   let ord := [method "__gt__" (call "__lt__" [b, a]),
     method "__le__" (.unary .not (call "__lt__" [b, a])),
     method "__ge__" (.unary .not (call "__lt__" [a, b]))]
-  if sd.conformances.contains "Comparable" then eqs ++ ord
-  else if sd.conformances.contains "Equatable" then eqs else []
+  let ids := [method "__isnot__" (.unary .not (call "__is__" [a, b]))]
+  (if sd.conformances.contains "Comparable" then eqs ++ ord
+  else if sd.conformances.contains "Equatable" then eqs else []) ++
+    if sd.conformances.contains "Identifiable" && sd.methods.any (baseName ·.name == "__is__") then ids else []
 
-/-- A matching declaration replaces the default. A method of another
-signature remains a candidate for a source call, with the default under
-the trait's name. Leave malformed and repeated declarations in place for
+/-- The methods `ds` of the struct `s`, with those of the name `m` renamed so
+that the one that a trait calls has the name `m` itself: the declaration of
+the trait's own signature among several, or none of them when the trait's
+default `supplied` takes that name. -/
+def comparisonNames (s : Name) (supplied : Bool) (m : Name) (ds : List FunDecl) : List FunDecl :=
+  let own := ds.filter (baseName ·.name == m)
+  let first := (own.find? (traitComparison s)).map (·.name)
+  ds.map fun fd =>
+    if baseName fd.name != m then fd
+    else if supplied then { fd with name := overloadName m (((overloadIndex fd.name).getD 0) + 1) }
+    else if some fd.name == first then { fd with name := m }
+    else if fd.name == m && first.isSome then { fd with name := first.getD m }
+    else fd
+
+/-- A matching declaration replaces the default. Methods of other
+signatures remain candidates for a source call, with the default under
+the trait's name (`comparisonNames`). Leave malformed and repeated declarations in place for
 their own diagnostics. -/
 def withDefaults (sd : StructDecl) : StructDecl :=
-  let defaults := (comparisonDefaults sd).filter fun d =>
-    match sd.methods.filter (·.name == d.name) with
+  let own (m : Name) := sd.methods.filter (baseName ·.name == m)
+  let given := comparisonDefaults sd
+  let defaults := given.filter fun d =>
+    match own d.name with
     | [] => true
     | [fd] => (operatorMisfit fd).isNone && !traitComparison sd.name fd
-    | _ => false
-  let methods := sd.methods.map fun fd =>
-    if defaults.any (·.name == fd.name) then { fd with name := overloadName fd.name 1 }
-    else fd
+    | ds => decide (ds.map (·.name)).Nodup && !ds.any (traitComparison sd.name)
+  let named := if given.isEmpty then [] else "__lt__" :: given.map (·.name)
+  let methods := named.foldl (init := sd.methods) fun ds m =>
+    if decide ((own m).map (·.name)).Nodup then
+      comparisonNames sd.name (defaults.any (·.name == m)) m ds
+    else ds
   { sd with methods := methods ++ defaults }
 
 /-- Append each supplied method to the recorded member order too, keeping
@@ -61,12 +83,20 @@ def supplyComparisons (prog : Program) : Program :=
       | _, _ => .struct i ms
   { prog with structs, order }
 
-/-- Pick between a default and a differently shaped source declaration.
-The receiver here is the one being considered in either direction. A call
-without those two candidates keeps that lookup's result. -/
-def TyEnv.comparisonTarget (prog : Program) (env : TyEnv) (s : Name) (fd : FunDecl)
+/-- Pick among the declarations of the operator's method `fd` of the struct
+`s`: its overloads, a comparison's default included (#2047), or the instance
+of a generic one for the other operand's type. The receiver here is the one
+being considered in either direction. A method declared once keeps that
+lookup's result. When none fits, or two fit equally well, the declaration
+has a name that says so, and the operator turns to the other direction. -/
+def TyEnv.operatorTarget (prog : Program) (env : TyEnv) (s : Name) (fd : FunDecl)
     (reflected : Bool) (a b : Expr × Option Ty) : FunDecl :=
-  if !suppliedComparison fd then fd else
+  if let some g := genericMethod prog (some (.struct s)) fd.name then
+    match genericCall prog g [(if reflected then a else b).2] with
+    | some (i, ps, r) =>
+      { fd with name := i, params := fd.params.take 1 ++ ps, result := r }
+    | none => fd
+  else
   let cands := methodCandidates prog (.struct s) fd.name
   if cands.length < 2 then fd else
     let args := if reflected then [b, a] else [a, b]
@@ -74,5 +104,37 @@ def TyEnv.comparisonTarget (prog : Program) (env : TyEnv) (s : Name) (fd : FunDe
     | .one c => c.fd
     | .ambiguous => { fd with name := ambiguousName fd.name }
     | .noneFit => { fd with name := operatorNoMatch fd.name }
+
+/-- The call of the method `m` that the struct `s` declares, with the operand
+`a` as its receiver and `b` as its argument: of the overload that fits best,
+or of its one declaration (#2047). An operator without a reflected method is
+this call. -/
+def TyEnv.operandCall (prog : Program) (env : TyEnv) (s m : Name) (a b : Expr × Option Ty) :
+    Expr × Option Ty :=
+  let build := fun n as =>
+    Expr.call (methodCallee s (if isNoMatchName n then operatorNoMatch m else n)) (a.1 :: as)
+  let passed := fun (ps : List Param) => match ps with
+    | prm :: _ => [(operandFor prog prm b).1]
+    | [] => [b.1]
+  match env.overloadCall prog (methodCandidates prog (.struct s) m) m (Thunk.mk fun _ => [a, b]) true
+      passed build with
+  | some r => r
+  | none =>
+    let sig := (declaredMethod prog (some (.struct s)) m).map fun (_, fd) => funSig fd true
+    (build m (passed (sig.elim [] (·.params))), sig.map (·.result))
+
+/-- The operator that the callee `f` stands for on the operands that `args`
+gives, if it is `is` or `is not`: the method of the left one's struct (#2047),
+or the test of an optional value (`identity`). -/
+def TyEnv.identity (prog : Program) (env : TyEnv) (f : Name)
+    (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
+  if f != isCall && f != isNotCall then none else
+  match args.get with
+  | [a, b] =>
+    let m := if f == isCall then "__is__" else "__isnot__"
+    match declaredMethod prog a.2 m with
+    | some (s, _) => some (env.operandCall prog s m a b)
+    | none => some (MojoGrimoire.Parse.identity prog (f == isNotCall) a b)
+  | _ => none
 
 end MojoGrimoire.Parse

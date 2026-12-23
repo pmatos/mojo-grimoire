@@ -191,6 +191,13 @@ or a getter of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.waits sc.prog e then sc.loadFirst e (← sc.hoistAll es) else pure es
 
+/-- The operator `op` on the operands `a` and `b`, evaluated now where a
+conversion waits for them (`beforeConversions`, #2047). -/
+def BodyScope.lowerOperands (sc : BodyScope) (op : BinOp) (a b : Expr) : LowerM Expr := do
+  match ← sc.beforeConversions (.binary op a b) [a, b] with
+  | [a, b] => pure (.binary op a b)
+  | _ => pure (.binary op a b)
+
 /-- The operands `es` of an operation, each evaluated now when the getter of
 one waits for another (`TyEnv.gettersWait`). -/
 def BodyScope.beforeGetters (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do

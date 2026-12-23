@@ -25,7 +25,7 @@ has the stored-value operations, and a literal its own members
 (`literalHasMember`, #238). -/
 def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   match t with
-  | .num _ => m != "__call__"
+  | .num _ => !["__call__", "__matmul__"].contains m
   | .string => (StringOp.ofMethod m).isSome
   | .bool => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__", "__bool__", "__and__",
       "__or__", "__xor__"].contains m
@@ -185,7 +185,8 @@ def inferredOperatorArity (m : Name) : Option Nat :=
       "__rfloordiv__", "__rmod__", "__iadd__", "__isub__", "__imul__", "__truediv__", "__and__",
       "__or__", "__xor__", "__lshift__", "__rshift__", "__rtruediv__", "__rand__", "__ror__",
       "__rxor__", "__rlshift__", "__rrshift__", "__rpow__", "__itruediv__", "__ifloordiv__",
-      "__imod__", "__iand__", "__ior__", "__ixor__", "__ilshift__", "__irshift__"].contains m
+      "__imod__", "__iand__", "__ior__", "__ixor__", "__ilshift__", "__irshift__", "__matmul__",
+      "__rmatmul__", "__imatmul__"].contains m
     then some 2
   else none
 
@@ -196,7 +197,7 @@ def operatorArity (m : Name) : Option (Nat × Nat) :=
   if m == "__pow__" || m == "__ipow__" then some (2, 3)
   else if ["__await__", "__mlir_i1__"].contains m then some (1, 1)
   else if inPlaceOperator m ||
-      ["__matmul__", "__rmatmul__", "__contains__", "__is__", "__isnot__"].contains m
+      ["__contains__", "__is__", "__isnot__"].contains m
     then some (2, 2)
   else (inferredOperatorArity m).map fun n => (n, n)
 

@@ -29,9 +29,10 @@ registers that is no place, such as a literal or the `Int` that a call
 returns.
 :::
 
-:::readable MojoGrimoire.Parse.fitsParam
+:::readable MojoGrimoire.Parse.fitsParam MojoGrimoire.Parse.operandFor
 *Rule: converted operands.* The operand of an operator on a struct is the
-argument of its method, and converts as one. In `a + 2` the method of `a`
+argument of its method, and converts as one: to an optional value that holds
+it, by an initializer of the parameter's type, or as a literal of that type. In `a + 2` the method of `a`
 takes `2`. In `1 == a` the comparison is that of `a` with `1`, so `1`
 converts, while in `2 + a` nothing does.
 :::
@@ -49,6 +50,8 @@ MojoGrimoire.Parse.inferConverted 11141130852314391936
 MojoGrimoire.Parse.inferPassed 12041926010981172679
 
 MojoGrimoire.Parse.fitsParam 16804870019157641070
+
+MojoGrimoire.Parse.operandFor 11492207104917024389
 
 MojoGrimoire.Parse.mergedValues 7053043029704096323
 ```

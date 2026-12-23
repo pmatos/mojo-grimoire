@@ -16,7 +16,9 @@ arguments, in the order of the text, before it converts the first one. Then
 it runs the conversions, in the order of its parameters. So in
 `f(e(1), e(2))`, where both arguments convert, both calls of `e` run before
 either conversion, and `f(b=e(1), a=e(2))` runs `e(1)` first and converts
-the value of `a` first. An element of a list or a tuple literal converts as soon
+the value of `a` first. An operator that calls a method is such a call too: in
+`e(1) + e(2)` both calls of `e` run before the left operand converts for a
+reflected method. An element of a list or a tuple literal converts as soon
 as it is evaluated. The arguments are also evaluated first when a getter waits
 for one of them (see when a field of a subscript is read).
 :::
@@ -32,7 +34,7 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 5087922466895922013
+MojoGrimoire.Parse.TyEnv.waits 10807554923081676516
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 

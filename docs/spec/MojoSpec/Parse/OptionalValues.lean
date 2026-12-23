@@ -32,7 +32,7 @@ with the type `Optional` alone, hold a value of the type that $`x` has with
 nothing expected of it.
 :::
 
-:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.identity MojoGrimoire.Parse.identityCall
+:::readable MojoGrimoire.Parse.emptyTest MojoGrimoire.Parse.isNone MojoGrimoire.Parse.noneTest MojoGrimoire.Parse.identity
 *Rule: tests for `None`.* `o is None`, `o == None` and `None == o` hold when
 $`o` is empty, and `o is not None`, `o != None` and `None != o` when it is
 full. This needs no comparison of what $`o` holds. `None is o` is rejected:
@@ -69,8 +69,6 @@ MojoGrimoire.Parse.isNone 3707608648094452268
 MojoGrimoire.Parse.noneTest 7726172908097340965
 
 MojoGrimoire.Parse.identity 9566693919987873397
-
-MojoGrimoire.Parse.identityCall 13452467606469266262
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 

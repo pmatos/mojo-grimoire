@@ -358,13 +358,15 @@ def dotParts (g : Name) : List String :=
 
 /-- The struct and the method that the callee `f` names, and whether it is
 reflected, when it is a `methodCallee`, whatever its arguments' turns
-(`turnedCallee`). -/
+(`turnedCallee`). The name of an instance of a generic method, `S.m[T]`, has
+the struct's in it. -/
 def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
   let f := calleeName f
   let (reflected, g) := if f.startsWith "~" then (true, (f.drop 1).toString) else (false, f)
   -- The brackets of a type, `SIMD[DType.int8, 4]`, may hold dots.
   match if g.contains '[' then dotParts g else g.splitOn "." with
   | [s, m] => some (s, m, reflected)
+  | [s, t, m] => if s == t then some (s, t ++ "." ++ m, reflected) else none
   | _ => none
 
 /-- Whether the callee `f` is the setter that `q[i] = e` calls. A call of it

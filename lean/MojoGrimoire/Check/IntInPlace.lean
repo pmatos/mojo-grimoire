@@ -20,6 +20,7 @@ open MojoGrimoire.Core
 def inPlaceMethod : BinOp → Name
   | .sub => "__isub__"
   | .mul => "__imul__"
+  | .matMul => "__imatmul__"
   | .floorDiv => "__ifloordiv__"
   | .mod => "__imod__"
   | .div => "__itruediv__"

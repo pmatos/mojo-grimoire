@@ -45,6 +45,14 @@ def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr �
     if r.2.any (byValueIn prog) then (converted? prog exp r).getD r else r
   else infer exp
 
+/-- The inferred operand `r` passed to the parameter `prm` of a method that an
+operator calls: an optional value that holds it, a conversion that the
+parameter's type declares, or a literal that takes the parameter's type
+(#2047). -/
+def operandFor (prog : Program) (prm : Param) (r : Expr × Option Ty) : Expr × Option Ty :=
+  (((heldTy? prog prm.ty).bind fun u => wrapped prm.ty u r) <|> converted? prog prm.ty r).getD
+    (given prm.ty r)
+
 /-- Whether a value of the type `u` fits the parameter `p`, also by a
 conversion that its type declares. -/
 def fitsParam (prog : Program) (u : Ty) (p : Param) : Bool :=

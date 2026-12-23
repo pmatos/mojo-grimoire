@@ -94,15 +94,6 @@ def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × 
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)
   else (.call isNotCall [], some .bool)
 
-/-- The operator that the callee `f` stands for on the operands that `args`
-gives, if it is `is` or `is not` (`identity`). -/
-def identityCall (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
-    Option (Expr × Option Ty) :=
-  if f != isCall && f != isNotCall then none else
-  match args.get with
-  | [a, b] => some (identity prog (f == isNotCall) a b)
-  | _ => none
-
 /-- The operation `op`, `==` or `!=`, on the inferred operands `a` and `b`,
 of which one is an optional value: a test for `None` (`noneTest`), or the
 method that compares two of one type, when what they hold can be compared.

@@ -23,7 +23,7 @@ def compOps : List (String × BinOp) :=
 def addOps : List (String × BinOp) := [("+", .add), ("-", .sub)]
 
 /-- The multiplicative operators. -/
-def mulOps : List (String × BinOp) := [("*", .mul), ("//", .floorDiv), ("%", .mod), ("/", .div)]
+def mulOps : List (String × BinOp) := [("*", .mul), ("@", .matMul), ("//", .floorDiv), ("%", .mod), ("/", .div)]
 
 /-- The operators of one level of precedence. -/
 abbrev OpLevel := List (String × BinOp)

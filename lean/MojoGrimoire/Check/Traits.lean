@@ -85,7 +85,7 @@ def traitComparison (s : Name) (fd : FunDecl) : Bool :=
 the wrong operand count has its own error at signature resolution. -/
 def checkComparable (sd : StructDecl) : Except CheckError Unit := do
   unless sd.conformances.contains "Comparable" do return
-  unless (findMethod sd "__lt__").any (traitComparison sd.name) do
+  unless sd.methods.any (fun fd => baseName fd.name == "__lt__" && traitComparison sd.name fd) do
     throw (.traitConformance sd.name "Comparable")
 
 /-- The synthesized methods follow all source members. Their bodies use

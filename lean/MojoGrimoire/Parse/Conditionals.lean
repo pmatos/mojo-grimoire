@@ -69,7 +69,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
       env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
   | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
-  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b ||
+  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b || env.waits prog (.binary op a b) ||
       op != .and && op != .or && env.gettersWait prog [a, b]
 
 /-- Whether one of the expressions `es` makes the value of a conditional. -/
@@ -227,9 +227,9 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       if (← get).env.gettersWait sc.prog [x, b] then
         let x ← sc.hoist x
         return .binary op x (← sc.hoist (← sc.lower .unknown b))
-      if !Expr.splits sc.prog (← get).env b then return .binary op x b
+      if !Expr.splits sc.prog (← get).env b then return ← sc.lowerOperands op x b
       let x ← sc.hoist x
-      return .binary op x (← sc.lower .unknown b)
+      return ← sc.lowerOperands op x (← sc.lower .unknown b)
     if !Expr.splits sc.prog (← get).env b then return .binary op x b
     let h ← hiddenName
     sc.emit (.decl h .unknown (some x))

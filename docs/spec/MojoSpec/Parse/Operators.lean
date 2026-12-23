@@ -16,8 +16,8 @@ name one lane of a `SIMD` vector.
 :::readable MojoGrimoire.Parse.compOps MojoGrimoire.Parse.addOps MojoGrimoire.Parse.mulOps MojoGrimoire.Parse.OpLevel MojoGrimoire.Parse.binaryLevels MojoGrimoire.Parse.powOps MojoGrimoire.Parse.acceptOp MojoGrimoire.Parse.acceptIs
 *Definition: operators.* The comparisons `<`, `<=`, `>`, `>=`, `==` and
 `!=` take operands of the levels below them. From the loosest to the
-tightest these are `|`; `^`; `&`; `<<` and `>>`; `+` and `-`; and `*`, `//`,
-`%` and `/`. The operators of one level associate to the left. `**` binds
+tightest these are `|`; `^`; `&`; `<<` and `>>`; `+` and `-`; and `*`, `@`,
+`//`, `%` and `/`. The operators of one level associate to the left. `**` binds
 tighter still: it is tighter than a unary operator on its left and looser
 than one on its right, and it associates to the right. So `-3 ** 2` is
 $`-9`, `2 ** 3 ** 2` is $`512`, and `x ** -y` negates `y` alone.
@@ -53,7 +53,7 @@ MojoGrimoire.Parse.compOps 10783235882272801618
 
 MojoGrimoire.Parse.addOps 2834232228348425493
 
-MojoGrimoire.Parse.mulOps 15721128989585286098
+MojoGrimoire.Parse.mulOps 10047635478245047656
 
 MojoGrimoire.Parse.OpLevel 14728404743327447493
 

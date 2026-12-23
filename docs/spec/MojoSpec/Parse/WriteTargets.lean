@@ -62,6 +62,13 @@ the getter takes it `var`, as in `s[key()] += 1`, the setter's use of it is
 a use of an uninitialized value.
 :::
 
+:::readable MojoGrimoire.Parse.inPlaceCall
+*Rule: an in-place operator on a struct.* `a op= b` is the call of the method
+that `op=` names on `a`, such as `a.__iadd__(b)`, chosen among its overloads as any
+call is, and nothing else: `b` has no reflected form of it, and `a = a op b`
+does not stand in for it.
+:::
+
 :::readable MojoGrimoire.Parse.inPlaceStruct MojoGrimoire.Parse.inPlaceThrough
 *Rule: an in-place operator through a getter.* `s[i] op= e`, where the
 struct of `s` declares `__getitem__` and `__setitem__` but the element is
@@ -181,7 +188,9 @@ MojoGrimoire.Parse.movedPlace 6898935761014254275
 
 MojoGrimoire.Parse.inPlaceStruct 16685082875728419362
 
-MojoGrimoire.Parse.inPlaceThrough 6331799769601787341
+MojoGrimoire.Parse.inPlaceCall 16727435712853772403
+
+MojoGrimoire.Parse.inPlaceThrough 10962410264365802298
 
 MojoGrimoire.Parse.refSubscript 10470820088658562183
 

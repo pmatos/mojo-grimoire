@@ -258,7 +258,8 @@ operands have turns, as those of a call whose arguments are given by keyword
 do (`operandTurns`). No name of a program
 holds `.` or `~`, so no such callee names a function or a struct. A dot inside the
 brackets of a type, as in `SIMD[DType.int8, 4]`, separates nothing. The
-setter callee is the one that $`q[i] = e` calls. The
+name of an instance of a generic method, such as $`S.m[T]`, follows the struct's.
+The setter callee is the one that $`q[i] = e` calls. The
 in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
 that $`p \mathrel{+}= e`, $`p \mathrel{<<}= e` and the other in-place
 operators call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
@@ -294,7 +295,7 @@ MojoGrimoire.Core.tempsList 12468348240173800942
 
 MojoGrimoire.Core.methodCallee 16943423859498266162
 
-MojoGrimoire.Core.calleeMethod 7494290936530381237
+MojoGrimoire.Core.calleeMethod 6793433009822997282
 
 MojoGrimoire.Core.inPlaceCallee 8964843172228481350
 

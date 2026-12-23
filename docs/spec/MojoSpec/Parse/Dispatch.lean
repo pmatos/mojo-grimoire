@@ -63,11 +63,14 @@ called on a place: the method's call with the place first, as `self`,
 then the other arguments, and the method's result as its type.
 :::
 
-:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.otherParam
+:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.otherParam MojoGrimoire.Parse.operatorCall
 *Definition: the methods an operator may call.* A struct type declares a
 method by its name. The reflected method of a binary operator, called on
 its right operand, is `MojoGrimoire.Check.reflectedMethod`. The parameter that takes a binary operator's other operand is
-the single operand after `self`. The `out` result does not count
+the single operand after `self`. `__pow__` may have a third parameter, with a
+default. In the body of a trait's own method the operand is a value that
+implements the trait, and the operator is a call of the method on that value.
+The `out` result does not count
 when choosing between a forward and a reflected operator, including
 an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
@@ -116,11 +119,11 @@ fits its parameter, else the reflected method of $`b`'s struct when $`a`
 fits its parameter, whatever $`a`'s type, its own included, else the
 method of $`a`'s struct, whose misfit validation reports; with no
 method of $`a`'s struct and no reflected method that fits, the operator
-stays as it is. A comparison default and a differently shaped source
-method compete before each direction is tested. When the forward
-method is ambiguous, a unique reflected match wins. A reflected overload
-with no candidate reports `noMatchingMethod` if there is no forward
-method. The two inputs exclude an `out` result, even if it is written
+stays as it is. The overloads of a method, the default of a comparison
+among them, compete before each direction is tested. When the forward
+method is ambiguous, or none of its overloads fits, a unique reflected match
+wins. When neither direction has one method that fits, the error is that of
+the forward one. The two inputs exclude an `out` result, even if it is written
 first. A function operand may fit through the same conversions as a
 function argument. A method fits only when its receiver and its other
 operand can be passed with their conventions: a `mut` parameter, `self`
@@ -196,7 +199,7 @@ MojoGrimoire.Parse.callOfCallable 751034221165176112
 
 MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
-MojoGrimoire.Parse.otherParam 7688086069475894208
+MojoGrimoire.Parse.otherParam 14677978631574399620
 
 MojoGrimoire.Parse.TyEnv 2452405899089079556
 
@@ -217,15 +220,15 @@ MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 
-MojoGrimoire.Parse.chooseBinary 8542944342238075348
+MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Parse.toBool 17654887495682290899
+MojoGrimoire.Parse.toBool 436326567360570212
 
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
@@ -244,4 +247,6 @@ MojoGrimoire.Check.subscriptType 15409164397495447654
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
+
+MojoGrimoire.Parse.operatorCall 1349059559253874890
 ```

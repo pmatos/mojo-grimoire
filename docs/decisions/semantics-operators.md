@@ -2,8 +2,8 @@
 
 This page continues [semantics.md](semantics.md) with what an operator, a
 subscript or a call means when its operand is a struct of the program.
-[semantics-comparisons.md](semantics-comparisons.md) says what it means
-when it compares two arrays, two lists or two `Bool`s.
+[semantics-comparisons.md](semantics-comparisons.md) has arrays, lists and
+`Bool`s, [semantics-own-operators.md](semantics-own-operators.md) overloads.
 
 ## Methods that a struct declares
 
