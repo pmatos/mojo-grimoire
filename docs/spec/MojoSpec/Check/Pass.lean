@@ -57,6 +57,8 @@ only read, `unprovenConstraint`.
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
 A cell that takes the pointer a call gives has the origin of that pointer.
+A pointer is never destroyed, so the condition of a loop may fill its cell
+again.
 :::
 
 :::readable MojoGrimoire.Check.lateErrors
