@@ -132,9 +132,10 @@ def renameCall (σ : List (Name × String)) : Expr → Expr
 
 /-- The methods that the archetype `a` with the bounds `bs` has: each
 method of a trait that a bound is or inherits, by the order of the
-traits, under its first name, with the trait replaced by `a`; and the
+traits, under its first name, with the trait replaced by `a`; the
 comparisons of `Equatable` and `Comparable`, each taking another value of
-`a` and giving a `Bool`. -/
+`a` and giving a `Bool`; and what a prelude trait of one method requires
+(`preludeRequirement`). -/
 def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
   let probe : StructDecl :=
     { name := a, fields := [], copying := .none, fieldwiseInit := false, init := none,
@@ -147,7 +148,8 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
     ⟨m, [⟨.read, "self", .struct a⟩, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
   let ops := (if names.contains "Equatable" || names.contains "Comparable" then ["__eq__", "__ne__"] else []) ++
     (if names.contains "Comparable" then ["__lt__", "__le__", "__gt__", "__ge__"] else [])
-  fromTraits ++ (ops.filter fun m => !fromTraits.any (·.name == m)).map compare
+  fromTraits ++ (ops.map compare ++ names.filterMap (preludeRequirement a)).filter fun fd =>
+    !fromTraits.any (·.name == fd.name)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
 with the bounds `bs`, whose static methods are its traits'. -/
