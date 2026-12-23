@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Conditionals
+import MojoGrimoire.Parse.ComprehensionTypes
 
 /-!
 The statements that hold conditional expressions (#1753).
@@ -14,6 +14,16 @@ setter writes, or when the statement does anything else with it
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The conditional `e` that makes a value of the type `t`, of which the
+type `exp` is expected, with that type: any other `t` than `None`, and no
+other than `exp` where one is. -/
+def BodyScope.madeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) :
+    Option (Ty × Expr × Expr × Expr) := do
+  let parts ← valueConditional? sc.prog env e
+  let (e, env) := (Expr.visit sc.typedStandIn e).run env
+  let t ← sc.typeInPlace? env exp e
+  pure (t, parts)
 
 /-- The parts of the place `p = q[i]`, when `p = e` calls a setter whose
 arguments are converted after `e` has the type given (`TyEnv.storedAs`). -/
@@ -110,6 +120,7 @@ def Stmt.splits (prog : Program) (env : TyEnv) : Stmt → Bool
 def BodyScope.inferSimple (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
     List Stmt × TyEnv :=
   if !Stmt.splits sc.prog env s then sc.inferLine env s rest else
+  let s := if Stmt.names listCompCall s then ((Stmt.visit (freshTargets clauseDepth) s).run env.vars.length).1 else s
   let (left, st) := (sc.lowerStmt s).run { env }
   left.foldl (init := (st.done.reverse, st.env)) fun (ss, env) s =>
     let (here, env) := sc.inferLine env s rest
@@ -120,6 +131,7 @@ block evaluates first, with the types in scope after them and what is left
 of `e`. -/
 def BodyScope.lowerHead (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt × TyEnv × Expr :=
   if !Expr.splits sc.prog env e then ([], env, e) else
+  let e := if Expr.names listCompCall e then ((Expr.visit (freshTargets clauseDepth) e).run env.vars.length).1 else e
   let (e, st) := (sc.lower .unknown e).run { env }
   (st.done.reverse, st.env, e)
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Reach
 import MojoGrimoire.Parse.Assigned
+import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ConversionOrder
 import MojoGrimoire.Parse.InferLine
 
@@ -26,11 +27,15 @@ structure Lowering where
 /-- A step that may add statements before the one that is read. -/
 abbrev LowerM := StateM Lowering
 
-/-- Adds the statement `s`, once inferred. -/
-def BodyScope.emit (sc : BodyScope) (s : Stmt) : LowerM Unit :=
+/-- Adds the statement `s`, once inferred, before the statements `rest` of its
+block. -/
+def BodyScope.emitBefore (sc : BodyScope) (s : Stmt) (rest : List Stmt) : LowerM Unit :=
   modify fun st =>
-    let (ss, env) := sc.inferLine st.env s []
+    let (ss, env) := sc.inferLine st.env s rest
     { env, done := ss.reverse ++ st.done }
+
+/-- Adds the statement `s`, once inferred. -/
+def BodyScope.emit (sc : BodyScope) (s : Stmt) : LowerM Unit := sc.emitBefore s []
 
 /-- The statements that `m` adds, as a block of their own. -/
 def asBlock (m : LowerM Unit) : LowerM (List Stmt) := do
@@ -71,7 +76,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call "$chain" _ | .call "$assign" _ => true
+  | .call "$chain" _ | .call "$assign" _ | .call "$listcomp" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es)
   | .list _ es | .listInit _ es => Expr.listSplits prog env es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es)
@@ -192,6 +197,26 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
     sc.emit (.decl h t (some e))
     put (.transfer (.var h))
 
+/-- What the hidden variable of a comprehension of the type `t` starts as: the
+value that the type makes without an argument. A type that has none has no
+`append` either. -/
+def emptyValue : Ty → Option Expr
+  | .list u => some (.list (.list u) [])
+  | .struct s => some (.call s [])
+  | _ => none
+
+/-- Whether a value of the type `t` has a method `append` that takes one
+value. -/
+def appends (prog : Program) (t : Ty) : Bool :=
+  t matches .list _ || (methodSig prog t "append" 1) matches .ok _
+
+/-- What `m` gives, with nothing that it adds kept. -/
+def dryRun {α : Type} (m : LowerM α) : LowerM α := do
+  let before ← get
+  let r ← m
+  set before
+  pure r
+
 /-- The type of the elements of the literals of the type `t`. -/
 def elementsOf (prog : Program) (t : Ty) (n : Nat) : List Ty :=
   match t with
@@ -238,15 +263,13 @@ def valueConditional? (prog : Program) (env : TyEnv) : Expr → Option (Expr × 
     if (env.picked prog a b).isNone && (env.pickedAfter prog a b).isNone then some (c, a, b) else none
   | _ => none
 
-/-- The conditional `e` that makes a value of the type `t`, of which the
-type `exp` is expected, with that type: any other `t` than `None`, and no
-other than `exp` where one is. -/
-def BodyScope.madeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) :
-    Option (Ty × Expr × Expr × Expr) := do
-  let parts ← valueConditional? sc.prog env e
+/-- The type of the value that the conditional `e` makes where the type `exp` is
+expected, when it can be made in place: any other than `None`, and no other than
+`exp` where one is. -/
+def BodyScope.typeInPlace? (sc : BodyScope) (env : TyEnv) (exp : Ty) (e : Expr) : Option Ty := do
   let t ← sc.typeOf env exp e
   guard (t != .noneType && (exp == .unknown || t == exp))
-  pure (t, parts)
+  pure t
 
 /-- Whether an assignment to the place `p` stores into it directly: it is a
 variable, what a returned reference points to, or a field or an element of

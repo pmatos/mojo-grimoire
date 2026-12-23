@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.Lowering MojoGrimoire.Parse.LowerM MojoGrimoire.Parse.BodyScope.emit MojoGrimoire.Parse.asBlock MojoGrimoire.Parse.hiddenName MojoGrimoire.Parse.BodyScope.heldValue MojoGrimoire.Parse.BodyScope.typeOf
+:::readable MojoGrimoire.Parse.Lowering MojoGrimoire.Parse.LowerM MojoGrimoire.Parse.BodyScope.emitBefore MojoGrimoire.Parse.BodyScope.emit MojoGrimoire.Parse.asBlock MojoGrimoire.Parse.hiddenName MojoGrimoire.Parse.BodyScope.heldValue MojoGrimoire.Parse.BodyScope.typeOf
 *Definition: statements before a statement.* A statement may stand for some
 statements that run before it, with hidden variables that hold their values,
 and then for itself, with a hidden variable moved in place of an expression.
@@ -76,13 +76,33 @@ passed by value, such as `Int`, the value is the one that was assigned. $`x`
 must exist, for `:=` declares nothing, and it may be uninitialized before.
 :::
 
-:::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.madeInPlace? MojoGrimoire.Parse.storesDirectly
-*Rule: a conditional made in place.* The value of a conditional that
-initializes a variable, that is assigned to a place or that is returned is
-made there, with no value in between: `var x = a if c else b` is
-`var x: T` and then an `if` that assigns one of the arms to `x`. The value is
-made apart and then converted or stored when its type is another than the
-one expected, and when a setter writes the element assigned to.
+:::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.typeInPlace? MojoGrimoire.Parse.storesDirectly
+*Definition: storage for a conditional.* The value of a conditional can be
+made where the statement puts it when it has a type other than `None`, which
+is the one expected if there is one, and when an assignment stores into the
+place directly: a variable, what a returned reference points to, or a field or
+an element of one that no setter writes and whose index runs no call.
+:::
+
+:::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
+*Rule: evaluating a comprehension.* `[e for x in xs if c]` is a hidden variable
+and the statements that the comprehension abbreviates, which run before the
+statement that holds it:
+
+```
+var h = X()
+for x in xs:
+    if c:
+        h.append(e)
+```
+
+The clauses nest in the order of the text. `X` is the type expected of the
+comprehension, if there is one: any type that makes a value without an
+argument and has the method `append`. A type without the method is
+`missingMethod`. An element `[]` is `invalidType`, whatever is expected.
+With no type expected, `X` is `List[T]`, where `T` is the
+type that `var y = e` gives `y`. The parameter of a call, an operand, an
+arm of a conditional and the element of another comprehension expect no type.
 :::
 
 ```pins
@@ -91,7 +111,7 @@ MojoGrimoire.Parse.Lowering 3543609504857354990
 
 MojoGrimoire.Parse.LowerM 7275428072462822051
 
-MojoGrimoire.Parse.BodyScope.emit 6647463511108656892
+MojoGrimoire.Parse.BodyScope.emit 2252423798304927725
 
 MojoGrimoire.Parse.asBlock 8552253758788383092
 
@@ -99,21 +119,15 @@ MojoGrimoire.Parse.hiddenName 1428133267957771077
 
 MojoGrimoire.Parse.BodyScope.heldValue 7175709301072156641
 
-MojoGrimoire.Parse.BodyScope.typeOf 12840571249260478125
+MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 9806973440663002197
+MojoGrimoire.Parse.Expr.splits 14068586400917325465
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
 MojoGrimoire.Parse.elementsOf 4948928353019047182
-
-MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
-
-MojoGrimoire.Parse.BodyScope.keepSecond 16097748303618103375
-
-MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 
 MojoGrimoire.Parse.BodyScope.hoist 624809244110088739
 
@@ -123,19 +137,19 @@ MojoGrimoire.Parse.BodyScope.hoistPlace 8699567560298681672
 
 MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
-MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
-
-MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
-
 MojoGrimoire.Parse.BodyScope.giveArm 15209844368666801602
 
 MojoGrimoire.Parse.madeByCall 6748596588528376571
 
-MojoGrimoire.Parse.BodyScope.assignTo 15105818386524008525
+MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
-MojoGrimoire.Parse.valueConditional? 10886063446458344723
+MojoGrimoire.Parse.BodyScope.lowerCall 10375299062173723240
 
-MojoGrimoire.Parse.BodyScope.madeInPlace? 12159598689758918501
+MojoGrimoire.Parse.BodyScope.emitBefore 15015681054241055662
 
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.emptyValue 5802110229557791313
+
+MojoGrimoire.Parse.appends 8056997196147903162
+
+MojoGrimoire.Parse.dryRun 4306499214311671483
 ```

@@ -214,18 +214,14 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "for" then
       let start := (← get).lines
       markStmt
-      let binding ← if ← acceptKw "var" then pure LoopBinding.var
-        else if ← acceptKw "ref" then pure .ref else pure .plain
+      let binding ← loopKeyword
       let stored := binding == .plain && [some (.sym "."), some (.sym "[")].contains (← peek2)
       let bound ← if stored then pure (.place (.var targetName)) else namePattern (fun _ => false) n
-      let target ← if stored then loopTarget n else pure []
+      let target ← if stored then storedTarget n else pure []
       expectKw "in"
       let source ← expr n
-      let kind : PatternKind := if binding == .var then .var else .ref
-      let (x, parts) : Name × List Stmt := match bound with
-        | .place (.var x) => (x, target)
-        | .call _ ps => (unpackName, unpackInto kind unpackDepth unpackName ps)
-        | _ => ("_", [])
+      let (x, parts) := loopTarget binding bound
+      let parts := target ++ parts
       let _ ← markParts (.pass :: parts)
       let body ← withLocals (x :: boundIn parts) (block false n)
       loopElse start (.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)) n
@@ -247,7 +243,7 @@ def loopElse (start : List Nat) (loop : Stmt) (fuel : Nat) : P (List Stmt) :=
 /-- Reads the place that a `for` assigns each value to, as the assignment that
 starts its body (#1819). Mojo evaluates the calls in it once more than there are
 rounds, which is outside the model. -/
-def loopTarget (fuel : Nat) : P (List Stmt) :=
+def storedTarget (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do

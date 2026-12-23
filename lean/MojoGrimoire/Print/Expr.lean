@@ -166,6 +166,9 @@ def exprText (ctx : Nat) : Expr → String
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
+  | .call "$listcomp" [e] =>
+    let (element, clauses) := compText e
+    "[" ++ element ++ clauses ++ "]"
   | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
   | .call "$param" [.int c, .str x, t, d] => headParamText c x (exprText 0 t) (some (exprText 0 d))
   | .call "$param" [.int c, .str x, t] => headParamText c x (if t matches .call _ [.list .unknown _] then "" else exprText 0 t) none
@@ -205,6 +208,19 @@ def linksText : List Expr → String
   | .binary op _ b :: es => " " ++ binOpText op ++ " " ++ exprText (operandPrecs op).2 b ++ linksText es
   | .call _ [_, b] :: es => " is " ++ exprText (operandPrecs .eq).2 b ++ linksText es
   | _ => ""
+
+/-- The text of the element of the comprehension whose clauses are `e`, and
+that of its clauses. -/
+def compText : Expr → String × String
+  | .call "$each" [e] => (exprText 0 e, "")
+  | .call "$when" [c, e] =>
+    let (element, clauses) := compText e
+    (element, " if " ++ exprText 1 c ++ clauses)
+  | .call f [x, source, e] =>
+    let (element, clauses) := compText e
+    let binding := ((loopBinding? f).map (·.keyword)).getD ""
+    (element, " for " ++ binding ++ exprText 0 x ++ " in " ++ exprText 1 source ++ clauses)
+  | _ => ("", "")
 
 /-- The texts of expressions separated by commas, each at any precedence. -/
 def argsText : List Expr → String

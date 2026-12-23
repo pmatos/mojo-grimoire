@@ -1,4 +1,6 @@
 import MojoGrimoire.Parse.Lowering
+import MojoGrimoire.Parse.Patterns
+import MojoGrimoire.Parse.TargetNames
 
 /-!
 What a conditional expression does, as statements (#1753).
@@ -70,7 +72,14 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       let no ← asBlock do sc.emit (.assign (.var h) (.bool false)); let _ ← sc.lower .unknown b
       modify fun st => { st with done := .ifElse test yes no :: st.done }
       pure (.call condCall [← sc.heldValue h, x, y])
-    else match sc.typeOf env exp (.call condCall [c, a, b]) with
+    else
+    let known ← if !(Expr.names listCompCall a || Expr.names listCompCall b) then
+        pure (sc.typeOf env exp (.call condCall [c, a, b]))
+      else dryRun do
+        let x ← sc.lower exp a
+        let y ← sc.lower exp b
+        pure (sc.typeOf (← get).env exp (.call condCall [.bool true, x, y]))
+    match known with
       | some .noneType =>
         sc.choose (fun e => sc.emit (exprStmt e)) none .noneType c a b
         pure (.call noneCall [])
@@ -92,11 +101,11 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let env := (← get).env
     let exp := (sc.typeOf env .unknown (.place p)).getD .unknown
     if (env.lookup (splitPlace p).1).isNone then return .place p
-    let made := if storesDirectly sc.prog env p && !registerValue sc.prog exp then
-        sc.madeInPlace? env exp e
+    let made := if storesDirectly sc.prog env p && !registerValue sc.prog exp && (valueConditional? sc.prog env e).isSome then
+        sc.typeInPlace? env exp e
       else none
     match made with
-    | some (u, _) =>
+    | some u =>
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
       pure (.place p)
     | none => sc.assignTo p exp (← sc.lower exp e)
@@ -114,6 +123,16 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       | _ => .var condMark
     sc.emit (.assign (.transferred p) (← sc.lower .unknown e))
     pure (.place p)
+  | .call "$listcomp" [e] => do
+    let some t ← (if exp != .unknown then pure (some exp) else
+        dryRun (sc.comprehend (fun e => do pure (sc.typeOf (← get).env .unknown e)) e) <&> (·.map Ty.list))
+      | let _ ← sc.comprehend (fun e => do sc.emit (.decl (← hiddenName) .unknown (some e)); pure none) e
+        pure (.call noneCall [])
+    if !appends sc.prog t then sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown "append")) none)
+    let h ← hiddenName
+    sc.emit (.decl h t (emptyValue t))
+    let _ ← sc.comprehend (fun e => do sc.emit (.expr (.method (.var h) "append" [e])); pure none) e
+    sc.heldValue h
   | .call f es => do
     let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
     sc.lowerCall f es
@@ -212,6 +231,43 @@ def BodyScope.choose (sc : BodyScope) (put : Expr → LowerM Unit) (target : Opt
     sc.giveArm put target t e
   modify fun st => { st with done := .ifElse test yes no :: st.done }
   termination_by sizeOf c + sizeOf a + sizeOf b + 1
+
+/-- Runs the clauses `e` of a comprehension, the loops and the tests that they
+stand for, with `put` on the element in the innermost one, and gives what
+`put` gives (#1826). -/
+def BodyScope.comprehend (sc : BodyScope) (put : Expr → LowerM (Option Ty)) : Expr → LowerM (Option Ty)
+  | .call "$each" [e] => do
+    -- The type expected of the comprehension gives none to an empty list in it.
+    if e matches .list .unknown [] then sc.emit (.decl (← hiddenName) .unknown (some e))
+    let e ← sc.lower .unknown e
+    put (bindExpr sc.prog (← get).env e)
+  | .call "$when" [c, e] => do
+    let c ← sc.lower .unknown c
+    let test := inferCond sc.prog (← get).env (bindExpr sc.prog (← get).env c)
+    let outer ← get
+    set { outer with done := [] }
+    let r ← sc.comprehend put e
+    let inner := (← get).done.reverse
+    set { outer with done := .ifElse test inner [] :: outer.done }
+    pure r
+  | .call f [target, source, e] => do
+    let b := (loopBinding? f).getD .plain
+    let source ← sc.lower .unknown source
+    let outer ← get
+    let (source, t) := inferExpr sc.prog outer.env .unknown (bindExpr sc.prog outer.env source)
+    let t := t.getD .unknown
+    let (x, parts) := loopTarget b target (shadowName (unpackName ++ eachMark) outer.env.vars.length)
+    let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
+    let loop := outer.env.forLoop sc.prog x source t b
+    let wrong := if isUnpacked x then loopMisfit sc.prog loop.inner x parts else []
+    set { env := loop.inner, done := [] : Lowering }
+    parts.zipIdx.forM fun (s, k) => sc.emitBefore s (parts.drop (k + 1) ++ [.expr e])
+    let r ← sc.comprehend put e
+    let inner := (← get).done.reverse
+    set { env := loop.outer, done := .whileLoop loop.more (loop.next ++ wrong ++ inner) :: loop.setup.reverse ++ outer.done : Lowering }
+    pure r
+  | _ => pure none
+  termination_by e => sizeOf e
 
 /-- The operands `es`, where the types `exps` are expected of them in order,
 with the values of the conditionals in them made. What an operand evaluates

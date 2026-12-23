@@ -10,7 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
+A conditional that is no reference to one of two places makes a new value.
+What it does is written here with the statement `if`.
+
+:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
 *Rule: evaluating a conditional.* The statement that holds `a if c else b`
 runs the condition first and then only the arm that it chooses, which gives
 its value to a hidden variable:
@@ -27,7 +30,8 @@ The statement then takes the value out of the variable, as it takes the
 result of a call. In the right operand of `and` and `or`, the conditional is
 evaluated only when the left operand does not decide the result. When the
 arms have no type in common, an error inside one of the three parts comes
-before their `typeMismatch`. A chain of comparisons becomes statements in the
+before their `typeMismatch`. The clauses of a comprehension are evaluated in
+the same way, as the loops and tests that they stand for. A chain of comparisons becomes statements in the
 same way, by the rule of the last section.
 
 In `f(a, (x := e), b)` the assignment runs as a statement of its own in the
@@ -39,7 +43,7 @@ of the places.
 
 ```pins
 
-MojoGrimoire.Parse.BodyScope.lower 6528911854130413059
+MojoGrimoire.Parse.BodyScope.lower 8528748077467437701
 
 MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
@@ -47,9 +51,5 @@ MojoGrimoire.Parse.BodyScope.lowerPlace 10040607415574876062
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
-MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
-
-MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
-
-MojoGrimoire.Parse.BodyScope.lowerLink 6884023619641567230
+MojoGrimoire.Parse.BodyScope.comprehend 12931992842747723470
 ```

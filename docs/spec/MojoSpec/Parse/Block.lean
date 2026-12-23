@@ -43,7 +43,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.loopElse MojoGrimoire.Parse.loopTarget MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.loopElse MojoGrimoire.Parse.storedTarget MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -144,7 +144,7 @@ MojoGrimoire.Parse.exprTail 5547303874886648305
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 4730271363795487614
+MojoGrimoire.Parse.stmt 6327395817461710028
 
 MojoGrimoire.Parse.ifRest 10226904547485807929
 
@@ -158,5 +158,5 @@ MojoGrimoire.Parse.withTarget 14771965273433007421
 
 MojoGrimoire.Parse.loopElse 9093201280918117381
 
-MojoGrimoire.Parse.loopTarget 49007779071057753
+MojoGrimoire.Parse.storedTarget 49007779071057753
 ```
