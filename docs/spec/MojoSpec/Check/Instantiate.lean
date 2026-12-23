@@ -83,6 +83,9 @@ first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
 $`\mathsf{Int}`'s range. Then its calls, the last first, each instantiated
 depth first. A negative constant index of a list fails as a call does.
+After `main` each exported function is instantiated, in the order of the
+declarations (`exports`). Then no function that is always inlined may call
+itself (`checkInlining`).
 Only calls in reachable statements count. This includes derived equality,
 which requires every field to conform to `Equatable` when its body is
 instantiated. An explicit equality method bypasses field derivation.

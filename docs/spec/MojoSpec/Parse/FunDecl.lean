@@ -85,15 +85,6 @@ initializer, `__init__(out self, *, deinit move: Self)`, with the
 struct's name or `Self` as the type.
 :::
 
-:::readable MojoGrimoire.Parse.MethodDecorator MojoGrimoire.Parse.methodDecorator
-*Definition: decorated methods.* A method of a struct or a trait may follow
-`@staticmethod`, on a line of its own: it is static, and takes no
-receiver. An `__init__` may follow `@implicit`: it converts a value where one
-of its struct is expected. Any other decorator before a method is a syntax
-error, and so is either of the two before a free function, as an unknown
-decorator there.
-:::
-
 :::readable MojoGrimoire.Parse.checkImplicit
 *Rule: implicit initializers.* `@implicit` stands only before an `__init__`
 that a call with one positional argument can run: it has a parameter after
@@ -116,11 +107,6 @@ MojoGrimoire.Parse.keywordInit 16924574830394306281
 
 
 MojoGrimoire.Parse.marker 5953661962670448488
-
-
-MojoGrimoire.Parse.MethodDecorator 15226193887309229663
-
-MojoGrimoire.Parse.methodDecorator 6573227930937153302
 
 MojoGrimoire.Parse.checkImplicit 17454096817366551979
 ```

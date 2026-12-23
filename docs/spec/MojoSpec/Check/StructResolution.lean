@@ -114,7 +114,7 @@ is `duplicate` (`repeatedFieldwise`). Such a struct synthesizes no
 fieldwise initializer, so its fields are never rejected as a cycle, and
 the repeat comes first. Lastly, a struct whose values a trait makes copyable, explicitly or
 implicitly, has the method `copy`, so a field named `copy` redefines it,
-`duplicate` (`checkCopyField`); Mojo reports it here too, at the end of
+`duplicate` (`checkCopyField`), and then its decorators (`allDecorators`); Mojo reports it here too, at the end of
 the declaration, before the struct's other methods and every body.
 :::
 

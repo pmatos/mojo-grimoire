@@ -72,7 +72,7 @@ and takes the other parameters of a free function.
 The parameter rules above apply before the arity and result checks. A missing
 `self` is `invalidSelf`, as is one of another type or another convention;
 a second parameter is `arityMismatch` ($`\mathtt{invalidReturn}` a
-result). A struct declares one destructor: a second declaration is
+result). Its decorators come last (`allDecorators`). A struct declares one destructor: a second declaration is
 `duplicate`.
 :::
 

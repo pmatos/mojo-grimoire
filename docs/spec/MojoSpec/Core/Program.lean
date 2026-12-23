@@ -164,7 +164,8 @@ errors of a program are reported in the order of the source.
 functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
 generic function, each with the traits that bound it, and the default
-values and the markers `/` and `*` of each function's parameters, under its
+values and the markers `/` and `*` of each function's parameters, and the
+decorators of each declaration that Mojo's syntax does not keep with it, under its
 name, or `S.m` for a method. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
 bounded types, and its constants, which run no code of their own. It runs by
