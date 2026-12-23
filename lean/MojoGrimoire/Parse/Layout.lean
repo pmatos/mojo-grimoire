@@ -324,14 +324,17 @@ def Layout.close (st : Layout) (n last : Nat) : List Token :=
 
 /-- The tokens `ts` of `lexLines` with the ends of the lines at which a
 statement ends, and with the blocks as `indent` and `dedent`. A line in brackets that does not go on with
-what they hold follows a `newline`, which no rule reads. -/
+what they hold follows a `newline`, which no rule reads. In those of an import
+neither a `,` nor an `as` nor the name after it starts a line. -/
 def layoutLines (last : Nat) (st : Layout) : List Token → List Token
   | [] => [⟨.newline, last⟩]
   | [⟨.newline, n⟩] => st.close n last
   | ⟨.newline, n⟩ :: ⟨.indent c, m⟩ :: ts =>
     let next := (ts.head?.map (·.tok)).getD .newline
     if !st.brackets.isEmpty then
-      if st.brackets.contains .free || st.goesOnInGroup c next then layoutLines last st ts
+      if st.head == .names && ([Tok.sym ",", .ident "as"].contains next || st.last == .ident "as") then
+        ⟨.newline, m⟩ :: layoutLines last st ts
+      else if st.brackets.contains .free || st.goesOnInGroup c next then layoutLines last st ts
       else ⟨.newline, if st.brackets.head? == some .list then m else n⟩ :: layoutLines last st ts
     else if st.goesOn c next then layoutLines last st ts
     else
