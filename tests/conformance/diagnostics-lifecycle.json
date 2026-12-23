@@ -1,0 +1,21 @@
+{
+  "note": "The messages about types that opt out of a trait, their end and their move, before those of diagnostics.json. See ./diagnostics.md.",
+  "patterns": [
+    {"pattern": "^value abandoned without being explicitly destroyed: .*$", "class": "missingExplicitDestruction"},
+    {"pattern": "^trait '.*' must not be listed and also opted out with 'not'; remove one of the entries$", "class": "traitConformance"},
+    {"pattern": "^trait '.*' must be opted out at most once; remove the duplicate 'not'$", "class": "traitConformance"},
+    {"pattern": "^trait '.*' requires ancestor trait '.*', which is opted out with 'not'; remove one of the entries$", "class": "traitConformance"},
+    {"pattern": "^'not' conformances are only supported on structs$", "class": "traitConformance"},
+    {"pattern": "^'not' conformance does not support a 'where' clause$", "class": "traitConformance"},
+    {"pattern": "^the message in a 'not' conformance must be a string literal$", "class": "traitConformance"},
+    {"pattern": "^'not' must not be repeated in a conformance entry$", "class": "traitConformance"},
+    {"pattern": "^a conformance message requires a 'where' clause or a 'not' conformance$", "class": "traitConformance"},
+    {"pattern": "^cannot synthesize move constructor because field '.*' has non-movable and non-implicitly-copyable type '.*'$", "class": "traitConformance"},
+    {"pattern": "^trivial types must not declare explicit copy constructors; they are trivially copyable$", "class": "traitConformance"},
+    {"pattern": "^'RegisterPassable' types must not declare explicit move constructors; values of these types have no identity, and the compiler can freely move them between registers$", "class": "traitConformance"},
+    {"pattern": "^@explicit_destroy requires an argument: `@explicit_destroy\\(\"\\.\\.\\.\"\\)`$", "class": "invalidDecorator"},
+    {"pattern": "^expected (exactly one argument|a string literal argument): `@explicit_destroy\\(\"\\.\\.\\.\"\\)`$", "class": "invalidDecorator"},
+    {"pattern": "^@explicit_destroy is not valid on `struct` with unconditional conformance to `Deinitable`$", "class": "invalidDecorator"},
+    {"pattern": "^@explicit_destroy and the '.*' opt-out both give a message; remove '@explicit_destroy'$", "class": "invalidDecorator"}
+  ]
+}
