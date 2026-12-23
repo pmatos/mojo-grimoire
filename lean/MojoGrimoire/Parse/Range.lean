@@ -47,8 +47,8 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
   ⟨.index p i, result, computed⟩
 
 /-- The name of the place that a member of a type is, a value with no other
-name. -/
-def typeMemberMark : Name := "$member"
+name. A place whose name starts so is one of a source program. -/
+def typeMemberMark : Name := "$refmember"
 
 /-- The place of the value that `typeMember` gives for `p`, if it does: that of
 a temporary, which has no other name. -/

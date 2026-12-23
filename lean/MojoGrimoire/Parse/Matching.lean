@@ -50,11 +50,11 @@ def matchedInPlace : Place → Bool
 
 /-- Evaluates the subject `e`. -/
 def BodyScope.subject (sc : BodyScope) (e : Expr) : LowerM Subject := do
-  let e ← sc.lower .unknown e
+  let e ← sc.lower .unknown (bindExpr sc.prog (← get).env e)
   let env := (← get).env
   let (e', t) := inferExpr sc.prog env .unknown e
   let t := (materialized e' t).getD .unknown
-  let h : Name := "$match" ++ toString env.vars.length
+  let h : Name := "$match" ++ toString env.mark
   match e, e' with
   | .place p, .place _ =>
     if matchedInPlace p then return ⟨p, t, false, none⟩
@@ -146,7 +146,7 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
   let s ← sc.subject e
   if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env
-  let base : Name := "$match" ++ toString env.vars.length
+  let base : Name := "$match" ++ toString env.mark
   let meanings := (cases.mapM fun c => patternMeaning sc.prog env s.place s.ty false c.pattern).run 0
   match meanings with
   | .error fault => sc.emit (.expr (.call fault.callee []))
@@ -164,11 +164,13 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
     let n := (List.range (cases.length + 1)).find? certain
     let rows := (cases.zip ms).mapIdx fun i (c, m) =>
       CaseRow.mk i m.tests (sc.runCase base s c m.names) c.guarded.isSome
+    let repeated (r : CaseRow) : Bool := (ms[r.number]?).any fun m => repeatsLiterals (before r.number) m.matched
     let live := (rows.take (n.getD rows.length)).filter fun r =>
-      !((ms[r.number]?).any fun m => neverRuns sc.prog s.ty (before r.number) m.matched)
+      !((ms[r.number]?).any fun m => neverMatches sc.prog s.ty (before r.number) m.matched)
+    let live := live.map fun r => if repeated r then { r with run := pure [nextCase] } else r
     let fuel := live.foldl (fun k r => k + r.tests.length + 1) 1
     let (tree, ran) ← sc.caseTree base n.isSome fuel live
-    let dead ← (rows.filter fun r => !ran.contains r.number).mapM fun r => do
+    let dead ← (rows.filter fun r => repeated r || !ran.contains r.number).mapM fun r => do
       pure (tried (← r.run) [])
     if !dead.isEmpty then addInferred (neverRun dead)
     addInferred (tried tree (other (← get).env))
@@ -180,7 +182,7 @@ def BodyScope.guarded (sc : BodyScope) (p e : Expr) (names : List (BindingKind �
   let s ← sc.subject e
   if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env
-  let base : Name := "$match" ++ toString env.vars.length
+  let base : Name := "$match" ++ toString env.mark
   match (patternMeaning sc.prog env s.place s.ty false p).run 0 with
   | .error fault => sc.emit (.expr (.call fault.callee []))
   | .ok (m, choices) =>
@@ -212,7 +214,7 @@ def BodyScope.bindNew (sc : BodyScope) (x : Name) (p : Part) (e : Expr) (used : 
   else match (inferExpr sc.prog (← get).env .unknown e).2 with
     | none | some .unknown | some (.listIter _ (.view _)) => sc.emit (.decl x .unknown (some e))
     | some t =>
-      let h : Name := "$part" ++ toString (← get).env.vars.length
+      let h : Name := "$part" ++ toString (← get).env.mark
       sc.emit (.decl h .unknown (some e))
       sc.emit (.refDecl x (.call (fixedName (Print.tyText t)) [.place (.var h)]))
 
@@ -220,7 +222,7 @@ def BodyScope.bindNew (sc : BodyScope) (x : Name) (p : Part) (e : Expr) (used : 
 subject that the match owns only reads it. -/
 def BodyScope.restValue (sc : BodyScope) (p : Part) (r : Rest) : LowerM Expr := do
   if !p.owned then return r.value p.place
-  let h : Name := "$whole" ++ toString (← get).env.vars.length
+  let h : Name := "$whole" ++ toString (← get).env.mark
   sc.emit (.refDecl h (.call (fixedName (Print.tyText p.ty)) [.place p.place]))
   return r.value (.var h)
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.PatternTests
 import MojoGrimoire.Parse.Conditionals
+import MojoGrimoire.Parse.BindCalls
 
 /-!
 The order in which a `match` tests its cases (#1810).
@@ -50,7 +51,7 @@ def choiceName (base : Name) (n : Nat) : Name := base ++ "|" ++ toString n
 
 /-- The condition `e` of a test, with the values that it makes made first. -/
 def BodyScope.condition (sc : BodyScope) (e : Expr) : LowerM Expr := do
-  let e ← sc.lower .unknown e
+  let e ← sc.lower .unknown (bindExpr sc.prog (← get).env e)
   pure (inferCond sc.prog (← get).env e)
 
 /-- Adds the inferred statement `s`. -/

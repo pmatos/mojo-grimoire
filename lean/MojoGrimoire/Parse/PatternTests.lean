@@ -237,8 +237,7 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (element 
     let matched := .either x.matched y.matched
     let binds := (x.names ++ y.names).any fun c => !c.parts.isEmpty
     if !binds then
-      if matched.refutable then return { tests := [.either none x.tests y.tests], matched }
-      return { matched }
+      return { tests := if x.tests.isEmpty then [] else [.either none x.tests y.tests], matched }
     let n ← get
     set (n + 1)
     let chosen (b : Bool) (c : PartChoice) : PartChoice := { c with chosen := (n, b) :: c.chosen }
@@ -374,11 +373,16 @@ def covered (prog : Program) (t : Ty) (ms : List Matched) : Bool :=
   ms.any (!·.refutable) || (caseValues? prog 32 t).any fun vs => vs.all fun v => ms.any (·.covers v)
 
 /-- Whether a case that matches the values `m` can never run after others that
-match the values `ms`: they cover each combination of cases that it may
-match, or each literal that it stands for. -/
-def neverRuns (prog : Program) (t : Ty) (ms : List Matched) (m : Matched) : Bool :=
-  let known := (ms.filterMap (·.literals?)).flatten
-  ms.any (!·.refutable) || m.literals?.any (·.all known.contains) ||
+match the values `ms`, which cover each combination of cases that it may
+match. -/
+def neverMatches (prog : Program) (t : Ty) (ms : List Matched) (m : Matched) : Bool :=
+  ms.any (!·.refutable) ||
     (caseValues? prog 32 t).any fun vs => vs.all fun v => !m.reaches v || ms.any (·.covers v)
+
+/-- Whether each literal that the values `m` are equal to is one of those that
+the values `ms` are. A case for `m` after others for `ms` is tested, but its
+block never runs. -/
+def repeatsLiterals (ms : List Matched) (m : Matched) : Bool :=
+  m.literals?.any (·.all (ms.filterMap (·.literals?)).flatten.contains)
 
 end MojoGrimoire.Parse

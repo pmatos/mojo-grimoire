@@ -67,6 +67,14 @@ def takesApart (prog : Program) : Nat → Ty → Expr → Bool
         parts.all fun (q, _, u) => takesApart prog fuel u q
     | _ => false
 
+/-- A number for the hidden variables that a statement declares where the
+variables of `env` are in scope. Two blocks of a function where other variables
+are in scope have different ones, so that each hidden variable has its own place
+in the order of the declarations, in which values die. -/
+def TyEnv.mark (env : TyEnv) : Nat :=
+  let next (h k : Nat) : Nat := (h * 131 + k) % 1000000007
+  env.vars.foldr (fun (x, _) h => x.foldl (fun h c => next h c.toNat) (next h 1)) 7
+
 /-- The value of the part at `p`, moved out of the value that holds it. -/
 def movedPart : Place → Expr
   | .index (.field p f) (.int 0) => if isHeldField f then .method (.field p f) "$takeFirst" [] else .transfer (.index (.field p f) (.int 0))
@@ -78,7 +86,7 @@ def BodyScope.endFields (sc : BodyScope) (p : Place) (t : Ty) (e : Expr) : Lower
   let kept := (patternParts sc.prog p t e).2.filterMap fun (q, r, _) => if bindsName q then some r else none
   for f in fieldNames sc.prog t do
     if !kept.contains (.field p f) then
-      sc.emit (.decl (takenWhole (← get).env.vars.length) .unknown (some (.transfer (.field p f))))
+      sc.emit (.decl (takenWhole (← get).env.mark) .unknown (some (.transfer (.field p f))))
 
 /-- Takes the value of the type `t` in `p` apart by the pattern `e`, whose
 names are `names`. `fuel` bounds how deep the pattern nests. -/
@@ -88,7 +96,7 @@ def BodyScope.takeApart (sc : BodyScope) (names : Nat → Name) : Nat → Place 
     let (all, parts) := patternParts sc.prog p t e
     let target (q : Expr) : LowerM Name := match patternName? q with
       | some (_, i) => pure (names i)
-      | none => return takenName (← get).env.vars.length
+      | none => return takenName (← get).env.mark
     if all then
       let moved ← parts.mapM fun (q, r, u) => do
         let x ← target q
@@ -98,7 +106,7 @@ def BodyScope.takeApart (sc : BodyScope) (names : Nat → Name) : Nat → Place 
       for (q, x, u) in moved do
         if (patternName? q).isSome then pure ()
         else if bindsName q then sc.takeApart names fuel (.var x) u q
-        else sc.emit (.decl (takenName (← get).env.vars.length) .unknown (some (.transfer (.var x))))
+        else sc.emit (.decl (takenName (← get).env.mark) .unknown (some (.transfer (.var x))))
     else
       for (q, r, u) in parts do
         if bindsName q then
@@ -111,7 +119,7 @@ def BodyScope.takeApart (sc : BodyScope) (names : Nat → Name) : Nat → Place 
 stands under a hidden name, which leaves its own without a value. A name for
 the whole takes it from there, and nothing moves either. -/
 def BodyScope.takeWhole (sc : BodyScope) (names : Nat → Name) (p : Place) (t : Ty) (e : Expr) : LowerM Unit := do
-  let whole := takenWhole (← get).env.vars.length
+  let whole := takenWhole (← get).env.mark
   sc.emit (.decl whole .unknown (some (.transfer p)))
   if let some (_, i) := patternName? e then sc.emit (.decl (names i) .unknown (some (.transfer (.var whole))))
   if e matches .call "$struct" _ then sc.endFields (.var whole) t e
