@@ -91,13 +91,13 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 5128869759475380658
+MojoGrimoire.Parse.given 6782816788122599515
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
 MojoGrimoire.Parse.balanced 4749072097670899197
 
-MojoGrimoire.Parse.mergedElems 6507471215900396007
+MojoGrimoire.Parse.mergedElems 15036537233163404842
 
 MojoGrimoire.Parse.foldBinary 1945846629470405704
 
@@ -142,4 +142,6 @@ MojoGrimoire.Parse.wholeView 1469891141094916111
 MojoGrimoire.Parse.takenAsList 4326356162506300392
 
 MojoGrimoire.Parse.readingView 14683855632774569090
+
+MojoGrimoire.Parse.laneGiven 4109783016742841306
 ```

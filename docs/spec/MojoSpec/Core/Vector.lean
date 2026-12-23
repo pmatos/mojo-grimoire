@@ -73,4 +73,72 @@ set when the lane $`i` of a vector of boolean scalars is true.
 :::
 
 ```pins
+
+MojoGrimoire.Core.VectorTy 17078541942651140933
+
+MojoGrimoire.Core.VectorTy.name 1319466975291030218
+
+MojoGrimoire.Core.VectorTy.ofName? 14081099541073890576
+
+MojoGrimoire.Core.isVectorName 10660575596503050252
+
+MojoGrimoire.Core.VectorTy.ty 8142968632765045501
+
+MojoGrimoire.Core.Ty.vector? 8800930800272697777
+
+MojoGrimoire.Core.Ty.lanes? 10821185420449830507
+
+MojoGrimoire.Core.VectorTy.mask 985038913936402753
+
+MojoGrimoire.Core.lanesField 786735669838998786
+
+MojoGrimoire.Core.VectorTy.wellFormed 6736984695635068125
+
+MojoGrimoire.Core.VectorCall 15244685452593075844
+
+MojoGrimoire.Core.VectorCall.name 4318088836967587426
+
+MojoGrimoire.Core.VectorCall.ofName? 3522045141601197378
+
+MojoGrimoire.Core.vectorPrefix 5707746673846073662
+
+MojoGrimoire.Core.vectorOutside 14061019222157286208
+
+MojoGrimoire.Core.fillCallee 10044994884511140556
+
+MojoGrimoire.Core.vectorMethods 9651892701812257439
+
+MojoGrimoire.Core.vectorParameters 3359843064741053203
+
+MojoGrimoire.Core.reductionNames 18063905647975317700
+
+MojoGrimoire.Core.isVectorMethod 8914384791772405639
+
+MojoGrimoire.Core.pickLanes 1450111123837034341
+
+MojoGrimoire.Core.turnLanes 18081432226820453622
+
+MojoGrimoire.Core.moveLanes 9284409418414923366
+
+MojoGrimoire.Core.interleaveLanes 16639839587273153994
+
+MojoGrimoire.Core.deinterleaveLanes 11959288884588961392
+
+MojoGrimoire.Core.putLanes 10008381689953931151
+
+MojoGrimoire.Core.halveLanes 13105078645403120058
+
+MojoGrimoire.Core.reduceLanes 1318118024263775621
+
+MojoGrimoire.Core.NumTy.bits? 17841775719716082065
+
+MojoGrimoire.Core.Number.toBits? 10536137123076197341
+
+MojoGrimoire.Core.Number.ofBits? 10729932364884984473
+
+MojoGrimoire.Core.recastBits? 12692599333233102286
+
+MojoGrimoire.Core.packTruths 12921232905115282684
+
+MojoGrimoire.Core.unsignedOf? 10746773375968682551
 ```

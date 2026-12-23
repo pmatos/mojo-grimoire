@@ -54,4 +54,20 @@ to an integer type or the boolean scalar.
 :::
 
 ```pins
+
+MojoGrimoire.Check.binaryMethod 2657204740635476333
+
+MojoGrimoire.Check.reflectedMethod 3976198704371670148
+
+MojoGrimoire.Check.unaryMethod 13625269259197235382
+
+MojoGrimoire.Check.compares 11754630122435171420
+
+MojoGrimoire.Check.computes 2239215230512336301
+
+MojoGrimoire.Check.hasOperator 7213670943785101918
+
+MojoGrimoire.Check.hasConversion 16830955731473361618
+
+MojoGrimoire.Check.unaryConstraint 1104090237189391988
 ```

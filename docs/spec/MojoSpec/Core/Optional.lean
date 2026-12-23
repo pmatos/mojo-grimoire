@@ -39,7 +39,7 @@ MojoGrimoire.Core.isOptionalName 10186315839834912995
 
 MojoGrimoire.Core.isOptionalTy 18016315633174142542
 
-MojoGrimoire.Core.isAppliedName 12363692027889318110
+MojoGrimoire.Core.isAppliedName 2250855382382767274
 
 MojoGrimoire.Core.isAppliedTy 2305166561800251944
 
@@ -49,7 +49,7 @@ MojoGrimoire.Core.heldPlace 16422632311819507757
 
 MojoGrimoire.Core.referent 1251815933883365756
 
-MojoGrimoire.Core.heldBy 5148022817135942697
+MojoGrimoire.Core.heldBy 7525116730159472097
 
 MojoGrimoire.Core.isCall 4082286309660937074
 

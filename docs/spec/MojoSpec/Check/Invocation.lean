@@ -115,7 +115,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 5364541815755430170
+MojoGrimoire.Check.literalResult 11985002945931951024
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 

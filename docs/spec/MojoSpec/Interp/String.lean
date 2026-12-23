@@ -119,7 +119,7 @@ MojoGrimoire.Interp.hexByte 2578265514383689843
 
 MojoGrimoire.Interp.reprText 16401424407209975598
 
-MojoGrimoire.Interp.reprValue 18159215839774890840
+MojoGrimoire.Interp.reprValue 8019666765432313813
 
 
 MojoGrimoire.Interp.stringFormat 2876538777386350066

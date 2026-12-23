@@ -84,7 +84,7 @@ MojoGrimoire.Core.NumTy.ofPrelude? 9355959469925315858
 
 MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
-MojoGrimoire.Core.NumTy.simdName 2373031934411418529
+MojoGrimoire.Core.NumTy.simdName 1013917718032348549
 
 MojoGrimoire.Core.NumTy.key 18290570475612689843
 
@@ -137,4 +137,6 @@ MojoGrimoire.Core.Number.show? 17578920727923370402
 MojoGrimoire.Core.FloatNumber.toBool 13169503225850844850
 
 MojoGrimoire.Core.ScalarFloat.render 14657606400686307450
+
+MojoGrimoire.Core.NumTy.dtypeName 14189049288477542574
 ```

@@ -294,7 +294,7 @@ MojoGrimoire.Core.tempsList 12468348240173800942
 
 MojoGrimoire.Core.methodCallee 16943423859498266162
 
-MojoGrimoire.Core.calleeMethod 15445872703816981238
+MojoGrimoire.Core.calleeMethod 7494290936530381237
 
 MojoGrimoire.Core.inPlaceCallee 8964843172228481350
 
@@ -361,4 +361,6 @@ MojoGrimoire.Core.Expr.takenReceiver? 3126912508144245168
 MojoGrimoire.Core.operandTurns 16966069897498059438
 
 MojoGrimoire.Core.resultName 12468819188964678822
+
+MojoGrimoire.Core.dotParts 5535232579397512784
 ```

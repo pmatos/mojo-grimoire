@@ -66,4 +66,22 @@ does not hold, found at instantiation, after every error in the types.
 :::
 
 ```pins
+
+MojoGrimoire.Check.binaryNamed? 13188964782476400599
+
+MojoGrimoire.Check.unaryNamed? 13184297327626779502
+
+MojoGrimoire.Check.maskMethods 1760574319312090387
+
+MojoGrimoire.Check.reductions 14272022073462347570
+
+MojoGrimoire.Core.VectorCall.types 13665409079843747338
+
+MojoGrimoire.Check.pairTy 18338645395995530328
+
+MojoGrimoire.Check.vectorSig 7936694817901754369
+
+MojoGrimoire.Core.VectorCall.holds 6479826513582056142
+
+MojoGrimoire.Check.vectorFault 7752270303700346699
 ```

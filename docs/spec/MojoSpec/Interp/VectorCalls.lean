@@ -51,4 +51,36 @@ one of them, such as a division by the integer zero, has none for the vectors.
 :::
 
 ```pins
+
+MojoGrimoire.Interp.Value.lanes? 3933330069314567579
+
+MojoGrimoire.Interp.Value.ofLanes 6861314487551065020
+
+MojoGrimoire.Interp.laneTruth 16475957008805896781
+
+MojoGrimoire.Interp.laneHolds 68712507934824692
+
+MojoGrimoire.Interp.chosenLane 10594780817026322890
+
+MojoGrimoire.Interp.wholeLane 12443007791293177526
+
+MojoGrimoire.Interp.absoluteLane 11064650841792815825
+
+MojoGrimoire.Interp.fusedLane 14098421580121301476
+
+MojoGrimoire.Interp.bitCount 7626338297431263667
+
+MojoGrimoire.Interp.isPowerOfTwo 1472214754794405824
+
+MojoGrimoire.Interp.recastLanes 8683791635541894031
+
+MojoGrimoire.Interp.lanesText 2704754511393211537
+
+MojoGrimoire.Interp.laneIndex 5815158310719324216
+
+MojoGrimoire.Interp.laneResult 1141397937403162569
+
+MojoGrimoire.Interp.pairResult? 14786827255655616360
+
+MojoGrimoire.Interp.vectorResult 8486823620534210308
 ```

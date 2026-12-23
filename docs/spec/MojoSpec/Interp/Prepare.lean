@@ -146,8 +146,6 @@ MojoGrimoire.Interp.readMethodArg 11011145523863656878
 
 MojoGrimoire.Interp.seqMethodValue 6323349726827326630
 
-MojoGrimoire.Interp.indexedRef 6735015907390974225
-
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 

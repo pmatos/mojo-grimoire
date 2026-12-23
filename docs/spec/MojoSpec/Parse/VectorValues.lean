@@ -26,4 +26,14 @@ Otherwise it is `noMatchingInit`.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.filled? 12011631497282790514
+
+MojoGrimoire.Parse.filled 11818921463478486380
+
+MojoGrimoire.Parse.fillsVector 15102228367826705098
+
+MojoGrimoire.Parse.vectorCall 1096233082557542855
+
+MojoGrimoire.Parse.vectorOfLanes 16768373903285897700
 ```

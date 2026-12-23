@@ -55,7 +55,7 @@ element's type has no default.
 
 :::readable MojoGrimoire.Parse.tupleConversion
 *Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
-the type of $`t`, and of a vector the number of its lanes. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
+the type of $`t`. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
 no type is expected.
 :::
 

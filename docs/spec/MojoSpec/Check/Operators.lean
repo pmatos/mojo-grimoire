@@ -173,14 +173,6 @@ A test result is a temporary, so that case gives `immutablePlace`.
 ```pins
 MojoGrimoire.Check.hasMethod 13613835429060303015
 
-MojoGrimoire.Check.binaryMethod 2657204740635476333
-
-MojoGrimoire.Check.reflectedMethod 3976198704371670148
-
-MojoGrimoire.Check.unaryMethod 13625269259197235382
-
-MojoGrimoire.Check.compares 11754630122435171420
-
 MojoGrimoire.Check.boolLiteralMisfit 7548574162988841886
 
 MojoGrimoire.Check.binaryResult 12140789799041336058
@@ -219,15 +211,7 @@ MojoGrimoire.Check.textual 13132904508370128358
 
 MojoGrimoire.Check.decidingTy 4798938459190285267
 
-MojoGrimoire.Check.computes 2239215230512336301
-
-MojoGrimoire.Check.hasOperator 7213670943785101918
-
 MojoGrimoire.Check.binaryConstraint 9520996618406410528
-
-MojoGrimoire.Check.hasConversion 16830955731473361618
-
-MojoGrimoire.Check.unaryConstraint 1104090237189391988
 
 MojoGrimoire.Check.intLiteral 5703673939411129637
 

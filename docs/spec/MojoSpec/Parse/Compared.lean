@@ -228,7 +228,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 18116825370769992715
+MojoGrimoire.Parse.literalResult 15780159645619119737
 
 MojoGrimoire.Parse.showable 709813700482485113
 

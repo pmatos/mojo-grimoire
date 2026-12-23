@@ -20,7 +20,7 @@ fails when the Lean changes under it.
 A write finds its destination before it evaluates the value. An augmented
 assignment reads and writes the same destination, and finds it once.
 
-:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.refSubscript MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
+:::readable MojoGrimoire.Parse.targetCall MojoGrimoire.Parse.refSubscript MojoGrimoire.Parse.bindTarget MojoGrimoire.Parse.bindWrite MojoGrimoire.Parse.lateElement MojoGrimoire.Parse.elementAfterValue MojoGrimoire.Parse.lateStore MojoGrimoire.Parse.movedKeys MojoGrimoire.Parse.movedArgs MojoGrimoire.Parse.movedPlace (pin := MojoGrimoire.Parse.saveDestination) (pin := MojoGrimoire.Parse.genericIndexArg)
 *Rule: the destination of a write.* If a call that returns a reference
 supplies the base of a destination, save the returned location once
 before the write, in the same block. So is the place that a conditional
@@ -182,7 +182,7 @@ MojoGrimoire.Parse.getterCallsIn 5344286816384398807
 
 MojoGrimoire.Parse.lateElement 5205248974833856642
 
-MojoGrimoire.Parse.elementAfterValue 826615383972758111
+MojoGrimoire.Parse.elementAfterValue 14475466468648047812
 
 MojoGrimoire.Parse.lateStore 10931179568155429279
 
@@ -204,9 +204,11 @@ MojoGrimoire.Parse.refSubscript 10470820088658562183
 
 MojoGrimoire.Parse.keptLiteral 11894806174459780992
 
-MojoGrimoire.Parse.eagerElems 9736311119563269400
+MojoGrimoire.Parse.eagerElems 3446716988315523226
 
 MojoGrimoire.Parse.eagerList 9841241705348006618
 
-MojoGrimoire.Parse.standing 17622393737211201234
+MojoGrimoire.Parse.standing 5970621618773761584
+
+MojoGrimoire.Parse.bindWrite 15070535326408057976
 ```

@@ -47,4 +47,8 @@ MojoGrimoire.Interp.byRef 902222520146227621
 MojoGrimoire.Interp.refIndices 12676003229828564566
 
 MojoGrimoire.Interp.byRefIndices 2449144994136085699
+
+MojoGrimoire.Interp.indexedRef 12559677530984718095
+
+MojoGrimoire.Interp.Result.read 11173268804495183915
 ```

@@ -47,13 +47,13 @@ argument that it needs is `arityMismatch`.
 :::
 
 :::readable MojoGrimoire.Parse.vectorFunction
-*Rule: functions of the prelude on vectors.* `min`, `max`, `abs`, `round`,
+*Rule: functions of the prelude on vectors.* `len` gives the number of lanes. `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `any` and `all` take a vector as their first argument. The
 second argument of `min` and `max` becomes a vector of the type of the first,
 or the call is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.bitsFunction MojoGrimoire.Parse.vectorByName
+:::readable MojoGrimoire.Parse.bitsFunction
 *Rule: `bitcast` and `pack_bits`.* Both are functions of `std.memory`.
 `bitcast[DType.t, n](v)` has as many lanes as $`v` unless $`n` says otherwise.
 `pack_bits[DType.t, n](m)` has one lane unless $`n` says otherwise, and without
@@ -62,5 +62,52 @@ argument that is no vector is a type mismatch, as is one with other lanes than
 boolean scalars for `pack_bits`.
 :::
 
+:::readable MojoGrimoire.Parse.vectorConversion
+*Rule: the calls that are operations on vectors.* They are the constructions
+of a vector, a function of the prelude whose first argument is one, `bitcast`
+and `pack_bits`. `SIMD` without brackets is `noMatchingInit`. A function that
+the program declares hides the one of its name.
+:::
+
 ```pins
+
+MojoGrimoire.Parse.Operand 3802302213847027960
+
+MojoGrimoire.Parse.lanesOf 15318466891468980250
+
+MojoGrimoire.Parse.asVector 9545010706799108230
+
+MojoGrimoire.Parse.vectorOperator 9755984951410206019
+
+MojoGrimoire.Parse.vectorUnary 2119671600382334959
+
+MojoGrimoire.Parse.vectorOf 8933178982413400727
+
+MojoGrimoire.Parse.vectorFilled 18405125786587401016
+
+MojoGrimoire.Parse.vectorToNumber 15035720055268158563
+
+MojoGrimoire.Parse.LaneArg 6801708735286578428
+
+MojoGrimoire.Parse.laneArg? 4335558047731010837
+
+MojoGrimoire.Parse.laneArgs? 18391777008806289616
+
+MojoGrimoire.Parse.laneArgAt 7895870605190729089
+
+MojoGrimoire.Parse.laneNumber 15287690070938214763
+
+MojoGrimoire.Parse.laneType 10702785889952012171
+
+MojoGrimoire.Parse.vectorMethod 16006237323935668484
+
+MojoGrimoire.Parse.vectorMethod.call? 13902214866998527792
+
+MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
+
+MojoGrimoire.Parse.vectorFunction 12216269611455211657
+
+MojoGrimoire.Parse.bitsFunction 3060602259539412351
+
+MojoGrimoire.Parse.vectorConversion 13831022959479675384
 ```

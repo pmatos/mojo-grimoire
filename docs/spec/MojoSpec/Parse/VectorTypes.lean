@@ -26,4 +26,10 @@ tuples of two of them.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.vectorSource 1274539302719637318
+
+MojoGrimoire.Parse.vectorDecl 4577692490746587025
+
+MojoGrimoire.Parse.vectorStructs 9576692988195154064
 ```

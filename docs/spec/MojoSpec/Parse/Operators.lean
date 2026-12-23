@@ -69,11 +69,17 @@ MojoGrimoire.Parse.augCallee 5103374817292484562
 
 MojoGrimoire.Parse.isSimdName 1694692389086477316
 
-MojoGrimoire.Parse.simdArguments 2120302520037856059
+MojoGrimoire.Parse.simdArguments 3925421602749664111
 
 MojoGrimoire.Core.NumTy.ofDType? 6891703875841203112
 
 MojoGrimoire.Parse.floatLiteral 12756067411065991763
 
 MojoGrimoire.Parse.acceptIs 11372085219221123604
+
+MojoGrimoire.Parse.dtypeArgument 17766985102182681661
+
+MojoGrimoire.Parse.lengthArgument 3055400183178211811
+
+MojoGrimoire.Parse.acceptParameter 7635200485671039586
 ```

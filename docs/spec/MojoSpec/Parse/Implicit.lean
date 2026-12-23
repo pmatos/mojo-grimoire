@@ -44,7 +44,7 @@ type: `[C(1), 2]` is a list of `C`.
 
 ```pins
 
-MojoGrimoire.Parse.inferConverted 18414628592334206228
+MojoGrimoire.Parse.inferConverted 11141130852314391936
 
 MojoGrimoire.Parse.inferPassed 12041926010981172679
 
