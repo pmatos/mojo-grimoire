@@ -1,0 +1,12 @@
+{
+  "program": 43431260003574,
+  "outcome": "finished",
+  "stdout": [
+    "del 0",
+    "rd 3",
+    "del 3",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}
