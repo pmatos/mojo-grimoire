@@ -33,13 +33,13 @@ def leavesFunction (w : Way) (outer : List Clause) : Bool :=
   match w with
   | .returned => true
   | .raised => outer.all (·.cleanup)
-  | .exit _ => false
+  | .exit _ | .around => false
 
 /-- Goes on by the way `w` after a cleanup. -/
 def leaveBy (prog : Program) : Way → CheckM Unit
   | .returned => leaveReturn prog
   | .exit k => checkLoopExit prog k
-  | .raised => do
+  | .raised | .around => do
     modify ({ · with raising := true })
     leaveEdge
 

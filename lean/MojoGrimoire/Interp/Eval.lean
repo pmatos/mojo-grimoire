@@ -32,7 +32,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
       match sd.deinit with
       | some body => do
         let r ← alloc v
-        let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false⟩)] body
+        let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false, some .deinit⟩)] body
       | none => fs.forM fun (_, w) => unless w.empty do destroy prog n w
     | .list es _ => es.forM (destroy prog n)
     | _ => pure ()
@@ -271,7 +271,7 @@ def evalCall (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (pre early pos
   | n + 1 => nested 1 do
     let hid := callTemps e post
     let (late, due) := lateDrops (writesBack prog env e) (post.filter (!(hid.filled ++ hid.shown).flatten.contains ·))
-    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) e early late due discard hid
+    let ends@(fin, raised) := callEnds (destroy prog n) (dropAll prog n env) (fun ps => do dropAll prog n env (← ps.filterM (diesRaised env))) e early late due discard hid
     let (ev, ld, get) := (evalOperand prog n env, loadOperand prog n env, loadGetter prog n env)
     let r ← match e with
     | .call f args =>
@@ -332,14 +332,13 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
       else declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
         (blankOf prog n t) env x t init
-    | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true⟩) :: env)
+    | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do
       assignTo prog env (placeRef prog n env) (evalOperand prog n env)
         (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
-        (loadGetter prog n env) (storeInto (destroy prog n)) p e
-      if takesValue e then
-        let r ← placeRef prog n env p
-        writeRef r (← moved prog n (evaluators prog n env) (← take r))
+        (loadGetter prog n env) (fun v r => do
+          storeInto (destroy prog n) v r
+          if takesValue e then writeRef r (← moved prog n (evaluators prog n env) (← take r))) p e
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env

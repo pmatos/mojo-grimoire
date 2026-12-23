@@ -102,7 +102,9 @@ expression is still typed here, so a mismatch or an implicit copy in a call
 inside the index, as in `q[pick(h)] = nope`, comes before the errors of
 `v`, and so do the other errors of the index. A literal is checked
 as `setterLiteral` says.
-Validation's state is left as it was.
+Validation's state is left as it was. The implicit conversion of a conditional
+value is seen through (`storedValue`), also where something dies once the
+conversion is done.
 :::
 
 ```pins
@@ -122,5 +124,5 @@ MojoGrimoire.Check.intElemIndices 9592633800077877368
 
 MojoGrimoire.Check.bareIntElemIndices 4544435634507900243
 
-MojoGrimoire.Check.storedValue 6049698171732250358
+MojoGrimoire.Check.storedValue 6901135041842379591
 ```

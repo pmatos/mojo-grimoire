@@ -218,7 +218,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 429 of the 447 probes. Step 4 of the loop models the rule
+model agrees on 444 of the 454 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -233,15 +233,13 @@ the field that holds it (rule 5). The change that
 added tuples (#1332) made the old element die before the copy initializer
 of a place stored into it runs (rule 4, `d_elem_copyinit`), and the one
 that added unpacking made the owner of a copied part die at that copy
-(rule 3, `s_*`). It is behind on 19:
+(rule 3, `s_*`). The programs on which it is behind, besides `i1002` and
+`i1141_1` below:
 
 - A variable that a call initializes and that is never used: it dies
   before the temporaries of its declaration (`u_call_temp`, `u_call_two`,
   `u_method_temp`), and the model destroys them first. Found by a
   generated program (#1793).
-- `u_const_and_or`: the right side of `and` or `or` whose left side is a
-  constant that decides the value. The compiler takes it for dead code, so
-  that it keeps no value alive; the model counts its reads (#1793).
 - `u_const_if_typed`: an `if` whose test compares constants of a number
   type besides `Int`. The compiler decides it before the program runs, as
   one of `Int`s, and takes the branch for dead code. It does not decide a
@@ -254,17 +252,12 @@ that added unpacking made the owner of a copied part die at that copy
   model destroys the temporary first (#1866).
 - `l_source_moved_set.mojo.held`: a loop over a list literal that a variable
   moved into gives the variable a new value. The program runs right, but
-  its elaboration does not pass its own check (#1866).
+  its elaboration does not pass its own check (#1866). It is held back, as
+  below.
 - `e_if_test_last`: an `if` whose test reads `x` for the last time and
   whose block reads `y`. On the path that skips the block, `x` dies first,
   right after its read, and then `y`, where the path starts (rule 2); the
   model destroys both there, the last made first (#1866).
-- `e_part_and_copy.mojo.held`: `(u.a, u.copy())` as the last use of `u`,
-  one of whose fields was assigned before. The model gets stuck on
-  destroying it. The same mistake as #1578 (#1866).
-- `e_or_test_store.mojo.held`: `if u.b or u.get():` with `u` assigned whole
-  in one branch and a field of it in the other. The old value dies whole,
-  and the model destroys only its field, as for `u_cond_read_store` (#1866).
 - `s_alias`, where a later operand is a reference: the model does not
   know which owner it refers into, so it keeps all alive.
 
@@ -272,12 +265,8 @@ that added unpacking made the owner of a copied part die at that copy
   whole after its last use. And `i1141_1`, a store into a value moved
   whole, which the model accepts and the compiler rejects as
   `partiallyDestroyed`.
-- A construct the model does not read yet, 9 probes: the conditional
-  expression `a if c else b` (`d_*_cond_*`, `e_ternary`,
-  `e_ternarycall`, `t_ternary`).
 
-Next: the rest of step 4, the cases above but the construct the model
-does not read, which needs the parser.
+Next: the rest of step 4, the cases above.
 
 ## Folded issues
 
@@ -292,16 +281,18 @@ does not read, which needs the parser.
 - #1141, Handle whole replacement after overwriting and moving the only initialized field: `i1141_1`, `i1141_2`
 - #1186, Destroy a var parameter in a reference's origin at its last use, as the compiler does: `i1186`
 - #1254, Destroy the values of a literal in the order of their last read: `i1254`
-- #1573, Destroy a field once when one branch reads it into an element and the other assigns it: `i1573.mojo.held`
+- #1573, Destroy a field once when one branch reads it into an element and the other assigns it: `i1573`
 - #1576, Destroy the holder of an assigned element before the arguments when both are parameters: `i1576`, moved here from the operand-order feature (#1582) on 2026-12-18, as it is about the order of two deaths at one point
-- #1578, Destroy the rest of a variable whose assigned field dies inside a larger expression: `i1578.mojo.held`
+- #1578, Destroy the rest of a variable whose assigned field dies inside a larger expression: `i1578`
 - #1587, Reject a store to a field of a value that was never initialized: `i1587`
 
-`u_cond_read_store.mojo.held` has no issue: a generated program found it
-(#1793). An `if` reads a field in its test and assigns that field in its
-block, and the whole variable is assigned later. On the path that skips
-the block, the compiler destroys the old value whole, and the model
-destroys only its field.
+`u_cond_read_store`, `e_or_test_store` and `e_part_and_copy` have no issue:
+generated programs found them (#1793, #1866). In the first, an `if` reads a
+field in its test and assigns that field in its block, and the whole variable
+is assigned later. On the path that skips the block, the old value dies whole.
+The model once destroyed only its field: a variable that ends where paths
+split, or at an operation, must be whole there (rule 5), so its parts now live
+until then. These two and `i1573` and `i1578` were held back until then.
 
 A `.mojo.held` program is one that the model accepts but whose
 elaboration it then rejects, so the suite's elaboration recheck, which
