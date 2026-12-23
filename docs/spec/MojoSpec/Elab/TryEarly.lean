@@ -19,8 +19,8 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::readable MojoGrimoire.Elab.callRaises MojoGrimoire.Elab.methodRaises MojoGrimoire.Elab.conditionRaises MojoGrimoire.Elab.subscriptRaises MojoGrimoire.Elab.operatorRaises MojoGrimoire.Elab.exprRaises MojoGrimoire.Elab.exprsRaise MojoGrimoire.Elab.placeRaises MojoGrimoire.Elab.stmtRaises MojoGrimoire.Elab.blockRaises
 *Definition: what may raise.* A call may raise when it calls `raise`, a
 function, a method or an initializer declared `raises`, or one of the
-library's functions that does: reading a number from a text, and `format` of a
-text that is no literal. A method call may raise when a struct declares a
+library's functions that does: reading a number from a text, and `format` or
+`ord` of a text that is no literal. A method call may raise when a struct declares a
 method of that name that raises, or when it is `index` of a list, the next
 element of an iterator or the exchange of two elements. A call of a function
 value may raise when its type says so. A condition may raise when some
@@ -63,7 +63,7 @@ MojoGrimoire.Elab.spareFor_congr 14313079684200060745
 
 MojoGrimoire.Elab.spareFor 9208608381405880779
 
-MojoGrimoire.Elab.callRaises 12665485855700461040
+MojoGrimoire.Elab.callRaises 5268838740966247866
 
 MojoGrimoire.Elab.methodRaises 12292351784269685681
 
