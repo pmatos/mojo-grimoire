@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Library
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Slice
 
 /-!
 The types of optional values (#1332).
@@ -27,8 +27,9 @@ def isOptionalTy : Ty → Bool
 
 /-- Whether `s` names a type of the prelude applied to its arguments that
 the program declares as a struct: one of tuples, of optional values or of
-hashers. -/
-def isAppliedName (s : Name) : Bool := isTupleName s || isOptionalName s || isLibraryName s
+hashers, or `Slice`. -/
+def isAppliedName (s : Name) : Bool :=
+  isTupleName s || isOptionalName s || isLibraryName s || s == sliceTyName
 
 /-- Whether `t` is a type of tuples or of optional values. -/
 def isAppliedTy (t : Ty) : Bool := isTupleTy t || isOptionalTy t
