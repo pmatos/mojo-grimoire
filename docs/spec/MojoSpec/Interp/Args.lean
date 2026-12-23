@@ -194,14 +194,14 @@ MojoGrimoire.Interp.tempNumber 17033952621650161466
 
 MojoGrimoire.Interp.fillOrder 13921814464266836030
 
-MojoGrimoire.Interp.readRef 14539357525652201071
+MojoGrimoire.Interp.readRef 13318912067219627679
 
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 8067620836649704569
+MojoGrimoire.Interp.writtenParts 4189037401564225848
 
 MojoGrimoire.Interp.writerCall 745714404569803391
 

@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.Value
+import MojoGrimoire.Interp.Pausing
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Places
 
@@ -114,15 +115,21 @@ structure Machine where
   around it (#1907). -/
   system : Option System
 
-/-- The monad of the interpreter. The machine survives an error, so that a
-failed run still shows what it printed. -/
-abbrev EvalM := ExceptT Signal (StateM Machine)
+/-- The evaluation of a part of the program. It can pause, so that other
+threads run before it goes on (#2069). -/
+abbrev EvalM := Pausing Signal Machine
+
+/-- A step that uses the machine and cannot pause. An evaluation takes it as
+it is (`Pausing.ofStep`). -/
+abbrev StepM := ExceptT Signal (StateM Machine)
 
 /-- Stops the run with the error `e`. -/
-def fail {α : Type} (e : RunError) : EvalM α := throw (.error e)
+@[always_inline, inline] def fail {m : Type → Type} [MonadExceptOf Signal m] {α : Type}
+    (e : RunError) : m α := throw (Signal.error e)
 
 /-- Stops the run in a state that a checked program never reaches. -/
-def stuck {α : Type} (what : String) : EvalM α := fail (.stuck what)
+@[always_inline, inline] def stuck {m : Type → Type} [MonadExceptOf Signal m] {α : Type}
+    (what : String) : m α := fail (.stuck what)
 
 mutual
 /-- Whether the place `p` reads the variable `x`, along its path or in an
@@ -194,30 +201,30 @@ def initReturns (fd : FunDecl) : FunDecl := { fd with body := initBody [] fd.bod
 /-- A new location holding `v`. The store is changed in place: no other
 reference to the machine is held while it changes, so the array is not
 copied, and a run that allocates `n` locations takes time linear in `n`. -/
-def alloc (v : Value) : EvalM Ref :=
+def alloc (v : Value) : StepM Ref :=
   modifyGet fun m => (⟨m.store.size, []⟩, { m with store := m.store.push v })
 
 /-- An old element reference can outlive a raw change of length.
 The slot it names may now be beyond the initialized prefix. -/
-def missingPart {α : Type} (r : Ref) : EvalM α :=
+def missingPart {α : Type} (r : Ref) : StepM α :=
   if r.path.any (· matches .elem _) then fail .indexOutOfBounds
   else stuck "no such part"
 
 /-- The contents of the slot at `r`, including a blank. Initializing and
 cleaning up a slot inspect it even when it holds no value. -/
-def inspectRef (r : Ref) : EvalM Value := do
+def inspectRef (r : Ref) : StepM Value := do
   let some v := (← get).store[r.loc]? | stuck "no such location"
   let some w := v.get r.path | missingPart r
   pure w
 
 /-- Reading a value requires it to be initialized all the way down. -/
-def readValue (v : Value) : EvalM Value := do
+def readValue (v : Value) : StepM Value := do
   unless v.initialized do stuck "reading an uninitialized or destroyed value"
   pure v
 
 /-- Reads the value reached by `r`. An operation on a list's storage,
 such as locating an index, only needs the list itself to be present. -/
-def readRef (r : Ref) (elements := true) : EvalM Value := do
+def readRef (r : Ref) (elements := true) : StepM Value := do
   let v ← inspectRef r
   if !elements && v matches .list .. then return v
   readValue v
@@ -226,7 +233,7 @@ def readRef (r : Ref) (elements := true) : EvalM Value := do
 the variables it started with: the value left in its `out` parameter, an
 initializer's `self` included, which the body may have returned nothing
 about, or else what it returned. -/
-def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
+def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → StepM Result
   | r => match fd.params.find? (·.conv == .out) with
     | some p => match bound.lookup p.name with
       | some b => do pure (.value (← readRef b.ref))
@@ -241,7 +248,7 @@ theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result
 
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
-def writeRef (r : Ref) (w : Value) : EvalM Unit := do
+def writeRef (r : Ref) (w : Value) : StepM Unit := do
   let some v := (← get).store[r.loc]? | stuck "no such location"
   let some v' := v.set r.path w | do
     if r.path.getLast? matches some (.listLength _) then fail .indexOutOfBounds
@@ -250,14 +257,14 @@ def writeRef (r : Ref) (w : Value) : EvalM Unit := do
 
 /-- Takes the value out of the reference `r`, and leaves what is left of
 it, `Value.blank`, in its place. -/
-def take (r : Ref) : EvalM Value := do
+def take (r : Ref) : StepM Value := do
   let v ← readRef r
   writeRef r v.blank
   pure v
 
 /-- Does an operation on what surrounds the run, and gives its result or its
 error. Code that runs at compile time leaves the subset. -/
-def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
+def onSystem {α : Type} (act : System → Answer (α × System)) : StepM (Except FileError α) := do
   let some s ← modifyGet fun m => (m.system, { m with system := none })
     | throw (.outside "what surrounds a run, at compile time")
   match act s with
@@ -289,7 +296,7 @@ def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) :
   destroy v
 
 /-- Prints the text `text`. -/
-def emit (text : String) : EvalM Unit :=
+def emit (text : String) : StepM Unit :=
   modify fun m => { m with output := m.output.push text }
 
 mutual
@@ -320,7 +327,7 @@ end
 /-- A length alias carries the destruction rule for its element type.
 Arrays and lists share a representation, so the value alone cannot
 distinguish their rules. A struct's own `_len` stays an ordinary field. -/
-def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step := do
+def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : StepM Step := do
   if f == "_len" then
     if let some (.list t) := placeTy prog env p then
       return .listLength (trivialType (← get).trivial.get t)
@@ -328,13 +335,13 @@ def fieldStep (prog : Program) (env : Env) (p : Place) (f : Name) : EvalM Step :
 
 /-- The position in a list of length `len` that the index `i` names. Mojo's
 `List` does not count a negative index from the end: it is out of bounds. -/
-def position (len : Nat) (i : Int) : EvalM Nat :=
+def position (len : Nat) (i : Int) : StepM Nat :=
   if 0 ≤ i && i < len then pure i.toNat else fail .indexOutOfBounds
 
 /-- What a variable of type `t` declared without a value holds: the blank
 of a struct with fields, whose fields can then be assigned one by one, and
 `uninit` for any other type, a trait among them, which no value has. -/
-def blankOf (prog : Program) : Nat → Ty → EvalM Value
+def blankOf (prog : Program) : Nat → Ty → StepM Value
   | 0, _ => fail .outOfFuel
   | n + 1, .struct s => do
     let some sd := dataStruct prog s |
@@ -346,14 +353,14 @@ def blankOf (prog : Program) : Nat → Ty → EvalM Value
 
 /-- The value of the struct `sd` with no field initialized, as `out self`
 starts in `__init__`: each field is the blank of its type. -/
-def emptyStruct (prog : Program) (fuel : Nat) (sd : StructDecl) : EvalM Value := do
+def emptyStruct (prog : Program) (fuel : Nat) (sd : StructDecl) : StepM Value := do
   pure (.struct sd.name (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog fuel t)))
 
 /-- Every element lies between the bounds. When both fit, avoid
 wrapping each element of the list. The fuel bounds the list's length,
 as it bounds the depth of evaluation. Check it before building any part
 of the list, even when the length is too large for any machine. -/
-def rangeList (fuel : Nat) (r : IntRange) (k : IntKind := .int) : EvalM Value := do
+def rangeList (fuel : Nat) (r : IntRange) (k : IntKind := .int) : StepM Value := do
   let n := r.length
   if fuel < n then fail .outOfFuel
   pure (.packed (r.foldr k (fun x es => integerValue k x :: es) []))

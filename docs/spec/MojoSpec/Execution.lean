@@ -5,6 +5,7 @@ import MojoSpec.Core.Directories
 import MojoSpec.Core.FileText
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
+import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
 import MojoSpec.Interp.Operand
@@ -60,6 +61,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Core.Directories "Removing files, and directories" MojoSpec.Core.Directories (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FileText "The texts of files and paths" MojoSpec.Core.FileText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Pausing "Execution in parts" MojoSpec.Interp.Pausing (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
 

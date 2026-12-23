@@ -223,19 +223,29 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
   subst fd
   exact ⟨by simp [scalarFun, scalar], blockFree_nil structs _⟩
 
+/-- An empty function ends with nothing, or its fuel ends first. -/
+theorem run_empty (prog : Program) (f : Name) (effect : Effect) (fuel : Nat)
+    (trivial : Thunk (List Name)) (system : Option System) :
+    let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system⟩
+    let result := ((callFun prog fuel ⟨f, [], .noneType, [], none, effect⟩ []).run m).1
+    result = .error (.error .outOfFuel) ∨ result = .ok (.value .none) := by
+  match fuel with
+  | 0 | 1 | 2 => exact .inl rfl
+  | _ + 3 => exact .inr rfl
+
+/-- An outcome is permitted when a run ends as that of an empty function. -/
+theorem allowed_of_empty {result : Except Signal Result} (output : List String)
+    (ended : result = .error (.error .outOfFuel) ∨ result = .ok (.value .none)) :
+    Allowed (runMainIn.outcome result output) := by
+  rcases ended with rfl | rfl <;> trivial
+
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
     ∃ order raises, p = { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order }) := by
   intro prog mem _ fuel
-  obtain ⟨order, raises, h⟩ := mem
+  obtain ⟨order, effect, h⟩ := mem
   subst prog
-  cases fuel with
-  | zero => trivial
-  | succ fuel =>
-    cases fuel with
-    | zero => trivial
-    | succ fuel =>
-      cases fuel <;> trivial
+  exact allowed_of_empty _ (run_empty _ "main" effect fuel _ _)
 
 end MojoGrimoire.Soundness

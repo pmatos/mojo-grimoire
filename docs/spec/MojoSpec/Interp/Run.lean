@@ -56,15 +56,15 @@ whole text (`runText`) does.
 ```pins
 MojoGrimoire.Interp.Outcome 6449359957949675572
 
-MojoGrimoire.Interp.execStmt_expr 6689472952114209800
+MojoGrimoire.Interp.execStmt_expr 10657113814583821464
 
-MojoGrimoire.Interp.execStmt_expr_place 11764760051944723852
+MojoGrimoire.Interp.execStmt_expr_place 773545570272389804
 
-MojoGrimoire.Interp.execStmt_expr_place_succ 16998811489635641208
+MojoGrimoire.Interp.execStmt_expr_place_succ 4943979455913061873
 
-MojoGrimoire.Interp.execStmt_expr_transfer 18121639611006441137
+MojoGrimoire.Interp.execStmt_expr_transfer 3627662057858094571
 
-MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
+MojoGrimoire.Interp.execStmt_expr_other 939796228056477396
 
 MojoGrimoire.Interp.maxDepth 1001371613839795998
 

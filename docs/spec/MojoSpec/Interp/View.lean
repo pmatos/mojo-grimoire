@@ -36,15 +36,15 @@ compares two of them borrows them where they lie.
 :::
 
 ```pins
-MojoGrimoire.Interp.viewElem 15552558948169411212
+MojoGrimoire.Interp.viewElem 7708704409740353832
 
-MojoGrimoire.Interp.viewElems 8015248345976482807
+MojoGrimoire.Interp.viewElems 16348748554274815326
 
-MojoGrimoire.Interp.shownList 7909465291430691188
+MojoGrimoire.Interp.shownList 11848043890713736547
 
 MojoGrimoire.Interp.Side 18431170566254701218
 
 MojoGrimoire.Interp.below 18328533286486276491
 
-MojoGrimoire.Interp.shownSides 15243174629702103173
+MojoGrimoire.Interp.shownSides 7091984720734574675
 ```
