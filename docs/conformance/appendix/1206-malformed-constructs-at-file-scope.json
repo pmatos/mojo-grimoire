@@ -1,0 +1,11 @@
+{
+  "program": 99784546923362,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "identifier may not appear at the start of the line",
+  "located": {
+    "line": 6,
+    "diagnostic": "identifier may not appear at the start of the line"
+  }
+}

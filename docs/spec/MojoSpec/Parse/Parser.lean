@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.word MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -117,9 +117,9 @@ MojoGrimoire.Parse.loopExits 504114154156664219
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 421531831758743957
+MojoGrimoire.Parse.name 11033434168793813631
 
-MojoGrimoire.Parse.memberName 3654043606679015588
+MojoGrimoire.Parse.memberName 738884926086085737
 
 MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
@@ -138,7 +138,7 @@ MojoGrimoire.Parse.reservedWords 3559082485805314603
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.bindingName 12954709801482099660
+MojoGrimoire.Parse.bindingName 1782204436573647588
 
 MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
@@ -167,6 +167,8 @@ MojoGrimoire.Parse.originPlaces 2316204971265821610
 MojoGrimoire.Parse.viewOrigin 1312474595681935654
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
+
+MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.functionTrait 503136391294379316
 ```
