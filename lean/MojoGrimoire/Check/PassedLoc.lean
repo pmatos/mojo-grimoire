@@ -65,6 +65,17 @@ def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedL
   let places := p :: ps
   pure [{ conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }]
 
+/-- The places that the pointers in the value of the operand `e` may point to,
+a call, which must stay valid until its operation starts (#1822). -/
+def pointedLocs (prog : Program) (e : Expr) : CheckM (List Place) := do
+  let t ← match e with
+    | .call f _ | .withDrops (.call f _) _ _ _ => pure ((callSig prog f).toOption.map (·.result))
+    | .method p m args | .withDrops (.method p m args) _ _ _ => tryCatch (do
+        pure ((methodSig prog (← placeTy prog p) m args.length).toOption.map (·.result))) fun _ => pure none
+    | _ => pure none
+  let ps := ((← settledResult prog e t).map originParts).getD []
+  pure ((ps.filter fun q => !isOpenRoot q.root && q.root != consumedRoot).map (·.place))
+
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
 or a part of it. Every element of a list or an array is one step of the
 shape, so two elements may be the same, but distinct fields of elements
