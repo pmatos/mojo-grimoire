@@ -17,7 +17,7 @@ type that hashes a $`T` for each $`T` that it hashes, after the type of the hash
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 3662074429621532520
+MojoGrimoire.Parse.libraryDecl 14903491002703058409
 
-MojoGrimoire.Parse.libraryParts 14193878086703721374
+MojoGrimoire.Parse.libraryParts 7998367654508958873
 ```

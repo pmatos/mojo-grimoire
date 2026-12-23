@@ -1,0 +1,7 @@
+{"template": "set2.template", "cases": [
+{"name": "noimp", "statements": ["#noimp\nprint(external_call[\"abs\", c_int](c_int(-5)))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'external_call'; did you mean to import it from 'std.ffi'? Add 'from std.ffi import external_call'"},
+{"name": "noimp_cint", "statements": ["#noimp\nvar x: c_int = 5\nprint(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'c_int'; did you mean to import it from 'std.ffi'? Add 'from std.ffi import c_int'"},
+{"name": "noimp2", "statements": ["#noimp\nprint(external_call[\"labs\", Int](-5))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'external_call'; did you mean to import it from 'std.ffi'? Add 'from std.ffi import external_call'"},
+{"name": "cstr_type", "statements": ["var s = String(\"abc\")\nvar p = s.as_c_string_span()\nvar q = p.ptr()\nprint(q[], len(p), p)"], "outcome": "finished", "stdout": ["97 3 abc"]},
+{"name": "abi_local", "statements": ["var abi = 3\nprint(abi)"], "outcome": "finished", "stdout": ["3"]}
+]}

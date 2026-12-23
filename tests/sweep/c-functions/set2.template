@@ -1,0 +1,100 @@
+from std.ffi import c_int, external_call
+
+
+def ull(s: String, base: Int):
+    var cs = s.copy()
+    var end = Int(0)
+    var r = external_call["strtoull", UInt64](cs.as_c_string_span().ptr(), Int(Pointer(to=end)), c_int(base))
+    print(r, end - Int(cs.unsafe_ptr()))
+    _ = cs
+
+
+def show(z: Int):
+    var n = external_call["__gmpz_size", Int](z)
+    var out = List[UInt64](length=n, fill=0)
+    if n > 0:
+        _ = external_call["__gmpz_export", Int](Int(out.unsafe_ptr()), 0, c_int(-1), 8, c_int(0), 0, z)
+    print(n, out)
+    _ = out
+
+
+def setz(p: Int, v: List[UInt64]):
+    external_call["__gmpz_init", NoneType](p)
+    external_call["__gmpz_import", NoneType](p, len(v), c_int(-1), 8, c_int(0), 0, Int(v.unsafe_ptr()))
+
+
+def gmp[f: StaticString](a: List[UInt64], b: List[UInt64], to: Int):
+    var buf = List[UInt64](length=6, fill=0)
+    var p = Int(buf.unsafe_ptr())
+    setz(p, a)
+    setz(p + 16, b)
+    external_call["__gmpz_init", NoneType](p + 32)
+    external_call[f, NoneType](p + to, p, p + 16)
+    show(p + to)
+    for i in range(3):
+        external_call["__gmpz_clear", NoneType](p + 16 * i)
+    _ = buf
+
+
+def pw(a: List[UInt64], k: UInt64):
+    var buf = List[UInt64](length=4, fill=0)
+    var p = Int(buf.unsafe_ptr())
+    setz(p, a)
+    external_call["__gmpz_init", NoneType](p + 16)
+    external_call["__gmpz_pow_ui", NoneType](p + 16, p, k)
+    show(p + 16)
+    external_call["__gmpz_clear", NoneType](p)
+    external_call["__gmpz_clear", NoneType](p + 16)
+    _ = buf
+
+
+def rd(a: Int) -> UInt8:
+    return Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=a)[]
+
+
+def wr(a: Int, v: UInt8):
+    Pointer[UInt8, MutUntrackedOrigin](unsafe_from_address=a)[] = v
+
+
+def mp(n: Int, prot: Int = 3, fl: Int = 0x4022) -> Int:
+    return external_call["mmap", Int](Int(0), n, c_int(prot), c_int(fl), c_int(-1), Int(0))
+
+
+def mpf(fd: c_int, n: Int) -> Int:
+    return external_call["mmap", Int](Int(0), n, c_int(1), c_int(2), fd, Int(0))
+
+
+def adv(a: Int, n: Int, w: Int) -> c_int:
+    return external_call["madvise", c_int](a, n, c_int(w))
+
+
+def unm(a: Int, n: Int) -> c_int:
+    return external_call["munmap", c_int](a, n)
+
+
+def memf(b: List[UInt8]) -> c_int:
+    var s = String("x")
+    var fd = external_call["memfd_create", c_int](s.as_c_string_span().ptr(), UInt32(0))
+    _ = external_call["pwrite", Int](fd, b.unsafe_ptr(), len(b), Int(0))
+    return fd
+
+
+def seek(fd: c_int, o: Int, w: Int) -> Int:
+    return external_call["lseek", Int](fd, o, c_int(w))
+
+
+def cl(fd: c_int) -> c_int:
+    return external_call["close", c_int](fd)
+
+
+def read(fd: c_int, n: Int) -> String:
+    var b = List[UInt8](length=50, fill=0)
+    var r = external_call["read", Int](fd, b.unsafe_ptr(), n)
+    b.shrink(r)
+    return String(r) + " " + String(b)
+
+
+def main():
+#each
+    $body
+#end

@@ -23,17 +23,17 @@ last use of its own view.
 :::
 
 ```pins
-MojoGrimoire.Parse.viewName 3960425893991274266
+MojoGrimoire.Parse.viewName 11446560505368656104
 
-MojoGrimoire.Parse.Place.numberViews 18074263989956990757
+MojoGrimoire.Parse.Place.numberViews 10419374772486470556
 
-MojoGrimoire.Parse.Expr.numberViews 9491423485684924625
+MojoGrimoire.Parse.Expr.numberViews 6503335016324525273
 
-MojoGrimoire.Parse.Expr.listNumberViews 14275267360432406781
+MojoGrimoire.Parse.Expr.listNumberViews 958180923953838368
 
-MojoGrimoire.Parse.Stmt.numberViews 7200230235241367627
+MojoGrimoire.Parse.Stmt.numberViews 12457971246894645997
 
-MojoGrimoire.Parse.Stmt.listNumberViews 3436930752160425803
+MojoGrimoire.Parse.Stmt.listNumberViews 8781621429480754299
 
-MojoGrimoire.Parse.numberedViews 4642346638762803858
+MojoGrimoire.Parse.numberedViews 11110151818964841947
 ```

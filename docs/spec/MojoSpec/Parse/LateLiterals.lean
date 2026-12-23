@@ -39,25 +39,25 @@ argument does no harm: it is evaluated before the list is made in any case.
 
 ```pins
 
-MojoGrimoire.Parse.placeVars 12659350530847394947
+MojoGrimoire.Parse.placeVars 8602340266142431926
 
-MojoGrimoire.Parse.exprVars 12272716017954748741
+MojoGrimoire.Parse.exprVars 9877196425160067243
 
-MojoGrimoire.Parse.listVars 9829855369870057133
+MojoGrimoire.Parse.listVars 6010837703125531062
 
-MojoGrimoire.Parse.lateVars 17393484960995546184
+MojoGrimoire.Parse.lateVars 8477831224970605400
 
-MojoGrimoire.Parse.lateListVars 13082662988844779422
+MojoGrimoire.Parse.lateListVars 15947965594026902050
 
-MojoGrimoire.Parse.changing 9341819905068050019
+MojoGrimoire.Parse.changing 2821870216908395954
 
-MojoGrimoire.Parse.placeChanges 7173043236738361090
+MojoGrimoire.Parse.placeChanges 52073701370422620
 
-MojoGrimoire.Parse.exprChanges 15649711679167896263
+MojoGrimoire.Parse.exprChanges 14504301644422050047
 
-MojoGrimoire.Parse.argChanges 15944549861755212860
+MojoGrimoire.Parse.argChanges 13914580865179541030
 
-MojoGrimoire.Parse.outsideLateLiteral 10187245904757358207
+MojoGrimoire.Parse.outsideLateLiteral 15782982675714140366
 
-MojoGrimoire.Parse.TyEnv.lateLiteral 6497428019748035977
+MojoGrimoire.Parse.TyEnv.lateLiteral 16217851530731760308
 ```

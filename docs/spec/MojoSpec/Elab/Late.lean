@@ -71,23 +71,23 @@ counts as a plain place, or as a copy if it fills a `var` parameter.
 :::
 
 ```pins
-MojoGrimoire.Elab.placeSlots 17473477478736085354
+MojoGrimoire.Elab.placeSlots 5196932188157879485
 
-MojoGrimoire.Elab.isGetter 10268066841359141729
+MojoGrimoire.Elab.isGetter 15209529588391854672
 
-MojoGrimoire.Elab.lateValue 10424190772270360109
+MojoGrimoire.Elab.lateValue 7209491317490626473
 
-MojoGrimoire.Elab.boundOperand 12283453168923094962
+MojoGrimoire.Elab.boundOperand 16296159735576553787
 
-MojoGrimoire.Elab.refGetter 7505743044698456220
+MojoGrimoire.Elab.refGetter 786217937145561398
 
-MojoGrimoire.Elab.literalOrder 14208263041373942101
+MojoGrimoire.Elab.literalOrder 12810918456722039311
 
-MojoGrimoire.Elab.readStep 2548225960360954693
+MojoGrimoire.Elab.readStep 12500410687456232685
 
-MojoGrimoire.Elab.inLoadOrder 4884237121371073446
+MojoGrimoire.Elab.inLoadOrder 1632909092584325542
 
-MojoGrimoire.Elab.markLate 10533683882745560935
+MojoGrimoire.Elab.markLate 6173766107068590534
 
-MojoGrimoire.Elab.argSlots 4561191659898616813
+MojoGrimoire.Elab.argSlots 4490638367996074495
 ```

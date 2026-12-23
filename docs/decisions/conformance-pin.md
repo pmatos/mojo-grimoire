@@ -211,7 +211,8 @@ on 2026-12-17 (#1503) where it runs and what it may install.
   of the pin still needs approved hashes.
 - Nine jobs install the pin and the nightly. Eight each build an eighth of
   the programs on the nightly, at the default level and at `-O0`; the ninth
-  builds every compiler bug's reproducer on both compilers, at both levels.
+  builds every compiler bug's reproducer on both compilers, at both levels,
+  and writes to its log, for each and each level, whether it changed.
   Each job may only read the repository and holds no secrets. The
   compilers run as a user without sudo, which cannot read the job's token
   or write to the Actions cache. The job kills every process of that user

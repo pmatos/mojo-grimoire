@@ -66,9 +66,9 @@ MojoGrimoire.Comptime.Meaning 3569307212167664591
 
 MojoGrimoire.Comptime.Scope 5032597924150642744
 
-MojoGrimoire.Comptime.Scope.dynamics 751698874081871133
+MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
-MojoGrimoire.Comptime.Scope.after 3095740525227283634
+MojoGrimoire.Comptime.Scope.after 9891685592252611618
 
 MojoGrimoire.Comptime.Slot 2406046419497958735
 
@@ -76,45 +76,45 @@ MojoGrimoire.Comptime.Task 11942037222712523510
 
 MojoGrimoire.Comptime.State 17596703267758579573
 
-MojoGrimoire.Comptime.M 9513608282716759592
+MojoGrimoire.Comptime.M 10323409292544954956
 
-MojoGrimoire.Comptime.stubBody 4254461102475744144
+MojoGrimoire.Comptime.stubBody 16887421511641601506
 
-MojoGrimoire.Comptime.setBody 14309267178727226098
+MojoGrimoire.Comptime.setBody 3154066961541491113
 
 MojoGrimoire.Comptime.Stop 6645912755175789973
 
-MojoGrimoire.Comptime.reject 18143280037392461828
+MojoGrimoire.Comptime.reject 15482828009412130522
 
-MojoGrimoire.Comptime.outside 5191441769006389971
+MojoGrimoire.Comptime.outside 9647639892279065890
 
-MojoGrimoire.Comptime.freshName 257437446550062344
+MojoGrimoire.Comptime.freshName 14007954391383760398
 
-MojoGrimoire.Comptime.erroneous 2603871643101276340
+MojoGrimoire.Comptime.erroneous 2762114916888286609
 
-MojoGrimoire.Comptime.marked 10787658482837385138
+MojoGrimoire.Comptime.marked 17567583268410997368
 
-MojoGrimoire.Comptime.caught 10168225496088054660
+MojoGrimoire.Comptime.caught 14858946255744907168
 
-MojoGrimoire.Comptime.unmarked 8633595712510571561
+MojoGrimoire.Comptime.unmarked 11623576918570153003
 
-MojoGrimoire.Comptime.markIn? 12181711052513703019
+MojoGrimoire.Comptime.markIn? 931305280952561744
 
-MojoGrimoire.Comptime.State.table 16260329715704256519
+MojoGrimoire.Comptime.State.table 17338511939829355688
 
-MojoGrimoire.Comptime.unknownNorm 3457076346250687119
+MojoGrimoire.Comptime.unknownNorm 326316939614879340
 
-MojoGrimoire.Comptime.symbolFor 10666021117320820273
+MojoGrimoire.Comptime.symbolFor 16778604677107057211
 
-MojoGrimoire.Comptime.staticString 7413883479863408363
+MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 10411134203420991496
+MojoGrimoire.Comptime.boundedType 8539687919168789551
 
-MojoGrimoire.Comptime.addExtra 8917798077555372556
+MojoGrimoire.Comptime.addExtra 715558979011149559
 
-MojoGrimoire.Comptime.takeExtra 18009784999788751278
+MojoGrimoire.Comptime.takeExtra 10356770304935716104
 
-MojoGrimoire.Comptime.Slot.owner 8472253645658382896
+MojoGrimoire.Comptime.Slot.owner 9440234507689729329
 
-MojoGrimoire.Comptime.Slot.place 15757940357710533830
+MojoGrimoire.Comptime.Slot.place 15056738379262088765
 ```

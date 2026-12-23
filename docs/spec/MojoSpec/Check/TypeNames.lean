@@ -123,57 +123,57 @@ for a repeated parameter, and with `invalidType` otherwise.
 :::
 
 ```pins
-MojoGrimoire.Check.errorTy 15367958385890727234
+MojoGrimoire.Check.errorTy 4380553953132922035
 
-MojoGrimoire.Check.findStruct 5308139813708983450
+MojoGrimoire.Check.findStruct 10550254789602374663
 
-MojoGrimoire.Check.hiddenTypeError 12641879649255952509
+MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 
-MojoGrimoire.Check.annotationError 17931608420998386750
+MojoGrimoire.Check.annotationError 13555489094995978562
 
-MojoGrimoire.Check.paramNameError 10246891199645455620
+MojoGrimoire.Check.paramNameError 1642997176455066467
 
-MojoGrimoire.Check.badParamOrder 17297460305235833843
+MojoGrimoire.Check.badParamOrder 5527174363296499037
 
-MojoGrimoire.Check.badOrderInParams 1276016758679812390
+MojoGrimoire.Check.badOrderInParams 5021332057304436406
 
-MojoGrimoire.Check.typeNameError 17412471109579406270
+MojoGrimoire.Check.typeNameError 12858279880125092598
 
-MojoGrimoire.Check.repeatedParam 3225993326253284542
+MojoGrimoire.Check.repeatedParam 5801219021187491344
 
-MojoGrimoire.Check.typeError 3851967465479419414
+MojoGrimoire.Check.typeError 9931197800123927204
 
-MojoGrimoire.Check.dataStruct 12692072368888318572
+MojoGrimoire.Check.dataStruct 3979353048950635737
 
-MojoGrimoire.Check.indexInvalidType 2693912164791479362
+MojoGrimoire.Check.indexInvalidType 15096751451405190353
 
-MojoGrimoire.Check.isIndexInvalid 2146698668021203842
+MojoGrimoire.Check.isIndexInvalid 3097318758897084542
 
-MojoGrimoire.Check.indexMissing 8750521261587471515
+MojoGrimoire.Check.indexMissing 1132771641208717847
 
-MojoGrimoire.Check.indexNoMatch 13820024969942060965
+MojoGrimoire.Check.indexNoMatch 5826600296834221660
 
-MojoGrimoire.Check.indexCall 7653225048271249266
+MojoGrimoire.Check.indexCall 4792847060540609736
 
-MojoGrimoire.Check.indexCallError 4603405835060040812
+MojoGrimoire.Check.indexCallError 18296873569441232114
 
-MojoGrimoire.Check.indexErrorType 4557726680300151194
+MojoGrimoire.Check.indexErrorType 871017795939172918
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 9427224751735439767
+MojoGrimoire.Check.nameKind 11330955199438603450
 
-MojoGrimoire.Check.isTraitName 11392165283664824500
+MojoGrimoire.Check.isTraitName 9181478578262409264
 
-MojoGrimoire.Check.isTraitTy 13090644843173757834
+MojoGrimoire.Check.isTraitTy 13552270037642767101
 
-MojoGrimoire.Check.typeArgumentMismatch 15764309048563472297
+MojoGrimoire.Check.typeArgumentMismatch 15930603433044332806
 
-MojoGrimoire.Check.nameError 6492162706011450068
+MojoGrimoire.Check.nameError 3988497642199668925
 
-MojoGrimoire.Check.annotationErrorIn 9204602385661708397
+MojoGrimoire.Check.annotationErrorIn 8792916789436023308
 
-MojoGrimoire.Check.argumentError 10242085538546162031
+MojoGrimoire.Check.argumentError 3138904413754854658
 
-MojoGrimoire.Check.calleeStruct 13159760009536167469
+MojoGrimoire.Check.calleeStruct 13830329785833644662
 ```

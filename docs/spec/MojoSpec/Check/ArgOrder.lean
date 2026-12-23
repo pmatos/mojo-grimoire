@@ -145,57 +145,57 @@ only a literal, an operand of another type is a type mismatch
 :::
 
 ```pins
-MojoGrimoire.Check.deferredError 12287066927825972660
+MojoGrimoire.Check.deferredError 8016877606664358449
 
-MojoGrimoire.Check.deferMatch 11634706592522149978
+MojoGrimoire.Check.deferMatch 2762260617137535264
 
-MojoGrimoire.Check.deferMatch? 131829072707928064
+MojoGrimoire.Check.deferMatch? 6552760338032138427
 
-MojoGrimoire.Check.retryCopies 1936149604105500411
+MojoGrimoire.Check.retryCopies 4098398614648045023
 
-MojoGrimoire.Check.misfitBeforeCopies 10239906107327435824
+MojoGrimoire.Check.misfitBeforeCopies 1756574267190778381
 
-MojoGrimoire.Check.listIndexOrder 9321236622033717286
+MojoGrimoire.Check.listIndexOrder 9184315583228339266
 
-MojoGrimoire.Check.tierLast 8849857721715736966
+MojoGrimoire.Check.tierLast 5098890739497840375
 
-MojoGrimoire.Check.deferList? 6945004236240263168
+MojoGrimoire.Check.deferList? 10518887661903442553
 
-MojoGrimoire.Check.elementCallee 14968642772817899743
+MojoGrimoire.Check.elementCallee 2344616767401427606
 
-MojoGrimoire.Check.withoutCopies 2371751752180492234
+MojoGrimoire.Check.withoutCopies 14071485727473816382
 
-MojoGrimoire.Check.lateArg 15344111561871230724
+MojoGrimoire.Check.lateArg 18074573637791981685
 
-MojoGrimoire.Check.lateCheck 14688885522959578877
+MojoGrimoire.Check.lateCheck 8032553755557381742
 
-MojoGrimoire.Check.copyTier 11000001392335169620
+MojoGrimoire.Check.copyTier 3204239438113285788
 
-MojoGrimoire.Check.misfitRest 14395197415955495203
+MojoGrimoire.Check.misfitRest 6178303394632478635
 
-MojoGrimoire.Check.argRest 12667048810601651099
+MojoGrimoire.Check.argRest 10373495124954557648
 
-MojoGrimoire.Check.resultError 14040838941682709038
+MojoGrimoire.Check.resultError 16375756102398648283
 
-MojoGrimoire.Check.resultArg 9571414908495880355
+MojoGrimoire.Check.resultArg 11532856226306515431
 
-MojoGrimoire.Check.valueArg 4421967260095944542
+MojoGrimoire.Check.valueArg 16815613488020204733
 
-MojoGrimoire.Check.passExprArg 6335749890845565288
+MojoGrimoire.Check.passExprArg 5612927555286003058
 
-MojoGrimoire.Check.passTransferArg 10907864506404638940
+MojoGrimoire.Check.passTransferArg 9093184732159305847
 
-MojoGrimoire.Check.unindexed 3903088710816659314
+MojoGrimoire.Check.unindexed 2168672732103228774
 
-MojoGrimoire.Check.methodRef 13342139245263617395
+MojoGrimoire.Check.methodRef 1250395780676771356
 
-MojoGrimoire.Check.copiesRef 16748328992328347980
+MojoGrimoire.Check.copiesRef 4422925285859447451
 
-MojoGrimoire.Check.asElement 1459638424109451345
+MojoGrimoire.Check.asElement 6363803633197681639
 
-MojoGrimoire.Check.lateMutArg 15565944927498082300
+MojoGrimoire.Check.lateMutArg 564767579352349130
 
-MojoGrimoire.Check.storedGetter 13487352041389888293
+MojoGrimoire.Check.storedGetter 7280458199902601687
 
-MojoGrimoire.Check.misfitsInTurn 8522121578342970888
+MojoGrimoire.Check.misfitsInTurn 12889869410450033870
 ```

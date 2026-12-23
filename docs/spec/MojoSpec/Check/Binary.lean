@@ -262,37 +262,37 @@ a rejected cycle that its copy finds gives way to the misfit.
 :::
 
 ```pins
-MojoGrimoire.Check.checkLogicTemps 7267936127574521746
+MojoGrimoire.Check.checkLogicTemps 16942364303734403370
 
-MojoGrimoire.Check.checkBinaryTemps 16020515438952222339
+MojoGrimoire.Check.checkBinaryTemps 2118317045208886780
 
-MojoGrimoire.Check.heldLeft 10969033569746708415
+MojoGrimoire.Check.heldLeft 11605002146842920104
 
-MojoGrimoire.Check.readsSelf 16689398987689446513
+MojoGrimoire.Check.readsSelf 2769376750000457297
 
-MojoGrimoire.Check.boolInitSite 16200039389552488209
+MojoGrimoire.Check.boolInitSite 14107155712803186879
 
-MojoGrimoire.Check.literalInit 2889724054593848437
+MojoGrimoire.Check.literalInit 15252156568106909984
 
-MojoGrimoire.Check.emptyMisfit 7121857518956311464
+MojoGrimoire.Check.emptyMisfit 8135632517607049589
 
-MojoGrimoire.Check.rejectEmpty 6688871182520544008
+MojoGrimoire.Check.rejectEmpty 17029744637026339620
 
-MojoGrimoire.Check.expectLiteralArg 11647629737229008436
+MojoGrimoire.Check.expectLiteralArg 14897776702413965276
 
 MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
-MojoGrimoire.Check.failedOperands 8514980370825355579
+MojoGrimoire.Check.failedOperands 3164771354831352734
 
-MojoGrimoire.Check.literalLeaves 2526607925133605396
+MojoGrimoire.Check.literalLeaves 14607756799992680526
 
-MojoGrimoire.Check.leavesTy 8101885554633938408
+MojoGrimoire.Check.leavesTy 8777348133338101261
 
-MojoGrimoire.Check.checkBinary 14036248583212301999
+MojoGrimoire.Check.checkBinary 16198677648862751690
 
-MojoGrimoire.Check.structMisfit 3050517955502977220
+MojoGrimoire.Check.structMisfit 6465541099249038405
 
-MojoGrimoire.Check.convertedConstraint 2210411593374791807
+MojoGrimoire.Check.convertedConstraint 5689353406139460093
 
-MojoGrimoire.Check.conversionConstraint 14867411479822687685
+MojoGrimoire.Check.conversionConstraint 9082445066785715575
 ```

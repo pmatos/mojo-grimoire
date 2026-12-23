@@ -66,47 +66,47 @@ declaration that it runs. The rest of the expression stays as it is.
 
 ```pins
 
-MojoGrimoire.Comptime.madeImplicitly 7415615409097244947
+MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 11629992049526254385
+MojoGrimoire.Comptime.use 16463636103739306670
 
-MojoGrimoire.Comptime.construct 8855728171880145987
+MojoGrimoire.Comptime.construct 17510433594016720117
 
-MojoGrimoire.Comptime.initParams 2010043306244626006
+MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.firstOf 12556734406751666468
+MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 473362926141130314
+MojoGrimoire.Comptime.constructOpen 3346888053365640899
 
-MojoGrimoire.Comptime.candidates 3102624609596356333
+MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.Name.mentions 14277435913673417033
+MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 16633661269878605781
+MojoGrimoire.Comptime.callOpen 4356984364945332009
 
-MojoGrimoire.Comptime.methodOpen 12795278576433549372
+MojoGrimoire.Comptime.methodOpen 4394400355711834669
 
-MojoGrimoire.Comptime.staticOpen 12702596534917417053
+MojoGrimoire.Comptime.staticOpen 17806986518922509293
 
-MojoGrimoire.Comptime.isOpenMethod 8637304445111465955
+MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 7353878740628226118
+MojoGrimoire.Comptime.methodCall 13583674787683609565
 
-MojoGrimoire.Comptime.methodStep 6930180539072819291
+MojoGrimoire.Comptime.methodStep 8442296851327400843
 
-MojoGrimoire.Comptime.heldPlaceOf 3711005676241469282
+MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
-MojoGrimoire.Comptime.indexOf 2982238279517698996
+MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 8158468255104307766
+MojoGrimoire.Comptime.placeStep 17655003789651360770
 
-MojoGrimoire.Comptime.typeOrTraits? 2645138382988234399
+MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
 
-MojoGrimoire.Comptime.conforms 833538801555278073
+MojoGrimoire.Comptime.conforms 5787384768636017551
 
-MojoGrimoire.Comptime.sameType 4937005135687455312
+MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 17064192218547530441
+MojoGrimoire.Comptime.callStep 10579308021901457169
 
-MojoGrimoire.Comptime.exprStep 6852739973419248882
+MojoGrimoire.Comptime.exprStep 14464773263490318022
 ```

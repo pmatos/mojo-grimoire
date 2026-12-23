@@ -49,33 +49,33 @@ field of a struct is, and the variable ends with those that are left.
 :::
 
 ```pins
-MojoGrimoire.Core.appliedMark 14917127540531726848
+MojoGrimoire.Core.appliedMark 9197304342280347124
 
-MojoGrimoire.Core.appliedTy 4055071981551578118
+MojoGrimoire.Core.appliedTy 13167017925286157729
 
-MojoGrimoire.Core.appliedGeneric? 7144577035114239060
+MojoGrimoire.Core.appliedGeneric? 10003937015358300817
 
-MojoGrimoire.Core.tupleOfTypes 18214953601172330295
+MojoGrimoire.Core.tupleOfTypes 17860348157884729970
 
-MojoGrimoire.Core.tupleName 12485679270140309111
+MojoGrimoire.Core.tupleName 9175518025401473589
 
-MojoGrimoire.Core.isTupleName 12236237542636326581
+MojoGrimoire.Core.isTupleName 4835807927546459557
 
-MojoGrimoire.Core.isTupleTy 7608275270594514955
+MojoGrimoire.Core.isTupleTy 6653099017909906342
 
-MojoGrimoire.Core.tupleIndex? 1318357213855765845
+MojoGrimoire.Core.tupleIndex? 9803597640534868244
 
-MojoGrimoire.Core.isElementField 13802142795872730107
+MojoGrimoire.Core.isElementField 13293999092565906184
 
-MojoGrimoire.Core.tupleCall 17913690543410960165
+MojoGrimoire.Core.tupleCall 18063684394650249088
 
-MojoGrimoire.Core.noneCall 6401400342652722591
+MojoGrimoire.Core.noneCall 14749564507355009484
 
-MojoGrimoire.Core.unpackName 15144233079206656340
+MojoGrimoire.Core.unpackName 5028587282183474092
 
-MojoGrimoire.Core.isUnpacked 4097762955328079162
+MojoGrimoire.Core.isUnpacked 10752636523120787783
 
-MojoGrimoire.Core.ownedUnpack 9920413903014593824
+MojoGrimoire.Core.ownedUnpack 2043224306037202270
 
-MojoGrimoire.Core.movesApart 9370833393146309459
+MojoGrimoire.Core.movesApart 4735358393555026851
 ```

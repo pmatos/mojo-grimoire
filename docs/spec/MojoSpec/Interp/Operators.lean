@@ -86,44 +86,44 @@ made of numbers written in the program and operators alone.
 :::
 
 ```pins
-MojoGrimoire.Interp.Value.order 2987764149135329735
+MojoGrimoire.Interp.Value.order 1280269636468864167
 
 
-MojoGrimoire.Interp.orderList 17611023706714886806
+MojoGrimoire.Interp.orderList 11385344662032506347
 
-MojoGrimoire.Interp.ordered 552268247736294781
+MojoGrimoire.Interp.ordered 9554934326353934424
 
-MojoGrimoire.Interp.divisionOf 17230642423482946833
+MojoGrimoire.Interp.divisionOf 17231151421166342218
 
-MojoGrimoire.Interp.scalarBinary 11408741364958822442
+MojoGrimoire.Interp.scalarBinary 17591831703784940842
 
-MojoGrimoire.Core.IntDivision.settled 732331977868663947
+MojoGrimoire.Core.IntDivision.settled 5630468028535701809
 
-MojoGrimoire.Core.IntOp.eval 16810822122463287309
+MojoGrimoire.Core.IntOp.eval 2220074028037188883
 
-MojoGrimoire.Interp.intBinary 13046517922950208660
+MojoGrimoire.Interp.intBinary 16226339519817402931
 
-MojoGrimoire.Interp.literalBinary 8023712594339785540
+MojoGrimoire.Interp.literalBinary 2555642572593704936
 
-MojoGrimoire.Interp.computed 220827157308023023
-
-
-MojoGrimoire.Core.wrap 5192640480932598721
-
-MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
-
-MojoGrimoire.Interp.binary 4487798465063483169
-
-MojoGrimoire.Interp.truthOf 2300125527738305762
-
-MojoGrimoire.Interp.asTruth 712638217462499242
-
-MojoGrimoire.Interp.unary 9162377748007029593
+MojoGrimoire.Interp.computed 15597528711156139508
 
 
-MojoGrimoire.Interp.invertedValue 6420659360499182777
+MojoGrimoire.Core.wrap 7298779235526811806
 
-MojoGrimoire.Interp.constantExpr 5181289027756986954
+MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
-MojoGrimoire.Core.Number.cast? 5421050068149660102
+MojoGrimoire.Interp.binary 2820894449969839602
+
+MojoGrimoire.Interp.truthOf 18361551430578324442
+
+MojoGrimoire.Interp.asTruth 3612781674530773324
+
+MojoGrimoire.Interp.unary 14794933271900272909
+
+
+MojoGrimoire.Interp.invertedValue 4295269515632919646
+
+MojoGrimoire.Interp.constantExpr 7853166089197815420
+
+MojoGrimoire.Core.Number.cast? 8603685692609129461
 ```

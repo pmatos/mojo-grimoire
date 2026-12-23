@@ -135,41 +135,41 @@ before the next statement starts, in a loop's body and a branch too.
 :::
 
 ```pins
-MojoGrimoire.Check.slotChanges 16897189229192883459
+MojoGrimoire.Check.slotChanges 14296173682417317844
 
-MojoGrimoire.Check.slotChangesArgs 9169366065635489799
+MojoGrimoire.Check.slotChangesArgs 13546776210937234584
 
 MojoGrimoire.Check.SlotEvent 10221411033501361813
 
 MojoGrimoire.Check.SlotPlan 8583735302633491662
 
-MojoGrimoire.Check.SlotPlan.group 17960737598665253720
+MojoGrimoire.Check.SlotPlan.group 8662863696169568299
 
-MojoGrimoire.Check.getterEvents 12423154777110455609
+MojoGrimoire.Check.getterEvents 2356439856166888555
 
-MojoGrimoire.Check.leafEvents 3128980033399852268
+MojoGrimoire.Check.leafEvents 16462513052445167160
 
-MojoGrimoire.Check.literalEvents 17698406865528779445
+MojoGrimoire.Check.literalEvents 16078663562183679635
 
-MojoGrimoire.Check.elementEvents 4714078222831690111
+MojoGrimoire.Check.elementEvents 18209526267415833758
 
-MojoGrimoire.Check.operandEvents 4144929676814283039
+MojoGrimoire.Check.operandEvents 16148732961547941404
 
-MojoGrimoire.Check.settleSteps 3367917570052089572
+MojoGrimoire.Check.settleSteps 14690052924470798494
 
-MojoGrimoire.Check.claimSlots 13824323085150401053
+MojoGrimoire.Check.claimSlots 3130990117265045144
 
-MojoGrimoire.Check.settleOperands 994267892300395126
+MojoGrimoire.Check.settleOperands 6963294460152667944
 
-MojoGrimoire.Check.recordCall 13268275170475450362
+MojoGrimoire.Check.recordCall 12226832994725514634
 
-MojoGrimoire.Check.intIndexGetter? 6094908378649954441
+MojoGrimoire.Check.intIndexGetter? 6763664372650148284
 
-MojoGrimoire.Check.argInTurn 10902056769940780489
+MojoGrimoire.Check.argInTurn 13661630260101970179
 
-MojoGrimoire.Check.loadedArgs 10681476913695072551
+MojoGrimoire.Check.loadedArgs 10624777819937417308
 
-MojoGrimoire.Check.getterArgParts 1143455365775946616
+MojoGrimoire.Check.getterArgParts 6751416313569229277
 
-MojoGrimoire.Check.getterParts 1365503806379277952
+MojoGrimoire.Check.getterParts 18238255328306901511
 ```

@@ -56,35 +56,35 @@ position of `r`.
 :::
 
 ```pins
-MojoGrimoire.Core.rangeNames 6164604934055581775
+MojoGrimoire.Core.rangeNames 7961887072823933191
 
-MojoGrimoire.Core.rangeArity 6833633543913826082
+MojoGrimoire.Core.rangeArity 3743242795917788588
 
 MojoGrimoire.Core.RangeForm 12828672632570302964
 
 MojoGrimoire.Core.RangeType 16349973149902816359
 
-MojoGrimoire.Core.RangeType.ofArity 10996257933899033771
+MojoGrimoire.Core.RangeType.ofArity 17451277956751664409
 
-MojoGrimoire.Core.RangeType.baseName 18175364564109832340
+MojoGrimoire.Core.RangeType.baseName 12849275219950935044
 
-MojoGrimoire.Core.RangeType.name 16452786615975280337
+MojoGrimoire.Core.RangeType.name 6916377084030774613
 
-MojoGrimoire.Core.RangeType.ty 16345863162689985722
+MojoGrimoire.Core.RangeType.ty 11596111693978727736
 
-MojoGrimoire.Core.rangeType? 2135441034079603848
+MojoGrimoire.Core.rangeType? 4522822678057239896
 
-MojoGrimoire.Core.RangeType.fields 11731967754577768742
+MojoGrimoire.Core.RangeType.fields 16212798115197258864
 
-MojoGrimoire.Core.RangeType.decl 128675651441684028
+MojoGrimoire.Core.RangeType.decl 16810358390929458524
 
-MojoGrimoire.Core.NumTy.key 11442577814080452820
+MojoGrimoire.Core.NumTy.key 18290570475612689843
 
-MojoGrimoire.Core.NumTy.all 8485929203339710149
+MojoGrimoire.Core.NumTy.all 18343886154167035538
 
-MojoGrimoire.Core.RangeType.supported 2304999795171505983
+MojoGrimoire.Core.RangeType.supported 14515910963556066542
 
-MojoGrimoire.Core.RangeType.kind 4938424273981543304
+MojoGrimoire.Core.RangeType.kind 17612950055320948839
 
-MojoGrimoire.Core.FloatFormat.width 16526526262152846207
+MojoGrimoire.Core.FloatFormat.width 6619642652583461874
 ```

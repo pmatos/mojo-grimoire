@@ -102,39 +102,39 @@ first difference.
 :::
 
 ```pins
-MojoGrimoire.Interp.returnedValue 12181138145976460597
+MojoGrimoire.Interp.returnedValue 13161800933990519744
 
-MojoGrimoire.Interp.constructWith 2519351225625982058
+MojoGrimoire.Interp.constructWith 5725929931068599329
 
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 
-MojoGrimoire.Interp.Evaluators.outOfFuel 4616403214312468867
+MojoGrimoire.Interp.Evaluators.outOfFuel 3056552365601257337
 
-MojoGrimoire.Interp.runInit 10577044342954434473
+MojoGrimoire.Interp.runInit 11149306946885941843
 
-MojoGrimoire.Interp.copyValue 14166647118890352372
+MojoGrimoire.Interp.copyValue 17475176193215827803
 
-MojoGrimoire.Interp.moveValue 15437757334499230690
+MojoGrimoire.Interp.moveValue 14462987494940658028
 
 
-MojoGrimoire.Interp.ownsInits 1483430404881413374
+MojoGrimoire.Interp.ownsInits 12209250645464173319
 
-MojoGrimoire.Interp.copied 7085041907523742720
+MojoGrimoire.Interp.copied 12001803358986319875
 
-MojoGrimoire.Interp.moved 5698530801524959117
+MojoGrimoire.Interp.moved 8318165709871160556
 
-MojoGrimoire.Interp.takesValue 894205595938601327
+MojoGrimoire.Interp.takesValue 14343044179386146246
 
-MojoGrimoire.Interp.literalElems 10512226219771066883
+MojoGrimoire.Interp.literalElems 17503982323807255659
 
-MojoGrimoire.Interp.literalMoved 15793154003906136601
+MojoGrimoire.Interp.literalMoved 1634728899463224201
 
-MojoGrimoire.Interp.movedFrom 17141646776460342441
+MojoGrimoire.Interp.movedFrom 15814274905099617586
 
-MojoGrimoire.Interp.fieldsMoved 13659190654675239072
+MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
-MojoGrimoire.Interp.methodCallWith 2960908621079315527
+MojoGrimoire.Interp.methodCallWith 16018590836385172880
 
-MojoGrimoire.Interp.listFrom 9215007724823212734
+MojoGrimoire.Interp.listFrom 11657008055947501227
 
 ```

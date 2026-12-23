@@ -50,33 +50,33 @@ claim that does not hold is `violatedConstraint`.
 
 MojoGrimoire.Comptime.Found 2909342043526485724
 
-MojoGrimoire.Comptime.Found.add 409049471036152342
+MojoGrimoire.Comptime.Found.add 7975054571568858716
 
-MojoGrimoire.Comptime.paramName 15007749612296127014
+MojoGrimoire.Comptime.paramName 3362934714494985796
 
-MojoGrimoire.Comptime.State.sizeValue 6676534160970212069
+MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
-MojoGrimoire.Comptime.matchTy 5844878452934593430
+MojoGrimoire.Comptime.matchTy 12828135045952025152
 
-MojoGrimoire.Comptime.matchAll 8364509710350805849
+MojoGrimoire.Comptime.matchAll 5624205009082076937
 
-MojoGrimoire.Comptime.matchArg 17213339675150188240
+MojoGrimoire.Comptime.matchArg 11564582620652839639
 
-MojoGrimoire.Comptime.inferFrom 16466452306180226167
+MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
-MojoGrimoire.Comptime.bracketed? 10835328846888727133
+MojoGrimoire.Comptime.bracketed? 15595283724232416787
 
-MojoGrimoire.Comptime.filledBy 6432192375374070555
+MojoGrimoire.Comptime.filledBy 1093884363962649163
 
-MojoGrimoire.Comptime.misfit 1167702868476817630
+MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 10048046736198675445
+MojoGrimoire.Comptime.paramTy 1099369371294787228
 
-MojoGrimoire.Comptime.boundsOf 11600650735414814656
+MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
-MojoGrimoire.Comptime.checkBounds 471045042287303227
+MojoGrimoire.Comptime.checkBounds 4206950337568976688
 
-MojoGrimoire.Comptime.argumentFor 5121170123007983627
+MojoGrimoire.Comptime.argumentFor 5039826822616062733
 
-MojoGrimoire.Comptime.bindParams 1878760402581454088
+MojoGrimoire.Comptime.bindParams 1521050293783199254
 ```

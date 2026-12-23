@@ -161,45 +161,45 @@ that `parse` gives, or, with compile-time code, the one that takes its place. Th
 :::
 
 ```pins
-MojoGrimoire.Parse.Outside.first 17615288020677969667
+MojoGrimoire.Parse.Outside.first 7009154487788037521
 
-MojoGrimoire.Parse.outSelfOutside 11108583560743598299
+MojoGrimoire.Parse.outSelfOutside 7351217048723747789
 
-MojoGrimoire.Parse.funValue 8318866092176132597
+MojoGrimoire.Parse.funValue 3356226731364401643
 
-MojoGrimoire.Parse.Place.outside 3823567765138020218
+MojoGrimoire.Parse.Place.outside 3238432689728521049
 
-MojoGrimoire.Parse.Place.outsideTarget 16034214449499471337
+MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
-MojoGrimoire.Parse.Expr.outside 14312764914101285432
+MojoGrimoire.Parse.Expr.outside 6405782554694761354
 
-MojoGrimoire.Parse.Expr.listOutside 13422048884796963603
+MojoGrimoire.Parse.Expr.listOutside 1067039594136359739
 
-MojoGrimoire.Parse.foundIn 5896131624561175104
+MojoGrimoire.Parse.foundIn 7054470360210695873
 
-MojoGrimoire.Parse.Stmt.outside 5273026651399673949
+MojoGrimoire.Parse.Stmt.outside 9887460361274812565
 
-MojoGrimoire.Parse.Stmt.blockOutside 6612200030747391726
+MojoGrimoire.Parse.Stmt.blockOutside 5430264108604047800
 
-MojoGrimoire.Parse.overloadOutside 16102013986665522191
+MojoGrimoire.Parse.overloadOutside 11534031461388295376
 
-MojoGrimoire.Parse.FunDecl.outside 84632644658999873
+MojoGrimoire.Parse.FunDecl.outside 2021844802535477230
 
-MojoGrimoire.Parse.outsideSubset 2358125930327192731
+MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
-MojoGrimoire.Parse.parseSubset 17886223822909862157
+MojoGrimoire.Parse.parseSubset 12864331451036674750
 
 
-MojoGrimoire.Parse.thinValue 5580230917136495766
+MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 17280560055189840225
+MojoGrimoire.Parse.subsetProgram 7719669262675521998
 
-MojoGrimoire.Parse.callsElement 10326248427183082180
+MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 3390409365432456275
+MojoGrimoire.Parse.comptimeLine 503073642997310716
 
-MojoGrimoire.Parse.programOutside 9636695538021200373
+MojoGrimoire.Parse.programOutside 12097263665173741516
 
-MojoGrimoire.Parse.declaredOn 13988165543802664899
+MojoGrimoire.Parse.declaredOn 9930404161570259870
 
 ```

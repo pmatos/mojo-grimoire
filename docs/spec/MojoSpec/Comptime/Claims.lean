@@ -53,35 +53,35 @@ proves `n > 0`. No other denied claim proves its opposite.
 
 MojoGrimoire.Comptime.Claim 6770418099799983378
 
-MojoGrimoire.Comptime.Claim.text 17215805242569158423
+MojoGrimoire.Comptime.Claim.text 4069589113726161141
 
-MojoGrimoire.Comptime.Claim.texts 6519380621413909167
+MojoGrimoire.Comptime.Claim.texts 16440388589639697243
 
-MojoGrimoire.Comptime.joined 2949692445189161576
+MojoGrimoire.Comptime.joined 580980549143608977
 
-MojoGrimoire.Comptime.Claim.opposite 14700001061507073050
+MojoGrimoire.Comptime.Claim.opposite 7121785468399195493
 
-MojoGrimoire.Comptime.comparisonClaim 3046147231125604593
+MojoGrimoire.Comptime.comparisonClaim 6894555182389531920
 
-MojoGrimoire.Comptime.claimOf 1570235597864833668
+MojoGrimoire.Comptime.claimOf 58927263249613875
 
-MojoGrimoire.Comptime.knownClaims 14810191380247513784
+MojoGrimoire.Comptime.knownClaims 3965352522693792554
 
-MojoGrimoire.Comptime.contradict 6294428140532117666
+MojoGrimoire.Comptime.contradict 14457659846144762370
 
-MojoGrimoire.Comptime.Claim.isJoined 2431979764085700879
+MojoGrimoire.Comptime.Claim.isJoined 6983569546462828755
 
-MojoGrimoire.Comptime.Claim.otherwise 9741129405960024808
+MojoGrimoire.Comptime.Claim.otherwise 15209109360331484915
 
-MojoGrimoire.Comptime.Claim.value? 3915067841498454944
+MojoGrimoire.Comptime.Claim.value? 10628981335948020383
 
-MojoGrimoire.Comptime.proved? 15213225596089103638
+MojoGrimoire.Comptime.proved? 4702152316283102675
 
-MojoGrimoire.Comptime.equals 10858073331088131072
+MojoGrimoire.Comptime.equals 1091804630152353221
 
-MojoGrimoire.Comptime.equal? 22787216854977626
+MojoGrimoire.Comptime.equal? 1330338102630937304
 
-MojoGrimoire.Comptime.Claim.holdsAny 12630316843462947402
+MojoGrimoire.Comptime.Claim.holdsAny 14135705910460261006
 
-MojoGrimoire.Comptime.deniedParts 1391964877959879148
+MojoGrimoire.Comptime.deniedParts 664409213032791446
 ```

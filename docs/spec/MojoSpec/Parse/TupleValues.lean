@@ -68,21 +68,21 @@ have one type.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleLiteral 12265477103765223081
+MojoGrimoire.Parse.tupleLiteral 14525739816826110317
 
-MojoGrimoire.Parse.fitsElement 8145770712874559948
+MojoGrimoire.Parse.fitsElement 15196590554618663583
 
-MojoGrimoire.Parse.eagerValue 18277581857789319271
+MojoGrimoire.Parse.eagerValue 8617971449128941122
 
-MojoGrimoire.Parse.argumentTy 15014378108141729737
+MojoGrimoire.Parse.argumentTy 17964808644854526583
 
-MojoGrimoire.Parse.typeElement 2177878174575938952
+MojoGrimoire.Parse.typeElement 18379144873098302953
 
-MojoGrimoire.Parse.tupleCreation 2883013910470789857
+MojoGrimoire.Parse.tupleCreation 14971219229356479984
 
-MojoGrimoire.Parse.defaultElement 15073115459616136654
+MojoGrimoire.Parse.defaultElement 12078129609326136751
 
-MojoGrimoire.Parse.tupleConversion 14108411278921320886
+MojoGrimoire.Parse.tupleConversion 906585674800489756
 
-MojoGrimoire.Parse.tupleElement 17610292867546615134
+MojoGrimoire.Parse.tupleElement 2319694049411305526
 ```
