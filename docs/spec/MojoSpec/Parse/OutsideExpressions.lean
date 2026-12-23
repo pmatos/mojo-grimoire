@@ -24,7 +24,8 @@ the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
 or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
-number are outside the subset in any use (`unmodelledNumberMembers`). A bare `__init__` or `__deinit__` on a list
+number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
+(`unmodelledFileMember`). A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -100,7 +101,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 17335372129214235559
+MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -114,8 +115,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 8334072010343926445
 
-MojoGrimoire.Parse.primary 16531644191530075634
-
+MojoGrimoire.Parse.primary 9000395264427960367
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -145,7 +145,7 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 834758389810933186
+MojoGrimoire.Parse.inferSimpleStmt 13567840921210196440
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 

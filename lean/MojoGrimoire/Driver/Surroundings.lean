@@ -56,14 +56,20 @@ def Surroundings.load (s : Surroundings) (program : String) : IO MojoGrimoire.Co
   return { arguments := program :: s.arguments, environment := s.environment, files, directories, input }
 
 /-- Writes back what a run changed: the files that differ between `before` and
-`after`, which has those of `before` first, and the new directories. -/
+`after`, which has those of `before` first, and the new directories. What it
+removed is removed, and what it wrote to the standard error output follows. -/
 def Surroundings.save (s : Surroundings) (before after : MojoGrimoire.Core.System) : IO Unit := do
+  for text in after.errorOutput do IO.eprint text
   let some root := s.root | return
   let place (p : FilePlace) : System.FilePath := p.foldl (fun (dir : System.FilePath) (x : String) => dir / x) root
+  for (p, _) in before.files do
+    unless after.files.any (·.1 == p) do IO.FS.removeFile (place p)
+  for p in before.directories.mergeSort (·.length ≥ ·.length) do
+    unless after.directories.contains p do IO.FS.removeDir (place p)
   for p in after.directories do
     unless before.directories.contains p do IO.FS.createDirAll (place p)
   for h : i in [0:after.files.size] do
     let (p, bytes) := after.files[i]
-    unless before.files[i]?.any (·.2 == bytes) do IO.FS.writeBinFile (place p) bytes
+    unless p.isEmpty || before.files[i]?.any (·.2 == bytes) do IO.FS.writeBinFile (place p) bytes
 
 end MojoGrimoire.Driver

@@ -180,4 +180,4 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - The others need a feature of their own: `in`, `write_to`, a dictionary, a
   function that prints as a value, a generic function that takes a list (`oa_generic`), `==` of such
   lists (`oa_gen_eq_C`), or a
-  method called on a value that no variable holds (`dw_temp`, `ar_idx`).
+  method called on a value that no variable holds (`dw_temp`).

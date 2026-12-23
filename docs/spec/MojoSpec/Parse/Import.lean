@@ -26,19 +26,23 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing` and
 `std.bit` that the section on types of the library lists, the constants `pi`,
-`tau` and `e` of `std.math`, the names of `std.ffi` that the section on C
-functions lists, and the questions about the build of `std.sys`, which the
-chapter on compile-time code describes. Those stand in inner modules of
-`std.sys` too. A program with any other import is one of several files, whose
-imports have more forms and rules of their own.
+`tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the
+names of `std.ffi` that the section on C functions lists, and the questions
+about the build of `std.sys`, which the chapter on compile-time code describes.
+Those stand in inner modules of `std.sys` too. For files and input it may name
+`Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
+`std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+program with any other import is one of several files, whose imports have more
+forms and rules of their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf
-*Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher`, `DictEntry` and the
-names of `std.math`, `std.testing`, `std.bit`, `std.ffi` and `std.sys` are known
-only in a file that imports them. The other names above are known in every
-file.
+*Rule: the scope of an import.* An imported name is known in the whole file,
+also before the line that imports it. `Hasher`, `DictEntry` and the names of
+`std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
+`std.sys`, `std.os` and `std.os.path` are known only in a file that imports
+them. The other names above are known in every file.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -66,7 +70,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 1979971662903266617
+MojoGrimoire.Parse.importable 125824219900892137
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

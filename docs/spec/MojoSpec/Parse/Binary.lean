@@ -58,9 +58,9 @@ These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` on an optional value come first, by the rule of optional values,
-and those on a view next, by the rule of views.
-The operators of a pointer are those that the section on inference for pointers
-gives.
+and those on a view next, by the rule of views. An operator with a vector as an
+operand is one on vectors. The operators of a pointer are those that the section
+on inference for pointers gives.
 :::
 
 :::readable MojoGrimoire.Parse.textBinary
@@ -72,14 +72,12 @@ text. A sum is a new `String`.
 :::readable MojoGrimoire.Parse.unaryCall
 *Definition: unary operators.* `-x`, `+x` and `~x` on a struct that declares
 the method of the operator are calls of that method. `not x` inverts what
-the `__bool__` of a struct gives. On any other operand the operator is the
+the `__bool__` of a struct gives. The signs and `~` of a vector act on each lane. On any other operand the operator is the
 one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 8840141706043038041
-
-
+MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
 
 MojoGrimoire.Parse.chooseBinary 8542944342238075348
 
@@ -95,7 +93,7 @@ MojoGrimoire.Parse.TyEnv.compared 9335837640776738797
 
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
-MojoGrimoire.Parse.unaryCall 15148192443577576843
+MojoGrimoire.Parse.unaryCall 13371086808228862854
 
 MojoGrimoire.Parse.textBinary 5786332389054308693
 ```

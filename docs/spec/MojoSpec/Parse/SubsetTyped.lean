@@ -82,7 +82,7 @@ MojoGrimoire.Parse.TypedScope.assigned 4550671270242800289
 
 MojoGrimoire.Parse.outsideOperatorWrite 17770143067287400276
 
-MojoGrimoire.Parse.inOperatorResult 2366035771868669338
+MojoGrimoire.Parse.inOperatorResult 667119427043502957
 
 MojoGrimoire.Parse.writeOutside 13351571066761788245
 

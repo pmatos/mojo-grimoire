@@ -31,7 +31,8 @@ Conversion of a text to a number must be allowed to raise, even if its
 argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
-instantiated, and an error there is `violatedConstraint`. So
+instantiated, and an error there is `violatedConstraint`. The conditions of an operation on
+vectors are checked then too (`vectorFault`). So
 `"{}{}".format(1)` in a function that `main` reaches is rejected, and in
 one that it never calls is not. Finally apply the changes
 to the borrowed places and return the result type. The late getters
@@ -97,7 +98,7 @@ String there. `sep` is checked before `end`, and both after the values.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 13913778057776053687
+MojoGrimoire.Check.checkInvocation 17964860943291512082
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 

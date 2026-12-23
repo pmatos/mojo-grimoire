@@ -1,6 +1,8 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Core.System
+import MojoSpec.Core.Directories
+import MojoSpec.Core.FileText
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.FloatOperators
@@ -13,6 +15,8 @@ import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
 import MojoSpec.Interp.NumberCalls
+import MojoSpec.Interp.InputCalls
+import MojoSpec.Interp.VectorCalls
 import MojoSpec.Interp.TableCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
@@ -53,6 +57,10 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Core.System "What surrounds a run" MojoSpec.Core.System (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Directories "Removing files, and directories" MojoSpec.Core.Directories (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.FileText "The texts of files and paths" MojoSpec.Core.FileText (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.FloatOperators "Operators on floating-point values" MojoSpec.Interp.FloatOperators (level := 1)}
@@ -75,7 +83,12 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.NumberCalls "The functions of numbers" MojoSpec.Interp.NumberCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.InputCalls "Files, input and arguments" MojoSpec.Interp.InputCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.VectorCalls "What the operations on vectors give" MojoSpec.Interp.VectorCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.TableCalls "The table operations" MojoSpec.Interp.TableCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.TextViews "Views of a text" MojoSpec.Interp.TextViews (level := 1)}
@@ -97,7 +110,9 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.RefIndices "Indices changed through their places" MojoSpec.Interp.RefIndices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Prepare "Preparing arguments" MojoSpec.Interp.Prepare (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.Assign "Assignment targets" MojoSpec.Interp.Assign (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.Release "Releases around expressions" MojoSpec.Interp.Release (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Invert "Inverting a struct's test" MojoSpec.Interp.Invert (level := 1)}

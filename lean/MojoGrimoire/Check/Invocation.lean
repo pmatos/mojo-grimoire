@@ -40,6 +40,10 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (check : Fit → CheckM (List (List Place × Nat)))
     (finish : List (List Place × Nat) → CheckM Ty) : CheckM Ty := do
   let op := stringOp f
+  -- The conditions of an operation on vectors come after its arguments.
+  let finish := fun marks => do
+    (vectorFault f).forM instThrow
+    finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
     else textFit f
   let locs ← locations

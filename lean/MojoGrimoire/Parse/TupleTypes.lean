@@ -160,7 +160,7 @@ def declareTuple : Nat → Program → Name → Program
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if s == hasherName || s == staticName then some [] else appliedArguments prog s with
+    match if s == hasherName || s == staticName || isVectorName s then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts

@@ -29,6 +29,7 @@ import MojoSpec.Core.FloatPower
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
+import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -55,6 +56,7 @@ import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
+import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
 import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
@@ -103,6 +105,7 @@ import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.LibraryKeywords
+import MojoSpec.Parse.FileWrites
 import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
@@ -192,6 +195,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.FloatOperands "Choosing floating-point operands" MojoSpec.Core.FloatOperands (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Callees "Callees that name a method" MojoSpec.Core.Callees (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
@@ -244,6 +249,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}
 
@@ -325,6 +332,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryKeywords "Keywords in calls of the standard library" MojoSpec.Parse.LibraryKeywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FileWrites "Writing to a file" MojoSpec.Parse.FileWrites (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideExpressions "Members and calls that the types find" MojoSpec.Parse.OutsideExpressions (level := 1)}
 

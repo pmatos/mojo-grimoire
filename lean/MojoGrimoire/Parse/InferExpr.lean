@@ -232,7 +232,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
-      match env.overloadCall prog (pt.elim [] (methodCandidates prog · m)) m
+      match env.overloadCall prog (pt.elim [] (valueCandidates prog · m)) m
           (Thunk.mk fun _ => (.place p', pt) :: typed.get) true
           (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (.method p' ·) with
       | some r => r

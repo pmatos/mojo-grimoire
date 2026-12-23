@@ -251,23 +251,8 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
-*Definition: method callees.* A call may name the method $`m` of the
-struct $`S` as a function, $`S.m`, which takes the receiver as its first
-argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
-an operator or a call whose operand is a struct that declares the
-method, and of a method call written through the struct's name,
-$`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
-method's first two parameters: a reflected operator, such as $`a + b`
-that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
-right and right and passes the right one as the receiver (`reflectedCallee`). Its
-operands have turns, as those of a call whose arguments are given by keyword
-do (`operandTurns`). No name of a program
-holds `.` or `~`, so no such callee names a function or a struct. The
-setter callee is the one that $`q[i] = e` calls. The
-in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
-that $`p \mathrel{+}= e`, $`p \mathrel{<<}= e` and the other in-place
-operators call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
+:::readable MojoGrimoire.Core.boolTest
+*Definition: tests of a struct.* A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
 of a struct operand that inference makes for `and`, `or` and `not`. A
 test under the releases that the destruction of values puts around it is
 the same test, and `not` of a test whose `__bool__` does not give a
@@ -298,12 +283,6 @@ MojoGrimoire.Core.tempsIn 5603544769907274333
 
 MojoGrimoire.Core.tempsList 12468348240173800942
 
-MojoGrimoire.Core.methodCallee 16943423859498266162
-
-MojoGrimoire.Core.calleeMethod 15445872703816981238
-
-MojoGrimoire.Core.inPlaceCallee 8964843172228481350
-
 MojoGrimoire.Core.boolTest 1877369061317266151
 
 MojoGrimoire.Core.LoopExit 12516829623004704813
@@ -326,10 +305,6 @@ MojoGrimoire.Core.Stmt.refCalls 16973743379636357744
 
 MojoGrimoire.Core.rootTemps 13947122692679895703
 
-MojoGrimoire.Core.setterCallee 12877042547002268821
-
-MojoGrimoire.Core.reflectedCallee 15181925190670606095
-
 MojoGrimoire.Core.movedOf 11073819981294418232
 
 MojoGrimoire.Core.Expr.movedVar? 253905761558441845
@@ -348,8 +323,6 @@ MojoGrimoire.Core.LoopBinding.keyword 1353674779386939106
 
 MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
 
-MojoGrimoire.Core.inPlaceOperator 189283520860108739
-
 MojoGrimoire.Core.unmadeOf 3331402479040854487
 
 MojoGrimoire.Core.Expr.unmade? 2066298959635735657
@@ -363,8 +336,6 @@ MojoGrimoire.Core.Expr.dyingAfter? 7780444565312237995
 MojoGrimoire.Core.takenReceiver 4057806250010892197
 
 MojoGrimoire.Core.Expr.takenReceiver? 3126912508144245168
-
-MojoGrimoire.Core.operandTurns 16966069897498059438
 
 MojoGrimoire.Core.resultName 12468819188964678822
 

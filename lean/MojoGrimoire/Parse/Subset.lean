@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
@@ -299,7 +300,8 @@ def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
   first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
-with `bodies` and `declared` (`parseTokens`), or its first construct outside
+with `bodies` and `declared` (`parseTokens`), and with the declarations of the
+library that read what surrounds it (`withInput`), or its first construct outside
 the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
@@ -310,6 +312,7 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
     (declared : List Declared) : Except ReadError Program := do
   let nested := (nestedLine 0 false .newline toks).map fun line => (⟨line, outsideNested⟩ : Outside)
   if let some o := Outside.first nested (outsideCases toks) then throw (.outside o)
+  let (raw, bodies) := withInput toks raw bodies
   let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=

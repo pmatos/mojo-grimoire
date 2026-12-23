@@ -8,8 +8,8 @@ does not depend on this one.
 
 The human decided on 2026-12-23 that the model reads input: files, standard
 input and arguments. [What a run finds](../../../lean/MojoGrimoire/Core/System.lean)
-is in the model, and the calls that use it are not yet
-([what is left](#what-is-left)). A probe holds its input in the field `input`
+and [the library's functions that use it](../../../lean/MojoGrimoire/Parse/InputSource.lean)
+are in the model, but for [what is left](#what-is-left). A probe holds its input in the field `input`
 ([how](../../conformance/README.md#programs-that-need-an-input)).
 
 ## Rule
@@ -21,6 +21,12 @@ is in the model, and the calls that use it are not yet
    none of them.
    - The mode is `"r"`, `"w"`, `"rw"` or `"a"`. Another one raises, before
      the file is looked for (`rd_badmode_missing`): `"rb"` is no mode.
+   - `"w"`, `"rw"` and `"a"` first make the directories on the way to the file.
+     Where a file has the name of one, the error is that of `mkdir`
+     (`op_mkdir_errors`). Only `"r"` opens a directory (`op_modes_dir`).
+   - `FileHandle` is a name of the prelude, and `FileHandle(path, mode)` opens a
+     file too, but takes no `Path` (`op_handle_type`, `op_handle_init`,
+     `op_handle_init_path`).
    - A handle cannot be copied, printed or looped over, and has no
      `readline` or `readlines` (`rd_copy_handle`, `rd_print_handle`,
      `rd_iter_file`, `rd_readline`, `rd_readlines`). It closes when it dies.
@@ -41,16 +47,22 @@ is in the model, and the calls that use it are not yet
      changed: `\r\n`, a zero byte and a byte order mark stay (`rd_crlf`,
      `rd_nul`, `rd_bom`).
    - `read_bytes()` gives a `List[UInt8]` (`rd_bytes`). `seek(n)` sets the
-     position and returns it; past the end `read` gives `""` (`rd_seek`,
-     `rd_seek_past`, `rd_seek_end`).
+     position and returns it, a `UInt64`; past the end `read` gives `""`
+     (`rd_seek`, `rd_seek_past`). `seek(n, SEEK_CUR)` counts from the position and
+     `seek(n, SEEK_END)` from the end. These names of `std.os` are `UInt8`
+     values, 1 and 2 (`rd_seek_end`, `op_seek_names`, `op_seek_name_type`). A
+     position before the start raises (`op_seek_forms`).
    - A path is taken from the directory where the program runs
      (`rd_nested`).
 3. **`Path`** must be imported, `from std.pathlib import Path`
    (`rd_path_noimport`). A `String` or a literal converts to it
    (`pa_implicit`, `pa_implicit_var`). `p.read_text()` is `open(p, "r")` and
    `read()` (`rd_path_obj`). `/` puts one `/` between its sides, whatever
-   they are, and none after an empty one (`pa_join`); `name()`, `suffix()`
-   and `==` work on the text (`pa_parts`). `exists()`, `is_file()` and
+   they are, and none after one that ends the left side (`pa_join`).
+   `name()`, `suffix()`, `==`, `<`, `hash` and `repr` work on the text
+   (`pa_parts`, `pa_names`, `pa_order`, `pa_hash`, `pa_repr`): the suffix starts
+   at the last dot of the name, unless that dot starts or ends it. `Path()` is
+   the directory of the run (`pa_cwd`). `exists()`, `is_file()` and
    `is_dir()` ask the file system (`rd_exists`).
 4. **Errors.** The text of an error is `OPERATION PATH: REASON (os error N)`:
 
@@ -61,7 +73,10 @@ is in the model, and the calls that use it are not yet
    | a directory: it opens, and reading it fails | `read: Is a directory (os error 21)` | `rd_dir` |
    | a mode that is none | `open no.txt: invalid mode, expected one of "r", "w", "rw" or "a"` | `rd_badmode_missing` |
    | not UTF-8 | `read: invalid UTF-8 at byte index 1` | `rd_bad_utf8` |
-   | the last, by `read_text` | `read in.txt: invalid UTF-8 at byte index 1` | `rd_bad_utf8_path` |
+   | a file where a directory is needed | `mkdir d/f.txt: File exists (os error 17)` | `op_mkdir_errors` |
+   | a handle that only writes | `read: Bad file descriptor (os error 9)` | `op_modes_dir` |
+   | a position before the start | `lseek: Invalid argument (os error 22)` | `op_seek_forms` |
+   | not UTF-8, by `read_text` | `read in.txt: invalid UTF-8 at byte index 1` | `rd_bad_utf8_path` |
 
    - `open` and `read` raise an `IOError`. In a `try` where nothing else
      raises, `e` has that type (`er_only_io_kind`), and it is an `Error`
@@ -99,7 +114,35 @@ is in the model, and the calls that use it are not yet
    (`wr_trunc`, `wr_dirs`, `wr_append`, `wr_rw`, `wr_rw_seek`). What is
    written can be read at once by another handle (`wr_read_while_open`).
    Writing to a handle of `"r"` does nothing and raises nothing
-   (`wr_no_rmode`). `print(…, file=f)` prints to it (`wr_print_file`).
+   (`wr_no_rmode`). `write` takes any number of values that have a text and needs a
+   handle that can change (`wr_open`, `wr_read_param`, `wr_rvalue`,
+   `wr_not_writable`). `print(…, file=f)` prints to it, also through a handle that
+   cannot change (`wr_print_file`, `wr_print_forms`, `wr_print_read_param`).
+9. **`stdout` and `stderr`** must be imported from `std.sys` (`se_no_import`).
+   - `print(…, file=stderr)` prints there, with `sep` and `end` as usual
+     (`se_print`, `se_layout`). The names themselves cannot change, so `write` needs
+     a variable that holds a copy: `var o = stdout` and `o.write(…)`
+     (`se_write`, `se_write_rvalue`, `se_print_it`).
+   - Text to `stdout` stands in order with what `print` prints. A `print` writes
+     its line at once, but `o.write(a, b)` writes `a` before `b` gives its text, and
+     each part of a text as soon as the value writes it. The values that the call
+     made die after the text, the last made first (`se_order`,
+     `se_order_inside`, `se_order_made`, `se_deaths`).
+10. **Changing files**, with functions of `std.os` that take a `Path` and raise.
+    - `remove`, also named `unlink`, removes a file (`os_remove`, `os_errors`). A handle
+      that is open keeps working (`os_open_handles`).
+    - `mkdir` makes one directory and `rmdir` removes an empty one (`os_dirs`).
+      `makedirs` makes those on the way too. An error on the way shows only in the
+      last step. `exist_ok=True`, given by name, allows a directory that is there
+      (`os_errors`, `os_makedirs_args`). `removedirs` goes on with the directories
+      around the one it removed, until one is not empty (`os_dirs`).
+    - `listdir` gives a `List[String]` of names (`os_list_one`), in the order of the
+      file system, which no rule gives (`os_list_order`).
+11. **`std.os.path`** has `exists`, `isfile`, `isdir` and `getsize`
+    (`op_exists`, `op_kinds`, `op_getsize`), and functions that work on the text
+    alone: `split`, `dirname`, `basename` and `join`, which starts again at a part
+    that begins with `/` (`op_split`, `op_parts`). `join` takes no `Path`
+    (`op_join_path`).
 
 ## Checked on programs that the rule had not seen
 
@@ -110,22 +153,28 @@ input and use arguments, and predicted their output. It was right on
 
 ## What is left
 
-1. **Library.** `open` and a handle's methods, `IOError` with its texts
-   (point 4), a check for valid UTF-8, `Path` with `/`, `read_text` and
-   `exists`, `input` and `argv`. A handle is a value that cannot be copied,
-   whose destructor does nothing to see, and `read` is a call that raises. The
-   operations on files that they are made of are in the model, and give the
-   same results as Linux on random sequences of operations.
+1. **Typed errors.** `raises IOError` and `e.kind()` (point 4). In the model
+   every error is an `Error`, with the same text.
 2. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
-3. **Outside the subset:** a path that starts with `/` or leads out of the
+3. **What the model lacks:** `stat`, `lstat`, `parts`, `joinpath`, `expanduser`,
+   `home` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,
+   `Path()`, `stdin` of `std.sys`, the modules `os` and `os.path` as names
+   (`os_module`, `op_path_module`), and a generic parameter that takes `stdout`
+   (`se_generic`). They are outside the subset. A list of more than one name in a
+   directory and the size of a directory are too, since the file system decides
+   them.
+   In the model a value gives its whole text to `o.write`, so a `print` inside its
+   `write_to` comes out before all of it (`se_order_inside`).
+4. An element of `argv()` is a `String` in the model, so it can be appended to a
+   list of them, which the compiler rejects (`ar_append_element`). It needs the
+   views of a string (#1820).
+5. **Outside the subset for good:** a path that starts with `/` or leads out of the
    directory of the run, `/dev/stdin` with it. Permissions and links do not
-   exist in the model.
-4. **Left out of any probe:** the text of `argv()[0]`, which depends on where
+   exist in the model. A line of input that is not UTF-8, and a move in a
+   directory, are outside too.
+6. **Left out of any probe:** the text of `argv()[0]`, which depends on where
    the program was built.
-
-`with` can be modelled first, and alone. Programs that only use `with open(…)`
-then need the first two points of the rule here.
 
 ## Errors with no class yet
 
@@ -141,6 +190,10 @@ a loop over its characters reads past its end. The draft is
 
 ## Status
 
-Steps 1 to 3 are done, with 167 probes. The model agrees with the few that
-declare `open` or `input` themselves or that lack an import. The others are in
-this folder's `behind.json` until the library has these functions.
+Steps 1 to 5 are done. A second script wrote 350 random programs that open files in
+every mode, read, write, move, print to them, use paths, standard input and
+arguments, and pass handles to functions. The model and the compiler print the
+same and leave the same files on each that the model covers. A third script did
+the same for `stdout`, `stderr`, `std.os` and `std.os.path`. The probes that
+still disagree are in this folder's `behind.json`, each for one of the points of
+[what is left](#what-is-left).

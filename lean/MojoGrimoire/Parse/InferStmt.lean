@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
+import MojoGrimoire.Parse.StandingLiterals
 import MojoGrimoire.Parse.RefValues
 
 /-!
@@ -105,7 +106,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (inferExpr prog env t raw)
       (raw, if bare then bareOptional r else r)
-    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
+    let t := if t == .struct "SIMD" && builtinName prog "SIMD" && init'.any (·.2.2.any (·.vector?.isSome)) then .unknown else
+      if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
     let made := init'.bind fun (_, e, u) => materialized e u
     let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
@@ -182,6 +184,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
       let ⟨p', t, _⟩ := inferPlace prog env p
+      let vectors := if (lanesOf (.place p', t)).isNone then none else
+        let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
+        vectorOperator op a b
+      if let some r := vectors then (.assign p' r.1, env) else
       if t == some .string && op == .add then
         let (rhs, u) := inferExpr prog env .string e
         (.expr (receiverCall t "+=" (stringReceiver p') [rhs] (ts := [u])).1, env)
