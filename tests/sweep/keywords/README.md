@@ -231,7 +231,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 887 of the 936 probes. This folder's own `behind.json`
+The model agrees with 888 of the 936 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
@@ -243,8 +243,8 @@ a syntax error, by cause:
   (`mx_lib_n1`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
-- a type argument written in a call of a method (`ta_method*`), in a use of a
-  function as a value (`ta_value*`), or that is a list (`ta_list`);
+- a type argument written in a call of a method (`ta_method*`), or in a use of a
+  function as a value (`ta_value*`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`);
 - a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
