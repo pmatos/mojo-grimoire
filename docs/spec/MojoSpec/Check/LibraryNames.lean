@@ -65,13 +65,11 @@ MojoGrimoire.Check.unnamed 16173377821051181689
 
 MojoGrimoire.Check.optional 1733006863981918022
 
-MojoGrimoire.Check.libraryFunction 13332455624850094116
+MojoGrimoire.Check.libraryFunction 2316554275563118718
 
 MojoGrimoire.Check.listParameters 1802386398911455293
 
-MojoGrimoire.Check.formNamed 5544139618501633935
-
-MojoGrimoire.Check.libraryFunction 6220891527979317111
+MojoGrimoire.Check.formNamed 7611066884927124543
 
 MojoGrimoire.Check.arrayParameters 9545587920596269893
 
@@ -87,11 +85,11 @@ MojoGrimoire.Check.libraryGetter 2141363659488315323
 
 MojoGrimoire.Check.viewParameters 2032114059515036294
 
-MojoGrimoire.Check.mathParameters 169840376147197103
+MojoGrimoire.Check.mathParameters 5538552595289376520
 
-MojoGrimoire.Check.assertParameters 1759569397203307210
+MojoGrimoire.Check.assertParameters 14237413927124203834
 
-MojoGrimoire.Check.keywordOnly 17825894756171618854
+MojoGrimoire.Check.keywordOnly 17585106284451941950
 
 MojoGrimoire.Check.unmodelledParameters 6604695525728762356
 ```

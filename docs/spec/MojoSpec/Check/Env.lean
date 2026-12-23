@@ -258,7 +258,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 8087976346760031582
 
-MojoGrimoire.Check.methodSig 17181571308872364811
+MojoGrimoire.Check.methodSig 8712328319192390508
 
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
