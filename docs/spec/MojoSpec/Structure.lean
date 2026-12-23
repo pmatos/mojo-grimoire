@@ -56,8 +56,8 @@ import MojoSpec.Core.TypeLayout
 import MojoSpec.Core.Hash
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
-import MojoSpec.Core.Vector
 import MojoSpec.Core.ParameterText
+import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
 import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source

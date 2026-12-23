@@ -312,11 +312,14 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
     (declared : List Declared) : Except ReadError Program := do
   let nested := (nestedLine 0 false .newline toks).map fun line => (⟨line, outsideNested⟩ : Outside)
   if let some o := Outside.first nested (outsideCases toks) then throw (.outside o)
+  let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
+  let own := names raw
   let (raw, bodies) := withInput toks raw bodies
+  let library := (names raw).filter (!own.contains ·)
   let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=
-      let ds := declaredOn line p
+      let ds := (declaredOn line p).filter fun d => !library.contains (d.owner.getD d.decl.name)
       (programOutside p (ds.map (·, [])) ds).map (·.message)
     match Comptime.expand outside (withBuildSources toks raw) with
     | .ok prog => return inferRaw prog
