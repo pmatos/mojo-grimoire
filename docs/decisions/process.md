@@ -187,12 +187,13 @@ human chose these rules that day:
 - An issue is claimed with `in-progress` (or the `sym:claimed` and
   `sym:running` labels of the tool that uses them), `agent-ready` comes off
   while it is claimed, and an issue that an open PR names is taken.
-- Any number of open PRs may change the same module of `lean/`, as long as
-  their Lean merges. One that conflicts with an open PR stays local until
-  that one merges (AGENTS.md has the command). The queue tests the merged
-  tree, so this only saves rework. It replaces, on 2026-12-23,
-  one open PR at a time on seven hot modules, which landed one an hour while
-  18 agents waited; 8 of 15 pairs of such PRs had no conflict in Lean.
+- Any number of open PRs may change the same module of `lean/`. Those whose
+  Lean conflicts merge in the order they were opened, and a finished change
+  opens as a draft at once to take its place (AGENTS.md has the command).
+  The queue tests the merged tree, so this only saves rework. It replaces,
+  on 2026-12-23, one open PR at a time on seven hot modules, which landed
+  one an hour while 18 agents waited. Rejected: keeping a conflicting change
+  local, where nobody saw it and later PRs kept passing it.
 - An agent with four unmerged PRs, or any agent while more than fifteen
   ready PRs wait, starts no new issue and fixes conflicts and queue
   failures instead.
