@@ -32,7 +32,7 @@ it, and no declaration of the file can have the same name.
 :::readable MojoGrimoire.Core.ForeignKind MojoGrimoire.Core.NumTy.foreignKind?
 *Definition: the kinds of what passes.* A number passes as a kind. Numbers of
 64 bits are of one kind whether they have a sign or not, and so are those of 32
-and of 16 bits. `Int8` and `UInt8` are two kinds. `Bool`, `Float64` and
+bits. `Int16`, `UInt16`, `Int8` and `UInt8` are a kind each. `Bool`, `Float64` and
 `Float32` are one kind each. A function passes its address, which is a kind
 too.
 :::

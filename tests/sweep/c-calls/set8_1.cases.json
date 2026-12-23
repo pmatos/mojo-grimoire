@@ -37,5 +37,13 @@
 {"name": "same_ssize", "statements": ["def f(x: Int) -> Int:\n    return x\n\n\ndef main():\n    print(f(c_ssize_t(5)))"], "outcome": "finished", "stdout": ["5"]},
 {"name": "same_float", "statements": ["def f(x: Float32) -> Float32:\n    return x\n\n\ndef main():\n    print(f(c_float(5)))"], "outcome": "finished", "stdout": ["5.0"]},
 {"name": "same_double", "statements": ["def f(x: Float64) -> Float64:\n    return x\n\n\ndef main():\n    print(f(c_double(5)))"], "outcome": "finished", "stdout": ["5.0"]},
-{"name": "same_pid", "statements": ["def f(x: Int32) -> Int32:\n    return x\n\n\ndef main():\n    print(f(c_pid_t(5)))"], "outcome": "finished", "stdout": ["5"]}
+{"name": "same_pid", "statements": ["def f(x: Int32) -> Int32:\n    return x\n\n\ndef main():\n    print(f(c_pid_t(5)))"], "outcome": "finished", "stdout": ["5"]},
+{"name": "narrow_arg_16", "statements": ["def main():\n    print(external_call[\"labs\", Int](1, Int16(1)))\n    print(external_call[\"labs\", Int](1, UInt16(1)))"], "outcome": "rejected", "class": "conflictingSignature", "diagnostic": "existing function with conflicting attributes"},
+{"name": "narrow_arg_8", "statements": ["def main():\n    print(external_call[\"labs\", Int](1, Int8(1)))\n    print(external_call[\"labs\", Int](1, UInt8(1)))"], "outcome": "rejected", "class": "conflictingSignature", "diagnostic": "existing function with conflicting attributes"},
+{"name": "narrow_arg_32", "statements": ["def main():\n    print(external_call[\"labs\", Int](1, Int32(1)))\n    print(external_call[\"labs\", Int](1, UInt32(1)))"], "outcome": "finished", "stdout": ["1", "1"]},
+{"name": "narrow_arg_same", "statements": ["def main():\n    print(external_call[\"labs\", Int](1, Int16(1), UInt16(1), Int8(1), UInt8(1)))\n    print(external_call[\"labs\", Int](2, Int16(2), UInt16(2), Int8(2), UInt8(2)))"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "narrow_ret_16", "statements": ["def main():\n    print(external_call[\"labs\", Int16](5))\n    print(external_call[\"labs\", UInt16](6))"], "outcome": "rejected", "class": "conflictingSignature", "diagnostic": "existing function with conflicting attributes"},
+{"name": "narrow_ret_16_same", "statements": ["def main():\n    print(external_call[\"labs\", UInt16](5))\n    print(external_call[\"labs\", UInt16](6))"], "outcome": "finished", "stdout": ["5", "6"]},
+{"name": "narrow_ret_8_bool", "statements": ["def main():\n    print(external_call[\"labs\", Bool](5))\n    print(external_call[\"labs\", UInt8](6))"], "outcome": "rejected", "class": "conflictingSignature", "diagnostic": "existing function with conflicting signature"},
+{"name": "agg_quarter1", "statements": ["def main():\n    print(external_call[\"labs\", Int](1, Int16(1)))\n    print(external_call[\"labs\", Int](1, (Int16(1),)))"], "outcome": "rejected", "class": "conflictingSignature", "diagnostic": "existing function with conflicting attributes"}
 ]}

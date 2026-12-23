@@ -52,11 +52,12 @@ def CtConst.isForeign (c : CtConst) : Bool := foreignImport? c.name == some c
 
 /-- The kinds of what passes between a program and a C function. Two calls of
 one C function agree on the kinds and not on the types: signed and unsigned
-numbers of 16 bits and more are of one kind. A function passes its address. -/
+numbers of 32 and of 64 bits are of one kind. A function passes its address. -/
 inductive ForeignKind where
   | word
   | half
-  | quarter
+  | int16
+  | uint16
   | int8
   | uint8
   | truth
@@ -69,7 +70,8 @@ inductive ForeignKind where
 def NumTy.foreignKind? : NumTy → Option ForeignKind
   | .int .int | .int .uint | .int .int64 | .int .uint64 => some .word
   | .int .int32 | .int .uint32 => some .half
-  | .int .int16 | .int .uint16 => some .quarter
+  | .int .int16 => some .int16
+  | .int .uint16 => some .uint16
   | .int .int8 => some .int8
   | .int .uint8 => some .uint8
   | .bool => some .truth

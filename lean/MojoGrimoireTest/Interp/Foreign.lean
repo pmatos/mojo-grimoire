@@ -96,6 +96,20 @@ def main():
 "
   "conflictingSignature"
 
+#guard prints "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", UInt32](5))
+    print(external_call[\"labs\", Int32](6))
+"
+  ["5", "6"]
+
+#guard gives "from std.ffi import external_call
+def main():
+    print(external_call[\"labs\", UInt16](5))
+    print(external_call[\"labs\", Int16](6))
+"
+  "conflictingSignature"
+
 -- `print` calls `close`.
 #guard gives "from std.ffi import external_call
 def main():

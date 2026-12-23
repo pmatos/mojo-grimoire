@@ -69,21 +69,22 @@ of `read` arguments, as `print` has, copies, deaths
    | --- | --- |
    | a word | `Int`, `UInt`, `Int64`, `UInt64`, `Optional` of a pointer |
    | 32 bits | `Int32`, `UInt32` |
-   | 16 bits, 8 bits | `Int16`; `Int8` and `UInt8` are two kinds |
+   | 16 bits, 8 bits | `Int16`, `UInt16`, `Int8` and `UInt8` are four kinds (`narrow_*`) |
    | truth | `Bool` |
    | floats | `Float64` and `Float32` are two kinds |
    | an address | any pointer, `CStringSpan`, a function |
    | nothing | `None` as an argument, `NoneType` as a result |
 
    A struct, a tuple, an array and an `Optional` pass their bytes, one kind
-   for every eight, whatever the fields in them are. So `(Int32, Int32)` is
+   for every eight, whatever the fields in them are. The bytes that fill a
+   value up to its size count too. So `(Int32, Int32)` is
    one word, `(Int, Bool)` and `Optional[Int]` are two, the same as two
    `Int` arguments, three `Int32` are a word and 32 bits, and what is left at
    the end counts with its own size (`agg_half*`, `agg_quarter4`,
    `agg_int_bool*`, `agg_struct_pair`, `arg_struct`). Eight bytes of a
-   `Float64` are the kind of a float (`agg_int_float`). `(True,)` is not of
-   the kind of `True`, and two `UInt8` are not of that of `Int16`
-   (`agg_true`, `agg_int8`). More than 16 bytes cross in memory, which is a
+   `Float64` are the kind of a float (`agg_int_float`). Less than 32
+   bits of a struct are of another kind than any number of that width
+   (`agg_true`, `agg_int8`, `agg_quarter1`). More than 16 bytes cross in memory, which is a
    kind of its own (`agg_long`, with the message "existing function with
    conflicting attributes"). As a result, two `Int32` and one `Int` give the
    same bits (`agg_ret_*`).
