@@ -6,8 +6,8 @@ The methods that the operators call, by name, and which of them the number
 types have.
 
 Every number type has the method of every operator, and one that the type
-does not support breaks a constraint, which the compiler finds once it builds
-the function for the program (#1331, #1028).
+does not support breaks a constraint, which is found at instantiation (#1331,
+#1028).
 -/
 
 namespace MojoGrimoire.Check

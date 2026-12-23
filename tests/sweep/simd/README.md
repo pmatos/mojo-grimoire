@@ -1,6 +1,6 @@
 # Feature: SIMD vectors
 
-The probes of #1813, steps 1 to 3 of the rule loop
+The probes of #1813
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
 They cover `SIMD[DType.t, n]` with more than one lane: how a vector is
 made, its lanes, operators, comparisons, reductions, casts, printing, and
@@ -170,13 +170,33 @@ is a value behind a subscript, not a place of its own.
     (`y_list_then_bool`, `y_lt_bool_then_list`, `y_len3_then_lt`). For two
     functions, the one called last can come first (`y_two_fns`).
 
+14. **Bits.** `bitcast` and `pack_bits` come from `std.memory`, not from
+    `std.bit` (`bc_no_import`, `pb_import_bit`).
+    - `bitcast[DType.t, n](v)` reads the bits of `v`, lane 0 lowest, as `n`
+      lanes of `t`; without `n`, as many as `v` has. The number of bits must
+      stay the same (`bc_order`, `bc_wrong*`). A number is a vector of one
+      lane, and an integer literal an `Int` (`bc_split`, `bc_literal*`). It
+      takes and gives no bools (`bc_bool_*`).
+    - `pack_bits[DType.t, n](m)` puts lane `i` of a bool vector in bit `i`.
+      `n` is 1 when absent, `t` is an unsigned integer type, and there is
+      one bit for each lane (`pb_two`, `pb_signed`, `pb_wrong_*`). Without
+      brackets it gives the unsigned integer with that many bits
+      (`pb_infer*`), which has no `repr` for 2 or 4 lanes.
+
+15. **Vectors of bools.** They have `&`, `|`, `^`, `~`, the reductions but
+    `reduce_add` and `reduce_mul`, and `min`, `max`, `clamp`, `abs` and
+    `round`; `fma` and `divmod` are constraint errors (`b_*`). A bool lane
+    converts implicitly to `Bool`, a lane of another type does not
+    (`b_bool_conv_*`, `b_int_fr_lane`). A `Bool` fills no vector implicitly
+    (`b_boolvar_impl`, `b_bool_arg`).
+
 ## Rejections without a class
 
 These messages match no pattern of
 `tests/conformance/diagnostics.json`, so their probes record no class.
 Each states a condition of a library function that the program breaks, so
-the class `violatedConstraint` fits all but the last. The step that
-models vectors proposes it.
+the class `violatedConstraint` fits all but the last, and the model gives
+it.
 
 | Message | Probes |
 | --- | --- |
@@ -195,17 +215,34 @@ models vectors proposes it.
 | `shift must be greater than or equal to 0 and less than equal to the length` | `s_shift5` |
 | `size of the mask must match the output SIMD size` | `s_shuffle_few` |
 | `invalid index in the shuffle operation` | `s_shuffle_neg` |
+| `the logical bitwidth of the bool vector must be the same` | `pb_signed`, `pb_wrong_wide` |
+| `the source and destination types must have the same bitwidth` | `bc_wrong`, `bc_literal` |
+| `failed to run the pass manager`, for `bitcast` of bools | `bc_bool_to`, `bc_bool_from` |
 | `invalid call to '__getitem__'`, for a slice | `l_slice` |
 
 ## The model
 
-The model agrees with 12 of the 506 probes, those with one lane only. This
-folder's own `behind.json` lists the other 494 under #1813. For almost all
-of them the model says that the program is outside its subset. For six it
-gives the wrong error: it takes the names `SIMD` with no parameters and
-`min` for unknown (`c_infer_all`, `c_infer_one`, `c_infer_f`,
-`c_infer_typed`, `z_minlit2`), and it rejects `Int32(5).reduce_add()`
-(`r_scalar`).
+A vector of several lanes is a struct named by its type, with one hidden field
+for its lanes, and every operation on it is a hidden call that says the types
+it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
+529 of the 587 probes, and with 1,000 more random programs that the rule
+predicts. This folder's own `behind.json` lists the others under #1813:
+
+- `Scalar[DType.t](v)` of a vector, which the model reads as
+  `v.cast[DType.t]()` (`cv_*_Scalarb`, `r_bad_890000`), and `bitcast` without
+  its import (`bc_no_import`). These it accepts wrongly.
+- A lane passed to a `ref` parameter, or bound by `ref` (`e_refparam`,
+  `e_lanemember`, `l_laneref`): the result of any getter has the same gap.
+- `SIMD` with parameters missing, inferred, wrong or computed (`c_infer*`,
+  `n_ann_*`, `n_width*`, `n_generic*`, `x_params_*`, `x_len_*`), and `v.dtype`
+  (`p_dtype`, `p_tylen`).
+- The functions of `std.math` (`f_math`, `f_sqrti`, `k_nan_int`), `round` to a
+  number of digits (`f_builtin`), and the hash of a vector (`n_hash`).
+- Other features inside a probe: `in`, chained comparisons, t-strings, braces
+  for a list, default values, a `for` loop over a value without `__iter__`.
+
+A lane past the end, read or written, is outside the subset, and so is a
+constructor with too few or too many values.
 
 ## The programs left out
 
@@ -214,9 +251,8 @@ These programs are not recorded. They are kept in the project files under
 
 - **A lane past the end**, read or written. The result is garbage or zero,
   and a store with a constant index can destroy the other lanes. Nothing
-  checks it, as for the index of an array in D-0009. Whether the model
-  should check it, as it does there, is a question for the step that
-  models vectors.
+  checks it, as for the index of an array in D-0009. The model stops there,
+  outside its subset.
 - **Too few or too many values** in a constructor. Too few leaves lanes
   undefined or crashes; too many are dropped. `modular/modular#7521`
   reports both, and there both are to become errors.
@@ -248,8 +284,10 @@ These programs are not recorded. They are kept in the project files under
 Each `NAME.cases.json` holds the programs of one subject: `construct`,
 `lanes`, `operators`, `compare` (with truth and reductions), `casts` (with
 rule 10) and `nesting` (printing and other constructs). `later` holds what
-later rounds asked about any of them. The three templates give the shape: a
-body of `main`, one of a `main` that raises, or a whole program.
+later rounds asked about any of them. `bits` and `bools` were added with the
+model, for rules 14 and 15. The templates give the shape: a body of `main`,
+one of a `main` that raises or that has the functions of `std.memory`, or a
+whole program.
 
 - `r_ok_N` and `r_bad_N`, in `random`: programs from a random generator,
   which predicts the output of the first and the error of the second from

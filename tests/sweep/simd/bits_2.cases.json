@@ -1,0 +1,15 @@
+{"template": "memory.template", "cases": [
+{"name": "pb_kw_val", "statements": ["print(pack_bits[DType.uint8](val=SIMD[DType.bool, 8](fill=True)))"], "outcome": "finished", "stdout": ["255"]},
+{"name": "bc_kw_val", "statements": ["print(bitcast[DType.uint32](val=Float32(1.0)))"], "outcome": "finished", "stdout": ["1065353216"]},
+{"name": "bc_no_params", "statements": ["print(bitcast(Float32(1.0)))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'bitcast': failed to infer parameter 'dtype'"},
+{"name": "bc_string", "statements": ["print(bitcast[DType.uint32](\"a\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'bitcast': value passed to 'val' cannot be converted from 'StringLiteral[\"a\"]' to 'SIMD[src_dtype, src_width]', it depends on an unresolved parameter 'src_dtype'"},
+{"name": "bc_bool_value", "statements": ["print(bitcast[DType.uint8](True))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'bitcast': value passed to 'val' cannot be converted from 'Bool' to 'SIMD[src_dtype, src_width]', it depends on an unresolved parameter 'src_dtype'"},
+{"name": "bc_two_args", "statements": ["print(bitcast[DType.uint8](UInt8(1), UInt8(2)))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'bitcast': unexpected argument"},
+{"name": "pb_two_args", "statements": ["print(pack_bits[DType.uint8](SIMD[DType.bool, 8](fill=True), 1))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'pack_bits': unexpected argument"},
+{"name": "bc_order", "statements": ["var v = SIMD[DType.uint8, 8](1, 0, 0, 0, 0, 0, 0, 128)\nprint(bitcast[DType.int64, 1](v), bitcast[DType.int32, 2](v), bitcast[DType.int16, 4](v))"], "outcome": "finished", "stdout": ["-9223372036854775807 [1, -2147483648] [1, 0, 0, -32768]"]},
+{"name": "bc_e4m3", "statements": ["print(bitcast[DType.float8_e4m3fn](UInt8(1)))"], "outcome": "finished", "stdout": ["0.001953125"]},
+{"name": "bc_bfloat", "statements": ["print(bitcast[DType.bfloat16](UInt16(16256)))"], "outcome": "finished", "stdout": ["1.0"]},
+{"name": "bc_to_bfloat", "statements": ["print(bitcast[DType.uint16](BFloat16(1.0)))"], "outcome": "finished", "stdout": ["16256"]},
+{"name": "bc_wrong_two", "statements": ["print(bitcast[DType.uint16, 4](UInt32(1)))"], "outcome": "rejected", "diagnostic": "function instantiation failed: constraint failed: the source and destination types must have the same bitwidth"},
+{"name": "bc_width3", "statements": ["print(bitcast[DType.uint8, 3](UInt32(1)))"], "outcome": "rejected", "diagnostic": "SIMD vector length must be a power of two between 1 and 2^15, found '!kgen.simd<3, ui8>'"}
+]}

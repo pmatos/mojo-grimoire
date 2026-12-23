@@ -20,7 +20,7 @@ named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
 
-:::readable MojoGrimoire.Parse.comparedAndCopied MojoGrimoire.Parse.walksTruths MojoGrimoire.Parse.walksTruths.boolable MojoGrimoire.Parse.TyEnv.fittingCall
+:::readable MojoGrimoire.Parse.comparedAndCopied MojoGrimoire.Parse.walksTruths MojoGrimoire.Parse.walksTruths.boolable MojoGrimoire.Parse.ordersValues MojoGrimoire.Parse.TyEnv.sortCall MojoGrimoire.Parse.TyEnv.fittingCall
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
@@ -34,6 +34,10 @@ expects does not count.
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
   or 1.
+- `repr` takes a value that `print` can write.
+- `sort` takes a list or an array in a place that can change. Its elements
+  are `Copyable`, and `Comparable` unless a function follows, which takes two
+  of them by `read`, gives a `Bool` and does not raise.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.functionCall
@@ -43,10 +47,11 @@ that does not fit. A function that the program declares hides the prelude's
 function of its name.
 :::
 
-:::readable MojoGrimoire.Parse.explicitFunction
-*Rule: a type written in brackets.* `max[T](x, y)` and `min[T](x, y)` name the
-type of all the arguments, which convert to it. Anything but a type in the
-brackets is `noMatchingInit`.
+:::readable MojoGrimoire.Parse.typedFunctions MojoGrimoire.Parse.explicitFunction
+*Rule: a type written in brackets.* `max[T](x, y)`, and `min`, `abs`,
+`divmod`, `swap`, `any`, `all` and `repr` in the same way, name the type of all the arguments,
+which convert to it. Anything but a type in the brackets is
+`noMatchingInit`, and so are brackets after any other function here.
 :::
 
 ```pins
@@ -63,9 +68,15 @@ MojoGrimoire.Parse.walksTruths 16557715137105594365
 
 MojoGrimoire.Parse.walksTruths.boolable 16006778908218452103
 
-MojoGrimoire.Parse.TyEnv.fittingCall 10956808401707142183
+MojoGrimoire.Parse.ordersValues 4245216171446252594
 
-MojoGrimoire.Parse.TyEnv.functionCall 1986800614380532478
+MojoGrimoire.Parse.TyEnv.sortCall 44528573717903064
 
-MojoGrimoire.Parse.explicitFunction 8319277946107322449
+MojoGrimoire.Parse.TyEnv.fittingCall 16355249448224599217
+
+MojoGrimoire.Parse.TyEnv.functionCall 4023101286866692016
+
+MojoGrimoire.Parse.typedFunctions 4584343389527028184
+
+MojoGrimoire.Parse.explicitFunction 10219315525203695483
 ```

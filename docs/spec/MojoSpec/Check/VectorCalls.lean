@@ -1,0 +1,69 @@
+import VersoManual
+import MojoGrimoire.Check.VectorCalls
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Operations on vectors" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.binaryNamed? MojoGrimoire.Check.unaryNamed? MojoGrimoire.Check.maskMethods MojoGrimoire.Check.reductions
+*Definition: the operators in the operations.* The operators act on vectors by
+their methods. The methods `eq`, `ne`, `lt`, `le`, `gt` and `ge` compare lane by
+lane. The reductions `reduce_add`, `reduce_mul`, `reduce_and` and `reduce_or`
+combine lanes by `+`, `*`, `&` and `|`.
+:::
+
+:::readable MojoGrimoire.Core.VectorCall.types MojoGrimoire.Check.pairTy MojoGrimoire.Check.vectorSig
+*Rule: the types of an operation.* Let $`v` be the type of the vector that an
+operation is called on.
+
+- An operator that computes takes two vectors of the type $`v` and gives one.
+  The exponent of `**` may have another number type.
+- The operators `==` and `!=` give one $`\mathsf{Bool}`, and the comparing
+  methods a mask.
+- A lane is read at an $`\mathsf{Int}`, and a value stored in one has the type
+  of the lanes.
+- A reduction gives a number, or a vector with as many lanes as it leaves. The
+  number of bits that are set is an $`\mathsf{Int}`.
+- `select` on a mask takes two vectors of one type with as many lanes, and
+  gives one.
+- `join` and `interleave` give a vector with twice as many lanes. `split` and
+  `deinterleave` give a tuple of two with half as many, and `divmod` a tuple of
+  the quotients and the remainders.
+- `min`, `max`, `clamp` and `fma` take vectors of the type $`v` and give one.
+
+An argument of another type is a type mismatch.
+:::
+
+:::readable MojoGrimoire.Core.VectorCall.holds MojoGrimoire.Check.vectorFault
+*Rule: the constraints of an operation.* Each is `violatedConstraint` when it
+does not hold, found at instantiation, after every error in the types.
+
+- Every type of vector has a number of lanes that is allowed.
+- The type of the lanes has the operator, or the one that a reduction applies.
+  `reduce_and`, `reduce_or` and `reduce_bit_count` need integers or boolean
+  scalars, `is_power_of_two` integers, and `fma` and `divmod` no boolean
+  scalars.
+- `<`, `<=`, `>` and `>=` compare numbers alone, not vectors of several lanes.
+- The exponent of `**` is a vector of the type of the base, or one integer.
+- The lanes convert to the type that `cast` or a construction gives them.
+- A $`\mathsf{Bool}` does not become every lane of a vector, unless the
+  argument is named `fill`, and a floating-point literal is no lane of integers
+  or of boolean scalars. A type that takes one number takes no vector.
+- `select` is called on a mask.
+- The lanes that `slice` takes and `insert` replaces lie in the vector, and the
+  offset of `insert` is a multiple of the number of lanes that it puts there.
+- `rotate_left` by $`k` needs $`-n \le k < n`, and `shift_left` needs
+  $`0 \le k \le n`. So do the same methods to the right.
+- `shuffle` picks $`n` lanes, each with an index from 0 to $`2n - 1`.
+- `split` and `deinterleave` need two lanes or more.
+- `bitcast` keeps the number of bits, and neither side has boolean scalars.
+- `pack_bits` gives unsigned integers with one bit for each lane.
+:::
+
+```pins
+```

@@ -36,14 +36,19 @@ def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g
 /-- The functions of the prelude that a text of the library declares, one
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
-  ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct"]
+  ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
+   "repr", "sort"]
 
-/-- The function of `libraryFunctions` that `f` names, with the text of the
+/-- The functions that the texts of `libraryFunctions` call, which no
+program can name. -/
+def libraryHelpers : List Name := ["sort_part", "sort_less", "sort_swap"]
+
+/-- The function of `libraryFunctions` or `libraryHelpers` that `f` names, with the text of the
 types of its arguments, if it is one (`functionName`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g)
+  guard (libraryFunctions.contains g || libraryHelpers.contains g)
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 end MojoGrimoire.Core

@@ -1,0 +1,18 @@
+{
+  "note": "Probes of tests/sweep/list-moves/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "list-moves/lm_ext_g": 1824,
+    "list-moves/lm_ext_r": 1824,
+    "list-moves/lm_exttmp": 1824,
+    "list-moves/lm_forpop": 1824,
+    "list-moves/lm_iadd2_g": 1824,
+    "list-moves/lm_iadd2_r": 1824,
+    "list-moves/lm_iadd_g": 1824,
+    "list-moves/lm_iadd_r": 1824,
+    "list-moves/lm_iaddt_g": 1824,
+    "list-moves/lm_iaddt_r": 1824,
+    "list-moves/lm_nest_lit": 1824,
+    "list-moves/lm_opt": 1824,
+    "list-moves/lm_slice": 1824
+  }
+}

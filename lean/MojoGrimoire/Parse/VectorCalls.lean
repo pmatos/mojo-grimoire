@@ -182,8 +182,10 @@ where
       return call { fn, self := v } [asVector v a]
     match fn with
     | "insert" =>
-      let w := { v with length := ((a.2.bind Ty.vector?).getD v).length }
-      call { fn, args := [← laneNumber args 0 "offset" (some 0)], self := v, to := w } [asVector w a]
+      -- A literal has no lanes to insert.
+      let w := (a.2.bind Ty.vector?).getD ⟨v.lane, 1⟩
+      let part := if (literalNumber? a.1).isSome then borrowedTransfer a.1 else asVector { v with length := w.length } a
+      call { fn, args := [← laneNumber args 0 "offset" (some 0)], self := v, to := { v with length := w.length } } [part]
     | "shuffle" => call { fn := "shuffle2", args := ← lanePicks args, self := v } [asVector v a]
     | _ => none
   | [a, b] =>
@@ -221,28 +223,34 @@ def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
 
 /-- The call of `bitcast` or `pack_bits` of `std.memory`, with its arguments
 in brackets in the name `f`, on the inferred arguments `rs`. Without them,
-`pack_bits` gives the unsigned integer that has a bit for each lane. -/
+`pack_bits` gives the unsigned integer that has a bit for each lane. An
+argument that is no vector, or no vector of boolean values for `pack_bits`,
+has the wrong type. -/
 def bitsFunction (f : Name) (rs : List Operand) : Option Operand := do
   let (fn, args) ← laneArgs? f
-  let [r] := rs | none
-  let v ← r.2.bind Ty.vector?
+  guard (fn == "bitcast" || fn == "pack_bits")
+  let misbound : Operand := (.call (misboundCallee (.missing fn)) (rs.map (borrowedTransfer ·.1)), none)
+  let [r] := rs | some misbound
+  let v := (r.2.bind Ty.vector?).getD ⟨.int .uint8, 1⟩
   let e := if (literalNumber? r.1).isSome then (given (.num v.lane) r).1 else borrowedTransfer r.1
   let n ← laneNumber args 1 "width" (some (if fn == "bitcast" then v.length else 1))
-  match fn, laneType args 0 "dtype" with
-  | "bitcast", some t => vectorCall { fn, self := v, to := ⟨t, n.toNat⟩ } [e]
-  | "pack_bits", t =>
-    guard (v.lane == .bool)
-    if t.isNone && !args.isEmpty then none else
-    match t <|> unsignedOf? v.length with
-    | some t => vectorCall { fn, self := v, to := ⟨t, n.toNat⟩ } [e]
-    | none => pure (.call vectorOutside [e], none)
-  | _, _ => none
+  if fn == "bitcast" then
+    if args.isEmpty then return misbound
+    let t ← laneType args 0 "dtype"
+    return ← vectorCall { fn, self := v, to := ⟨t, n.toNat⟩ } [e]
+  let t := laneType args 0 "dtype"
+  if t.isNone && !args.isEmpty then none else
+  match t <|> unsignedOf? v.length with
+  | some t => vectorCall { fn, self := { v with lane := .bool }, to := ⟨t, n.toNat⟩ } [e]
+  | none => pure (.call vectorOutside [e], none)
 
 /-- The operation on vectors that the callee `f` alone tells: `V(fill=b)`, or a
-function of `std.memory`. -/
-@[irreducible] def vectorByName (f : Name) (args : Thunk (List Operand)) : Option Operand :=
+function of `std.memory` that `prog` does not declare itself. -/
+@[irreducible] def vectorByName (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
   if f.startsWith (fillCallee "") then vectorFilled f args.get
-  else if f.startsWith "bitcast" || f.startsWith "pack_bits" then bitsFunction f args.get
+  else if f.startsWith "bitcast" || f.startsWith "pack_bits" then
+    if (MojoGrimoire.Check.findFun prog f).isSome || (MojoGrimoire.Check.findStruct prog f).isSome then none
+    else bitsFunction f args.get
   else none
 
 end MojoGrimoire.Parse

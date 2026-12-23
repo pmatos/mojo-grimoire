@@ -48,6 +48,7 @@ def wholeLane (f : FloatNumber → FloatNumber) (x : Value) : Value :=
 /-- The magnitude of the lane `x`. -/
 def absoluteLane (x : Value) : EvalM Value := do
   let some n := x.number? | stuck "the magnitude of a value that is no number"
+  if n matches .bool _ then return x
   let zero := Value.ofNumber (.ofInt n.ty 0)
   if ← asTruth (← binary .le x zero) then binary .sub zero x else pure x
 

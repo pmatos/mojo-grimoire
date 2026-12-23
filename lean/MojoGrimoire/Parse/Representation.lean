@@ -1,0 +1,149 @@
+import MojoGrimoire.Check.Printable
+import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.TypeText
+import MojoGrimoire.Core.Vector
+import MojoGrimoire.Parse.Library
+import MojoGrimoire.Parse.TupleTypes
+
+/-!
+The text of `repr` (#1824), in the language itself.
+
+`repr(x)` writes a value so that it shows its type: `Int(1)`, `'a'`. Each type
+has a function of its own, which calls those of the parts of the value. In a
+text `R0`, `R1` and so on stand for these, and `A0`, `A1` for the names of the
+fields.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
+applied types deep at most: that of an optional value names what it can hold,
+and that of a tuple the types of its elements, which it does not say inside
+another type. Deep in another type a struct of the program names its file, so
+there it has no name here; a vector has one everywhere. -/
+def structText (prog : Program) : Nat → Nat → Name → Option String
+  | 0, _, _ => none
+  | fuel + 1, depth, s =>
+    if isTupleName s && depth ≥ 1 then
+      some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
+    else if isTupleName s || isOptionalName s then do
+      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
+      let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
+      pure s!"{g}[{", ".intercalate args}]"
+    else if depth ≥ 2 && !isVectorName s then none else some s
+
+/-- The name of the type of a value in its representation. -/
+def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText prog 64) 0 t
+
+/-- What stands for a call of `repr` on a value whose type has no name here
+(`structText`). -/
+def unnamedRepr : Name := "$repr"
+
+/-- `repr` of a number, a `Bool` or a text. -/
+def reprPlainSource : String := "
+def F(x: T) -> String:
+    return \"{!r}\".format(x)
+"
+
+/-- `repr` of an error, by that of its message. -/
+def reprErrorSource : String := "
+def F(x: T) -> String:
+    return \"Error(\" + R0(String(x)) + \")\"
+"
+
+/-- `repr` of a list or an array whose type is named `head`. -/
+def reprListSource (head : String) : String := s!"
+def F(x: T) -> String:
+    var w = String(\"{head}([\")
+    for i in range(len(x)):
+        if i > 0:
+            w.write(\", \")
+        w.write(R0(x[i]))
+    w.write(\"])\")
+    return w
+"
+
+/-- `repr` of a vector of `n` lanes whose type is named `head`. The lanes stand
+as `print` writes them. -/
+def reprVectorSource (head : String) (n : Nat) : String := s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+    for i in range({n}):
+        if i > 0:
+            w.write(\", \")
+        w.write(x[i])
+    w.write(\")\")
+    return w
+"
+
+/-- `repr` of an optional value whose type is named `head`. -/
+def reprOptionalSource (head : String) : String := s!"
+def F(x: T) -> String:
+    if x:
+        return \"{head}(\" + R0(x.value()) + \")\"
+    return \"{head}(None)\"
+"
+
+/-- `repr` of a struct with a method of its own for it. -/
+def reprOwnSource : String := "
+def F(x: T) -> String:
+    var w = String()
+    x.write_repr_to(w)
+    return w
+"
+
+/-- `repr` of a value written as `head`, then in parentheses the `parts`, each
+with what stands before it, and `last`. -/
+def reprPartsSource (head : String) (parts : List (String × String)) (last : String) : String :=
+  let write (k : Nat) (before part : String) :=
+    s!"    w.write(\"{if k == 0 then "" else ", "}{before}\", R{k}(x{part}))\n"
+  s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+{String.join (parts.zipIdx.map fun ((before, part), k) => write k before part)}    w.write(\"{last})\")
+    return w
+"
+
+/-- The text of `repr` for a value of the type `t`, and what its names stand
+for beside `F` and `T`. -/
+def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
+  let head ← reprHead prog t
+  let parts (ts : List Ty) := ts.zipIdx.map fun (u, k) =>
+    (s!"R{k}", Ty.struct (functionName "repr" [Print.tyText u]))
+  match t with
+  | .list u | .array u _ => pure (reprListSource head, parts [u])
+  | .struct s =>
+    if let some v := VectorTy.ofName? s then return (reprVectorSource v.name v.length, [])
+    if t == errorTy prog then pure (reprErrorSource, parts [.string])
+    else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
+    else if isTupleName s then
+      let ts ← appliedArguments prog s
+      pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),
+        parts ts)
+    else
+      let sd ← findStruct prog s
+      if writesItself sd "write_repr_to" then return (reprOwnSource, [])
+      pure (reprPartsSource head (sd.fields.zipIdx.map fun ((f, _), k) => (f ++ "=", s!".A{k}")) "",
+        parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
+  | _ => pure (reprPlainSource, [])
+
+/-- The declaration of `repr`, named `f`, for a value of the type `t`. -/
+def reprDecl (prog : Program) (f : Name) (t : Ty) : Option FunDecl := do
+  let (text, names) ← reprSource prog t
+  (← libraryText (("F", .struct f) :: ("T", t) :: names) text).funs.head?
+
+/-- Whether every part of a value of the type `t` has a representation here:
+the types in it have names (`reprHead`), `fuel` structs deep at most. -/
+def representable (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | fuel + 1, t => (reprHead prog t).isSome && match t with
+    | .list u | .array u _ => representable prog fuel u
+    | .struct s =>
+      if t == errorTy prog || isVectorName s then true
+      else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
+      else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
+    | _ => true
+
+end MojoGrimoire.Parse

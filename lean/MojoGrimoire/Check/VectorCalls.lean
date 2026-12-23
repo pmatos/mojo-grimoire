@@ -10,11 +10,11 @@ What the operations on vectors take and give (#1813,
 types and the numbers in their brackets.
 
 An argument of another type than an operation takes is an error of the types.
-A condition that does not hold is a violated constraint, which the compiler
-finds later, once it builds a function that the program calls: a `Bool` or a
-fraction (`splat`, `inexact`) that becomes a vector of lanes with no such value, an operator
-that the type of the lanes lacks, an order between vectors of several lanes,
-a number of lanes that is no power of two, or an offset outside the vector.
+A condition that does not hold is a violated constraint, which is found later,
+at instantiation: a `Bool` or a fraction (`splat`, `inexact`) that becomes a
+vector of lanes with no such value, an operator that the type of the lanes
+lacks, an order between vectors of several lanes, a number of lanes that is no
+power of two, or an offset outside the vector.
 -/
 
 namespace MojoGrimoire.Check

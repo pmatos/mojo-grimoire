@@ -5,8 +5,8 @@ A feature of the rule loop (#1824)
 This folder covers the functions of the prelude that are not about text:
 `min`, `max`, `abs`, `round`, `divmod`, `pow`, `swap`, `any`, `all`,
 `hex`, `bin`, `oct` and `repr`. [sort](../sort/README.md),
-[math](../math/README.md) and [asserts](../asserts/README.md) hold the
-rest of the feature. It combines with settled rules: the order of operands
+[list-moves](../list-moves/README.md), [math](../math/README.md) and
+[asserts](../asserts/README.md) hold the rest of the feature. It combines with settled rules: the order of operands
 ([operand-order](../operand-order/README.md), #1582), copies and moves
 ([transfers](../transfers/README.md), #1594), numbers
 ([integers](../integers/README.md), [floats](../floats/README.md)) and the
@@ -131,9 +131,26 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
     `0b` or `0o` (`hx_pre`).
 11. **`repr`** writes a number as `Int(1)`, `Int8(3)`, `Float64(1.5)`; a
     `Bool` as itself; a string in quotes with escapes (`rp`, `rp2`,
-    `rp3`). A collection writes its type with each parameter spelled out,
-    then its elements by `repr`. A struct that is `Writable` without a
-    `repr` of its own lists its fields (`rp4`).
+    `rp3`, `rp_str`). A collection writes its type with each parameter
+    spelled out, then its elements by `repr` (`rp_list`, `rp_opt`,
+    `rp_tup`).
+    - A `Writable` struct with a `write_repr_to` writes what that writes
+      (`rp_l`, `rp_d`). Any other lists its fields, even with a `write_to` of
+      its own (`rp4`, `rp_field_writer`). A type that is not `Writable`, a
+      range included, is `noMatchingInit` (`rp_not_writable`, `rp_rng`).
+    - Inside the name of another type, an array gives the type of its length
+      too (`rp_la`), and a tuple is `Tuple[<unprintable>, {}]` (`rp_lt`).
+      Two types deep or more, a name starts with its module, but for `List`,
+      `String`, `Bool` and numbers (`rp_t_llo`, `rp_t_lla`, `rp_t_lll`). For a
+      struct of the program that is the name of the file, so this is not
+      recorded.
+12. **A type in brackets.** `min`, `max`, `abs`, `divmod`, `swap`, `any`,
+    `all` and `repr` take the one type of their arguments, as `abs[Int](3)`
+    (`br_abs`, `br_divmod`, `br_swap`, `br_any`, `rp_br`), and empty brackets
+    leave it open (`br_abs_empty`). For any other function here, or with two
+    types, it is `noMatchingInit` (`br_round`, `br_pow`, `br_hex`,
+    `br_max_two`), and so is an argument that does not become the type, but
+    for `abs` (`br_max_misfit`, `br_abs_misfit`).
 
 ## Predictions
 

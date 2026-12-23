@@ -69,7 +69,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       hashConversion prog f args <|> env.functionCall prog f args then some r else
   if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get else
   if f == "SIMD" && builtinName prog f then some (.call (noMatchName "SIMD.__init__") (args.get.map (·.1)), none) else
-  if let some r := vectorByName f args then some r else
+  if let some r := vectorByName prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
