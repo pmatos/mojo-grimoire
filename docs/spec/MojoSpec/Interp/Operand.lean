@@ -174,61 +174,61 @@ value of a declaration is. Only then is anything in the index read.
 ```pins
 MojoGrimoire.Interp.Arg 6246624517509629269
 
-MojoGrimoire.Interp.bindParams 5356458864250955002
+MojoGrimoire.Interp.bindParams 8313348580753096570
 
 MojoGrimoire.Interp.Operand 2372424404725184576
 
 MojoGrimoire.Interp.Pending 10586452866549952258
 
-MojoGrimoire.Interp.Operand.ofResult 1072145916266923103
+MojoGrimoire.Interp.Operand.ofResult 6681673147529165411
 
-MojoGrimoire.Interp.lateCall 6370010735281684030
+MojoGrimoire.Interp.lateCall 10611120651383344152
 
-MojoGrimoire.Interp.Operand.rank 10685632990527975582
+MojoGrimoire.Interp.Operand.rank 4078627100033154730
 
-MojoGrimoire.Interp.Pending.rank 3440121680037615258
+MojoGrimoire.Interp.Pending.rank 8830270943397278284
 
-MojoGrimoire.Interp.fieldRank 9172634002903865936
+MojoGrimoire.Interp.fieldRank 12628336995969015616
 
-MojoGrimoire.Interp.loadFirst 12255257110855402746
+MojoGrimoire.Interp.loadFirst 5645646184288830864
 
-MojoGrimoire.Interp.Operand.literalRank 13761868757246876116
+MojoGrimoire.Interp.Operand.literalRank 17999778104124164390
 
-MojoGrimoire.Interp.literalValues 17656671166210793600
+MojoGrimoire.Interp.literalValues 1621032993678331239
 
-MojoGrimoire.Interp.literalValue 18109538120776277915
+MojoGrimoire.Interp.literalValue 4988965067594135022
 
-MojoGrimoire.Interp.lateTemp 11055755197823039104
+MojoGrimoire.Interp.lateTemp 2236276111305537389
 
-MojoGrimoire.Interp.standingOperand 14785776722284769168
+MojoGrimoire.Interp.standingOperand 15125957185206819825
 
-MojoGrimoire.Interp.loadPair 17647685906683081209
+MojoGrimoire.Interp.loadPair 17741373176376583754
 
-MojoGrimoire.Interp.assignedOperand 5250674995682874849
+MojoGrimoire.Interp.assignedOperand 1720073646247544817
 
-MojoGrimoire.Interp.Operand.copyRank 9416336715263082380
+MojoGrimoire.Interp.Operand.copyRank 9243741302055615280
 
-MojoGrimoire.Interp.GetterCall 8261095385587875308
+MojoGrimoire.Interp.GetterCall 2968628103046119367
 
-MojoGrimoire.Interp.stageWith 15802223338071096328
+MojoGrimoire.Interp.stageWith 13543286844493631451
 
-MojoGrimoire.Interp.lateElem 13085602026524765505
+MojoGrimoire.Interp.lateElem 13799822972210058925
 
-MojoGrimoire.Interp.lateOperand 16449877010176118823
+MojoGrimoire.Interp.lateOperand 16023301684207347748
 
-MojoGrimoire.Interp.Operand.undropped 2373331207541669277
+MojoGrimoire.Interp.Operand.undropped 14095798588713684304
 
-MojoGrimoire.Interp.Operand.undroppedAll 14850685944652789909
+MojoGrimoire.Interp.Operand.undroppedAll 4280818636541037679
 
-MojoGrimoire.Interp.Pending.undropped 14390778848920201965
+MojoGrimoire.Interp.Pending.undropped 7563440203080348296
 
-MojoGrimoire.Interp.Pending.undroppedAll 8561081093308597159
+MojoGrimoire.Interp.Pending.undroppedAll 6138477048029335101
 
-MojoGrimoire.Interp.lateSetter 8142694968840591329
+MojoGrimoire.Interp.lateSetter 2512234315203924875
 
-MojoGrimoire.Interp.Operand.temps 2950926248827757887
+MojoGrimoire.Interp.Operand.temps 7576016641820500657
 
-MojoGrimoire.Interp.Pending.tempsAll 9197558657674053677
+MojoGrimoire.Interp.Pending.tempsAll 18343211726505544120
 
-MojoGrimoire.Interp.lastCopy 16929322945555553476
+MojoGrimoire.Interp.lastCopy 16541210224732760579
 ```

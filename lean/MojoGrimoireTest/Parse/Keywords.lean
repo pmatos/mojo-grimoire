@@ -19,6 +19,19 @@ private def runWith (decls body : List String) : Option Outcome :=
   | .ok prog => some (run prog 100000)
   | .error _ => none
 
+/-- The text that `main` with the lines `body` prints, when it finishes. -/
+private def textOf (body : List String) : Option (List String) :=
+  match parse ("\n".intercalate ("def main():" :: body.map ("    " ++ ·))) with
+  | .ok prog => match runText prog 100000 with
+    | .finished out => some out
+    | _ => none
+  | .error _ => none
+
+-- The last line ends only when a `print` ends it.
+#guard textOf ["print(1)", "print(2, end=\"\")"] == some ["1\n2"]
+#guard textOf ["print(1)", "print(2)"] == some ["1\n2\n"]
+#guard textOf ["print(\"\", end=\"\")"] == some [""]
+
 /-- `f(a, b)`, which prints both. -/
 private def f : List String := ["def f(a: Int, b: Int):", "    print(a, b)"]
 

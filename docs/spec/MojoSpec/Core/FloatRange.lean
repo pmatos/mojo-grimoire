@@ -43,19 +43,19 @@ gives 0.6000000000000001.
 ```pins
 MojoGrimoire.Core.FloatRange 11402581802346482848
 
-MojoGrimoire.Core.FloatRange.count? 3135077885267773662
+MojoGrimoire.Core.FloatRange.count? 9798505246749885684
 
-MojoGrimoire.Core.ScalarFloat.round 7201791893754255254
+MojoGrimoire.Core.ScalarFloat.round 12273653294728195076
 
-MojoGrimoire.Core.FloatNumber.add 4554293446105836296
+MojoGrimoire.Core.FloatNumber.add 7396613568744252069
 
-MojoGrimoire.Core.FloatNumber.div 1625199520908833931
+MojoGrimoire.Core.FloatNumber.div 9378715322203785574
 
-MojoGrimoire.Core.FloatRange.element 1355933606220402694
+MojoGrimoire.Core.FloatRange.element 3072847740567748215
 
-MojoGrimoire.Core.ScalarFloat.ofIntLiteral 12938653265497734222
+MojoGrimoire.Core.ScalarFloat.ofIntLiteral 11539429923564192442
 
-MojoGrimoire.Core.FloatNumber.mul 2456655468947488136
+MojoGrimoire.Core.FloatNumber.mul 15371773127588889796
 
-MojoGrimoire.Core.FloatRange.index 1184228382793674138
+MojoGrimoire.Core.FloatRange.index 11257594788495636286
 ```

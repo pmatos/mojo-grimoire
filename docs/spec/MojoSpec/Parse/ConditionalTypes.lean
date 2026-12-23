@@ -75,23 +75,23 @@ the two places. Elsewhere it stays a conditional, with the type of its arms.
 
 MojoGrimoire.Parse.ArmTy 7722033421151984872
 
-MojoGrimoire.Parse.ArmTy.ty 16826181207515659480
+MojoGrimoire.Parse.ArmTy.ty 17064295628604679330
 
-MojoGrimoire.Parse.armTy? 13655939686035018332
+MojoGrimoire.Parse.armTy? 1616070531722816545
 
-MojoGrimoire.Parse.ArmTy.converts 17176087760947217077
+MojoGrimoire.Parse.ArmTy.converts 2465618231291699273
 
-MojoGrimoire.Parse.mergedTy 5583455858586078383
+MojoGrimoire.Parse.mergedTy 15067735948114352051
 
-MojoGrimoire.Parse.ArmTy.alike 1960186791315214430
+MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 
-MojoGrimoire.Parse.armExpected 13704326061185429610
+MojoGrimoire.Parse.armExpected 6262842867822044976
 
-MojoGrimoire.Parse.truthTest 15862090472202434637
+MojoGrimoire.Parse.truthTest 18319633557194169452
 
-MojoGrimoire.Parse.TyEnv.namesStorage 10744392840060066991
+MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
-MojoGrimoire.Parse.TyEnv.picked 15635142416260738708
+MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 8479286784528348164
+MojoGrimoire.Parse.TyEnv.conditional 11307508463737728226
 ```

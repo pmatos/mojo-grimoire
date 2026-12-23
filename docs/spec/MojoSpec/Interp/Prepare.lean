@@ -127,56 +127,56 @@ are supplied by the caller.
 :::
 
 ```pins
-MojoGrimoire.Interp.receiverPending 14581611610854593899
+MojoGrimoire.Interp.receiverPending 18427682121061718663
 
-MojoGrimoire.Interp.methodParams 4519200665531163818
+MojoGrimoire.Interp.methodParams 5032657929539045284
 
-MojoGrimoire.Interp.callParams 5302248982974667824
+MojoGrimoire.Interp.callParams 7971685435398899019
 
-MojoGrimoire.Interp.inPlace 6976856783013246583
+MojoGrimoire.Interp.inPlace 13240140922705823277
 
-MojoGrimoire.Interp.prepareArg 10347285846379251389
+MojoGrimoire.Interp.prepareArg 8427922011750252445
 
-MojoGrimoire.Interp.intElemAt 12533367272256037442
+MojoGrimoire.Interp.intElemAt 10387609849182503073
 
-MojoGrimoire.Interp.intElemArg 3863421774693294669
+MojoGrimoire.Interp.intElemArg 9641680782645851569
 
 MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
 
 MojoGrimoire.Interp.intElemArg_var 13850770513778929785
 
-MojoGrimoire.Interp.seqMethodCall 14991629561117798166
+MojoGrimoire.Interp.seqMethodCall 16196400562437158018
 
-MojoGrimoire.Interp.readMethodArg 11853549376018320288
+MojoGrimoire.Interp.readMethodArg 11011145523863656878
 
-MojoGrimoire.Interp.seqMethodValue 10531906446339904860
+MojoGrimoire.Interp.seqMethodValue 6323349726827326630
 
-MojoGrimoire.Interp.indexedRef 5887633828077605649
+MojoGrimoire.Interp.indexedRef 6735015907390974225
 
 
-MojoGrimoire.Interp.placePart 11611937876996807550
+MojoGrimoire.Interp.placePart 6335671427953712727
 
-MojoGrimoire.Interp.Result.location 10963503869726161875
+MojoGrimoire.Interp.Result.location 18337934666905037955
 
-MojoGrimoire.Interp.Result.read 5244229365969528984
+MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.loadElem 16306994027414688695
+MojoGrimoire.Interp.loadElem 3510665910798578435
 
-MojoGrimoire.Interp.loadArgWith 6071998477865703335
+MojoGrimoire.Interp.loadArgWith 14477672530473532433
 
-MojoGrimoire.Interp.baseResult 305598634734605351
+MojoGrimoire.Interp.baseResult 10261201773000080295
 
-MojoGrimoire.Interp.intElemBase 3220429259591650875
+MojoGrimoire.Interp.intElemBase 18288791227179459990
 
-MojoGrimoire.Interp.storeInto 12785595210009943803
+MojoGrimoire.Interp.storeInto 1909373442435728555
 
-MojoGrimoire.Interp.loadMutLate 6403164748498454537
+MojoGrimoire.Interp.loadMutLate 336207130815765251
 
-MojoGrimoire.Interp.storeElem 13786891073637485340
+MojoGrimoire.Interp.storeElem 6544797898220029807
 
-MojoGrimoire.Interp.writesBack 14588290747287554591
+MojoGrimoire.Interp.writesBack 4413474292020949594
 
-MojoGrimoire.Interp.backsIn 3740915448026834099
+MojoGrimoire.Interp.backsIn 10549459628679171743
 
-MojoGrimoire.Interp.prepareCallArg 13873173957108522787
+MojoGrimoire.Interp.prepareCallArg 10870159081342945611
 ```

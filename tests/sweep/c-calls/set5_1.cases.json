@@ -1,0 +1,12 @@
+{"template": "set5.template", "cases": [
+{"name": "arg_T", "statements": ["print(external_call[\"labs\", Int](T(3)) != 0)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 3", "del 3", "True", "after"]},
+{"name": "arg_T_var", "statements": ["var t = T(3)\nprint(external_call[\"labs\", Int](t) != 0)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 3", "del 3", "True", "after"]},
+{"name": "ptr_keep", "statements": ["var t = T(3)\nprint(external_call[\"labs\", Int](Pointer(to=t)) != 0)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 3", "del 3", "True", "after"]},
+{"name": "ptr_int_keep", "statements": ["var t = T(3)\nprint(external_call[\"labs\", Int](Int(Pointer(to=t))) != 0)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 3", "del 3", "True", "after"]},
+{"name": "xfer_arg", "statements": ["var t = T(3)\nprint(external_call[\"labs\", Int](t^) != 0)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 3", "del 3", "True", "after"]},
+{"name": "keep_ptr", "statements": ["var s = T(5)\nvar p = Pointer(to=s)\n_ = external_call[\"memcmp\", c_int](p, Int(p), 8)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 5", "del 5", "after"]},
+{"name": "keep_int", "statements": ["var s = T(5)\nvar p = Int(Pointer(to=s))\n_ = external_call[\"memcmp\", c_int](p, p, 8)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 5", "del 5", "after"]},
+{"name": "keep_list", "statements": ["var xs = [T(5)]\n_ = external_call[\"memcmp\", c_int](xs.unsafe_ptr(), 0, 0)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 5", "del 5", "after"]},
+{"name": "keep_temp", "statements": ["_ = external_call[\"labs\", Int](T(5), T(6))\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 5", "new 6", "del 6", "del 5", "after"]},
+{"name": "keep_order", "statements": ["var a = T(1)\nvar b = T(2)\n_ = external_call[\"labs\", Int](b, a)\nprint(\"after\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "del 2", "del 1", "after"]}
+]}
