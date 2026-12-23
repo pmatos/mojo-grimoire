@@ -186,10 +186,8 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .copy p => do pure (.copy (← sc.lowerPlace p))
   | .method p "$pointer" es => do
     let q ← sc.lowerPlace p
-    let some e := (← get).env.madeValue? sc.prog q | return .method q pointerMaker es
-    let h ← hiddenName
-    sc.emit (.decl h .unknown (some e))
-    pure (keptPointer h q)
+    if !(← get).env.madePlace sc.prog q then return .method q pointerMaker es
+    pure (keptPointer (← sc.keepPlace q))
   | .method p m es => do
     let q ← sc.lowerPlace p
     let env := (← get).env
@@ -200,9 +198,7 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       sc.hoistPlace q else pure q
     let es ← sc.lowerAll [] es
     let (self, made) := (← get).env.pointedValues sc.prog (.method q m es)
-    if self || !made.isEmpty then
-      let q ← if self then sc.keepPlace q else sc.hoistPlace q
-      return readingValue made (.method q m (← sc.keepValues made es))
+    if self || !made.isEmpty then return ← sc.keepMethod self made q m es
     pure (.method q m (← sc.beforeConversions (.method q m es) es))
   | .callValue t c es => do
     let d ← sc.lower .unknown c
