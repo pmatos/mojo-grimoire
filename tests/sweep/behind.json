@@ -53,8 +53,6 @@
     "operand-order/n_nest_del": 1582,
     "operand-order/o_refnoset_intelem": 1582,
     "operand-order/q_err_int_mut_later": 1582,
-    "operand-order/q_refnoset_elem_add": 1582,
-    "operand-order/q_refnoset_field_add": 1582,
     "operand-order/q_refnoset_field_elem_mut": 1582,
     "operand-order/q_refnoset_field_mut": 1582,
     "operand-order/q_refnoset_field_recv": 1582,
