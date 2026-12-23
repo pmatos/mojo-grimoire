@@ -1,0 +1,3 @@
+{"template": "owners_top.template", "cases": [
+{"name": "ta_debug_effect", "statements": ["def main():\n    debug_assert(e(1) == 1, \"bad\")\n    print(\"ok\")"], "outcome": "finished", "stdout": ["e 1", "ok"]}
+]}
