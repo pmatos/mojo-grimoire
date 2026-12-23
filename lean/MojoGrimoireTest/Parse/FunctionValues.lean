@@ -122,9 +122,9 @@ private def rejectedAs (ls : List String) (p : CheckError → Bool) : Bool :=
   "    def get(self) -> Int:", "        return self.f",
   "def main():", "    var p = P(2)", "    print(p.f, p.get(), f())"] ==
   some (.finished ["2 2 1"])
--- Names that are no function of the program keep the checker's error: a
--- standard-library function, a struct and a method.
-#guard runLines (inMain ["var x = len"]) == some (.rejected ⟨"main", .unknownVariable "len"⟩)
+-- Names that are no function of the program keep the checker's error: an
+-- overloaded function of the standard library, a struct and a method.
+#guard runLines (inMain ["var x = len"]) == some (.rejected ⟨"main", .ambiguousCall "len"⟩)
 #guard runLines (inMain ["var x = P"]) == some (.rejected ⟨"main", .unknownVariable "P"⟩)
 
 -- Parameter names are local to each function type. A function copied

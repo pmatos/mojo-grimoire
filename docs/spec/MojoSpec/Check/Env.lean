@@ -77,8 +77,9 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, and `hash` of a value without a hash that of
-`hashFunSig`.
+the signatures of `hashSig`, and the hidden functions of numbers those of
+`numberSig`. A call that does not fit a function of the prelude with one
+declaration has the signature of `unfitSig`.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
 $`p \mathrel{+}= e` on a struct that lacks `__iadd__`, as is
@@ -239,7 +240,7 @@ MojoGrimoire.Check.builtinIteration 8364736684392711597
 
 MojoGrimoire.Check.declaredResult 15085948307730834526
 
-MojoGrimoire.Check.fieldOf 12577596657454465679
+MojoGrimoire.Check.fieldOf 18224093344923808075
 
 MojoGrimoire.Check.fieldNames 7433143891777129188
 
@@ -251,9 +252,9 @@ MojoGrimoire.Check.findCallee 7780148369087444773
 
 MojoGrimoire.Check.lateGetter 1953889125103530822
 
-MojoGrimoire.Check.callSig 5047541891991269778
+MojoGrimoire.Check.callSig 12844309117690458126
 
-MojoGrimoire.Check.methodSig 6493323098488351645
+MojoGrimoire.Check.methodSig 3393091045242291699
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 

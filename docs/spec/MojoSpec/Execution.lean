@@ -10,6 +10,7 @@ import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
+import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.ListMethods
@@ -59,6 +60,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.HashCalls "The hash operations" MojoSpec.Interp.HashCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.NumberCalls "The functions of numbers" MojoSpec.Interp.NumberCalls (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Unwind "Reading operands when a getter raises" MojoSpec.Interp.Unwind (level := 1)}

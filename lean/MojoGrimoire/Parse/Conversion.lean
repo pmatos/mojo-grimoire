@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
+import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.Generics
 
 /-!
@@ -49,7 +50,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   if let some r := env.stringConversion prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
-      hashConversion prog f args then some r else
+      hashConversion prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))

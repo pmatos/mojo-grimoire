@@ -78,7 +78,7 @@ MojoGrimoire.Interp.writingResult 6556142606581932899
 
 MojoGrimoire.Interp.printStmt 14138328979877622737
 
-MojoGrimoire.Interp.builtinResult 11913721104467346658
+MojoGrimoire.Interp.builtinResult 6171748540608950519
 
 MojoGrimoire.Interp.numInPlaceResult 16244200806953221864
 

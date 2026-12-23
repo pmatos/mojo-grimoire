@@ -489,7 +489,6 @@
     "simd/z_lt_lhs": 1813,
     "simd/z_minint": 1813,
     "simd/z_minlit": 1813,
-    "simd/z_minlit2": 1813,
     "simd/z_minlit3": 1813,
     "simd/z_minlit4": 1813,
     "simd/z_mul_lhs": 1813,

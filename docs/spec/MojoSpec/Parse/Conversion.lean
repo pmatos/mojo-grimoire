@@ -35,7 +35,8 @@ own rule (`tupleConversion`). With no argument, a number type gives
 zero and $`\mathsf{Bool}` gives $`\mathsf{False}`. `Bool(e)` is the truth
 value of a number, a String or a list. Text converts to and from
 $`\mathsf{Int}` by the operations on Strings.
-`Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`).
+`Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`), and so
+have the functions of the prelude, such as `min` (`TyEnv.functionCall`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
@@ -51,7 +52,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 3890701871086120715
 
 MojoGrimoire.Core.Number.ofInt 864531371149240249
 
-MojoGrimoire.Parse.TyEnv.conversion 12378915165823873902
+MojoGrimoire.Parse.TyEnv.conversion 12281215048953540558
 
 MojoGrimoire.Parse.numberCallee? 17556078145968708453
 

@@ -229,7 +229,6 @@
     "string-spans/sc_strip_int": 1820,
     "string-spans/sc_strip_two": 1820,
     "string-spans/sc_strip_upper": 1820,
-    "string-spans/sc_swap": 1820,
     "string-spans/sc_take_span": 1820,
     "string-spans/sc_two_origins": 1820,
     "string-spans/sc_word_loop": 1820,
