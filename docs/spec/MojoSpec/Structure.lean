@@ -52,6 +52,7 @@ import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.Unpacking
+import MojoSpec.Parse.WithForm
 import MojoSpec.Parse.Lines
 import MojoSpec.Parse.Constants
 import MojoSpec.Parse.Block
@@ -211,6 +212,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Slices "The syntax of slices" MojoSpec.Parse.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Unpacking "The syntax of unpacking" MojoSpec.Parse.Unpacking (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WithForm "The syntax of a with statement" MojoSpec.Parse.WithForm (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Lines "The pieces of a line" MojoSpec.Parse.Lines (level := 1)}
 

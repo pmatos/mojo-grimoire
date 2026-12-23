@@ -63,7 +63,6 @@ declaration that it runs. The rest of the expression stays as it is.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.madeImplicitly 7415615409097244947
 
 MojoGrimoire.Comptime.use 7215605559138055595
@@ -80,7 +79,7 @@ MojoGrimoire.Comptime.candidates 3102624609596356333
 
 MojoGrimoire.Comptime.Name.mentions 14277435913673417033
 
-MojoGrimoire.Comptime.callOpen 5346137421820931107
+MojoGrimoire.Comptime.callOpen 15505520886383186721
 
 MojoGrimoire.Comptime.methodOpen 12795278576433549372
 

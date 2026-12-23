@@ -195,11 +195,11 @@ MojoGrimoire.Parse.declaredMethod 16462348029933545871
 
 MojoGrimoire.Parse.otherParam 18242401186287125925
 
-MojoGrimoire.Parse.TyEnv 115197382752847045
+MojoGrimoire.Parse.TyEnv 17847899464875574364
 
 MojoGrimoire.Parse.TyEnv.lookup 14144854929894854736
 
-MojoGrimoire.Parse.TyEnv.push 8822636618558708240
+MojoGrimoire.Parse.TyEnv.push 13112814958723874222
 
 MojoGrimoire.Parse.TyEnv.freePlace 4999974923280166166
 
@@ -231,7 +231,7 @@ MojoGrimoire.Parse.unsignedResult 710139596603851952
 
 MojoGrimoire.Parse.borrowedSource 9709780713391748732
 
-MojoGrimoire.Parse.TyEnv.counter 7248938566185502877
+MojoGrimoire.Parse.TyEnv.counter 14593031401375228411
 
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 

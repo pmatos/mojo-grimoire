@@ -55,7 +55,6 @@ which convert to it. Anything but a type in the brackets is
 :::
 
 ```pins
-
 MojoGrimoire.Parse.TypedArg 15283891667462560220
 
 MojoGrimoire.Parse.argumentFor 16241877354949730584
@@ -78,5 +77,5 @@ MojoGrimoire.Parse.TyEnv.functionCall 4023101286866692016
 
 MojoGrimoire.Parse.typedFunctions 4584343389527028184
 
-MojoGrimoire.Parse.explicitFunction 10219315525203695483
+MojoGrimoire.Parse.explicitFunction 5647918065887344110
 ```

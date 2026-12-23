@@ -288,6 +288,16 @@ square brackets take it too, and so does a keyword of a subscript that
 names the parameter of the new value. A missing argument and a positional argument
 too many stay `arityMismatch`.
 
+## A context manager that `__enter__` consumes
+
+A `with` on a value whose type has an `__exit__`, and an `__enter__` that
+takes `var self` or `deinit self`, has a class of its own (#1821):
+`consumingManager`, for "context manager of type 'X' defines a consuming
+__enter__ method as well as an __exit__ method". On 2026-12-23 the human said
+that the name of an error class needs no ruling. It is an error of the type
+phase, found once the manager is typed, before the errors of the target and
+the body.
+
 ## Compile-time errors with no class
 
 The errors that only compile-time code has, such as "lacking evidence to prove

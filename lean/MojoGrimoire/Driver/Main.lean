@@ -89,6 +89,7 @@ def CheckError.className : CheckError → String
   | .notMovable .. => "notMovable"
   | .missingExplicitDestruction .. => "missingExplicitDestruction"
   | .unexpectedKeyword .. => "unexpectedKeyword"
+  | .consumingManager .. => "consumingManager"
   | .unclassed _ => "unclassed"
 
 /-- The name of a run-time error, as the driver reports it. -/

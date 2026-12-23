@@ -56,7 +56,8 @@ the statement. In the body of a `finally`, each way goes to the summary of
 the cleanup, applied to where that way goes on to: a `return` out of the
 function to the kept slots and the value that it returns, an error to its
 own destination, a `break` or a `continue` to that of the loop. Each summary
-is found once, when it is first needed.
+is found once, when it is first needed. In a `with` whose `__exit__` takes
+errors, an error alone goes where the statement sends it.
 :::
 
 :::readable MojoGrimoire.Elab.LiveTree.leaves MojoGrimoire.Elab.LiveTree.leaves_node MojoGrimoire.Elab.wayPasses MojoGrimoire.Elab.armWays MojoGrimoire.Elab.armWays_contains MojoGrimoire.Elab.loopWays MojoGrimoire.Elab.loopWays_contains MojoGrimoire.Elab.Way.mem_all
@@ -67,7 +68,7 @@ cleanup every destination of its body, but then goes on to those around it.
 :::
 
 ```pins
-MojoGrimoire.Elab.armInputs 6665963025496875297
+MojoGrimoire.Elab.armInputs 14477197893288862181
 
 MojoGrimoire.Elab.expr_mem 616384810271298254
 
@@ -127,13 +128,13 @@ MojoGrimoire.Elab.WaySums.of_at 12422602168854639406
 
 MojoGrimoire.Elab.wayInput 9544846352372080655
 
-MojoGrimoire.Elab.armSums 14939952172727587959
+MojoGrimoire.Elab.armSums 5033782258738594487
 
 MojoGrimoire.Elab.LiveTree.leaves 5148335778457156165
 
 MojoGrimoire.Elab.LiveTree.leaves_node 16745617663713822706
 
-MojoGrimoire.Elab.wayPasses 10587136045228803242
+MojoGrimoire.Elab.wayPasses 11696336169526224348
 
 MojoGrimoire.Elab.armWays 10241123828940537099
 

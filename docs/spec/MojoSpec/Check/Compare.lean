@@ -249,6 +249,5 @@ MojoGrimoire.Check.rightParamOf 7886158151512438097
 
 MojoGrimoire.Check.methodBinaryTy 10037846033912567083
 
-MojoGrimoire.Check.calledMethodSig 2978158558842306509
-
+MojoGrimoire.Check.calledMethodSig 13323215632984547357
 ```

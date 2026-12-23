@@ -62,7 +62,8 @@ overloads of a free function, but `print`, `len` and `range`, whose
 names are the standard library's too, and of a method, but one that the
 language calls by an operator, a subscript, a test, a call of a value or a
 copy. These methods have a special name `__m__` or `copy`. The initializers
-of a struct are in the subset.
+of a struct are in the subset, and so are the methods `__enter__` and
+`__exit__`, which a `with` calls.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -159,7 +160,7 @@ MojoGrimoire.Parse.overloads 15658929210929128188
 
 MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
 
-MojoGrimoire.Parse.resolvedName 3672947997491762376
+MojoGrimoire.Parse.resolvedName 1354323554506354196
 
 MojoGrimoire.Parse.supportedOverloads 16574262095360902905
 
@@ -188,8 +189,6 @@ MojoGrimoire.Parse.TyEnv.refResult 6470671071448787362
 MojoGrimoire.Parse.TyEnv.resArg 16599226624896714353
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 16360454702088429989
-
-
 
 MojoGrimoire.Parse.TyEnv.overloadCall 7710417095399169455
 

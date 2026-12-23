@@ -46,7 +46,7 @@ is discarded. The line where each statement starts is recorded with its
 function, for the check of the constructs outside the subset
 (`MojoGrimoire.Parse.Subset`).
 
-:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
+:::readable MojoGrimoire.Parse.simpleStmt MojoGrimoire.Parse.exprTail MojoGrimoire.Parse.patternRest MojoGrimoire.Parse.simpleStmts MojoGrimoire.Parse.stmt MojoGrimoire.Parse.ifRest MojoGrimoire.Parse.withRest MojoGrimoire.Parse.withTarget MojoGrimoire.Parse.block MojoGrimoire.Parse.stmts
 *Definition: statements and blocks.*
 
 $$`\begin{array}{lcl}
@@ -61,6 +61,8 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathsf{except}~x^?~\mathit{block}~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
+ & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
+\mathit{item} & ::= & e~(\mathsf{as}~(\mathsf{var} \mid \mathsf{ref})^?~\mathit{target})^? \\
 \mathit{line} & ::= & s~(;~s)^*~;^?~\mathsf{newline} \\
 \mathit{block} & ::= & :~\mathit{line} \mid :~\mathsf{newline}~\mathsf{indent}~\mathit{stmt}^*~\mathsf{dedent}
 \end{array}`
@@ -125,6 +127,11 @@ block, a `finally` block or both in that order. The `except` may name
 the error before the colon. Only that block sees the binding. An
 `else` can follow the handler, before any `finally`.
 
+A $`\mathit{target}` is a name, names in parentheses, or, with neither
+`var` nor `ref`, an expression that names a place. It has no type: in
+`with M as x: Int`, the body is the statement `Int`. No comma may follow the
+last item.
+
 `comptime` before an `if` or a `for` makes it one of compile time, and each
 `elif` of such an `if` is one too. The word `comptime` is not repeated there.
 `comptime assert` takes a claim and may take a message. `comptime` before a
@@ -140,11 +147,15 @@ MojoGrimoire.Parse.exprTail 1224171663452724239
 
 MojoGrimoire.Parse.simpleStmts 16238871425168647177
 
-MojoGrimoire.Parse.stmt 16141909149386758844
+MojoGrimoire.Parse.stmt 7641563450786950478
 
 MojoGrimoire.Parse.ifRest 998711355166700752
 
 MojoGrimoire.Parse.stmts 13889872791721044704
 
 MojoGrimoire.Parse.patternRest 11474770327826337812
+
+MojoGrimoire.Parse.withRest 6806357460241740056
+
+MojoGrimoire.Parse.withTarget 18139845984069455052
 ```

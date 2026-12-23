@@ -36,14 +36,13 @@ statement. One in the condition of a `while` is evaluated before each round.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.valueConditional? 7226797833770997626
 
 MojoGrimoire.Parse.BodyScope.madeInPlace? 3727784994989098704
 
 MojoGrimoire.Parse.storesDirectly 8325988090563081842
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 1883286320498060636
+MojoGrimoire.Parse.BodyScope.lowerStmt 3391899732741336703
 
 MojoGrimoire.Parse.BodyScope.inferSimple 12279290893400873950
 

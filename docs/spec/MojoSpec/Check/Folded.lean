@@ -45,7 +45,7 @@ operands are constant; when the left operand decides it and the right
 operand is no constant test, the right operand is dead code.
 :::
 
-:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds
+:::readable MojoGrimoire.Check.Expr.folding MojoGrimoire.Check.Expr.listFolds MojoGrimoire.Check.Place.folds MojoGrimoire.Check.condFolds MojoGrimoire.Check.Stmt.leaves MojoGrimoire.Check.blockLeaves MojoGrimoire.Check.Stmt.folds MojoGrimoire.Check.blockFolds
 *Definition: code made dead.* One walk of an expression folds it: a
 $`\mathsf{Bool}` literal, an integer literal expression, with a sign or not, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`
@@ -55,7 +55,8 @@ The model takes a few more shapes as constant than Mojo folds,
 such as `1 and 2`, which only keeps more programs rejected. A temporary fill or an expression cleanup keeps the full folding information of its value. A statement
 holds dead code when an expression in it does, or when it is an `if` or
 a loop whose condition is a constant test, which makes a branch, the
-body, or what follows an endless loop dead. A block does when one of its
+body, or what follows an endless loop dead. An `if True:` with no `else`,
+whose block goes on to what follows it, makes nothing dead. A block does when one of its
 statements does.
 :::
 
@@ -88,11 +89,15 @@ MojoGrimoire.Check.Place.folds 11075381057530086570
 
 MojoGrimoire.Check.condFolds 7552271442700063592
 
-MojoGrimoire.Check.Stmt.folds 5160316387336210981
+MojoGrimoire.Check.Stmt.folds 6847698079277763711
 
 MojoGrimoire.Check.blockFolds 6358119318407006564
 
 MojoGrimoire.Check.programFolds 2233693498239859019
 
 MojoGrimoire.Check.rejectFolded 1293387852981537533
+
+MojoGrimoire.Check.Stmt.leaves 4288814706095607315
+
+MojoGrimoire.Check.blockLeaves 17966145478634281843
 ```

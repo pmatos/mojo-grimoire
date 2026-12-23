@@ -133,7 +133,6 @@ view, and binds it to what the view shows.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.writtenSetter 12257946544459167058
 
 MojoGrimoire.Parse.inferPrint 15213641826358360659
@@ -142,8 +141,7 @@ MojoGrimoire.Parse.inferCond 17430192831635677114
 
 MojoGrimoire.Parse.inferTarget 1028432288107266444
 
-MojoGrimoire.Parse.inferSimpleStmt 7975002785058741337
-
+MojoGrimoire.Parse.inferSimpleStmt 17068303143658122314
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 

@@ -254,12 +254,12 @@
       "class": "noMatchingInit"
     },
     {
-      "pattern": "^ambiguous call to '.*'$",
+      "pattern": "^ambiguous call to '.*'(, each candidate requires [0-9]+ implicit conversions?, disambiguate with an explicit cast)?$",
       "class": "ambiguousCall"
     },
     {
-      "pattern": "^ambiguous call to '.*', each candidate requires [0-9]+ implicit conversions?, disambiguate with an explicit cast$",
-      "class": "ambiguousCall"
+      "pattern": "^context manager of type '.*' defines a consuming __enter__ method as well as an __exit__ method;.*$",
+      "class": "consumingManager"
     },
     {
       "pattern": "^'.*' does not implement the '.*' method$",
@@ -318,11 +318,7 @@
       "class": "immutablePlace"
     },
     {
-      "pattern": "^use of unknown declaration '.*'$",
-      "class": "unknownVariable"
-    },
-    {
-      "pattern": "^use of unknown declaration '.*'; did you mean '.*'\\?$",
+      "pattern": "^use of unknown declaration '.*'(; did you mean '.*'\\?)?$",
       "class": "unknownVariable"
     },
     {
