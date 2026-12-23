@@ -98,6 +98,17 @@ run. Rejected too: skipping in the queue the checks that passed on the PR,
 since the queue's merge of the PR with `main` is the code that lands, and
 only it shows two PRs that break each other.
 
+### No run on `main` is cancelled
+
+GitHub marks a commit as failed when one of its jobs was cancelled, although
+nothing failed. On 2026-12-23 newer pushes cancelled the jobs of `pages.yml`,
+`explorer-service.yml` and `conflicts.yml`, and `main` looked broken after
+most merges. So in every workflow that a push to `main` starts, a newer run
+waits for the one in progress. The `concurrency` group belongs to the
+workflow, not to a job: GitHub also cancels a run that waits when a newer one
+arrives, and a workflow that waits has no jobs yet, so its commit shows
+nothing. `ci.yml` still cancels the older run of a pull request.
+
 ## Hooks locally
 
 `./scripts/ensure-hooks.sh` installs the `pre-commit` and `commit-msg` hooks.
