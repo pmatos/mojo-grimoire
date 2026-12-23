@@ -69,7 +69,7 @@ def takesApart (prog : Program) : Nat → Ty → Expr → Bool
 
 /-- The value of the part at `p`, moved out of the value that holds it. -/
 def movedPart : Place → Expr
-  | .index (.field p f) (.int 0) => if isHeldField f then .method (.field p f) "pop" [] else .transfer (.index (.field p f) (.int 0))
+  | .index (.field p f) (.int 0) => if isHeldField f then .method (.field p f) "$takeFirst" [] else .transfer (.index (.field p f) (.int 0))
   | p => .transfer p
 
 /-- Ends the fields of the struct of the type `t` in `p` that the pattern `e` of
@@ -108,10 +108,12 @@ def BodyScope.takeApart (sc : BodyScope) (names : Nat → Name) : Nat → Place 
           if (patternName? q).isNone then sc.takeApart names fuel (.var x) u q
 
 /-- Takes the subject of the type `t` in `p` apart (`takeApart`), once it
-stands under a hidden name, which leaves its own without a value. -/
+stands under a hidden name, which leaves its own without a value. A name for
+the whole takes it from there, and nothing moves either. -/
 def BodyScope.takeWhole (sc : BodyScope) (names : Nat → Name) (p : Place) (t : Ty) (e : Expr) : LowerM Unit := do
   let whole := takenWhole (← get).env.vars.length
   sc.emit (.decl whole .unknown (some (.transfer p)))
+  if let some (_, i) := patternName? e then sc.emit (.decl (names i) .unknown (some (.transfer (.var whole))))
   if e matches .call "$struct" _ then sc.endFields (.var whole) t e
   sc.takeApart names 64 (.var whole) t e
 

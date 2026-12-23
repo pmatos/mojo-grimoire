@@ -20,8 +20,8 @@ unless it declares one. A literal takes the type expected where it
 stands: the declared type of its variable, the type of the place it is
 assigned to, the function's result when it is returned, the parameter it
 is passed to, or the element type of the literal or list that holds it.
-A literal `[e]` of one `Int` element where an `Int` is expected is an
-`Int`, the value of `e`, as Mojo's `SIMD` initializer from a list literal
+A literal `[e]` of one `Int` element where an `Int` is expected is the
+value of `e`, as Mojo's `SIMD` initializer from a list literal
 makes it (#103). Mojo reads it as it reads the operand `e`: a place in it
 is read once every operand of the operation is evaluated, and destroyed
 then. So inference puts `e` in its stead, unless `e` is made only of
@@ -101,6 +101,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     | .place p => ⟨p, t, false⟩
     | _ => ⟨.deref x a, t, false⟩
   | .field p f =>
+    (env.memberPlace prog (.field p f)).getD <|
     let ⟨p', t, _⟩ := inferPlace prog env p
     ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
@@ -147,8 +148,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f
   | .place p =>
-    if let some r := env.typeMember prog p then r else
-    let q := inferPlace prog env p; (.place q.place, q.ty)
+    let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
     if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
@@ -270,7 +270,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    let x := inferExpr prog env .unknown a
+    let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
     env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
   | .list t es =>
     let t := env.collectionType prog true t

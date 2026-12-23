@@ -3,6 +3,7 @@ import MojoGrimoireGen.Full.Program
 import MojoGrimoireGen.Reject
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.CaseErrors
 import MojoGrimoire.Driver.Main
 
 /-!
@@ -27,7 +28,7 @@ def problems (seed : Nat) : List String :=
   | none => ["the generator failed"]
   | some p => Reject.mutations.filterMap fun (cls, mutate) =>
     let q := mutate p
-    let got := match checkProgram (inferRaw q) with
+    let got := match (withCases q).bind (fun q => checkProgram (inferRaw q)) with
       | .ok _ => "nothing"
       | .error r => CheckError.className r.error
     if !q.roundTrips then some s!"{cls}: the printer's round trip fails"
@@ -41,9 +42,9 @@ open Lean Elab Command in
     throwError m!"{failures.length} mutations are not rejected with their class:\n" ++
       "\n".intercalate failures
 
--- Every mutation is for a different class, and there are 45 of them, as
--- in `tests/conformance/diagnostics.json`.
-#guard (Reject.mutations.map (·.1)).eraseDups.length == 45
-#guard Reject.mutations.length == 45
+-- Every mutation is for a different class, and there are 49 of them, as
+-- in `tests/conformance/diagnostics.json` and the files beside it.
+#guard (Reject.mutations.map (·.1)).eraseDups.length == 49
+#guard Reject.mutations.length == 49
 
 end MojoGrimoireTest.Gen.Reject

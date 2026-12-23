@@ -41,6 +41,9 @@ def nextCase : Stmt := .loopExit .nextCase
 /-- The block that tries the statements `a`, and where they fail runs `b`. -/
 def tried (a b : List Stmt) : Stmt := .ifElse casesHead a b
 
+/-- The statements `ss`, which never run: they are only checked. -/
+def neverRun (ss : List Stmt) : Stmt := tried (nextCase :: ss) []
+
 /-- The hidden variable that remembers which alternative matched, the `n`th
 of the match whose hidden names start with `base`. -/
 def choiceName (base : Name) (n : Nat) : Name := base ++ "|" ++ toString n

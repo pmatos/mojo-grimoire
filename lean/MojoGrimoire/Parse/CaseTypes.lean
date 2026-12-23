@@ -92,37 +92,18 @@ def noInitDecl (s : Name) : FunDecl :=
   ⟨"__init__", [⟨.out, "self", .struct s⟩, ⟨.owned, "other", .struct s⟩], .noneType,
     [.assign (.var "self") (.transfer (.var "other"))], none, false⟩
 
-/-- What is wrong with the declaration of the type `t`, whose struct is
-`sd`, if anything is. -/
-def caseTypeError (prog : Program) (t : CaseType) (sd : StructDecl) : Option CheckError :=
-  let shapes := caseShapes t sd
-  let bad (what : String) : Option CheckError := some (.unclassed what)
-  let lacks (what : String) (can : Ty → Bool) : Option CheckError :=
-    if shapes.any fun c => c.held.any (!can ·) then bad ("a case holds a value that is not " ++ what) else none
-  let named := sd.methods.any fun fd => isMakerBody fd.body &&
-    fd.params.zipIdx.any fun (p, i) => p.name != payloadName (i + 1)
-  let clash := sd.methods.any fun fd => !isMakerBody fd.body && t.cases.any (·.1 == fd.name)
-  if let some c := (t.cases.map (·.1)).find? fun c => (t.cases.countP (·.1 == c)) > 1 then some (.duplicate c)
-  else if clash then bad "a case and a method of one name"
-  else if named then bad "a value of a case with a name"
-  else if t.cases.any (·.2 != t.union) then
-    bad (if t.union then "a case of a union without parentheses" else "a case of an enum with parentheses")
-  else if shapes.any (·.held.contains (.struct t.name)) then bad "a union that holds itself"
-  else if !t.union then
-    if !sd.fields.isEmpty then bad "a field of an enum"
-    else if sd.deinit.isSome then some (.traitConformance sd.name "ImplicitlyCopyable")
-    else if sd.copyInit.isSome then bad "an enum with a copy initializer"
-    else none
-  else (lacks "Deinitable" fun u => !(u matches .fn ..)) <|>
-    if sd.copying == .none then none else lacks "Copyable" fun u => copyingOf prog u != .none
-
 /-- The struct `sd` of the type with cases `t`, with the fields that hold
 its values, and the methods that it has without declaring them. -/
-def StructDecl.withCases (t : CaseType) (sd : StructDecl) : StructDecl :=
+def StructDecl.withCases (prog : Program) (t : CaseType) (sd : StructDecl) : StructDecl :=
   let shapes := caseShapes t sd
   let has (tr : Name) : Bool := sd.conformances.contains tr
   let declares (m : Name) : Bool := sd.methods.any (·.name == m)
-  let equality := if t.union && !has "Equatable" || declares "__eq__" then []
+  -- A type that says it is `Equatable` but holds a value that is not has no
+  -- `==`, which only a use of that finds out.
+  let compared := shapes.all (·.held.all fun u => match u with
+    | .struct s => !prog.structs.any (·.name == s) || equatable prog u
+    | _ => true)
+  let equality := if t.union && !has "Equatable" || declares "__eq__" || !compared then []
     else caseEquality sd.name shapes :: if declares "__ne__" then [] else [caseInequality sd.name]
   let writer := if has "Writable" && !declares "write_to" then [caseWriter sd.name t.union shapes] else []
   let makers := sd.methods.map fun fd =>
@@ -133,6 +114,7 @@ def StructDecl.withCases (t : CaseType) (sd : StructDecl) : StructDecl :=
     fields := (tagField, .int) :: shapes.flatMap fun c => c.fields.map fun (f, u) => (f, .list u)
     copying := if t.union then sd.copying else .implicit
     fieldwiseInit := true
+    registerPassable := sd.registerPassable || !t.union
     init := some (sd.init.getD (noInitDecl sd.name))
     methods := makers ++ equality ++ writer
     conformances := (sd.conformances ++ if t.union then [] else
@@ -143,7 +125,7 @@ completed (`StructDecl.withCases`), and the declarations in their order. -/
 def completeCases (prog : Program) : Program :=
   let shapeOf (sd : StructDecl) : Option CaseType := prog.cases.find? (·.name == sd.name)
   let structs := prog.structs.map fun sd => match shapeOf sd with
-    | some t => StructDecl.withCases t sd
+    | some t => StructDecl.withCases prog t sd
     | none => sd
   let order := prog.order.map fun
     | .struct i ms => .struct i (match prog.structs[i]?, structs[i]? with
@@ -154,12 +136,5 @@ def completeCases (prog : Program) : Program :=
       | _, _ => ms)
     | d => d
   { prog with structs, order }
-
-/-- The first type with cases of the program that is not declared as one
-can be (`caseTypeError`). -/
-def casesError (prog : Program) : Option Rejection :=
-  prog.cases.findSome? fun t => do
-    let sd ← prog.structs.find? (·.name == t.name)
-    pure ⟨t.name, ← caseTypeError prog t sd⟩
 
 end MojoGrimoire.Parse

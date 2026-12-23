@@ -1,4 +1,4 @@
 {"template": "set10.template", "cases": [
-{"name": "st_other_type", "statements": ["match Pt(1, 2):\n    case P(t=a): print(\"x\")\n    case _: pass"], "outcome": "rejected", "diagnostic": "cannot match value of type 'Pt' against pattern type 'P'"},
+{"name": "st_other_type", "statements": ["match Pt(1, 2):\n    case P(t=a): print(\"x\")\n    case _: pass"], "outcome": "rejected", "class": "invalidPattern", "diagnostic": "cannot match value of type 'Pt' against pattern type 'P'"},
 {"name": "st_nested", "statements": ["match P(T(1), T(2)):\n    case P(t=T(n=1), u=T(n=k)): print(k)\n    case _: print(\"no\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "2", "del 1", "del 2"]}
 ]}

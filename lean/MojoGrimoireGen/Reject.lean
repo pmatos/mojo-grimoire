@@ -1,6 +1,7 @@
 import MojoGrimoireGen.Checksum
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Core.Pattern
 
 /-!
 Rejected programs (#503): for each class of rejection that
@@ -41,7 +42,11 @@ fits. Every class of the file is reached:
   it does not allow;
 - `notMovable` and `missingExplicitDestruction` by a generic function
   whose type parameter's bound is only `Writable`, that returns its `var`
-  parameter with `^` or leaves it.
+  parameter with `^` or leaves it;
+- `invalidPattern`, `caseWithoutType` and `guardFallsThrough` by a `match`
+  of an `Int` against a tuple, a case of no type and a `guard` whose block
+  ends, at the end of `main`, and `invalidCase` by an `enum` with a case that
+  has parentheses.
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -292,8 +297,23 @@ def structs : List (String × (Program → Program)) := [
         .decl "m1" .unknown (some (.transfer (.field (.var "m0") f)))]
     | none => p)]
 
+/-- The patterns and the types with cases that make a program rejected with
+each class. -/
+def cases : List (String × (Program → Program)) := [
+  ("invalidPattern", fun p =>
+    let any : Expr := .call "$any" []
+    atEnd p [.ifElse (.call "$match" [.int 1]) [.ifElse (.call "$of" [.call "$tuple" [any, any]]) [.pass] []] []]),
+  ("caseWithoutType", fun p =>
+    atEnd p [.decl "m0" .unknown (some (.call (caseOfExpected false) [.str "m1"]))]),
+  ("guardFallsThrough", fun p =>
+    atEnd p [.decl "m0" .bool (some (.bool true)), .ifElse (.call "$guard" [.place (.var "m0")]) [] [.pass]]),
+  ("invalidCase", fun p =>
+    let maker : FunDecl := { name := "m1", params := [], result := .struct "M0", body := makerBody 0 [] }
+    { addStruct p { plainStruct "M0" [] with fieldwiseInit := false, methods := [maker], statics := ["m1"] } with
+      cases := [⟨"M0", false, [("m1", true)]⟩] })]
+
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ cases
 
 end MojoGrimoireGen.Reject

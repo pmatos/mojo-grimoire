@@ -1,0 +1,62 @@
+import MojoGrimoire.Parse.CaseTypes
+import MojoGrimoire.Parse.TupleTypes
+
+/-!
+What can be wrong with the declaration of an `enum` or a `union` (#1810).
+
+Two cases may not have one name, nor a case and a method. The cases of an
+`enum` have no parentheses and those of a `union` do. An `enum` has no fields.
+A `union` does not hold itself, and what it holds can die, and be
+copied when the `union` can.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether a value of the type `t` can be copied, where a tuple or an
+`Optional`, which has no declaration yet, can be when what it holds can. `fuel`
+bounds how deep it nests. -/
+def holdsCopyable (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | fuel + 1, .fn ps r _ => (appliedGeneric? r).isNone || ps.types.all (holdsCopyable prog fuel)
+  | _ + 1, t => copyingOf prog t != .none
+
+/-- What is wrong with the declaration of the type `t`, whose struct is
+`sd`, if anything is. -/
+def caseTypeError (prog : Program) (t : CaseType) (sd : StructDecl) : Option CheckError :=
+  let shapes := caseShapes t sd
+  let bad (what : String) : Option CheckError := some (.invalidCase t.name what)
+  let holds (p : Ty → Bool) : Option (Name × Ty) :=
+    (shapes.flatMap fun c => c.held.map (c.name, ·)).find? (p ·.2)
+  let isFunction : Ty → Bool | .fn _ r _ => (appliedGeneric? r).isNone | _ => false
+  let named := sd.methods.any fun fd => isMakerBody fd.body &&
+    fd.params.zipIdx.any fun (p, i) => p.name != payloadName (i + 1)
+  let clash := sd.methods.find? fun fd => !isMakerBody fd.body && t.cases.any (·.1 == fd.name)
+  if let some c := (t.cases.map (·.1)).find? fun c => (t.cases.countP (·.1 == c)) > 1 then some (.duplicate c)
+  else if let some fd := clash then some (.duplicate fd.name)
+  else if named then bad "a value of a case with a name"
+  else if t.cases.any (·.2 != t.union) then
+    bad (if t.union then "a case of a union without parentheses" else "a case of an enum with parentheses")
+  else if shapes.any (·.held.contains (.struct t.name)) then some (.recursiveStruct t.name)
+  else if !t.union then
+    if !sd.fields.isEmpty then bad "a field of an enum"
+    else if sd.deinit.isSome then some (.traitConformance sd.name "ImplicitlyCopyable")
+    else if sd.copyInit.isSome then bad "an enum with a copy initializer"
+    else none
+  else if (holds isFunction).isSome then bad "a case that holds a function"
+  else if sd.copying == .none then none
+  else (holds (!holdsCopyable prog 32 ·)).map fun (c, u) => .uncopyableField t.name c u
+
+/-- The program `prog` with its types with cases completed (`completeCases`),
+or the error of the first that is not declared as one can be
+(`caseTypeError`). -/
+def withCases (prog : Program) : Except Rejection Program :=
+  let wrong := prog.cases.findSome? fun t => do
+    let sd ← prog.structs.find? (·.name == t.name)
+    pure ⟨t.name, ← caseTypeError prog t sd⟩
+  match wrong with
+  | some r => .error r
+  | none => .ok (completeCases prog)
+
+end MojoGrimoire.Parse

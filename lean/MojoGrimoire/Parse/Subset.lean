@@ -7,7 +7,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Comptime.Symbolic
-import MojoGrimoire.Parse.CaseTypes
+import MojoGrimoire.Parse.CaseErrors
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -145,6 +145,7 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
+  | .call "$star" [.call f _] => if f == "$any" then none else some outsideRest
   | .call _ args => Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
@@ -300,8 +301,8 @@ is first replaced by the one without it that runs as it does
 reported where such code first stands. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some r := casesError raw then throw (.rejected r)
-  let raw := completeCases raw
+  if let some o := outsideCases toks then throw (.outside o)
+  let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw toks then
     let outside (p : Program) : Option String :=
       let ds := declaredOn line p

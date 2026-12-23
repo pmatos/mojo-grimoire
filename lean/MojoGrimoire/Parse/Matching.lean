@@ -115,6 +115,14 @@ def BodyScope.runCase (sc : BodyScope) (base : Name) (s : Subject) (c : MatchCas
       | e :: es => es.foldl (.binary .and) e
     pure [.ifElse (inferCond sc.prog env test) block (← sc.runCase base s c rest)]
 
+/-- The subject as an expression, when it is a new value of a type that is used
+by value and the case `m` has a `ref` for the whole: no reference to such a
+value can be bound. -/
+def Subject.unreferable? (prog : Program) (s : Subject) (m : PatternMeaning) : Option Expr := do
+  let e ← s.value
+  guard (byValueIn prog s.ty && m.names.any (·.parts.any fun p => p.kind == .ref && p.place == s.place))
+  pure e
+
 /-- The statements that a match of the subject `e` by the `cases` is, with
 what runs when none of them matches, `other`. When `whole` holds, the cases
 may cover the type of the subject together, else only one that matches
@@ -122,17 +130,21 @@ everything does. A case that never runs is still checked. -/
 def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List MatchCase)
     (other : TyEnv → List Stmt) : LowerM Unit := do
   let s ← sc.subject e
-  if s.ty == .unknown then return
+  if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env
   let base : Name := "$match" ++ toString env.vars.length
   let meanings := (cases.mapM fun c => patternMeaning sc.prog env s.place s.ty false c.pattern).run 0
   match meanings with
-  | .error what => sc.emit (.expr (.call (rejectCall what) []))
+  | .error fault => sc.emit (.expr (.call fault.callee []))
   | .ok (ms, choices) =>
     for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
     let before (k : Nat) : List Matched := ((cases.zip ms).take k).filterMap fun (c, m) =>
       if c.guarded.isNone || c.guarded == some true && !m.matched.refutable then some m.matched else none
+    if let some e := ms.findSome? (s.unreferable? sc.prog) then sc.emit (.refDecl "$ref" e)
+    if !(ms.all (·.tests.isEmpty)) then
+      addInferred (neverRun (← asBlock (ms.forM fun m => sc.runTests base (m.tests.map (·.literally s.place s.value)))))
     let certain (k : Nat) : Bool :=
+      if (before k).any (fun m => match m with | .literal e => s.value == some e | _ => false) then true else
       if whole then covered sc.prog s.ty (before k) else (before k).any (!·.refutable)
     let n := (List.range (cases.length + 1)).find? certain
     let rows := (cases.zip ms).mapIdx fun i (c, m) =>
@@ -143,7 +155,7 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
     let (tree, ran) ← sc.caseTree base n.isSome fuel live
     let dead ← (rows.filter fun r => !ran.contains r.number).mapM fun r => do
       pure (tried (← r.run) [])
-    if !dead.isEmpty then addInferred (.ifElse (.bool false) dead [])
+    if !dead.isEmpty then addInferred (neverRun dead)
     addInferred (tried tree (other (← get).env))
 
 /-- The parts of the only case of a `guard`, whose names the statements after
@@ -151,18 +163,18 @@ it see. -/
 def BodyScope.guarded (sc : BodyScope) (p e : Expr) (names : List (BindingKind × Name))
     (other : TyEnv → List Stmt) : LowerM Unit := do
   let s ← sc.subject e
-  if s.ty == .unknown then return
+  if s.ty == .unknown then return ← sc.emit (.discard e)
   let env := (← get).env
   let base : Name := "$match" ++ toString env.vars.length
   match (patternMeaning sc.prog env s.place s.ty false p).run 0 with
-  | .error what => sc.emit (.expr (.call (rejectCall what) []))
+  | .error fault => sc.emit (.expr (.call fault.callee []))
   | .ok (m, choices) =>
     for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
     let row := CaseRow.mk 0 m.tests (pure []) false
     let (tree, _) ← sc.caseTree base (!m.matched.refutable) (m.tests.length + 2) [row]
     addInferred (tried tree (other (← get).env))
     let parts := (m.names.head?.getD {}).parts
-    let takes := s.owned && names.any (·.1 == .var) && takesApart sc.prog 64 s.ty p && (s.renamed? p names).isNone
+    let takes := s.owned && names.any (·.1 == .var) && takesApart sc.prog 64 s.ty p
     if takes then sc.takeWhole (fun i => ((names[i]?).map (·.2)).getD "_") s.place s.ty p
     let way (p : Part) : BindingWay := if takes then .taken else s.way p
     modify fun st => { st with env := { st.env with parts := parts.map fun p => { p with way := way p } } }

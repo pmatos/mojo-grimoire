@@ -164,7 +164,10 @@ def main (args : List String) : IO UInt32 := do
         else
           for (cls, mutate) in Reject.mutations do
             let q := mutate p
-            match run (inferRaw q) genFuel with
+            let o := match withCases q with
+              | .ok q => run (inferRaw q) genFuel
+              | .error r => .rejected r
+            match o with
             | o@(.rejected r) =>
               if CheckError.className r.error == cls && q.roundTrips then
                 writeProgram out s!"{cls}_{s}" q o

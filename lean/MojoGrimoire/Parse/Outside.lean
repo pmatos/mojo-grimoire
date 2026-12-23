@@ -54,6 +54,20 @@ def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value
 /-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
 def outsideValueCall : String := "a field or method of the result of a call of a value"
 
+/-- What a name for the rest of a list in a pattern, `[a, *b]`, is: a view of
+the list (#1810). -/
+def outsideRest : String := "a name for the rest of a list in a pattern"
+
+/-- The first `comptime match`, or `enum` or `union` with parameters, among the
+tokens of a program (#1810). -/
+def outsideCases : List Token → Option Outside
+  | a :: b :: c :: rest =>
+    if a.tok == .ident "comptime" && b.tok == .ident "match" then some ⟨a.line, "a `comptime match`"⟩
+    else if (a.tok == .ident "enum" || a.tok == .ident "union") && c.tok == .sym "[" then
+      some ⟨a.line, "an `enum` or a `union` with parameters"⟩
+    else outsideCases (b :: c :: rest)
+  | _ => none
+
 /-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
 gives its elements another type, which the subset does not have. -/
 def outsideFnListInit : String := "`List[T](…)` of a function type `T`, with arguments"

@@ -4,7 +4,7 @@ import MojoGrimoire.Core.Pattern
 /-!
 The parsing of patterns (#1810).
 
-`as` binds loosest in a pattern, then a comma, then `|`. A name always binds,
+A comma binds loosest in a pattern, then `as`, then `|`. A name always binds,
 even one that a variable or a type has, and after `var` or `ref` every name
 of a pattern in parentheses is bound so. `==` reads one operand. A pattern
 is the expression that `MojoGrimoire.Core.Pattern` describes; what is an
@@ -33,17 +33,15 @@ def patternType (x : Name) : Ty :=
   if x == "Int" then .int else if x == "Bool" then .bool else if x == "String" then .string else .struct x
 
 mutual
-/-- Reads a pattern: `p as a`, with a comma in `p` when `commas` holds. The
-names in it are bound as `k` says. -/
+/-- Reads a pattern: `p as a`, or several with commas between them when
+`commas` holds. The names in it are bound as `k` says. -/
 def patternAs (commas : Bool) (k : BindingKind) (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "a pattern too deeply nested"
   | n + 1 => do
-    let first ← patternOr k n
-    let p ← if commas && (← atSym ",") then
-        pure (.call "$tuple" (first :: (← patternsAfter k n)))
-      else pure first
-    asNames n p
+    let first ← asNames n (← patternOr k n)
+    if commas && (← atSym ",") then pure (.call "$tuple" (first :: (← patternsAfter k n)))
+    else pure first
 
 /-- Reads the names after `as` that the pattern `p` takes. -/
 def asNames (fuel : Nat) (p : Expr) : P Expr :=
@@ -62,7 +60,7 @@ def patternsAfter (k : BindingKind) (fuel : Nat) : P (List Expr) :=
   | n + 1 => do
     unless ← acceptSym "," do return []
     if (← peek).all endsPattern then return []
-    let p ← patternOr k n
+    let p ← asNames n (← patternOr k n)
     pure (p :: (← patternsAfter k n))
 
 /-- Reads patterns that `|` separates. -/
@@ -129,7 +127,7 @@ def patternPart (k : BindingKind) (fuel : Nat) : P Expr :=
       let _ ← next
       pure (.call "$struct" (.list .unknown [] :: (← patternArgs k "}" n)))
     | some (.ident x) =>
-      if x == "True" || x == "False" || keywords.contains x then patternValue n
+      if x == "True" || x == "False" || x == "None" || keywords.contains x then patternValue n
       else if (← peek2) == some (.sym "[") then
         -- `List[Int]` and `G[Int]` are types, and `xs[0]` a value.
         let t ← annotation n

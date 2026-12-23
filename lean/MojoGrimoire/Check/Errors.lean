@@ -65,6 +65,11 @@ bound does not give `Deinitable`, left where it would be destroyed: the
 human ruled on 2026-12-16 that both are classes of their own (#1333).
 `unexpectedKeyword` is an argument given by the keyword `name` that fills
 no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
+`invalidPattern` is a pattern that is none, or that no value of its type
+fits, `invalidCase` the declaration of a case that its type cannot have,
+`caseWithoutType` a case `.c` where no type is expected, and
+`guardFallsThrough` the block of a `guard` that a way leaves at its end: they
+are classes of their own (#1810).
 `unclassed` is an error of compile-time code, `what`, whose class is not
 chosen yet (#1814). -/
 inductive CheckError where
@@ -118,6 +123,10 @@ inductive CheckError where
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
+  | invalidPattern (what : String)
+  | invalidCase (type : Name) (what : String)
+  | caseWithoutType
+  | guardFallsThrough
   | unclassed (what : String)
   deriving BEq
 

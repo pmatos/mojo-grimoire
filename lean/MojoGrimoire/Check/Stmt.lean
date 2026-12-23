@@ -118,7 +118,8 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
     checkInitValue prog t e (checkExprAs prog true e)
 
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
-optional initializer, and introduces its slot. A value from `$rangeNext` or `$takeFirst`
+optional initializer, and introduces its slot. A value from `$rangeNext`, or from
+`$takeFirst` of a list that is no field of a `union` (`isHeldField`),
 is the binding of one iteration of a `for` (#1029). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   checkDeclInput prog x t init
@@ -126,8 +127,10 @@ def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM
   let hs := if init.isSome then [[]] else []
   let access := match init with
     | some (.call rangeNext _) | some (.withDrops (.call rangeNext _) _ _ _) => Access.iteration
-    | some (.method _ "$takeFirst" _) | some (.withDrops (.method _ "$takeFirst" _) _ _ _) =>
-      .iteration
+    | some (.method p "$takeFirst" _) | some (.withDrops (.method p "$takeFirst" _) _ _ _) =>
+      match p with
+      | .field _ f => if isHeldField f then .owned else .iteration
+      | _ => .iteration
     | _ => .owned
   let access ← match init with
     | some e => if iteratorArray t then iteratorArrayAccess t e else pure access
@@ -252,7 +255,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let t ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
       if e matches .call .. then requireDeinitable prog t "(expression temporary)"
-  | .discard (.call "$falls" []) => flowThrowAt .ends (.unclassed "the block of a `guard` that ends")
+  | .discard (.call "$falls" []) => flowThrowAt .ends .guardFallsThrough
   | .discard e => do
     let t ← checkExprAs prog true e
     deadValue prog e

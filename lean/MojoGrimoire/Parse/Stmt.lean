@@ -40,7 +40,6 @@ def caseValues : Nat → Nat → P (List Param)
   | 0, _ => fail "a case too long"
   | n + 1, i => do
     if ← acceptSym ")" then return []
-    let _ ← acceptKw "var"
     let named := (← peek) matches some (.ident _) && (← peek2) == some (.sym ":")
     let x ← if named then do let x ← bindingName; expectSym ":"; pure x else pure (payloadName i)
     let t ← annotation n

@@ -95,6 +95,14 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
+/-- The error that a program with the fault is rejected for. -/
+def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
+  | .pattern what => .invalidPattern what
+  | .member t x => .unknownAttribute t x
+  | .value x => .valueAsType x
+  | .type x => .invalidType (.struct x)
+  | .untyped => .caseWithoutType
+
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -129,7 +137,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if let some why := misbinding? f then throw why.error else
-  if let some what := rejection? f then throw (.unclassed what) else
+  if let some fault := caseFault? f then throw fault.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with

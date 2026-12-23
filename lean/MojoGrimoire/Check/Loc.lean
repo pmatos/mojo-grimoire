@@ -380,11 +380,13 @@ def shapesOverlap (a b : Shape) : Bool :=
 /-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
 place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
 `overlaps` when a shape is not known). An element passed `mut` beside its
-list passed immutably clashes too. -/
+list passed immutably clashes too, and so do two parts of what the cases of
+one `union` hold. -/
 def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) : Bool :=
-  match sa, sb with
-  | some x, some y => shapesOverlap x y
-  | _, _ => overlaps a b
+  match caseHolder? a, caseHolder? b, sa, sb with
+  | some p, some q, _, _ => overlaps p q
+  | _, _, some x, some y => shapesOverlap x y
+  | _, _, _, _ => overlaps a b
 
 /-- A location passed `mut` must be disjoint from every other location
 passed to the same call (`clashes`). A location passed by any other

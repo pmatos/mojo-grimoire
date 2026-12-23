@@ -2,6 +2,9 @@
 
 [`diagnostics.json`](diagnostics.json) maps the compiler's first error
 to a class of the model's `CheckError`. The first matching pattern wins.
+The patterns of one feature may stand in a file of their own, tried
+before it, as [`diagnostics-patterns.json`](diagnostics-patterns.json) for
+`match`, `enum` and `union` (#1810).
 When instantiation fails, the first error includes the note naming the
 failed constraint.
 

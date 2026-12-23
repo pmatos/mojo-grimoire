@@ -107,13 +107,12 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
-an owned traversal removes from its list (`$takeFirst`, #1594), or what a
-case of a `match` takes out of the value that holds it (`movesApart`), with or
+an owned traversal removes from its list, or a case of a `match` from the
+value that holds it (`$takeFirst`, #1594, #1810), with or
 without the places that die around it. -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
   | .method _ "$takeFirst" _ => true
-  | .method (.field p f) "pop" [] => isHeldField f && movesApart (splitPlace p).1
   | e => e.asTransfer matches .transfer _
 
 /-- The elements of `e` when it is a list literal, with or without the
@@ -138,9 +137,11 @@ def literalMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (es : List Expr
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), with its elements moved into it when `e` is a list
 literal (`literalMoved`), once the places that die at `e` have died, and
-as is, with no move, when `e` makes it. -/
+as is, with no move, when `e` makes it, or gives the whole of what a case
+takes apart (`takenWhole`). -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
+  if e.asTransfer.movedVar?.any isTakenWhole then pure v else
   if takesValue e then moved prog fuel ev v
   else match literalElems e with
     | some es => literalMoved prog fuel ev es v

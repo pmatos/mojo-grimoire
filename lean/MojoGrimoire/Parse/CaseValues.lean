@@ -43,10 +43,10 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
         let args := infer (⟨.read, "case", .string⟩ :: (funSig fd false).params)
         pure (.call (methodCallee s c) args.tail, some fd.result)
       made.getD (.place (.field (.var s) c), none)
-    | _, _ => (.call (rejectCall "a case of no known type") [], none)
+    | _, _ => (.call CaseFault.untyped.callee [], none)
 
-/-- The type that the right side `e` of an operator is expected to have,
-beside a left side of the type `t`: `t` for a case of no written type. -/
+/-- The type that one side `e` of an operator is expected to have, beside
+another of the type `t`: `t` for a case of no written type. -/
 def besideCase (t : Option Ty) : Expr → Ty
   | .call f _ => if f == caseOfExpected true || f == caseOfExpected false then t.getD .unknown else .unknown
   | _ => .unknown

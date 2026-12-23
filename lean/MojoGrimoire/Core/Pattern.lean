@@ -117,13 +117,38 @@ def fieldPattern (x : Name) (p : Expr) : Expr := .call ("$field " ++ x) [p]
 def patternField? (f : Name) : Option Name :=
   if f.startsWith "$field " then some (f.drop 7).toString else none
 
-/-- The callee whose call the program is rejected for, because of `what`:
-inference puts it where a pattern or a case does not fit its type. -/
-def rejectCall (what : String) : Name := "$reject " ++ what
+/-- What is wrong with a pattern, or with a case that stands for a value: it
+cannot match a value of the type (`pattern`), it asks for the case or the
+field `name` that the type `ty` lacks (`member`), it takes the value or the
+type `name` for the type of a pattern (`value`, `type`), or no type says of
+which one it is a case (`untyped`). -/
+inductive CaseFault where
+  | pattern (what : String)
+  | member (ty name : Name)
+  | value (name : Name)
+  | type (name : Name)
+  | untyped
+  deriving DecidableEq, Repr, Inhabited
 
-/-- Why a call of the callee `f` is rejected, if it is one of `rejectCall`. -/
-def rejection? (f : Name) : Option String :=
-  if f.startsWith "$reject " then some (f.drop 8).toString else none
+/-- The callee whose call the program is rejected for, because of the fault:
+inference puts it where the pattern or the case stands. -/
+def CaseFault.callee : CaseFault → Name
+  | .pattern what => "$reject/pattern/" ++ what
+  | .member t x => "$reject/member/" ++ t ++ "/" ++ x
+  | .value x => "$reject/value/" ++ x
+  | .type x => "$reject/type/" ++ x
+  | .untyped => "$reject/untyped"
+
+/-- The fault that a call of the callee `f` stands for, if it is one of
+`CaseFault.callee`. -/
+def caseFault? (f : Name) : Option CaseFault :=
+  match f.splitOn "/" with
+  | ["$reject", "pattern", what] => some (.pattern what)
+  | ["$reject", "member", t, x] => some (.member t x)
+  | ["$reject", "value", x] => some (.value x)
+  | ["$reject", "type", x] => some (.type x)
+  | ["$reject", "untyped"] => some .untyped
+  | _ => none
 
 /-- The callee that marks the end of a block that no way may reach, that of a
 `guard`. -/
@@ -155,6 +180,17 @@ def heldPrefix : Name := "$held"
 /-- Whether the field `f` holds a value for its struct in a hidden list of
 at most one element. -/
 def isHeldField (f : Name) : Bool := f.startsWith heldPrefix
+
+/-- Whether `f` is a field that holds a value of a case. No two parts of a
+value are told apart by such fields, as none are by the elements of a list. -/
+def isCaseField (f : Name) : Bool := f.startsWith (heldPrefix ++ ".")
+
+/-- The value of a `union` in which the place lies, if it is part of what a case
+holds: references to two such parts are references to that value (#1810). -/
+def caseHolder? : Place → Option Place
+  | .field p f => caseHolder? p <|> if isCaseField f then some p else none
+  | .index p _ | .transferred p => caseHolder? p
+  | .var _ | .deref .. => none
 
 /-- The field that holds the `i`th value of the case `c`. -/
 def caseField (c : Name) (i : Nat) : Name := heldPrefix ++ "." ++ c ++ "." ++ toString i
