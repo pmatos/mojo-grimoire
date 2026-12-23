@@ -1,0 +1,153 @@
+# Feature: `*args`, packs and `**kwargs`
+
+A feature of the rule loop (#1917)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)):
+parameters that take any number of arguments. How such a function takes part
+in the choice of an overload is in
+[variadic-overloads](../variadic-overloads/README.md). How arguments bind to
+the parameters beside `*xs` is the [keywords](../keywords/README.md) feature
+(#1740), whose `vr_*` probes belong here too.
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder. The
+hypothesis was:
+
+> A call that gives `n` arguments to `*xs: X` is a call of the function that
+> has `n` parameters of type `X` in that place, with the same convention.
+
+It was tested on 140 random calls of a function with `*xs` against the same
+function with fixed parameters: all 140 print the same. A sample is recorded
+as `random_*`. The one difference is rule 3.
+
+### `*xs: X`
+
+1. **Passing.** Each argument converts to `X` by itself, in the order of the
+   text (`rd_order`, `rd_conv*`). Read (or `imm`), `var` and `mut` are
+   allowed, and mean for each argument what they mean for one parameter:
+   `var` copies a place and takes an owned value (`va_var*`), `mut` needs
+   places that can change (`va_mut_lit`), and no two of them may overlap
+   (`va_mut_same`, `va_mut_two_elem`, `ex_*`). `ref`, `out` and `deinit` are
+   not allowed. In a generic function the first argument fixes `X`, and with
+   no argument it must be written (`ge_same*`).
+
+2. **What `xs` is.** A `VariadicList[X, owned]` that the function cannot
+   assign to, copy, return a reference into or pass on as one argument
+   (`va_imm_assign`, `er_reassign`, `ty_copy*`, `rt_ref*`, `sp_pass`). It
+   has:
+   - `len(xs)`, and `xs[i]` for an `Int`, a place: `mut` elements can be
+     changed, and so can `var` ones (`va_mut`, `va_var_mutate`). The index is
+     not checked, as below;
+   - `for x in xs` and `for ref x in xs`, which copy nothing, and
+     `for var x in xs`, which copies each element, so that it needs a type
+     that copies implicitly, even with `xs^` (`rd_T_iter*`, `lt_forown*`);
+   - comprehensions, and `print(xs)` as a tuple, `(1, 2)`, when `X` is
+     `Writable` (`ty_compr`, `ty_print*`, `pr_*`);
+   - `consume_elements`, which gives each element away in turn
+     (`lt_consume`).
+
+   It has no slices, `in`, `==`, truth value, `copy`, and does not go into
+   `List(…)`, `enumerate`, `zip`, `reversed` or `max` (`ty_*`).
+
+3. **Deaths.** Read arguments belong to the caller and die there, newest
+   first, as for fixed parameters (`rd_T*`). The elements of `var *xs` live
+   and die *together*: after the last use of `xs`, or at the start if the
+   body never uses it, newest first (`va_var_unused`, `lt_*`). Fixed `var`
+   parameters each die after their own last use. An element assigned to
+   destroys the old value then (`va_var_assign`).
+
+4. **Passing on.** `g(*xs)` gives all the elements to a `*ys` of the same
+   kind (`sp_fwd`). That is all: nothing else may stand in `*ys`'s place
+   beside it, and a `List`, a tuple or a function with fixed parameters
+   cannot be used so (`sp_*`).
+
+5. **Beside it.** Parameters after `*xs` are keyword-only (`er_after`,
+   `er_star_slash`). `*xs` works in methods, `__init__` (`@implicit` too),
+   `__getitem__`, `__setitem__` where the assigned value is the last
+   parameter, `__call__`, nested functions and lambdas (`in_*`, `nf_*`), but
+   not in `main`, which takes no parameters. A trait's `*xs` needs `*xs` in
+   the struct (`tr_var*`), and `def(*Int) -> Int` is the type of such a
+   function (`fv_*`).
+
+### Packs: `[*Ts: Trait](*a: *Ts)`
+
+6. Each argument has its own type, which must implement the trait. The types
+   can be written, `f[Float64, String](1, "x")`, and then the arguments
+   convert (`pk_explicit*`). `*a: Some[Trait]` is *one* type for all the
+   arguments (`pk_some*`), and a bare trait is no type here (`pk_star_no`).
+
+7. `len(a)`, `a[i]` for an index known when the program is compiled, so
+   inside `comptime for i in range(a.__len__())` (`pk_basic`,
+   `pk_constidx*`, `pk_dynidx`). There is no loop over the values themselves
+   (`pk_for`). `print(*a)` and `String(*a, sep=", ")` pass it on, and so does
+   `g(0, *a, *a)` to another pack, among other arguments (`pk_fwd`,
+   `pk_print`, `pk_string*`). `pk_recur` takes the first off with a function
+   `f(first, *rest)`.
+
+8. Conventions and deaths are those of rules 1 and 3 (`pk_T*`, `pk_mv`,
+   `pk_mut*`).
+
+9. `[*ns: Int]` takes values between the brackets: `len(ns)`, `ns[i]`, a
+   loop when the program runs, `print(ns)` (`vp_*`, `pr_params`).
+
+### `var **k: X`
+
+10. `k` is a `StringDict[X]` that the function owns, with the keywords as
+    keys in the order of the text (`kw_basic`, `kw_order`). `var` must be
+    written, and `**k` comes last. `k["a"]` raises a `DictKeyError` for a
+    missing key (`kw_missing`). It has `find`, `pop`, `items`, `values`,
+    `in`, `len`, a loop over the keys and `print`, but no `get`.
+
+11. It takes every keyword that no parameter took, *and* one whose parameter
+    a positional argument has filled: `f(1, a=4)` for
+    `def f(a: Int, var **k: Int)` gives `a` 1 and `k` one entry
+    (`kw_twice`, `kw_fixed`; `issue-1740.json`).
+
+12. Each value is moved twice on its way into the dictionary, and a place is
+    copied first (`kw_MV`, `kw_T_place`). The dictionary dies as one value,
+    after its last use (`kw_T*`). `f(**k^)` passes it on (`kw_fwd`), and
+    without `^` it would be a copy, which it does not allow (`kw_fwd2`).
+
+## Errors with no class yet
+
+These rejections are part of the rule but no class of
+[diagnostics.json](../../conformance/diagnostics.json) fits, so they are not
+recorded. The model step adds the classes, with these names.
+
+| Program | Compiler's message | Class to add |
+| --- | --- | --- |
+| `*a: Int, *b: Int`; `*a: Int, *, b: Int` | cannot have two '*' markers in the same argument list | `badVariadic` |
+| `**k: Int` | variadic keyword arguments only support the 'var' convention | `badVariadic` |
+| `var **k: Int, b: Int` | '**' marker must be at end of argument list | `badVariadic` |
+| `out *a: Int`; `ref *a: Int` | 'out' convention must not be variadic; TODO: variadic isn't supported with 'ref' convention yet | `badVariadic` |
+| `*a: *Int`; `var **k: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | `badVariadic` |
+| `g(*xs)` for fixed parameters, `g(9, *xs)`, `print(*xs)` | unpack is only supported when the callee accepts a variadic; cannot unpack a value into a variadic argument; cannot unpack value of type 'VariadicList[…]' | `badUnpack` |
+| an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `traitNotImplemented`, if it fits |
+| `def main(*a: Int)` | 'main()' does not accept parameters; remove the square brackets | `noMain` |
+| `f[Int](1, "x")` | expected 1 element in variadic pack, got 2 argument values | `arityMismatch` |
+| `xs[0:1]` | cannot be converted from slice literal to 'Int' | `typeMismatch` |
+| `f` with `*a` for a type `def(Int) -> Int` | expected at most 0 compile-time parameters, found 2 | `typeMismatch` |
+
+## An index out of range
+
+`xs[i]` with `i` below 0 or past the end reads memory that is not part of
+`xs`, even with `-D ASSERT=all`. With 1, 2, 3 passed, `xs[4]` prints a number
+that changes with each run at `-O0` and crashes at `-O3`, where a `List`
+stops with a message. Modular knows it and has decided against a check
+(modular/modular#2864, closed as not planned), so it is no draft here, and no
+such program is recorded. The model step has to choose its own way to stop,
+as for a read of freed memory.
+
+## Probe families
+
+`rd_` read `*xs`, `va_` the other conventions, `ty_` what `xs` can do, `sp_`
+passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
+`in_` special methods, `tr_` traits, `fv_` function values, `nf_` nested
+functions, `rt_` returning elements, `ex_` overlap of arguments, `er_`
+declarations, `lt_` deaths, `kw_` `**k`, `pr_` printing, `random_` generated
+calls.
+
+## Status
+
+Steps 1 to 3 of #1917 are done. The model has no variadic parameters.
+[behind.json](behind.json) lists the probes on which it disagrees.
