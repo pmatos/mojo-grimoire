@@ -1,0 +1,5 @@
+{"template": "set6.template", "cases": [
+{"name": "abi_T", "statements": ["def w(x: T) abi(\"C\") -> Int:\n    return x.n\n\n\ndef main():\n    print(w(T(5)))"], "outcome": "finished", "stdout": ["new 5", "del 5", "5"]},
+{"name": "abi_retT", "statements": ["def w(x: Int) abi(\"C\") -> T:\n    return T(x)\n\n\ndef main():\n    print(w(5).n)"], "outcome": "finished", "stdout": ["new 5", "5", "del 5"]},
+{"name": "abi_var", "statements": ["def w(var x: T) abi(\"C\"):\n    print(\"in\", x.n)\n\n\ndef main():\n    var a = T(1)\n    w(a^)\n    print(\"after\")"], "outcome": "finished", "stdout": ["new 1", "in 1", "del 1", "after"]}
+]}

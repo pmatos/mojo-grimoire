@@ -167,6 +167,16 @@ def classify(message: str, patterns: list[tuple[str, str]]) -> str | None:
 # (docs/decisions/semantics-numbers.md#one-rounding-or-two).
 FP_MODE = ("--fp-mode", "contract=off")
 
+# A program that calls GMP links its shared library, by the name that a
+# system has without the development files (#1907).
+GMP = ("-Xlinker", "-l:libgmp.so.10")
+
+
+def link_flags(program: Path) -> tuple[str, ...]:
+    """The flags that link the C libraries whose functions the program calls."""
+    calls_gmp = program.is_file() and '"__gmpz_' in program.read_text()
+    return GMP if calls_gmp else ()
+
 
 def run_compiler(
     program: Path,
@@ -181,9 +191,19 @@ def run_compiler(
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / "program"
         build = subprocess.run(
-            [mojo, "build", *FP_MODE, *flags, str(program), "-o", str(binary)],
+            [
+                mojo,
+                "build",
+                *FP_MODE,
+                *flags,
+                *link_flags(program),
+                str(program),
+                "-o",
+                str(binary),
+            ],
             capture_output=True,
             text=True,
+            errors="backslashreplace",
             timeout=TIMEOUT * 5,
             check=False,
         )
@@ -202,8 +222,14 @@ def run_compiler(
                 build.returncode,
                 first_place(build.stderr),
             )
+        # A miscompiled program can print bytes that are not UTF-8.
         run = subprocess.run(
-            [str(binary)], capture_output=True, text=True, timeout=TIMEOUT, check=False
+            [str(binary)],
+            capture_output=True,
+            text=True,
+            errors="backslashreplace",
+            timeout=TIMEOUT,
+            check=False,
         )
         if run.returncode == 0:
             return Result("finished", lines(run.stdout), exit_code=run.returncode)
