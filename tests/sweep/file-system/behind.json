@@ -13,7 +13,6 @@
     "file-system/fs_link_err": 2048,
     "file-system/fs_modes": 2048,
     "file-system/fs_realpath": 2048,
-    "file-system/fs_seek_consts": 2048,
     "file-system/fs_stat": 2048,
     "file-system/fs_stat_dir": 2048,
     "file-system/fs_stat_field": 2048,
