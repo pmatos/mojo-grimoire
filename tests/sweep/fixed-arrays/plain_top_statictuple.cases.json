@@ -1,0 +1,9 @@
+{"template": "plain_top_statictuple.template", "cases": [
+{"name": "st_comptime", "statements": ["comptime S = StaticTuple[Int, 3](3, 4, 5)\n\n\ndef main():\n    print(S[1], materialize[S]()[2])"], "outcome": "finished", "stdout": ["4 5"]},
+{"name": "st_field", "statements": ["@fieldwise_init\nstruct S(ImplicitlyCopyable):\n    var t: StaticTuple[Int, 2]\n\n\ndef main():\n    var s = S(StaticTuple[Int, 2](1, 2))\n    var u = s\n    u.t[0] = 5\n    print(s.t[0], u.t[0])"], "outcome": "finished", "stdout": ["1 5"]},
+{"name": "st_late", "statements": ["def g(mut t: StaticTuple[Int, 2]) -> Int:\n    t[0] = 9\n    return 1\n\n\ndef main():\n    var t = StaticTuple[Int, 2](3, 4)\n    print(t[0] + g(t), t[0], g(t))"], "outcome": "finished", "stdout": ["10 9 1"]},
+{"name": "st_mut_arg", "statements": ["def f(mut n: Int):\n    n = 8\n\n\ndef main():\n    var t = StaticTuple[Int, 3](1, 2, 3)\n    f(t[1])\n    print(t[1])"], "outcome": "finished", "stdout": ["8"]},
+{"name": "st_param_value", "statements": ["def f[t: StaticTuple[Int, 2]]() -> Int:\n    return t[0] + t[1]\n\n\ndef main():\n    print(f[StaticTuple[Int, 2](3, 4)]())"], "outcome": "finished", "stdout": ["7"]},
+{"name": "st_read_param_set", "statements": ["def f(t: StaticTuple[Int, 2]):\n    t[0] = 1\n\n\ndef main():\n    f(StaticTuple[Int, 2](3, 4))"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'StaticTuple[Int, Int(2)]'"},
+{"name": "st_reg_struct", "statements": ["@fieldwise_init\nstruct P(TrivialRegisterPassable):\n    var x: Int\n    var y: Int\n\n\ndef main():\n    var t = StaticTuple[P, 2](P(1, 2), P(3, 4))\n    print(t[1].y)\n    t[1].y = 7\n    print(t[1].y)"], "outcome": "finished", "stdout": ["4", "7"]}
+]}
