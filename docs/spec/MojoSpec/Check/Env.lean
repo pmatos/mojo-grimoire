@@ -65,7 +65,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type,
+or of a tuple that holds the name of a type.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -115,6 +116,16 @@ Inference, validation and the destruction of values all read the signatures of c
 here.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
+`missingMethod`.
+:::
+
+:::readable MojoGrimoire.Check.namesType MojoGrimoire.Check.overloadedFun MojoGrimoire.Check.missingIterError
+*Definition: names that are no variables.* With no variable of the name in
+scope, a name is that of a type when the program declares such a struct or
+trait, or when it is a type of the prelude that no function of the program
+hides. A name that several functions of the program share is overloaded. A
+`for` over the name of a type that has `__iter__` is `typeMismatch`, since the
+name is no value of that type, and over any other value without the method
 `missingMethod`.
 :::
 
@@ -242,7 +253,7 @@ MojoGrimoire.Check.iterationResult 12211267176712237581
 
 MojoGrimoire.Check.builtinIteration 14960901605216731727
 
-MojoGrimoire.Check.declaredResult 12428125447265203069
+MojoGrimoire.Check.declaredResult 5992515401720121925
 
 MojoGrimoire.Check.fieldOf 13243844209776771288
 
@@ -256,7 +267,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 8922475713928103488
+MojoGrimoire.Check.callSig 12979703113013984046
 
 MojoGrimoire.Check.methodSig 8712328319192390508
 
@@ -295,4 +306,10 @@ MojoGrimoire.Check.validParams 9299469407985828707
 MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
+
+MojoGrimoire.Check.namesType 1151888783367964666
+
+MojoGrimoire.Check.overloadedFun 6861103713317005701
+
+MojoGrimoire.Check.missingIterError 2596521214693755164
 ```

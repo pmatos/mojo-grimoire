@@ -96,6 +96,7 @@ def CheckError.className : CheckError → String
   | .notMaterializable .. => "notMaterializable"
   | .failedEvaluation => "failedEvaluation"
   | .transferFromConstant .. => "transferFromConstant"
+  | .typeAsValue .. => "typeAsValue"
   | .invalidParameter .. => "invalidParameter"
   | .invalidDecorator .. => "invalidDecorator"
   | .inlinedRecursion .. => "inlinedRecursion"
@@ -209,7 +210,7 @@ def reportLinkError (e : MojoGrimoire.Parse.LinkError) : IO UInt32 := do
     IO.eprintln s!"rejected: {name} in {place}"
     pure 1
   match e.kind with
-  | .invalidImport | .moduleValue => rejected "invalidImport"
+  | .invalidImport => rejected "invalidImport"
   | .duplicate => rejected "duplicate"
   | .moduleCall => rejected "missingMethod"
   | .recursive => rejected "recursiveStruct"

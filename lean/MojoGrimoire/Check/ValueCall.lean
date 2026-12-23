@@ -30,7 +30,9 @@ def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : Check
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
-  message
+  tryCatch message fun
+    | .notPrintable t => throw (if f == "$raise" then .typeMismatch (.struct "Error") t else .notPrintable t)
+    | err => throw err
   if f == "$raise" then
     modify fun s => { s with raising := true }
     leaveEdge

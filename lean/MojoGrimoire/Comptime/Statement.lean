@@ -141,7 +141,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .refDecl x e =>
     if let .place p := e then
       if let some (.value v _) ← r.known sc p then
-        return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
+        unless v matches .place _ do
+          return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
     let read := simple (.refDecl x (← r.expr sc e))
     pure { read with scope := read.scope.dynamics [x] }
   | .assign p e => do
@@ -155,6 +156,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if augOps.any (·.1 == f) then
       if let some (.value v _) ← r.known sc p then
         return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
+      return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e => do pure (simple (.expr (← r.expr sc e)))
   -- What nothing uses is not computed.
@@ -162,8 +164,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .discard e => do
     if let .place p := e then
       if let some (.value v _) ← r.known sc p then
-        if ← isCheck v then addExtra (.expr v)
-        return { out := [], scope := sc }
+        unless v matches .place _ do
+          if ← isCheck v then addExtra (.expr v)
+          return { out := [], scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do pure (simple (.print (← es.mapM (r.expr sc))))
   | .ret e => do pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }

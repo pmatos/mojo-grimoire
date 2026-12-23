@@ -211,8 +211,8 @@ def followPath (line : Nat) : Nat → Entity → List Token → Walk (Name × Li
         | .ok e => followPath line fuel e rest'
         | .error e => return (← reportName e, rest')
       | _ =>
-        let called := rest.head?.map (·.tok) == some (.sym "(")
-        let e : LinkError := ⟨r.found.file, line, if called then .moduleCall else .moduleValue,
+        if rest.head?.map (·.tok) != some (.sym "(") then return (moduleValueName (showPath path), rest)
+        let e : LinkError := ⟨r.found.file, line, .moduleCall,
           s!"cannot use package name '{showPath path}' as a runtime value"⟩
         return (← reportName e, rest)
 

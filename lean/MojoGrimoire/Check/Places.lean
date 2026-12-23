@@ -103,23 +103,45 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
       .error (.immutablePlace (.var f))
     else fieldOf prog t f
 
-/-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
-with no variable in scope of that name, and the struct lacks `m`
-(`lackedMember`, #1037). A member that the struct has is left to the lookup
+/-- What stands for a member in the subscript of the name of a type. -/
+def typeSubscript : Name := "[]"
+
+/-- The error of the member `m` of the type named `x` when that type lacks it
+(`lackedMember`): a struct of the program, or a type of the prelude, none of
+whose members is a value here. A subscript (`typeSubscript`) gives a type its
+parameters, which these have none of; a trait takes none at all (#1597). A
+function has no members and no parameters either, and one of several of a name
+is `ambiguousCall`. -/
+def lackedError? (prog : Program) (x m : Name) : Option CheckError :=
+  if isModuleName x then some (if m == typeSubscript then .notAList (.struct x) else .unknownAttribute x m)
+  else if (findFun prog x).isSome then
+    some (if overloadedFun prog x then .ambiguousCall x
+      else if m == typeSubscript then .arityMismatch x 0 1 else .unknownAttribute x m)
+  else if m == typeSubscript then
+    if (findStruct prog x).any (·.trait) then some (.notAList (.struct x))
+    else if (findStruct prog x).isSome || namedTy x != .struct x
+    then some (.arityMismatch x 0 1) else none
+  else match findStruct prog x with
+  | some sd => if hasMember sd m then none else some (lackedMember x m)
+  | none => if preludeTypes.contains x then some (.unknownAttribute x m) else none
+
+/-- Rejects the member `m` of the place `p` when `p` is the name of a type,
+with no variable in scope of that name, and the type lacks `m`
+(`lackedError?`, #1037). A member that a struct has is left to the lookup
 of `p`, which reports `unknownVariable`. -/
 def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
   if let .var x := p then
     if (← findVar x).isNone then
-      if let some sd := findStruct prog x then
-        unless hasMember sd m do throw (lackedMember x m)
+      if let some err := lackedError? prog x m then throw err
 
 /-- The check of a lacked member, by the form of the place: only a name that
-no variable in scope has, of a struct that lacks the member, fails it. -/
+no variable in scope has, of a type that lacks the member, fails it. -/
 theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
     (rejectLackedMember prog p m).run s = match p with
       | .var x =>
-        if (s.vars.find? (·.name == x)).isNone && (findStruct prog x).any (!hasMember · m)
-        then .error (lackedMember x m) else .ok ((), s)
+        match if (s.vars.find? (·.name == x)).isNone then lackedError? prog x m else none with
+        | some err => .error err
+        | none => .ok ((), s)
       | _ => .ok ((), s) := by
   cases p with
   | var x =>
@@ -129,12 +151,8 @@ theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : Stat
     cases s.vars.find? (·.name == x) with
     | some v => rfl
     | none =>
-      cases hs : findStruct prog x with
-      | none => rfl
-      | some sd =>
-        change StateT.run (if hasMember sd m then pure () else throw (lackedMember x m) : CheckM Unit) s =
-          if (!hasMember sd m) = true then Except.error (lackedMember x m) else Except.ok ((), s)
-        cases hasMember sd m <;> rfl
+      generalize lackedError? prog x m = lacked
+      cases lacked <;> rfl
   | field _ _ | index _ _ | transferred _ | deref _ _ => rfl
 
 /-- The check of a lacked member changes nothing. -/

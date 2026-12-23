@@ -36,6 +36,17 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .fn .. => m == "__call__"
   | .str _ => literalHasMember m
 
+/-- The error of a use of the method `m`, which a value of the type `t` lacks:
+`missingMethod`. The name of a type that has `m` is no value of that type, which
+is a mismatch of the method's `self`, unless `m` has several overloads, as the
+equality of a `String` has: then none fits (#1597). -/
+def lackedMethod (prog : Program) (t : Ty) (m : Name) : CheckError :=
+  match typeValueOf? t with
+  | some .string => if ["__eq__", "__ne__"].contains m then .noMatchingMethod m
+    else if hasMethod prog .string m then .typeMismatch .string t else .missingMethod t m
+  | some u => if hasMethod prog u m then .typeMismatch u t else .missingMethod t m
+  | none => .missingMethod t m
+
 /-- The method that the binary operator `op` calls: on its left operand,
 or `__bool__` on each operand of `and` and `or`. -/
 def binaryMethod : BinOp → Name

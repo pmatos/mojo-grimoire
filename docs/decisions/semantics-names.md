@@ -67,6 +67,26 @@ The alternative was to sort the constants before the check. No fixed order
 gives the first error, since a constant may be needed in the middle of a
 statement or between two parameters.
 
+## Names of types, functions and modules as values
+
+The name of a type `T` is read as a call `AnyStruct[T]()` of a hidden struct with
+no fields, methods or traits, which inference declares when a program first uses
+such a value (`MojoGrimoire.Core.typeValueDecl`). A module's name is read the same
+way under a hidden name. So every later step sees a value of an ordinary struct,
+and the class of the error follows from the rules for any struct that lacks what
+the use needs. Only a few uses look at the name behind the type: an operator that
+`T` itself has (`lackedMethod`), a member or a subscript (`lackedError?`), the
+value of a `var` (`typeAsValue`) and the comparison of two types
+(`typeComparison`).
+
+The alternative was a new kind of expression for these names. Every step of the
+model would then have needed a case for it, all of them the case of a value with
+no methods.
+
+The name of several functions becomes the one whose type fits the function type
+expected, in inference. When none is chosen it keeps a mark
+(`ambiguousName`), and the use decides which of the two classes the error has.
+
 ## Known differences
 
 - Two overloads that differ only in the size of an array, where a constant
@@ -76,3 +96,9 @@ statement or between two parameters.
 - A trait whose method has a constant in its signature is not compared with a
   struct that lacks the method (`constant_trait_size`).
 - A call that gives no value, stored in an `Optional`, is not among the needs.
+- An overloaded function's name as the right operand, or as an element of a tuple
+  or an argument of `max`, is given the other class of `ambiguousCall` and
+  `typeMismatch` or `noMatchingInit` (`fnover_add`, `value_w8`).
+- A call through a type's name of a method of `Int` or `String` is
+  `unknownAttribute` (`value_v3`, `more_19`).
+- A function given to a generic function is `typeMismatch` (`generic_1`).

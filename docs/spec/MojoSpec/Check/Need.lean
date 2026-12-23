@@ -49,9 +49,10 @@ The needs of a use depend on the type of the value it uses, and on the
 parameters of what it calls.
 :::
 
-:::readable MojoGrimoire.Check.operandNeeds MojoGrimoire.Check.plainContainer MojoGrimoire.Check.givenNeeds MojoGrimoire.Check.passedNeeds
+:::readable MojoGrimoire.Check.namedStruct? MojoGrimoire.Check.operandNeeds MojoGrimoire.Check.plainContainer MojoGrimoire.Check.givenNeeds MojoGrimoire.Check.passedNeeds
 *Rule: what values need.* An operator needs its method of the struct on
-either side. `var t = s` needs what the struct of `s` holds when `s` may be
+either side. This holds for the name of a struct as well, so in `A + 1` an
+error in what `A` holds comes first, while `_ = A` needs only the traits of `A`. `var t = s` needs what the struct of `s` holds when `s` may be
 copied implicitly; when it may not, that is the error. `var t = s^` and
 `var t: S = 1` need it as well. A value that a call returns needs nothing
 more where it is stored, as in `var t = h()`. An argument needs nothing when
@@ -113,7 +114,7 @@ MojoGrimoire.Check.valueTy 7053433057242072825
 
 MojoGrimoire.Check.calledParams 14806100167513782190
 
-MojoGrimoire.Check.operandNeeds 12214272913061775752
+MojoGrimoire.Check.operandNeeds 10583902501540402325
 
 MojoGrimoire.Check.givenNeeds 4589706815610618264
 
@@ -121,11 +122,11 @@ MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 8012439599360061506
+MojoGrimoire.Check.Expr.needs 5950708963359825845
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 
-MojoGrimoire.Check.Place.needs 9192623721791890933
+MojoGrimoire.Check.Place.needs 15646081423991744741
 
 MojoGrimoire.Check.Stmt.needs 15964279189533466527
 
@@ -146,4 +147,6 @@ MojoGrimoire.Check.triedNeeds 5921398395934266880
 MojoGrimoire.Check.constructors 9936112458483737546
 
 MojoGrimoire.Check.choiceNeeds 5987528179008018152
+
+MojoGrimoire.Check.namedStruct? 8013782700130406663
 ```

@@ -22,7 +22,8 @@ that an `import` made reachable through this name.
 that two imports give to different things, and an import where none may stand
 are errors of the class `invalidImport`. A name declared twice is a
 `duplicate`. A `from` import that leads back to itself is a `recursive`
-reference. A module is no value: it may be neither used as one nor called.
+reference. The name of a module is a value of a type of its own, which has no
+operation, so what a program does with it is no error of imports.
 Each error has the file and the line where it stands. It is a cycle, and no
 error yet, while the lookup may still find another meaning (`Stop`).
 :::
@@ -82,7 +83,7 @@ is nothing but an import of itself is an error.
 
 MojoGrimoire.Parse.Entity 276497082174154348
 
-MojoGrimoire.Parse.LinkErrorKind 17087507392870132245
+MojoGrimoire.Parse.LinkErrorKind 4343040288836646570
 
 MojoGrimoire.Parse.LinkError 5961322583471633106
 

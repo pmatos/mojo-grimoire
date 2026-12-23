@@ -236,6 +236,8 @@ that a call returns may change it, though the value itself may not be
 changed where it is made (`valueRooted`, #1599). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
+  if let .call f [] := e then
+    if (typeValue? f).isSome then throw (.escapingReference fn)
   match e with
   | .place p =>
     if (← intIndexed prog p) || (← rangeIndexed prog p) then

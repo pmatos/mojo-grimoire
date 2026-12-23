@@ -83,22 +83,19 @@ function used as a value wherever it is the root of a place. A call of the
 function is no such use, nor is the target of an assignment, where the
 name denotes a declaration that may not change: validation rejects it as
 an immutable place. The subset covers the value of a function that has no
-overload, no `ref` parameter and no reference result (`thinValue`): such
+`ref` parameter and no reference result (`thinValue`): such
 a function's bare name is a value of its function type.
 :::
 
 :::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside
 *Definition: constructs in an expression.* The first construct outside
-the subset in an expression, in the order of its text, is a function of
-the program used as the root
-of a place, at any depth, also in the index of a place, but not one
-called with type arguments, or the bare name
-of a function whose value the subset does not cover. The bare name of
+the subset in an expression, in the order of its text, is the bare name
+of a function whose value the subset does not cover, also in the index of a place. The bare name of
 any other function is its value, which the subset covers, and so are the
 callee and the arguments of a call of a value, which are walked in turn. The target of an
 assignment is no such construct, since a name may be a function there and
-the assignment is rejected as an immutable place; a field, a subscript or a
-transfer of one is still walked. A quoted literal is no
+the assignment is rejected as an immutable place; the indices in it are
+still walked. A quoted literal is no
 such construct. A call of `range` is walked like any
 other call, also inside a list construction. $`\mathsf{List}[T](\ldots)`
 of a function type $`T` with arguments is itself outside the subset.
@@ -168,7 +165,7 @@ MojoGrimoire.Parse.outSelfOutside 7351217048723747789
 
 MojoGrimoire.Parse.funValue 3356226731364401643
 
-MojoGrimoire.Parse.Place.outside 12526623711203984748
+MojoGrimoire.Parse.Place.outside 6966618422785731634
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
@@ -190,7 +187,7 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12864331451036674750
 
-MojoGrimoire.Parse.thinValue 15585397910767671890
+MojoGrimoire.Parse.thinValue 12787582704707248331
 
 MojoGrimoire.Parse.subsetProgram 7719669262675521998
 

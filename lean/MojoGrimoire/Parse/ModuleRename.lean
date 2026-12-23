@@ -144,11 +144,6 @@ def renameSimple (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
       | _, _ => false
     if !binds then
       let renamed ← renameUses (b :: bs) ts
-      -- A module may be discarded.
-      if let [⟨.ident "_", _⟩, ⟨.sym "=", _⟩, ⟨.ident x, _⟩] := renamed then
-        let s ← get
-        if s.errors.zipIdx.any fun (e, i) => e.kind == .moduleValue && errorName s.mark i == x then
-          return ([⟨.ident "pass", line⟩], b)
       return (renamed, b)
     let ends (t : Tok) := t == .sym ":" || t == .sym "=" || (t == .sym "[")
     let (target, value) := splitOutside ends 0 [] rest

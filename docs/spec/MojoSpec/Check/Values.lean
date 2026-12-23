@@ -38,7 +38,8 @@ value it points to without copying it. The drops of a literal argument
 are checked once the operands are read, when the literal is built and
 before `print` writes
 (`checkPrintLiteralDrops`). An empty literal that leaves the argument
-pack unresolved gives `typeMismatch` (`unresolvedPrint`). The arguments'
+pack unresolved gives `typeMismatch` (`unresolvedPrint`), and so does the name
+of several functions, which nothing here chooses from (`unsettled`). The arguments'
 own expressions are typed first. For example, `print([], zz)` reports
 an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
@@ -87,13 +88,13 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 17580029299849182829
+MojoGrimoire.Check.checkPrintArg 3544353355938077058
 
 MojoGrimoire.Check.printable 16385775086804750166
 
 MojoGrimoire.Check.argOwn 3583634688912278876
 
-MojoGrimoire.Check.valueOwn 18306692353510987004
+MojoGrimoire.Check.valueOwn 13818742343602425952
 
 MojoGrimoire.Check.checkInitValue 9501414848656321964
 

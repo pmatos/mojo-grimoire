@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.Representation
+import MojoGrimoire.Core.TypeValue
 
 /-!
 The declarations that only inference finds a program to need.
@@ -41,6 +42,13 @@ declarations, if it returns a reference to one of two places (`pickDecl?`) or
 is one of the prelude's (`functionDecl?`). -/
 def declarePick (prog : Program) (f : Name) : Program :=
   if prog.funs.any (·.name == f) then prog else
+  if let some x := typeValue? f then
+    if (findStruct prog f).isSome then prog else
+    { prog with
+      structs := prog.structs ++ [typeValueDecl x]
+      order := if prog.order.isEmpty then [] else
+        prog.order ++ [.struct prog.structs.length (typeValueDecl x).defaultMembers] }
+  else
   match pickDecl? prog f <|> functionDecl? prog f with
   | none => prog
   | some fd => { prog with

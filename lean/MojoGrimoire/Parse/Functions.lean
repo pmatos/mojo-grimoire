@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.IteratorCalls
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Core.TypeValue
 
 /-!
 Which declaration a call of a function of the prelude runs (#1824).
@@ -222,6 +223,9 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   guard (libraryFunctions.contains f && builtinName prog f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
+  let a := match a with
+    | .call v [] => ((typeValue? v).map (Expr.place <| .var ·)).getD a
+    | _ => a
   let .ok t := typeArgTy prog (typeArgText a) | unfit
   let conv := if f == "swap" then .mutable else .read
   let args := infer (List.replicate (infer []).length ⟨conv, "x", t⟩)

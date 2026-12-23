@@ -77,7 +77,7 @@ MojoGrimoire.Parse.lookupLocal 2463380482175613928
 
 MojoGrimoire.Parse.moduleMember 5438743728292925589
 
-MojoGrimoire.Parse.followPath 1133701351121774616
+MojoGrimoire.Parse.followPath 14597739108887722164
 
 MojoGrimoire.Parse.resolveName 109421155925359792
 

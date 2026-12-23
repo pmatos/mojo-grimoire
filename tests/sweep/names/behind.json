@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/names/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "names/bx_add": 1597,
     "names/comp_if": 1597,
     "names/comp_iter_self": 1597,
     "names/comp_nested": 1597,
@@ -18,7 +17,6 @@
     "names/default_sees_params": 1597,
     "names/default_self_name": 1597,
     "names/deinit_call": 1597,
-    "names/error_struct": 1597,
     "names/ex_as": 1597,
     "names/ex_gen_struct": 1597,
     "names/ex_list": 1597,
@@ -29,7 +27,6 @@
     "names/ex_struct_value": 1597,
     "names/ex_type_string": 1597,
     "names/fn_hides_type_elsewhere": 1597,
-    "names/fn_name_implicit_overl": 1597,
     "names/for_else_scope": 1597,
     "names/gparam_redecl_inner": 1597,
     "names/gparam_shadows_type": 1597,
@@ -39,7 +36,6 @@
     "names/imp_missing_used": 1597,
     "names/imp_module_missing": 1597,
     "names/imp_module_missing_member": 1597,
-    "names/imp_module_value": 1597,
     "names/imp_std_only": 1597,
     "names/imp_std_sub_other": 1597,
     "names/imp_struct_same_before": 1597,

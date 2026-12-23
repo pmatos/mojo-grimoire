@@ -10,6 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Parse.typeComparison
+*Rule: comparing types.* $`T == U`, where both name a type, tells whether they
+name the same one, whatever methods the two types have. $`T != U` is its
+opposite. The names of traits and of modules cannot be compared.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.binary (pin := MojoGrimoire.Parse.chooseBinary) (pin := MojoGrimoire.Check.testedSame) (pin := MojoGrimoire.Parse.stringCall) (pin := MojoGrimoire.Parse.TyEnv.heldCopy) (pin := MojoGrimoire.Parse.converts) (pin := MojoGrimoire.Parse.TyEnv.compared) (pin := MojoGrimoire.Parse.borrowedOperand)
 First infer the operands independently. An integer literal beside a number
 then takes the number's type (`balanced`), and an operation on two integer
@@ -57,7 +63,7 @@ and inequality, and has no expected type beside an array.
 These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
-`==` and `!=` on an optional value come first, by the rule of optional values,
+`==` and `!=` between the names of two types come before all this, then those on an optional value, by the rule of optional values,
 and those on a view next, by the rule of views.
 :::
 
@@ -69,7 +75,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 14845394232768619625
+MojoGrimoire.Parse.TyEnv.binary 16924665245214518475
 
 
 MojoGrimoire.Parse.chooseBinary 8542944342238075348
@@ -87,4 +93,6 @@ MojoGrimoire.Parse.TyEnv.compared 9335837640776738797
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
 MojoGrimoire.Parse.unaryCall 15148192443577576843
+
+MojoGrimoire.Parse.typeComparison 9482497943304293822
 ```

@@ -17,7 +17,7 @@ when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
+:::readable MojoGrimoire.Check.funRefTy MojoGrimoire.Check.unsettled MojoGrimoire.Check.valueAt MojoGrimoire.Check.funRefAt MojoGrimoire.Check.valueAt_of_ne
 *Definition: a function as a value.* The name of a function of the
 program, written where a value is expected and hidden by no variable, is
 a value of the function's type. Naming it instantiates the function, as a
@@ -26,14 +26,23 @@ declaration, an assignment, a value argument, a returned value or an
 element of a typed literal, the name has that type when its own converts
 to it as a function's name does, and its own type otherwise; any other
 value has its own type.
+
+The name of several functions is a value only where the type expected chooses
+one of them: `var g: def(Bool) thin -> Int = h` takes the `h` whose type
+converts to that type. Where a type is expected and none is chosen, the name is
+a `typeMismatch`, and where no type is expected, `ambiguousCall`. As an
+argument it waits for the type of its parameter, so it has no error of its own
+before the call is matched.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 385531501193931029
+MojoGrimoire.Check.funRefTy 5500064565170039366
 
-MojoGrimoire.Check.valueAt 1430209596189013309
+MojoGrimoire.Check.valueAt 17546256645032234043
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
+
+MojoGrimoire.Check.unsettled 10064035382013948912
 ```

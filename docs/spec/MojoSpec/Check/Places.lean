@@ -137,13 +137,17 @@ whole origin instead: it and the fields and elements of arrays after it
 are left out (`wholeOrigin`).
 :::
 
-:::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
+:::readable MojoGrimoire.Check.typeSubscript MojoGrimoire.Check.lackedError? MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
 *Rule: a member that a struct's name lacks.* In $`S.m`, where $`S` names a
 struct and no variable in scope, a member $`m` that $`S` lacks is rejected
 before $`S` is looked up as a variable, so before the value assigned,
 the indices and the arguments: an unknown attribute of $`S`, or
 `notCopyable` for `copy`. A member that $`S` has leaves $`S` to be looked
-up, which is `unknownVariable`. Typing a field $`p.f` applies this rule,
+up, which is `unknownVariable`. The names of the types of the prelude, of
+functions and of modules follow the same rule. A subscript of a type's name
+gives the type its parameters, so $`S[0]` is `arityMismatch` where $`S` takes
+none, and `notAList` for a trait or a module. Any member or subscript of the
+name of several functions is `ambiguousCall`. Typing a field $`p.f` applies this rule,
 types $`p`, then the field.
 :::
 
@@ -196,11 +200,11 @@ MojoGrimoire.Check.readPlace 1457241651888432666
 
 MojoGrimoire.Check.memberTy 4847563098848955871
 
-MojoGrimoire.Check.rejectLackedMember 7907146443898830272
+MojoGrimoire.Check.rejectLackedMember 4033111727523030277
 
 MojoGrimoire.Check.typeField 8484225438859229530
 
-MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
+MojoGrimoire.Check.rejectLackedMember_run 6941655394339735547
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
@@ -245,4 +249,8 @@ MojoGrimoire.Check.wholeOrigin 2433083551232660984
 MojoGrimoire.Check.wholeOrigin.go 10008751913471653495
 
 MojoGrimoire.Check.checkTupleIndex 9189077624081422990
+
+MojoGrimoire.Check.typeSubscript 4776282864535645055
+
+MojoGrimoire.Check.lackedError? 15341461185368365658
 ```

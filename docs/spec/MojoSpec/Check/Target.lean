@@ -44,7 +44,9 @@ from it is a subscript, is the name it starts from. Rejecting a target
 that is a subscript of a prelude name reports a value whose type has no
 subscript at once; otherwise it first checks its index expressions from
 the innermost out, each as a value of its own, and then reports that the
-target may not change.
+target may not change. A subscript of a subscript of a function reports the
+inner one, since a function takes no parameters in brackets there. A subscript of the name of a type is no target of this
+kind: it gives the type parameters, by the rule of members of a type's name.
 :::
 
 :::readable MojoGrimoire.Check.augmentsSelf MojoGrimoire.Check.valueRoots MojoGrimoire.Check.valuesRoots MojoGrimoire.Check.placeRoots MojoGrimoire.Check.typeValueFirst MojoGrimoire.Check.rejectDeclaration MojoGrimoire.Check.rejectDeclaration_fails
@@ -67,9 +69,9 @@ MojoGrimoire.Check.indexRoot 10106090081869229765
 
 MojoGrimoire.Check.checkIndexExprs 9075445163158507854
 
-MojoGrimoire.Check.declarationTarget 16339454499656054903
+MojoGrimoire.Check.declarationTarget 17531570615980519378
 
-MojoGrimoire.Check.rejectSubscriptTarget 15450669174322158971
+MojoGrimoire.Check.rejectSubscriptTarget 11543417981652651882
 
 MojoGrimoire.Check.augmentsSelf 1877564158832971932
 

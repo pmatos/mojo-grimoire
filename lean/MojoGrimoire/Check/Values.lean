@@ -29,7 +29,7 @@ to, uncopied. -/
 def checkPrintArg (prog : Program) : Expr → CheckM Unit
   | .str _ => pure ()
   | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner
-  | e => if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
+  | e => if unresolvedPrint e || unsettled e then throw (.typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
@@ -65,6 +65,7 @@ def valueOwn (prog : Program) : Expr → CheckM Unit
   | e@(.list .unknown _) => do let _ ← checkExpr prog e
   | e@(.call ..) => discard (checkExprAs prog true e)
   | .list _ es => ownArgs prog es true
+  | .funRef _ => pure ()
   | e => argOwn prog e
 
 /-- Checks the value `e` that initializes a value of the type `t`, given

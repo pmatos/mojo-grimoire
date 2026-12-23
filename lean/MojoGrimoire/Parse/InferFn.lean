@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Core.TypeValue
 
 /-!
 The inference of functions used as values (#418), for
@@ -25,12 +26,20 @@ open MojoGrimoire.Core MojoGrimoire.Check
 in scope: a function of the program that no variable hides is the
 function as a value, of its type (`funTy`), `None` is the value of its
 type, and any other the variable, of its type in `env`. -/
-def nameValue (prog : Program) (env : TyEnv) (x : Name) : Expr × Option Ty :=
+def nameValue (prog : Program) (env : TyEnv) (x : Name) (t : Ty := .unknown) : Expr × Option Ty :=
   match env.lookup x with
   | some t => (.place (.var x), some t)
   | none => match findFun prog x with
-    | some fd => (.funRef x, some (funTy prog fd))
-    | none => if x == "None" then (.call noneCall [], some .noneType) else (.place (.var x), none)
+    | some fd =>
+      if !overloadedFun prog x then (.funRef x, some (funTy prog fd)) else
+      match prog.funs.find? fun fd => baseName fd.name == x && nameConverts (funTy prog fd) t with
+      | some fd => (.funRef fd.name, some (funTy prog fd))
+      | none => (.funRef (ambiguousName x), none)
+    | none =>
+      if x == "None" then (.call noneCall [], some .noneType)
+      else if namesType prog x then
+        (.call (typeValueName x) [], some (.struct (typeValueName x)))
+      else (.place (.var x), none)
 
 /-- The call of the value `c`, of type `t`, with the arguments that
 `infer` infers for the parameters it is given: a value of a function type

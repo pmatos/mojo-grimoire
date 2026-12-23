@@ -119,8 +119,10 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
 
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
 optional initializer, and introduces its slot. A value from `$rangeNext` or `$takeFirst`
-is the binding of one iteration of a `for` (#1029). -/
+is the binding of one iteration of a `for` (#1029). The name of a type is no
+value of a variable (`typeAsValue`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
+  if isTypeValueTy t then throw (.typeAsValue x)
   checkDeclInput prog x t init
   let us := if init.isSome then [] else [[]]
   let hs := if init.isSome then [[]] else []
@@ -258,7 +260,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     if e matches .call .. then requireDeinitable prog t "(expression temporary)"
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
-    operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
+    operation (deferMatch? (some fun _ => pure ()) (args.forM fun e => unless unsettled e do argOwn prog e)
       (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
       (finishText prog false args)
     for a in args do

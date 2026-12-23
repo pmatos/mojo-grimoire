@@ -195,6 +195,7 @@
     "type-of/use_targ": 1946,
     "type-of/use_type_of_type_of": 1946,
     "type-of/use_uninit": 1946,
+    "type-of/use_var": 1946,
     "type-of/use_var_shadow": 1946,
     "type-of/use_void": 1946,
     "type-of/use_with_copy": 1946

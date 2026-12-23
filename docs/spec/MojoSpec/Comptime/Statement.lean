@@ -35,7 +35,7 @@ variables declared in the body die at the end of each round.
 *Definition: reading a statement.* A constant in a block leaves no code.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
-assign to it. A constant that is discarded, `_ = N`, is not made. A branch of an
+assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
 `if` whose condition is known is not reached.
 :::
 
@@ -68,7 +68,7 @@ MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.stmtStep 7517558030006717760
+MojoGrimoire.Comptime.stmtStep 17186744846657916042
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 

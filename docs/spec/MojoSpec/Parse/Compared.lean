@@ -211,7 +211,7 @@ MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Check.declaredResult 12428125447265203069
+MojoGrimoire.Check.declaredResult 5992515401720121925
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 

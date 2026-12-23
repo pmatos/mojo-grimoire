@@ -2,7 +2,7 @@
 {"name": "bound_s_ascii_letters_upper", "statements": ["var f = s.ASCII_LETTERS"], "outcome": "finished"},
 {"name": "bound_s_ascii_lowercase_upper", "statements": ["var f = s.ASCII_LOWERCASE"], "outcome": "finished"},
 {"name": "bound_s_ascii_uppercase_upper", "statements": ["var f = s.ASCII_UPPERCASE"], "outcome": "finished"},
-{"name": "bound_s_conversiontopythonerrortype_upper", "statements": ["var f = s.ConversionToPythonErrorType"], "outcome": "rejected", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "bound_s_conversiontopythonerrortype_upper", "statements": ["var f = s.ConversionToPythonErrorType"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
 {"name": "bound_s_digits_upper", "statements": ["var f = s.DIGITS"], "outcome": "finished"},
 {"name": "bound_s_flag_has_nul_terminator_upper", "statements": ["var f = s.FLAG_HAS_NUL_TERMINATOR"], "outcome": "finished"},
 {"name": "bound_s_flag_is_inline_upper", "statements": ["var f = s.FLAG_IS_INLINE"], "outcome": "finished"},

@@ -74,8 +74,10 @@ shows to hold, while one that is known not to hold is `violatedConstraint`, and 
 program, of a constant of the type `ty`, which is not copied implicitly.
 `failedEvaluation` is code that fails when it runs at compile time.
 `transferFromConstant` is a transfer out of `p`, which names a constant or a
-type. `invalidParameter` is a parameter `name` in brackets that has no type, or
-one with no default value after one that has one.
+type. `typeAsValue` is the name of a type as the value of the variable `name`,
+which only a constant can hold (#1597). `invalidParameter` is a parameter
+`name` in brackets that has no type, or one with no default value after one
+that has one.
 `invalidDecorator` is the decorator `name` on a declaration that cannot have
 it, with arguments that it does not take, or beside one that contradicts it,
 and `inlinedRecursion` is the function `callee`, which is always inlined and
@@ -135,6 +137,7 @@ inductive CheckError where
   | notMaterializable (ty : Ty)
   | failedEvaluation
   | transferFromConstant (p : Place)
+  | typeAsValue (name : Name)
   | invalidParameter (name : Name)
   | invalidDecorator (name : Name)
   | inlinedRecursion (callee : Name)

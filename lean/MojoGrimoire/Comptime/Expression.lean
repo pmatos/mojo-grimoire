@@ -29,13 +29,17 @@ def madeImplicitly (prog : Program) : Ty → Bool
     | _ => true
   | _ => true
 
-/-- The expression that a use of `m`, named `x`, is in the scope `sc`. -/
+/-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
+constant that holds a type or a trait stands for its name. -/
 def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
+  let named (n : Name) : M Expr :=
+    if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
   match m with
   | .value e t =>
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
-  | .type _ | .traits _ => erroneous sc (.valueAsType x)
+  | .type t => named (Print.tyText t)
+  | .traits _ => named x
   | .family g => erroneous sc (.arityMismatch g 0 0)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
@@ -185,6 +189,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some m@(.value ..) => heldPlaceOf (← use sc "" m)
   | some (.type (.struct s)) => pure (.var s)
   | some (.type t) => pure (.var (Print.tyText t))
+  | some (.traits _) => pure p
   | some m => heldPlaceOf (← use sc (placeRoot p) m)
   | none => match p with
     | .var x => pure (.var x)

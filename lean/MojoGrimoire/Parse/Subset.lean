@@ -102,12 +102,11 @@ def funValue (prog : Program) (vs : List Name) (x : Name) : Bool :=
   !vs.contains x && (MojoGrimoire.Check.findFun prog x).isSome
 
 /-- Whether the function `x` of the program, used as a value, has a value
-of a function type that the subset covers: it has no overload, no `ref`
-parameter, and returns no reference. -/
+of a function type that the subset covers: it has no `ref` parameter, and
+returns no reference. Which of several functions of a name it is follows from
+the type expected of it. -/
 def thinValue (prog : Program) (x : Name) : Bool :=
-  match prog.funs.filter (·.name == x) with
-  | [fd] => fd.origin.isNone && fd.params.all (·.conv != .ref)
-  | _ => false
+  (prog.funs.filter (·.name == x)).all fun fd => fd.origin.isNone && fd.params.all (·.conv != .ref)
 
 /-- Whether `e` is a call of an element, `fs[0](x)`, and no instance of a
 generic function of the program. -/
@@ -117,10 +116,9 @@ def callsElement (prog : Program) : Expr → Bool
 
 mutual
 /-- The first construct outside the subset in the place `p`, where the
-names `vs` are in scope: a function of the program as its root, or one in
-its indices. -/
+names `vs` are in scope: one in its indices. -/
 def Place.outside (prog : Program) (vs : List Name) : Place → Option String
-  | .var x => if funValue prog vs x then some (outsideFunValue x) else none
+  | .var _ => none
   | .field p _ => Place.outside prog vs p
   | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p

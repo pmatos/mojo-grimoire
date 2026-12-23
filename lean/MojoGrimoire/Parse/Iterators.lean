@@ -252,10 +252,20 @@ def TyEnv.sharedPlace? (env : TyEnv) (prog : Program) : Nat → Expr → Option 
         some (p, t) else none
   | _, _ => none
 
+/-- Whether a value of the type `t` has no method `__iter__`: the name of a
+type, a function, a number, `None`, or a value of a struct of the program without one
+(#1597). A library type is left to the walks that know its methods. -/
+def lacksIter (prog : Program) : Ty → Bool
+  | .num _ | .bool | .noneType | .fn .. => true
+  | .struct s => (typeValue? s).isSome ||
+    s.all (fun c => c.isAlphanum || c == '_') && !preludeTypes.contains s &&
+      (findStruct prog s).any fun sd => !sd.trait && !sd.archetype && (findMethod sd "__iter__").isNone
+  | _ => false
+
 /-- Whether a loop over `source` of the type `t` is one that the model covers,
 or fails because no declaration, or more than one, takes the call. -/
 def TyEnv.walkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Bool :=
-  (t matches .list _ | .array .. | .listIter ..) || (rangeType? t).isSome ||
+  (t matches .list _ | .array .. | .listIter ..) || (rangeType? t).isSome || lacksIter prog t || source matches .funRef _ ||
     (env.steps prog 64 [] source t).isSome || match source with
     | .call f _ => (iteratorFunctions ++ ["reversed"]).contains (markedBaseName f)
     | _ => false
@@ -265,7 +275,7 @@ says: those over an iterator that another makes own what they get. A `for ref`
 over `reversed` of a list changes the list, and one over `reversed` of a range
 binds a number of its own. -/
 def TyEnv.bindable (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr) (t : Ty) : Bool :=
-  if (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
+  if lacksIter prog t || (iteratorElement? prog t).isNone && env.coveredBinding prog b source t then true else match iteratorElement? prog t, source with
     | some (_, u), .call f _ => b == .plain && !(u matches .list _ | .listIter ..) || b == .var || f == iteratorCallee "reversed"
     | _, .method _ m [] => ["__reversed__", "$reverse"].contains m
     | _, _ => b == .var && t matches .listIter ..
@@ -282,10 +292,14 @@ def namedElement (h : Name) (b : LoopBinding) (x : Name) (t : Ty) (e : Expr) : L
 /-- What a `for` does before each round and to find its next element, as
 `containerLoop` says, also over an iterator that another makes: the loop then
 owns what each round takes. Before one over a place that two arguments share
-(`TyEnv.sharedPlace?`) stands a call that no program may make either. -/
+(`TyEnv.sharedPlace?`) stands a call that no program may make either, and
+before one over a value with no `__iter__` the call of that method. -/
 def TyEnv.anyLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (b : LoopBinding := .plain) : ForLoop :=
-  match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
+  if lacksIter prog t || source matches .funRef _ then
+    let loop := env.valueLoop prog x source t b
+    { loop with setup := [.expr (.call (missingIter (Print.tyText t)) [source])] }
+  else match (iteratorElement? prog t).bind fun _ => env.steps prog 64 [] source t with
   | none => env.valueLoop prog x source t b
   | some s =>
     let inner := s.names.reverse.foldl (init := s.env) fun env (y, u) => env.push y u

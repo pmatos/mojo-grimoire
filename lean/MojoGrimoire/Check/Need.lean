@@ -45,9 +45,16 @@ def valueTy (prog : Program) (env : TyEnv) : Expr → Option Ty
   | .withDrops e .. | .temp _ e => valueTy prog env e
   | _ => none
 
+/-- The struct whose name the expression `e` is, used as a value. -/
+def namedStruct? : Expr → Option Name
+  | .call f [] => typeValue? f
+  | _ => none
+
 /-- What a value of a struct needs where an operator, or `len`, takes it by
-its method `m`, and a list for what its elements hold. -/
+its method `m`, and a list for what its elements hold. The name of a struct
+needs that method of the struct. -/
 def operandNeeds (prog : Program) (env : TyEnv) (m : Name) (e : Expr) : List Need :=
+  if let some s := namedStruct? e then [.member (.struct s) m] else
   match valueTy prog env e with
   | some t => if m != "__len__" || (t matches .list _) then [.member t m] else []
   | none => []
@@ -157,6 +164,7 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
       failedCall prog env f args
     match calleeMethod (soughtName f) with
     | some (s, m, _) =>
+      let s := (typeValue? s).getD s
       let overloads := if m == "__init__" then ((findStruct prog s).map constructors).getD []
         else (methodCandidates prog (.struct s) (baseName m)).map (·.fd)
       let passed := choiceNeeds prog env overloads args ++ passed
@@ -179,7 +187,7 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
           | some sd => constructors sd
           | none => (funCandidates prog (baseName g)).map (·.fd)
         let measured := if g == "len" then args.flatMap (operandNeeds prog env "__len__") else []
-        .name g :: made.toList ++ given ++ choiceNeeds prog env overloads args ++ passed ++ measured
+        .name ((typeValue? g).getD g) :: made.toList ++ given ++ choiceNeeds prog env overloads args ++ passed ++ measured
   | .method p m args =>
     let r := match p with
       | .var x => if (env.lookup x).isNone then some (Ty.struct x) else env.lookup x
@@ -195,7 +203,7 @@ def Expr.needs (prog : Program) (env : TyEnv) : Expr → List Need
   | .list t es => Expr.argNeeds prog env es ++ [.type t, .holds t]
   | .listInit t es => .type (.list t) :: Expr.argNeeds prog env es ++ [.holds t]
   | .withDrops a .. | .temp _ a => Expr.needs prog env a
-  | .funRef f => [.name f]
+  | .funRef f => [.name (if isAmbiguousName f then markedBaseName f else f)]
   | .callValue _ c es =>
     Expr.needs prog env c ++ operandNeeds prog env "__call__" c ++ Expr.argNeeds prog env es
 
@@ -214,7 +222,10 @@ def Place.needs (prog : Program) (env : TyEnv) : Place → List Need
       | _, some t => [.member t f]
       | _, none => []
   | .index p i =>
-    Place.needs prog env p ++ Expr.needs prog env i ++ ((placeTyOf prog env p).map (Need.member · "__getitem__")).toList
+    let t := match p with
+      | .var x => if (env.lookup x).isNone then some (Ty.struct x) else env.lookup x
+      | p => placeTyOf prog env p
+    Place.needs prog env p ++ Expr.needs prog env i ++ (t.map (Need.member · "__getitem__")).toList
   | .deref _ e => Expr.needs prog env e
 end
 

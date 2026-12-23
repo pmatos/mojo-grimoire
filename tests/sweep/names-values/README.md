@@ -2,7 +2,13 @@
 
 The third part of the feature of [names](../names/README.md) (#1597): what
 the compiler says when a name is found, but is not a variable. The folder
-is a full grid, `NAME_USE`: each of seven names in each of thirty uses.
+has a full grid, `NAME_USE`: each of seven names in each of thirty uses. The
+other probes were made for the model (`docs/decisions/semantics-names.md`):
+`value_*` for what the grid leaves out, `need_*` for which error comes first
+when a type's name is used, `more_*` for the causes that random programs
+showed, `generic_*` for functions given to a generic function, and
+`value_random_*`, forty programs of a generator that uses such names in one or
+two statements beside structs with random methods.
 
 The names are `Int`, a struct `Bx`, a trait `Tr`, a constant `KT` that
 holds `Int` (`ctype`), a function (`fn`), a function with two overloads
@@ -18,7 +24,7 @@ and the target of `=`, `+=`, `[0] =` and `.q =` (`asgto`, `augto`, `subto`,
 
 ## Rule
 
-This rule explains the recorded result of every probe in the folder.
+This rule explains the recorded result of every probe of the grid.
 
 1. **The name is found first, by the scopes of
    [names](../names/README.md), and is then a value of a type of its own.**
@@ -37,37 +43,50 @@ This rule explains the recorded result of every probe in the folder.
    - `Int`, and a constant that holds it, differ in two places. As an
      operand on the left or a condition they are `typeMismatch` and not
      `missingMethod`, since `Int` has the method and only its `self` does not
-     fit. Where an `Int` is expected the message is another, with no class.
-   - A type's name cannot be the value of a `var`: "dynamic type values not
-     permitted yet", with no class.
+     fit. This is so for every type that has the operator's method, such as a
+     struct with an `__add__`. For the equality of a `String`, which has
+     several overloads, it is `noMatchingMethod`.
+   - `T == U` and `T != U` on the names of two types compare the types
+     themselves, whatever methods they have. Traits and modules have no such
+     comparison.
+   - `T.copy()` is `arityMismatch` when `T` has a `copy`, and `T[0]` is
+     `arityMismatch` when `T` takes no parameters.
+   - A type's name cannot be the value of a `var`: `typeAsValue`.
+   - Naming a struct needs its traits only. An operator, a condition, a `for`, a
+     subscript and a member need what the struct holds and the method that they
+     look up, so an error there comes before the one of the use.
 3. **A function's name** is a value that a variable or a list can hold. In
    the other uses it behaves as a type's name.
-4. **An overloaded function's name** must be settled first, so it is
-   `ambiguousCall` in most uses. Where a type is expected the failed
-   choice is `typeMismatch`.
+4. **An overloaded function's name** must be settled first. Where a function
+   type is expected, the overload whose type converts to it is chosen. A failed
+   choice is `typeMismatch` where a type is expected, and `ambiguousCall` in most
+   other uses.
 5. **A module's name** behaves as a type's, except that a member it lacks
-   and its use as a value of a `var` have messages of their own, with no
-   class, and `[0]` is `notAList`.
+   has a message of its own, with no class, and `[0]` is `notAList`.
 6. **None can be set.** `N = 1` and `N += 1` are `immutablePlace` for all
    seven.
-
-The model step can follow the grid; no single class covers "not a value".
 
 ## Errors with no class yet
 
 | Error | The compiler's message | Probe |
 | --- | --- | --- |
-| a type or trait as the value of a `var` | dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var' | `Int_var` |
-| `Int` where an `Int` is expected | cannot implicitly convert 'Int' type as a value to an instance of 'Int'; did you mean to instantiate 'Int'? | `Int_varT` |
-| `[0]` on a trait's name | types are not subscriptable | `Tr_sub` |
-| an overloaded function as an argument or index | invalid call to 'h': cannot convert function to non-function type 'Int' | `fnover_arg` |
-| a module as the value of a `var` | cannot use package name 'mm' as a runtime value | `mod_var` |
 | a member that a module lacks | package 'math' has no declaration 'q' | `mod_attr` |
-
-The second and the fourth are type mismatches and read as `typeMismatch`.
+| an assignment to a name that is not declared | implicit declaration of 'a' is not allowed; add 'var' to declare a new name | `value_a21` |
 
 ## Status
 
-Of the 210 probes here the model agrees with 63. The others are in this
-folder's `behind.json`. It reads 58 of them, and mostly calls the name
-unknown.
+Of the 505 probes here the model agrees with 448: 202 of the 210 in the grid and
+246 of the 295 others. The rest are in this folder's `behind.json`. They are, by
+cause:
+
+- the name of a generic type or function with no parameters given, and `List[Int]`
+  or `Optional` as a value;
+- `Self` and a type parameter as a value;
+- a function given to a generic function (`generic_*`);
+- calling a method of `Int` or `String` through the type's name, as in
+  `Int.__add__(1, 2)`;
+- an overloaded function as an operand, an index or an element of a tuple, where
+  the model gives the other of the two classes of rule 4;
+- a member that a module lacks;
+- forms that the model does not read yet, such as `x in y`, a trait on one line and
+  `del`.

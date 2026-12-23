@@ -92,7 +92,7 @@ that gives an `Int`, the index in `s[f(s)]` is an integer.
 
 :::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
 *Rule: a method that a type lacks.* A value whose type is known and lacks
-the method $`m` gives `missingMethod` of that type and $`m`. Every type of
+the method $`m` gives `missingMethod` of that type and $`m` (`lackedMethod`). Every type of
 tuples has the comparisons, but they require that each element has them, and
 give `violatedConstraint` otherwise, as a method of a dictionary does that
 needs copies of pairs that have none (`constrainedLookup`). A unary
@@ -223,19 +223,6 @@ only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
 :::
 
-:::readable MojoGrimoire.Check.noAttributes MojoGrimoire.Check.rejectNoneCopy
-*Rule: values without a `copy` method.* $`p.\mathsf{copy}()` with $`p` of type
-$`\mathsf{None}` or of a function type is an unknown attribute: neither
-has attributes, `.copy()` included, and
-Mojo says so as it types the call, before
-it reads $`p`. The declared type follows from the path alone. When
-that type is $`\mathsf{None}` or a function type, a type error in an index comes first,
-but a read before initialization or a constant index out of bounds
-comes later. Otherwise the ordinary subscript rules apply. Each index
-is checked once in either case. A `copy` that a struct's name lacks
-is rejected first.
-:::
-
 :::readable MojoGrimoire.Check.rejectCalledVar
 *Rule: a called variable.* Within the scope of a variable or a
 parameter, its name is the variable, also before it is initialized: a
@@ -276,7 +263,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.declaredResult 12428125447265203069
+MojoGrimoire.Check.declaredResult 5992515401720121925
 
 MojoGrimoire.Check.operandTy.rangeElem 7685493223549626257
 
@@ -288,7 +275,7 @@ MojoGrimoire.Check.operandTy.formTy 11631109854753261588
 
 MojoGrimoire.Check.operandTy.sameTy 11967722728041846340
 
-MojoGrimoire.Check.lacks 17105527137324964859
+MojoGrimoire.Check.lacks 9012265919347386733
 
 MojoGrimoire.Check.missingGetter 16675848960489531341
 
@@ -321,13 +308,9 @@ MojoGrimoire.Check.typedFirst 8794270310748297134
 
 MojoGrimoire.Check.throughGetter 15876955615473133978
 
-MojoGrimoire.Check.rejectNoneCopy 16654130448018899617
-
 MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 
 MojoGrimoire.Check.requireInPlace 6075528109034991136
-
-MojoGrimoire.Check.noAttributes 2906578207371110192
 
 MojoGrimoire.Check.operandTy.formTys 10249290860915122141
 

@@ -97,6 +97,17 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
+/-- The error of a `for` over a value of the type written `s`, which has no
+`__iter__` (`missingIter`): the name of a type that has one is no value of that
+type, a mismatch of the method's `self`. -/
+def missingIterError (prog : Program) (s : Name) : CheckError :=
+  match typeValueOf? (.struct s) with
+  | some u => if u == .string || (match u with
+      | .struct x => (findStruct prog x).any fun sd => (findMethod sd "__iter__").isSome
+      | _ => false)
+    then .typeMismatch u (.struct s) else .missingMethod (.struct s) "__iter__"
+  | none => .missingMethod (.struct s) "__iter__"
+
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -136,7 +147,8 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   | some sd, _ => match sd.init with
     | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
     | none =>
-      if sd.fieldwiseInit then
+      if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
+      else if sd.fieldwiseInit then
         pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
       -- Only the initializers that move and copy a value are left.
@@ -160,6 +172,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     | some (s, m, _) =>
       throw (if constrainedLookup (.struct s) m then .violatedConstraint (.struct s) m
         else if inPlaceCallee f then .missingMethod (.struct s) m
+        else if f == missingIter s then missingIterError prog s
         else memberCallError prog s m)
     | none => if let some sig := unfitSig f then pure sig else throw ((unmetError? f <|> instanceError prog f).getD (.unknownVariable f))
 
@@ -167,6 +180,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
 `len` or `String` when nothing hides it. The form of a range depends on its bounds
 and is chosen separately. -/
 def declaredResult (prog : Program) (f : Name) : Option Ty :=
+  if (typeValue? f).isSome then some (.struct f) else
   match callSig prog f with
   | .ok sig => some sig.result
   | .error _ => if f == "len" then some .int else if f == "String" then some .string else none
@@ -256,6 +270,15 @@ reports an assignment to it as `immutablePlace` too (#431). The checker
 also needs that no variable in scope has that name. -/
 def builtinName (prog : Program) (x : Name) : Bool :=
   preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
+
+/-- Whether the name `x`, with no variable in scope, names a type or a module,
+whose value has a type of its own (`typeValueName`). -/
+def namesType (prog : Program) (x : Name) : Bool :=
+  (findStruct prog x).isSome || isModuleName x || preludeTypes.contains x && (findFun prog x).isNone
+
+/-- Whether the program declares several functions named `x`, so that the name
+alone does not say which one it is. -/
+def overloadedFun (prog : Program) (x : Name) : Bool := (findFun prog (overloadName x 1)).isSome
 
 /-- Whether a call of `f` is one of the standard library's `range`: `f` is
 `range`, and the program declares no struct and no function of that name

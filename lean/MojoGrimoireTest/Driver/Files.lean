@@ -65,6 +65,11 @@ private def main (body : List String) : List String := "def main():" :: body.map
     ("a", f 2 ++ ["def g() -> Int:", "    return f()", "@fieldwise_init", "struct S(Writable):", "    var n: Int"])] ==
   .prints ["1 2 S(n=4)"]
 
+-- The name of a module is a value that `print` cannot write, that no
+-- subscript and no assignment takes (`names-values`, #1597).
+#guard [("print(a)", "notPrintable"), ("print(a[0])", "notAList"), ("a = 1", "immutablePlace")].all
+  fun (line, error) => runFiles [("main", "import a" :: main [line]), ("a", f 1)] == .rejected error
+
 -- A parameter and a variable hide an imported name; a member does not.
 #guard runFiles [("main", ["from a import f", "struct S:", "    var f: Int", "    def __init__(out self):",
       "        self.f = f()", "def g(f: Int) -> Int:", "    return f"] ++

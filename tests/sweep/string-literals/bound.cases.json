@@ -1,6 +1,6 @@
 {"template": "bound.template", "cases": [
-{"name": "bound_l_conversiontopythonerrortype_upper", "statements": ["var f = \"ab\".ConversionToPythonErrorType"], "outcome": "rejected", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
-{"name": "bound_l_from_upper", "statements": ["var f = \"ab\"._From"], "outcome": "rejected", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "bound_l_conversiontopythonerrortype_upper", "statements": ["var f = \"ab\".ConversionToPythonErrorType"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "bound_l_from_upper", "statements": ["var f = \"ab\"._From"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
 {"name": "bound_l_add", "statements": ["var f = \"ab\".__add__"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__add__'"},
 {"name": "bound_l_bool", "statements": ["var f = \"ab\".__bool__"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__bool__'"},
 {"name": "bound_l_deinit", "statements": ["var f = \"ab\".__deinit__"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call '__deinit__'"},

@@ -155,6 +155,7 @@
     "reflection/nm_gen_infer": 1946,
     "reflection/nm_handle": 1946,
     "reflection/nm_handle_ty": 1946,
+    "reflection/nm_handle_val": 1946,
     "reflection/nm_import": 1946,
     "reflection/nm_ints": 1946,
     "reflection/nm_kwonly": 1946,

@@ -64,7 +64,7 @@ MojoGrimoire.Parse.importError 2732816346610835139
 
 MojoGrimoire.Parse.renameImport 14465511371953495262
 
-MojoGrimoire.Parse.renameSimple 2007580872942164346
+MojoGrimoire.Parse.renameSimple 2251791853436057328
 
 MojoGrimoire.Parse.blockWords 15683331582637472776
 

@@ -46,12 +46,11 @@ inductive Entity where
 
 /-- What is wrong with a program of several files: an error of a class of
 its own, `invalidImport`, a name declared twice, a name that needs itself, a
-module used as a value or called, a syntax error, or a construct that the model lacks. -/
+module called, a syntax error, or a construct that the model lacks. -/
 inductive LinkErrorKind where
   | invalidImport
   | duplicate
   | recursive
-  | moduleValue
   | moduleCall
   | syntax
   | outside
