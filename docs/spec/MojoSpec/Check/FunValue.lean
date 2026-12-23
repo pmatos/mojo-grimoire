@@ -29,11 +29,11 @@ value has its own type.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 3577003643900779190
+MojoGrimoire.Check.funRefTy 5238661805874583794
 
-MojoGrimoire.Check.valueAt 3447478899472054823
+MojoGrimoire.Check.valueAt 1430209596189013309
 
-MojoGrimoire.Check.funRefAt 8200602720108332535
+MojoGrimoire.Check.funRefAt 13889442500097363546
 
 MojoGrimoire.Check.valueAt_of_ne 258206986263261534
 ```

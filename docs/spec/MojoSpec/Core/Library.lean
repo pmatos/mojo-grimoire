@@ -30,21 +30,21 @@ two elements, and one that exchanges them.
 
 ```pins
 
-MojoGrimoire.Core.appliedName 11131257750672118347
+MojoGrimoire.Core.appliedName 17271882989180540959
 
-MojoGrimoire.Core.genericOf? 17768018540401446580
+MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 13846801828712649778
+MojoGrimoire.Core.libraryGenerics 3007539800995079321
 
-MojoGrimoire.Core.isLibraryName 6190556955548152750
+MojoGrimoire.Core.isLibraryName 3227218809864997867
 
-MojoGrimoire.Core.hasherName 4948858142422557284
+MojoGrimoire.Core.hasherName 5916206096141227314
 
-MojoGrimoire.Core.functionName 17687071460241504966
+MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 16066975084622520040
+MojoGrimoire.Core.libraryFunctions 2162786217507334886
 
-MojoGrimoire.Core.libraryFunction? 7864966323429331930
+MojoGrimoire.Core.libraryFunction? 10205247368767049064
 
-MojoGrimoire.Core.libraryHelpers 13093619823157364531
+MojoGrimoire.Core.libraryHelpers 17533932947984141988
 ```

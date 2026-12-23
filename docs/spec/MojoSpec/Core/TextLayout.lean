@@ -33,13 +33,13 @@ the line, and `String` does neither.
 
 MojoGrimoire.Core.TextLayout 7431460214135474695
 
-MojoGrimoire.Core.layoutPrefix 17232924611515264424
+MojoGrimoire.Core.layoutPrefix 2364081229379918010
 
-MojoGrimoire.Core.TextLayout.mark 4955267575314553471
+MojoGrimoire.Core.TextLayout.mark 9531468640658455022
 
-MojoGrimoire.Core.isLayout 5264436580634832774
+MojoGrimoire.Core.isLayout 12468844148260729927
 
-MojoGrimoire.Core.splitLayout 7611815316443486463
+MojoGrimoire.Core.splitLayout 15744420061572837172
 
-MojoGrimoire.Core.TextLayout.text 16676088500943455102
+MojoGrimoire.Core.TextLayout.text 14793130381037822868
 ```

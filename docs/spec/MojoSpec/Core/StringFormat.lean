@@ -50,15 +50,15 @@ MojoGrimoire.Core.FormatPiece 18286552509357956251
 
 MojoGrimoire.Core.FormatState 16918721779451649037
 
-MojoGrimoire.Core.unclosedField 2300524622525718521
+MojoGrimoire.Core.unclosedField 8382695496387123660
 
-MojoGrimoire.Core.strayClose 6198490283086366790
+MojoGrimoire.Core.strayClose 9768142640403042258
 
-MojoGrimoire.Core.mixedIndexing 3335482919149039740
+MojoGrimoire.Core.mixedIndexing 427866231039568854
 
-MojoGrimoire.Core.formatField 5559984089837519615
+MojoGrimoire.Core.formatField 981367502827206821
 
-MojoGrimoire.Core.formatPieces 17696859776536172687
+MojoGrimoire.Core.formatPieces 4743449103401049543
 
-MojoGrimoire.Core.formatTemplate 15766538413868762508
+MojoGrimoire.Core.formatTemplate 13751744884269837875
 ```

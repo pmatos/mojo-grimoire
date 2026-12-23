@@ -183,7 +183,8 @@ elaborated:
   and so do comments and blank lines. A definition counts as its author
   wrote it, not as Lean compiles it: a type that it uses counts by its
   name, so a constructor that a `_` arm covers, or a field that
-  `{ s with … }` leaves alone, changes the type's own pin and no other. Rejected: hashing the compiled term,
+  `{ s with … }` leaves alone, changes the type's own pin and no other. The
+  human chose this on 2026-12-23. Rejected: hashing the compiled term,
   which spells those out, so that half of the changed pins belonged to
   definitions that nobody had edited, and PRs clashed on them.
 - A definition that the prose restates, from any module, is added with

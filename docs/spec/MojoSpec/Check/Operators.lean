@@ -211,69 +211,69 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 10180643357037709369
+MojoGrimoire.Check.hasMethod 13613835429060303015
 
-MojoGrimoire.Check.binaryMethod 5500291078455933964
+MojoGrimoire.Check.binaryMethod 2657204740635476333
 
-MojoGrimoire.Check.reflectedMethod 16144173623325949075
+MojoGrimoire.Check.reflectedMethod 3976198704371670148
 
-MojoGrimoire.Check.unaryMethod 15350671177577942741
+MojoGrimoire.Check.unaryMethod 13625269259197235382
 
-MojoGrimoire.Check.compares 801022328865465453
+MojoGrimoire.Check.compares 11754630122435171420
 
-MojoGrimoire.Check.boolLiteralMisfit 4504364688868228275
+MojoGrimoire.Check.boolLiteralMisfit 7548574162988841886
 
-MojoGrimoire.Check.binaryResult 1617513343782405464
+MojoGrimoire.Check.binaryResult 12140789799041336058
 
-MojoGrimoire.Check.testedSame 7349263070335751253
+MojoGrimoire.Check.testedSame 17294357736398182864
 
-MojoGrimoire.Check.builtinTested 8695270851864399858
+MojoGrimoire.Check.builtinTested 18213810431836506941
 
-MojoGrimoire.Check.testable 12644706905414962643
+MojoGrimoire.Check.testable 17857689661648830403
 
-MojoGrimoire.Check.binaryTy 3769984714583461999
+MojoGrimoire.Check.binaryTy 17569585329714693508
 
-MojoGrimoire.Check.unaryTy 15484111193850511968
+MojoGrimoire.Check.unaryTy 9045397535801500639
 
-MojoGrimoire.Check.operatorArity 10672225867324391013
+MojoGrimoire.Check.operatorArity 11910452758639536587
 
-MojoGrimoire.Check.methodOnlyOperator 8777446190156269957
+MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Check.operatorMisfit 17224459516002925283
+MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.constInt 8535554933741229963
+MojoGrimoire.Check.constInt 11256863223324799620
 
-MojoGrimoire.Check.invertible 5204946369806972744
+MojoGrimoire.Check.invertible 10386642559422121489
 
-MojoGrimoire.Check.invertTy 2342334840211338415
+MojoGrimoire.Check.invertTy 10672141769713259517
 
-MojoGrimoire.Check.inferredOperatorArity 15906790980712143704
+MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 
-MojoGrimoire.Check.repeatMisfit 5158641432899890082
+MojoGrimoire.Check.repeatMisfit 14448370702168320740
 
-MojoGrimoire.Check.malformedRepeat 9456314396589147337
+MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.StringOp.ofMethod 3190602418538171129
+MojoGrimoire.Check.StringOp.ofMethod 14628687245429393558
 
-MojoGrimoire.Check.textual 1202598586125583326
+MojoGrimoire.Check.textual 13132904508370128358
 
-MojoGrimoire.Check.decidingTy 3203391483379268277
+MojoGrimoire.Check.decidingTy 4798938459190285267
 
-MojoGrimoire.Check.computes 2034728541663097019
+MojoGrimoire.Check.computes 2239215230512336301
 
-MojoGrimoire.Check.hasOperator 8809770002015213436
+MojoGrimoire.Check.hasOperator 7213670943785101918
 
-MojoGrimoire.Check.binaryConstraint 2487409680375214361
+MojoGrimoire.Check.binaryConstraint 9520996618406410528
 
-MojoGrimoire.Check.hasConversion 17803087905973442741
+MojoGrimoire.Check.hasConversion 16830955731473361618
 
-MojoGrimoire.Check.unaryConstraint 2405281348952153370
+MojoGrimoire.Check.unaryConstraint 1104090237189391988
 
-MojoGrimoire.Check.intLiteral 14183847229073310316
+MojoGrimoire.Check.intLiteral 5703673939411129637
 
-MojoGrimoire.Check.literalNumTy? 4726920074813192933
+MojoGrimoire.Check.literalNumTy? 9730629463759670394
 
-MojoGrimoire.Check.numLiteral 15312918610840750280
+MojoGrimoire.Check.numLiteral 4924625886789154198
 
-MojoGrimoire.Check.leftLiteral 588714201547373592
+MojoGrimoire.Check.leftLiteral 6773927336195050788
 ```

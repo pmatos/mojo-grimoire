@@ -106,13 +106,13 @@ its own.
 :::
 
 ```pins
-MojoGrimoire.Elab.Slots.noArm 3308983466515160086
+MojoGrimoire.Elab.Slots.noArm 13238394327922408469
 
-MojoGrimoire.Elab.Slots.yesArm 16138640387882260925
+MojoGrimoire.Elab.Slots.yesArm 5257931399386429183
 
-MojoGrimoire.Elab.Slots.raiseDest 8787838002020898258
+MojoGrimoire.Elab.Slots.raiseDest 1695751253563610408
 
-MojoGrimoire.Elab.Slots.keptOut 4098732461914000784
+MojoGrimoire.Elab.Slots.keptOut 12011195631424184013
 
 MojoGrimoire.Elab.Raising 2394944232087128838
 
@@ -120,51 +120,51 @@ MojoGrimoire.Elab.Exits 9734595292417256924
 
 MojoGrimoire.Elab.Slots 6347056517046568491
 
-MojoGrimoire.Elab.Slots.within 8407302318093249380
+MojoGrimoire.Elab.Slots.within 4008739346679049866
 
-MojoGrimoire.Elab.graftPlace 12405213190423672524
+MojoGrimoire.Elab.graftPlace 1068863186513290898
 
-MojoGrimoire.Elab.Slots.of 9879893099129900593
+MojoGrimoire.Elab.Slots.of 13155167782812281427
 
-MojoGrimoire.Elab.Slots.isSlot 4412539338247255568
+MojoGrimoire.Elab.Slots.isSlot 744540327128398368
 
-MojoGrimoire.Elab.Slots.defines 12397241303956198711
+MojoGrimoire.Elab.Slots.defines 623268986514801374
 
-MojoGrimoire.Elab.Slots.above 55037796198869285
+MojoGrimoire.Elab.Slots.above 3027640192146435207
 
-MojoGrimoire.Elab.Slots.movesOf 2118818529561132888
+MojoGrimoire.Elab.Slots.movesOf 2597760509849040838
 
-MojoGrimoire.Elab.transferSlots 8778925992873147584
+MojoGrimoire.Elab.transferSlots 12756775529545464699
 
-MojoGrimoire.Elab.placeOverlaps 907862572025812476
+MojoGrimoire.Elab.placeOverlaps 18154442424619630779
 
-MojoGrimoire.Elab.belowPlace 11106194724179071466
+MojoGrimoire.Elab.belowPlace 17236942304905597300
 
 MojoGrimoire.Elab.belowPlace_self 6694210611469408662
 
-MojoGrimoire.Elab.Slots.partsUnder 2990708345728915145
+MojoGrimoire.Elab.Slots.partsUnder 5709614614474318701
 
-MojoGrimoire.Elab.Slots.partsIn 5070285908315871172
+MojoGrimoire.Elab.Slots.partsIn 7117381328934185968
 
-MojoGrimoire.Elab.Slots.isPart 14902581057575938364
+MojoGrimoire.Elab.Slots.isPart 17624416003301150712
 
-MojoGrimoire.Elab.slotPlace 1581089977227036838
+MojoGrimoire.Elab.slotPlace 3182349224633420629
 
 MojoGrimoire.Elab.OriginStep 13585085015584802815
 
 MojoGrimoire.Elab.Origin 10138257175113876608
 
-MojoGrimoire.Elab.Slots.atReturn 5595390567294385816
+MojoGrimoire.Elab.Slots.atReturn 17552865223684376140
 
-MojoGrimoire.Elab.Slots.retDest 1168270901160469608
+MojoGrimoire.Elab.Slots.retDest 6215087175353868227
 
-MojoGrimoire.Elab.Exits.at 10134887650527597294
+MojoGrimoire.Elab.Exits.at 15467626286937800049
 
-MojoGrimoire.Elab.Slots.wayDest 2915003080818703488
+MojoGrimoire.Elab.Slots.wayDest 5001564157007775158
 
-MojoGrimoire.Elab.Slots.armExits 1068545570264251539
+MojoGrimoire.Elab.Slots.armExits 2535695687563199882
 
-MojoGrimoire.Elab.Slots.atLoop 13220511959658064851
+MojoGrimoire.Elab.Slots.atLoop 4909270911290499604
 
-MojoGrimoire.Elab.Slots.jumps 1789047554157907219
+MojoGrimoire.Elab.Slots.jumps 13233550150721819473
 ```

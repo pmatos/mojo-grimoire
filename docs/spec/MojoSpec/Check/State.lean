@@ -267,99 +267,99 @@ error edge that it leaves by once its moves are done.
 :::
 
 ```pins
-MojoGrimoire.Check.checkRaises 16470040422400260613
+MojoGrimoire.Check.checkRaises 12218519890150135901
 
 MojoGrimoire.Check.Access 8977502636847598518
 
 MojoGrimoire.Check.ShapeStep 6255269356869566053
 
-MojoGrimoire.Check.Shape 14404499502092690302
+MojoGrimoire.Check.Shape 17179784666130216296
 
 MojoGrimoire.Check.ChangeLog 8388287600249377687
 
-MojoGrimoire.Check.ChangeLog.empty 4699366805492366416
+MojoGrimoire.Check.ChangeLog.empty 6316135326788921992
 
-MojoGrimoire.Check.ChangeLog.push 4463464096517889042
+MojoGrimoire.Check.ChangeLog.push 16716128635951099201
 
-MojoGrimoire.Check.ChangeLog.drop 3585404736289617626
+MojoGrimoire.Check.ChangeLog.drop 600888188707504645
 
 MojoGrimoire.Check.ChangeLog.drop_eq 5839251154125268773
 
 MojoGrimoire.Check.ChangeLog.drop_length 1393715548921138716
 
-MojoGrimoire.Check.Path 16333908921507718297
+MojoGrimoire.Check.Path 3423132348887796262
 
 MojoGrimoire.Check.VarState 5423415296378895444
 
 MojoGrimoire.Check.State 14285394777167759058
 
-MojoGrimoire.Check.CheckM 15563031731104366237
+MojoGrimoire.Check.CheckM 11609401921472024557
 
-MojoGrimoire.Check.flowCheckAt 8171801820631419100
+MojoGrimoire.Check.flowCheckAt 6025710238417470463
 
-MojoGrimoire.Check.flowCheck 15136567109118450780
+MojoGrimoire.Check.flowCheck 11478523732496153148
 
-MojoGrimoire.Check.flowThrowAt 12109994946986274208
+MojoGrimoire.Check.flowThrowAt 6603202760901971421
 
-MojoGrimoire.Check.flowThrow 8185863004467649543
+MojoGrimoire.Check.flowThrow 1450376575760172311
 
-MojoGrimoire.Check.restoreKeeping 4204021140697588997
+MojoGrimoire.Check.restoreKeeping 8238482244667244424
 
-MojoGrimoire.Check.inTypePhase 8742810707185365604
+MojoGrimoire.Check.inTypePhase 14925547271986500074
 
-MojoGrimoire.Check.instCheck 14984109936511308217
+MojoGrimoire.Check.instCheck 17745697652900216963
 
-MojoGrimoire.Check.instThrow 6350863323766318582
+MojoGrimoire.Check.instThrow 18056998334964778563
 
-MojoGrimoire.Check.instRecord 12910933974148540176
+MojoGrimoire.Check.instRecord 5235289951772647422
 
-MojoGrimoire.Check.splitPlace 4690467946111396069
+MojoGrimoire.Check.splitPlace 15208007830925109109
 
-MojoGrimoire.Check.splitPlace.indexed 11489903637720092143
+MojoGrimoire.Check.splitPlace.indexed 17080361453271531035
 
-MojoGrimoire.Check.throughTransfer 9390236204909790189
+MojoGrimoire.Check.throughTransfer 8219656268208220306
 
-MojoGrimoire.Check.elementThroughTransfer 4396060377029175727
+MojoGrimoire.Check.elementThroughTransfer 12491546711232732471
 
-MojoGrimoire.Check.initialized 16070083054110685247
+MojoGrimoire.Check.initialized 5210359915312941177
 
-MojoGrimoire.Check.uninitialize 10397713103051784277
+MojoGrimoire.Check.uninitialize 13267010780314078733
 
-MojoGrimoire.Check.partTy 5709932917536265718
+MojoGrimoire.Check.partTy 4896087051965964347
 
-MojoGrimoire.Check.remainder 5258765057820843254
+MojoGrimoire.Check.remainder 5646942180145589581
 
-MojoGrimoire.Check.initPart 10174916111321627397
+MojoGrimoire.Check.initPart 11614743367907665464
 
-MojoGrimoire.Check.partPlace 16308345245353529059
+MojoGrimoire.Check.partPlace 9456358679860567619
 
-MojoGrimoire.Check.below 2204694008738411874
+MojoGrimoire.Check.below 16449062520634926760
 
-MojoGrimoire.Check.union 8359605483939229510
+MojoGrimoire.Check.union 7682555542793989691
 
-MojoGrimoire.Check.atOrBelow 295891643722991109
+MojoGrimoire.Check.atOrBelow 8426672125716056901
 
-MojoGrimoire.Check.partsWithin 11196244702549720320
+MojoGrimoire.Check.partsWithin 5736132813056865246
 
-MojoGrimoire.Check.above 1687328629887440970
+MojoGrimoire.Check.above 8774793291282123170
 
-MojoGrimoire.Check.piecesTo 12720132650290453631
+MojoGrimoire.Check.piecesTo 14559037655287088923
 
-MojoGrimoire.Check.LoopEdge 11453451547526001724
+MojoGrimoire.Check.LoopEdge 12965277890603818589
 
-MojoGrimoire.Check.mutableBinding 8533988577170793583
+MojoGrimoire.Check.mutableBinding 4654794443868805043
 
-MojoGrimoire.Check.withStanding 3526584405955407686
+MojoGrimoire.Check.withStanding 7557257869134970202
 
-MojoGrimoire.Check.standingLiteral 4829543275810090643
+MojoGrimoire.Check.standingLiteral 1954684127600299060
 
-MojoGrimoire.Check.builtInTurn 5979042982931615828
+MojoGrimoire.Check.builtInTurn 2284118150531543237
 
-MojoGrimoire.Check.withSlotted 1554267351114951452
+MojoGrimoire.Check.withSlotted 13220179958082436731
 
-MojoGrimoire.Check.withFlag 17905623246248246767
+MojoGrimoire.Check.withFlag 12006789565860118476
 
-MojoGrimoire.Check.intSingle? 1368206717730866418
+MojoGrimoire.Check.intSingle? 8851036987837617635
 
 MojoGrimoire.Check.Clause 17531590165100990954
 ```

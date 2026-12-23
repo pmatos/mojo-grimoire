@@ -119,19 +119,19 @@ depth, also inside the argument of $`\mathsf{List}[u](e)`.
 :::
 
 ```pins
-MojoGrimoire.Elab.droppedIn 17101384995485426974
+MojoGrimoire.Elab.droppedIn 10190014430479763420
 
-MojoGrimoire.Elab.droppedList 15373149855560703649
+MojoGrimoire.Elab.droppedList 16978510882480872259
 
-MojoGrimoire.Elab.loadsGetter 15533494009054474080
+MojoGrimoire.Elab.loadsGetter 11808699700908364206
 
-MojoGrimoire.Elab.beforeFirst 10320865365379553799
+MojoGrimoire.Elab.beforeFirst 9185661643554030649
 
-MojoGrimoire.Elab.copyInputs 11608363323786762260
+MojoGrimoire.Elab.copyInputs 13484414938526397842
 
-MojoGrimoire.Elab.copyGroups 14025199060329985089
+MojoGrimoire.Elab.copyGroups 13501195306647874225
 
-MojoGrimoire.Elab.copyDrops 13993459398244343941
+MojoGrimoire.Elab.copyDrops 18235375833309207470
 
 MojoGrimoire.Elab.copyDrops_nil 15015801302710908953
 
@@ -139,27 +139,27 @@ MojoGrimoire.Elab.beforeFirst_excludes 10890311514765748371
 
 MojoGrimoire.Elab.copyDrops_excludes 4494808213209662577
 
-MojoGrimoire.Elab.pendingLoads 13749648567866045362
+MojoGrimoire.Elab.pendingLoads 2861054127772950050
 
-MojoGrimoire.Elab.copiesFirst 18388228776897432818
+MojoGrimoire.Elab.copiesFirst 14232575363358465400
 
-MojoGrimoire.Elab.releasesCopies 864894580410083795
+MojoGrimoire.Elab.releasesCopies 437167079838333737
 
-MojoGrimoire.Elab.operandLoads 2534054070401517657
+MojoGrimoire.Elab.operandLoads 10823153579561849561
 
 MojoGrimoire.Elab.Load 2016257905210583879
 
-MojoGrimoire.Elab.mergeDrops 11098672879000844753
+MojoGrimoire.Elab.mergeDrops 18002772556141825151
 
-MojoGrimoire.Elab.elementDrops 615304534673890972
+MojoGrimoire.Elab.elementDrops 12321698762288051914
 
 MojoGrimoire.Elab.ElemPlan 1311585323429185142
 
-MojoGrimoire.Elab.elemPlan 2765276838601229873
+MojoGrimoire.Elab.elemPlan 3096529600535973035
 
-MojoGrimoire.Elab.elemOut 6660412378537019682
+MojoGrimoire.Elab.elemOut 15818231027056961208
 
 MojoGrimoire.Elab.GetterPlan 10411029511250513674
 
-MojoGrimoire.Elab.getterPlan 11686821448123634233
+MojoGrimoire.Elab.getterPlan 11376855370422540703
 ```

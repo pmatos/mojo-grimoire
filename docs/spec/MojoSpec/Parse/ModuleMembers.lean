@@ -31,19 +31,19 @@ MojoGrimoire.Parse.HeldMember 15250856950233636907
 
 MojoGrimoire.Parse.Held 17233767537636425861
 
-MojoGrimoire.Parse.memberNameOf 11295464795211822052
+MojoGrimoire.Parse.memberNameOf 3003313648629949186
 
-MojoGrimoire.Parse.holdItem 1749227548049498524
+MojoGrimoire.Parse.holdItem 8898201699301799499
 
-MojoGrimoire.Parse.Held.all 8913511228262702117
+MojoGrimoire.Parse.Held.all 15412769544778368694
 
-MojoGrimoire.Parse.comparisonSymbols 6556175634734236758
+MojoGrimoire.Parse.comparisonSymbols 13581111160034863956
 
-MojoGrimoire.Parse.usedMembers 3507885242192670577
+MojoGrimoire.Parse.usedMembers 3200048861511213730
 
-MojoGrimoire.Parse.needsMember 6511006735202575239
+MojoGrimoire.Parse.needsMember 821016711382615098
 
-MojoGrimoire.Parse.libraryRequired 10199065617353444784
+MojoGrimoire.Parse.libraryRequired 9101983045201090978
 
-MojoGrimoire.Parse.requiredMethods 13877385830299954
+MojoGrimoire.Parse.requiredMethods 17248768241089188040
 ```

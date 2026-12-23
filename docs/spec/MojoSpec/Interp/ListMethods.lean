@@ -165,39 +165,39 @@ made. A span that extends the list is copied once the list has room.
 :::
 
 ```pins
-MojoGrimoire.Interp.listSource 1588408489110226438
+MojoGrimoire.Interp.listSource 4284698888772420725
 
 
-MojoGrimoire.Interp.listCall 9195425860016960115
+MojoGrimoire.Interp.listCall 7296899468544155253
 
-MojoGrimoire.Interp.elementsEqual 14616247713585156794
+MojoGrimoire.Interp.elementsEqual 9391821137548418686
 
-MojoGrimoire.Interp.listArgs 10062176005524673571
+MojoGrimoire.Interp.listArgs 4914360506276527144
 
-MojoGrimoire.Interp.listMethodRun 7214781555368403893
-
-
-MojoGrimoire.Interp.newLength 12163749355279052150
-
-MojoGrimoire.Interp.readsInPlace 7855863853552206923
-
-MojoGrimoire.Interp.listOperand 897120824597936152
-
-MojoGrimoire.Interp.sideOfResult 7027276467856933634
+MojoGrimoire.Interp.listMethodRun 102260180100517680
 
 
-MojoGrimoire.Interp.loadResult 2470304971596419533
+MojoGrimoire.Interp.newLength 8366484751166757212
 
-MojoGrimoire.Interp.listArgRank 11237182710641767342
+MojoGrimoire.Interp.readsInPlace 11829860188250920923
 
-MojoGrimoire.Interp.listInit 9383845656758471823
+MojoGrimoire.Interp.listOperand 2798658752354271872
 
-MojoGrimoire.Interp.compareFields 16872868201178661120
+MojoGrimoire.Interp.sideOfResult 11588326048955181096
 
 
-MojoGrimoire.Interp.sideOf 1996644635685127514
+MojoGrimoire.Interp.loadResult 18208860377834455763
 
-MojoGrimoire.Interp.seqElem 4597934905147850655
+MojoGrimoire.Interp.listArgRank 11239822848947925259
 
-MojoGrimoire.Interp.builtinMethod 4145427526151286263
+MojoGrimoire.Interp.listInit 17576865909729324182
+
+MojoGrimoire.Interp.compareFields 10616271666352481800
+
+
+MojoGrimoire.Interp.sideOf 7326291352441085577
+
+MojoGrimoire.Interp.seqElem 1287509899453021822
+
+MojoGrimoire.Interp.builtinMethod 16184990635302645746
 ```

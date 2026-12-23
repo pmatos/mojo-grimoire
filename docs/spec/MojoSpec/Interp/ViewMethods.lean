@@ -48,9 +48,9 @@ view, have no defined behaviour.
 :::
 
 ```pins
-MojoGrimoire.Interp.viewSlice 14335250304431525766
+MojoGrimoire.Interp.viewSlice 2233348923259280335
 
-MojoGrimoire.Interp.viewStore 3790117147763740364
+MojoGrimoire.Interp.viewStore 4291788276661491739
 
-MojoGrimoire.Interp.viewMethodRun 12491605650307723158
+MojoGrimoire.Interp.viewMethodRun 11086999150940933175
 ```

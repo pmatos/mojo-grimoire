@@ -69,57 +69,57 @@ at a deeper type makes another each round; the rounds are bounded.
 :::
 
 ```pins
-MojoGrimoire.Parse.instanceOf 9950552048743728914
+MojoGrimoire.Parse.instanceOf 6153134234391131104
 
-MojoGrimoire.Parse.Place.mapIn 7105792341202715652
+MojoGrimoire.Parse.Place.mapIn 12986724277117548330
 
-MojoGrimoire.Parse.Expr.mapIn 10923075670215793462
+MojoGrimoire.Parse.Expr.mapIn 16405464746903944327
 
-MojoGrimoire.Parse.Expr.listMapIn 7342565312230480599
+MojoGrimoire.Parse.Expr.listMapIn 10189420022278868029
 
-MojoGrimoire.Parse.Stmt.mapIn 10471663708427250983
+MojoGrimoire.Parse.Stmt.mapIn 12535791301773591899
 
-MojoGrimoire.Parse.Stmt.blockMapIn 9773010686317685097
+MojoGrimoire.Parse.Stmt.blockMapIn 16177886872692370435
 
-MojoGrimoire.Parse.FunDecl.mapIn 10489750288332999797
+MojoGrimoire.Parse.FunDecl.mapIn 4025169213243476168
 
-MojoGrimoire.Parse.mapFuns 17021686975624736373
+MojoGrimoire.Parse.mapFuns 12855530497966901021
 
-MojoGrimoire.Parse.explicitCall 5665177731589489722
+MojoGrimoire.Parse.explicitCall 8531269432150063892
 
-MojoGrimoire.Parse.renameCall 1202771124076482581
+MojoGrimoire.Parse.renameCall 17572488661185619091
 
-MojoGrimoire.Parse.boundMethods 7228173014138586784
+MojoGrimoire.Parse.boundMethods 4168178267056563040
 
-MojoGrimoire.Parse.archetype 10521302252016978631
+MojoGrimoire.Parse.archetype 9122900351695259161
 
-MojoGrimoire.Parse.withArchetypesOf 2611776391711584361
+MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 
-MojoGrimoire.Parse.withArchetypes 5752448352754833453
+MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
-MojoGrimoire.Parse.Place.callNames 16024509301732454107
+MojoGrimoire.Parse.Place.callNames 11885760813733680880
 
-MojoGrimoire.Parse.Expr.callNames 1377247026674712256
+MojoGrimoire.Parse.Expr.callNames 6729917950535743041
 
-MojoGrimoire.Parse.Expr.listCallNames 16478603380546500631
+MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
-MojoGrimoire.Parse.Stmt.callNames 12367802163332785639
+MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
 
-MojoGrimoire.Parse.Stmt.blockCallNames 14419460946523893743
+MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
-MojoGrimoire.Parse.programCallNames 15874276492744457810
+MojoGrimoire.Parse.programCallNames 15073656582373049830
 
-MojoGrimoire.Parse.withInstances 2220439548173435290
+MojoGrimoire.Parse.withInstances 9701104442702301341
 
-MojoGrimoire.Parse.inferInstances 12605723307374730770
+MojoGrimoire.Parse.inferInstances 10767254307397814825
 
-MojoGrimoire.Parse.instanceRounds 13018609152452998201
+MojoGrimoire.Parse.instanceRounds 590891863419091774
 
-MojoGrimoire.Parse.Ty.structNames 12510233686119910091
+MojoGrimoire.Parse.Ty.structNames 3902472229289980742
 
-MojoGrimoire.Parse.FnParams.structNames 13919014169902147488
+MojoGrimoire.Parse.FnParams.structNames 17090262890851030719
 
-MojoGrimoire.Parse.boundMarkers 6367148917348916238
+MojoGrimoire.Parse.boundMarkers 9547228752930563086
 
-MojoGrimoire.Parse.markVia 7459767573161216108
+MojoGrimoire.Parse.markVia 15176819777345817630
 ```

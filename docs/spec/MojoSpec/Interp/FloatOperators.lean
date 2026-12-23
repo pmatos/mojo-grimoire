@@ -41,31 +41,31 @@ the conversion is outside the subset.
 :::
 
 ```pins
-MojoGrimoire.Interp.floatArithmetic 3860454589509665852
+MojoGrimoire.Interp.floatArithmetic 5334594616076802367
 
-MojoGrimoire.Interp.outsideByteFloat 15031040391422118515
+MojoGrimoire.Interp.outsideByteFloat 10839719237883544009
 
-MojoGrimoire.Core.FloatOp.evalStored? 6681467819249665240
+MojoGrimoire.Core.FloatOp.evalStored? 5058048602851571342
 
-MojoGrimoire.Core.FloatOp.evalRuntimeByte? 13136143188392237323
+MojoGrimoire.Core.FloatOp.evalRuntimeByte? 14137082992329176340
 
-MojoGrimoire.Interp.floatBinary 10352426500652591883
+MojoGrimoire.Interp.floatBinary 3356413911112505341
 
-MojoGrimoire.Core.ScalarFloat.powInt 4761236502066396808
+MojoGrimoire.Core.ScalarFloat.powInt 11017504854948849051
 
-MojoGrimoire.Core.ScalarFloat.powFloat? 13710591464757365532
+MojoGrimoire.Core.ScalarFloat.powFloat? 15896109055199227159
 
-MojoGrimoire.Core.SpecialFloat.mul? 4769565728607171943
+MojoGrimoire.Core.SpecialFloat.mul? 8154639031935043998
 
-MojoGrimoire.Interp.floatCompare 608566408564782065
+MojoGrimoire.Interp.floatCompare 5635133669806548903
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Interp.floatSign 18161990022393004249
+MojoGrimoire.Interp.floatSign 10490210801441570234
 
-MojoGrimoire.Interp.castNumber 16722398551294048233
+MojoGrimoire.Interp.castNumber 13028915623774052210
 
-MojoGrimoire.Core.ScalarFloat.unary 6895262459250697468
+MojoGrimoire.Core.ScalarFloat.unary 10453115703318551052
 
-MojoGrimoire.Core.Number.cast? 5421050068149660102
+MojoGrimoire.Core.Number.cast? 8603685692609129461
 ```

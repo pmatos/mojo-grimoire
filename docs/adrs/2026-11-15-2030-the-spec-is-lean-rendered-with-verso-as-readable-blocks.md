@@ -24,7 +24,7 @@ Tier: direction; area: spec
 - A definition's fingerprint covers its type and its source text without
   comments, and not the term that Lean compiles the text to. A type that
   the definition uses counts by its name, and the block that explains the
-  type changes with it.
+  type changes with it. The human chose this on 2026-12-23.
 - **The spec documents the language, not the software.** It specifies Mojo
   as the model defines it, in chapters on structure, validation,
   destruction, execution and soundness. It does not render the modules that

@@ -31,15 +31,15 @@ holds, or 0 when it is empty.
 
 ```pins
 
-MojoGrimoire.Parse.hasherSource 10045868434245037923
+MojoGrimoire.Parse.hasherSource 14286723664677849779
 
-MojoGrimoire.Parse.hasherDecl 9890897637143813422
+MojoGrimoire.Parse.hasherDecl 10839014413173682934
 
-MojoGrimoire.Parse.hashable 5719072416316210821
+MojoGrimoire.Parse.hashable 5687222711704880127
 
-MojoGrimoire.Parse.hashParts 1706682157577393861
+MojoGrimoire.Parse.hashParts 9618984588535653182
 
-MojoGrimoire.Parse.hashSource 6592587999013679183
+MojoGrimoire.Parse.hashSource 6738393493002757500
 
-MojoGrimoire.Parse.hashDecl 897649388889585053
+MojoGrimoire.Parse.hashDecl 1761957960622503809
 ```

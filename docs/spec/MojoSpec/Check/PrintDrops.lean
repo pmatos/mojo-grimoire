@@ -42,11 +42,11 @@ those getters invalidate are checked in these steps (`settleSteps`).
 :::
 
 ```pins
-MojoGrimoire.Check.finishPrint 6341958214304622851
+MojoGrimoire.Check.finishPrint 6443430222214691104
 
-MojoGrimoire.Check.printGroups 8709547388180869675
+MojoGrimoire.Check.printGroups 7292404904933922884
 
-MojoGrimoire.Check.checkPrintMoves 11661175702984114025
+MojoGrimoire.Check.checkPrintMoves 2485463682194432882
 
-MojoGrimoire.Check.checkPrintLiteralDrops 9123583483275156711
+MojoGrimoire.Check.checkPrintLiteralDrops 1223480170820989589
 ```

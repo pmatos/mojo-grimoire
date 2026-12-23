@@ -62,31 +62,31 @@ operands are the same NaN. Only `!=` is true for such a pair.
 :::
 
 ```pins
-MojoGrimoire.Core.FloatNumber.isNaN 14959449159521338811
+MojoGrimoire.Core.FloatNumber.isNaN 12670609186026080338
 
-MojoGrimoire.Core.FloatNumber.isNegativeZero 18443676792909428515
+MojoGrimoire.Core.FloatNumber.isNegativeZero 11501660033510069505
 
-MojoGrimoire.Core.FloatNumber.negative 2454518145066759341
+MojoGrimoire.Core.FloatNumber.negative 17438740141439647859
 
-MojoGrimoire.Core.FloatNumber.neg 14383977424801570455
+MojoGrimoire.Core.FloatNumber.neg 5981978502572767588
 
-MojoGrimoire.Core.FloatNumber.literalPlus 16673529543300810130
+MojoGrimoire.Core.FloatNumber.literalPlus 15866990083564114867
 
-MojoGrimoire.Core.FloatNumber.literalBool 12396212847574904122
+MojoGrimoire.Core.FloatNumber.literalBool 4306482562369186928
 
-MojoGrimoire.Core.ScalarFloat.ofLiteral 2548935063313467760
+MojoGrimoire.Core.ScalarFloat.ofLiteral 8227217629862595498
 
-MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
+MojoGrimoire.Core.FloatNumber.toBool 13169503225850844850
 
-MojoGrimoire.Core.ScalarFloat.unary 6895262459250697468
+MojoGrimoire.Core.ScalarFloat.unary 10453115703318551052
 
-MojoGrimoire.Core.FloatFormat.unsignedZero 151131325503398934
+MojoGrimoire.Core.FloatFormat.unsignedZero 2387890739040014907
 
-MojoGrimoire.Core.FloatNumber.order? 1949584794913624300
+MojoGrimoire.Core.FloatNumber.order? 18292138508246213183
 
 MojoGrimoire.Core.FloatCmp 10585753138052919872
 
-MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
+MojoGrimoire.Core.FloatCmp.eval 15273233520112403010
 
-MojoGrimoire.Core.FloatCmp.evalStored? 5036743865273760518
+MojoGrimoire.Core.FloatCmp.evalStored? 11498510882132122512
 ```
