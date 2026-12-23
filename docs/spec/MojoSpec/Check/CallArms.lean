@@ -57,6 +57,4 @@ type names (`settledSig`).
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
 MojoGrimoire.Check.builtinCall 11403103927431196867
-
-
 ```
