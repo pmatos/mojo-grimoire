@@ -18,7 +18,7 @@ def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
   if isLayout f then return .str ""
   let some fd := findFun prog f | throw (.unknownVariable f)
   instCall prog f
-  pure (funTy fd)
+  pure (funTy prog fd)
 
 /-- The type of the value `e` where a value of the type `t` is expected,
 given `value`, its check: a function of the program named as a value

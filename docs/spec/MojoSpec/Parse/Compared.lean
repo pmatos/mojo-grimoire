@@ -233,7 +233,7 @@ MojoGrimoire.Parse.showable 709813700482485113
 
 MojoGrimoire.Parse.boundLiteral 6735693844699325527
 
-MojoGrimoire.Parse.TyEnv.leafTy 18164377402042206386
+MojoGrimoire.Parse.TyEnv.leafTy 2455345501254837879
 
 MojoGrimoire.Parse.TyEnv.literalFit 5557833717504857932
 
