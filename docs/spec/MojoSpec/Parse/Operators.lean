@@ -26,7 +26,7 @@ $`-9`, `2 ** 3 ** 2` is $`512`, and `x ** -y` negates `y` alone.
 
 :::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
 *Definition: tokens that start an operand.* A token can start an
-expression when it is a number or a string literal, one of the symbols
+expression when it is a number, a string literal or the start of a t-string, one of the symbols
 `+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
 keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
@@ -74,7 +74,7 @@ MojoGrimoire.Parse.stringRest 18255458067004723072
 
 MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
 
-MojoGrimoire.Parse.startsOperand 13913076104536322388
+MojoGrimoire.Parse.startsOperand 7116464292282189471
 
 MojoGrimoire.Parse.compOps 10783235882272801618
 

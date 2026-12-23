@@ -64,7 +64,8 @@ def main():
   holds for a member of a quoted literal, such as `"ab".codepoints()` outside the header of a loop; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A t-string, `s.codepoints()` and the other iterators over a text outside the
+- A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
+  gives inside a `try`; an import of `TString`; `s.codepoints()` and the other iterators over a text outside the
   header of a loop, `Codepoint.from_u32`, and a method
   of a constant such as `String.digits.find("3")`. Of the views of a text: a change,
   a copy or a literal of a list of them, one as a value of a conditional expression,

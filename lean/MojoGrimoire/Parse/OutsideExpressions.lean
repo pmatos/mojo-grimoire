@@ -232,6 +232,26 @@ def outsideLateView := "a variable of a view with no initial value"
 /-- A conditional expression that gives a view is outside the subset (#1225). -/
 def outsideViewConditional := "a conditional expression with a view as one of its values"
 
+/-- What a t-string is that a list, a tuple or a call keeps while what it refers
+to can change or die, which is outside the subset (#1820). -/
+def outsideTemplate := "a t-string with a hole, held by another value"
+
+/-- Whether one of `es` is a t-string as a value that shows a value that can
+change, or that dies with it: a t-string holds references, and the model's value
+only its text. An argument of a function lives as long as the call, so there
+only a hole with a struct counts, which writes itself, and one that shares a
+variable with another argument. -/
+def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (es : List Expr) : Bool :=
+  let root : Expr → Option Name
+    | .place p | .transfer p | .copy p => some (MojoGrimoire.Check.splitPlace p).1
+    | _ => none
+  es.any fun
+    | .call f [.call "String" args] => isTemplateValue f && (splitLayout args).2.any fun e =>
+      !(e matches .str _ | .int _ | .num _ | .bool _) && (!argument ||
+        (inferExpr sc.prog env .unknown e).2.any (· matches .struct _) ||
+        (root e).any fun x => es.any (root · == some x))
+    | _ => false
+
 mutual
 /-- The first construct outside the subset and the type of the place.
 Carry the type up the path as in `TyEnv.placeTy` so each access examines
@@ -280,16 +300,18 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
+    if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
     (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
+    if sc.heldTemplate env true (.place p :: args) then some outsideTemplate else
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a
   | .binary _ a b => Expr.typedOutside sc env a <|> Expr.typedOutside sc env b
   | .list t es | .listInit t es =>
     Expr.listTypedOutside sc env es <|>
-      if holdsViews t then some outsideViewList else none
+      if holdsViews t then some outsideViewList else if sc.heldTemplate env false es then some outsideTemplate else none
   | .withDrops e _ _ _ | .temp _ e => Expr.typedOutside sc env e
 
 /-- Walk the expressions and their matching parameters in source order. -/

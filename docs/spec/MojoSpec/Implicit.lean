@@ -46,6 +46,8 @@ import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.TextValues
 import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.TextLoops
+import MojoSpec.Parse.TemplateParts
+import MojoSpec.Parse.Templates
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.Implicit
@@ -192,6 +194,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.TextTypes "The type of a view of a literal" MojoSpec.Parse.TextTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TextLoops "Loops over a text" MojoSpec.Parse.TextLoops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TemplateParts "What a t-string writes" MojoSpec.Parse.TemplateParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}

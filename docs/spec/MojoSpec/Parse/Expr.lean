@@ -48,7 +48,7 @@ argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces MojoGrimoire.Parse.keywordIndex
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.templateParts MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces MojoGrimoire.Parse.keywordIndex
 *Definition: expressions.* An index that has a name may be a slice, as in
 `s[byte=1:3]`.
 
@@ -61,7 +61,7 @@ e & ::= & p \mathrel{:=} e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
  & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
- & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
+ & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathit{tstring}^+ \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
@@ -123,6 +123,8 @@ A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
 and around other expressions a set. A comma may follow the last element or pair.
 `Span(e)` makes a view of the list, the array or the view $`e`.
+A t-string holds an expression in each of its holes, and t-strings that stand
+side by side are one.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
 after a name that hold several arguments, a type, or an argument with the
@@ -149,7 +151,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 9000395264427960367
+MojoGrimoire.Parse.primary 4647182074218433124
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
@@ -186,4 +188,6 @@ MojoGrimoire.Parse.compareRest 1853366384269718739
 MojoGrimoire.Parse.chainLinks 13120146580984300946
 
 MojoGrimoire.Parse.keywordIndex 16745557508899711649
+
+MojoGrimoire.Parse.templateParts 4921022832781723857
 ```

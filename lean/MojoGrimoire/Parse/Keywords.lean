@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Callees
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.TemplateParts
 
 /-!
 The binding of a call's arguments to the parameters of its callee (#1740).
@@ -201,6 +202,8 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       let (g, vs) := boundTo prog env f ps filled values
       .call (boundCallee g) vs
     | .error why => .call (misboundCallee why) values
+  if f == templateCall then env.templateValue args else
+  if f == "$raise" then (env.templateWriter f args).getD (.call f args) else
   if (boundName? f).isSome || f.startsWith "$" then .call f args else
   if isVectorName f && !plain then
     .call (if names == [some "fill"] then fillCallee f else noMatchName (methodCallee f "__init__")) values else
@@ -225,10 +228,10 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       let cs := funCallees prog f
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
-        if plain then .call f args else
+        if plain then (env.templateWriter f args).getD (.call f args) else
         if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
-            (.call f args) fun (g, vs) => .call g vs)
+            (.call f args) fun (g, vs) => (env.templateWriter g vs).getD (.call g vs))
       else if plain && !marked cs then .call f args else
       match bindTo prog env cs names values known with
       | .call g vs => .call (boundCallee g) vs
@@ -287,7 +290,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
-      if plain then .method p m args else
+      if plain then .method p m (if textTy t then env.writerArgs m args else args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then bindSplit names values
           else env.library? prog (libraryMethod t m) m names values

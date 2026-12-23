@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Term
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.Comprehension
 
@@ -337,8 +338,27 @@ def primary (fuel : Nat) : P Term :=
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") => let _ ← next; .expr <$> braces n [] []
+    | some (.sym "t\"") => .expr <$> .call templateCall <$> templateParts n ""
     | some (.indent _) => fail "a line at the column of no statement"
     | _ => fail "expected an expression"
+
+/-- Reads a t-string and those right after it, which are parts of one
+(#1820), after the text `before`. -/
+def templateParts (fuel : Nat) (before : String) : P (List Expr) :=
+  match fuel with
+  | 0 => fail "too long"
+  | n + 1 => do
+    let _ ← acceptSym templateOpen
+    let some (.str s) ← peek | fail "a t-string without an end"
+    let _ ← next
+    let text := before ++ s
+    if ← acceptSym templateClose then
+      if ← atSym templateOpen then templateParts n text else pure [.str text]
+    else
+      expectSym "{"
+      let e ← expr n
+      expectSym "}"
+      pure (.str text :: e :: (← templateParts n ""))
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a

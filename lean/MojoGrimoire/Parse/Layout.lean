@@ -35,15 +35,20 @@ def wordsBeforeOperand : List String :=
 def endsOperand : Tok → Bool
   | .ident x => !wordsBeforeOperand.contains x
   | .int _ | .float _ | .str _ => true
-  | .sym s => [")", "]", "}", "^", "..."].contains s
+  | .sym s => [")", "]", "}", "^", "...", templateClose].contains s
   | _ => false
 
 /-- Whether the token `t` can go on with an expression that is complete
 without it, as an infix operator does. -/
 def carriesOn : Tok → Bool
   | .ident x => ["if", "and", "or", "in", "is", "not", "raises", "where"].contains x
-  | .sym s => !([")", "]", "}", "{", ";", "~", "@", "..."].contains s)
+  | .sym s => !([")", "]", "}", "{", ";", "~", "@", "...", templateOpen].contains s)
   | _ => false
+
+/-- Whether the string or the t-string that `t` starts joins the one that `last`
+ends. -/
+def joins (last t : Tok) : Bool :=
+  (last matches .str _) && (t matches .str _) || last == .sym templateClose && t == .sym templateOpen
 
 /-- The words that start a line at file scope. -/
 def fileWords : List String := ["def", "fn", "async", "struct", "trait", "comptime", "import", "from", "pass"]
@@ -51,7 +56,7 @@ def fileWords : List String := ["def", "fn", "async", "struct", "trait", "compti
 /-- Whether the token `t`, no infix operator, can start an operand: after a
 `^` it makes this an exclusive or. -/
 def startsTransferred : Tok → Bool
-  | .ident _ | .int _ | .float _ | .str _ | .sym "~" => true
+  | .ident _ | .int _ | .float _ | .str _ | .sym "~" | .sym "t\"" => true
   | _ => false
 
 /-- What a statement is, as far as its lines depend on it: one with no block; a
@@ -171,7 +176,7 @@ def Layout.needs (st : Layout) (next : Tok) : Bool :=
   | .sym "." => true
   | .sym "," => st.head == .asserts
   | .sym ":" => st.opened.isNone
-  | .sym s => !([")", "]", "}", "^", "=", ";", "@", "..."].contains s) && (s.length == 1 || !s.endsWith "=" ||
+  | .sym s => !([")", "]", "}", "^", "=", ";", "@", "...", templateClose].contains s) && (s.length == 1 || !s.endsWith "=" ||
       ["==", "!=", "<=", ">=", ":="].contains s)
   | _ => false
 
@@ -220,8 +225,7 @@ def Layout.goesOn (st : Layout) (c : Nat) (next : Tok) : Bool :=
       | .ident "as" => st.head == .clause && st.waits
       | .sym ":" => deeper || (if st.waits then st.head == .clause else true)
       | .sym "," => deeper || st.head == .asserts
-      | .str _ => deeper && (st.last matches .str _)
-      | _ => deeper && (carriesOn next || st.last == .sym "^" && startsTransferred next)
+      | _ => deeper && (joins st.last next || carriesOn next || st.last == .sym "^" && startsTransferred next)
 
 /-- Whether the line at the column `c` that starts with `next` goes on with
 what is in the brackets of a group or a list. -/
@@ -229,7 +233,7 @@ def Layout.goesOnInGroup (st : Layout) (c : Nat) (next : Tok) : Bool :=
   c > st.column && !st.oneLine || st.needs next ||
     [.ident "else", .ident "for", .sym ",", .sym ":", .sym ")", .sym "]"].contains next ||
     !(st.last == .sym "," || endsOperand st.last && carriesOn next || st.last == .sym "^" && startsTransferred next ||
-      (st.last matches .str _) && (next matches .str _))
+      joins st.last next)
 
 /-- Whether the tokens `ts` start with a string alone on its line, and the
 column of the line after it, if there is one. -/

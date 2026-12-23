@@ -91,6 +91,6 @@ def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
   let given := (names.zip values).filter fun (n, e) => !(n == some "flush" && e matches .bool _)
   guard (given.all (·.1 != some "flush"))
   let place (x : Name) := given.findIdx? (·.1 == some x)
-  pure (f, TextLayout.mark ⟨place "sep", place "end"⟩ :: given.map (·.2))
+  pure (f, TextLayout.mark { sep := place "sep", stop := place "end" } :: given.map (·.2))
 
 end MojoGrimoire.Parse

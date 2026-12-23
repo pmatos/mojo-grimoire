@@ -70,6 +70,14 @@ of views, a copy or a transfer of a list of views, and its methods, such as `app
 `pop`, are outside the subset.
 :::
 
+:::readable MojoGrimoire.Parse.outsideTemplate MojoGrimoire.Parse.TypedScope.heldTemplate
+A t-string refers to the variables in its holes. A list, a tuple or an
+Optional that holds a t-string with a hole other than a literal is outside the
+subset, since the variable can change or die while the t-string is held. As an
+argument of a call, only one whose hole holds a struct, or shares a
+variable with another argument, is outside.
+:::
+
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
@@ -121,7 +129,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 9000395264427960367
+MojoGrimoire.Parse.primary 4647182074218433124
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -131,7 +139,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 14538133807698748844
+MojoGrimoire.Parse.Expr.typedOutside 9576735472277157557
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 
@@ -174,4 +182,8 @@ MojoGrimoire.Parse.holdsViews 7002583954608872122
 MojoGrimoire.Parse.outsideViewList 1239325242473434725
 
 MojoGrimoire.Parse.outsideViewListCopy 331845555367959175
+
+MojoGrimoire.Parse.outsideTemplate 3814240925946094434
+
+MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 ```

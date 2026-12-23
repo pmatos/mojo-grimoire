@@ -163,7 +163,7 @@ def declareTuple : Nat → Program → Name → Program
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if [hasherName, staticName, codepointName].contains s || isVectorName s then some []
+    match if [hasherName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
       else appliedArguments prog s with
     | none => prog
     | some ts =>
