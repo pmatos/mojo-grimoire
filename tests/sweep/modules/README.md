@@ -222,7 +222,7 @@ three `behind.json` list the other 155:
 - `load_main_struct_order` and `star_prelude_struct` differ in one file too.
   In `mod_print` a module that is printed is `notPrintable`.
 
-On 7,100 random programs of up to six files, from the generator that found
-the rule, the model differs from the rule's predictor on 3. In each, an
+On 9,200 random programs of up to six files, from the generator that found
+the rule, the model differs from the rule's predictor on 4. In each, an
 imported struct and a function that is needed only later both have an error,
 and the model reports the other one first.

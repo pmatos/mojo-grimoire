@@ -148,13 +148,13 @@ MojoGrimoire.Parse.fileScopeError 1876619016853678309
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.addStruct 3273832633923178339
+MojoGrimoire.Parse.addStruct 11246559542180301043
 
-MojoGrimoire.Parse.addFun 15378918273660118258
+MojoGrimoire.Parse.addFun 5453571703772413870
 
-MojoGrimoire.Parse.decls 13697607377391440598
+MojoGrimoire.Parse.decls 4531872254025574535
 
-MojoGrimoire.Parse.parseLines 3401613768012502441
+MojoGrimoire.Parse.parseLines 15830767443724967908
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -167,4 +167,6 @@ MojoGrimoire.Parse.traitMembers 8672270732992331955
 MojoGrimoire.Parse.traitDecl 18298849395834434523
 
 MojoGrimoire.Parse.takeMemberGenerics 7363213579599424990
+
+MojoGrimoire.Parse.parseTokens 14953796720921541442
 ```

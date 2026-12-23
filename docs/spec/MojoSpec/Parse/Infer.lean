@@ -110,7 +110,7 @@ MojoGrimoire.Parse.inferRaw 8168286753656263273
 
 MojoGrimoire.Parse.parse 11898110500683748399
 
-MojoGrimoire.Parse.inferDeclared 4077176970210954606
+MojoGrimoire.Parse.inferDeclared 1934242637928133835
 
 MojoGrimoire.Parse.inferWithTuples 13872079326384704620
 
