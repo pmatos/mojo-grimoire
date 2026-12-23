@@ -26,24 +26,22 @@ leaves another way, the value of the `return` dies first. On the normal end,
 a value that only an error would still use dies first.
 :::
 
-:::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.firstArm MojoGrimoire.Elab.elabLoopWith
+:::readable MojoGrimoire.Elab.elabIfWith MojoGrimoire.Elab.firstArm MojoGrimoire.Elab.edgesLive MojoGrimoire.Elab.elabLoopWith
 *Definition: branch and loop completion.* A branch combines the live slots
 of its two arms, makes the condition's destruction explicit, and releases
-values on each edge in ownership order. A value that dies when a case of a
-`match` fails dies before the jump to the cases after it. A protected body also keeps the
-values its handler or cleanup can read, and its `raise` statements go to
-the slots live where the handler starts and after the statement, or to
+values on each edge in ownership order. A slot that dies as the run takes one
+of two ways must be whole there, so its assigned parts live until the condition
+is read (`edgesLive`). A value that dies when a case of a `match` fails dies
+before the jump to the cases after it. In a protected body, a statement that
+raises goes to the slots live where the handler starts, or to
 those live where the cleanup starts when the error goes on after it, so
-the values that neither reads die before the error leaves. A `return`, a
+the values that neither reads die before the error leaves. The normal end of
+the body goes on to the cleanup or to the `else` clause, when there is one. A `return`, a
 `break` and a `continue` in the body of a `finally` go to those live where
 the cleanup starts when that way goes on after it, and the cleanup has a
-copy for each way (`elabCleanup`). On the path that completes a
-protected body, a value needed only by its handler dies right after the
-body's last statement that may raise (`tryEarly`), or else when the body
-completes; when no error of the body reaches the handler, the handler
-keeps nothing alive and the body goes on with the slots live after the
-statement. A branch that a literal condition rules out keeps nothing
-alive either (`runArms`). On a raise, any value
+copy for each way (`elabCleanup`). An error in the `else` clause of a `try` goes to those live where one
+of the whole `try` goes. A branch that a literal condition rules out keeps
+nothing alive (`runArms`). On a raise, any value
 that remains in a slot that the handler does not need dies before
 the handler begins, except one that a `finally` around it still uses
 when the error goes on (`spareFor`). Both releases skip slots that are already empty.
@@ -57,15 +55,31 @@ was that test. Values already consumed, destroyed or moved by the test
 are not destroyed again along those edges.
 :::
 
+:::readable MojoGrimoire.Elab.raiseDrops MojoGrimoire.Elab.raiseDropsBlock MojoGrimoire.Elab.raisedGone
+*Definition: values of the body that an error ends.* A variable from around
+the `try` may get a value in the protected body that a later statement
+of the body reads, and the handler does not. When a statement in between
+raises, that value dies as the handler or the cleanup starts. Those values
+are found where the ways of the errors in the body start, but for an error
+that a `try` inside the body catches.
+:::
+
 ```pins
+MojoGrimoire.Elab.elabCleanup 14039388367422939858
 
-MojoGrimoire.Elab.elabCleanup 7591312282057288726
+MojoGrimoire.Elab.atWay 3047240621541220635
 
-MojoGrimoire.Elab.atWay 513377445007374667
-
-MojoGrimoire.Elab.elabIfWith 17925081232629887028
+MojoGrimoire.Elab.elabIfWith 15779596336374773306
 
 MojoGrimoire.Elab.firstArm 374996087020708865
 
-MojoGrimoire.Elab.elabLoopWith 9284420761283837458
+MojoGrimoire.Elab.elabLoopWith 17620548440733353712
+
+MojoGrimoire.Elab.edgesLive 11312884428250902518
+
+MojoGrimoire.Elab.raiseDrops 6006661747346063747
+
+MojoGrimoire.Elab.raiseDropsBlock 15352020925818800844
+
+MojoGrimoire.Elab.raisedGone 2236689934203492161
 ```

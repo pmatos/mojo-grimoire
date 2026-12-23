@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.word MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -51,7 +51,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -65,7 +65,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
-\mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin} \\
+\mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
  & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, 1] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
@@ -73,7 +73,8 @@ $$`\begin{array}{lcl}
 
 A number type is written by its name or through the field $`x` of `DType`
 that stands for it (`MojoGrimoire.Core.NumTy`). An integer literal $`n` read as a type is a value where a type is
-expected, which is rejected later (`literalTy`). A function type's
+expected, which is rejected later (`literalTy`). A function type that is not
+`thin` is a trait, not a type, and its text is its name. A function type's
 parameters are separated by commas, and a parameter
 with no convention is $`\mathsf{read}`. The markers `*` and `/` stand among them
 as in a declaration, and a default value is an integer or a Boolean literal. An unnamed parameter may have
@@ -85,7 +86,12 @@ unnamed parameter of that type. A parameter cannot be named `_`, `None`
 or `__is_run_in_comptime_interpreter`. A function type with no result
 returns $`\mathsf{None}`. A leading `read` is a syntax error, as in a
 declaration, and so are a parameter with the convention `ref`, `out` or
-`deinit`, a function type with no `thin`, and an effect written twice.
+`deinit`, a function type with no `thin`, and an effect written twice. The
+effects stand in any order. `abi(s)` holds a text, `"C"` or `"c"` for the
+conventions of C, `"Mojo"` or `"mojo"` for those of a function that has no
+`abi`. The conventions of C exclude `raises`, a syntax error. Any other text
+is rejected later (`abiError`). A text that is not a literal is outside the
+subset.
 
 The size $`n` of an array is an integer literal, or a value known at compile
 time. A name with arguments in brackets is the type that a declaration with
@@ -106,6 +112,17 @@ element type says whether the view can change its elements. A place in
 `origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
 hold views, such as a list of views, is outside the subset.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
+$`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
+The section on the syntax of pointers gives its other names and origins.
+:::
+
+:::readable MojoGrimoire.Parse.textView MojoGrimoire.Parse.bareTextView
+*Definition: the type of a view of a text.* `StringSpan[o]` is a view of a text whose
+origin is `o`: `origin_of(p)` for a place, or `v.origin` for another view. `StringSpan`
+with no origin takes that of the value, so it is the type of a parameter or of a
+variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
+variable with no value, it is incomplete and is rejected. The older name `StringSlice`
+means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
@@ -115,9 +132,9 @@ MojoGrimoire.Parse.loopExits 504114154156664219
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 421531831758743957
+MojoGrimoire.Parse.name 11033434168793813631
 
-MojoGrimoire.Parse.memberName 3654043606679015588
+MojoGrimoire.Parse.memberName 738884926086085737
 
 MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
@@ -127,8 +144,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 7330673726179157406
-
+MojoGrimoire.Parse.ty 8950155094358124284
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -136,7 +152,7 @@ MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.bindingName 12954709801482099660
+MojoGrimoire.Parse.bindingName 1782204436573647588
 
 MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
@@ -144,15 +160,13 @@ MojoGrimoire.Parse.fnParams 1373579008691090495
 
 MojoGrimoire.Parse.fnConv 5507441143185307144
 
-MojoGrimoire.Parse.fnEffects 8666643670316333642
-
 MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 13897219737252547816
 
-MojoGrimoire.Parse.heldType 7259496835595421475
+MojoGrimoire.Parse.heldType 14240023610052063269
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
 
@@ -165,4 +179,16 @@ MojoGrimoire.Parse.originPlaces 2316204971265821610
 MojoGrimoire.Parse.viewOrigin 1312474595681935654
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
+
+MojoGrimoire.Parse.word 14161192423671903780
+
+MojoGrimoire.Parse.functionTrait 3401585425185642271
+
+MojoGrimoire.Parse.textView 15546385681446800892
+
+MojoGrimoire.Parse.bareTextView 16998758143144136241
+
+MojoGrimoire.Parse.abiEffect 9273732734901484451
+
+MojoGrimoire.Parse.effects 11029405320165481115
 ```

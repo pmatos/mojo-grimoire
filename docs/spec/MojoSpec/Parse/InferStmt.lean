@@ -131,6 +131,8 @@ A variable declared with the type `Optional` alone holds a value of the type
 that its initial value has.
 A declaration whose value is a view gives the variable the type of the
 view, and binds it to what the view shows.
+A written pointer type that leaves its origin open takes that of the initial
+value. The places that a `ref` binding names are kept for the pointers made of it.
 :::
 
 ```pins
@@ -143,12 +145,13 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 7928889816208282048
+MojoGrimoire.Parse.inferSimpleStmt 834758389810933186
+
 
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
 MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 

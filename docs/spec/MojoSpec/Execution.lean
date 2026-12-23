@@ -9,17 +9,20 @@ import MojoSpec.Interp.Operand
 import MojoSpec.Interp.Args
 import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
+import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
 import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.TableCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
+import MojoSpec.Interp.TextViews
 import MojoSpec.Interp.ListMethods
 import MojoSpec.Interp.ListMoves
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.View
 import MojoSpec.Interp.ViewMethods
+import MojoSpec.Interp.Pointer
 import MojoSpec.Interp.RefIndices
 import MojoSpec.Interp.Prepare
 import MojoSpec.Interp.Assign
@@ -64,6 +67,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Thunk "Running a call of a value" MojoSpec.Interp.Thunk (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.HashCalls "The hash operations" MojoSpec.Interp.HashCalls (level := 1)}
@@ -72,6 +77,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.TableCalls "The table operations" MojoSpec.Interp.TableCalls (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.TextViews "Views of a text" MojoSpec.Interp.TextViews (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Unwind "Reading operands when a getter raises" MojoSpec.Interp.Unwind (level := 1)}
 
@@ -84,6 +91,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.View "Views" MojoSpec.Interp.View (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ViewMethods "What the methods of a view do" MojoSpec.Interp.ViewMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Pointer "Pointers" MojoSpec.Interp.Pointer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.RefIndices "Indices changed through their places" MojoSpec.Interp.RefIndices (level := 1)}
 

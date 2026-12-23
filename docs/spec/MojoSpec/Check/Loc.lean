@@ -49,7 +49,7 @@ An element taken from a consumed list may itself be moved or destroyed.
 Its binding still cannot be assigned to or passed by `mut`.
 :::
 
-:::readable MojoGrimoire.Check.Access.canChange MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable
+:::readable MojoGrimoire.Check.canChangeIn MojoGrimoire.Check.placeMutable MojoGrimoire.Check.passedMutable (pin := MojoGrimoire.Check.Access.canChange)
 *Definition: places that may change.* A function may change a place, by
 assigning to it or passing it `mut`, unless its variable is a `read` or
 `ref` parameter, a loop counter or an immutable reference. A `ref` binding
@@ -97,6 +97,9 @@ a receiver from a list element into a `var self`, a later change to the
 list cannot invalidate the reference to the copy.
 A reference that a method of an optional value returns points into what the
 value holds, as a reference to an element of a list does.
+The target of a pointer, `p[]`, is a located operand. Its origins are the places
+that the type of the pointer names, and it may be changed when the pointer may
+change it.
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (pin := MojoGrimoire.Check.intElemBool) (pin := MojoGrimoire.Check.rangeIndexed) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
@@ -139,6 +142,7 @@ returns, so `l.xs[0]` with `ref l = f(w)` is a list element of `w`
 reached by `.xs`, and keeps the types of `l`'s own steps. The shapes an
 operand points to are those of these places; a place that cannot be
 typed stands for its whole variable.
+The target of a pointer points into the places that the pointer may point to.
 :::
 
 :::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field MojoGrimoire.Check.computedElement
@@ -149,39 +153,12 @@ base has no type fall outside this rule. The checks that need the type
 report its error.
 :::
 
-:::readable MojoGrimoire.Check.overlaps MojoGrimoire.Check.placeShape MojoGrimoire.Check.PassedLoc MojoGrimoire.Check.PassedLoc.located MojoGrimoire.Check.passedPlace MojoGrimoire.Check.locationArgs MojoGrimoire.Check.shapesOverlap MojoGrimoire.Check.clashes MojoGrimoire.Check.checkExclusive MojoGrimoire.Check.checkExclusive.go
-*Rule: argument exclusivity.* Two places overlap when they have the same
-variable and one path is a prefix of the other, where every element of a
-list or an array is one step: `a[0]` and `a[1]` overlap, `a[0].w` and
-`a[1].k` do not. A place whose type is unknown overlaps by its fields
-before its first subscript. The arguments of a call
-that are passed as locations are the located operands whose parameters
-are `read`, `mut` or `ref`, and the receiver of a method unless it is
-passed by value, to a `var self` or as a value used by value to a `read
-self`, except a receiver $`q\,\hat{}` that a `var self` consumes, which
-counts as $`q` passed `mut`; a value used by value (`byValueIn`), such as
-an $`\mathsf{Int}`, passed `read` is copied instead, and so is an element
-of an $`\mathsf{Int}` passed `mut` or `ref`, marked or not. A call is rejected when a location passed `mut`, of
-any type, overlaps another location of the same call. A reference, and a
-call that returns one, overlaps what its origins overlap: `n(first(xs),
-xs)` is rejected when `n` takes its second argument `mut`. A place
-reached through a reference that a call returned may be any part of its
-origins (`stepRests`): with `l = f(w)`, where `f` returns a part of `w`,
-`two(l.xs, w.b.xs)` is rejected when `two` takes both arguments `mut`,
-since `l.xs` may be `w.b.xs`. Any other
-borrow, to a `ref` or a `read` parameter or receiver, is immutable, and
-two immutable borrows may overlap: `pick(r, y, False)` is accepted when
-`pick` takes both arguments `ref` and `r` may point to `y`, and so is a
-list passed `ref` beside a reference to one of its elements passed by
-`read`. A reference with several origins passed by `read` is immutable
-too: `first(pick(a, b, True), b)` is accepted. An element passed `mut`
-beside its list passed by `ref` or `read` clashes, as their places
-overlap. All that the cases of one `union` hold counts as one place. The diagnostic names the place passed, or the first origin of a
-call returning a reference.
-A transfer $`p\,\hat{}` passed to a `var` parameter that the origin names
-also counts as $`p` passed mutably.
-A view passed to a parameter passes the elements that it shows, `mut` when
-it can change them, whatever the convention of the parameter.
+:::readable MojoGrimoire.Check.locationArgs
+*Definition: the locations that a call passes.* They are the located operands
+whose parameters are `read`, `mut` or `ref`, but for an $`\mathsf{Int}` or a
+$`\mathsf{Bool}` passed `read`, which is copied, and the targets of the
+pointers that the call is passed. No two of them may be one place when the call
+changes one, as the rule of argument exclusivity says.
 :::
 
 ```pins
@@ -199,7 +176,7 @@ MojoGrimoire.Check.lateCall 18377012750233574639
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
 
-MojoGrimoire.Check.locOfAs 12666213064423996633
+MojoGrimoire.Check.locOfAs 10543856790717765117
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
@@ -223,31 +200,14 @@ MojoGrimoire.Check.intElemBool_var 13576921191758782814
 
 MojoGrimoire.Check.intElemBool_field 12219460587641980162
 
-MojoGrimoire.Check.overlaps 1924291050708994524
-
-MojoGrimoire.Check.placeShape 15021692912936794311
-
-MojoGrimoire.Check.PassedLoc 3377344548575734829
-
-MojoGrimoire.Check.PassedLoc.located 16605278430700184498
-
-MojoGrimoire.Check.passedPlace 3385198060159772795
-
-MojoGrimoire.Check.locationArgs 1056907510798942707
-
-MojoGrimoire.Check.shapesOverlap 7776769054144881637
-
-MojoGrimoire.Check.clashes 1074855191798644204
-
-MojoGrimoire.Check.checkExclusive 1201852846908256652
-
-MojoGrimoire.Check.checkExclusive.go 3690402328114632980
+MojoGrimoire.Check.locationArgs 15116316941432626879
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
+
 MojoGrimoire.Check.refShapes 289506485003089563
 
-MojoGrimoire.Check.originPlaces 7042789179385847042
+MojoGrimoire.Check.originPlaces 2277920007340892151
 
 MojoGrimoire.Check.argPlaces 8334383648821701106
 

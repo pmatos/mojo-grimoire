@@ -86,6 +86,9 @@ structure PState where
   /-- The type with cases being read, if one is, and those read so far. -/
   caseType : Option CaseType := none
   caseTypes : List CaseType := []
+  /-- The origin parameters of the function being read, `[o: Origin]`, and
+  what a pointer with each may do (#1822). -/
+  originParams : List (Name × PointerKind) := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Release
+import MojoGrimoire.Interp.Pointer
 
 /-!
 A method call on a place, and the copies and moves that run a struct's own
@@ -101,9 +102,24 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
   if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
-which it borrows. -/
+which it borrows: each element is copied, then moved three times on its way
+into the list. A value that `e` makes dies once the list is done. -/
 def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
-  copied prog fuel ev (← listSource fuel ev.listArg e)
+  let (source, made) ← match e with
+    | .place _ => do pure (← ev.listArg e, none)
+    | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
+      | .ref r => do pure (← readRef r, none)
+      | .value v => pure (v, some v)
+  let move := moved prog fuel ev
+  let v ← match ← listSource fuel (fun _ => pure source) e with
+    | .list es cap => do
+      let es ← if ownsInits prog true || ownsInits prog false then
+          .ofList <$> es.toList.mapM fun v => do move (← move (← move (← copied prog fuel ev v)))
+        else pure es
+      pure (.list es cap)
+    | v => pure v
+  made.forM ev.destroy
+  pure v
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
@@ -117,45 +133,21 @@ def takesValue : Expr → Bool
   | .method _ "$takeFirst" _ => true
   | e => e.asTransfer matches .transfer _
 
-/-- The elements of `e` when it is a list literal, with or without the
-places that die around it. -/
-def literalElems : Expr → Option (List Expr)
-  | .list _ es => some es
-  | .withDrops e .. => literalElems e
-  | _ => none
-
-/-- The list `v` that the literal of the elements `es` builds: each
-element moved into it, and a variable moved at its last use moved once
-before, as its operand (#1594, `cm_li_x`). -/
-def literalMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (es : List Expr) :
-    Value → EvalM Value
-  | .list vs c => do
-    let ms ← (vs.toList.zip es).mapM fun (v, e) => do
-      moved prog fuel ev (← if e.movedVar?.isSome then moved prog fuel ev v else pure v)
-    pure (.list (.ofList (ms ++ (vs.drop es.length).toList)) c)
-  | v => pure v
-
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
-(`takesValue`), with its elements moved into it when `e` is a list
-literal (`literalMoved`), once the places that die at `e` have died, and
-as is, with no move, when `e` makes it, or gives the whole of what a case
-takes apart (`takenWhole`). -/
+(`takesValue`), once the places that die at `e` have died, and as is,
+with no move, when `e` makes it, or gives the whole of what a case takes
+apart (`takenWhole`). -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
   if e.asTransfer.movedVar?.any isTakenWhole then pure v else
-  if takesValue e then moved prog fuel ev v
-  else match literalElems e with
-    | some es => literalMoved prog fuel ev es v
-    | none => pure v
+  if takesValue e then moved prog fuel ev v else pure v
 
 /-- The struct `v` that a fieldwise construction builds: each field's
 value moved into it, as the synthesized initializer moves its
 arguments. -/
 def fieldsMoved (prog : Program) (fuel : Nat) (ev : Evaluators) : Value → EvalM Value
-  | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
-      | true, .list es c => do pure (.list (.ofList (← es.toList.mapM (moved prog fuel ev))) c)
-      | _, w => moved prog fuel ev w)))
+  | .struct s fs => do pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moved prog fuel ev w)))
   | v => pure v
 
 /-- Constructs the struct `sd` with the arguments `args`, Mojo's `S(args)`,
@@ -202,7 +194,7 @@ def returnedValue (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (e
   | e => do pure (.value (← movedFrom prog fuel ev e (← value)))
 
 /-- Calls the method `m` on the place `p` with `args`: a built-in one, one
-of a list or a sequence, the comparison of a struct's fields, or the
+of a list, a sequence or a pointer, the comparison of a struct's fields, or the
 struct's method. `ends` releases what the call made, when it returns and when
 it raises (`callEnds`), and `dropPre` the places that die before the call. -/
 def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
@@ -234,17 +226,20 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure .none) []
     return .value .none
-  if seqMethodCall prog env p m then do
-    let res ← seqMethodValue r ev.placeRef ev.expr m args
+  let give (res : Result) : EvalM Result := do
     dropPre
     fin 0 [] (pure res.owned) []
-    return res
+    pure res
+  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if seqMethodCall prog env p m then do
+    return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
   | .list .. | .listIter .. | .view .. =>
     listCall equal (placeTy prog env p) ev.operand (loadResult ev.load ev.getter) ev.destroy
       (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
       dropPre (fin 0 [] · []) fuel r m args
+  | .pointer target => do give (← pointerCall (placeTy prog env p) target m args load)
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
@@ -255,6 +250,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)
+  | .string s => do
+    -- The methods of a view of a text that are no operations on the text.
+    unless ["copy", "__iter__", "$reading", "$moveIterator"].contains m do
+      stuck s!"unknown method {m} of a view of a text"
+    dropPre
+    fin 0 [] (pure .none) []
+    pure (.ref (← alloc (.string s)))
   | _ => stuck "a method call on a value that is not a struct"
 
 end MojoGrimoire.Interp

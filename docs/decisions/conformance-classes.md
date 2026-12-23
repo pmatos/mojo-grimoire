@@ -322,6 +322,14 @@ of these in other words. An error that has a class elsewhere keeps it, such as
 `recursiveStruct` and `uncopyableField`. A field named twice in a struct
 pattern has the message of a repeated keyword, which has no class yet.
 
+## Calls of one C function that differ
+
+`conflictingSignature` is a class of its own (#1907), for "existing function
+with conflicting signature" and "existing function with conflicting
+attributes": two calls of one C function that pass or take values of
+different kinds. No older class says the same, since each call alone is
+right. It is the last error that the compiler finds.
+
 ## Errors of decorators
 
 The human leaves the names of classes to the implementer since 2026-12-23

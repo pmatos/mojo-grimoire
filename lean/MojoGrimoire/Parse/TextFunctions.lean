@@ -24,11 +24,33 @@ def textFunction (prog : Program) (f : Name) (args : Thunk (List (Expr × Option
   let one : Expr → Bool
     | .str s => s.length == 1
     | _ => true
-  if f == "ord" && !(rs.length == 1 && rs.all fun r => textTy r.2 && one r.1) then
+  if f == "ord" && !(rs.length == 1 && rs.all fun r => (textTy r.2 || viewsText r.2) && one r.1) then
     return (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
   match rs with
-  | (e, t) :: rest => return stringCall (textFunctionName f) e (rest.map (·.1)) (t matches some (.str _))
+  | (e, t) :: rest =>
+    let u := if textTy t || viewsText t then t else some .string
+    return receiverCall u (textFunctionName f) e (rest.map (·.1))
   | [] => return (.call (stringCallee (textFunctionName f)) [], none)
+
+/-- The text that the bytes of the inferred argument of `f` spell, when `f`
+converts bytes (`decodeKeywords`), as a `String`. -/
+def decodedText (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  let some (.text (.decode _)) := stringOp f | none
+  let [r] := args.get | none
+  return (.call f [(given byteSpan (borrowedTransfer r.1, r.2)).1], some .string)
+
+/-- The conversion of the inferred `args` to a type of views of a text
+(#1820): `StringSpan(t)`, or `StaticString(t)` of a literal. -/
+def textConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard ((findStruct prog f).isNone && (findFun prog f).isNone && ["StringSpan", "StringSlice", "StaticString"].contains f)
+  match args.get with
+  | [] => if f == "StaticString" then return staticOf (.str "") else none
+  | [r] =>
+    let exp := if f == "StaticString" then staticText else textSpan
+    if r.2 == some exp then return r
+    givenText exp r
+  | _ => none
 
 /-- The constant of `String` that the member `m` is, by either of its two
 names (`textConstants`). -/

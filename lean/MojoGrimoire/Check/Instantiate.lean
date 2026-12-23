@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -87,6 +88,7 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
+      | .foreign .. => pure ()
     pure seen
 
 /-- The bodies of the program `prog` written in its source, each with where
@@ -317,13 +319,14 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
+    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
   pure last.events
 
 /-- Instantiates only the bodies called from `main` or from an exported
 function (`exports`), using the explicit bodies `ir`, synthetic destructors
 and derived field comparisons. Then no function that is always inlined may
-call itself (`checkInlining`). -/
+call itself (`checkInlining`), and what the calls of C functions pass comes
+last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
@@ -332,6 +335,7 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
   let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
   checkExports exported
   checkInlining decls bodies visited
+  checkForeign bodies visited exported
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=

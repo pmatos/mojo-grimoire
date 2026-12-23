@@ -18,8 +18,8 @@ or a `Bool` into a whole variable `y` that is initialized reads as `y`
 does: from every store where the frame holds, its value is the scalar in
 `y`'s cell, its operand is `y`'s place, and nothing changes. -/
 theorem refVarRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {x y : Name} {v : VarState}
-    {m sub : Bool} (found : vars.find? (·.name == x) = some v)
-    (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
+    {ss : List Shape} {m : Bool} (found : vars.find? (·.name == x) = some v)
+    (access : v.access = .alias [.var y] ss m false) (scalar : v.ty = .int ∨ v.ty = .bool)
     (init : ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true) :
     ScalarRunsAt prog ctx vars env (.place (.var x)) v.ty := by
   intro building fuel mach _ frame

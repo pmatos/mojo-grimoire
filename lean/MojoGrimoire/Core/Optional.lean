@@ -4,6 +4,7 @@ import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Core.TextView
 
 /-!
 The types of optional values (#1332).
@@ -32,7 +33,8 @@ def isOptionalTy : Ty → Bool
 the program declares as a struct: one of tuples, of optional values, of
 dictionaries, of their pairs or of hashers, or `Slice`. -/
 def isAppliedName (s : Name) : Bool :=
-  isTupleName s || isOptionalName s || isLibraryName s || s == sliceTyName
+  isTupleName s || isOptionalName s || isLibraryName s || s == sliceTyName ||
+    s == staticName -- `StaticString` is written with no arguments either.
 
 /-- Whether `t` is a type whose name `isAppliedName` accepts. -/
 def isAppliedTy : Ty → Bool

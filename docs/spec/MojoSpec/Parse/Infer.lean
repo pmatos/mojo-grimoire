@@ -39,7 +39,8 @@ of names in scope, which increases with each new cursor, so that the
 loops in scope have distinct cursors.
 A loop over a list or an array instead binds the source once and uses its
 element type. Forward iteration takes ownership when given a new list or
-a transfer. Iteration over a place or a reversed view borrows it. The
+a transfer. Iteration over a place or a reversed view borrows it. A loop over
+a dictionary is the one of `dictLoop?`. The
 statements that take a tuple apart are inferred as the section on the types
 of unpacking says, each in the scope of the ones before it. Those that take a
 pattern become the statements that the chapter on pattern matching gives, and
@@ -94,13 +95,14 @@ call borrows written as a borrowed place (`borrowProgram`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
+The origins in the types of each signature are found before inference
+(`declaredOrigins`).
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 13609859674872770327
+MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
 
-MojoGrimoire.Parse.inferBlock 11842965613466320365
-
+MojoGrimoire.Parse.inferBlock 889847060136699671
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
@@ -112,7 +114,7 @@ MojoGrimoire.Parse.inferStruct 1130725438402214616
 
 MojoGrimoire.Parse.inferProgram 11033903488176167484
 
-MojoGrimoire.Parse.inferRaw 10443803743408213607
+MojoGrimoire.Parse.inferRaw 16027233961283867206
 
 MojoGrimoire.Parse.parse 909073263098664137
 

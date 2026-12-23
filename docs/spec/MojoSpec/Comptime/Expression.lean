@@ -23,7 +23,8 @@ made. A variable of the running program has no value there.
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`.
+`noMatchingInit`. The arguments of an array's type are its elements, unless
+one is given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
@@ -49,7 +50,7 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
+:::readable MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
 *Rule: questions about types.* `conforms_to(T, K & L)` holds when the type
 `T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
 parameter the first is known only when its bounds give the trait, and the
@@ -60,7 +61,8 @@ that a claim or a `comptime if` may decide.
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
-declaration that it runs. The rest of the expression stays as it is.
+declaration, or of the C function, that it runs. `external_call` with no
+arguments after it is outside the subset. The rest of the expression stays as it is.
 `N^`, for a constant or a type `N`, is `transferFromConstant`.
 :::
 
@@ -70,7 +72,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 16463636103739306670
 
-MojoGrimoire.Comptime.construct 17510433594016720117
+MojoGrimoire.Comptime.construct 2405171770962575543
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
@@ -100,13 +102,11 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 17655003789651360770
 
-MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
-
 MojoGrimoire.Comptime.conforms 5787384768636017551
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 10579308021901457169
+MojoGrimoire.Comptime.callStep 7511750859014942162
 
-MojoGrimoire.Comptime.exprStep 14464773263490318022
+MojoGrimoire.Comptime.exprStep 1048610292676664919
 ```

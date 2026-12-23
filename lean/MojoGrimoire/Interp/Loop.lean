@@ -5,12 +5,13 @@ import MojoGrimoire.Interp.Range
 The steps of a loop: its test, an iteration of its body, and how a
 `break` or a `continue` leaves the body (#276). The innermost loop
 catches the signal that either statement throws (`Signal.exited`), so a
-`break` ends the loop and a `continue` goes on to its next test.
+`break` ends the loop and a `continue` goes on to its next test. What an
+error or a `return` destroys as it leaves a scope is here too (`unwindStep`).
 -/
 
 namespace MojoGrimoire.Interp
 
-open MojoGrimoire.Core
+open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Test the private range copy `x` for another element, or take it if
 `advance`. Only its current position changes. A field write may have
@@ -54,19 +55,64 @@ def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM En
 transfer leaves behind from the bindings the next clause can still see.
 Its reference is never read. -/
 def protectedEnv (env : Env) : Env :=
-  ("$scope", ⟨⟨0, []⟩, false, .noneType, false⟩) :: env
+  ("$scope", ⟨⟨0, []⟩, false, .noneType, false, none⟩) :: env
 
 /-- The mark between a body's parameters and its locals. Its reference is
 never read. -/
-def frameMark : Name × Binding := ("$frame", ⟨⟨0, []⟩, false, .noneType, false⟩)
+def frameMark : Name × Binding := ("$frame", ⟨⟨0, []⟩, false, .noneType, false, none⟩)
+
+/-- Destroys the fields that the struct at `r` still holds, in order, and
+not the struct. -/
+def dropFields (r : Ref) (destroy : Value → EvalM Unit) : EvalM Unit := do
+  match ← inspectRef r with
+  | v@(.struct _ fs) =>
+    writeRef r v.blank
+    fs.forM fun (_, w) => unless w.empty do destroy w
+  | _ => pure ()
+
+/-- Conditional cleanup of the value at `r`: nothing when it holds nothing,
+and the fields it holds, in order, when it is a struct partly built, as an
+error out of its initializer leaves it (#1593). -/
+def dropPresent (r : Ref) (destroy : Value → EvalM Unit) : EvalM Unit := do
+  match ← inspectRef r with
+  | v@(.struct ..) =>
+    if v.empty || v.initialized then destroyRef r destroy true else dropFields r destroy
+  | _ => destroyRef r destroy true
+
+/-- Whether the fields of the variable `x`, bound by `b`, die one by one:
+those of the `self` that an initializer builds and of a `deinit` parameter,
+which have no `__deinit__` to run. -/
+def fieldByField (x : Name) (b : Binding) : Bool :=
+  b.conv == some .deinit || b.conv == some .out && x == "self"
+
+/-- Whether the place `p`, which dies as a call ends, dies there too when
+the callee raises. A variable does. A part of a variable does not while the
+variable is whole: it dies there only because the statements after the call
+assign it again, which an error never reaches, and the variable then dies as
+one value where its own turn comes, or stays the caller's (#1592). -/
+def diesRaised (env : Env) (p : Place) : EvalM Bool := do
+  let (x, path) := splitPlace p
+  if path.isEmpty then return true
+  let some b := env.lookup x | return true
+  pure (fieldByField x b || !(← inspectRef b.ref).initialized)
+
+/-- Destroys what the parameter `x`, bound by `b`, still holds when an error
+leaves the function, but for one the function owns, or one of its caller's. -/
+def leaveRaised (destroy : Value → EvalM Unit) : Name × Binding → EvalM Unit
+  | (x, b) =>
+    if fieldByField x b then dropFields b.ref destroy
+    else if b.conv == some .out then dropPresent b.ref destroy
+    else pure ()
 
 /-- The bindings of `env` up to the nearest protected boundary, in the
 order in which an error destroys them, for a `release` that goes through
 its list from the end: the locals, newest first by where they are
 declared, and the parameters, newest first, which die first (#1593). The
-pending result of a `return` dies before all of them (#1460). -/
+pending result of a `return` dies before all of them (#1460), and so does
+the value that an `out` parameter names (#1592). -/
 def unwindOrder (env : Env) : Env × Env :=
-  let (results, scope) := (env.takeWhile (·.1 != "$scope")).partition (·.1 == resultName)
+  let (results, scope) := (env.takeWhile (·.1 != "$scope")).partition fun (x, b) =>
+    x == resultName || b.conv == some .out
   let locals := scope.takeWhile (·.1 != frameMark.1)
   (locals.reverse, scope.drop (locals.length + 1) ++ results)
 
@@ -89,7 +135,7 @@ in the order of `unwindOrder`, the temporaries that the statement left
 (`defer`) right after the parameters. When the callee of the call at the top of
 `s` raised, the values that die right after `s`, at the start of `rest`,
 die first, with `drop`, as the call's normal end would destroy them
-(#1593). -/
+(#1593), but for the value that `s` never stored (`filled`). -/
 def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → EvalM Unit)
     (drop : List Place → EvalM Unit)
     (s : Stmt) (rest : List Stmt) (step : EvalM Env) : EvalM Env := do
@@ -99,9 +145,12 @@ def unwindStep (env : Env) (release : Env → EvalM Unit) (destroy : Value → E
       modify ({ · with depth := d })
       let top := (← get).raisedAt
       modify ({ · with raisedAt := none })
-      if sig matches .raised _ && top.isSome && top == topCall s then drop (leadingDrops rest)
+      if sig matches .raised _ && top.isSome && top == topCall s then
+        drop (← ((leadingDrops rest).filter (some · != filled s)).filterM (diesRaised env))
       let (locals, params) := unwindOrder env
-      release params
+      params.reverse.forM fun b => do
+        release [b]
+        if sig matches .raised _ then leaveRaised destroy b
       let later := (← get).deferred
       modify ({ · with deferred := [] })
       later.forM destroy
@@ -133,7 +182,7 @@ def holdingResult (env : Env) (r : Result) (cleanup : Env → EvalM Env) : EvalM
   | .ref _ => do discard (cleanup env); pure r
   | .value v =>
     let cell ← alloc v
-    discard (cleanup ((resultName, ⟨cell, true, .noneType, false⟩) :: env))
+    discard (cleanup ((resultName, ⟨cell, true, .noneType, false, none⟩) :: env))
     pure (.value (← inspectRef cell))
 
 /-- How `body` ends: at its normal end, or with a signal, the depth of the
@@ -166,7 +215,7 @@ def runHandler (env : Env) (body : EvalM Env) (handler : Env → EvalM Env)
   match ← completion body with
   | some (.raised msg) =>
     let r ← alloc (.error msg)
-    discard (handler (("$exception", ⟨r, false, .struct "Error", false⟩) :: env))
+    discard (handler (("$exception", ⟨r, false, .struct "Error", false, none⟩) :: env))
   | pending => rest pending
 
 /-- Runs `body`, a case of a `match`, and `rest`, the cases after it, only

@@ -23,14 +23,16 @@ therefore serves before and after the slots live at each destination
 become known.
 :::
 
-:::readable MojoGrimoire.Elab.head_ne MojoGrimoire.Elab.loop_live MojoGrimoire.Elab.wayInput_mem MojoGrimoire.Elab.closing_mem MojoGrimoire.Elab.ExitInputs MojoGrimoire.Elab.ExitInputs.weaken MojoGrimoire.Elab.ExitInputs.noArm MojoGrimoire.Elab.ExitInputs.yesArm MojoGrimoire.Elab.treeStmt_inputs MojoGrimoire.Elab.treeBlock_inputs MojoGrimoire.Elab.exitSummaries MojoGrimoire.Elab.exitSummaries_ok
+:::readable MojoGrimoire.Elab.loop_live MojoGrimoire.Elab.wayInput_mem MojoGrimoire.Elab.closing_mem MojoGrimoire.Elab.ExitInputs MojoGrimoire.Elab.ExitInputs.weaken MojoGrimoire.Elab.ExitInputs.noArm MojoGrimoire.Elab.ExitInputs.yesArm MojoGrimoire.Elab.treeStmt_inputs MojoGrimoire.Elab.treeBlock_inputs MojoGrimoire.Elab.exitSummaries MojoGrimoire.Elab.exitSummaries_ok
 *Theorem.* Substituting summaries for the destinations gives the slots
 live before the statement or block whenever each destination it uses
 has the right live slots. In particular, both passes through a loop body
 may share the same tree. In the protected body of a `try`, the
 destination of an error is the summary of the handler together with what
 follows the statement; in that of a `finally`, the destination of each way is
-the summary of the cleanup applied where that way goes on after it. For a
+the summary of the cleanup applied where that way goes on after it; and in an
+`else` clause, that of an error is the one that an error of the whole `try`
+has. For a
 statement considered on its own, the surrounding scope supplies the
 destinations.
 :::
@@ -60,7 +62,7 @@ MojoGrimoire.Elab.treeBlock_inputs 13342297832253597239
 
 MojoGrimoire.Elab.treeStmt_inputs 8873915594299357723
 
-MojoGrimoire.Elab.ExitInputs.yesArm 14992736741232414880
+MojoGrimoire.Elab.ExitInputs.yesArm 4189686419242687279
 
 MojoGrimoire.Elab.ExitInputs.noArm 17620631728792635581
 
@@ -86,9 +88,8 @@ MojoGrimoire.Elab.stmtSum_exits 11554951512178602607
 
 MojoGrimoire.Elab.retSum_exits 10835484665026286263
 
-MojoGrimoire.Elab.wayInput_mem 17864056431867478455
+MojoGrimoire.Elab.wayInput_mem 12290238605618770382
 
 MojoGrimoire.Elab.closing_mem 10761989191429861777
 
-MojoGrimoire.Elab.head_ne 9089732536780691563
 ```

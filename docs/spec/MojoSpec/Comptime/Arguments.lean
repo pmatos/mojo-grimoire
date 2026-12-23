@@ -24,6 +24,13 @@ argument that gives a parameter a value decides.
 until `f` is known to be a declaration with parameters.
 :::
 
+:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.literalText?
+*Definition: types and texts.* An argument in brackets is a type or some traits
+when it is written as one, or when it names a constant or a parameter that is
+one. A string literal, or several joined with `+`, is a value of `StaticString`,
+and no computed string is one.
+:::
+
 :::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
@@ -32,7 +39,8 @@ their types.
 
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
-takes a type that has each of them, and any other type is `typeMismatch`. A
+takes a type that has each of them, and any other type is `typeMismatch`. So is
+`None`, which is a value: its type is `NoneType`. A
 bound may be a constant that names several traits. A parameter with a type takes
 a value, which converts to that type as an argument of a call does.
 :::
@@ -76,7 +84,11 @@ MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
 MojoGrimoire.Comptime.checkBounds 4206950337568976688
 
-MojoGrimoire.Comptime.argumentFor 5039826822616062733
+MojoGrimoire.Comptime.argumentFor 11203862009818425014
 
 MojoGrimoire.Comptime.bindParams 1521050293783199254
+
+MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
+
+MojoGrimoire.Comptime.literalText? 6004532326584160982
 ```

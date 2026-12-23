@@ -1,7 +1,9 @@
+import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
+import MojoGrimoire.Parse.ListCalls
 
 /-!
 Selection of a binary operation from its two inferred operands.
@@ -12,14 +14,23 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The operation `op` on two texts, one of them a view or a `StaticString`
+(#1820), which every other operand of an operator on a text may be too. -/
+def textBinary (op : BinOp) (a b : Expr × Option Ty) : Option (Expr × Option Ty) := do
+  guard (op == .add || op == .mul || compares op)
+  guard (viewsText a.2 || textTy a.2 && viewsText b.2)
+  let b := given (if op == .mul then .int else .string) b
+  return receiverCall a.2 (binaryMethod op) a.1 [b.1] (operator := true) (ts := [b.2])
+
 /-- Short circuiting and ordinary operator resolution. A source
 method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
+  if let some r := textBinary op left right then r else
   let (left, right) := balanced op left right
   if let some r := optionalComparison prog op left right then r else
-  if let some r := env.viewComparison prog op left right then r else
+  if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
   if op == .and || op == .or then
@@ -60,6 +71,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
       some sig.result)
   | none =>
+  if let some r := env.listOperation prog false op left right then r else
   if let some r := foldBinary op a₀ b₀ then r else
   if (literalNumber? a₀).isSome && (literalNumber? b₀).isSome then
     (.binary op a₀ b₀, some (binaryResult op ta))

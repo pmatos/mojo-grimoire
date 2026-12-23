@@ -120,6 +120,11 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
+/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+def buildImports (prog : Program) : List (List String) :=
+  let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
+  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
 def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List String :=
@@ -136,26 +141,18 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, and those of the functions that it
-imports. -/
-def importLines (prog : Program) : List String :=
-  let funs := prog.funs ++ prog.structs.flatMap (·.methods)
-  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    [("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
-      let used := prog.imported.filter xs.contains
-      if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
-
-/-- The text of a program: its imports, and its declarations in the order of
-`Program.declOrder`, a blank line between two, and a line break at the end. A constant stands where the program records it. -/
+/-- The text of a program: its imports and its declarations in the order of
+`Program.declOrder`, a blank line between two, and a line break at the end. A
+constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
+  let prog := withOriginParams prog
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i
       decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
-  let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
+  let decls := buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 

@@ -19,7 +19,7 @@ a valid receiver frame and arguments for the call. -/
 theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : VarState}
     {sd : StructDecl} {fd : FunDecl} {ps : List Param} {fresh : Bool} {args : List Expr}
     (frame : ReceiverFrame name ps s v)
-    (ok : checkProgram prog = .ok ()) (found : findStruct prog name = some sd)
+    (ok : checkProgram prog = .ok ()) (found : Check.Declares prog name sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
     (fragment : OpFunctions prog)
     (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)
@@ -28,7 +28,7 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
     (fields : ∀ a prm, (a, prm) ∈ args.zip ps → prm.conv = .mutable → ∀ q g, a ≠ .place (.field q g)) :
     CheckReads (checkExpr prog (.call name args)) s
       (fun _ => ReplacementValue prog name ps fresh v.uninit (.call name args)) := by
-  cases (findStruct_some found).2
+  cases found.name
   apply (checkedInitializerRecur found init signature fragment frame ordinary each forwards fields).weaken
   intro _ arguments store rest loc val input fuel calls state same n lt
   let env := receiverEnv sd.name loc rest

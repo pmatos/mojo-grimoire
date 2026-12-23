@@ -56,33 +56,6 @@ after an operator expression in parentheses. Any other value has none,
 and the program is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.nonOperandKeywords MojoGrimoire.Parse.startsOperand
-*Definition: tokens that start an operand.* A token can start an
-expression when it is a number or a string literal, one of the symbols
-`+`, `-`, `~`, `*`, `(`, `[`, `{` and `==`, or a name that is not one of Mojo's
-keywords `and`, `as`, `assert`, `break`, `case`, `class`,
-`continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
-`global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
-`raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
-:::
-
-:::readable MojoGrimoire.Parse.atListField
-*Definition: a field of `List`.* After the prelude name `List`, a field is next when
-`.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
-is a member of `List` that `=` or an augmented assignment follows.
-:::
-
-:::readable MojoGrimoire.Parse.stringRest
-*Definition: adjacent string literals.* In an expression, a run of string
-literal tokens forms one string. Join their decoded text in order with
-no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses. An
-error after the run is on the line of its last literal.
-A comma separates arguments, so `print("a", "b")` prints `a b`. A
-docstring must be a single token.
-:::
-
 :::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
 *Definition: the index in an annotation.* An index that stands where a type
 argument is expected is read as an expression from the text that the
@@ -95,8 +68,9 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
-*Definition: expressions.*
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.keywordIndex MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
+*Definition: expressions.* An index that has a name may be a slice, as in
+`s[byte=1:3]`.
 
 $$`\begin{array}{lcl}
 e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
@@ -111,12 +85,14 @@ e & ::= & e~\mathsf{if}~e~\mathsf{else}~e \\
  & \mid & () \mid (e,) \mid (e, e^+) \mid \mathsf{Tuple}[\mathit{type}^*](e^*) \\
  & \mid & \mathsf{Optional}[\mathit{type}](e^*) \mid p[\,] \\
  & \mid & \mathsf{comptime}~(e) \mid f[\mathit{arg}^*](e^*) \\
-  & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
-  & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid .c \mid .c(e^*) \\
+ & \mid & \{(e : e)^*\} \mid \mathsf{Dict}[\mathit{type}, \mathit{type}](e^*) \\
+ & \mid & p[e^? : e^?] \mid p[e^? : e^? : e^?] \mid \mathit{lambda} \mid .c \mid .c(e^*) \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
-An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). The
+An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). A
+`lambda` has the form that `lambdaRest` gives, and is looser than every
+operator. The
 rows run from the loosest operators to the tightest, and the operators of
 `binaryLevels` within them from the loosest level. `or`, `and` and the
 operators of those levels associate to the left, and a conditional to
@@ -168,6 +144,7 @@ after a name that hold several arguments, a type, or an argument with the
 name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
+The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
 :::
 
 ```pins
@@ -175,13 +152,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
-
-MojoGrimoire.Parse.startsOperand 13913076104536322388
-
-MojoGrimoire.Parse.stringRest 18255458067004723072
-
-MojoGrimoire.Parse.expr 375479374676040240
+MojoGrimoire.Parse.expr 15177541071817879316
 
 MojoGrimoire.Parse.orRest 7078733576157587827
 
@@ -195,21 +166,20 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 6324472550562711958
+MojoGrimoire.Parse.trailers 7735619118563540633
 
-MojoGrimoire.Parse.primary 5970849017872076435
+MojoGrimoire.Parse.primary 16531644191530075634
+
 
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
-MojoGrimoire.Parse.Term.asPlace 12257348088646559222
+MojoGrimoire.Parse.Term.asPlace 16264334522822221062
 
-MojoGrimoire.Parse.annotation 3754713262587861387
+MojoGrimoire.Parse.annotation 1230914507192336700
 
-
-MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
@@ -224,11 +194,13 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 7035561193437032008
+MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 18419277342589371968
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
 MojoGrimoire.Parse.braces 380603128862363132
+
+MojoGrimoire.Parse.keywordIndex 16745557508899711649
 ```

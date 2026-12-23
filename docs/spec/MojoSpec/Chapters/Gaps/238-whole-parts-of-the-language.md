@@ -6,15 +6,15 @@ be unrecognized.
 
 - `SIMD` vectors of more than one lane and `DType` as a value
   ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
-- `Set`, the operators `in` and `not in`, and of `Dict` the loops,
-  `keys()`, `values()`, `items()`, `take_items()`, `keep_if` and `fromkeys`
+- `Set`, the operators `in` and `not in`, and of `Dict` the
+  methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
+  `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop
   over one ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
-- Pointers and the rest of the
-  standard library's types
+- The rest of the standard library's types
   ([#445](https://github.com/pmatos/mojo-grimoire/issues/445)); the
   methods of `List` the specification lacks are listed under the
   constructs it rejects.
@@ -37,12 +37,12 @@ be unrecognized.
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, names in backticks, and default values other
-  than literals and constants
+  with a call among the indices, names in backticks with other characters than
+  letters, digits and `_`, and default values other than literals and constants
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - An `import` from the standard library of a name that the specification
-  does not define, such as `from std.math import sqrt`
-  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  does not define, such as `from std.os import getenv`
+  ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).

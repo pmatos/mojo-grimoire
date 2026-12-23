@@ -35,6 +35,26 @@ structure Ctx where
   /-- The slots that the code after the statement assigns on every path. -/
   mustWrite : List Place := []
   standing : Bool := false
+  /-- The names that the function declares more than once. -/
+  again : List Name := []
+
+/-- The slots that a function owns, in the order they die when several die at
+once, after the statement `s`. The variable declared last dies first, and
+`owned` starts in that order; but two blocks may declare the same names in
+another order. So where a declaration of `x` finds a variable in scope ahead
+of `x`, which was declared before it, the slots of that variable move right
+after those of `x`. The result and the parameters stay first. Only a name
+declared more than once (`again`) can be so placed. -/
+def Ctx.ownedAfter (ctx : Ctx) : Stmt → List Place
+  | .decl x _ _ =>
+    if !ctx.again.contains x then ctx.owned else
+    let own := fun q : Place => (splitPlace q).1 == x
+    let (ahead, rest) := ctx.owned.span (!own ·)
+    let stays := fun q : Place =>
+      (ctx.sl.result ++ ctx.params).contains q || (ctx.env.lookup (splitPlace q).1).isNone
+    if rest.isEmpty || ahead.all stays then ctx.owned
+    else ahead.filter stays ++ rest.filter own ++ ahead.filter (!stays ·) ++ rest.filter (!own ·)
+  | _ => ctx.owned
 
 /-- The context in which the value `e` of a declaration, an assignment or a
 `return` is elaborated: a literal of which a list or an array type is
@@ -102,7 +122,8 @@ def consumedIn (ctx : Ctx) (e : Expr) (partsOnly := false) : List Place :=
       (union (consumedIndex ctx p partsOnly) (consumedList ctx args partsOnly))
   | .call _ args | .list _ args | .listInit _ args => consumedList ctx args partsOnly
   | .callValue _ c args => union (consumedIn ctx c partsOnly) (consumedList ctx args partsOnly)
-  | .binary _ a b => union (consumedIn ctx a partsOnly) (consumedIn ctx b partsOnly)
+  | .binary op a b =>
+    if shortCircuit op a then [] else union (consumedIn ctx a partsOnly) (consumedIn ctx b partsOnly)
   | .unary _ a | .withDrops a _ _ _ | .temp _ a => consumedIn ctx a partsOnly
   | .place p | .transfer p | .copy p => consumedIndex ctx p partsOnly
   | _ => []
@@ -149,48 +170,6 @@ by value `m` (`directOf`). -/
 def locOperand (ctx : Ctx) (e : Expr) (m : Bool) : List Place × Bool :=
   let ls := locSlots ctx.prog ctx.sl ctx.env e
   (if m then ctx.owned.filter (ls.contains ·) else ls, m)
-
-/-- The arguments `args` of the late getter `f` that it reads when it is
-called: all but those that it builds in its turn into a value of its own
-(`ArgTurn.built`), which read their places then. A late getter that it
-calls in its turn and that returns a reference (`ArgTurn.referenced`)
-stays: the getter reads through that reference. -/
-def lateArgs (prog : Program) (f : Name) (args : List Expr) : List Expr :=
-  if !args.any (builtShape prog) then args else
-  let prms := ((findCallee prog f).map (·.params)).getD []
-  args.zipIdx.filterMap fun (a, i) => if builtTurn prog f prms[i]? a then none else some a
-
-/-- `lateArgs` leaves out exactly the arguments built in their turn
-(`argTurns`): it looks up the getter's parameters only when an argument
-has the shape of one (`builtShape`). -/
-theorem lateArgs_eq (prog : Program) (f : Name) (args : List Expr) :
-    lateArgs prog f args =
-      (args.zip (argTurns prog f args)).filterMap fun (a, t) => if t == .built then none else some a := by
-  have h : ∀ (prms : List Param) (n : Nat),
-      (args.zip (args.zipIdx n |>.map fun (a, i) => argTurn prog f prms[i]? a)).filterMap
-          (fun (a, t) => if t == .built then none else some a) =
-        (args.zipIdx n).filterMap fun (a, i) => if builtTurn prog f prms[i]? a then none else some a := by
-    intro prms
-    induction args with
-    | nil => intro n; rfl
-    | cons a as ih => intro n; simp [List.zipIdx_cons, List.filterMap_cons, ih, builtTurn_eq]
-  have hnone : (args.any (builtShape prog)) = false → ∀ (prms : List Param) (n : Nat),
-      (args.zipIdx n).filterMap (fun (a, i) => if builtTurn prog f prms[i]? a then none else some a) = args := by
-    clear h
-    intro hn prms
-    induction args with
-    | nil => intro n; rfl
-    | cons a as ih =>
-      intro n
-      simp only [List.any_cons, Bool.or_eq_false_iff] at hn
-      have hf : builtTurn prog f prms[n]? a = false := by simp [builtTurn, hn.1]
-      simp only [List.zipIdx_cons, List.filterMap_cons, hf, ih hn.2 (n + 1)]
-      rfl
-  unfold lateArgs argTurns
-  rw [h]
-  cases hb : args.any (builtShape prog)
-  · simp [hnone hb]
-  · rfl
 
 /-- The slots that the element `e` of a literal reads once every operand of
 its operation is evaluated (`literalReads`): a place uses its slot, whose
@@ -306,7 +285,9 @@ def wrapLiteral : Expr → Bool
 operands, `direct`, and the slots live once it is done, `after`: those read
 by value die once the operands are read, in the order in which they are read
 last, and those used by reference once it is done, in the order of `owned`.
-Also the slots live once every operand is evaluated. -/
+Also the slots live once every operand is evaluated, with the assigned parts
+of those that die at the operation: a slot must be whole to die, so an operand
+that last uses such a part leaves it (#1592). -/
 def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : List Place) :
     List Place × List Place × List Place :=
   let byRef := (direct.filter (!·.2)).foldl (fun acc d => union acc d.1) []
@@ -314,7 +295,8 @@ def opDrops (owned : List Place) (direct : List (List Place × Bool)) (after : L
   let atLoad := union after byRef
   (outerOnly (byVal.filter fun x => owned.contains x && !atLoad.contains x),
    outerOnly (owned.filter fun x => byRef.contains x && !after.contains x),
-   union atLoad byVal)
+   let live := union atLoad byVal
+   union live (owned.filter fun q => live.any fun p => !after.contains p && belowPlace p q))
 
 /-- The values `post` that die once an operation is done, split into the
 parameters, which die before the temporaries that a call borrows, and the

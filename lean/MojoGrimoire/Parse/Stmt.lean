@@ -69,7 +69,8 @@ groups, so that each name is added once (#862). -/
 def traitComposition : Nat → List Name → P (List Name)
   | 0, _ => fail "too many conformances"
   | n + 1, ns => do
-    let names ← if ← acceptSym "(" then do
+    let names ← if ← atKw "def" then do pure ((← boundName n) :: ns)
+      else if ← acceptSym "(" then do
         let group ← traitComposition n ns
         expectSym ")"
         pure group
@@ -132,6 +133,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
+    if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
     if docs then memberDocstring
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"
@@ -371,11 +373,12 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      let imported := importedFunctions.filter fun f =>
-        st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
+      let declared (x : Name) := prog.structs.any (·.name == x) || prog.funs.any (·.name == x)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, decorators := st.decorators, imported
+        constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
+        decorators := st.decorators
+        imported := importedFunctions.filter fun f => st.imports.contains f && !declared f
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "from") => importLine n; decls n prog
@@ -393,7 +396,7 @@ def parseTokens (toks : List Token) :
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
   let prog := bindBuiltinNames raw
-  pure (prog, st.bodies.reverse,
+  pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
 
 /-- Parses the text of a `.mojo` file, before inference, as `parseTokens`

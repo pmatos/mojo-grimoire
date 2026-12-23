@@ -41,7 +41,7 @@ inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : B
       (ordinary : ∀ p ∈ ps, (scalarParam p = true ∨ structParam prog p = true) ∧ isTempName p.name = false)
       (expr : InitializerExpr prog name ps e) (scalar : t = .int ∨ t = .bool) :
       InitializerSource prog name ps fresh e t
-  | construct {f args sd} (found : findStruct prog f = some sd)
+  | construct {f args sd} (found : Check.Declares prog f sd)
       (noInit : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
       (len : args.length = sd.fields.length)
       (each : ∀ a t, (a, t) ∈ args.zip (sd.fields.map (·.2)) → InitializerAtom ps a t) :
@@ -49,5 +49,25 @@ inductive InitializerSource (prog : Program) (name : Name) (ps : List Param) : B
 
 variable {prog : Program} {name : Name} {ps : List Param} {fresh : Bool} {p : Place} {e : Expr}
   {t : Ty} {s last : Check.State} {receiver : VarState}
+
+/-- The state before evaluating a source or entering a block. -/
+structure InitializerInput (prog : Program) (name : Name) (ps : List Param)
+    (fresh : Bool) (paths : List Path) (rest : Env) (loc : Nat) (val : Value) (store : Array Value) : Prop where
+  cells : ParamCells prog ps store rest
+  away : ∀ b ∈ rest, b.2.ref.loc ≠ loc
+  slot : store[loc]? = some val
+  ready : ReceiverPathReady prog (.struct name) paths val
+  empty : fresh = true → val.empty = true
+
+/-- All smaller evaluations yield a whole value and affect only
+ordinary scalar parameters among the old cells. -/
+def InitializerValueRuns (prog : Program) (name : Name) (ps : List Param) (fresh : Bool)
+    (paths : List Path) (e : Expr) (t : Ty) : Prop :=
+  ∀ ⦃m : Machine⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
+    InitializerInput prog name ps fresh paths rest loc val m.store →
+    (val.empty = true ∨ t = .int ∨ t = .bool) ∧
+    ∀ {fuel : Nat}, (OpFunctions prog → SafeCalls prog fuel) →
+    ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) m
+      (fun w store => WholeValue prog t w ∧ Overwrites rest m.store store)
 
 end MojoGrimoire.Soundness

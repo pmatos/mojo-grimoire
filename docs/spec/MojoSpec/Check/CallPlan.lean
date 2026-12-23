@@ -29,6 +29,7 @@ a reference, but for a subscript read late not taken in its turn whose
 reference may not be changed through, and a subscript read late, the
 temporary that its setter stores back (`lateMutArg`). Later arguments retain their order, including for errors
 that wait until their own expressions have been typed.
+The targets of a pointer that is passed are locations of the call.
 :::
 
 :::readable MojoGrimoire.Check.Probe.Args.finish MojoGrimoire.Check.Probe.Args.finish_eq MojoGrimoire.Check.Probe.Args.call MojoGrimoire.Check.Probe.Args.call_eq
@@ -67,7 +68,7 @@ MojoGrimoire.Check.Probe.Node.pass 1007104683844331204
 
 MojoGrimoire.Check.Probe.Node.pass_eq 16995647905046547897
 
-MojoGrimoire.Check.Probe.Node.cons 14142612393388213851
+MojoGrimoire.Check.Probe.Node.cons 7562959065782041048
 
 
 MojoGrimoire.Check.Probe.Args.finish 6504370744931338091

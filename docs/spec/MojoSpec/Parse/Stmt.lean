@@ -41,7 +41,7 @@ $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
 \mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
 \mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid (\mathit{composition}) \\
+\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
@@ -93,6 +93,8 @@ literal alone on the line after a field or a case, when no
 line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
 "bare expressions must not appear within structs".
+A field whose type names the places that a pointer may point to is outside the
+subset.
 :::
 
 :::readable MojoGrimoire.Parse.caseValues MojoGrimoire.Parse.caseMember
@@ -124,7 +126,8 @@ with it (`addFun`), those of a later function of its name apart from those of
 the first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
 of its name comes first. The default values of parameters and the decorators
-are recorded with the program once its last declaration is read (`decls`).
+are recorded with the program once its last declaration is read (`decls`), and
+so are the questions about the build that it imports (`withBuildImports`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
@@ -136,7 +139,7 @@ whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 5902382481808745832
+MojoGrimoire.Parse.traitComposition 8742463182203813731
 
 MojoGrimoire.Parse.conformances 18291440700138064277
 
@@ -158,15 +161,16 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 1125109956738962423
+MojoGrimoire.Parse.decls 18230966725767138470
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 17335002129467165363
+MojoGrimoire.Parse.parseTokens 5294644293693787098
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 2357845173180550311
+MojoGrimoire.Parse.simpleMember 14619401292165936261
+
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 

@@ -1,0 +1,105 @@
+import MojoGrimoire.Check.PointerUse
+
+/-!
+The locations that a call is passed, and which of them clash (#381).
+
+A location passed `mut` must be disjoint from every other location of the
+call. Two places are compared by their shapes: distinct fields are disjoint,
+and two elements of one list or array are not. A pointer passed to a call is
+a location too, that of its target, whatever holds the pointer (#1822).
+-/
+
+namespace MojoGrimoire.Check
+
+open MojoGrimoire.Core
+
+/-- Whether two places may be the same location or overlap: one is the other
+or a field of it. -/
+def overlaps (p q : Place) : Bool :=
+  let (x, a) := splitPlace p
+  let (y, b) := splitPlace q
+  x == y && (a.isPrefixOf b || b.isPrefixOf a)
+
+/-- The shape of the place `p` (`shapeOf`), or `none` when it cannot be
+typed, an error that the call reports elsewhere. -/
+def placeShape (prog : Program) (p : Place) : CheckM (Option Shape) :=
+  tryCatch (do pure (some (← shapeOf prog p))) fun _ => pure none
+
+/-- A location passed to a call: the convention it is passed by, the place
+reported when it is aliased, the places it may be with their shapes
+(`placeShape`), and the error of a view that cannot be passed. -/
+structure PassedLoc where
+  conv : Conv
+  place : Place
+  places : List Place
+  shapes : List (Option Shape) := []
+  misfit : Option CheckError := none
+
+/-- The places of the location `l`, each with its shape when it is known. -/
+def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
+  if l.shapes.length == l.places.length then l.places.zip l.shapes else l.places.map (·, none)
+
+/-- The place `p` passed by the convention `c`. A reference counts as every
+place it may point into; through the part that a reference returned by a
+call points to, those are any parts of its origins (`placeShapes`). -/
+def passedPlace (prog : Program) (c : Conv) (p : Place) : CheckM PassedLoc := do
+  let vars := (← get).vars
+  if throughPart vars p then
+    let shapes ← tryCatch (placeShapes prog p) fun _ => pure []
+    if !shapes.isEmpty then
+      return { conv := c, place := p, places := shapes.map fun _ => p, shapes := shapes.map some }
+  let places := resolvePlace vars p
+  let shapes ← places.mapM (placeShape prog)
+  pure { conv := c, place := p, places, shapes }
+
+/-- The locations that the pointers in the argument `a`, passed to the
+parameter `prm`, name: every place in the origin of each, which the call may
+change when neither the pointer nor the parameter's type only reads it
+(`pointerConv`, #1822). -/
+def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedLoc) := do
+  let some (_, declared, wanted) := pointerTy? prm.ty | return []
+  let env := scopeOrigins (← get).vars
+  let some (_, kind, given) := (exprTyAt prog env a).bind pointerTy? | return []
+  let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
+  let p :: ps := o.places.map (·.place) | return []
+  let places := p :: ps
+  pure [{ conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }]
+
+/-- Whether places of the shapes `a` and `b` may overlap: one is the other
+or a part of it. Every element of a list or an array is one step of the
+shape, so two elements may be the same, but distinct fields of elements
+are disjoint, as the compiler finds them (#381). A part that a reference
+returned by a call points to may be any of its origin's parts (`stepRests`). -/
+def shapesOverlap (a b : Shape) : Bool :=
+  a.1 == b.1 && (!(stepRests a.2 b.2).isEmpty || !(stepRests b.2 a.2).isEmpty)
+
+/-- Whether the place `a`, of shape `sa`, passed mutably, clashes with the
+place `b`, of shape `sb`: they may overlap (`shapesOverlap`, or
+`overlaps` when a shape is not known). An element passed `mut` beside its
+list passed immutably clashes too, and so do two parts of what the cases of
+one `union` hold. -/
+def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) : Bool :=
+  match caseHolder? a, caseHolder? b, sa, sb with
+  | some p, some q, _, _ => overlaps p q
+  | _, _, some x, some y => shapesOverlap x y
+  | _, _, _, _ => overlaps a b
+
+/-- A location passed `mut` must be disjoint from every other location
+passed to the same call (`clashes`). A location passed by any other
+convention, `ref` included, is passed immutably: two immutable borrows
+may overlap. -/
+def checkExclusive (locs : List PassedLoc) : CheckM Unit := do
+  if let some e := locs.findSome? (·.misfit) then throw e
+  go locs []
+where
+  /-- Checks each location against those before and after it. -/
+  go : List PassedLoc → List PassedLoc → CheckM Unit
+    | [], _ => pure ()
+    | l :: rest, seen => do
+      let clash (o : PassedLoc) := l.located.any fun (a, sa) =>
+        o.located.any fun (b, sb) => clashes a sa b sb
+      if l.conv == .mutable && (seen ++ rest).any clash then
+        throw (CheckError.argumentExclusivity l.place)
+      go rest (l :: seen)
+
+end MojoGrimoire.Check

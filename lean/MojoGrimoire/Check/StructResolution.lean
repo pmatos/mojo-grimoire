@@ -42,9 +42,10 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
     | some fd, none => (checkConformances prog fd).mapError (⟨v, ·⟩)
     | _, some err => throw ⟨sd.name, err⟩
     | none, none => throw ⟨sd.name, typeError prog t⟩
+  | .listIter (.struct "$text") _ => pure ()
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
-  | .fn ps r raises => do
-    if isIndexInvalid ps raises then throw ⟨sd.name, .invalidType r⟩
+  | .fn ps r effect => do
+    if isIndexInvalid ps effect then throw ⟨sd.name, .invalidType r⟩
     checkParamNames prog sd t [] ps
     checkTyNames prog sd t false r
   | .num _ | .bool | .str _ | .string | .noneType | .unknown => pure ()
@@ -99,7 +100,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
     Except Rejection Resolution := do
   let mut r := initial
   for (_, t) in sd.fields do
-    if badParamOrder t then throw ⟨sd.name, .invalidType t⟩
+    if badParamOrder t || leavesOrigin t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t false t
     unless validTy prog t || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩

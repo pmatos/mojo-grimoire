@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.OutsideExpressions
 
 /-!
@@ -49,11 +50,12 @@ def Stmt.ownTypedOutside (sc : TypedScope) (env : TyEnv) : Stmt → Option Strin
     if (env.lookup "range").isNone && env.rangeAnnotation sc.prog e then some outsideRange
     else Expr.typedOutside sc env e
   | .decl _ (.listIter _ (.view _)) none => some outsideLateView
-  | .decl _ _ init | .ret init => init.bind (Expr.typedOutside sc env)
+  | .decl _ t init => env.pointersOutside t <|> init.bind (Expr.typedOutside sc env)
+  | .ret init => init.bind (Expr.typedOutside sc env)
   | .refDecl _ e => refBindingOutside sc.prog env e <|> Expr.typedOutside sc env e
   | .expr e@(.call f (.place p :: _)) =>
     (if augOps.any (·.1 == f) then writeOutside p else none) <|> Expr.typedOutside sc env e
-  | .expr e | .discard e => Expr.typedOutside sc env e
+  | .expr e | .discard e => Expr.typedOutside sc env (resultUnused e)
   | .assign p e =>
     writeOutside p <|> (Place.typedOutside sc env (sc.assigned env p)).1 <|> Expr.typedOutside sc env e
   | .print args => Expr.listTypedOutside sc env args
@@ -113,6 +115,80 @@ def TyEnv.namedPart? (env : TyEnv) : Stmt → Option (Name × Ty)
     pure (x, p.ty)
   | _ => none
 
+/-- What the walk of a comprehension needs of an expression `e` in it: `walk`
+finds nothing in the comprehensions that `e` holds itself, and `e` is given
+with a typed variable for each (`BodyScope.typedStandIn`). -/
+def TypedScope.withoutComps (sc : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Unit)
+    (env : TyEnv) (e : Expr) : Except TypedExclusion (Expr × TyEnv) := do
+  (Stmt.comprehensions (.discard e)).forM (walk env)
+  pure ((Expr.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) e).run env)
+
+/-- Fails with the construct `found`, if any. -/
+def foundWithin : Option String → Except TypedExclusion Unit
+  | some m => throw (.expression m)
+  | none => pure ()
+
+/-- Tests the iterable of a loop before the rest of its header, and gives the
+types in scope in the loop's body: `source` is the inferred iterable of the type
+`storage`, whose elements `x` holds as `b` says. -/
+def TypedScope.loopOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
+    (source : Expr) (storage : Ty) : Except TypedExclusion TyEnv := do
+  unless storage == invalidRangeResult || env.walkable sc.prog source storage && !isTextSpan storage do
+    throw .loopHeader
+  unless env.bindable sc.prog b source storage do throw (.expression outsideBinding)
+  (iteratorLeaves 64 source).forM fun e => foundWithin (Expr.typedOutside sc env e)
+  if let .place p := source then
+    if b == .ref && env.valueRooted sc.prog p then throw (.expression outsideValueLoop)
+  pure (env.forLoop sc.prog x source storage b).inner
+
+/-- Tests the iterable `source` of a loop as `loopOutside` does, and gives the
+types in scope in the loop's body. A loop over a dictionary
+(`TyEnv.dictLoop?`) passes. -/
+def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : LoopBinding)
+    (source : Expr) : Except TypedExclusion TyEnv := do
+  let source := bindExpr sc.prog env source
+  if let some loop := env.dictLoop? sc.prog (inferExpr sc.prog env .unknown) x source b then
+    return loop.inner
+  let (source, t) := inferExpr sc.prog env .unknown source
+  sc.loopOutside env x b source (t.getD .unknown)
+
+/-- Walks the clauses of a comprehension as the loops and tests that they
+stand for (#1826). The number bounds how many it walks. -/
+def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Except TypedExclusion Unit
+  | n + 1, env, .call "$each" [e] => do
+    let (e, env) ← sc.withoutComps (sc.clausesOutside n) env e
+    foundWithin (Expr.typedOutside sc env (inferExpr sc.prog env .unknown (bindExpr sc.prog env e)).1)
+  | n + 1, env, .call "$when" [c, e] => do
+    let (c, inner) ← sc.withoutComps (sc.clausesOutside n) env c
+    foundWithin (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
+    sc.clausesOutside n env e
+  | n + 1, env, .call f [target, source, e] => do
+    let b := (loopBinding? f).getD .plain
+    let (source, env) ← sc.withoutComps (sc.clausesOutside n) env source
+    let (x, parts) := loopTarget b target
+    let inner ← sc.iterableOutside env x b source
+    let inner := parts.foldl (init := inner) fun env s => (inferSimpleStmt sc.prog sc.result env s).2
+    sc.clausesOutside n inner e
+  | _, _, _ => pure ()
+
+/-- Walks the comprehensions in the own expressions of the statement `s`,
+whose index is `k`, and gives `s` with a typed variable for each, and the
+types in scope with these. -/
+def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
+    Except (Nat × TypedExclusion) (Stmt × TyEnv) := do
+  if !Stmt.names listCompCall s then return (s, env)
+  let (s, _) := (Stmt.visit (freshTargets clauseDepth) s).run env.vars.length
+  ((Stmt.comprehensions s).forM (sc.clausesOutside clauseDepth env)).mapError (k, ·)
+  pure ((Stmt.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) s).run env)
+
+/-- The expression `e` that the statement with the index `k` evaluates before
+its blocks, as `Stmt.compsOutside` gives those of a statement. -/
+def TypedScope.headOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (e : Expr) :
+    Except (Nat × TypedExclusion) (Expr × TyEnv) := do
+  if !Expr.names listCompCall e then return (e, env)
+  let (s, env) ← Stmt.compsOutside sc env k (.discard e)
+  pure (if let .discard e := s then (e, env) else (e, env))
+
 mutual
 /-- Walks an ordinary statement `st`, whose index is `k`, where the names
 of `env` are in scope. A `for` header is handled in `Stmt.blockTypedOutside`. As
@@ -125,15 +201,18 @@ by statement. -/
 def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     Stmt → Except (Nat × TypedExclusion) (Nat × TyEnv)
   | .ifElse c a b => do
-    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
+    let (c, inner) ← sc.headOutside env k c
+    foundTyped k (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
     let inner := env.matching sc.prog c
     let k' ← Stmt.blockTypedOutside sc inner (k + 1) a
     pure (← Stmt.blockTypedOutside sc env k' b, if c matches .call "$guardcase" _ then inner else env)
   | .whileLoop c body => do
-    foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
+    let (c, inner) ← sc.headOutside env k c
+    foundTyped k (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
     pure (← Stmt.blockTypedOutside sc (env.matching sc.prog c) (k + 1) body, env)
   | st => do
     if let some (x, t) := env.namedPart? st then return (k + 1, env.push x t)
+    let (st, env) ← Stmt.compsOutside sc env k st
     let st := bindCalls sc.prog env (env.entering sc.prog st)
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let (st', env') := inferSimpleStmt sc.prog sc.result env st
@@ -148,14 +227,8 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     let some b := loopBinding? f | do
       let (k', env') ← Stmt.typedOutside sc env k st
       Stmt.blockTypedOutside sc env' k' rest
-    let (source, t) := inferExpr sc.prog env .unknown (bindExpr sc.prog env source)
-    let storage := t.getD .unknown
-    unless storage == invalidRangeResult || env.walkable sc.prog source storage do throw (k, .loopHeader)
-    unless env.bindable sc.prog b source storage do throw (k, .expression outsideBinding)
-    let inner := (env.forLoop sc.prog x source storage b).inner
-    (iteratorLeaves 64 source).forM fun e => foundTyped k (Expr.typedOutside sc env e)
-    if let .place p := source then
-      if b == .ref && env.valueRooted sc.prog p then throw (k, .expression outsideValueLoop)
+    let (source, outer) ← sc.headOutside env k source
+    let inner ← (sc.iterableOutside outer x b source).mapError (k, ·)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
     Stmt.blockTypedOutside sc env k' rest
   | st :: rest => do

@@ -52,6 +52,17 @@ def reservedWords : List String :=
 /-- The keywords, which are not names. -/
 def keywords : List String := Core.Name.keywords ++ reservedWords
 
+/-- The words that are a name only between backticks. The other words with a
+meaning, such as `mut` and `raises`, have it by their place, and backticks
+do not change it. -/
+def reservedNames : List String :=
+  keywords ++ ["None", "Self", "_", "guard", "enum", "union", "type_of", "origin_of", "conforms_to"]
+
+/-- The name written `w` between backticks: `w` itself, or, when `w` alone
+is no name, `w` with its backticks. -/
+def quotedName (w : String) : Core.Name :=
+  if Core.Name.isIdentifier w && !reservedNames.contains w then w else "`" ++ w ++ "`"
+
 /-- An error in the text of a program, found by the lexer or the parser: its
 line and what went wrong. -/
 structure SyntaxError where
@@ -276,6 +287,14 @@ def lexChars : Nat → List Char → Spot → Lexed
         | ['r'], q :: qs | ['R'], q :: qs =>
           if q == '"' || q == '\'' then openString q qs true else lexChars fuel rest (p.push (.ident (String.ofList name)))
         | _, _ => lexChars fuel rest (p.push (.ident (String.ofList name)))
+      else if c == '`' then
+        let name := cs.takeWhile fun d => d != '`' && d != '\n' && d != '\r'
+        match cs.drop name.length with
+        | '`' :: rest =>
+          if name.isEmpty then stop ⟨p.line, "backtick identifier must not be empty"⟩
+          else if name.all isNameChar then lexChars fuel rest (p.push (.ident (quotedName (String.ofList name))))
+          else stop ⟨p.line, "a name in backticks with other characters than letters, digits and `_`"⟩
+        | _ => stop ⟨p.line, "unterminated backtick identifier"⟩
       else if c == '"' || c == '\'' then openString c cs false
       else
         match symbols.find? fun s => (c :: cs).take s.length == s.toList with

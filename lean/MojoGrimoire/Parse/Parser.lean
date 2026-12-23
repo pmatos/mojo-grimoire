@@ -1,7 +1,9 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.TextView
 
 /-!
 The names, keywords and types of the concrete syntax.
@@ -34,13 +36,19 @@ def expressionKeywords : List String := ["async", "await", "comptime", "not", "r
 though an expression may use them, and `None` is also a type (#921). -/
 def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"]
 
-/-- Reads a name where the compiler also takes every keyword, since it reads
-it with `allowKeyword`: a method's name in a struct, and the name of a field
-or a method after `.` (#268, #278). -/
-def memberName : P Name := do
+/-- Reads a word as it stands, a keyword too. -/
+def word : P Name := do
   let some (.ident x) ← peek | failMissing "expected a name"
   let _ ← next
   pure x
+
+/-- Reads a name where the compiler also takes every keyword, since it reads
+it with `allowKeyword`: a method's name in a struct, and the name of a field
+or a method after `.` (#268, #278). A reserved word there is the name that
+backticks give elsewhere (`quotedName`). -/
+def memberName : P Name := do
+  let x ← word
+  pure (if reservedNames.contains x then quotedName x else x)
 
 /-- Reads a name, or fails at a keyword: at the token after it for one
 that starts an expression, and at its own line otherwise. -/
@@ -51,7 +59,7 @@ def name : P Name := do
       fail s!"`{x}` is a keyword"
     if keywords.contains x then fail s!"`{x}` is a keyword"
   else fail "expected a name"
-  memberName
+  word
 
 /-- Reads the name that a declaration binds: of a variable, a parameter,
 a field, a function or a struct, or fails at the line of a keyword. -/
@@ -59,7 +67,7 @@ def bindingName : P Name := do
   if let some (.ident x) ← peek then
     if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
     if keywords.contains x then failMissing s!"`{x}` is a keyword"
-  memberName
+  word
 
 /-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
 def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` instead"
@@ -83,10 +91,23 @@ def typeArgument : Ty → Ty
   | .noneType => .unknown
   | t => t
 
+/-- Reads the name of the type of a view of a text with no origin in brackets,
+if one is next with one of `ends` after it: as the type of the parts of a value,
+of a field or of a variable without a first value, it is no whole type (#1820). -/
+def bareTextView (ends : List Tok) : P (Option Name) := do
+  match (← get).toks with
+  | ⟨.ident x, _⟩ :: ⟨t, _⟩ :: _ =>
+    if ["StringSpan", "StringSlice"].contains x && ends.contains t then
+      let _ ← next
+      return some x
+    return none
+  | _ => return none
+
 /-- Reads a type argument with `p`. One that is the type of a view is
 outside the model, which does not follow what a view shows through a value
 that holds it (#1225). -/
 def heldType (p : P Ty) : P Ty := do
+  if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
   let t ← p
   if t matches .listIter _ (.view _) then fail "a type whose values hold views"
   pure t
@@ -106,22 +127,49 @@ def fnConv : P (Option Conv) := do
     else pure none
   | _ => pure none
 
-/-- Reads the effects of a function type after its `)`, `thin` and
-`raises` in either order, each at most once, and gives whether it raises.
-A function type that is not `thin` is a closure's trait, which the model
-does not read (#418). -/
-def fnEffects : P Bool := do
+/-- Reads `abi("…")` if it is next, and gives its text (#1907). The text may be
+any constant, but the model reads a literal alone. -/
+def abiEffect : P (Option String) := do
+  unless ← acceptKw "abi" do return none
+  unless ← acceptSym "(" do fail "expected '(' after 'abi'"
+  let some (.str text) ← peek | fail "an `abi` whose text is not a literal"
+  let _ ← next
+  expectSym ")"
+  pure (some text)
+
+/-- Reads the effects of a function after its parameters, or with `thin` those
+of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
+type, in any order, each at most once. What has the conventions of C cannot be
+marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
+a trait (`functionTrait`, #937). -/
+def effects (type : Bool) : P (Bool × Effect) := do
   let mut thin := false
   let mut raises := false
-  for _ in [0, 1] do
-    if ← acceptKw "thin" then
+  let mut abi := none
+  for _ in [0, 1, 2] do
+    if ← (if type then acceptKw "thin" else pure false) then
       if thin then fail "function effect 'thin' was already specified"
       thin := true
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
-  unless thin do fail "a function type that is not `thin`"
-  pure raises
+    else if let some text ← abiEffect then
+      if abi.isSome then fail "'abi()' effect was already specified"
+      abi := some text
+  match abi with
+  | none | some "Mojo" | some "mojo" => pure (thin, raises)
+  | some "C" | some "c" =>
+    if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
+    pure (thin, .abiC)
+  | some text => pure (thin, .abi text)
+
+/-- The name of the trait of what a call takes as the function type `t` says,
+the text of the type (`isFunctionTrait`). -/
+def functionTrait : Ty → Name
+  | .fn ps r effect =>
+    "def(" ++ Print.fnParamsText none ps ++ ")" ++ Print.effectText effect ++
+      (if r == .noneType then "" else " -> " ++ Print.tyText r)
+  | t => Print.tyText t
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
@@ -215,6 +263,24 @@ def fnDefault (t : Ty) : P Expr := do
   if let some e := value then return e
   fail "a default value of a function type other than an integer or a Boolean literal"
 
+/-- Reads the rest of the type of a view of a text that `x` names,
+`StringSpan[o]`: its origin, which is left to the value when it is not
+written. The origin of what never dies makes it `StaticString` (#1820). The
+old name `StringSlice` stays a name, one that no program can write, until the
+declarations are known. -/
+def textView (x : Name) (fuel : Nat) : P Ty := do
+  unless ← acceptSym "[" do return if x == "StringSlice" then .struct "StringSlice[]" else textSpan
+  let _ ← viewMut
+  if let some (.ident x) ← peek then
+    if ["ImmStaticOrigin", "StaticConstantOrigin"].contains x && (← peek2) == some (.sym "]") then
+      let _ ← next
+      let _ ← next
+      return .struct "StaticString"
+  let os ← viewOrigin fuel
+  expectSym "]"
+  modify fun s => { s with viewOrigin := os }
+  return textSpan
+
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
@@ -222,7 +288,7 @@ mutual
 type is expected, which the checker rejects (`literalTy`, #1596), and so
 is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
 type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
-which names none, is no type (#1225). The argument reader
+which names none, is no type (#1225), and no more is `Pointer[T]` (#1822). The argument reader
 distinguishes a subscript on a local name from a type application. A type
 that takes other arguments in brackets, and a member of a type, is the type
 named by its text (`MojoGrimoire.Parse.bracketText`), whose values `value`
@@ -234,11 +300,12 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let raises ← fnEffects
+      let (thin, effect) ← effects true
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
-      return .fn ps r raises
+      let t := Ty.fn ps r effect
+      return if thin then t else .struct (functionTrait t)
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
@@ -273,6 +340,15 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
           return .listIter t (.view access)
+      if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
+      if let some kind := Check.pointerNames.lookup s then
+        if ← acceptSym "[" then
+          let kind := match ← viewMut with
+            | some .changing => .changing
+            | some _ => .reading
+            | none => kind
+          let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
+          return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)

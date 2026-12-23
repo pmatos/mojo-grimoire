@@ -17,6 +17,13 @@ arguments that fit none of them has no matching function. The others have one, a
 the argument that does not fit is `typeMismatch`.
 :::
 
+:::readable MojoGrimoire.Parse.textConversion MojoGrimoire.Parse.decodedText
+*Rule: texts made of views and bytes.* `StringSpan(t)` is a view of all of `t`, and
+`StaticString(t)` needs a literal. `String(unsafe_from_utf8=b)` is the text that the bytes `b`
+spell in UTF-8. `String(from_utf8=b)` checks them, and raises an error that names the
+first byte that is not part of a character.
+:::
+
 :::readable MojoGrimoire.Parse.textConstant? MojoGrimoire.Parse.TyEnv.textMember
 *Rule: the constants of `String`.* `String.digits` is a literal, and so is `s.digits`
 for a variable `s` that holds a `String`. Each constant has a second
@@ -24,11 +31,15 @@ name in capitals, such as `String.DIGITS`.
 :::
 
 ```pins
-MojoGrimoire.Parse.textFunction 11546551938401090266
+MojoGrimoire.Parse.textFunction 13618406091226142628
 
-MojoGrimoire.Parse.stringCall 11784626081893857590
+MojoGrimoire.Parse.stringCall 1997994303100815553
 
 MojoGrimoire.Parse.textConstant? 18413780715957739635
 
 MojoGrimoire.Parse.TyEnv.textMember 17987349889912885986
+
+MojoGrimoire.Parse.textConversion 4709946641198376401
+
+MojoGrimoire.Parse.decodedText 11856721549155869702
 ```

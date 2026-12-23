@@ -1,10 +1,12 @@
 import MojoGrimoire.Parse.CollectionArguments
+import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
-import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Parse.TermStart
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.ArgNames
+import MojoGrimoire.Parse.Comprehension
 
 /-!
 The parsing of expressions, with Mojo's precedence, loosest first: `if` … `else`, `or`,
@@ -55,7 +57,8 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` (#238). Any other value
+operator is such a value only before a `member` (#238), or the unit of an
+index of a text. Any other value
 is `message`. A call `f[a](…)` is one of a value only when `f` is no
 function with parameters in brackets, and is then outside the subset
 (`outsideValueCall`). -/
@@ -63,47 +66,9 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
+  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
-
-/-- The compiler's keywords that cannot start an expression: those of
-`TokenKinds.def` that `isPrimaryExprStart` (`ParserExprs.cpp`) leaves out.
-Every other name can. -/
-def nonOperandKeywords : List String :=
-  ["and", "as", "assert", "break", "case", "class", "continue", "del", "elif", "else",
-   "except", "finally", "for", "from", "global", "if", "import", "in", "is", "match",
-   "nonlocal", "or", "pass", "raise", "return", "struct", "trait", "try", "while", "with",
-   "yield", "__extension", "__mlir_region", "__match", "__enum"]
-
-/-- Whether the token `t` can start an expression, by the compiler's
-`isPrimaryExprStart`, less `.`. Of its symbols, the lexer reads only these. -/
-def startsOperand : Tok → Bool
-  | .int _ | .float _ | .str _ => true
-  | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
-  | .newline | .indent _ | .dedent => false
-
-/-- Whether, after the name `List`, a field of it is next that the model
-reads: a name that `List` lacks, or a member of `List` that an assignment,
-augmented or not, follows. -/
-def atListField : P Bool := do
-  match ← peek, ← peek2 with
-  | some (.sym "."), some (.ident a) =>
-    if !Check.listAttributes.contains a then pure true
-    else
-      let assigned := match ← peek3 with
-        | some (.sym s) => s == "=" || (augOps.lookup s).isSome
-        | _ => false
-      pure (Check.listImmutableMembers.contains a && assigned)
-  | _, _ => pure false
-
-/-- After the first string literal of an expression, join the decoded
-text of every adjacent literal (#1205), from the one on the line `line`,
-and give the line of the last. A docstring must still be a
-single token, so only a primary expression reads a run. -/
-def stringRest (s : String) (line : Nat) : List Token → String × Nat × List Token
-  | ⟨.str t, l⟩ :: rest => stringRest (s ++ t) l rest
-  | toks => (s, line, toks)
 
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
@@ -122,6 +87,7 @@ def expr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
+    if ← acceptKw "lambda" then return ← lambdaRest (fun k => expr (min k n)) (fun k => annotation (min k n)) n
     condRest n (← orRest n (← andExpr n))
 
 /-- Reads the rest of the conditional `a if c else b` (#1753). -/
@@ -253,7 +219,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let p ← t.asPlace "an index into a value that is not a place"
+      let p ← t.asPlace "an index into a value that is not a place" (← atUnitIndex)
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -330,7 +296,7 @@ def primary (fuel : Nat) : P Term :=
         let t := typeArgument (← heldType (annotation n))
         expectSym "]"
         expectSym "("
-        match ← exprList n ")" with
+        match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
@@ -338,6 +304,10 @@ def primary (fuel : Nat) : P Term :=
         let t ← annotation n
         expectSym "("
         return .expr (.list t (← exprList n ")"))
+      if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+        let t := pointerApplied (← annotation n)
+        expectSym "("
+        return .expr (.list t (← argList n))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
         return .place (.var (← simdArguments x).simdName)
@@ -356,6 +326,8 @@ def primary (fuel : Nat) : P Term :=
       if ← acceptSym "(" then return .expr (.call (caseOfExpected true) (.str c :: (← argList n)))
       pure (.expr (.call (caseOfExpected false) [.str c]))
     | some (.sym "[") =>
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+        return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
     | some (.sym "{") => let _ ← next; .expr <$> braces n [] []
@@ -371,7 +343,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let e ← expr n
+    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
     let e := x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
@@ -406,11 +378,28 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
+/-- Reads an index given by keyword: an expression, or a slice, as a call
+whose name is the slice's (`sliceCall`). -/
+def keywordIndex (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    let start ← sliceBound n [":", "]", ","]
+    unless ← acceptSym ":" do
+      let some e := start | fail "expected an index"
+      return e
+    let stop ← sliceBound n [":", "]", ","]
+    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
+    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
+    return .call m vs
+
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+  | n + 1 => do
+    if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
+    ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the

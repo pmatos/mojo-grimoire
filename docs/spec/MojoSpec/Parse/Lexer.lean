@@ -64,6 +64,13 @@ with letters, digits and `_`. Braces also stand in
 patterns.
 :::
 
+:::readable MojoGrimoire.Parse.reservedNames MojoGrimoire.Parse.quotedName
+*Definition: names in backticks.* A word of letters, digits and `_` between
+backticks is a name, whatever the word is: a keyword, `True`, `_` or a word that
+starts with a digit. Around a word that is not reserved the backticks change
+nothing, so `mut` in backticks is still the convention where one may stand.
+:::
+
 :::readable MojoGrimoire.Parse.digitValue MojoGrimoire.Parse.scanInteger MojoGrimoire.Parse.scanInteger.inBase MojoGrimoire.Parse.scanInteger.digits
 *Integer literals.* Each literal denotes an exact natural number.
 The sign in `-0xF` is a separate operator. A decimal literal starts with
@@ -189,7 +196,7 @@ MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
 MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 10882997776433717533
+MojoGrimoire.Parse.lexChars 17127029964775526472
 
 MojoGrimoire.Parse.Lexed 10729615270817283507
 
@@ -216,4 +223,8 @@ MojoGrimoire.Parse.Spot.push 9676191857724751276
 MojoGrimoire.Parse.Spot.mixes 5211303168820393405
 
 MojoGrimoire.Parse.joinedLine 13899254675806699478
+
+MojoGrimoire.Parse.quotedName 16002720314085189188
+
+MojoGrimoire.Parse.reservedNames 9282424629528557192
 ```

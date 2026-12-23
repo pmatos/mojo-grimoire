@@ -1,7 +1,5 @@
 import MojoGrimoireProofs.Soundness.InitializerGrammarProof
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 import MojoGrimoireProofs.Soundness.Execution
 import MojoGrimoire.Soundness.Statement
 import MojoGrimoireProofs.Soundness.ScopedBody

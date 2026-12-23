@@ -124,7 +124,7 @@ recommended; the human chose to model them now.
   included, an argument of the wrong type, a list that may not change, and
   elements that cannot be copied (`Movable` alone) are `noMatchingMethod`;
   its keyword form, `resize(unsafe_uninit_length=n)`, is outside the
-  subset (#1740). `unsafe_get` takes its list `read`
+  subset (#1891). `unsafe_get` takes its list `read`
   and an `Int`, and gives a reference to the element: inference makes it
   the subscript `xs[i]`, as for `__getitem__`, so a `ref` bound to it, a
   `mut` argument and an implicit copy behave as they do for `xs[i]`. An

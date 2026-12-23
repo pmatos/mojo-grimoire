@@ -35,6 +35,11 @@ structure Ref where
   path : List Step
   deriving DecidableEq, Repr
 
+/-- What a pointer points to (#1822): the place of a value. -/
+inductive PointerTarget where
+  | place (ref : Ref)
+  deriving DecidableEq, Repr
+
 /-- The values. `none` is the result of a call that returns nothing, Mojo's
 `None`. `uninit` marks a location, or a part of one, with no value: before
 its first assignment, or after its value was moved out. `intLit` is an
@@ -56,6 +61,8 @@ inductive Value where
   /-- A view of the `length` elements from `start` of the list or array at
   `origin`, which it does not hold (#1225). -/
   | view (origin : Ref) (start length : Nat)
+  /-- A pointer to `target`, which it does not hold (#1822). -/
+  | pointer (target : PointerTarget)
   | none
   | uninit
   | fn (name : Name)
@@ -198,6 +205,8 @@ def Value.set (v : Value) (path : List Step) (w : Value) : Option Value :=
       guard (w.toInt == some 0)
       pure (.packed [])
     | .list es cap => do
+      -- A length that has ended leaves the list as it is.
+      if w.empty then return v
       let n ← w.toInt
       let len := es.length
       if n == len then return v

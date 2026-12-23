@@ -146,6 +146,9 @@ def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
       | some loc => pure loc
       | none => pure ([], ← searchReceiver prog e)
     bindReference prog x e t origins m
+    if let .method q "__getitem__" _ := e then
+      if let some u ← operandTy prog (.place q) then
+        if isPointer u then requireWhole u
 
 mutual
 /-- Checks the statement `s` of the function `sig`. A statement that holds
@@ -177,7 +180,7 @@ def checkStmt (prog : Program) (sig : FunDecl) (s : Stmt) : CheckM Unit :=
         -- The normal continuation of this try inherits the surrounding
         -- permission, which may come from an outer handler.
         let allowed := (← get).raises
-        let outer := if c == .call "$try" [] then { sig with raises := allowed } else sig
+        let outer := if c == .call "$try" [] then { sig with effect := allowed } else sig
         checkGuarded c sig.raises (leavingBody thenBlock)
           (checkScope prog outer thenBlock) (checkScope prog sig elseBlock)
     else if c == casesHead then

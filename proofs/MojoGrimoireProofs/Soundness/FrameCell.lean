@@ -41,6 +41,24 @@ theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) 
   simp only [varBinding, scalarBinding, owned]
   rfl
 
+/-- The cell of a variable of the fragment, a scalar or a list of
+scalars, is blank or complete. Definite initialization and definite
+emptiness each restrict the choice made by the current path. The cell of a
+parameter that the function does not own always holds a complete value. -/
+structure ScalarCell (v : VarState) (w : Value) : Prop where
+  access : ScalarAccess v.access
+  ty : LocalTy v.ty
+  fits : w = .uninit ∨ LocalValue v.ty w
+  full : initialized v.uninit [] = true → LocalValue v.ty w
+  empty : initialized v.held [] = true → w = .uninit
+  borrowed : v.access ≠ .owned → LocalValue v.ty w
+
+/-- A complete scalar or list occupies a cell of its type when the
+variable is not definitely empty. -/
+theorem ScalarCell.filled {v : VarState} {w} (access : ScalarAccess v.access)
+    (typed : LocalValue v.ty w) (held : initialized v.held [] = false) : ScalarCell v w :=
+  ⟨access, typed.ty, .inr typed, fun _ => typed, by simp [held], fun _ => typed⟩
+
 /-- A value type of a local is a scalar. -/
 theorem ValueTy.local {t : Ty} (value : ValueTy t) (ty : LocalTy t) : t = .int ∨ t = .bool := by
   rcases ty with h | ⟨u, rfl, -⟩
@@ -105,7 +123,7 @@ theorem CellsApart.aligned {vars other : List VarState} {env : Env} (apart : Cel
 /-- The binding of a reference bound with `ref`: the function does not own
 it, and it writes through to its referent. -/
 def RefBinding (v : VarState) (b : Binding) : Prop :=
-  (∃ os m sub tmp, v.access = .alias os m sub tmp) ∧ b.owned = false ∧ b.alias = true
+  (∃ os ss m tmp, v.access = .alias os ss m tmp) ∧ b.owned = false ∧ b.alias = true
 
 /-- A borrowed part of a struct cell. Read-only parameters name whole
 structs. A mutable parameter may also name a scalar field. -/
@@ -116,6 +134,32 @@ structure BorrowCell (parts : Bool) (prog : Program) (v : VarState) (w : Value) 
 /-- A borrow of a part never owns the containing cell. -/
 theorem BorrowCell.free {parts prog v w} (cell : BorrowCell parts prog v w) : v.access ≠ .owned := by
   rcases cell.kind with ⟨read, _⟩ | ⟨_, writable⟩ <;> simp [*]
+
+/-- A cell that holds a scalar fits a variable whose cell it held one of
+the same type. -/
+theorem ScalarCell.overwrite {v : VarState} {t : Ty} {w w' : Value} (cell : ScalarCell v w)
+    (old : ScalarValue t w) (new : ScalarValue t w') : ScalarCell v w' := by
+  have ty : v.ty = t := by
+    rcases cell.fits with rfl | typed
+    · cases old
+    · exact typed.scalarTy old
+  have typed : ScalarValue v.ty w' := by rw [ty]; exact new
+  refine .filled cell.access (.scalar typed) (Bool.eq_false_iff.mpr fun held => ?_)
+  have blank := cell.empty held
+  subst blank
+  cases old
+
+/-- The cell of a scalar or a list variable holds no struct. -/
+theorem ScalarCell.notStruct {v : VarState} {w : Value} (cell : ScalarCell v w) (s : Name)
+    (fs : List (Name × Value)) : w ≠ .struct s fs := by
+  intro eq
+  rcases cell.fits with h | h
+  · rw [eq] at h
+    cases h
+  · generalize v.ty = t at h
+    rw [eq] at h
+    cases h with
+    | scalar typed => cases typed
 
 /-- A name that a new binding does not have is looked up past it. -/
 theorem lookup_cons_ne {env : Env} {x y : Name} {b : Binding} (ne : y ≠ x) :

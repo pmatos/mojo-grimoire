@@ -28,7 +28,7 @@ def tupleOfTypes : Name := ""
 /-- The generic type `g` of the prelude applied to `args`, as a program
 writes it, before the arguments are found to be types. -/
 def appliedTy (g : Name) (args : List Ty) : Ty :=
-  .fn (.ofList (args.map (none, .read, ·))) (.struct (appliedMark g)) false
+  .fn (.ofList (args.map (none, .read, ·))) (.struct (appliedMark g)) .plain
 
 /-- The generic type whose application `r` marks, if any (`appliedMark`). -/
 def appliedGeneric? : Ty → Option Name

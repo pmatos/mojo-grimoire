@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.Block
 import MojoGrimoire.Elab.Origins
 import MojoGrimoire.Elab.Reached
 
@@ -24,6 +25,24 @@ def heldBy (sl : Slots) (dies defined : List Place) : List Place :=
 parts that the slots dying at it destroy (`heldBy`), but those it defines. -/
 def withHeld (sl : Slots) (live after defined : List Place) : List Place :=
   union live (heldBy sl (diff live after) defined)
+
+/-- What the head `c` of a branch stands for: `some true` is the way out of
+the statement before it that raises, `some false` that of the one after it. -/
+def edgeOf : Expr → Option Bool
+  | .temp x _ => if x == "$afterRaise" then some true else if x == "$beforeRaise" then some false else none
+  | _ => none
+
+/-- The slots whose assigned parts an `if` headed by `c` holds for those that
+die at the start of one of its blocks. The second block of a `try` or of a
+`finally` starts from inside the first, where each way out holds what it
+needs, so they hold none. An error that leaves an initializer destroys the
+fields of `self` one by one, so its way out holds none of them. -/
+def Slots.armParts (sl : Slots) (c : Expr) : Slots :=
+  { sl with parts :=
+      if guardedHead c || c == .call "$finally" [] then []
+      else if (edgeOf c).isSome then
+        sl.parts.filter fun q => !(sl.returned.any fun p => !sl.result.contains p && belowPlace p q)
+      else sl.parts }
 
 /-- Whether `e` is the call of a `raise` statement. -/
 def raiseCall : Expr → Bool
@@ -63,8 +82,8 @@ reads, for a branch that cannot run, the slots of the other (`runArms`). -/
 def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) : List Place :=
   match s with
   | .pass | .drop _ | .dropIfPresent _ => after
-  | .decl x _ init =>
-    withHeld sl (union (usesOpt sl init) (diff after (.var x :: sl.partsUnder x))) after
+  | .decl x t init =>
+    withHeld sl (union (declUses sl t init) (diff after (.var x :: sl.partsUnder x))) after
       (sl.partsUnder x)
   | .refDecl _ e => withHeld sl (union (bindUses sl e) after) after []
   | .assign p e =>
@@ -76,17 +95,17 @@ def liveStmt (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     else withHeld sl (union (uses sl e) (union (union (sl.of p) (indexUses sl p)) after)) after []
   | .expr (.place p) => withHeld sl (union (locatedUses sl p) after) after []
   | .expr e =>
-    if raiseCall e then withHeld sl (union (uses sl e) (sl.raiseDest after)) (sl.raiseDest after) []
+    if raiseCall e then withHeld sl (union (uses sl e) sl.raiseDest) sl.raiseDest []
     else withHeld sl (union (uses sl e) after) after []
   | .discard e => withHeld sl (union (uses sl e) after) after []
   | .print args => withHeld sl (union (usesList sl args) after) after []
   | .ifElse c a b =>
     let no := liveBlock prog (sl.noArm c) env b after
     let exits := sl.armExits c (liveBlock prog (sl.noArm c) env b) after
-    let yes := liveBlock prog (sl.yesArm c exits) env a after
-    let arms := runArms (armsRun prog c a) yes no
+    let yes := liveBlock prog (sl.yesArm c exits) env a (blockEnd c no after)
+    let arms := runArms (armsRun c) yes no
     let live := union (uses sl c) (union arms.1 arms.2)
-    union live (heldBy sl (union (diff live arms.1) (diff live arms.2)) [])
+    union live (heldBy (sl.armParts c) (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
     let start := union (uses sl c) after
     let first := liveBlock prog (sl.atLoop after start) env body start

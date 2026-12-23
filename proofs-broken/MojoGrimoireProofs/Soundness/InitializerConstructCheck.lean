@@ -51,7 +51,7 @@ theorem checkedFieldArgument {prog : Program} {s : Check.State} {a : Expr}
 /-- Validation of a fieldwise construction from literals and variables
 reads the frame, even when the frame includes a receiver under construction. -/
 theorem checkedInitializerConstruct {prog : Program} {s : Check.State} {name : Name} {args : List Expr}
-    {sd : StructDecl} (strict : Strict s) (found : findStruct prog name = some sd)
+    {sd : StructDecl} (strict : Strict s) (found : Check.Declares prog name sd)
     (noInit : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
     (simple : ∀ a ∈ args, (∃ i, a = .int i) ∨ (∃ b, a = .bool b) ∨ ∃ x, a = .place (.var x)) :
     CheckReads (checkExprAs prog false (.call name args)) s (fun _ => True) := by

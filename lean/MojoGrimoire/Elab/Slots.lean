@@ -52,13 +52,16 @@ live at the cases after it, where a case that fails goes (#1810). Inside the pro
 `raised` holds the slots live where the error of a `raise` goes: those its
 handler or cleanup uses and those live after the statement (#1593). Inside
 that of a `finally`, `returned` holds those live where a `return` goes, and
-every way starts with the cleanup (#1460). -/
+every way starts with the cleanup (#1460). Inside a `try`, `around` holds the
+slots live where an error of the whole `try` goes, as one of its `else`
+clause does. -/
 structure Exits where
   brk : List Place := []
   cont : List Place := []
   next : List Place := []
   raised : List Place := []
   returned : List Place := []
+  around : List Place := []
 
 /-- The slots live where the way `w` goes. -/
 def Exits.at (x : Exits) : Way → List Place
@@ -67,12 +70,13 @@ def Exits.at (x : Exits) : Way → List Place
   | .exit .nextCase => x.next
   | .raised => x.raised
   | .returned => x.returned
+  | .around => x.around
 
 /-- Where the error of a `raise` goes: `out` of the function, where the
 caller reads only the slots it keeps (`Slots.kept`); a `jump` to the
 handler or the cleanup around it (`Exits.raised`); or `through`, in the
-`else` clause of a `try`, where the `raise` is taken as an ordinary
-statement that the next one follows (#1593). -/
+`else` clause of a `try`, where the error passes the handler beside it and
+goes where one of the whole `try` does (`Exits.around`, #1593). -/
 inductive Raising where
   | out | jump | through
   deriving DecidableEq
@@ -130,54 +134,74 @@ it keeps (`kept`), but the value that an initializer would have returned,
 which dies before the error leaves, with the fields it holds. -/
 def Slots.keptOut (sl : Slots) : List Place := sl.kept.filter (!sl.returned.contains ·)
 
-/-- The slots live where the error of a `raise` goes, given those live
-after it (`Raising`): out of the function, those the caller reads, but
-the value that an initializer would have returned; to a handler,
-`Exits.raised`; and through, those after it. -/
-def Slots.raiseDest (sl : Slots) (after : List Place) : List Place :=
-  match sl.raising with
-  | .out => sl.keptOut
-  | .jump => sl.exits.raised
-  | .through => after
+/-- The way by which the way `w` of a statement goes on, past a cleanup: an
+error as `raising` says, and a `return` to the cleanup around it; none when it
+leaves the function. -/
+def Slots.wayOn (sl : Slots) : Way → Option Way
+  | .exit k => some (.exit k)
+  | .raised => match sl.raising with
+    | .out => none
+    | .jump => some .raised
+    | .through => some .around
+  | .returned => if sl.returning then some .returned else none
+  | .around => none
+
+/-- The slots that the caller reads when the way `w` leaves the function: a
+`return` takes the value it has made with it (`Slots.result`). -/
+def Slots.keptBy (sl : Slots) : Way → List Place
+  | .raised => sl.keptOut
+  | .returned => sl.result ++ sl.kept
+  | _ => []
 
 /-- The slots live where the way `w` goes on to from the cleanup of a
-`finally`, given those live after the statement: out of the function, a
-`return` takes the value it has made with it (`Slots.result`). -/
-def Slots.wayDest (sl : Slots) (after : List Place) : Way → List Place
-  | .exit k => sl.exits.at (.exit k)
-  | .raised => sl.raiseDest after
-  | .returned => if sl.returning then sl.exits.returned else sl.result ++ sl.kept
+`finally`: at the way that it takes on from there (`Slots.wayOn`), or out of
+the function. -/
+def Slots.wayDest (sl : Slots) (w : Way) : List Place :=
+  match sl.wayOn w with
+  | some v => sl.exits.at v
+  | none => sl.keptBy w
+
+/-- The slots live where the error of a `raise` goes (`Raising`): out of the
+function, those the caller reads, but the value that an initializer would have
+returned; to a handler, `Exits.raised`; and through, `Exits.around`. -/
+def Slots.raiseDest (sl : Slots) : List Place := sl.wayDest .raised
 
 /-- Where the ways out of the first block of an `if` headed by `c` go,
 given the slots `no` live at its second block for those live after it, and
 those live after the statement. Under `$finally`, each way starts with the
 cleanup and then goes on to its own destination (`Slots.wayDest`); under
 `$leaving`, each way but that of an error does (#1821). Under
-`$try`, an error goes to the handler, or past the statement. Under
-`casesHead`, a case that fails goes to the second block. Any other
-block keeps the ways of the statement. -/
+`$try`, an error goes to the handler, and one that passes it where an error of
+the statement goes. Under `casesHead`, a case that fails goes to the second
+block. Any other block keeps the ways of the statement. -/
 def Slots.armExits (sl : Slots) (c : Expr) (no : List Place → List Place) (after : List Place) : Exits :=
+  let through (w : Way) := no (sl.wayDest w)
   if c == .call "$finally" [] then
-    let through (w : Way) := no (sl.wayDest after w)
     ⟨through (.exit .breakLoop), through (.exit .continueLoop), through (.exit .nextCase), through .raised,
-      through .returned⟩
+      through .returned, through .around⟩
   else if c == .call "$leaving" [] then
-    let through (w : Way) := no (sl.wayDest after w)
     ⟨through (.exit .breakLoop), through (.exit .continueLoop), through (.exit .nextCase), sl.exits.raised,
-      through .returned⟩
+      through .returned, through .around⟩
   else if c == .call "$try" [] || c == .call "$success" [] then
-    { sl.exits with raised := union (no after) after }
+    { sl.exits with raised := no after, around := sl.raiseDest }
   else if c == casesHead then { sl.exits with next := no after }
   else sl.exits
 
+/-- What follows the end of the first block of an `if` headed by `c`: the
+cleanup of a `finally` or a `$leaving` and the `else` clause of a `try`, which come next and
+have `no` before them, and otherwise what is live after the statement. -/
+def blockEnd {α : Type} (c : Expr) (no after : α) : α :=
+  if c == .call "$finally" [] || c == .call "$success" [] || c == .call "$leaving" [] then no else after
+
 /-- The slots in the first block of an `if` headed by `c`: in the protected
-body of a `try`, an error goes where `x` says, in that of a `finally`
-every way does, and in a case of a `match` a failure does. -/
+body of a `try`, an error goes where `x` says, one of an `else` clause in it
+too, in that of a `finally` every way does, and in a case of a `match` a
+failure does. -/
 def Slots.yesArm (sl : Slots) (c : Expr) (x : Exits) : Slots :=
   if c == .call "$finally" [] then { sl with raising := .jump, returning := true, exits := x }
   else if c == .call "$leaving" [] then { sl with returning := true, exits := x }
   else if c == .call "$try" [] then
-    { sl with raising := .jump, exits := { sl.exits with raised := x.raised } }
+    { sl with raising := .jump, exits := { sl.exits with raised := x.raised, around := x.around } }
   else if c == casesHead then { sl with exits := { sl.exits with next := x.next } }
   else sl
 
@@ -198,6 +222,20 @@ def Slots.jumps (sl : Slots) : Way → Bool
   | .exit _ => true
   | .raised => sl.raising == .jump
   | .returned => sl.returning
+  | .around => true
+
+/-- The way that goes on from a cleanup reads its destination. -/
+theorem wayOn_jumps {sl : Slots} {w v : Way} (h : sl.wayOn w = some v) : sl.jumps v = true := by
+  unfold Slots.wayOn at h
+  split at h
+  · cases h; rfl
+  · split at h <;> cases h <;> simp_all [Slots.jumps]
+  · split at h <;> cases h; assumption
+  · cases h
+
+/-- A condition that is one private head is not another. -/
+theorem head_ne {c e f : Expr} (h : (c == e) = true) (ne : e.beq f = false) : (c == f) = false := by
+  rw [(Expr.beq_iff c e).mp h]; exact ne
 
 /-- How the place `q` lies relative to the slot `p`: `q` is `p` or a part
 of it, or `p` is a part of `q`. -/

@@ -25,10 +25,11 @@ the statement containing the first such construct starts. A limit
 found only during execution has no line number and leaves earlier
 output intact.
 
-:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.outsideRest MojoGrimoire.Parse.outsideCases
+:::readable MojoGrimoire.Parse.Outside MojoGrimoire.Parse.ReadError MojoGrimoire.Parse.outsideOutSelf MojoGrimoire.Parse.outsideNested MojoGrimoire.Parse.outsideRange MojoGrimoire.Parse.outsideFor MojoGrimoire.Parse.outsideBinding MojoGrimoire.Parse.outsideShadow MojoGrimoire.Parse.outsideFunValue MojoGrimoire.Parse.outsideFnListInit MojoGrimoire.Parse.outsideOverload MojoGrimoire.Parse.outsideValueCall MojoGrimoire.Parse.outsideListMember MojoGrimoire.Parse.outsideArrayMember MojoGrimoire.Parse.outsideStringMember MojoGrimoire.Parse.outsideLiteralMember MojoGrimoire.Parse.shadowApplication MojoGrimoire.Parse.Outside.first MojoGrimoire.Parse.outsideRest MojoGrimoire.Parse.outsideCases
 *Definition: constructs outside the subset.* A construct excluded by
 its form is reported with the line where the statement that holds it starts
-and the kind of construct. It can be a private range count, a bare `__len__` on a range,
+and the kind of construct. It can be a function inside a function, a `lambda`, a function type
+that is not `thin` (`outsideNested`), a private range count, a bare `__len__` on a range,
 a reversal or overloaded type name, a range
 member outside the subset, a `for` over anything other than a range,
 a list, an array, a view or a list iterator, a `for var` or `for ref` loop the subset does
@@ -48,6 +49,15 @@ when it has a syntax error or such a construct, or when its compile-time
 code has an error, which is found while that code is replaced. Of two constructs,
 `Outside.first` keeps the one that comes first in the file, the first on a
 line that holds both.
+:::
+
+:::readable MojoGrimoire.Parse.thinFollows MojoGrimoire.Parse.isThin MojoGrimoire.Parse.nestedLine
+*Rule: functions inside functions.* A `def` that stands in the block of a
+function, or deeper in the block of a struct than its methods do, is a function
+inside a function. It puts the program outside the subset wherever it stands,
+as do a `lambda` and a function type without `thin`, which may stand before or
+after its other effects, `raises` and `abi("C")`. A word after `.` or `def`
+is a name, so a method may be named `lambda`.
 :::
 
 ```pins
@@ -84,6 +94,14 @@ MojoGrimoire.Parse.outsideLiteralMember 6861595464121548945
 MojoGrimoire.Parse.outsideBinding 14969819853443873045
 
 MojoGrimoire.Parse.outsideValueCall 8401396810017132692
+
+MojoGrimoire.Parse.outsideNested 15902236428740649290
+
+MojoGrimoire.Parse.isThin 12527225895785108232
+
+MojoGrimoire.Parse.nestedLine 1021986079433953231
+
+MojoGrimoire.Parse.thinFollows 8121384863584726275
 
 MojoGrimoire.Parse.outsideRest 1779817625416678723
 

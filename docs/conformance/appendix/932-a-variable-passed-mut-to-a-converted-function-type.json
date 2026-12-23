@@ -1,0 +1,13 @@
+{
+  "program": 242509228614147,
+  "outcome": "finished",
+  "stdout": [],
+  "class": null,
+  "diagnostic": null,
+  "unoptimized": {
+    "outcome": "rejected",
+    "stdout": [],
+    "class": "typeMismatch",
+    "diagnostic": "function instantiation failed: rebind input type '!kgen.pointer<(!kgen.scalar<index>) -> !kgen.scalar<index>>' does not match result type '!kgen.pointer<(!kgen.pointer<scalar<index>> owned_in_mem) -> !kgen.scalar<index>>'"
+  }
+}

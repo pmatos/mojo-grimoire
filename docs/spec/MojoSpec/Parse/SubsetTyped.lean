@@ -28,6 +28,7 @@ walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
 (`inOperatorResult`), and so does a transfer out of a member of a value
 that a call returns (`TyEnv.valueRooted`).
+A declaration can lie outside it for the pointers that its variable holds.
 :::
 
 :::readable MojoGrimoire.Parse.invalidRangeResult MojoGrimoire.Parse.TypedExclusion MojoGrimoire.Parse.foundTyped MojoGrimoire.Parse.Stmt.typedOutside MojoGrimoire.Parse.Stmt.blockTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.inferExpr)
@@ -35,8 +36,9 @@ that a call returns (`TyEnv.valueRooted`).
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
 may extend. The condition of an `if` or a `while` is inferred as a
-condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator or a range, stored or
-given by an expression. Its type is inferred before the counter
+condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator, a
+range or a dictionary, whole or a part of it, stored or given by an
+expression. Its type is inferred before the counter
 enters scope with the iterable's element type. The header and its declaration
 share a source line. An excluded header comes before other constructs
 in the iterable or body. A call used as a receiver is examined at
@@ -59,6 +61,13 @@ name of the pattern has the type of its part, or of the slice that it stands
 for after a `*`.
 :::
 
+:::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
+*Definition: in a comprehension.* A comprehension is walked before the statement
+that holds it, as the loops and tests that it abbreviates: the iterable of
+each `for` with what it may bind, each condition, and then the element. In the
+rest of the statement it is a value of its type.
+:::
+
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
@@ -77,7 +86,7 @@ MojoGrimoire.Parse.inOperatorResult 2366035771868669338
 
 MojoGrimoire.Parse.writeOutside 13351571066761788245
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 1854302999926125694
+MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
@@ -87,9 +96,9 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 13154905951408115492
+MojoGrimoire.Parse.Stmt.typedOutside 5278185697224830632
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 8562605740888251934
+MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
 
 MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
@@ -103,10 +112,23 @@ MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
-MojoGrimoire.Parse.inferExpr 2499268654662785168
+MojoGrimoire.Parse.inferExpr 575792163600843821
 
+MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
+
+MojoGrimoire.Parse.TypedScope.iterableOutside 10936972424374308724
+
+MojoGrimoire.Parse.TypedScope.clausesOutside 1325928886904438416
+
+MojoGrimoire.Parse.TypedScope.withoutComps 15625653598036866993
+
+MojoGrimoire.Parse.Stmt.compsOutside 9907263824882953545
+
+MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
+
+MojoGrimoire.Parse.foundWithin 11191943657032156935
 
 MojoGrimoire.Parse.subjectName 15724417657150038628
 

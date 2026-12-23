@@ -36,7 +36,8 @@ type, and none for any other type.
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type. A function type's name is
 `def`.
-The type of a view is named `Span`.
+The type of a view is named `Span`, that of a view of a text `StringSpan`, and
+that of a pointer `Pointer`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -114,9 +115,13 @@ function value, is an unknown
 attribute of the type, as a missing field is, named with the type's name.
 Inference, validation and the destruction of values all read the signatures of calls
 here.
+A list operation whose elements lack what it needs is `violatedConstraint`,
+or `unprovenConstraint` when they are of a type parameter.
 An operand of `is` other than `None` is `noMatchingMethod` for an optional
 value, and a left operand of any other type has no such operator,
 `missingMethod`.
+The methods of a pointer have the signatures that the section on them gives, and
+`Pointer(to=p)` that of a method of `p` which gives the pointer.
 :::
 
 :::readable MojoGrimoire.Core.CaseFault.error
@@ -201,8 +206,8 @@ trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
-and whose result is one or $`\mathsf{None}`,
-and no other. The same holds for a function's result, unless it is
+whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result, unless it is
 `None`, and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
@@ -253,11 +258,12 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 13243844209776771288
+MojoGrimoire.Check.fieldOf 5324369628345262979
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 16909586586443073746
+MojoGrimoire.Check.typeName 4404053807430594616
+
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -265,9 +271,10 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 7610424339000482391
+MojoGrimoire.Check.callSig 13315616520664299398
 
-MojoGrimoire.Check.methodSig 8712328319192390508
+MojoGrimoire.Check.methodSig 13364380705120332208
+
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -279,7 +286,7 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 17894402501894909227
+MojoGrimoire.Check.validTy 11495101596347875093
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -301,7 +308,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 5985134919732424623
+MojoGrimoire.Check.StringOp.signature 13651859797095699032
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 

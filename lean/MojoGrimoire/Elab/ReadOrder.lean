@@ -1,3 +1,4 @@
+import MojoGrimoire.Elab.TryEarly
 import MojoGrimoire.Elab.Dying
 import MojoGrimoire.Elab.Late
 
@@ -285,11 +286,6 @@ getter among them needs what `e` reads (`loadOrder`). -/
 def Reads.within (xs : Reads) (e : Expr) (es : List Expr) : Reads :=
   if es.any fun e => (boundOperand e matches .list ..) || isGetter xs.prog (boundOperand e)
   then { xs with outer := opPlaces xs e ++ xs.outer } else xs
-
-/-- The slot that the statement `s` drops, if it drops one. -/
-def dropOf : Stmt → Option Place
-  | .drop p | .dropIfPresent p => some p
-  | _ => none
 
 mutual
 /-- The place `p` with the drops in its indices in read order. -/

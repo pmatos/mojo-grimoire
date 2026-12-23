@@ -202,6 +202,11 @@ def stmt (fuel : Nat) : P (List Stmt) :=
         pure [.ifElse (.call "$finally" []) guarded (← block false n)]
       else if caught then pure guarded
       else fail "expected 'except' or 'finally' block"
+    else if ← acceptKw "def" then
+      let h ← nestedHead expr annotation (fun k => markInferred <$> ctParams k .either) n
+      let body ← withLocals (h.params.map (·.name)) (block true n)
+      modify fun st => { st with locals := h.name :: st.locals }
+      pure [nestedStmt h body]
     else if ← acceptKw "while" then
       let (c, names) ← condition n
       let _ ← markParts (.pass :: names)
@@ -209,16 +214,11 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "with" then withRest n
     else if ← acceptKw "for" then
       markStmt
-      let binding ← if ← acceptKw "var" then pure LoopBinding.var
-        else if ← acceptKw "ref" then pure .ref else pure .plain
+      let binding ← loopKeyword
       let bound ← namePattern (fun _ => false) n
       expectKw "in"
       let source ← expr n
-      let kind : PatternKind := if binding == .var then .var else .ref
-      let (x, parts) : Name × List Stmt := match bound with
-        | .place (.var x) => (x, [])
-        | .call _ ps => (unpackName, unpackInto kind unpackDepth unpackName ps)
-        | _ => ("_", [])
+      let (x, parts) := loopTarget binding bound
       let _ ← markParts (.pass :: parts)
       let body ← withLocals (x :: boundIn parts) (block false n)
       pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]

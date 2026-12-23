@@ -44,7 +44,8 @@ meets the traits it names and those they inherit, transitively, and
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
-no trait of the program. A list or an array is `Movable`, `Deinitable`, `Sized`
+no trait of the program. `NoneType` can be moved, copied, destroyed, written and
+made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
 its elements are.
 :::
@@ -123,7 +124,7 @@ MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 9683189277420796250
 
-MojoGrimoire.Check.conformsTo 17232870227862170908
+MojoGrimoire.Check.conformsTo 16458503550669006417
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -135,7 +136,7 @@ MojoGrimoire.Check.instanceError 4875773830584275619
 
 MojoGrimoire.Check.instanceError.firstError 11509213981556567621
 
-MojoGrimoire.Check.Ty.substStructs 16239445127577075781
+MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 

@@ -97,7 +97,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
   | none, some t =>
     if t == p.ty then some 0
     else if nameConverts t p.ty then
-      if (t, p.ty) matches (.fn _ _ false, .fn _ _ true) then some 1 else some 0
+      if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 1 else some 0
     else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 1
     else if converts t p.ty || a.integer && p.ty.isNum || t == .bool && p.ty == .num .bool then some 1
     else none

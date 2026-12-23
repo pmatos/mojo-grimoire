@@ -70,6 +70,8 @@ fits, `invalidCase` the declaration of a case that its type cannot have,
 `caseWithoutType` a case `.c` where no type is expected, and
 `guardFallsThrough` the block of a `guard` that a way leaves at its end: they
 are classes of their own (#1810).
+`conflictingSignature` is a second call of the C function `name` that passes or
+takes values of other kinds than the first one, a class of its own (#1907).
 `consumingManager` is a `with` on a value of the type `struct`, whose
 `__enter__` consumes it although an `__exit__` waits for it (#1821).
 The next five are errors that only compile-time code has (#1814).
@@ -139,6 +141,7 @@ inductive CheckError where
   | invalidCase (type : Name) (what : String)
   | caseWithoutType
   | guardFallsThrough
+  | conflictingSignature (name : Name)
   | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)
   | notMaterializable (ty : Ty)

@@ -52,12 +52,21 @@ def expect (expected actual : Ty) : CheckM Unit :=
   unless expected == actual || converts actual expected do
     throw (CheckError.typeMismatch expected actual)
 
+/-- The error of a value of the type `actual` where a variable, a place or a
+result of the type `expected` takes it: a pointer that only reads is made by an
+initializer whose claim about the two origins nothing shows to hold (#1822). -/
+def misfitPointer (expected actual : Ty) : CheckError :=
+  if pointerMismatch actual expected then .typeMismatch expected actual
+  else .unprovenConstraint "__init__"
+
 /-- Records the value put into the hidden variable `x` by an elaborated
 temporary expression. The slot is owned, empty and of the value's type.
 After the store it may be read or destroyed. -/
 def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   let v ← lookup x
   unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
+  -- The pointer that a call gives points to what the call was passed.
+  let v := if isPointer v.ty && isPointer t then { v with ty := t } else v
   expect v.ty t
   unless v.held.isEmpty do flowThrow (CheckError.duplicate x)
   setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }
@@ -292,10 +301,10 @@ copy does, converts only the names of a function's own parameters
 def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     CheckM Unit := do
   match c with
-  | .read => expectArg fit t (← readPlace prog p)
-  | .ref => expectBound fit t (← readPlace prog p)
+  | .read => expectArg fit t (← readPassed prog callee p)
+  | .ref => expectBound fit t (← readPassed prog callee p)
   | .mutable => do
-    let u ← readPlace prog p
+    let u ← readPassed prog callee p
     requireMutableArg prog p fit
     expectBound fit t u
   | .owned | .deinit => expectArg fit t (← copyPlace prog p)

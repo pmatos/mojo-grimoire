@@ -200,7 +200,8 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 - `trace_*`, `mc_*`: matching, owned subjects, conditions.
 - `ln_*`: cases, guards and their `else` on lines of their own. The layouts that
   are rejected while parsing are in `tests/parse/pattern.cases.json`.
-- `mix_*`: a match beside a `with`, a dictionary, or an error that passes both.
+- `mix_*`: a match beside a `with`, a dictionary, a pointer, a getter, a
+  comprehension, a C function, or an error that passes them.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
   `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.
@@ -211,15 +212,16 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
-folders, 1,449 probes recorded at both of the suite's compiler settings. The
+folders, 1,477 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 67 in the folders' `behind.json`:
+and agrees with all but the 68 in the folders' `behind.json`:
 
 - Forms that other features bring: types with cases that have parameters, and
   `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
   pattern left of an assignment (`ds_*`), `else` after a loop (`wc_*`), nested
   functions (`us_closure_*`, `us_nested_fn_case`), `:=`, `Dict`, `Set`, and
-  the type `NoneType` written out (`x_none*`, `y_bnone`).
+  the type `NoneType` written out (`x_none*`, `y_bnone`), and a tuple that
+  holds a pointer (`mix_ptr_field_union`).
 - A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
   `li_user_lit`).
 - A type or a case used as a value (`sb_type`, `z_alias_enum`, `un_nocall`,

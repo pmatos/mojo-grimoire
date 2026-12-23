@@ -155,8 +155,8 @@ private theorem relayBlock (ok : checkProgram pairs = .ok ()) (fuel : Nat) : Fie
     (body := [.expr (.call "bump" args)]) checked
   obtain ⟨last, next, _⟩ := checkBlock_step rest
   obtain ⟨params, entry, origins⟩ := callerEntry relay rfl
-  have target := chain relay entry "left" "a" (fieldTy_some.mpr rfl) (fieldTy_some.mpr rfl)
-  have source := chain relay entry "right" "b" (fieldTy_some.mpr rfl) (fieldTy_some.mpr rfl)
+  have target := chain relay entry "left" "a" (rfl) (rfl)
+  have source := chain relay entry "right" "b" (rfl) (rfl)
   intro n _ m env cells frame
   have permit := cells.permissions (fd := relay) frame params
   refine ⟨true, mid.vars, fun _ => rfl, ?_⟩
@@ -174,7 +174,7 @@ private theorem relayBlock (ok : checkProgram pairs = .ok ()) (fuel : Nat) : Fie
       have fields : ∀ arg ∈ args, ∃ v t, FieldSource pairs mid.vars arg v t := by
         intro arg mem
         simp [args] at mem
-        have other := chain relay entry "left" "b" (fieldTy_some.mpr rfl) (fieldTy_some.mpr rfl)
+        have other := chain relay entry "left" "b" (rfl) (rfl)
         rcases mem with rfl | rfl
         · obtain ⟨w, seen⟩ := target.weaken less
           exact ⟨w, _, seen⟩
@@ -231,7 +231,7 @@ private theorem negateStep (ok : checkProgram negPairs = .ok ()) (fuel : Nat) :
   have frame := inputCells.frameOf (fd := change) .flow
     (by simp [change, relay, p]) (by simp [change, relay, p, StructBorrow])
     (accepted_params_distinct ok (.tail _ (.head _))) (by simp [NoDeinit, negPairs, program, innerType, outerType])
-  have target := chain change entry "left" "a" (fieldTy_some.mpr rfl) (fieldTy_some.mpr rfl)
+  have target := chain change entry "left" "a" (rfl) (rfl)
   have root : ReadableRoot P s.vars (.place rightB) := by
     rintro q x t v eq name decl found
     cases eq
@@ -243,8 +243,8 @@ private theorem negateStep (ok : checkProgram negPairs = .ok ()) (fuel : Nat) :
     obtain rfl := List.mem_singleton.mp (List.mem_of_find?_eq_some found)
     exact ⟨paramState_ty p, .inr (paramState_mutable rfl), "Outer", paramState_ty p⟩
   have read : fieldRead negPairs P rightB = true := by
-    have first : fieldTy outerType "right" = some (.struct "Pair") := fieldTy_some.mpr rfl
-    have second : fieldTy innerType "b" = some .int := fieldTy_some.mpr rfl
+    have first : fieldTy outerType "right" = some (.struct "Pair") := rfl
+    have second : fieldTy innerType "b" = some .int := rfl
     have one : findStruct negPairs "Outer" = some outerType := by rw [findStruct_table]; rfl
     have two : findStruct negPairs "Pair" = some innerType := by rw [findStruct_table]; rfl
     change (pathTy negPairs (.struct "Outer") rightB).any (fun u => u == .int || u == .bool) = true

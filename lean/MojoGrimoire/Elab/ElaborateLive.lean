@@ -21,7 +21,7 @@ theorem elabStmtLive_fst (ctx : Ctx) (s : Stmt) (after : List Place) :
     (elabStmtLive ctx s after).1 = liveStmt ctx.prog ctx.sl ctx.env s after := by
   match s with
   | .ifElse c a b =>
-    simp only [elabStmtLive, elabIfWith, firstArm, liveStmt, apply_ite Prod.fst, elabBlockLive_fst _ a after,
+    simp only [elabStmtLive, elabIfWith, firstArm, liveStmt, apply_ite Prod.fst, elabBlockLive_fst _ a (blockEnd c _ after),
       elabBlockLive_fst _ b after, ite_self]
   | .whileLoop _ _ => simp only [elabStmtLive, elabLoopWith]
   | .ret _ | .loopExit _ | .pass | .drop _ | .dropIfPresent _ | .decl .. | .refDecl ..

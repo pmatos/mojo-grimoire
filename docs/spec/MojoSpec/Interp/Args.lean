@@ -162,7 +162,7 @@ MojoGrimoire.Interp.madeBy 10537991006059979376
 
 MojoGrimoire.Interp.dropMade 11015394109906807040
 
-MojoGrimoire.Interp.declareWith 5791832882096677551
+MojoGrimoire.Interp.declareWith 12640740663924148596
 
 MojoGrimoire.Interp.discardWith 17086231650201002710
 
@@ -187,7 +187,7 @@ MojoGrimoire.Interp.copiedTest 12183279112445709472
 
 MojoGrimoire.Interp.listMethodOn 14559700727794139173
 
-MojoGrimoire.Interp.logicWith 13816343982005795447
+MojoGrimoire.Interp.logicWith 15387509106058995343
 
 
 MojoGrimoire.Interp.tempNumber 17033952621650161466
@@ -201,7 +201,7 @@ MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 7873578609324648647
+MojoGrimoire.Interp.writtenParts 12989492690787448253
 
 MojoGrimoire.Interp.writerCall 745714404569803391
 

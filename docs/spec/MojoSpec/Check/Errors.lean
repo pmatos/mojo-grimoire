@@ -59,7 +59,9 @@ of these classes, each with the names or types it concerns:
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a call with the wrong number of
   arguments (`arityMismatch`), an argument given by a keyword that fills
-  no parameter (`unexpectedKeyword`), and an initialization of a type whose
+  no parameter (`unexpectedKeyword`), a call of a C function that passes or
+  takes values of other kinds than an earlier one (`conflictingSignature`), and
+  an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
   misfit, since Mojo reports them alike): a construction with
   wrong arguments, a literal that does not fit the list or array it
@@ -142,7 +144,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 6587047939111270947
+MojoGrimoire.Check.CheckError 13971711094112962613
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

@@ -52,6 +52,8 @@ the library gives its parameters.
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`.
+`Pointer(to=p)` makes a pointer to `p`, unless the program gives the name
+`Pointer` another meaning.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -80,7 +82,7 @@ MojoGrimoire.Parse.boundTo 17428868034179087756
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 12703558382253867370
+MojoGrimoire.Parse.bindCall 10698314164919902392
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 

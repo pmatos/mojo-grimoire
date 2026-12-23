@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Reject
+import MojoGrimoireGen.Mutations
 import MojoGrimoire.Parse.CaseErrors
 
 /-!

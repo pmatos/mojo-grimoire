@@ -39,6 +39,7 @@ def invalidatedBy (m : Shape) : CheckM (List Name) := do
   for v in (← get).vars do
     if let .alias _ ss _ _ := v.access then
       if ss.any (invalidates m) then stale := v.name :: stale
+    if (originShapes v.ty).any (invalidates m) then stale := v.name :: stale
   pure stale
 
 /-- Records that the place `p` is changed as a whole, and invalidates every
@@ -173,7 +174,8 @@ def calleeParams (prog : Program) (f : Name) : List Param :=
   | .error _ => []
 
 /-- The places `ps` that the operand `e` is read from, with the elements of
-the list that a view `e` gives shows, for all of which one stands (#1225). -/
+the list that a view `e` gives shows, for all of which one stands (#1225), or
+the content of the text that it shows (#1820). -/
 def viewedLocs (prog : Program) (e : Expr) (ps : List Place) : CheckM (List Place) := do
   let elem (p : Place) (m : Name) : CheckM (List Place) := do
     if (sliceOf m).any (!·.strided) && (← placeTy prog p) matches .list _ then
@@ -181,6 +183,8 @@ def viewedLocs (prog : Program) (e : Expr) (ps : List Place) : CheckM (List Plac
     else pure ps
   match e with
   | .method p m _ | .withDrops (.method p m _) _ _ _ => elem p m
+  | .call f (.place p :: _) | .withDrops (.call f (.place p :: _)) _ _ _ =>
+    pure (if stringOp f matches some (.view _) then .index p (.int 0) :: ps else ps)
   | _ => pure ps
 
 mutual
@@ -201,7 +205,7 @@ def lateLocs (prog : Program) : Expr → CheckM (List Place)
   | .place p => pure [p]
   | e@(.call f args) | e@(.withDrops (.call f args) _ _ _) =>
     if lateGetter prog f then do pure (← getterArgLocs prog f (calleeParams prog f) args).flatten
-    else locsOf prog e
+    else do viewedLocs prog e (← locsOf prog e)
   | e@(.withDrops (.place (.index q i)) _ _ _) => do
     if ← intElemBool prog (.index q i) then
       pure (.index q i :: (← lateLocs prog i).filter (!dropCovered i ·))
@@ -319,10 +323,12 @@ end
 operation is evaluated: Mojo builds a literal operand only then (#282), so
 what each element reads once it is built (`elemLocs`) is read then, a
 literal nested in an element with them and not after its own later
-siblings (#308). An operand that is no literal reads none so. -/
+siblings (#308), but nothing in what dies once it is built. An operand that
+is no literal reads none so. -/
 def literalLocs (prog : Program) : Expr → CheckM (List Place)
   | .list _ es => do pure (← es.mapM (elemLocs prog)).flatten
-  | .withDrops (.list _ es) _ _ _ => do pure (← es.mapM (elemLocs prog)).flatten
+  | e@(.withDrops (.list _ es) _ _ _) => do
+    pure ((← es.mapM (elemLocs prog)).flatten.filter (!dropCovered e ·))
   | _ => pure []
 
 mutual

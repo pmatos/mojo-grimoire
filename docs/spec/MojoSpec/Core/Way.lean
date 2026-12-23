@@ -37,8 +37,11 @@ it follows on that way. When the body ends normally, the call of `use` still
 follows.
 
 :::readable MojoGrimoire.Core.Way MojoGrimoire.Core.Way.all
-*Definition: ways out.* The ways that leave a body before its normal end, in a fixed order: a
-`return`, a `break`, a `continue`, the failure of a case and an error.
+*Definition: ways out.* The ways that leave a body before its normal end, in
+a fixed order: a `return`, a `break`, a `continue`, the failure of a case, an
+error, and an error of the `else` clause of a `try`, which goes `around` the
+handler beside it. No cleanup has a copy for the last, since past that `try`
+it is an error like any other.
 :::
 
 :::readable MojoGrimoire.Core.wayCopies MojoGrimoire.Core.wayCopy MojoGrimoire.Core.Way.name MojoGrimoire.Core.Way.head MojoGrimoire.Core.wayOf MojoGrimoire.Core.wayOf_head
@@ -50,21 +53,28 @@ program as written has such a condition. A way with no copy takes that of
 the normal end.
 :::
 
+:::readable MojoGrimoire.Core.filled
+*Definition: what a statement stores.* A declaration with a value and an
+assignment give a place a value, once the call that makes the value is done.
+An error of that call leaves the place as it was.
+:::
+
 ```pins
+MojoGrimoire.Core.Way 12321009227786639929
 
-MojoGrimoire.Core.Way 16248664496735498638
-
-MojoGrimoire.Core.Way.all 8465209225444260614
+MojoGrimoire.Core.Way.all 17867390076250451075
 
 MojoGrimoire.Core.wayCopies 2825149622354901090
 
 MojoGrimoire.Core.wayCopy 9373060248659521358
 
-MojoGrimoire.Core.Way.name 7050894032336345461
+MojoGrimoire.Core.Way.name 9103098458195861921
 
 MojoGrimoire.Core.Way.head 13673554781445275746
 
 MojoGrimoire.Core.wayOf 15067435475473736694
 
 MojoGrimoire.Core.wayOf_head 3835499544252696558
+
+MojoGrimoire.Core.filled 10497709418272318283
 ```

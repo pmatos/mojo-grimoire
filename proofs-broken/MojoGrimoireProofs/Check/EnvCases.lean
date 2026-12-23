@@ -14,65 +14,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- A struct is passed by value exactly when it is register passable. -/
-theorem byValueIn_struct (prog : Program) (s : Name) :
-    byValueIn prog (.struct s) = (findStruct prog s).any (·.registerPassable) := by
-  simp [byValueIn, Ty.byValue]
-
-/-- A call of a `@fieldwise_init` struct that declares no `__init__` calls
-its fieldwise initializer, which takes each field `var`. -/
-theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (found : findStruct prog f = some sd)
-    (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
-    callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct f, none, false⟩ := by
-  simp only [callSig, found, init, fieldwise, ite_true]
-  rfl
-
-/-- A function's signature says nothing of its body. -/
-theorem funSig_body (fd : FunDecl) (body : List Stmt) (method : Bool) :
-    funSig { fd with body } method = funSig fd method := by
-  cases method <;> simp [funSig, FunDecl.resultOut]
-
-/-- The non-method signature keeps all the declared parameters when
-the result is not passed through an output parameter. -/
-theorem funSig_params_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out) :
-    (funSig fd false).params = fd.params := by
-  simp [funSig, resultOut_none h]
-
-/-- A field of a struct of the program has its declared type. -/
-theorem fieldOf_found {prog : Program} {s f : Name} {sd : StructDecl} {t : Ty} (found : findStruct prog s = some sd)
-    (declared : fieldTy sd f = some t) : fieldOf prog (.struct s) f = .ok t := by
-  simp [fieldOf, found, declared]; rfl
-
-/-- Only a field that a struct of the program declares has a type. -/
-theorem fieldOf_ok {prog : Program} {t u : Ty} {f : Name} (h : fieldOf prog t f = .ok u) :
-    ∃ s sd, t = .struct s ∧ findStruct prog s = some sd ∧ fieldTy sd f = some u := by
-  cases t with
-  | struct s =>
-    simp only [fieldOf] at h
-    cases found : findStruct prog s with
-    | none => simp [found] at h
-    | some sd =>
-      cases declared : fieldTy sd f with
-      | none => simp [found, declared] at h
-      | some ft =>
-        simp only [found, declared] at h
-        cases h
-        exact ⟨s, sd, rfl, found, declared⟩
-  | _ => simp [fieldOf] at h
-
-/-- A struct that a name finds is one of the program's structs, and has
-that name. -/
-theorem findStruct_some {prog : Program} {s : Name} {sd : StructDecl} (found : findStruct prog s = some sd) :
-    sd ∈ prog.structs ∧ sd.name = s := by
-  unfold findStruct at found
-  exact ⟨List.mem_of_find?_eq_some found, by simpa using List.find?_some found⟩
-
-/-- The type of a field is the type of the first declared field of its name. -/
-theorem fieldTy_some {sd : StructDecl} {f : Name} {u : Ty} :
-    fieldTy sd f = some u ↔ (sd.fields.find? (·.1 == f)).map (·.2) = some u := by
-  unfold fieldTy
-  exact Iff.rfl
-
 /-- A type that a variable may have names no struct that the program does
 not declare: `unknownTyName` finds none in it. -/
 theorem unknownTyName_eq_none_of_declarable (prog : Program) (t : Ty) :

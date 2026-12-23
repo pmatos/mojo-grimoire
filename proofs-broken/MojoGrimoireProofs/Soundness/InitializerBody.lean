@@ -51,7 +51,7 @@ theorem ReceiverFrame.complete (frame : ReceiverFrame name ps s receiver)
 pending paths. Its receiver may still be incomplete. -/
 theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh body)
     {sd : StructDecl} (ok : checkProgram prog = .ok ())
-    (found : findStruct prog name = some sd) (init : sd.init = some fd)
+    (found : Check.Declares prog name sd) (init : sd.init = some fd)
     (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
     (result : fd.result = .noneType) (origin : fd.origin = none)
     (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
@@ -157,7 +157,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
 /-- At the final exit, validation requires the receiver to be complete. -/
 theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh body)
     {sd : StructDecl} (ok : checkProgram prog = .ok ())
-    (found : findStruct prog name = some sd) (init : sd.init = some fd)
+    (found : Check.Declares prog name sd) (init : sd.init = some fd)
     (signature : fd.params = ⟨.out, "self", .struct name⟩ :: ps)
     (result : fd.result = .noneType) (origin : fd.origin = none)
     (each : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true)
@@ -179,7 +179,7 @@ theorem InitializerWrites.run (writes : InitializerWrites prog name ps fresh bod
 `evalInitializer` with call safety one fuel level below the bound.
 The proof derives completeness from validation at each exit. -/
 theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Nat}
-    (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
+    (ok : checkProgram prog = .ok ()) (found : Check.Declares prog sd.name sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (named : fd.name = "__init__") (each : ∀ p ∈ params, scalarParam p = true ∨ structParam prog p = true)
     (noDeinit : NoDeinit prog) (calls : OpFunctions prog → SafeCalls prog (fuel - 1))
@@ -221,7 +221,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
 initializer premise at both reads of the completed receiver. -/
 theorem evalInitializerWrites {sd : StructDecl} {params : List Param} {vars : List VarState}
     {env : Env} {args : List Expr} {n : Nat}
-    (ok : checkProgram prog = .ok ()) (found : findStruct prog sd.name = some sd)
+    (ok : checkProgram prog = .ok ()) (found : Check.Declares prog sd.name sd)
     (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (named : fd.name = "__init__") (each : ∀ p ∈ params, scalarParam p = true ∨ structParam prog p = true)
     (writes : InitializerWrites prog sd.name params (!sd.fields.isEmpty) fd.body)

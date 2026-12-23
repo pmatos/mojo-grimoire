@@ -98,6 +98,28 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .index (.var g) i => some (g, [(none, i)])
   | _ => none
 
+/-- The text of a string literal, or of several joined with `+`. -/
+def literalText? : Expr → Option String
+  | .str s => some s
+  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
+  | _ => none
+
+/-- Whether an expression of compile-time code is a type or a trait. -/
+def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let known (p : Place) := do
+    match ← r.known sc p with
+    | some m@(.type _) | some m@(.traits _) => pure (some m)
+    | some _ => pure none
+    | none => match p with
+      | .var x => pure <| (preludeType? x).map .type <|>
+          if preludeTraits.contains x then some (.traits [x]) else none
+      | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
+      | _ => pure none
+  match e with
+  | .place p => known p
+  | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
+  | _ => pure none
+
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
 traits, or else the type of the value that it is. -/
 def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
@@ -143,6 +165,8 @@ bounds are read in the scope `own`. -/
 def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
   match ← paramTy r own p with
   | none =>
+    -- `None` is a value, whose type is `NoneType`.
+    if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
       checkBounds r sc p t
