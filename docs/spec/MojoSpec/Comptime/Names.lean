@@ -65,7 +65,7 @@ MojoGrimoire.Comptime.memberOf 6598229311350627744
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
-MojoGrimoire.Comptime.typeOf 13978584208643014656
+MojoGrimoire.Comptime.typeOf 12589794044818846812
 
 MojoGrimoire.Comptime.preludeType? 10846281219498512678
 

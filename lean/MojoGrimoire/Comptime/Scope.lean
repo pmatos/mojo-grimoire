@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
-import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.InferOne
 import MojoGrimoire.Print.Type
 
 /-!
@@ -132,6 +132,9 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
+  /-- The declarations that `typeWhere` last gave a type among, ready for the
+  next expression. They only save time: another program is made ready anew. -/
+  ready : Option Parse.Ready := none
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

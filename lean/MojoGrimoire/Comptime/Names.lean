@@ -123,7 +123,7 @@ def isMemberName (k : Name) : M Bool := do
 
 /-- The type that the expression `e` of the program has where it stands. -/
 def typeOf (sc : Scope) (e : Expr) : M (Option Ty) := do
-  pure ((typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1))
+  return (← typeWhere (← get).out sc.within sc.wrap .unknown e).map (·.1)
 
 /-- The type that the name `x` of the prelude names, if it names one. -/
 def preludeType? (x : Name) : Option Ty :=
