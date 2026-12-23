@@ -1,4 +1,4 @@
-import MojoGrimoire.Interp.Prepare
+import MojoGrimoire.Interp.ListMoves
 import MojoGrimoire.Interp.Unwind
 import MojoGrimoire.Interp.Range
 import MojoGrimoire.Interp.ViewMethods
@@ -68,10 +68,6 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
       (below (some r) (.field f), x) (below o (.field f), y)
   finish (pure (.bool b))
   pure (.value (.bool b))
-
-/-- Whether the method `m` is `extend` by a span: a view (#1225), or an
-array, whose elements the list copies. -/
-def extendsBySpan (m : Name) : Bool := m == "extend$view" || (extendSpanLength m).isSome
 
 /-- Whether the list method `m` takes its arguments `read`, in the place
 they are in: `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span, and
@@ -340,18 +336,19 @@ that the call ends, calls the method (`listMethodRun`) with the fuel
 `fuel`, gives its result to `finish`, which releases what the call made,
 and destroys with `drop` the temporaries that the arguments made, last. The
 elements of a span that extends the list, and those that a strided slice
-takes, are copied with `copy`. -/
+takes, are copied with `copy`, and `move` moves the elements
+(`withMoves`). -/
 def listCall (equal : Bool → Ty → Side → Side → EvalM Bool) (t : Option Ty)
     (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit)
-    (copy : Value → EvalM Value) (before : EvalM Unit) (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
+    (copy : Value → EvalM Value) (move : Option (Value → EvalM Value)) (before : EvalM Unit) (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
   let m := if m == "__iter__" && (t matches some (.listIter _ .consuming))
     then "$intoIter" else m
   let (ss, ts) ← listArgs operand load drop copy (t.any isView) m args
   before
-  let ss ← if extendsBySpan m then ss.mapM fun (o, v) => do pure (o, ← copy (← shownList v)) else pure ss
   let elem := seqElem (t.getD .unknown)
-  let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|
+  let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <| withMoves move r m (ss.map (·.2)) do
+    let ss ← if extendsBySpan m then ss.mapM fun (o, v) => do pure (o, ← copy (← shownList v)) else pure ss
     listMethodRun equal drop copy fuel elem r m (ss.map (·.2)) ss
   let res ← match res with
     | .value v => if (sliceOf m).isSome then .value <$> copy v else pure res
