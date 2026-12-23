@@ -7,7 +7,7 @@ Programs of scalar functions that take `Int` and `Bool` parameters, `read`
 and `var`, and calls that pass them arguments: variables, literals,
 operations and other calls. Each program parses into the fragment
 `ScalarFunctions`, is source syntax, is accepted, and elaborates to
-itself, so the soundness theorem covers it. The outcomes pin that a
+itself but for the ends of its values. The outcomes pin that a
 `var` parameter is a copy the caller does not see changed, and the order
 in which arguments run, which the reference compiler shares. An
 assignment to a `read` parameter, an argument of the wrong type, a
@@ -21,11 +21,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp 
 open MojoGrimoire.Soundness
 
 /-- Whether the source parses to a program of the fragment that is source
-syntax, accepted, and its own elaboration. -/
+syntax, accepted, and
+elaborated only by adding the ends of its values. -/
 private def covered (source : String) : Bool :=
   match parse source with
   | .ok p => p.structs.isEmpty && p.funs.all scalarFun && p.funs.all FunDecl.sourceSyntax &&
-      (checkProgram p matches .ok ()) && elabProgram p == p
+      (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
   | .error _ => false
 
 /-- The error the checker rejects the source with, if it parses. -/

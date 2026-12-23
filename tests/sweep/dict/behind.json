@@ -11,7 +11,6 @@
     "dict/h_errname_types": 1770,
     "dict/h_lit": 1770,
     "dict/h_ops": 1770,
-    "dict/hs_generic_some": 1333,
     "dict/hs_int_lit_hash": 1599,
     "dict/hs_list_hash": 1599,
     "dict/hs_method_missing_hasher": 1770,
