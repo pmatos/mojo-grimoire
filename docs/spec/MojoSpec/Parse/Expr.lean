@@ -64,8 +64,7 @@ keywords `and`, `as`, `assert`, `break`, `case`, `class`,
 `continue`, `del`, `elif`, `else`, `except`, `finally`, `for`, `from`,
 `global`, `if`, `import`, `in`, `is`, `match`, `nonlocal`, `or`, `pass`,
 `raise`, `return`, `struct`, `trait`, `try`, `while`, `with`, `yield`,
-`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a logical line, a change of indentation and a
-`;` that starts a line start no expression.
+`__extension`, `__mlir_region`, `__match` and `__enum`. The end of a line, and the start or the end of a block, start no expression.
 :::
 
 :::readable MojoGrimoire.Parse.atListField
@@ -78,7 +77,8 @@ is a member of `List` that `=` or an augmented assignment follows.
 *Definition: adjacent string literals.* In an expression, a run of string
 literal tokens forms one string. Join their decoded text in order with
 no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses.
+comment and a line break between the literals inside the parentheses. An
+error after the run is on the line of its last literal.
 A comma separates arguments, so `print("a", "b")` prints `a b`. A
 docstring must be a single token.
 :::
@@ -175,9 +175,9 @@ MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
 MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
 
-MojoGrimoire.Parse.startsOperand 17392467787810408683
+MojoGrimoire.Parse.startsOperand 13913076104536322388
 
-MojoGrimoire.Parse.stringRest 2778415669553568769
+MojoGrimoire.Parse.stringRest 18255458067004723072
 
 MojoGrimoire.Parse.expr 375479374676040240
 
@@ -195,10 +195,10 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 6324472550562711958
 
-MojoGrimoire.Parse.primary 14900042287003690911
+MojoGrimoire.Parse.primary 0
 
 
-MojoGrimoire.Parse.exprList 7146525961933269165
+MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 12524558909309915137
 
@@ -224,7 +224,7 @@ MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
 MojoGrimoire.Parse.argList 7035561193437032008
 
-MojoGrimoire.Parse.condRest 16221645734247142224
+MojoGrimoire.Parse.condRest 18419277342589371968
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
 
