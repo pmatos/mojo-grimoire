@@ -33,12 +33,12 @@ the value it gives.
 :::
 
 ```pins
-MojoGrimoire.Interp.thunkArgs 17816355394882227351
+MojoGrimoire.Interp.thunkArgs 1269019876091351826
 
-MojoGrimoire.Interp.convertArgs 11596664163017338400
+MojoGrimoire.Interp.convertArgs 4033465652024266942
 
-MojoGrimoire.Interp.dropConverted 12119554611163037340
+MojoGrimoire.Interp.dropConverted 7344703728883789557
 
-MojoGrimoire.Interp.callValueWith 11556220861293127323
+MojoGrimoire.Interp.callValueWith 16301690095889856624
 
 ```

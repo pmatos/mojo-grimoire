@@ -45,11 +45,11 @@ copies into owning destinations made moves (`elabMoved`). The initializers that 
 :::
 
 ```pins
-MojoGrimoire.Elab.elabDeinit 16731260776384528464
+MojoGrimoire.Elab.elabDeinit 10153599087511313506
 
-MojoGrimoire.Elab.elabMoved 4843174841869625812
+MojoGrimoire.Elab.elabMoved 11294597368307572717
 
-MojoGrimoire.Elab.elabStruct 10140900756006174262
+MojoGrimoire.Elab.elabStruct 14891902626820930096
 
-MojoGrimoire.Elab.elabProgram 11659254181677189342
+MojoGrimoire.Elab.elabProgram 5442538275086697485
 ```

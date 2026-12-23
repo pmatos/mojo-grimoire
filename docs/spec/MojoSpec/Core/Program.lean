@@ -220,13 +220,13 @@ MojoGrimoire.Core.Param 15254264730588750988
 
 MojoGrimoire.Core.FunDecl 3276137203359770455
 
-MojoGrimoire.Core.FunDecl.resultOut 18215110685430982011
+MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
 MojoGrimoire.Core.Copying 6297036913896180406
 
 MojoGrimoire.Core.StructDecl 9465687906930788237
 
-MojoGrimoire.Core.StructDecl.deinitDecls 16812478990924822045
+MojoGrimoire.Core.StructDecl.deinitDecls 12651420790289824352
 
 MojoGrimoire.Core.Member 8544974430947916921
 
@@ -234,57 +234,57 @@ MojoGrimoire.Core.Decl 13623199464113873727
 
 MojoGrimoire.Core.Program 15110713682720054113
 
-MojoGrimoire.Core.StructDecl.defaultMembers 3386280997823914518
+MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
-MojoGrimoire.Core.completeIndices 479703020232575277
+MojoGrimoire.Core.completeIndices 6465141614472743786
 
 MojoGrimoire.Core.completeIndices_perm 7112229193325339141
 
-MojoGrimoire.Core.StructDecl.completeMembers 14986577408290323096
+MojoGrimoire.Core.StructDecl.completeMembers 1981090201351236384
 
-MojoGrimoire.Core.Program.completeOrder 16680692914137907527
+MojoGrimoire.Core.Program.completeOrder 16347202198147346589
 
-MojoGrimoire.Core.Program.declOrder 5150622341790120004
+MojoGrimoire.Core.Program.declOrder 11425768525802433698
 
-MojoGrimoire.Core.deinitDecl 1544425248407019917
+MojoGrimoire.Core.deinitDecl 13754138487372944589
 
-MojoGrimoire.Core.passedInRegisters 11356006267537604992
+MojoGrimoire.Core.passedInRegisters 8058881798932440226
 
-MojoGrimoire.Core.trivialType 6736545171212933533
+MojoGrimoire.Core.trivialType 10008899507486201881
 
-MojoGrimoire.Core.trivialStructs 5541452789240339145
+MojoGrimoire.Core.trivialStructs 7781105027673827858
 
-MojoGrimoire.Core.StructDecl.earlierInits 7799039963882342502
+MojoGrimoire.Core.StructDecl.earlierInits 15984482741366958661
 
-MojoGrimoire.Core.instanceName 11131257750672118347
+MojoGrimoire.Core.instanceName 12333811171673600949
 
-MojoGrimoire.Core.typeArgText 1875595571519650444
+MojoGrimoire.Core.typeArgText 17750316242830905191
 
-MojoGrimoire.Core.copyInitName 10359633608812003542
+MojoGrimoire.Core.copyInitName 17356156554702282061
 
-MojoGrimoire.Core.moveInitName 11754060400828471066
+MojoGrimoire.Core.moveInitName 13275869960530822276
 
-MojoGrimoire.Core.initName 10147406491910524966
+MojoGrimoire.Core.initName 173259638314264464
 
-MojoGrimoire.Core.StructDecl.copyInit 2976933948370578963
+MojoGrimoire.Core.StructDecl.copyInit 13781206663176095396
 
-MojoGrimoire.Core.StructDecl.moveInit 10531168015996546662
+MojoGrimoire.Core.StructDecl.moveInit 12270400619821282537
 
-MojoGrimoire.Core.replacedInitName 15784411152000361986
+MojoGrimoire.Core.replacedInitName 5103058342438591837
 
-MojoGrimoire.Core.StructDecl.variant 6102020059774621705
+MojoGrimoire.Core.StructDecl.variant 7984614042428567361
 
-MojoGrimoire.Core.typeArgTexts 7003890879100104509
+MojoGrimoire.Core.typeArgTexts 7669392319903073273
 
-MojoGrimoire.Core.writtenName 6130496293461794432
+MojoGrimoire.Core.writtenName 16550176087896361945
 
-MojoGrimoire.Core.writtenName.go 7373175357077742953
+MojoGrimoire.Core.writtenName.go 3280860329992544278
 
-MojoGrimoire.Core.ofOtherFile 3366494219567016890
+MojoGrimoire.Core.ofOtherFile 17903247645640557117
 
-MojoGrimoire.Core.importedCheck 7062241254817849434
+MojoGrimoire.Core.importedCheck 9008065754612252462
 
-MojoGrimoire.Core.isImportedCheck 10536241815268459024
+MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
-MojoGrimoire.Core.isImported 9221072472236945564
+MojoGrimoire.Core.isImported 1938566622513857265
 ```

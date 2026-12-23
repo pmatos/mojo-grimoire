@@ -64,25 +64,25 @@ destructor's and its methods' types too. A whole program is bound before
 :::
 
 ```pins
-MojoGrimoire.Parse.declaresStruct 9662902818472346756
+MojoGrimoire.Parse.declaresStruct 13236940521970835563
 
-MojoGrimoire.Parse.Ty.bindBuiltin 17214075020988527458
+MojoGrimoire.Parse.Ty.bindBuiltin 4744330658908223015
 
-MojoGrimoire.Parse.Place.bindBuiltin 13873936780968234993
+MojoGrimoire.Parse.Place.bindBuiltin 14392350113387909633
 
-MojoGrimoire.Parse.Expr.bindBuiltin 14555702386771345351
+MojoGrimoire.Parse.Expr.bindBuiltin 8867784144879342263
 
-MojoGrimoire.Parse.Expr.listBindBuiltin 14268447117607293609
+MojoGrimoire.Parse.Expr.listBindBuiltin 5579407658215419373
 
-MojoGrimoire.Parse.Stmt.bindBuiltin 4409137980509201642
+MojoGrimoire.Parse.Stmt.bindBuiltin 7477810457156924894
 
-MojoGrimoire.Parse.Stmt.blockBindBuiltin 11485797668683721671
+MojoGrimoire.Parse.Stmt.blockBindBuiltin 4820738976500536047
 
-MojoGrimoire.Parse.FunDecl.bindBuiltin 12283193136868967015
+MojoGrimoire.Parse.FunDecl.bindBuiltin 155804568438100199
 
-MojoGrimoire.Parse.StructDecl.bindBuiltin 14541725835450650103
+MojoGrimoire.Parse.StructDecl.bindBuiltin 2057038629020376703
 
-MojoGrimoire.Parse.bindBuiltinNames 4343001537390072917
+MojoGrimoire.Parse.bindBuiltinNames 8704590078849616201
 
-MojoGrimoire.Parse.FnParams.bindBuiltin 10801400760213973935
+MojoGrimoire.Parse.FnParams.bindBuiltin 7330408596684562323
 ```

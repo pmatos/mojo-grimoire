@@ -60,25 +60,25 @@ been through the type phase, and before the flow phase.
 :::
 
 ```pins
-MojoGrimoire.Core.Ty.renameStruct 3908165401879067636
+MojoGrimoire.Core.Ty.renameStruct 15096462473443926807
 
-MojoGrimoire.Core.FnParams.renameStruct 13423824206316425087
+MojoGrimoire.Core.FnParams.renameStruct 2197987916526238715
 
-MojoGrimoire.Check.findTrait 11191404363043613674
+MojoGrimoire.Check.findTrait 5411922023680976491
 
-MojoGrimoire.Check.traitClosure 2927268412480783521
+MojoGrimoire.Check.traitClosure 7202796651959273319
 
-MojoGrimoire.Check.conformedTraits 6289487452668984726
+MojoGrimoire.Check.conformedTraits 7503962618449200070
 
-MojoGrimoire.Check.convFits 11347102280715241363
+MojoGrimoire.Check.convFits 12371108438776378521
 
-MojoGrimoire.Check.fitsRequirement 14244709935892736954
+MojoGrimoire.Check.fitsRequirement 17184788042379688477
 
-MojoGrimoire.Check.unmetTrait 265388998983684762
+MojoGrimoire.Check.unmetTrait 1399544137569771350
 
-MojoGrimoire.Check.checkTraitRequirements 5795119819187604729
+MojoGrimoire.Check.checkTraitRequirements 11979388288009385650
 
-MojoGrimoire.Check.methodMarkers 8466181111845519345
+MojoGrimoire.Check.methodMarkers 1962634437350394372
 
-MojoGrimoire.Check.keywordsAgree 13414277781485808399
+MojoGrimoire.Check.keywordsAgree 14909114609476276628
 ```

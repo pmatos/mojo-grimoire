@@ -31,12 +31,12 @@ and is no part of the conditional, is a `syntaxError`.
 
 ```pins
 
-MojoGrimoire.Parse.joinLine 13823876364851718551
+MojoGrimoire.Parse.joinLine 8290736315562339206
 
 
-MojoGrimoire.Parse.acceptTernaryIf 13511969200996408713
+MojoGrimoire.Parse.acceptTernaryIf 14853310889748449341
 
-MojoGrimoire.Parse.expectTernaryElse 16366003407476089457
+MojoGrimoire.Parse.expectTernaryElse 356991369726793598
 
-MojoGrimoire.Parse.withoutDedent 11914118000458990946
+MojoGrimoire.Parse.withoutDedent 12914780726768196102
 ```

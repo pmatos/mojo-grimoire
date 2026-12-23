@@ -88,33 +88,33 @@ MojoGrimoire.Parse.LinkError 5961322583471633106
 
 MojoGrimoire.Parse.Stop 14969693049585220249
 
-MojoGrimoire.Parse.Stop.toError 2992409274051919266
+MojoGrimoire.Parse.Stop.toError 12302424259365411909
 
-MojoGrimoire.Parse.linkFail 16449531253141368056
+MojoGrimoire.Parse.linkFail 12823209259407324597
 
 MojoGrimoire.Parse.ReadModule 13931004010387906754
 
 MojoGrimoire.Parse.LinkState 9931038891878447616
 
-MojoGrimoire.Parse.Link 11156499833670777956
+MojoGrimoire.Parse.Link 4550637128121864289
 
-MojoGrimoire.Parse.libraryEntity 11165771131215579610
+MojoGrimoire.Parse.libraryEntity 18293454943132174271
 
 MojoGrimoire.Parse.Binder 6900596100615135427
 
-MojoGrimoire.Parse.Binder.mayRepeat 14597986621487912500
+MojoGrimoire.Parse.Binder.mayRepeat 3668853800168496836
 
-MojoGrimoire.Parse.Item.binds 856396802202698103
+MojoGrimoire.Parse.Item.binds 12811700516411026977
 
-MojoGrimoire.Parse.locate 6994913829536696333
+MojoGrimoire.Parse.locate 5995403078978537036
 
-MojoGrimoire.Parse.readModule 9987731640869686222
+MojoGrimoire.Parse.readModule 3120183441051028457
 
-MojoGrimoire.Parse.checkItems 5038941295854452657
+MojoGrimoire.Parse.checkItems 7457406971865318173
 
-MojoGrimoire.Parse.lookupName 8208583542174938792
+MojoGrimoire.Parse.lookupName 13725947935491900110
 
-MojoGrimoire.Parse.lookupName.member 9904930759823118896
+MojoGrimoire.Parse.lookupName.member 6698549901444034936
 
-MojoGrimoire.Parse.inPrelude 16725100934763862760
+MojoGrimoire.Parse.inPrelude 9951891132746803521
 ```

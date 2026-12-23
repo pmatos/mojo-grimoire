@@ -39,27 +39,27 @@ when the name turns out to be a declaration with parameters.
 
 ```pins
 
-MojoGrimoire.Parse.BracketArg 5081304965211066866
+MojoGrimoire.Parse.BracketArg 12919917359110622083
 
-MojoGrimoire.Parse.wholeArg 12536745007970972304
+MojoGrimoire.Parse.wholeArg 18066781991054506675
 
-MojoGrimoire.Parse.bracketArg 11238569689226666641
+MojoGrimoire.Parse.bracketArg 6113737772778120069
 
-MojoGrimoire.Parse.bracketArgs 2227286424235299416
+MojoGrimoire.Parse.bracketArgs 9645783215740791762
 
-MojoGrimoire.Parse.spellToken 7869356166042182609
+MojoGrimoire.Parse.spellToken 15979801965086886131
 
-MojoGrimoire.Parse.endsValue 16788541636591004927
+MojoGrimoire.Parse.endsValue 14181395419073543198
 
-MojoGrimoire.Parse.spaced 18179702474526084531
+MojoGrimoire.Parse.spaced 11541523582156981206
 
-MojoGrimoire.Parse.spell 16912124014630057567
+MojoGrimoire.Parse.spell 3909634552229224102
 
-MojoGrimoire.Parse.closedBrackets 3244943533314480494
+MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
-MojoGrimoire.Parse.bracketText 13831638157349042690
+MojoGrimoire.Parse.bracketText 14317929175933292859
 
-MojoGrimoire.Parse.typeSuffix 7830648190242919937
+MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 12155083740008659099
+MojoGrimoire.Parse.appliedPlace 10677060011373676172
 ```

@@ -63,19 +63,19 @@ dies field by field. So `self = Pair(1, 2)` in a method that takes
 :::
 
 ```pins
-MojoGrimoire.Elab.firstFields 10297146945040103756
+MojoGrimoire.Elab.firstFields 6742033073031411714
 
-MojoGrimoire.Elab.dyingFields 14722319195010976912
+MojoGrimoire.Elab.dyingFields 13333135346029958610
 
-MojoGrimoire.Elab.dyingParams 6342759121620964013
+MojoGrimoire.Elab.dyingParams 8969800230161792038
 
-MojoGrimoire.Elab.keptParts 9448967027727715138
+MojoGrimoire.Elab.keptParts 17484296467632697776
 
 MojoGrimoire.Elab.keptParts_nil 8795883295517058344
 
-MojoGrimoire.Elab.dyingSlots 13073746096102289463
+MojoGrimoire.Elab.dyingSlots 1009850460682003561
 
-MojoGrimoire.Elab.ownedSlots 16212873251602986989
+MojoGrimoire.Elab.ownedSlots 5396803847530551017
 
 MojoGrimoire.Elab.dyingSlots_nil 7167580682452410182
 
@@ -95,7 +95,7 @@ MojoGrimoire.Elab.ownedSlots_nodup 2385806788247338844
 
 MojoGrimoire.Elab.mem_ownedSlots 9963969040889955175
 
-MojoGrimoire.Elab.oldWholeDrop 11208261703501094991
+MojoGrimoire.Elab.oldWholeDrop 10034949185531355455
 
-MojoGrimoire.Elab.wholeDrops 16284808888760649606
+MojoGrimoire.Elab.wholeDrops 7204127114999024449
 ```

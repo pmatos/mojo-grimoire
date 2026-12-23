@@ -36,21 +36,21 @@ give it, besides its own.
 
 ```pins
 
-MojoGrimoire.Comptime.reader 1347957660879611359
+MojoGrimoire.Comptime.reader 7597429976786301951
 
-MojoGrimoire.Comptime.readerFuel 6418742476820381061
+MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 4008385227634761372
+MojoGrimoire.Comptime.usesComptime 1437630590655185191
 
-MojoGrimoire.Comptime.openedParams 17557959803367157827
+MojoGrimoire.Comptime.openedParams 6259914376215628821
 
-MojoGrimoire.Comptime.openedDecls 16295627875341801061
+MojoGrimoire.Comptime.openedDecls 7991054143555436664
 
-MojoGrimoire.Comptime.withOpened 10682072373189210431
+MojoGrimoire.Comptime.withOpened 12052467870797787606
 
-MojoGrimoire.Comptime.plainTrait 15623393309232546198
+MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
-MojoGrimoire.Comptime.withDefaults 7874609358277513871
+MojoGrimoire.Comptime.withDefaults 10610853811171309571
 
-MojoGrimoire.Comptime.reached 3799795717521207872
+MojoGrimoire.Comptime.reached 7859787114199271807
 ```

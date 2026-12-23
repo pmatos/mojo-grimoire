@@ -72,21 +72,21 @@ function type does.
 :::
 
 ```pins
-MojoGrimoire.Check.funTy 18366522278775383493
+MojoGrimoire.Check.funTy 14298453428014886278
 
-MojoGrimoire.Check.fnParamList 2605452730972320108
+MojoGrimoire.Check.fnParamList 7348618422858438133
 
-MojoGrimoire.Check.fnSig 14189447203454572680
+MojoGrimoire.Check.fnSig 14596537994582197967
 
-MojoGrimoire.Check.sameShape 11174358405749541086
+MojoGrimoire.Check.sameShape 7075873788415259058
 
-MojoGrimoire.Check.paramsSameShape 6148869029540758193
+MojoGrimoire.Check.paramsSameShape 9103089384138107922
 
-MojoGrimoire.Check.convAccepts 5322290070542143008
+MojoGrimoire.Check.convAccepts 1786276331656232139
 
-MojoGrimoire.Check.fnParamsConvert 12313186037877029693
+MojoGrimoire.Check.fnParamsConvert 15663395377801801453
 
-MojoGrimoire.Check.fnConverts 2289109489082673979
+MojoGrimoire.Check.fnConverts 5380705042433383725
 
 MojoGrimoire.Check.fnConverts_of_notFn 18042168814294082191
 
@@ -98,13 +98,13 @@ MojoGrimoire.Check.fnConverts_list 6285256172661045789
 
 MojoGrimoire.Check.Ty.sizeOf_pos 17825115947257144527
 
-MojoGrimoire.Check.nameConverts 13321803173816771379
+MojoGrimoire.Check.nameConverts 8032218730512518889
 
-MojoGrimoire.Check.paramsRenamed 13628779779319342433
+MojoGrimoire.Check.paramsRenamed 6941091007404159799
 
-MojoGrimoire.Check.converts 2392504539591850871
+MojoGrimoire.Check.converts 5914959116110552949
 
-MojoGrimoire.Check.implicitlyFits 8717796737403736317
+MojoGrimoire.Check.implicitlyFits 9236775379614201571
 
-MojoGrimoire.Check.viewConverts 11937513501860226557
+MojoGrimoire.Check.viewConverts 8589682530174220722
 ```

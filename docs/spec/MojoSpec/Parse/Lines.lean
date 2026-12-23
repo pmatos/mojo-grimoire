@@ -56,29 +56,29 @@ included. An augmented operator there applies to the tuple, which has none.
 
 ```pins
 
-MojoGrimoire.Parse.exprStmt 10520813088441761447
+MojoGrimoire.Parse.exprStmt 6053811045838364170
 
-MojoGrimoire.Parse.compoundKeywords 8921904498852462353
+MojoGrimoire.Parse.compoundKeywords 2628919264049023271
 
-MojoGrimoire.Parse.ownLine 68833406304415485
+MojoGrimoire.Parse.ownLine 7586372047551696283
 
-MojoGrimoire.Parse.atDocstring 16527382828549451081
+MojoGrimoire.Parse.atDocstring 1342626024192692679
 
-MojoGrimoire.Parse.lineEnd 10524153563242887110
+MojoGrimoire.Parse.lineEnd 12270537714188885882
 
-MojoGrimoire.Parse.emptyBody 14400839984932252793
+MojoGrimoire.Parse.emptyBody 8647727197620823249
 
-MojoGrimoire.Parse.docstringOnly 6797765923486382213
+MojoGrimoire.Parse.docstringOnly 2334292704040325422
 
-MojoGrimoire.Parse.exprs 5617260248451099065
+MojoGrimoire.Parse.exprs 9921235279921015098
 
-MojoGrimoire.Parse.exprsRest 13638237243718600602
+MojoGrimoire.Parse.exprsRest 14722041429088770193
 
-MojoGrimoire.Parse.namePattern 13487763638094009021
+MojoGrimoire.Parse.namePattern 14738819433745163933
 
-MojoGrimoire.Parse.namedParts 15311292998264952708
+MojoGrimoire.Parse.namedParts 2465389705654050976
 
-MojoGrimoire.Parse.markParts 15299336206869805544
+MojoGrimoire.Parse.markParts 6673509662565716501
 
-MojoGrimoire.Parse.boundIn 6405979686010381129
+MojoGrimoire.Parse.boundIn 9488832972277617623
 ```

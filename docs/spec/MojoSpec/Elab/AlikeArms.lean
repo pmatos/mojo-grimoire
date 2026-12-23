@@ -56,9 +56,9 @@ MojoGrimoire.Elab.SameMembers.runArms_snd 16030957161515088236
 
 MojoGrimoire.Elab.loop_out_congr 10028355146554815715
 
-MojoGrimoire.Elab.AlikeExits 12847800669883419043
+MojoGrimoire.Elab.AlikeExits 10909910581168811625
 
-MojoGrimoire.Elab.SameExits 13454814302533688038
+MojoGrimoire.Elab.SameExits 11576598461118345487
 
 MojoGrimoire.Elab.SameExits.atLoop 9638872551906898088
 
@@ -94,7 +94,7 @@ MojoGrimoire.Elab.simple_out_exits 7114153958160179012
 
 MojoGrimoire.Elab.simple_out_congr 7965523728712667676
 
-MojoGrimoire.Elab.AlikeBlocks 15657146696658401697
+MojoGrimoire.Elab.AlikeBlocks 13442534816368779815
 
 MojoGrimoire.Elab.elabIfWith_same 12076804885543896734
 ```

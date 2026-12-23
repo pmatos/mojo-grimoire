@@ -31,29 +31,29 @@ at a `return`, a `raise`, a `break` or a `continue`.
 
 ```pins
 
-MojoGrimoire.Comptime.numberCall 17624105654527491787
+MojoGrimoire.Comptime.numberCall 687307081912778877
 
-MojoGrimoire.Comptime.numberCondition 14333944975697473717
+MojoGrimoire.Comptime.numberCondition 10022352584991037170
 
-MojoGrimoire.Comptime.numberStmt 11598161541978945316
+MojoGrimoire.Comptime.numberStmt 3690157205816566711
 
-MojoGrimoire.Comptime.numberBlock 7425843181193444714
+MojoGrimoire.Comptime.numberBlock 7433855911310834657
 
-MojoGrimoire.Comptime.numbered 13496917894778768211
+MojoGrimoire.Comptime.numbered 17896879341541464921
 
-MojoGrimoire.Comptime.numberOf 15337222439964970910
+MojoGrimoire.Comptime.numberOf 15901108997155299207
 
-MojoGrimoire.Comptime.decide_ 2937523628910855081
+MojoGrimoire.Comptime.decide_ 17818892299114566259
 
-MojoGrimoire.Comptime.decided? 13000536208980074599
+MojoGrimoire.Comptime.decided? 5137190064085022456
 
-MojoGrimoire.Comptime.Stmt.breaks 3518129148633817131
+MojoGrimoire.Comptime.Stmt.breaks 1552219251954337812
 
-MojoGrimoire.Comptime.Stmt.blockBreaks 10807780927452270051
+MojoGrimoire.Comptime.Stmt.blockBreaks 11491601670878797153
 
-MojoGrimoire.Comptime.ends 4832195671158915690
+MojoGrimoire.Comptime.ends 14040813629968114457
 
-MojoGrimoire.Comptime.Stmt.readsFirst 3237342358628390987
+MojoGrimoire.Comptime.Stmt.readsFirst 6421726017305559172
 
-MojoGrimoire.Comptime.Stmt.blockReadsFirst 2720479503396914281
+MojoGrimoire.Comptime.Stmt.blockReadsFirst 8102850481806423070
 ```

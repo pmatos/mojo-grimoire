@@ -54,17 +54,17 @@ the normal end.
 
 MojoGrimoire.Core.Way 16248664496735498638
 
-MojoGrimoire.Core.Way.all 8128043428472164981
+MojoGrimoire.Core.Way.all 17438573018785471107
 
-MojoGrimoire.Core.wayCopies 9728392682931397231
+MojoGrimoire.Core.wayCopies 2825149622354901090
 
-MojoGrimoire.Core.wayCopy 17266382312292512002
+MojoGrimoire.Core.wayCopy 9373060248659521358
 
-MojoGrimoire.Core.Way.name 11837851391655327398
+MojoGrimoire.Core.Way.name 16250070957859085778
 
-MojoGrimoire.Core.Way.head 1071479122703737002
+MojoGrimoire.Core.Way.head 13673554781445275746
 
-MojoGrimoire.Core.wayOf 17992998858683877299
+MojoGrimoire.Core.wayOf 15067435475473736694
 
 MojoGrimoire.Core.wayOf_head 3835499544252696558
 ```

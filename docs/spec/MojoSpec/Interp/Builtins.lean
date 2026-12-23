@@ -65,25 +65,25 @@ leaving it restores the surrounding one.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 14828517527612880232
+MojoGrimoire.Interp.advanceRange 3441793750697807845
 
-MojoGrimoire.Interp.errorMessage 9744382614697472009
+MojoGrimoire.Interp.errorMessage 5666844526453403521
 
-MojoGrimoire.Interp.caughtError 12448767601316811127
+MojoGrimoire.Interp.caughtError 4001372996984123526
 
-MojoGrimoire.Interp.lenOf 8148425883353799537
+MojoGrimoire.Interp.lenOf 535338610497926250
 
-MojoGrimoire.Interp.rangeLength 8375009348674040309
+MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writingResult 3187375380783304291
+MojoGrimoire.Interp.writingResult 11519594899530389852
 
-MojoGrimoire.Interp.printStmt 6738907357882767474
+MojoGrimoire.Interp.printStmt 7778132899526204794
 
-MojoGrimoire.Interp.builtinResult 6171748540608950519
+MojoGrimoire.Interp.builtinResult 17870321548209824842
 
-MojoGrimoire.Interp.numInPlaceResult 16244200806953221864
+MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
-MojoGrimoire.Interp.hashIntoResult 657200339737925999
+MojoGrimoire.Interp.hashIntoResult 2416932260659689415
 
-MojoGrimoire.Interp.readingResult 4398058752216565577
+MojoGrimoire.Interp.readingResult 2503194443928757822
 ```

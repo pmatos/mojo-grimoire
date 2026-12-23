@@ -63,15 +63,15 @@ MojoGrimoire.Interp.execStmt_expr_transfer 18121639611006441137
 
 MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
-MojoGrimoire.Interp.maxDepth 14172044907691050428
+MojoGrimoire.Interp.maxDepth 1001371613839795998
 
-MojoGrimoire.Interp.runMain 18106208966515235900
+MojoGrimoire.Interp.runMain 846760491575851125
 
-MojoGrimoire.Interp.run 15979656164554628058
+MojoGrimoire.Interp.run 18087085347457335264
 
-MojoGrimoire.Interp.placeResult 4799282669864729407
+MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.placePart 11611937876996807550
+MojoGrimoire.Interp.placePart 6335671427953712727
 
-MojoGrimoire.Interp.printedLines 15667394206046386810
+MojoGrimoire.Interp.printedLines 5917512577899096102
 ```

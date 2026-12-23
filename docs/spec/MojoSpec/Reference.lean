@@ -50,5 +50,5 @@ from the result described here.
 ```pins
 MojoGrimoire.MojoVersion 6034071841426746647
 
-MojoGrimoire.referenceMojo 8618118003636170575
+MojoGrimoire.referenceMojo 10301073786343491161
 ```

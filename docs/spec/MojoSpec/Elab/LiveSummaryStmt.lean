@@ -61,45 +61,45 @@ head and the first pass suffices.
 :::
 
 ```pins
-MojoGrimoire.Elab.LiveSum.ifSumHeld 16747988206175078334
+MojoGrimoire.Elab.LiveSum.ifSumHeld 425825896502131333
 
 MojoGrimoire.Elab.LiveSum.ifSumHeld_mem 10799640268080442637
 
-MojoGrimoire.Elab.LiveSum.addsOnly 17488960213626213685
+MojoGrimoire.Elab.LiveSum.addsOnly 11738034065853622955
 
 MojoGrimoire.Elab.LiveSum.addsOnly_mem 6381939594034167747
 
-MojoGrimoire.Elab.LiveSum.addBranch 17128355719735565233
+MojoGrimoire.Elab.LiveSum.addBranch 10626920408973209126
 
 MojoGrimoire.Elab.LiveSum.addBranch_mem 12524526730675023510
 
-MojoGrimoire.Elab.LiveSum.strictPrefixes 2877462932788718363
+MojoGrimoire.Elab.LiveSum.strictPrefixes 15591953464104760065
 
 MojoGrimoire.Elab.LiveSum.mem_strictPrefixes 7995315941163646932
 
 MojoGrimoire.Elab.LiveSum.belowPlace_iff 2102193450919626885
 
-MojoGrimoire.Elab.LiveSum.aboveOutside 6544677823465821823
+MojoGrimoire.Elab.LiveSum.aboveOutside 3730186565312005866
 
 MojoGrimoire.Elab.LiveSum.aboveOutside_eval 821750495693795620
 
-MojoGrimoire.Elab.LiveSum.heldBelow 11563988617089794731
+MojoGrimoire.Elab.LiveSum.heldBelow 13387464721487760002
 
 MojoGrimoire.Elab.LiveSum.heldBelow_eval 17512292272887905984
 
-MojoGrimoire.Elab.LiveSum.heldFm 16394716197835592975
+MojoGrimoire.Elab.LiveSum.heldFm 2148920461992657471
 
 MojoGrimoire.Elab.LiveSum.heldBy_eval 9488452353417074195
 
-MojoGrimoire.Elab.LiveSum.simple 16574678379841322908
+MojoGrimoire.Elab.LiveSum.simple 2092841759459702811
 
 MojoGrimoire.Elab.LiveSum.simple_mem 1124955721343578610
 
-MojoGrimoire.Elab.LiveSum.ifSum 1412436488432917673
+MojoGrimoire.Elab.LiveSum.ifSum 17053410089870126239
 
 MojoGrimoire.Elab.LiveSum.ifSum_mem 1473630325877189838
 
-MojoGrimoire.Elab.LiveSum.loopSum 4086808322079152019
+MojoGrimoire.Elab.LiveSum.loopSum 8565889958477412990
 
 MojoGrimoire.Elab.LiveSum.loopSum_mem 8206761574218033785
 ```

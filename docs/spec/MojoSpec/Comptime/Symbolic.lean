@@ -53,37 +53,37 @@ compile-time code.
 
 ```pins
 
-MojoGrimoire.Comptime.addError 1121006459149153239
+MojoGrimoire.Comptime.addError 14881037303580076214
 
-MojoGrimoire.Comptime.declareChecks 18020383846596345824
+MojoGrimoire.Comptime.declareChecks 695390271135727560
 
-MojoGrimoire.Comptime.ordered 7245100932238082090
+MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 3845247837153966426
+MojoGrimoire.Comptime.withStrings 14907253813209203538
 
-MojoGrimoire.Comptime.unknownParams 4176314655968801760
+MojoGrimoire.Comptime.unknownParams 5446149103878631066
 
-MojoGrimoire.Comptime.declaredClaims 13486538685228800169
+MojoGrimoire.Comptime.declaredClaims 17292201059672426762
 
-MojoGrimoire.Comptime.declaredConstants 11546831778536488778
+MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.declaredPromises 11926951716383947395
+MojoGrimoire.Comptime.declaredPromises 6434970970838816744
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
-MojoGrimoire.Comptime.ownSignatures 2205895019339675371
+MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
-MojoGrimoire.Comptime.plainSignature 13153977225682706256
+MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
-MojoGrimoire.Comptime.ofSelf 16711072889685448948
+MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 4540243875555967433
+MojoGrimoire.Comptime.declared 17057756007940183428
 
-MojoGrimoire.Comptime.checkDeclared 11257883077313780301
+MojoGrimoire.Comptime.checkDeclared 1227978884835027427
 
-MojoGrimoire.Comptime.expand 13436485079487626019
+MojoGrimoire.Comptime.expand 1611951756396632534
 
-MojoGrimoire.Comptime.destroyed 11781953664531141585
+MojoGrimoire.Comptime.destroyed 5496168256922207443
 
-MojoGrimoire.Comptime.forgetting 2087571395524102620
+MojoGrimoire.Comptime.forgetting 118286320386605829
 ```

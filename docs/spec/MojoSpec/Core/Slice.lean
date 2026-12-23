@@ -53,32 +53,32 @@ MojoGrimoire.Core.SlicePart 10032505722946162484
 
 MojoGrimoire.Core.Slice 9812438930739362556
 
-MojoGrimoire.Core.Slice.parts 12665986616471985881
+MojoGrimoire.Core.Slice.parts 11195377337567316362
 
-MojoGrimoire.Core.Slice.written 12041691054101888645
+MojoGrimoire.Core.Slice.written 2027472490635547378
 
-MojoGrimoire.Core.Slice.strided 12977447735088915420
+MojoGrimoire.Core.Slice.strided 17610131628002155300
 
-MojoGrimoire.Core.SlicePart.mark 11596763618637095822
+MojoGrimoire.Core.SlicePart.mark 5230053046460068984
 
-MojoGrimoire.Core.Slice.marks 9717932149439067877
+MojoGrimoire.Core.Slice.marks 1129472186561749541
 
-MojoGrimoire.Core.Slice.name 16946468238201385775
+MojoGrimoire.Core.Slice.name 17393998637841080704
 
-MojoGrimoire.Core.Slice.storeName 3132774153232651122
+MojoGrimoire.Core.Slice.storeName 13595277179096173063
 
-MojoGrimoire.Core.allSlices 4295507206626641794
+MojoGrimoire.Core.allSlices 5011157376846443584
 
-MojoGrimoire.Core.sliceOf 2409269254052293398
+MojoGrimoire.Core.sliceOf 10933990489235358526
 
-MojoGrimoire.Core.storeOf 9570379406863406372
+MojoGrimoire.Core.storeOf 3927404277492696460
 
-MojoGrimoire.Core.sliced 4248347778198314132
+MojoGrimoire.Core.sliced 14311611801389036172
 
-MojoGrimoire.Core.getterName 1814977644994447469
+MojoGrimoire.Core.getterName 13097324448116498475
 
-MojoGrimoire.Core.literalShown 13277920268669700915
+MojoGrimoire.Core.literalShown 17729476054590453500
 
-MojoGrimoire.Core.sliceTyName 2374748828297747521
+MojoGrimoire.Core.sliceTyName 18329597871653417243
 
 ```

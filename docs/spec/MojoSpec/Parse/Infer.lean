@@ -93,29 +93,29 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 6063827628143185699
+MojoGrimoire.Parse.FunDecl.inferStart 5969161929027884670
 
-MojoGrimoire.Parse.inferBlock 9900179104255026038
+MojoGrimoire.Parse.inferBlock 14964198806602840352
 
 
-MojoGrimoire.Parse.borrowReturned 12098330295528288373
+MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
-MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
+MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
 
-MojoGrimoire.Parse.inferFun 2207110531048549101
+MojoGrimoire.Parse.inferFun 8499057330695752215
 
-MojoGrimoire.Parse.inferStruct 17588272847869368028
+MojoGrimoire.Parse.inferStruct 1130725438402214616
 
-MojoGrimoire.Parse.inferProgram 8097177025292747373
+MojoGrimoire.Parse.inferProgram 11033903488176167484
 
-MojoGrimoire.Parse.inferRaw 8168286753656263273
+MojoGrimoire.Parse.inferRaw 10443803743408213607
 
-MojoGrimoire.Parse.parse 11898110500683748399
+MojoGrimoire.Parse.parse 909073263098664137
 
-MojoGrimoire.Parse.inferDeclared 17038254936804895301
+MojoGrimoire.Parse.inferDeclared 4166453173504041019
 
-MojoGrimoire.Parse.inferWithTuples 13872079326384704620
+MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 
-MojoGrimoire.Parse.testedLoop 3988742745629151284
+MojoGrimoire.Parse.testedLoop 6407391156893366924
 
 ```

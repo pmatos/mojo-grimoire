@@ -90,13 +90,13 @@ MojoGrimoire.Elab.LiveFm.eval_congr 14790967247068166409
 
 MojoGrimoire.Elab.LiveSum 3566635781031137185
 
-MojoGrimoire.Elab.LiveSum.places 7638248121993786036
+MojoGrimoire.Elab.LiveSum.places 6347072236497342246
 
-MojoGrimoire.Elab.LiveSum.fm 9667012152628700163
+MojoGrimoire.Elab.LiveSum.fm 8310571303371943358
 
-MojoGrimoire.Elab.LiveSum.mem 11633457065987922899
+MojoGrimoire.Elab.LiveSum.mem 4696339326968036023
 
-MojoGrimoire.Elab.LiveSum.toList 17542385838668009786
+MojoGrimoire.Elab.LiveSum.toList 1290980018827549899
 
 MojoGrimoire.Elab.LiveSum.lookup_eq_none 13623932715468766734
 
@@ -108,69 +108,69 @@ MojoGrimoire.Elab.LiveSum.mem_congr 9793710735781883936
 
 MojoGrimoire.Elab.LiveSum.contains_toList 3649005328408834055
 
-MojoGrimoire.Elab.LiveSum.id 8027596233647878848
+MojoGrimoire.Elab.LiveSum.id 4256689740173578111
 
 MojoGrimoire.Elab.LiveSum.id_mem 10904973934710287040
 
-MojoGrimoire.Elab.LiveSum.build 3007842458238522643
+MojoGrimoire.Elab.LiveSum.build 12530270795107270906
 
 MojoGrimoire.Elab.LiveSum.lookup_build 7651698034525257977
 
 MojoGrimoire.Elab.LiveSum.build_mem 6299161523569104212
 
-MojoGrimoire.Elab.LiveSum.ofPlaces 4036756689126689088
+MojoGrimoire.Elab.LiveSum.ofPlaces 3198060110295486840
 
 MojoGrimoire.Elab.LiveSum.ofPlaces_mem 17608571078002060419
 
-MojoGrimoire.Elab.LiveSum.orSum 5722158430076664209
+MojoGrimoire.Elab.LiveSum.orSum 8898249770998742055
 
 MojoGrimoire.Elab.LiveSum.orSum_mem 407234385745855280
 
-MojoGrimoire.Elab.LiveSum.rebaseAtom 13805790940888117332
+MojoGrimoire.Elab.LiveSum.rebaseAtom 12822174612569474237
 
 MojoGrimoire.Elab.LiveSum.rebaseAtom_eval 4600320349162562044
 
 MojoGrimoire.Elab.LiveSum.lookup_map_snd 13481357966158644317
 
-MojoGrimoire.Elab.LiveSum.rebase 17769065741113350315
+MojoGrimoire.Elab.LiveSum.rebase 1985939336251317247
 
 MojoGrimoire.Elab.LiveSum.rebase_places 13905615471273279749
 
 MojoGrimoire.Elab.LiveSum.rebase_mem 15072468261493531059
 
-MojoGrimoire.Elab.LiveSum.atomThrough 15423502312707830888
+MojoGrimoire.Elab.LiveSum.atomThrough 14151978787379897263
 
 MojoGrimoire.Elab.LiveSum.atomThrough_eval 2425908332383984718
 
-MojoGrimoire.Elab.LiveSum.comp 10807224835914783768
+MojoGrimoire.Elab.LiveSum.comp 17371699613780153690
 
 MojoGrimoire.Elab.LiveSum.comp_mem 8835589484069433662
 
-MojoGrimoire.Elab.LiveSum.placesOutside 8038020944590731480
+MojoGrimoire.Elab.LiveSum.placesOutside 7240871226088502250
 
-MojoGrimoire.Elab.LiveSum.substAll 17211964250080124369
+MojoGrimoire.Elab.LiveSum.substAll 6333014260047804719
 
-MojoGrimoire.Elab.LiveSum.plain 7036003623296740856
+MojoGrimoire.Elab.LiveSum.plain 1628872405325116046
 
 MojoGrimoire.Elab.LiveSum.plain_eval 11103088302480360696
 
-MojoGrimoire.Elab.LiveFm.hasOther 624709849091788952
+MojoGrimoire.Elab.LiveFm.hasOther 3078203636740118148
 
 MojoGrimoire.Elab.LiveSum.lookup_append_none 13454801500724803945
 
 MojoGrimoire.Elab.LiveSum.lookup_append_some 17425468512602771621
 
-MojoGrimoire.Elab.LiveSum.nub 2514433611881221382
+MojoGrimoire.Elab.LiveSum.nub 15547262294307456124
 
 MojoGrimoire.Elab.LiveSum.contains_nub 15658195628161933752
 
-MojoGrimoire.Elab.LiveSum.Inputs 15654615111898869054
+MojoGrimoire.Elab.LiveSum.Inputs 8932970750509724606
 
-MojoGrimoire.Elab.LiveSum.atLoop 3250151269956864504
+MojoGrimoire.Elab.LiveSum.atLoop 8579558032672858598
 
-MojoGrimoire.Elab.LiveSum.before 12160574855598538102
+MojoGrimoire.Elab.LiveSum.before 11087596834285642226
 
-MojoGrimoire.Elab.LiveSum.without 6830777299810695576
+MojoGrimoire.Elab.LiveSum.without 6844678578755916492
 
 MojoGrimoire.Elab.LiveSum.without_mem 15273082955909434594
 ```

@@ -82,67 +82,67 @@ The literal that a subscript assignment assigns is built as it is evaluated. Onc
 :::
 
 ```pins
-MojoGrimoire.Check.getterOperand 3749743673512031199
+MojoGrimoire.Check.getterOperand 14490735496387549034
 
-MojoGrimoire.Check.literalOperand 17777943947486937857
+MojoGrimoire.Check.literalOperand 9549035697163451555
 
 MojoGrimoire.Check.LoadOrder 10518303427843308888
 
-MojoGrimoire.Check.LoadOrder.param 14114471326857441737
+MojoGrimoire.Check.LoadOrder.param 18104770719399911902
 
-MojoGrimoire.Check.LoadOrder.rank 8163065857787679031
+MojoGrimoire.Check.LoadOrder.rank 4388474335054932600
 
-MojoGrimoire.Check.callLoadOrder 16037163109124737568
+MojoGrimoire.Check.callLoadOrder 9150918679914744102
 
-MojoGrimoire.Check.binaryLoadOrder 16589715385694453771
+MojoGrimoire.Check.binaryLoadOrder 1438322049173631093
 
-MojoGrimoire.Check.pendingArgs 14719086994462742153
+MojoGrimoire.Check.pendingArgs 4606259565141430666
 
-MojoGrimoire.Check.LoadOrder.steps 3565277946933176274
+MojoGrimoire.Check.LoadOrder.steps 12093885974368542647
 
-MojoGrimoire.Check.LoadOrder.step 1516064556074222461
+MojoGrimoire.Check.LoadOrder.step 12746471000364449078
 
-MojoGrimoire.Check.copiedField 14415203469755067983
+MojoGrimoire.Check.copiedField 13902251506028452572
 
-MojoGrimoire.Check.refElement 8032019108262869139
+MojoGrimoire.Check.refElement 584049194122678409
 
-MojoGrimoire.Check.getterCall 2814939343657690333
+MojoGrimoire.Check.getterCall 5747933740036637947
 
-MojoGrimoire.Check.LoadOrder.stepAt 9928434212951651591
+MojoGrimoire.Check.LoadOrder.stepAt 9469180403880582470
 
-MojoGrimoire.Check.loadsBack 8785662107685425074
+MojoGrimoire.Check.loadsBack 7873631394826530382
 
-MojoGrimoire.Check.calleeOf? 2233011578011187251
+MojoGrimoire.Check.calleeOf? 15703859202840652045
 
-MojoGrimoire.Check.takenInTurn 11632578149178081640
+MojoGrimoire.Check.takenInTurn 17265321296838090608
 
-MojoGrimoire.Check.withTurn 6764719904137706642
+MojoGrimoire.Check.withTurn 4209935399474129208
 
-MojoGrimoire.Check.getterParam 6362629146765019878
+MojoGrimoire.Check.getterParam 27924819749910204
 
-MojoGrimoire.Check.argCore 15066222334157177887
+MojoGrimoire.Check.argCore 9164368880582826426
 
 MojoGrimoire.Check.ArgTurn 7922268626294258490
 
-MojoGrimoire.Check.argTurn 7948711811072958609
+MojoGrimoire.Check.argTurn 3445659444124996397
 
-MojoGrimoire.Check.ArgTurn.called 13494312925670421744
+MojoGrimoire.Check.ArgTurn.called 1365717914787464017
 
-MojoGrimoire.Check.argTurns 12902341667113325898
+MojoGrimoire.Check.argTurns 9921102600947642716
 
-MojoGrimoire.Check.calledArgs 17653127787159835689
+MojoGrimoire.Check.calledArgs 13525463665051891013
 
-MojoGrimoire.Check.setterParams? 9713159959218230333
+MojoGrimoire.Check.setterParams? 3890258182771752663
 
-MojoGrimoire.Check.refGetter 9269592245647442178
+MojoGrimoire.Check.refGetter 5487071826335855812
 
-MojoGrimoire.Check.storedGetter 13487352041389888293
+MojoGrimoire.Check.storedGetter 7280458199902601687
 
-MojoGrimoire.Check.builtShape 15869632602531180581
+MojoGrimoire.Check.builtShape 4790642817487379913
 
-MojoGrimoire.Check.builtTurn 92686289606211501
+MojoGrimoire.Check.builtTurn 10790128046573202978
 
 MojoGrimoire.Check.builtTurn_eq 16143639477156305640
 
-MojoGrimoire.Check.LoadOrder.turns 10555990090392293756
+MojoGrimoire.Check.LoadOrder.turns 16489664084334928802
 ```

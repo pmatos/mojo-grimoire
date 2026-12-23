@@ -38,19 +38,19 @@ takes no part in the error that it reports.
 
 ```pins
 
-MojoGrimoire.Parse.takesSlice 11828350813882539577
+MojoGrimoire.Parse.takesSlice 5646628045404516577
 
-MojoGrimoire.Parse.unfitParts 15572048758245981511
+MojoGrimoire.Parse.unfitParts 2532115076224102101
 
-MojoGrimoire.Parse.TyEnv.structSlice 11270409507297990870
+MojoGrimoire.Parse.TyEnv.structSlice 5649889668207751590
 
-MojoGrimoire.Parse.heldSlice 6220379564734341681
+MojoGrimoire.Parse.heldSlice 16106513179348694516
 
-MojoGrimoire.Parse.heldParts 10219089632778106363
+MojoGrimoire.Parse.heldParts 4814241544305799288
 
-MojoGrimoire.Parse.slicedBy 10867485601933553942
+MojoGrimoire.Parse.slicedBy 5639068206457211651
 
-MojoGrimoire.Parse.TyEnv.listSlice 17539590430193141124
+MojoGrimoire.Parse.TyEnv.listSlice 8104824110613996980
 
-MojoGrimoire.Parse.sliceWrite 7162464761405872469
+MojoGrimoire.Parse.sliceWrite 289545768101886340
 ```

@@ -42,41 +42,41 @@ the bodies that this may run, before the others.
 
 ```pins
 
-MojoGrimoire.Comptime.instanceIdent 10464305674517746109
+MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
-MojoGrimoire.Comptime.instanceKey 17081911237513599064
+MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
-MojoGrimoire.Comptime.calledByLanguage 18379629485726340832
+MojoGrimoire.Comptime.calledByLanguage 17287833036531844066
 
-MojoGrimoire.Comptime.addTask 10669073467834420025
+MojoGrimoire.Comptime.addTask 6989723740393421467
 
-MojoGrimoire.Comptime.stub 3515853308717514196
+MojoGrimoire.Comptime.stub 7248453679469731017
 
-MojoGrimoire.Comptime.bodyNames 189070142205244594
+MojoGrimoire.Comptime.bodyNames 2635075173479120396
 
-MojoGrimoire.Comptime.copyDefaults 13748359666851599592
+MojoGrimoire.Comptime.copyDefaults 6570114306861034204
 
-MojoGrimoire.Comptime.requestFun 17718137836257770850
+MojoGrimoire.Comptime.requestFun 8964612499719885672
 
-MojoGrimoire.Comptime.requestPlain 8603070384856537922
+MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
-MojoGrimoire.Comptime.setStruct 10516233275420381827
+MojoGrimoire.Comptime.setStruct 13829556814565452560
 
-MojoGrimoire.Comptime.installMethod 11815457070590790634
+MojoGrimoire.Comptime.installMethod 4433525380204262610
 
-MojoGrimoire.Comptime.callMethod 15809103447140042346
+MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 7805578970164773979
+MojoGrimoire.Comptime.requestStruct 1400960391948100951
 
-MojoGrimoire.Comptime.requestMethod 5735448342311426593
+MojoGrimoire.Comptime.requestMethod 13477663634410756752
 
-MojoGrimoire.Comptime.readTask 17074417098724472326
+MojoGrimoire.Comptime.readTask 7414114003111209911
 
-MojoGrimoire.Comptime.drain 5602537362033198866
+MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.mayCall 1039428081230212170
+MojoGrimoire.Comptime.mayCall 2684821139519972312
 
-MojoGrimoire.Comptime.Slot.mayRun 1875022562702725375
+MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 2843698598799497474
+MojoGrimoire.Comptime.drainFor 1959489068271116203
 ```

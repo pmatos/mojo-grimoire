@@ -45,27 +45,27 @@ error or, if there is none, on its entire final state.
 :::
 
 ```pins
-MojoGrimoire.Check.LoopReplay.Replay 5734781906187597389
+MojoGrimoire.Check.LoopReplay.Replay 6953793709447558942
 
-MojoGrimoire.Check.LoopReplay.remember 6515113151850418051
+MojoGrimoire.Check.LoopReplay.remember 7739434737147124413
 
-MojoGrimoire.Check.LoopReplay.save 3272787904642648118
+MojoGrimoire.Check.LoopReplay.save 8899993416260037077
 
 MojoGrimoire.Check.LoopReplay.save_eq 8541017213032962121
 
-MojoGrimoire.Check.LoopReplay.loop 4367528803494977115
+MojoGrimoire.Check.LoopReplay.loop 500712089349342290
 
 MojoGrimoire.Check.LoopReplay.loop_eq 2137105951906004678
 
-MojoGrimoire.Check.LoopReplay.inScope 529809006235087917
+MojoGrimoire.Check.LoopReplay.inScope 11768952419625080443
 
-MojoGrimoire.Check.LoopReplay.branches 8625995475141938450
+MojoGrimoire.Check.LoopReplay.branches 911117797858231930
 
-MojoGrimoire.Check.LoopReplay.stmt 14424180059629392296
+MojoGrimoire.Check.LoopReplay.stmt 10346486213317149259
 
-MojoGrimoire.Check.LoopReplay.scope 6387525217306192851
+MojoGrimoire.Check.LoopReplay.scope 17716462386666007514
 
-MojoGrimoire.Check.LoopReplay.block 4246470293472861524
+MojoGrimoire.Check.LoopReplay.block 6451925484326451555
 
 MojoGrimoire.Check.LoopReplay.stmt_eq 17012635071141522291
 
@@ -73,7 +73,7 @@ MojoGrimoire.Check.LoopReplay.scope_eq 15217192597993516982
 
 MojoGrimoire.Check.LoopReplay.block_eq 14263985246206051190
 
-MojoGrimoire.Check.LoopReplay.run 4191167346868280354
+MojoGrimoire.Check.LoopReplay.run 8863589391938760284
 
 MojoGrimoire.Check.LoopReplay.run_eq 16851783992063257710
 ```
