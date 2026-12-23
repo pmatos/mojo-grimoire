@@ -52,8 +52,7 @@ MojoGrimoire.Parse.unusedName 1584506983479029858
 
 MojoGrimoire.Parse.ownElement 14680033700956005208
 
-MojoGrimoire.Parse.borrowedIterator 146487376570380490
-
+MojoGrimoire.Parse.borrowedIterator 3000671792148611220
 
 MojoGrimoire.Parse.iteratorOrigin 16972629898858492988
 
@@ -62,8 +61,6 @@ MojoGrimoire.Parse.ForLoop 4846245756239085431
 MojoGrimoire.Parse.TyEnv.listLoop 14809466617142107677
 
 MojoGrimoire.Parse.TyEnv.containerLoop 16838257186229666151
-
-MojoGrimoire.Parse.TyEnv.forLoop 13407879676674208529
 
 MojoGrimoire.Parse.ForLoop.located 18032764039092826848
 

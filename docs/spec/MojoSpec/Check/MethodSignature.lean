@@ -197,17 +197,11 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.overloaded 9046257948324692452
-
-MojoGrimoire.Check.rangeMethod 15859336576579010222
-
-MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
-
+MojoGrimoire.Check.overloaded 15538954743701966972
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 
 MojoGrimoire.Check.sliceOn 15613469117265028076
-
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 ```
