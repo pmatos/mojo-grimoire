@@ -120,7 +120,7 @@ MojoGrimoire.Check.initSignature 5549474464335377192
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
-MojoGrimoire.Check.checkInits 2256542477503881071
+MojoGrimoire.Check.checkInits 6581842757125785022
 
 MojoGrimoire.Check.checkInitDecls 7916773712841855627
 

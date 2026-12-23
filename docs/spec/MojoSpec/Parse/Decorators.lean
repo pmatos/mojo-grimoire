@@ -46,19 +46,19 @@ any order.
 
 ```pins
 
-MojoGrimoire.Parse.decoratorArg 4111192909708218605
+MojoGrimoire.Parse.decoratorArg 4345292855594552999
 
-MojoGrimoire.Parse.decoratorArgs 10555934297435664734
+MojoGrimoire.Parse.decoratorArgs 28262462946758720
 
-MojoGrimoire.Parse.outsideDecorators 13243760370168114256
+MojoGrimoire.Parse.outsideDecorators 9890381243154268275
 
-MojoGrimoire.Parse.decorators 3561689214621769052
+MojoGrimoire.Parse.decorators 9642594221570068820
 
-MojoGrimoire.Parse.takeDecorator 4600200474579561497
+MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
 MojoGrimoire.Parse.MethodDecorators 238466206595499071
 
-MojoGrimoire.Parse.methodDecorators 3985004509786611844
+MojoGrimoire.Parse.methodDecorators 8600922173868668866
 
-MojoGrimoire.Parse.valueDecorators 12400285646941629476
+MojoGrimoire.Parse.valueDecorators 13295311784255294045
 ```

@@ -159,13 +159,13 @@ MojoGrimoire.Check.resolveConformances 4925080503002273990
 
 MojoGrimoire.Check.resolveParams 18067638535135051351
 
-MojoGrimoire.Check.resolveSignature 11546152519467064841
+MojoGrimoire.Check.resolveSignature 18429564316859849542
 
 MojoGrimoire.Check.checkOrigin 1636383887334119985
 
 MojoGrimoire.Check.originNames 9876735308171453155
 
-MojoGrimoire.Check.methodSignature 9023502992535495887
+MojoGrimoire.Check.methodSignature 18227530861200327316
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 

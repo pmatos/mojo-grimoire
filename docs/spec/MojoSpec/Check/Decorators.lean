@@ -75,31 +75,31 @@ program or of the prelude has it.
 
 MojoGrimoire.Check.Decorated 2365297727210946960
 
-MojoGrimoire.Check.argCount 2224788494273263853
+MojoGrimoire.Check.argCount 810996435851972939
 
-MojoGrimoire.Check.knownDecorators 3126493026946179126
+MojoGrimoire.Check.knownDecorators 10899922032191701667
 
-MojoGrimoire.Check.checkDeprecated 16280501460266211945
+MojoGrimoire.Check.checkDeprecated 7090817261457235862
 
-MojoGrimoire.Check.checkLevel 7303114855053248715
+MojoGrimoire.Check.checkLevel 6744543400630809163
 
-MojoGrimoire.Check.checkFunctionDecorator 423909741928015367
+MojoGrimoire.Check.checkFunctionDecorator 13466131838502270483
 
-MojoGrimoire.Check.checkStructDecorator 5186541910525488645
+MojoGrimoire.Check.checkStructDecorator 14352729421613353419
 
-MojoGrimoire.Check.checkDecorators 10146840579295992688
+MojoGrimoire.Check.checkDecorators 17308488976458604551
 
-MojoGrimoire.Check.checkUnknownDecorators 16952986043242883481
+MojoGrimoire.Check.checkUnknownDecorators 413008851837912082
 
-MojoGrimoire.Check.dropBrackets 15940569977535327236
+MojoGrimoire.Check.dropBrackets 17245122336480503354
 
-MojoGrimoire.Check.decoratorsOf 10275260859648602075
+MojoGrimoire.Check.decoratorsOf 4733282789560519710
 
-MojoGrimoire.Check.declaresName 9008938865896289670
+MojoGrimoire.Check.declaresName 1300011192180682797
 
-MojoGrimoire.Check.decoratorErrors 974637944321371535
+MojoGrimoire.Check.decoratorErrors 8587255236499080678
 
-MojoGrimoire.Check.unknownDecorators 3961390231843368628
+MojoGrimoire.Check.unknownDecorators 4614688996249008021
 
-MojoGrimoire.Check.allDecorators 11751883159134575558
+MojoGrimoire.Check.allDecorators 3953885764855365139
 ```

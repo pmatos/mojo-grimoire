@@ -156,7 +156,7 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 8137230615195428413
 
-MojoGrimoire.Check.checkInstBodies 10647324765750911393
+MojoGrimoire.Check.checkInstBodies 17556229752099709625
 
 MojoGrimoire.Check.checkInst 958236323809724191
 

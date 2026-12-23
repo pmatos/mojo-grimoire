@@ -68,9 +68,9 @@ MojoGrimoire.Core.Decorator 2964152912783708244
 
 MojoGrimoire.Core.InlineLevel 15266544119242487312
 
-MojoGrimoire.Core.InlineLevel.ofName? 860292177067445990
+MojoGrimoire.Core.InlineLevel.ofName? 3902823052672410040
 
-MojoGrimoire.Core.Decorator.level? 13623402445120846320
+MojoGrimoire.Core.Decorator.level? 15608058942764390232
 
-MojoGrimoire.Core.alwaysInlined 11255796387273704316
+MojoGrimoire.Core.alwaysInlined 13056182600848558115
 ```
