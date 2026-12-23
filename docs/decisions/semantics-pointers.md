@@ -1,0 +1,55 @@
+# Current decisions: semantics, pointers
+
+This page says how the model represents `Pointer` (#1822). The rule itself is in
+[`tests/sweep/pointers/README.md`](../../tests/sweep/pointers/README.md) and
+[`tests/sweep/origins/README.md`](../../tests/sweep/origins/README.md): a
+pointer is a `ref` that is kept in a value. Raw addresses are on
+[semantics-memory.md](semantics-memory.md).
+
+## The type of a pointer holds its origin
+
+A pointer has the type of a view, `Ty.listIter`, with a traversal of its own,
+`ListTraversal.pointer kind origin`. The origin is a set of places
+(`MojoGrimoire.Core.Origin`). So a check that needs the targets of a pointer
+reads them from the type of the variable that holds it, and the check needs no
+record of what the variable was last assigned. That is how Mojo behaves: a
+pointer declared with a wider origin keeps all of it alive.
+
+- `Pointer(to=p)` is the method `$pointer` of the place `p`, and `p[]` the
+  method `__getitem__` of the pointer. No constructor of the syntax is new, so
+  no pinned statement changes.
+- An origin that a caller gives, by `Pointer[T, _]` or `[o: Origin]`, is a
+  variable that no program can name (`openRoot`). The function's body then
+  needs no second kind of origin.
+- A call puts the origins of its arguments in its result type
+  (`MojoGrimoire.Check.Signature.settled`). Inference, the checks and the
+  destruction of values all ask one function for the type of a pointer,
+  `exprTyAt`, each with what it knows of the variables in scope.
+
+Rejected: a struct type with a pointer field. No check of the model would see
+its origin.
+
+## The value of a pointer
+
+A pointer holds a `PointerTarget`. Its one case so far is `place`, a location of
+the store. A second case for an address joins it with the memory of
+[semantics-memory.md](semantics-memory.md), and `pointee` is the one function
+that turns a target into a location.
+
+## A value that a returned pointer points to
+
+The pointer that `f(T(1))` returns may point to the temporary, which lives until
+the last use of the pointer. The model puts such an argument in a hidden
+variable before the statement (`MojoGrimoire.Parse.PointerTemps`), as it does
+for the value of a conditional. Then the rules for variables give its lifetime.
+
+## Outside the subset
+
+A pointer with an origin of any value keeps every variable in scope alive at
+each use. The model has no such use, so it marks a function that has both the
+pointer and a value whose destruction shows (`TyEnv.pointersOutside`). The other
+gaps are in Appendix A.
+
+A conversion that fails between two origins, to a pointer that only reads, is
+`unprovenConstraint` of `__init__`: Mojo's message is that of a claim that
+nothing shows to hold ([conformance-classes-comptime.md](conformance-classes-comptime.md)).

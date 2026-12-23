@@ -3,6 +3,7 @@
   "behind": {
     "c-functions/anon": 1907,
     "c-functions/c_free": 1907,
+    "c-functions/c_read_open": 1907,
     "c-functions/clocks": 1907,
     "c-functions/gmp": 1907,
     "c-functions/gmp_import_forms": 1907,

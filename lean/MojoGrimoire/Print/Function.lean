@@ -240,7 +240,7 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    effectText fd.effect ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

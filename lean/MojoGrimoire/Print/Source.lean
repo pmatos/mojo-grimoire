@@ -126,24 +126,11 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
-/-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, and those of the functions that it
-imports. -/
-def importLines (prog : Program) : List String :=
-  let funs := prog.funs ++ prog.structs.flatMap (·.methods)
-  (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
-    [("std.bit", bitFunctions), ("std.math", mathFunctions), ("std.testing", assertFunctions)].filterMap fun (m, xs) =>
-      let used := prog.imported.filter xs.contains
-      if used.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate used)
-
-/-- The import of the operations on vectors that `prog` imports (`importLines`). -/
-def memoryImports (prog : Program) : List String :=
-  let used := prog.imported.filter memoryFunctions.contains
-  if used.isEmpty then [] else ["from std.memory import " ++ ", ".intercalate used]
-
-/-- The text of a program: its imports, and its declarations in the order of
-`Program.declOrder`, a blank line between two, and a line break at the end. A constant stands where the program records it. -/
+/-- The text of a program: its imports and its declarations in the order of
+`Program.declOrder`, a blank line between two, and a line break at the end. A
+constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
+  let prog := withOriginParams prog
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i
@@ -152,7 +139,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let order := prog.declOrder
   let decls := buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
     (constTexts prog none order.length order.length).map (line 0)
-  "\n\n".intercalate (importLines prog ++ memoryImports prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
+  "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 /-- A struct with a destructor body and no recorded declaration gets the
 canonical one, `__deinit__(deinit self)`, which is the text its printer

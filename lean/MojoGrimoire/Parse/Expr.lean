@@ -345,6 +345,10 @@ def primary (fuel : Nat) : P Term :=
         let t ← annotation n
         expectSym "("
         return .expr (.list t (← exprList n ")"))
+      if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+        let t := pointerApplied (← annotation n)
+        expectSym "("
+        return .expr (.list t (← argList n))
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
         return .place (.var (← simdArguments x).name)

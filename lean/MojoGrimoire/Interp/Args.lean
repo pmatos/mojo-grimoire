@@ -114,12 +114,14 @@ operands are evaluated in order and then read (`loadFirst`, with `call`
 for the getters), a place without a copy of the value in it. Then each
 writes its text, with `call` for the writers of structs (`writeValue`),
 and a string literal is written as it is. `String` writes its arguments
-`twice`, first to find how long the text is. Also the values that the
+`twice`, first to find how long the text is. `send` takes each text as soon
+as it is written. Also the values that the
 arguments made, temporaries that die once their text is written (#1333),
 in the order in which they were made: a literal is built once every
 argument is evaluated. A view owns none of the elements that it shows. -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
-    (args : List Expr) (call : GetterCall) (twice := false) : EvalM ((String → String → String) × List Value) := do
+    (args : List Expr) (call : GetterCall) (twice := false)
+    (send : String → EvalM Unit := fun _ => pure ()) : EvalM ((String → String → String) × List Value) := do
   let (layout, args) := splitLayout args
   let os ← args.mapM fun
     | .str t => pure (Sum.inl t)
@@ -136,8 +138,11 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
   let write := vs.mapM fun
-    | .inl t => pure t
-    | .inr (v, _) => writeValue call v
+    | .inl t => do send t; pure t
+    | .inr (v, _) => do
+      let t ← writeValue call v
+      send t
+      pure t
   if twice then discard write
   let made (literal : Bool) := vs.filterMap fun
     | .inr (v, some l) => if l == literal then some v else none
