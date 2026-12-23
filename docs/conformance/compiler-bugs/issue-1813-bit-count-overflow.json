@@ -1,0 +1,37 @@
+{
+  "issue": 1813,
+  "title": "`SIMD.reduce_bit_count` overflows for 8-bit elements: a vector with 256 set bits counts 0",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    print(SIMD[DType.int8, 16](-1).reduce_bit_count())\n    print(SIMD[DType.uint8, 32](255).reduce_bit_count())\n    print(SIMD[DType.uint16, 16](65535).reduce_bit_count())\n",
+  "compiler": "prints `-128`, `0` and `256`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: prints `128`, `256` and `256`",
+  "model": "counts the bits exactly (`Interp/VectorCalls.lean`, #1813), so by its rule it prints 128, 256 and 256, as the fixed compiler does. The program was not run on the model, and no probe has a vector with so many set bits",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `SIMD.reduce_bit_count` overflows for vectors of 8-bit integers\n\n### Bug description\n\n`reduce_bit_count` returns an `Int`, \"the total number of bits set in the SIMD vector\". For `Int8` and `UInt8` vectors with many set bits the result is wrong: it wraps around at 8 bits.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    print(SIMD[DType.int8, 16](-1).reduce_bit_count())\n    print(SIMD[DType.uint8, 32](255).reduce_bit_count())\n    print(SIMD[DType.uint16, 16](65535).reduce_bit_count())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n128\n256\n256\n```\n\n### Actual behavior\n\n```\n-128\n0\n256\n```\n\n`UInt8` wraps from 256 set bits on and `Int8` from 128 on. Vectors of `Bool` and of wider integers give the right count.\n\n### Possible cause\n\nThe counts of the elements seem to be added in the element type and converted to `Int` only at the end. Converting before the sum would avoid it.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `reduce_bit_count` finds no report of it."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing the methods of `SIMD` with Python on random vectors."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

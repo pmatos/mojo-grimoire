@@ -1,0 +1,27 @@
+from std.atomic import Atomic, Ordering
+from std.ffi import c_int, external_call
+from std.sys import exit
+from std.time import sleep
+
+comptime Fn = def(Int) abi("C") thin -> Int
+
+
+def start(f: Fn, x: Int) -> UInt64:
+    var tid = UInt64(0)
+    _ = external_call["pthread_create", c_int](Pointer(to=tid), Int(0), f, x)
+    return tid
+
+
+def join(t: UInt64) -> Int:
+    var r = Int(0)
+    _ = external_call["pthread_join", c_int](t, Pointer(to=r))
+    return r
+
+
+def at[T: AnyType](a: Int) -> Pointer[T, MutUntrackedOrigin]:
+    return Pointer[T, MutUntrackedOrigin](unsafe_from_address=a)
+
+
+#each
+$body
+#end
