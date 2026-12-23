@@ -47,9 +47,8 @@ one with room.
 
 The model follows points 1 to 6. It does not follow point 7: a list literal
 that is an argument moves no element, nor does an `Optional`. `+=` with a list
-whose elements are no numbers is not read (`lm_iadd*`), a `List` made from a
-slice lacks some moves (`lm_slice`), and a test of a list, as in `while xs:`,
-copies the elements (`lm_forpop`). The list is in `behind.json`.
+whose elements are no numbers is not read (`lm_iadd*`), and a `List` made from
+a slice lacks some moves (`lm_slice`). The list is in `behind.json`.
 
 ## Not recorded
 

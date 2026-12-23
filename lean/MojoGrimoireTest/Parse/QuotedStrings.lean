@@ -93,7 +93,7 @@ private def syntaxErr (s : String) (n : Nat) (msg : String) : Bool :=
 
 private def outside (s : String) (n : Nat) : Bool :=
   match parseSubset (mainWith s) with
-  | .error e => e == .outside ⟨n, outsideRange⟩
+  | .error e => e == .outside ⟨n, outsideIterator⟩
   | _ => false
 
 private def rejects (s : String) (e : CheckError) : Bool :=
