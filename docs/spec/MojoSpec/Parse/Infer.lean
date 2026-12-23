@@ -117,4 +117,5 @@ MojoGrimoire.Parse.inferDeclared 6290860726529709107
 MojoGrimoire.Parse.inferWithTuples 13872079326384704620
 
 MojoGrimoire.Parse.testedLoop 3988742745629151284
+
 ```

@@ -1,0 +1,34 @@
+from std.sys import exit
+
+
+@fieldwise_init
+struct T(Copyable, Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def use(t: T):
+    print("use", t.n)
+
+
+def take(var t: T):
+    print("take", t.n)
+
+
+def may(c: Int) raises:
+    if c == 1:
+        raise Error("e")
+
+
+def quit() -> Never:
+    print("quit")
+    exit(3)
+
+
+#each
+$body
+
+
+#end

@@ -185,7 +185,7 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.SliceMisfit "List literals as the bounds of a slice" MojoSpec.Check.SliceMisfit (level := 1)}
+{includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
 

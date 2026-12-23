@@ -17,13 +17,16 @@ not `None` is strided; any other is contiguous.
 namespace MojoGrimoire.Core
 
 /-- One part of a slice, its start, its end or its step: not written,
-written, written with the type `None`, which counts as omitted, or a start
-or an end written as a list literal, which fits no getter. -/
+written, written with the type `None`, which counts as omitted, an
+`Optional[Int]`, omitted when it is empty, or one that fits no getter: a
+start or an end that is a list literal or a number of a type other than
+`Int`, or a step that is an `Optional[Int]`. -/
 inductive SlicePart where
   | absent
   | given
   | noneTyped
-  | literal
+  | optional
+  | unfit
   deriving DecidableEq, Repr
 
 /-- The three parts of a slice. -/
@@ -41,15 +44,21 @@ standard library's `Slice` gives it. -/
 def Slice.written (s : Slice) : List (Name × SlicePart) :=
   (["start", "end", "step"].zip s.parts).filter (·.2 != .absent)
 
-/-- A slice is strided when its step is written and is not `None`. -/
-def Slice.strided (s : Slice) : Bool := s.step == .given
+/-- A slice is strided when its step is written and is not `None`. Only the
+slice that a value of the type `Slice` is has an optional step. -/
+def Slice.strided (s : Slice) : Bool := s.step != .absent && s.step != .noneTyped
+
+/-- The name of the struct that the type `Slice` of the prelude is, which no
+program can write. -/
+def sliceTyName : Name := "Slice[]"
 
 /-- What a slice's name records of one part. -/
 def SlicePart.mark : SlicePart → String
   | .absent => ""
   | .given => "i"
   | .noneTyped => "n"
-  | .literal => "l"
+  | .optional => "o"
+  | .unfit => "l"
 
 /-- What a slice's names record of its parts. -/
 def Slice.marks (s : Slice) : String :=
@@ -63,8 +72,8 @@ def Slice.storeName (s : Slice) : Name := "__setitem__" ++ s.marks
 
 /-- Every slice. -/
 def allSlices : List Slice :=
-  let bounds : List SlicePart := [.absent, .given, .noneTyped, .literal]
-  let steps : List SlicePart := [.absent, .given, .noneTyped]
+  let bounds : List SlicePart := [.absent, .given, .noneTyped, .optional, .unfit]
+  let steps : List SlicePart := [.absent, .given, .noneTyped, .optional, .unfit]
   bounds.flatMap fun a => bounds.flatMap fun b => steps.map fun c => ⟨a, b, c⟩
 
 /-- The slice whose getter the method name `m` is, if it is one. -/

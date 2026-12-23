@@ -118,7 +118,10 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     sd.name ≠ "$" ++ x := by
   intro hidden
   have start : isAppliedName ("$" ++ x) = false := by
-    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, isVectorName, String.startsWith_string_iff]
+    have slice : ("$" ++ x == sliceTyName) = false := by
+      refine beq_false_of_ne fun h => ?_
+      simpa [sliceTyName] using congrArg String.toList h
+    simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, isVectorName, String.startsWith_string_iff, slice]
   simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes

@@ -6,6 +6,7 @@ import MojoGrimoire.Print.Type
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Parse.LibraryTypes
+import MojoGrimoire.Parse.SliceTypes
 
 /-!
 The declarations of the types of tuples that a program uses (#1332).
@@ -37,11 +38,13 @@ def elementTy (prog : Program) : Ty → Bool
 
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
-names (`tupleName`), when all its arguments are types. -/
+names (`tupleName`), when all its arguments are types, and with `Slice` as
+the prelude's (`sliceTy`). -/
 def Ty.withTuples (prog : Program) : Ty → Ty
   | .list t => .list (Ty.withTuples prog t)
   | .array t n => .array (Ty.withTuples prog t) n
   | .listIter t k => .listIter (Ty.withTuples prog t) k
+  | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
   | .fn ps r raises =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
@@ -146,6 +149,13 @@ def declareTuple : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
     if prog.structs.any (·.name == s) then prog else
+    if s == sliceTyName then
+      let prog := declareTuple fuel prog (optionalName "Int")
+      { prog with
+        structs := prog.structs ++ [sliceDecl]
+        order := if prog.order.isEmpty then [] else
+          prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
+    else
     match if s == hasherName || isVectorName s then some [] else appliedArguments prog s with
     | none => prog
     | some ts =>

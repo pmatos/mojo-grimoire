@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
+import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.Generics
 
@@ -64,7 +65,7 @@ arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args then some r else
+  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
       hashConversion prog f args <|> env.functionCall prog f args then some r else
   if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get else
