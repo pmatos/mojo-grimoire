@@ -151,9 +151,9 @@ MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
 MojoGrimoire.Parse.addStruct 6580071358309137707
 
-MojoGrimoire.Parse.addFun 0
+MojoGrimoire.Parse.addFun 4739321968855832743
 
-MojoGrimoire.Parse.decls 0
+MojoGrimoire.Parse.decls 3338556742266722443
 
 MojoGrimoire.Parse.parseLines 15830767443724967908
 

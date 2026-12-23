@@ -81,7 +81,7 @@ private def rejection (m xs e : String) : Option CheckError :=
 -- Asserts.
 #guard outcome "std.testing" "assert_equal, assert_true" ["assert_equal(1, 1)", "assert_true(\"a\")"] matches some (.finished [])
 #guard failure "assert_equal" "assert_equal(1, 2, \"why\")"
-  == some ["At ?: AssertionError: `left == right` comparison failed:\n   left: 1\n  right: 2\n  reason: why"]
+  == some ["At ?: AssertionError: `left == right` comparison failed:", "   left: 1", "  right: 2", "  reason: why"]
 #guard rejection "std.testing" "assert_false" "assert_false([1])" matches some (.typeMismatch ..)
 #guard failure "assert_false" "assert_false(1)" == some ["At ?: AssertionError: condition was unexpectedly True"]
 #guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75)"

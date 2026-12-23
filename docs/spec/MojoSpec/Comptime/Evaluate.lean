@@ -39,15 +39,15 @@ MojoGrimoire.Comptime.Stmt.valueDecl 7779429790424908397
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 2415064708195538679
 
-MojoGrimoire.Comptime.bodiless 5957934484219281026
+MojoGrimoire.Comptime.bodiless 14090864668451578529
 
-MojoGrimoire.Comptime.typeWhere 10116580910646745367
+MojoGrimoire.Comptime.typeWhere 2968188573748384840
 
 MojoGrimoire.Comptime.writtenTy 2826077385029196137
 
 MojoGrimoire.Comptime.evalFuel 2122546974996498731
 
-MojoGrimoire.Comptime.evaluate 11222304321008504145
+MojoGrimoire.Comptime.evaluate 15994015126973947322
 
 MojoGrimoire.Comptime.elementValues 3190144216968652546
 

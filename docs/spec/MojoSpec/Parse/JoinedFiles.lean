@@ -65,5 +65,5 @@ MojoGrimoire.Parse.joinFiles 13978216170647626214
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 13619394548009555998
 
-MojoGrimoire.Parse.JoinedFiles.parse 0
+MojoGrimoire.Parse.JoinedFiles.parse 17217382762006028139
 ```

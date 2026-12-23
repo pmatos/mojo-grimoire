@@ -39,7 +39,7 @@ MojoGrimoire.Comptime.numberStmt 11598161541978945316
 
 MojoGrimoire.Comptime.numberBlock 7425843181193444714
 
-MojoGrimoire.Comptime.numbered 6328898158098156485
+MojoGrimoire.Comptime.numbered 13120830768576698886
 
 MojoGrimoire.Comptime.numberOf 15337222439964970910
 
