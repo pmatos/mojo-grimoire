@@ -40,7 +40,8 @@ every struct with the trait that gives none of its own.
 :::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.preludeType? MojoGrimoire.Comptime.dynamicError
 *Definition: variables in compile-time code.* A variable of the running
 program has no value at compile time, so using one there is `valueAsType`, or
-the error of its type.
+the error of its type. The name of a type of the prelude, such as `Int` or
+`NoneType`, names that type there too.
 :::
 
 ```pins
@@ -67,7 +68,7 @@ MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
 MojoGrimoire.Comptime.typeOf 13978584208643014656
 
-MojoGrimoire.Comptime.preludeType? 10846281219498512678
+MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 ```

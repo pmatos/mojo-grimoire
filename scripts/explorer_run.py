@@ -32,6 +32,7 @@ from conformance_compiler import (
     first_error,
     level_differences,
     lines,
+    target_flags,
 )
 from explorer_proc import Proc, rlimits, run_capped
 
@@ -134,7 +135,16 @@ def run_on_compiler(
         program.write_text(source)
         try:
             build = _run(
-                [mojo, "build", *FP_MODE, *flags, str(program), "-o", str(binary)],
+                [
+                    mojo,
+                    "build",
+                    *FP_MODE,
+                    *target_flags(source),
+                    *flags,
+                    str(program),
+                    "-o",
+                    str(binary),
+                ],
                 tmp,
                 limits.build,
                 limits,
