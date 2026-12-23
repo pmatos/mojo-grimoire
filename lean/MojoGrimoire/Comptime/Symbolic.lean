@@ -71,6 +71,19 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
     conditionClaim c
   pure (← withFacts sc claims).facts
 
+/-- The claims that hold in the types of a signature: `facts`, and those of its
+own `where` in `sig`, the signature of the declaration `key` (`names` are in scope). One with an
+error tells nothing here, since `declaredClaims` reports it. -/
+def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (sig : CtSig)
+    (facts : List Claim := []) : M (List Claim) := do
+  if sig.claims.isEmpty then return facts
+  let sc : Scope := { names, within := declScope key, static := true, facts }
+  let extra := (← get).extra
+  let claims ← sig.claims.mapM fun c =>
+    caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
+  modify fun st => { st with extra }
+  pure (← withFacts sc claims.flatten).facts
+
 /-- Declares a function that holds the statements that check what stands in no
 body, if there are any, next in the order of the program. They are of the
 declaration `owner`, which names the function when it is of a file that the
@@ -242,12 +255,15 @@ def declared (r : Reader) : M Program := do
   let setFun (plain : Bool) : M Unit := do
     for (o, i) in funs'.zipIdx do
       if plainSignature o.source == plain then
-        putFun i (← stub r o.params { o.source with name := o.name })
+        let facts ← if plain then pure [] else signatureFacts r o.key o.params o.sig
+        putFun i (← stub r o.params { o.source with name := o.name } facts)
+  let structFacts (sd : StructDecl) (i : Nat) : M (List Claim) :=
+    signatureFacts r sd.name ((owns[i]?).elim [] (·.1)) ((signature? source sd.name).getD {})
   setFun true
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
       let names := [("Self", Meaning.type (.struct sd.name))]
-      let sc : Scope := { names, within := declScope sd.name, static := true }
+      let sc : Scope := { names, within := declScope sd.name, static := true, facts := ← structFacts sd i }
       let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
       setStruct i { sd with
         fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
@@ -255,9 +271,12 @@ def declared (r : Reader) : M Program := do
     unless sd.trait do
       let names := [("Self", Meaning.type (.struct sd.name))]
       let ms := (structs[i]?).getD []
-      let init ← (sd.init.map (ofSelf sd.name)).mapM (stub r names)
-      let replacedInits ← (sd.replacedInits.map (ofSelf sd.name)).mapM (stub r names)
-      let methods ← ms.mapM fun o => stub r (o.params ++ names) { ofSelf sd.name o.source with name := o.name }
+      let facts ← structFacts sd i
+      let init ← (sd.init.map (ofSelf sd.name)).mapM (stub r names · facts)
+      let replacedInits ← (sd.replacedInits.map (ofSelf sd.name)).mapM (stub r names · facts)
+      let methods ← ms.mapM fun o => do
+        let names := o.params ++ names
+        stub r names { ofSelf sd.name o.source with name := o.name } (← signatureFacts r o.key names o.sig facts)
       let statics := sd.statics ++ (ms.filter fun o => sd.statics.contains o.source.name).map (·.name)
       let some done := (← get).out.structs[i]? | pure ()
       setStruct i { done with init, replacedInits, methods, statics := statics.eraseDups }

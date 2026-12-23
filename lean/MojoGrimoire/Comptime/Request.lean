@@ -44,10 +44,10 @@ def addTask (t : Task) : M Unit := do
     outside s!"a call of `{f}` that is reached"
   modify fun st => if st.checking then st else { st with pending := t :: st.pending }
 
-/-- The signature of the function `fd` in the scope of the names `names`, with
-a stub for its body. -/
-def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDecl := do
-  let sc : Scope := { names, within := { fd with body := [] }, static := true }
+/-- The signature of the function `fd` in the scope of the names `names`, where
+the claims `facts` are known to hold, with a stub for its body. -/
+def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (facts : List Claim := []) : M FunDecl := do
+  let sc : Scope := { names, within := { fd with body := [] }, static := true, facts }
   let params ← fd.params.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
   pure { fd with params, result := ← r.ty sc fd.result, body := stubBody }
 

@@ -76,6 +76,11 @@ compile-time code does what the same code would do at run time.
      as `Int` does: `(n + 1) * 2` is `n * 2 + 2`, `n - m + m` is `n`,
      `n * 0` is `0` (`same_dist*`, `same_cancel`, `same_nm0`,
      `same_bigK`). `n << 1` is `n * 2` (`same_shl`).
+   - `/` of two known numbers is computed and cut towards zero: `n / 2` is
+     `2` for `n` = 5 and `-2` for -5, though the value of `5 / 2` at run time
+     is `2.5` (`dv_cut`, `dv_negative*`, `dv_order*`, `dv_u8`). By zero it
+     stays opaque (`dv_zero`, `dv_two_zero`). Two literals are divided
+     exactly: `7 / 2` is `3.5` (`dv_literals*`).
    - `&`, `|` and `^` ignore the order; `n & n` is `n`, `n & 0` is `0`,
      `n | 0` is `n` and `~~n` is `n`. But `n ^ n` is not `0`, and a unary
      minus is opaque on a parameter: `-(-n)` is not `n` (`same_xor_self`,
@@ -120,6 +125,10 @@ compile-time code does what the same code would do at run time.
    `where_assert_in_block`). A run-time `if` proves
    nothing, nor does a `comptime if` whose branch returned, for what follows
    it (`where_in_rt_if`, `where_after_if_return`, `narrow_conf_after`).
+   The `where` of a function, a method or a struct holds in its own signature
+   and in the types of the struct's fields and methods too, wherever it
+   stands: `def make[n: Int]() -> S[n] where n >= 0`, for a struct `S` that
+   needs `n >= 0` (`sg_*`).
    `conforms_to(T, Writable)` is such a claim, and with it proved a `T` can
    be used as `Writable` (`narrow_conf*`).
 10. **Proving is comparing.** A claim is proved by an equal one, with these
@@ -174,11 +183,12 @@ compile-time code does what the same code would do at run time.
   names; `type_`, `same_`: equal values. `same_NAME` assigns a `PP[a]` to a
   variable of type `PP[b]`, where `K` is a constant of type `Int`.
 - `narrow*`, `where_`, `prove_`: claims. `prove_NAME` needs one claim under a
-  `comptime if` of another; `prove_random_N` are random ones.
+  `comptime if` of another; `prove_random_N` are random ones. `sg_`: the
+  `where` of a declaration in its own signature. `dv_`: `/` in claims.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 430 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 475 probes.
 
 The probes leave out the forms `f[True, 3]` and `f["a", 3]`, which the model
 could not print when they were written. The Lean tests in
