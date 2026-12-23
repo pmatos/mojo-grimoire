@@ -129,7 +129,7 @@ its own.
 ```pins
 MojoGrimoire.Elab.Slots.noArm 5837091715416109989
 
-MojoGrimoire.Elab.Slots.yesArm 6691995269101650745
+MojoGrimoire.Elab.Slots.yesArm 4655124403564335585
 
 MojoGrimoire.Elab.Slots.raiseDest 15432473459446007221
 
@@ -137,9 +137,9 @@ MojoGrimoire.Elab.Slots.keptOut 12011195631424184013
 
 MojoGrimoire.Elab.Raising 2394944232087128838
 
-MojoGrimoire.Elab.Exits 9326723876577852285
+MojoGrimoire.Elab.Exits 16320590101041568838
 
-MojoGrimoire.Elab.Slots 9591820153642654271
+MojoGrimoire.Elab.Slots 3046222951734272426
 
 MojoGrimoire.Elab.Slots.within 4008739346679049866
 
@@ -179,11 +179,11 @@ MojoGrimoire.Elab.Slots.atReturn 17552865223684376140
 
 MojoGrimoire.Elab.Slots.retDest 6215087175353868227
 
-MojoGrimoire.Elab.Exits.at 17788252381799173358
+MojoGrimoire.Elab.Exits.at 17167051451549349232
 
 MojoGrimoire.Elab.Slots.wayDest 13272113537435911598
 
-MojoGrimoire.Elab.Slots.armExits 17983938418230957465
+MojoGrimoire.Elab.Slots.armExits 17969298901032758676
 
 MojoGrimoire.Elab.Slots.atLoop 4909270911290499604
 
@@ -194,4 +194,8 @@ MojoGrimoire.Elab.blockEnd 16441405773658480423
 MojoGrimoire.Elab.Slots.wayOn 6111915836310461246
 
 MojoGrimoire.Elab.Slots.keptBy 11458476148822023005
+
+MojoGrimoire.Elab.wayOn_jumps 13559635704977562728
+
+MojoGrimoire.Elab.head_ne 9089732536780691563
 ```

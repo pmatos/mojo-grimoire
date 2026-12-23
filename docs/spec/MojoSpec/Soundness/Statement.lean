@@ -106,5 +106,5 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 5252702420189150659
+MojoGrimoire.Soundness.soundEmptyMain 1821323667575959449
 ```

@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.holdsCopyable
 *Definition: what a case can hold.* A case of a `union` that can be copied
-holds only values that can be copied.
+holds only values that can be copied. A tuple, an optional value, a list and an
+array can be when what they hold can, and a vector always can.
 :::
 
 :::readable MojoGrimoire.Parse.caseTypeError MojoGrimoire.Parse.withCases
@@ -33,7 +34,7 @@ these rules is reported, with the first rule in this order:
 
 ```pins
 
-MojoGrimoire.Parse.holdsCopyable 1999865680924225994
+MojoGrimoire.Parse.holdsCopyable 3732489383936921930
 
 MojoGrimoire.Parse.caseTypeError 9212577197590887022
 

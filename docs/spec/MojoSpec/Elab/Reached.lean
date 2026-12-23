@@ -64,13 +64,13 @@ branch reads, so such a branch keeps no value alive before the `if`.
 ```pins
 MojoGrimoire.Elab.runArms 639773899589377005
 
-MojoGrimoire.Elab.armsRun 7901912664397334706
+MojoGrimoire.Elab.armsRun 7866374819254076371
 
 MojoGrimoire.Elab.blockLeaks 8652340876594653168
 
 MojoGrimoire.Elab.stmtLeaks 11385079810899467209
 
-MojoGrimoire.Elab.stmtTakes 18026788941050945520
+MojoGrimoire.Elab.stmtTakes 10953508151016147430
 
 MojoGrimoire.Elab.blockTakes 6859633812854520964
 

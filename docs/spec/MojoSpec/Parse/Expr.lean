@@ -168,7 +168,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 15722143107952898222
 
-MojoGrimoire.Parse.primary 9000395264427960367
+MojoGrimoire.Parse.primary 2657581674451116733
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
@@ -177,8 +177,6 @@ MojoGrimoire.Parse.sliceBound 12524558909309915137
 MojoGrimoire.Parse.Term.asPlace 2539290572832689883
 
 MojoGrimoire.Parse.annotation 1230914507192336700
-
-MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 

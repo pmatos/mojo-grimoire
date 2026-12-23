@@ -75,7 +75,7 @@ error of an `else` clause needs the one that an error of the whole `try` does
 :::
 
 ```pins
-MojoGrimoire.Elab.armInputs 9403779802660971828
+MojoGrimoire.Elab.armInputs 8587574575316943667
 
 MojoGrimoire.Elab.expr_mem 408200522312879783
 
@@ -125,17 +125,17 @@ MojoGrimoire.Elab.NodeSum.at 6575292576976330850
 
 MojoGrimoire.Elab.closing 11447717404150732209
 
-MojoGrimoire.Elab.WaySums 7750812564764070815
+MojoGrimoire.Elab.WaySums 16168287242776840381
 
-MojoGrimoire.Elab.WaySums.at 15109238804560782443
+MojoGrimoire.Elab.WaySums.at 3920284265422637068
 
-MojoGrimoire.Elab.WaySums.of 10483608355500860080
+MojoGrimoire.Elab.WaySums.of 5256965530752969106
 
 MojoGrimoire.Elab.WaySums.of_at 14369126841761708893
 
 MojoGrimoire.Elab.wayInput 2200518218414954318
 
-MojoGrimoire.Elab.armSums 5856324614073449685
+MojoGrimoire.Elab.armSums 1378547794295625301
 
 MojoGrimoire.Elab.LiveTree.leaves 6981661078196099580
 
@@ -145,7 +145,7 @@ MojoGrimoire.Elab.armWays 2751859307579198105
 
 MojoGrimoire.Elab.armWays_contains 9807188801076835163
 
-MojoGrimoire.Elab.loopWays 12829652130647204645
+MojoGrimoire.Elab.loopWays 13921879441498378377
 
 MojoGrimoire.Elab.loopWays_contains 18012843087320488928
 
@@ -155,5 +155,5 @@ MojoGrimoire.Elab.armsSum 13885587916563966746
 
 MojoGrimoire.Elab.armsSum_mem 10366292196203229403
 
-MojoGrimoire.Elab.wayPast 6458222892430076007
+MojoGrimoire.Elab.wayPast 4067858215910584096
 ```

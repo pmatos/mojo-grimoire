@@ -103,7 +103,7 @@ The origins in the types of each signature are found before inference
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
 
-MojoGrimoire.Parse.inferBlock 889847060136699671
+MojoGrimoire.Parse.inferBlock 8902056816603441451
 
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 

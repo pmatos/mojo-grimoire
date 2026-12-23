@@ -99,7 +99,7 @@ MojoGrimoire.Parse.outsideNested 15902236428740649290
 
 MojoGrimoire.Parse.isThin 12527225895785108232
 
-MojoGrimoire.Parse.nestedLine 1021986079433953231
+MojoGrimoire.Parse.nestedLine 9506652066522039534
 
 MojoGrimoire.Parse.thinFollows 8121384863584726275
 

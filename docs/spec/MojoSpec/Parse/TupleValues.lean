@@ -53,11 +53,11 @@ initializer of a struct makes with no arguments. It is rejected when some
 element's type has no default.
 :::
 
-:::readable MojoGrimoire.Parse.tupleConversion MojoGrimoire.Parse.sized
+:::readable MojoGrimoire.Parse.tupleConversion
 *Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
-the type of $`t`. On a struct that is `Sized` and declares `__len__`, `len`
-calls that, and so `len(d)` of a dictionary is its `__len__`.
-`Tuple(x, y)` makes the tuple that `(x, y)` makes where no type is expected.
+the type of $`t`. For a value $`x` of a struct that conforms to `Sized`,
+`len(x)` is `x.__len__()`, and so it is for a dictionary. `Tuple(x, y)` makes
+the tuple that `(x, y)` makes where no type is expected.
 :::
 
 :::readable MojoGrimoire.Parse.tupleElement
@@ -83,9 +83,8 @@ MojoGrimoire.Parse.tupleCreation 14971219229356479984
 
 MojoGrimoire.Parse.defaultElement 12078129609326136751
 
-MojoGrimoire.Parse.tupleConversion 17882883006390990397
+MojoGrimoire.Parse.tupleConversion 10457411582770139881
 
 MojoGrimoire.Parse.tupleElement 2319694049411305526
 
-MojoGrimoire.Parse.sized 18047931020951039457
 ```

@@ -129,9 +129,9 @@ MojoGrimoire.Interp.moved 8318165709871160556
 
 MojoGrimoire.Interp.takesValue 13612540029528511093
 
-MojoGrimoire.Interp.movedFrom 18386239328582754712
+MojoGrimoire.Interp.movedFrom 3375919770168247085
 
-MojoGrimoire.Interp.fieldsMoved 17763009793486350205
+MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
 MojoGrimoire.Interp.methodCallWith 70930431564272413
 

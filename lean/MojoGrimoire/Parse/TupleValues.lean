@@ -83,16 +83,9 @@ def tupleCreation (prog : Program) (t : Ty) (us : List Ty) (es : List (Expr × O
   let es := if es.isEmpty then (us.mapM (defaultElement prog)).getD [] else es.map Prod.fst
   (.call (typeName t) es, some t)
 
-/-- Whether `t` is a struct with a length: one that is `Sized` and declares
-`__len__`. -/
-def sized (prog : Program) (t : Ty) : Bool :=
-  match t with
-  | .struct s => (findStruct prog s).any fun sd =>
-    sd.conformances.contains "Sized" && sd.methods.any (·.name == "__len__")
-  | _ => false
-
-/-- The calls of the prelude that tuples have: `len(t)` is the method of
-the tuple, or of another struct with a length, and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
+/-- The calls of the prelude that tuples have: `len(x)` is the method
+`__len__` of a tuple, and of a value of a struct that conforms to `Sized`,
+and `Tuple(e₁, …, eₙ)` makes a tuple of the types that the
 arguments have on their own. `args` holds the inferred arguments. -/
 def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) :=
@@ -100,9 +93,8 @@ def tupleConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Opt
   else if f == "len" then
     match args.get with
     | [(e, some t)] =>
-      if isAppliedTy t && (declaredMethod prog (some t) "__len__").isSome || sized prog t then
-        some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int)
-      else none
+      if (isAppliedTy t || conformsTo prog t "Sized") && (declaredMethod prog (some t) "__len__").isSome
+      then some (.call (methodCallee (typeName t) "__len__") [borrowedTransfer e], some .int) else none
     | _ => none
   else if f == "Tuple" then some (tupleLiteral prog .unknown args.get.length fun _ => args.get)
   else none

@@ -206,7 +206,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let first ← match start, parts with
         | none, .brackets args :: rest => match h, args with
           | "Array", [(_, t), (_, n)] => do
-            let .type t ← r.meaning sc .unknown t | reject sc (.typeMismatch (.struct "AnyType") .int)
+            let .type t ← r.meaning sc .unknown t | notType sc t
             match ← r.meaning { sc with static := true } .int n with
             | .value e _ => match (plainNorm e).int? with
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))

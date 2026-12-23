@@ -23,7 +23,7 @@ def sequenceElement? (prog : Program) (t : Ty) : Option Ty :=
   match t with
   | .list u | .array u _ | .listIter u (.view _) => some u
   | .struct _ => do
-    guard (sized prog t)
+    guard (conformsTo prog t "Sized" && (declaredMethod prog (some t) "__len__").isSome)
     let (_, fd) ← declaredMethod prog (some t) "__getitem__"
     pure fd.result
   | _ => none

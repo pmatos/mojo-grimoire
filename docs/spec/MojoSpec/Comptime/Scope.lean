@@ -79,7 +79,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 13568914763961440478
+MojoGrimoire.Comptime.State 7644134846843102676
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

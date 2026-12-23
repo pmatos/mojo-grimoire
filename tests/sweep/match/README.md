@@ -201,7 +201,8 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 - `ln_*`: cases, guards and their `else` on lines of their own. The layouts that
   are rejected while parsing are in `tests/parse/pattern.cases.json`.
 - `mix_*`: a match beside a `with`, a dictionary, a pointer, a getter, a
-  comprehension, a C function, or an error that passes them.
+  comprehension, a C function, a vector, a file or a path, or an error that
+  passes them.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
   `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.
@@ -212,7 +213,7 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
-folders, 1,477 probes recorded at both of the suite's compiler settings. The
+folders, 1,505 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
 and agrees with all but the 68 in the folders' `behind.json`:
 
