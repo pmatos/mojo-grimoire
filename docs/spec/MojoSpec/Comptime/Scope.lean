@@ -74,13 +74,13 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 0
+MojoGrimoire.Comptime.State 14125205425895495746
 
 MojoGrimoire.Comptime.M 9513608282716759592
 
 MojoGrimoire.Comptime.stubBody 4254461102475744144
 
-MojoGrimoire.Comptime.setBody 0
+MojoGrimoire.Comptime.setBody 7702184618084248259
 
 MojoGrimoire.Comptime.Stop 6645912755175789973
 
@@ -104,7 +104,7 @@ MojoGrimoire.Comptime.State.table 16260329715704256519
 
 MojoGrimoire.Comptime.unknownNorm 3457076346250687119
 
-MojoGrimoire.Comptime.symbolFor 0
+MojoGrimoire.Comptime.symbolFor 15320820535857562122
 
 MojoGrimoire.Comptime.staticString 7413883479863408363
 

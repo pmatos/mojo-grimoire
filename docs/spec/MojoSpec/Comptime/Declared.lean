@@ -28,7 +28,7 @@ the main one imports it is checked only where something uses it.
 
 ```pins
 
-MojoGrimoire.Comptime.widen 0
+MojoGrimoire.Comptime.widen 2095210171405158404
 
 MojoGrimoire.Comptime.withFacts 10297001986633744579
 

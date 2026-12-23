@@ -54,19 +54,19 @@ MojoGrimoire.Comptime.stub 3515853308717514196
 
 MojoGrimoire.Comptime.bodyNames 189070142205244594
 
-MojoGrimoire.Comptime.copyDefaults 0
+MojoGrimoire.Comptime.copyDefaults 3708395150568393386
 
-MojoGrimoire.Comptime.requestFun 0
+MojoGrimoire.Comptime.requestFun 5059937492180336687
 
-MojoGrimoire.Comptime.requestPlain 0
+MojoGrimoire.Comptime.requestPlain 8603070384856537922
 
-MojoGrimoire.Comptime.setStruct 0
+MojoGrimoire.Comptime.setStruct 10356323878756038913
 
 MojoGrimoire.Comptime.installMethod 11815457070590790634
 
 MojoGrimoire.Comptime.callMethod 15809103447140042346
 
-MojoGrimoire.Comptime.requestStruct 0
+MojoGrimoire.Comptime.requestStruct 18182618714146629651
 
 MojoGrimoire.Comptime.requestMethod 5735448342311426593
 
