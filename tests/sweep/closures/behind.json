@@ -25,7 +25,6 @@
     "closures/iv_ref_arg": 937,
     "closures/iv_struct": 937,
     "closures/mk_copy_beside_outer": 937,
-    "closures/mk_nomove": 937,
     "closures/rr_mut_x_ret_x": 937,
     "closures/rr_ref_x_ret_x": 937,
     "closures/st_List": 937,

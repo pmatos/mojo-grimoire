@@ -55,6 +55,4 @@ which no reference gives, is held for the method's `self` (`methodCall`).
 MojoGrimoire.Check.checkMethodCall 6708590449810783953
 
 MojoGrimoire.Check.builtinCall 11403103927431196867
-
-
 ```

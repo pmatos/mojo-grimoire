@@ -219,7 +219,7 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 4 of the loop are done. The model agrees with 926 of the first
+Steps 1 to 4 of the loop are done. The model agrees with 927 of the first
 980 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
@@ -229,11 +229,11 @@ The others are in the `behind.json` of their folder:
   a constructor such as `List[Int](length=3, fill=0)` (#1829), and the
   others hold a form that the compiler rejects with no class, or a `lambda`
   whose body stands on the next line.
-- 11 differ in the settled rules, and most of them without a closure too:
+- 10 differ in the settled rules, and most of them without a closure too:
   when a value that is given to an owner at its last use runs its move
   initializer (`cc_copy_last_use`, `cc_copy_later`, `vt_assign_value`,
-  `st_*`), a list of two functions (`th_list`), and which error a missing
-  constructor or a type as an argument is (`mk_nomove`, `ty_t28`).
+  `st_*`), a list of two functions (`th_list`), and which error a type as
+  an argument is (`ty_t28`).
 - 6 are outside the subset or lack a member: a reference as the result to a
   variable that is used by value (`rr_mut_x_ret_x`, `rr_ref_x_ret_x`), a
   function with default values as a `thin` value (`de_q55`), a closure that
