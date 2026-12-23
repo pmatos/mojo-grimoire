@@ -114,7 +114,7 @@ MojoGrimoire.Elab.topReads 10586522573058088970
 
 MojoGrimoire.Elab.topDrops 14128727219849332156
 
-MojoGrimoire.Elab.storeSplit 11800492630958210576
+MojoGrimoire.Elab.storeSplit 8316607651286556250
 
 MojoGrimoire.Elab.beforeStore 5838444273762088771
 

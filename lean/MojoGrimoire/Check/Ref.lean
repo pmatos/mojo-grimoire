@@ -68,24 +68,14 @@ def viewSteps (x : Name) : Ty → List ShapeStep
   | .struct _ => [.part x, .listElem]
   | _ => []
 
-/-- The step from the list or the array that a loop goes through with the
-iterator `p` to an element of it. A view is bound to the elements already. -/
-def elementSteps (prog : Program) (x : Name) (p : Place) : CheckM (List ShapeStep) := do
-  let v ← lookup (splitPlace p).1
-  match v.access with
-  | .alias (q :: _) .. => if isView v.ty then pure [] else pure (viewSteps x (← placeTy prog q))
-  | _ => pure []
-
 mutual
 /-- The steps from what the operands of `e` name to the elements that a
 view shows (`viewSteps`): the one that `e` gives, when `view` holds, or else
-one that `e` takes, which the reference it gives goes through, or the
-element that a loop visits (`elementSteps`). The bounds of a slice are no
-part of them. -/
+one that `e` takes, which the reference it gives goes through. The bounds of
+a slice are no part of them. -/
 def shownSteps (prog : Program) (view : Bool) (x : Name) : Expr → CheckM (List ShapeStep)
-  | .method p m _ =>
-    if view then tryCatch (do pure (viewSteps x (← placeTy prog p))) fun _ => pure []
-    else if m == "$element" then tryCatch (elementSteps prog x p) fun _ => pure [] else pure []
+  | .method p _ _ =>
+    if view then tryCatch (do pure (viewSteps x (← placeTy prog p))) fun _ => pure [] else pure []
   | .call f args => match callSig prog f with
     | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x os params args
     | _ => pure []

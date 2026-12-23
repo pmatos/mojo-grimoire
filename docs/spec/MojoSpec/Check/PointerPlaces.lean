@@ -19,7 +19,8 @@ arguments.
 can change or not. A field, and an element of a list, add a step to the origin.
 An element of an array has the origin of the array, and the target of a pointer
 has the origin of the pointer. An element that a view shows has the origin of
-the view. What an optional value holds is an element of it.
+the view, and one that a loop gives has the origin of the list. What an optional
+value holds is an element of it.
 :::
 
 :::readable MojoGrimoire.Check.placeAt MojoGrimoire.Check.exprAt MojoGrimoire.Check.exprTyAt MojoGrimoire.Check.elemTyAt MojoGrimoire.Check.passedArgs
@@ -64,7 +65,7 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 5578149218713190068
 
-MojoGrimoire.Check.exprAt 3133719579989062217
+MojoGrimoire.Check.exprAt 12824874964434650233
 
 MojoGrimoire.Check.exprTyAt 5563009709775108027
 

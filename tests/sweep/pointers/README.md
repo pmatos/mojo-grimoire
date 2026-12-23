@@ -40,6 +40,10 @@ four differences of rule 2.
      A function may return a pointer to a temporary that it is passed. The
      temporary lives until the last use of the pointer, as a variable would, and
      through a `ref` parameter it can only be read (`mo_ret_temp*`).
+   - The element that a loop over a list gives has the origin of the list, not
+     that of an element as `xs[0]` has, with `for ref` too. So it stays valid
+     when the list grows, and `origin_of(xs)` takes the pointer in a `for ref`
+     loop, while `origin_of(xs[0])` does not (`mo_lp_*`).
    - Making a pointer uses its target, so the target must be initialized,
      and whole: otherwise `uninitializedUse` (`pl_uninit_target*`,
      `pl_init_self_whole`), or `partiallyDestroyed` after a field was moved

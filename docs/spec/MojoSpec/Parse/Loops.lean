@@ -29,7 +29,8 @@ element, or the element or the range's value itself. `for ref` binds a
 reference to the element at the cursor's position of a borrowed list or
 array, counted from the end for `reversed`, which may change where the list or array may, or a range's value as
 a variable. A pointer to a loop variable that is a reference points to the
-element, and it can only read it unless the loop is `for ref`.
+element, and it can only read it unless the loop is `for ref`. The origin of the
+element is that of the list, except in `for ref`, where it is that of an element.
 :::
 
 :::readable MojoGrimoire.Parse.unusedName MojoGrimoire.Parse.lateName MojoGrimoire.Parse.ownElement MojoGrimoire.Parse.TyEnv.elementName MojoGrimoire.Parse.ForLoop.renamed

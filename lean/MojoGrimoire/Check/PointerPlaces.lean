@@ -34,8 +34,9 @@ def Located.below (l : Located) (step : OriginStep) (t : Ty) : Located :=
       | o => o }
 
 /-- An element of the place `l`, which a subscript names, and the target of a
-pointer. The origin of a view, or of what goes through a list, is that of
-the elements that it shows. -/
+pointer. The origin of a view is that of the elements that it shows. What a
+loop goes through a list with has the origin of the list, and so has the
+element that it gives. -/
 def Located.element (l : Located) : Option Located :=
   match l.ty with
   | .list t => some (l.below .element t)
@@ -104,7 +105,7 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let os ← sig.origin
     if isPointer l.ty && pointeeMethod m then return ← l.element
     if isIterator sig.result then
-      return { (if isIterator l.ty then l else (l.element.getD l)) with ty := sig.result }
+      return { (if isView sig.result && !isIterator l.ty then l.element.getD l else l) with ty := sig.result }
     let self ← sig.self
     let given := l.held prog
     let passed := ⟨self.name, l.ty, given.origin.places, passedKind self.conv (some l)⟩ ::

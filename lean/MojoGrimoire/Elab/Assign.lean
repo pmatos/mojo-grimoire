@@ -81,8 +81,9 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
     if (topPlaces ctx e).any (overlaps p) then some (before h)
     else if readsPointee ctx e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place) then some d
     else none
-  else if (ctx.sl.of p).any (union (topDirect ctx e) (locSlots ctx.prog ctx.sl ctx.env e)).contains then some d
-  else none
+  else
+    let located := if (ctx.sl.aliases.lookup (splitPlace p).1).isSome then locSlots ctx.prog ctx.sl ctx.env e else []
+    if (ctx.sl.of p).any (union (topDirect ctx e) located).contains then some d else none
 
 /-- The values that the operation at the top of `e` destroys once it is
 done, before the temporaries that it borrows: the parameters among what it
