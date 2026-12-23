@@ -114,12 +114,15 @@ def constNames : Nat → Name → P Name
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
 and records it. A string literal alone on the line after it is its docstring,
-and the end of that line is left. -/
-def constDecl (owner : Option Name) (before fuel : Nat) : P Unit := do
+and the end of that line is left. Where a value is `required`, as everywhere
+but in a trait, one without is an error at its `:`. -/
+def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P Unit := do
   let x ← constNames fuel (← nonDiscardName)
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
+  let line ← curLine
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
+  if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
   let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
   modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then

@@ -170,9 +170,6 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
         let _ ← next
         if (← peek) == some .newline then
           let _ ← next
-          -- The final dedents and newline carry the line past EOF.
-          if (← get).toks.all (fun t => t.tok == .dedent || t.tok == .newline) then
-            throw ⟨(← curLine) - 1, "expected a lambda body"⟩
         fail "expected a lambda body"
       modify fun s => { s with viewOrigin := none }
       let t ← withLocals names (annotation fuel)
@@ -193,7 +190,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
-  let body ← withLocals names (withCtx (block true fuel))
+  let body ← withLocals names (block true fuel)
   writerMisused writers body
   let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
   let d : Declared := ⟨owner, line, fd, raises, m⟩
