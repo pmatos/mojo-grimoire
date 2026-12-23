@@ -1,0 +1,166 @@
+# Feature: special methods of a program's own types
+
+A part of the feature of #2047
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)),
+beside [own-operators](../own-operators/README.md) and
+[own-iterators](../own-iterators/README.md): what `f(x)`, `g[i, j]`,
+`g[a:b]`, `a.name`, `if a`, `len(a)`, `Int(a)` and a subscript's index mean
+when the value is a struct of the program. Printing and hashing are not
+here, `in` is in [in-operator](../in-operator/README.md) and `with` in
+[with](../with/README.md).
+
+## Rule
+
+This rule explains the recorded result of every probe in this folder (steps
+1 to 3 of the loop). The first hypothesis was that each form is short for a
+call of its method. That held for the forms that are syntax. The forms that
+are functions, such as `len(a)`, need a trait as well.
+
+1. **Syntax is the call of the method**, with everything that a call of a
+   method has: versions, conventions, keywords, defaults, `*` parameters,
+   conversions and generic parameters.
+
+   | Form | Call |
+   | --- | --- |
+   | `f(x, k=y)` | `f.__call__(x, k=y)` |
+   | `f[p](x)` | `f.__call__[p](x)`, if `f` has no `__getitem__` |
+   | `g[i, j]`, `g[k=i]`, `g[]` | `g.__getitem__(i, j)`, `(k=i)`, `()` |
+   | `g[i, j] = v` | `g.__setitem__(i, j, v)` |
+   | `g[a:b:c]` | `g.__getitem__(Slice(a, b, c))` |
+   | `a.name`, if `a` has no such member | `a.__getattr__("name")` |
+   | `a.name = v` | `a.__setattr__("name", v)` |
+   | `if a`, `while a`, `not a`, `x if a else y` | `a.__bool__()` |
+
+2. **Calls.** What is called may be a variable, a parameter, a field, an
+   element, a part of a tuple, or the result of another call (`ca_field`,
+   `ca_elem`, `ca_tuple`, `ca_temp`, `ca_curry`).
+   - A static `__call__` works on a value (`ca_static`), while `F(5)` is
+     still the constructor (`ca_static_type`).
+   - `mut self` needs a place that can change (`ca_mut_temp`), and `var self`
+     takes a copy of a place (`ca_varself_copy`).
+   - `f[3](4)` gives `__call__` its parameter (`ca_param`), but a struct with
+     a `__getitem__` is subscripted first (`ca_param_getitem`,
+     `ca_getitem_call`).
+   - A struct with `__call__` is not a function: it cannot be given where a
+     `def(Int) -> Int` is expected. A trait with `__call__` is the way
+     (`ca_trait`).
+3. **Subscripts.** Any number of indices, by position or by name, `*`
+   parameters and versions of the method (`gi_two`, `gi_kw`, `gi_variadic`,
+   `gi_ov`, `gi_empty`).
+   - `g[(1, 2)]` is one index, a tuple, and `g[1, 2]` two (`gi_tuple`).
+   - A slice may stand beside other indices (`gi_slice_two`). Each part left
+     out is `None` (`gi_slice`). A method that takes a `ContiguousSlice` gets
+     the slices without a step and one that takes a `StridedSlice` the others
+     (`gi_slice_kinds2`).
+   - `__getitem_param__[i: Int]` takes the index as a parameter, known at
+     compile time (`gi_param_set`). `__getitem__[i: Int]` does not
+     (`gi_param`).
+   - In a store, `v` must first fit what the getter gives, though the setter
+     takes another type (`gi_set_val_type`, `gi_set_val_type_ov`).
+4. **Attributes.** A member that exists always wins (`ga_real_wins`,
+   `ga_set_real`). The name is a string literal, so the parameter may be a
+   `String`, a `StringSpan`, a `StringLiteral` or generic, and not an `Int`
+   (`gt_attr_sl`, `ga_literal_type`, `ga_generic`, `ga_int_name`).
+   `__getattr_param__[name: StaticString]` takes it as a parameter
+   (`ga_param`).
+   - It works inside the struct, through a field and through a bound of a
+     trait that has the method (`ga_inside`, `ga_nested`,
+     `la_getattr_trait`), on a value and not on the type (`ga_type`).
+   - It does not make methods for operators: `a + 2` with a `__getattr__` is
+     `missingMethod` (`ga_dunder`). `a.f(3)` calls what `a.f` gives
+     (`gt_method`, `ga_call_missing`).
+5. **A getter with a setter is a place.** A struct with both `__getitem__` and
+   `__setitem__`, or both `__getattr__` and `__setattr__`, has a **late**
+   place, by the rule of
+   [struct-subscripts](../struct-subscripts/README.md): the indices are
+   evaluated in order, and the getter runs when the operation reads its
+   operands, after a later operand that changes the value (`la_two_getset`,
+   `la_slice_getset`, `la_attr_getset`). With a getter alone the call stands
+   where it is written (`la_attr_get`, `la_slice_get`).
+   - `op=`, a method that changes the value and a `mut` argument read it,
+     change it and write it back (`gi_two_set`, `ga_set_order`,
+     `la_getter_iadd`, `la_method_through`, `la_mutarg_ok`,
+     `la_two_mutarg`).
+   - A getter that returns a reference can be stored through, and then the
+     setter is only used by `=` (`ga_ref`, `ga_ref_set`, `gi_empty_ref`).
+   - A getter alone that gives a value cannot be stored to:
+     `immutablePlace` (`gt_getonly_set`). A setter alone is an error, even
+     to store (`gi_set_only`, `gt_setonly`).
+6. **Conditions** need only the method (`bo_if_ok`), which may be `mut self`,
+   raise, or return through `out` (`bo_mut`, `bo_raises`, `bo_out`). What was
+   made for the condition dies after it, before the branch runs
+   (`bo_ternary_eval`, `bo_while_temp`).
+   - The result must be a `Bool`: another struct with a `__bool__` is
+     `missingMethod` (`bo_int_result`, `bo_struct_result`). `not a` applies
+     `not` to whatever it gives (`bo_int_not`).
+   - `__len__` does not make a condition (`bo_len_only`).
+   - A value is never converted to a `Bool` variable, argument or result
+     (`bo_var_bool`, `bo_arg_bool`, `bo_ret_bool`).
+7. **Functions need the trait.** Without it the call does not fit, though the
+   method is there (`ln_noconf`, `bo_noconf_ctor`, `in_noconf`,
+   `mt_pow_none`).
+
+   | Call | Trait | Method |
+   | --- | --- | --- |
+   | `len(a)` | `Sized`, `SizedRaising` | `__len__` |
+   | `Bool(a)`, `any`, `all` of a list | `Boolable` | `__bool__` |
+   | `Int(a)`, `UInt(a)`, `Int8(a)` … | `Intable`, `IntableRaising` | `__int__` |
+   | `Float64(a)` | `Floatable`, `FloatableRaising` | `__float__` |
+   | the index of a list | `Indexer` | `__mlir_index__` |
+   | `round`, `divmod` | `Roundable`, `DivModable` | `__round__`, `__divmod__` |
+
+   - The method must be the trait's: a `mut self`, another result or a method
+     that raises under a trait that does not is `traitConformance`
+     (`ln_mut`, `ln_uint`, `ln_sized_raises`). Its result is used as it is,
+     a negative length too (`ln_neg`).
+   - `Float32(a)` has no trait (`fl_32`). `Int(a)` does not take an
+     `Indexer`, and `__index__` means nothing (`ix_int`, `ix_noconf`).
+   - `DivModable` and the traits of `ceil`, `floor` and `trunc`
+     must be imported from `std.math` (`mt_divmod`, `dv_divmod`, `dv_ceil`).
+
+### Which error
+
+8. | The error | Class |
+   | --- | --- |
+   | no `__call__`, no `__bool__` | `missingMethod` (`ca_none`, `bo_mlir`) |
+   | no `__getitem__` and no `__setitem__` | `gi_none`, `gi_none_set` |
+   | too few or too many arguments or indices | `arityMismatch` (`ca_arity`, `gi_three`) |
+   | an argument of another type | `typeMismatch` (`ca_one_bad`) |
+   | `len` without the trait | `noMatchingFunction` (`ln_noconf`) |
+   | a constructor without the trait | `noMatchingInit` (`bo_noconf_ctor`) |
+   | the method raises where nothing may | as for any call (`ca_*`, `ln_raising_noh`) |
+
+   A wrong argument comes before a missing `__call__` or a misfit
+   (`er_call_order` in own-operators), but a struct without subscripts is
+   reported before its index is looked at (`er_sub_order` there), and a
+   missing `__bool__` before the branch (`er_if_order` there).
+
+## How it was tested
+
+240 random programs used these forms on a struct whose methods had random
+conventions, parameters and results, nested in each other, over variables,
+temporaries and calls. Each ran beside the same program with the methods
+called by name. The two printed the same, or were rejected for the same
+reason, in all 240. 30 are `random_*`. The struct had no setter, since a late
+place is not that call (point 5).
+
+## Not recorded
+
+Errors that have no class yet:
+
+| Program | The compiler's first error |
+| --- | --- |
+| a call that fits none of several `__call__` (`ca_ov_none`) | `no matching value in call to '__call__'` |
+| a slice where the index is another type, or a slice of strings (`gi_slice_none`, `gi_slice_bad`) | `cannot be converted from slice literal` |
+| a `__setattr__` alone (`gt_setonly`) | `has '__setattr__' but no '__getattr__' method` |
+| a value with `__call__` as a function (`ca_arg_fn`) | `parameter '_Self' has 'def(Int) -> Int' type` |
+
+`del g[i]` is not a statement (`gi_del`).
+
+## In the model
+
+The model agrees with 117 of the 237 probes and [behind.json](behind.json)
+lists the other 120: `__getattr__` and `__setattr__`, several versions of
+`__call__` and of the subscript methods, slices beside other indices, late
+subscripts of several indices, a condition whose result is no `Bool`, and the
+traits of point 7 but `Sized`.
