@@ -89,26 +89,6 @@ type that `var y = e` gives `y`. The parameter of a call, an operand, an
 arm of a conditional and the element of another comprehension expect no type.
 :::
 
-:::readable MojoGrimoire.Parse.emptyValue MojoGrimoire.Parse.appends MojoGrimoire.Parse.dryRun
-*Rule: evaluating a comprehension.* `[e for x in xs if c]` is a hidden variable
-and the statements that the comprehension abbreviates, which run before the
-statement that holds it:
-```
-var h = X()
-for x in xs:
-    if c:
-        h.append(e)
-```
-
-The clauses nest in the order of the text. `X` is the type expected of the
-comprehension, if there is one: any type that makes a value without an
-argument and has the method `append`. A type without the method is
-`missingMethod`. An element `[]` is `invalidType`, whatever is expected.
-With no type expected, `X` is `List[T]`, where `T` is the
-type that `var y = e` gives `y`. The parameter of a call, an operand, an
-arm of a conditional and the element of another comprehension expect no type.
-:::
-
 ```pins
 MojoGrimoire.Parse.Place.splits 2223135900283777243
 
