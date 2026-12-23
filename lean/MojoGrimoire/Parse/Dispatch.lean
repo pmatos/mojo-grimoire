@@ -82,6 +82,10 @@ structure TyEnv where
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
+  /-- Whether the function may raise, and whether a `try` around the
+  statement takes its errors (#1821). -/
+  raises : Bool := false
+  guarded : Bool := false
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x

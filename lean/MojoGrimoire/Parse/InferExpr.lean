@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.DictValues
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -23,9 +24,9 @@ A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e` (#103). Mojo reads it as it reads the operand `e`: a place in it
 is read once every operand of the operation is evaluated, and destroyed
 then. So inference puts `e` in its stead, unless `e` is made only of
-literals and operators: that literal stays, typed `Int`: Mojo does
+literals and operators: that literal stays, typed `Int`, since Mojo does
 not compute an index that holds it when it compiles the program. Passed
-`mut` or `ref`, it is a temporary, so it stays too
+`mut` or `ref`, the literal is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
@@ -37,9 +38,9 @@ than `and` and `or` whose other operand is an `Int`, as Mojo reads it
 that holds a place whose value is not implicitly copyable and an element
 that does not fit `Int`: it keeps its own type, so its copies come first (#338, #763). A
 literal compared with an array or a list takes that operand's type when it
-fits (`Parse.Compared`).
+fits (`MojoGrimoire.Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first: inference gives that type to what
+the type `t` of the first, as in Mojo: inference gives that type to what
 holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
 takes the type of its elements (#46). Passed to the built-in `len`, a
@@ -52,14 +53,8 @@ that may not be declared, once it has checked the initializer, whose own
 error comes first (#123).
 Nothing is expected of the arguments of `List[u](e₁, …, eₙ)`. A single one
 is taken by `ref`, which borrows `p^` (#103). For range
-bounds and subscripts see `MojoGrimoire.Parse.Range`. A call of a name
-that a variable in scope hides follows no signature and has no type: the
-checker rejects it, once it has typed the arguments (#176), unless the
-variable has function type or its struct declares `__call__`. So does a method call `p.m(…)` of
-a field `m`, when the receiver's struct has no method `m`: a field whose
-struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
-follows the same rule. A field of function type calls its value,
-including a field named `copy`. A method call whose
+bounds and subscripts see `MojoGrimoire.Parse.Range`. A call of a value, such as one
+of a variable that hides a function, is in `MojoGrimoire.Parse.InferFn`. A method call whose
 receiver is no variable in scope but names a struct of the program is the
 call of the method as a function, `S.m`, with the method's parameters and
 the receiver first, which `S.m(r, …)` then passes by the method's `self`
@@ -71,7 +66,7 @@ call whose operand is a struct that declares the method become calls of
 the method, as
 `MojoGrimoire.Parse.Dispatch` decides (#191); a literal operand is
 inferred as an argument of the method's other parameter (`inferArg`,
-`literalArg`), so that one passed `mut` or `ref` stays one.
+`literalArg`), so that one passed `mut` or `ref` stays a temporary.
 Functions used as values are inferred as `MojoGrimoire.Parse.InferFn`
 says (#418).
 Inference knows which
@@ -167,6 +162,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
+    if let some r := bracesValue prog env f exp args.length (inferList prog env · args) then r else
     if let some r := identityCall prog f (inferList prog env [] args) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
@@ -271,10 +267,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
   | .list t es =>
     let t := env.collectionType prog true t
-    if let some us := tupleTypes? prog t then tupleCreation prog t us (inferList prog env us es) else
-    if let some u := heldTy? prog t then
-      optionalCreation t u es.length fun u => inferList prog env (List.replicate es.length u) es
-    else
+    if let some r := appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u

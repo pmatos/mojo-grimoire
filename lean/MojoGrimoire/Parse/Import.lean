@@ -7,9 +7,9 @@ The imports of a file (#1770).
 `from std.hash import Hasher` brings a name of the standard library into
 scope, for the whole file wherever the line stands. Only names that the
 model has are read, each from the module that declares it, or a module that
-exports it, under its own name. The prelude has all of them but `Hasher`
-and those of `std.math`, `std.testing` and `std.ffi`, so importing another
-changes nothing. A name of `std.ffi` is a constant of the file
+exports it, under its own name. The prelude has all of them but `Hasher`,
+`DictEntry` and those of `std.math`, `std.testing` and `std.ffi`, so importing
+another changes nothing. A name of `std.ffi` is a constant of the file
 (`MojoGrimoire.Core.foreignImport?`, #1907).
 -/
 
@@ -24,7 +24,8 @@ def mathConstants : List (Name × Decimal) :=
 
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
-  [("std.collections", ["List", "Optional"]),
+  [("std.collections", ["Dict", "List", "Optional"]),
+   ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1)),
    ("std.hash", ["Hashable", "Hasher", "hash"]),

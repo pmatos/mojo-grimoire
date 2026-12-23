@@ -158,12 +158,14 @@ def effects (type : Bool) : P Effect := do
 
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional"]
+def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
 
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/
 def appliesHere (s : Name) : P Bool := do
-  pure (appliedGenerics.contains s || ((← get).library && libraryGenerics.contains s))
+  let st ← get
+  pure (appliedGenerics.contains s || (importedGenerics.contains s && st.imports.contains s) ||
+    (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -308,7 +310,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
       if (← atSym "[") || (← atSym ".") then
-        return .struct (s ++ (← typeSuffix value (ty value argument fuel) fuel))
+        return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and

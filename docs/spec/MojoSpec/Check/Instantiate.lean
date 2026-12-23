@@ -37,7 +37,8 @@ statements. It also says whether control can continue past them and
 whether a `break` can leave the enclosing loop. A `return`, a `break` and
 a `continue` each cut off the rest of the block. When the result of a
 test follows from literals, only the selected branch of an `if` is
-reachable. Otherwise either branch can continue or break. A loop
+reachable. The `__exit__` for errors of a `with` is reachable only when an
+error of the body reaches it. Otherwise either branch can continue or break. A loop
 with a constant false test skips its body. A loop with a constant true
 test continues past the loop only through a reachable `break` of its own.
 The test itself remains whole, including both operands of `and` and `or`.
@@ -135,7 +136,7 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 10643018077668337452
+MojoGrimoire.Check.instStmt 15040401720153465554
 
 MojoGrimoire.Check.instBody 6715870963410230867
 

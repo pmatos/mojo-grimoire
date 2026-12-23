@@ -51,6 +51,9 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
+    else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
+      if g != "Hasher" && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
+      else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
 

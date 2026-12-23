@@ -17,6 +17,15 @@ its type, which inference records in the call, and one of a struct that
 declares `__call__` calls that method, with the value as its receiver
 (`valueCall`). A C function has no declaration, and takes what each call
 passes (`foreignType`).
+
+A call of a name that a variable in scope hides follows no signature and
+has no type: the checker rejects it, once it has typed the arguments
+(#176), unless the variable has function type or its struct declares
+`__call__`. So does a method call `p.m(…)` of a field `m`, when the
+receiver's struct has no method `m`: a field whose struct declares
+`__call__` calls it, on the place `p.m` (#196). `p.copy()` follows the same
+rule. A field of function type calls its value, including a field named
+`copy`.
 -/
 
 namespace MojoGrimoire.Parse
