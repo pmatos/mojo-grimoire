@@ -73,15 +73,20 @@ def mathSig (f : Name) : Option Signature :=
   match f with
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
   | "assert_true" | "assert_false" => some (numbers 1)
-  | "copysign" | "remainder" | "isclose" | "align_up" | "align_down" | "ldexp"
-  | "assert_almost_equal" => some (numbers 2)
+  | "copysign" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
+  | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)
+  | "assert_almost_equal" => some (readingSig ([number, number, .string] ++ closeness) .noneType)
   | "fma" | "clamp" => some (numbers 3)
   | "factorial" => some (readingSig [.int] .int)
   | "comb" | "perm" => some (readingSig [.int, .int] .int)
   | _ => none
 where
+  /-- The type of a parameter that takes only numbers of some types. -/
+  number : Ty := .struct "SIMD"
+  /-- The types of the tolerances, and of whether two NaNs are close. -/
+  closeness : List Ty := [.num (.float .float64), .num (.float .float64), .bool]
   /-- The signature of a function of `n` values of such types. -/
-  numbers (n : Nat) : Signature := readingSig (List.replicate n (.struct "SIMD")) .int
+  numbers (n : Nat) : Signature := readingSig (List.replicate n number) .int
 
 /-- The signature that a call of the prelude's function `f` is held against
 when no instance of it takes the arguments: each parameter that takes only

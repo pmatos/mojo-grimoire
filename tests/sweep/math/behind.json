@@ -8,13 +8,14 @@
     "math/ma_floordunder": 1824,
     "math/ma_gcd_list": 1824,
     "math/ma_inf": 1824,
-    "math/ma_isclose": 1824,
     "math/ma_isnan": 1824,
-    "math/ma_kw": 1824,
     "math/ma_modimp2_noimp": 1824,
     "math/me_flrt": 1824,
-    "math/me_isc4": 1824,
     "math/me_pix": 1824,
-    "math/mf_pirep": 1824
+    "math/mf_pirep": 1824,
+    "math/nm_i10": 1824,
+    "math/nm_i5": 1824,
+    "math/nm_i9": 1824,
+    "math/nm_m19": 1824
   }
 }

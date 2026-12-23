@@ -28,7 +28,7 @@ and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers
+:::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers MojoGrimoire.Check.mathSig.number MojoGrimoire.Check.mathSig.closeness
 *Rule: a call that does not fit an imported function.* The functions of
 `std.math` and `std.testing` that have one declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
@@ -65,4 +65,8 @@ MojoGrimoire.Check.unmetMark 5383937547398869304
 MojoGrimoire.Check.numbersOfKind 4951804099332246906
 
 MojoGrimoire.Check.unmetError? 5797665934345541504
+
+MojoGrimoire.Check.mathSig.number 0
+
+MojoGrimoire.Check.mathSig.closeness 0
 ```

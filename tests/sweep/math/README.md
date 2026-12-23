@@ -25,6 +25,14 @@ last point says what no rule covers yet.
      literal too, is `noMatchingInit` (`ma_exp_int`, `ma_exp_intv`).
    - A wrong number of arguments or keyword is `arityMismatch`
      (`ma_two`, `ma_none`, `ma_kw`, `ms_z2`).
+   - The parameters are `x` (`sqrt`, `modf`, `frexp`), `value` (`floor`,
+     `ceil`, `trunc`), `val` (`isnan`, `isinf`, `isfinite`), `x` and `y`
+     (`remainder`), `magnitude` and `sign` (`copysign`), `a`, `b` and `c`
+     (`fma`), `val`, `lower_bound` and `upper_bound` (`clamp`), `numerator`
+     and `denominator` (`ceildiv`), `value` and `alignment` (`align_up`,
+     `align_down`), `a` and `b` (`isclose`), `x` and `exp` (`ldexp`), `n`
+     (`factorial`), and `n` and `k` (`comb`, `perm`). `gcd` and `lcm` take no
+     keyword (`nm_m0` to `nm_m12`).
    - An argument that is no number, or a later one that does not convert to
      the type of the first, is `typeMismatch` (`ms_cs6`, `ms_y0`). For
      `ceildiv`, `gcd` and `lcm`, which have several declarations, it is
@@ -43,7 +51,11 @@ last point says what no rule covers yet.
    becomes `hi` (`ma_clampf`, `ma_clampi`, `ma_clamp_v`).
 5. **`isclose(x, y)`** is true when `x == y`, or when both are finite and
    `abs(x - y) <= max(atol, rtol * max(abs(x), abs(y)))`, with `atol` 1e-8
-   and `rtol` 1e-5 unless given (`ma_isclose`).
+   and `rtol` 1e-5 unless given (`ma_isclose`, `nm_m13`, `nm_m14`). Both are
+   `Float64`, whatever the type of the numbers (`nm_i0`, `nm_i1`), and the
+   comparison is in the type of the numbers (`nm_ib`). Two NaNs are close with
+   `equal_nan=True` (`nm_m19`). The three are given by keyword only
+   (`nm_m15`).
 6. **Integers.** All of them wrap.
    - `sqrt` is the whole root, rounded down, and 0 for a negative number
      (`ma_sqrt_int`, `ma_sqrt_int_neg`). The number is read as an `Int`, so
@@ -89,7 +101,7 @@ last point says what no rule covers yet.
 ## In the model
 
 The model follows points 1 to 7. It does not have the functions of point 8,
-`inf` and `nan`, arguments by keyword (`rtol=`, `atol=`), a function of
+`inf` and `nan`, a function of
 `std.math` used as a value, `import std.math`, or a struct with a `floor` of its
 own. Where a result is not recorded because it is not predictable, such as
 `factorial(21)`, the model ends the program. The list is in `behind.json`.

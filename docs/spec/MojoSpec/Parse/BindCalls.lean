@@ -27,6 +27,12 @@ parameter of the method that it calls is not filled.
 does, and those within a subscript before the subscript.
 :::
 
+:::readable MojoGrimoire.Parse.bindSort
+*Rule: `sort[…](xs)`.* The brackets may give `stable`, a `Bool` that says whether
+equal elements keep their order, and `T`, the type of the elements, both by
+keyword. Anything else in them is `noMatchingInit`.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.bindBinary 8011869007548988776
@@ -40,4 +46,6 @@ MojoGrimoire.Parse.bindList 3415147452990305077
 MojoGrimoire.Parse.bindCalls 8664119890259846529
 
 MojoGrimoire.Parse.bindsIndex 15693202689221694109
+
+MojoGrimoire.Parse.bindSort 0
 ```

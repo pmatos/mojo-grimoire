@@ -29,11 +29,14 @@ This rule explains the recorded result of every probe in this folder.
    `arityMismatch` (`ae_zero`, `ae_three`).
 5. **`assert_almost_equal(a, b)`** takes floats and holds when
    `isclose(a, b)` does, point 5 of [math](../math/README.md), with `atol=`
-   and `rtol=` (`as_alm`, `as_alm_tol`).
-6. **A message** is the last argument or `msg=`, and is evaluated whether
+   and `rtol=` (`as_alm`, `as_alm_tol`) and `equal_nan=` (`na_t22`), which
+   are given by keyword only: a third argument is the message (`na_t19`).
+6. **A message** is the last argument or `msg=` (`na_t0`, `na_t9`), and is evaluated whether
    or not the assert holds (`as_order`). It must be a string
    (`as_wrongmsg`). An empty message counts as none for `assert_equal`, but
    for `assert_true` it stands in place of the text (`ae_msg`).
+   The other parameters are `lhs` and `rhs`, and `val` for `assert_true` and
+   `assert_false` (`na_t1`, `na_t8`).
 7. **`with assert_raises():`** holds when its body raises, and with
    `contains=` when the text of the error has that part (`as_raises`,
    `as_raises_contains`). Another error passes through unchanged
@@ -64,8 +67,7 @@ built earlier in another directory: a likely compiler bug,
 
 ## In the model
 
-The model follows points 1 to 6, without `msg=`, `atol=` and `rtol=`. It does
-not know the columns of a program's text, so its errors start with `At ?: ` in
+The model follows points 1 to 6. It does not know the columns of a program's text, so its errors start with `At ?: ` in
 place of the position. `with assert_raises()` waits for `with` (#1821). The list
 is in `behind.json`.
 

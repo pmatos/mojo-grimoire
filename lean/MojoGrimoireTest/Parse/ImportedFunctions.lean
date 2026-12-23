@@ -70,7 +70,15 @@ private def rejection (m xs e : String) : Option CheckError :=
 #guard shown "pi, tau" "pi, Float32(tau)" == some ["3.141592653589793 6.2831855"]
 #guard shown "isclose, isnan" "isclose(1.0, 1.0 + 1e-7), isclose(1.0, 1.1), isnan(3)" == some ["True False False"]
 
+#guard shown "isclose" "isclose(1.0, 1.1, atol=0.2), isclose(1.0, 1.1, rtol=0.05), isclose(b=1.0, a=1.1, rtol=0.1)"
+  == some ["True False True"]
+#guard shown "sqrt, perm, comb" "sqrt(x=4.0), perm(n=5), comb(k=2, n=5)" == some ["2.0 120 10"]
+
 -- Calls that do not fit.
+#guard rejection "std.math" "isclose" "isclose(1.0, 1.1, 0.2)" matches some (.arityMismatch ..)
+#guard rejection "std.math" "isclose" "isclose(1.0, 1.1, atol=\"a\")" matches some (.typeMismatch ..)
+#guard rejection "std.math" "sqrt" "sqrt(value=4.0)" matches some (.arityMismatch ..)
+#guard rejection "std.math" "gcd" "gcd(m=4, n=6)" matches some (.noMatchingInit _)
 #guard rejection "std.math" "sqrt" "sqrt(True)" matches some (.typeMismatch ..)
 #guard rejection "std.math" "remainder" "remainder(7, 2)" matches some (.violatedConstraint ..)
 #guard rejection "std.math" "remainder" "remainder(7)" matches some (.arityMismatch ..)
@@ -86,6 +94,13 @@ private def rejection (m xs e : String) : Option CheckError :=
 #guard failure "assert_false" "assert_false(1)" == some ["At ?: AssertionError: condition was unexpectedly True"]
 #guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75)"
   == some ["At ?: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25"]
+-- A message by its name, and tolerances with and without one.
+#guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75, atol=0.125, msg=\"m\")"
+  == some ["At ?: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25 (m)"]
+#guard failure "assert_almost_equal" "assert_almost_equal(0.5, 0.75, \"\", rtol=0.125)"
+  == some ["At ?: AssertionError: 0.5 is not close to 0.75 with a diff of 0.25"]
+#guard failure "assert_true" "assert_true(msg=\"a\", val=False)" == some ["At ?: AssertionError: a"]
+#guard rejection "std.testing" "assert_almost_equal" "assert_almost_equal(1.0, 1.1, 0.2)" matches some (.typeMismatch ..)
 #guard rejection "std.testing" "assert_equal" "assert_equal(\"a\", 1)" matches some (.noMatchingInit _)
 
 end MojoGrimoireTest.Parse.ImportedFunctions

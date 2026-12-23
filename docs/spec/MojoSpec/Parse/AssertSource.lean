@@ -24,8 +24,8 @@ condition was.
 :::
 
 :::readable MojoGrimoire.Parse.assertCloseSource
-*Rule: `assert_almost_equal(a, b)`.* It holds when `isclose(a, b)` does. The
-text of the error has the two numbers and the magnitude of their
+*Rule: `assert_almost_equal(a, b)`.* It holds when `isclose(a, b)` does, with
+the same tolerances. The text of the error has the two numbers and the magnitude of their
 difference.
 :::
 

@@ -56,7 +56,8 @@ def importedFunctions : List Name := mathFunctions ++ assertFunctions
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
-def libraryHelpers : List Name := ["sort_part", "sort_less", "sort_swap"]
+def libraryHelpers : List Name :=
+  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
 /-- The function of `libraryFunctions`, `importedFunctions` or
 `libraryHelpers` that `f` names, with the text of the types of its arguments,

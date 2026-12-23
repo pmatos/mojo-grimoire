@@ -88,10 +88,13 @@ def F(value: T, alignment: T) -> T:
 "    return quotient * alignment
 "
 
-/-- `isclose`, with the tolerances that a call has when it names none. -/
+/-- `isclose`: two numbers that are equal, or whose difference is within one
+of two tolerances. -/
 def iscloseSource : String := "
-def F(a: T, b: T) -> Bool:
+def F(a: T, b: T, rtol: Float64, atol: Float64, equal_nan: Bool) -> Bool:
     if a == b:
+        return True
+    if equal_nan and a != a and b != b:
         return True
     if a - a != 0 or b - b != 0:
         return False
@@ -106,7 +109,7 @@ def F(a: T, b: T) -> Bool:
         other = 0 - other
     if other > size:
         size = other
-    return gap <= T(1e-5) * size or gap <= T(1e-8)
+    return gap <= T(rtol) * size or gap <= T(atol)
 "
 
 /-- `isnan`, `isinf` and `isfinite`: a NaN is not itself, and only a finite

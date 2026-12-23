@@ -1,0 +1,25 @@
+import VersoManual
+import MojoGrimoire.Parse.FunctionDefaults
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Default values of the library's parameters" =>
+
+:::moduleDocs
+:::
+
+A call of a library function may leave out a parameter with a default value.
+
+:::readable MojoGrimoire.Parse.settled
+*Table: the default values.* `hex`, `bin` and `oct` write `0x`, `0b` and `0o`
+before the digits; `prefix` replaces it, and must be a string literal.
+`isclose` and `assert_almost_equal` have `rtol` $`10^{-5}`, `atol` $`10^{-8}`
+and `equal_nan` `False`, and an assert has an empty message. `perm(n)` counts
+the orders of all $`n` things. `sort` need not keep the order of equal elements.
+:::
+
+```pins
+MojoGrimoire.Parse.settled 0
+```

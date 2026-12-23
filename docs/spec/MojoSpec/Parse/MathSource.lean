@@ -48,7 +48,9 @@ bound.
 *Rule: tests of floating-point numbers.* `isclose(x, y)` holds when `x == y`,
 or when both are finite and
 
-$$`|x - y| \le \max(10^{-8}, 10^{-5} \cdot \max(|x|, |y|)).`
+$$`|x - y| \le \max(\mathtt{atol}, \mathtt{rtol} \cdot \max(|x|, |y|)).`
+
+Two NaNs are close when `equal_nan` holds, and a NaN is close to nothing else.
 
 `isnan(x)` holds for a NaN, `isinf(x)` for the infinities, and `isfinite(x)`
 for every other number.

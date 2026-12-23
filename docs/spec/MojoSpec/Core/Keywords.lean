@@ -53,6 +53,12 @@ parameter.
 `s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`.
 :::
 
+:::readable MojoGrimoire.Core.givenPrefix MojoGrimoire.Core.givenCallee MojoGrimoire.Core.givenNames
+*Definition: a call that leaves parameters out.* A function of the library with
+parameters that only a keyword reaches is called with the values of those that
+the call names, after the others, and with their names.
+:::
+
 ```pins
 
 MojoGrimoire.Core.Markers 10958678841450048335
@@ -88,4 +94,10 @@ MojoGrimoire.Core.indices 9688948069384424445
 MojoGrimoire.Core.indices? 1241065703086723035
 
 MojoGrimoire.Core.indexOf 15256247591034228639
+
+MojoGrimoire.Core.givenPrefix 0
+
+MojoGrimoire.Core.givenCallee 0
+
+MojoGrimoire.Core.givenNames 0
 ```

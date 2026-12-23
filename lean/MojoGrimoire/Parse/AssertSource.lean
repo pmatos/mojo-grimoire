@@ -37,11 +37,18 @@ def assertTrueSource (negated message : Bool) : String :=
 
 /-- `assert_almost_equal`: two numbers that are close, as `isclose`, named
 `Close`, says. -/
-def assertCloseSource (message : Bool) : String :=
-  "def F(" ++ assertParams "lhs: T, rhs: T" message ++ ") raises:\n    if Close(lhs, rhs):\n        return
-    var gap = lhs - rhs\n    if gap < 0:\n        gap = 0 - gap
-    raise Error(String(\"At ?: AssertionError: \", lhs, \" is not close to \", rhs, \" with a diff of \", gap" ++
-  (if message then ", \" (\", msg, \")\"" else "") ++ "))\n"
+def assertCloseSource : String := "
+def F(lhs: T, rhs: T, msg: String, rtol: Float64, atol: Float64, equal_nan: Bool) raises:
+    if Close(lhs, rhs, rtol, atol, equal_nan):
+        return
+    var gap = lhs - rhs
+    if gap < 0:
+        gap = 0 - gap
+    var text = String(\"At ?: AssertionError: \", lhs, \" is not close to \", rhs, \" with a diff of \", gap)
+    if msg != \"\":
+        text = String(text, \" (\", msg, \")\")
+    raise Error(text)
+"
 
 /-- The text of the assert `g` for arguments of the types `ts`, if `g` is
 one. -/
@@ -49,7 +56,7 @@ def assertSource (g : Name) (ts : List Ty) : Option String :=
   match g with
   | "assert_equal" | "assert_not_equal" => some (assertEqualSource (g == "assert_not_equal") (ts.length == 3))
   | "assert_true" | "assert_false" => some (assertTrueSource (g == "assert_false") (ts.length == 2))
-  | "assert_almost_equal" => some (assertCloseSource (ts.length == 3))
+  | "assert_almost_equal" => some (assertCloseSource)
   | _ => none
 
 end MojoGrimoire.Parse

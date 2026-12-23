@@ -24,10 +24,22 @@ position or by its name, or by position alone, and some may be left out.
 
 :::readable MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.libraryMethod
 *Table: the names.* `len`, `Int`, `Bool` and `Error` take `value`; `range` takes
-`end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take no
-keyword. The methods of a list, an array, a view and a String have the names that the
+`end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take
+one value as `x`, and more than one by position only. `abs` and `repr` take
+`value`; `round` takes `number` and `ndigits`; `divmod` takes `numerator` and
+`denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
+`rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
+`span` and `cmp_fn`. `hex`, `bin` and `oct` take their number by position only,
+and `prefix` by keyword only. The methods of a list, an array, a view and a String have the names that the
 definitions list. The library states a list's `append` and `insert` with
 names, yet they take none by keyword.
+:::
+
+:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.keywordOnly
+*Table: the names in `std.math` and `std.testing`.* The definitions list them.
+`gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
+`rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
+`lhs` and `rhs`, those of one take `val`, and each may take `msg`.
 :::
 
 :::readable MojoGrimoire.Check.libraryGetter
@@ -41,9 +53,9 @@ is given by position only.
 unknown attribute, whatever its arguments.
 :::
 
-:::readable MojoGrimoire.Check.uninitLength
-*Limit: elements with no value.* `resize(unsafe_uninit_length=n)` on a list is not
-covered.
+:::readable MojoGrimoire.Check.uninitLength MojoGrimoire.Check.unmodelledParameters
+*Limit: parameters that are not covered.* `resize(unsafe_uninit_length=n)` on a
+list, which leaves elements with no value, and the `location` of an assert.
 :::
 
 ```pins
@@ -71,4 +83,12 @@ MojoGrimoire.Check.uninitLength 4538259610508385071
 MojoGrimoire.Check.libraryGetter 15339130527853877174
 
 MojoGrimoire.Check.viewParameters 4299155271987765066
+
+MojoGrimoire.Check.mathParameters 0
+
+MojoGrimoire.Check.assertParameters 0
+
+MojoGrimoire.Check.keywordOnly 0
+
+MojoGrimoire.Check.unmodelledParameters 0
 ```
