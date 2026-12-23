@@ -156,8 +156,10 @@ an unsupported iterable is excluded at its header, before
 its iterable or body even when they share the line. For other ties
 in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
-The library's declarations that read the surroundings are part of the program
-from the start (`withInput`). In the absence of an error or exclusion the result is the program
+The declarations of the questions about the build that the file imports
+are added first. Those of the library that read the surroundings are part of the
+program from the start too (`withInput`).
+In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::
@@ -193,7 +195,7 @@ MojoGrimoire.Parse.parseSubset 12864331451036674750
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 10738207198916624131
+MojoGrimoire.Parse.subsetProgram 8064224329182287147
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 

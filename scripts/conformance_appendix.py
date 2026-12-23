@@ -17,6 +17,16 @@ second example.
 Usage:
   scripts/conformance_appendix.py [--old WRAPPER] --new WRAPPER [--jobs N]
       [--model MODEL] [ENTRY...]
+  scripts/conformance_appendix.py record --new WRAPPER [--jobs N]
+      [--model MODEL] [ENTRY...]
+      The same, and also writes the compiler's results of each example to
+      docs/conformance/appendix/, in a `.json` file named as its companion.
+      With no ENTRY it deletes the results whose example is gone. `check`
+      ignores those, so that a PR that deletes an entry never fails on them.
+  scripts/conformance_appendix.py check [--jobs N] [--model MODEL] [ENTRY...]
+      Compares the model with the recorded results, and needs no compiler. It
+      says which files to delete, or to correct, for each example on which
+      the two agree.
 
 An ENTRY is a file under docs/spec/MojoSpec/Chapters/; with none it takes all
 of them. The model must be built. It exits with 1 when an example agrees, or
@@ -26,11 +36,14 @@ without an error of its own, unless the entry says that it crashes.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
@@ -48,6 +61,7 @@ MAIN = re.compile(r"^def main\(", re.MULTILINE)
 ELLIPSIS = re.compile(r"\.\.\.(\s+#.*)?$", re.MULTILINE)
 UNREADABLE = 3  # the model's exit code for a syntax error
 LEVELS = ((), ("-O0",))
+TOOL = "scripts/conformance_appendix.py"
 
 
 class Example(NamedTuple):
@@ -82,9 +96,9 @@ def missing_line(example: str, program: str) -> str | None:
     return None
 
 
-def companion(entry: Path, number: int) -> Path:
+def companion(entry: Path, number: int, extension: str = "mojo") -> Path:
     suffix = f".{number}" if number > 1 else ""
-    return COMPANIONS / f"{entry.stem}{suffix}.mojo"
+    return COMPANIONS / f"{entry.stem}{suffix}.{extension}"
 
 
 def load(entries: list[Path]) -> tuple[list[Example], list[str]]:
@@ -109,18 +123,19 @@ def load(entries: list[Path]) -> tuple[list[Example], list[str]]:
     return examples, problems
 
 
-def unused(entries: list[Path]) -> list[str]:
-    """The companions of no example."""
+def unused(entries: list[Path], extension: str) -> list[Path]:
+    """The companions, or the recorded results, of no example."""
     used = {
-        companion(entry, number)
+        companion(entry, number, extension)
         for entry in entries
         for number in range(1, len(EXAMPLE.findall(entry.read_text())) + 1)
     }
-    return [
-        f"{path.relative_to(ROOT)}: no such example"
-        for path in sorted(COMPANIONS.glob("*"))
-        if path not in used
-    ]
+    return sorted(set(COMPANIONS.glob(f"*.{extension}")) - used)
+
+
+def unused_companions(entries: list[Path]) -> list[str]:
+    paths = unused(entries, "mojo")
+    return [f"{path.relative_to(ROOT)}: no such example" for path in paths]
 
 
 # --- comparing ------------------------------------------------------------
@@ -149,26 +164,39 @@ def broken(example: Example, ours: Result, theirs: list[Result]) -> str | None:
     return None
 
 
-def agrees(example: Example, ours: Result, theirs: list[Result], mojo: str, model):
+def unclassed(theirs: list[Result]) -> bool:
+    """Whether the compiler's error has no class, as a syntax error."""
+    return all(r.outcome == "rejected" and not r.error_class for r in theirs)
+
+
+def agrees(example: Example, ours: Result, theirs: list[Result], located, model):
     """Whether the model's result is the compiler's at both levels. An error
-    of the compiler that has no class may be a syntax error."""
-    unclassed = all(r.outcome == "rejected" and not r.error_class for r in theirs)
-    if ours.exit_code == UNREADABLE and unclassed:
-        found = compiled(example.program, mojo)
+    of the compiler that has no class may be a syntax error, whose line
+    `located` gives."""
+    if ours.exit_code == UNREADABLE and unclassed(theirs):
+        found = located()
         case = {"program": example.program, **(found or {})}
         return found is not None and case_problem(case, model, "") is None
     return not any(compare(result, ours) for result in theirs)
 
 
-def results(example: Example, mojos: list[str], model: Path, patterns) -> tuple:
-    """The model's result, and each compiler's at each level."""
+def run_program(example: Example, model: Path) -> Result:
+    """The model's result."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "program.mojo"
         path.write_text(example.program)
         try:
-            ours = run_model(path, model)
+            return run_model(path, model)
         except subprocess.TimeoutExpired:
-            ours = Result("error", (), None, "timed out: model")
+            return Result("error", (), None, "timed out: model")
+
+
+def results(example: Example, mojos: list[str], model: Path, patterns) -> tuple:
+    """The model's result, and each compiler's at each level."""
+    ours = run_program(example, model)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "program.mojo"
+        path.write_text(example.program)
         return ours, [
             [build_at(path, mojo, patterns, level) for level in LEVELS]
             for mojo in mojos
@@ -183,11 +211,20 @@ def described(levels: list[Result]) -> str:
 
 
 def check(
-    new: str, old: str | None, jobs: int, model: Path, entries: list[Path], whole: bool
+    new: str,
+    old: str | None,
+    jobs: int,
+    model: Path,
+    entries: list[Path],
+    whole: bool,
+    keep=None,
 ) -> int:
     examples, problems = load(entries)
     if whole:
-        problems += unused(entries)
+        problems += unused_companions(entries)
+    if whole and keep:
+        for path in unused(entries, "json"):
+            path.unlink()
     mojos = [new] + ([old] if old else [])
     patterns = load_patterns()
     agreeing = changed = 0
@@ -204,7 +241,10 @@ def check(
                 continue
             now = described(theirs[0])
             before = described(theirs[1]) if old else now
-            if agrees(example, ours, theirs[0], new, model):
+            located = partial(compiled, example.program, new)
+            if keep:
+                keep(example, theirs[0], located)
+            if agrees(example, ours, theirs[0], located, model):
                 agreeing += 1
                 print(f"\n=== {example}\nthe model agrees: {now}", flush=True)
             if (
@@ -227,13 +267,100 @@ def check(
     return 1 if agreeing or problems else 0
 
 
+# --- the recorded results --------------------------------------------------
+
+
+def digest(example: Example) -> int:
+    """Tells an example whose program has changed since it was recorded."""
+    return int(hashlib.sha256(example.program.encode()).hexdigest()[:12], 16)
+
+
+def keep_results(example: Example, theirs: list[Result], located) -> None:
+    """Writes the compiler's results of the example."""
+    default, unoptimized = theirs
+    data = {"program": digest(example), **default.to_json()}
+    if unoptimized != default:
+        data["unoptimized"] = unoptimized.to_json()
+    if unclassed(theirs):
+        data["located"] = located()
+    path = companion(example.entry, example.number, "json")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def kept(example: Example) -> tuple[list[Result], dict | None] | None:
+    """The recorded results, unless the program is another by now."""
+    path = companion(example.entry, example.number, "json")
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text())
+    if data["program"] != digest(example):
+        return None
+    levels = [
+        Result(d["outcome"], tuple(d["stdout"]), d["class"], d["diagnostic"])
+        for d in (data, data.get("unoptimized", data))
+    ]
+    return levels, data.get("located")
+
+
+def files_of(entry: Path) -> str:
+    """The entry with its companions and recorded results."""
+    numbers = range(1, len(EXAMPLE.findall(entry.read_text())) + 1)
+    paths = [entry] + [
+        companion(entry, n, x) for n in numbers for x in ("mojo", "json")
+    ]
+    return " ".join(str(p.relative_to(ROOT)) for p in paths if p.is_file())
+
+
+def advice(example: Example, found, ours: Result, model: Path) -> str | None:
+    """What to do about the example, if anything."""
+    entry = example.entry.relative_to(ROOT)
+    again = f"{TOOL} record --new $MOJO {entry}"
+    if found is None:
+        return f"{example}: no recorded result of this program. Run\n  {again}"
+    theirs, line = found
+    if ours.outcome == "error" and ours.exit_code != UNREADABLE:
+        return f"{example}: the model gave no result: {ours.detail}"
+    if not agrees(example, ours, theirs, lambda: line, model):
+        return None
+    return (
+        f"{example}: the model now does what the compiler does: {shown(ours)}\n"
+        f"  If nothing in the entry's text differs any more, delete it:\n"
+        f"    git rm {files_of(example.entry)}\n"
+        f"  Otherwise, correct the text and give an example that differs, then run\n"
+        f"    {again}"
+    )
+
+
+def check_kept(jobs: int, model: Path, entries: list[Path], whole: bool) -> int:
+    examples, problems = load(entries)
+    if whole:
+        problems += unused_companions(entries)
+
+    def one(example: Example) -> str | None:
+        found = kept(example)
+        ours = run_program(example, model) if found else None
+        return advice(example, found, ours, model)
+
+    with limited_memory(), ThreadPoolExecutor(jobs) as pool:
+        problems += filter(None, pool.map(one, examples))
+    print(f"{len(examples)} examples of Appendix A, {len(problems)} problems")
+    print("\n".join(problems), file=sys.stderr, end="\n" if problems else "")
+    return 1 if problems else 0
+
+
 def main(argv: list[str]) -> int:
+    mode = argv[0] if argv and argv[0] in ("record", "check") else None
+    argv = argv[1:] if mode else argv
     options = {"--old": None, "--new": None, "--jobs": "4", "--model": str(MODEL)}
     rest = list(argv)
     while len(rest) > 1 and rest[0] in options:
         options[rest[0]] = rest[1]
         rest = rest[2:]
-    if not options["--new"] or not options["--jobs"].isdigit():
+    if (
+        bool(options["--new"]) == (mode == "check")
+        or (mode and options["--old"])
+        or not options["--jobs"].isdigit()
+    ):
         print(__doc__, file=sys.stderr)
         return 2
     everything = sorted(ENTRIES.rglob("*.md"))
@@ -255,7 +382,10 @@ def main(argv: list[str]) -> int:
         print(f"no model at {model}: run scripts/build-lean.sh", file=sys.stderr)
         return 2
     jobs = max(1, int(options["--jobs"]))
-    return check(mojos[0], mojos[1], jobs, model, entries, not rest)
+    if mode == "check":
+        return check_kept(jobs, model, entries, not rest)
+    keep = keep_results if mode == "record" else None
+    return check(mojos[0], mojos[1], jobs, model, entries, not rest, keep)
 
 
 if __name__ == "__main__":

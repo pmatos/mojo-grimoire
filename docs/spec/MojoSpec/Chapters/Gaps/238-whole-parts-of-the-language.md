@@ -40,12 +40,12 @@ be unrecognized.
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
-  with a call among the indices, names in backticks, and default values other
-  than literals and constants
+  with a call among the indices, names in backticks with other characters than
+  letters, digits and `_`, and default values other than literals and constants
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - An `import` from the standard library of a name that the specification
-  does not define, such as `from std.math import sqrt`
-  ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+  does not define, such as `from std.os import getenv`
+  ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).

@@ -1,0 +1,7 @@
+{
+  "program": 23749213830737,
+  "outcome": "failed",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "Layout: `length` must be >= 0"
+}
