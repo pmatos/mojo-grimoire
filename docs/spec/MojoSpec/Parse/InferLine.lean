@@ -48,7 +48,7 @@ those before it. Any other stands for itself.
 ```pins
 MojoGrimoire.Parse.bindPointed 5630906928204008083
 
-MojoGrimoire.Parse.inferWrites 7010843375137480018
+MojoGrimoire.Parse.inferWrites 3151589341881937885
 
 MojoGrimoire.Parse.BodyScope 16237397474548308021
 

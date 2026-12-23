@@ -153,7 +153,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 18230966725767138470
+MojoGrimoire.Parse.decls 14219772949679264680
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
