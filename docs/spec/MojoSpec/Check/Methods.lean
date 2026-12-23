@@ -94,7 +94,8 @@ that gives an `Int`, the index in `s[f(s)]` is an integer.
 *Rule: a method that a type lacks.* A value whose type is known and lacks
 the method $`m` gives `missingMethod` of that type and $`m`. Every type of
 tuples has the comparisons, but they require that each element has them, and
-give `violatedConstraint` otherwise. A unary
+give `violatedConstraint` otherwise, as a method of a dictionary does that
+needs copies of pairs that have none (`constrainedLookup`). A unary
 operator's misfit is that its operand's type lacks the
 operator's method; a binary operator's is `binaryMisfit`'s, with
 the comparisons of arrays and lists
@@ -287,7 +288,7 @@ MojoGrimoire.Check.operandTy.formTy 11631109854753261588
 
 MojoGrimoire.Check.operandTy.sameTy 11967722728041846340
 
-MojoGrimoire.Check.lacks 8840690836354216165
+MojoGrimoire.Check.lacks 17105527137324964859
 
 MojoGrimoire.Check.missingGetter 16675848960489531341
 

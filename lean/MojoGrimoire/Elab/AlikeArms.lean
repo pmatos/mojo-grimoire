@@ -77,6 +77,8 @@ theorem SameExits.yesArm {sl : Slots} {x : Exits} (h : SameExits sl x) (c : Expr
     SameExits (sl.yesArm c y) (({sl with exits := x} : Slots).yesArm c z).exits := by
   unfold Slots.yesArm; split
   · exact hd
+  split
+  · exact hd
   · split
     · rintro (⟨_ | _⟩ | _ | _)
       · exact h (.exit .breakLoop)
@@ -93,6 +95,8 @@ theorem withExits_yesArm (ctx : Ctx) (x : Exits) (c : Expr) (y z : Exits) :
     Ctx.withExits {ctx with sl := ctx.sl.yesArm c y} ((ctx.withExits x).sl.yesArm c z).exits =
       {ctx.withExits x with sl := (ctx.withExits x).sl.yesArm c z} := by
   unfold Slots.yesArm Ctx.withExits; split
+  · rfl
+  split
   · rfl
   · split <;> rfl
 
@@ -234,6 +238,8 @@ theorem armExits_same {sl : Slots} {x : Exits} (he : SameExits sl x) (c : Expr) 
   unfold Slots.armExits
   split
   · rintro (⟨_ | _⟩ | _ | _) <;> exact hn _ _ (wayDest_same he h _)
+  split
+  · rintro (⟨_ | _⟩ | _ | _) <;> first | exact hn _ _ (wayDest_same he h _) | exact he .raised
   · split
     · rintro (⟨_ | _⟩ | _ | _)
       · exact he (.exit .breakLoop)
