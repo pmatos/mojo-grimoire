@@ -185,6 +185,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         let callee := textMulInPlace (t matches some (.str _))
         (.expr (.call callee [.place p', (inferExpr prog env .unknown e).1]), env)
       else
+      if let some r := env.listOperation prog true op (.place p', t) (inferExpr prog env .unknown e) then
+        (.expr r.1, env)
+      else
       match t with
       | some (.struct s) =>
         let m := inPlaceMethod op

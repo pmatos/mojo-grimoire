@@ -1,0 +1,7 @@
+{
+  "program": 25047499292687,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "partiallyDestroyed",
+  "diagnostic": "value 'q' cannot be consumed, because 'q.b' is used later"
+}

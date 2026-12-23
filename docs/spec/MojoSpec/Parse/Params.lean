@@ -1,0 +1,51 @@
+import VersoManual
+import MojoGrimoire.Parse.Params
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "The parameters of a function: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
+*Definition: parameters.*
+$$`\begin{array}{lcl}
+\mathit{param} & ::= & \mathit{conv}^?~x~(:~\mathit{type})^?~(=~e)^? \\
+\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit}
+\end{array}`
+
+`imm` is $`\mathsf{read}`, as is a parameter without a convention, and
+`var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
+syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
+after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
+mutable parameter `mut`. A parameter cannot be named `_`. The name
+`owned` in `owned xs: T` lacks a type. A method's first input may omit its
+type even when a result comes first. The same holds for `out self` in
+an initializer. Omitting the type of a later method input gives
+`invalidType`, even when that input is named `self`.
+A parameter passed `imm` or `var` may have a default value
+$`= e`, and every parameter after one that has a default value has one
+too; the program records the values with the function. The parameters of a
+`lambda` may leave out their types.
+:::
+
+:::readable MojoGrimoire.Parse.marker
+*Rule: the markers.* A `/` after a parameter makes those before it
+positional-only, and a `*` before one makes those after it keyword-only. A
+parameter list has at most one of each, `/` first. It does not start with `/`
+or end with `*`.
+:::
+
+```pins
+
+MojoGrimoire.Parse.conv 12668797923672966700
+
+MojoGrimoire.Parse.params 4653109947532968040
+
+MojoGrimoire.Parse.originNames 1063137056581222404
+
+MojoGrimoire.Parse.marker 7921185387501102432
+```

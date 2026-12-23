@@ -1,0 +1,7 @@
+{
+  "program": 204738704146865,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "traitConformance",
+  "diagnostic": "'S' does not implement all requirements for 'Sized'"
+}
