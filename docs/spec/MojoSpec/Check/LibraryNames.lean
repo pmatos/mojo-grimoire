@@ -22,7 +22,7 @@ when the Lean changes under it.
 position or by its name, or by position alone, and some may be left out.
 :::
 
-:::readable MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.libraryMethod
+:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.libraryMethod
 *Table: the names.* `len`, `Int`, `Bool` and `Error` take `value`; `range` takes
 `end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take
 one value as `x`, and more than one by position only. `abs` and `repr` take
@@ -30,9 +30,9 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
 `rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`. `hex`, `bin` and `oct` take their number by position only,
-and `prefix` by keyword only. The methods of a list, an array, a view and a String have the names that the
-definitions list. The library states a list's `append` and `insert` with
-names, yet they take none by keyword.
+and `prefix` by keyword only. The methods of a list, an array, a view and a
+String have the names that the definitions list. The library states a list's
+`append` and `insert` with names, yet they take none by keyword.
 :::
 
 :::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.keywordOnly
@@ -66,7 +66,9 @@ MojoGrimoire.Check.unnamed 6793423703558507973
 
 MojoGrimoire.Check.optional 8689573844571786063
 
-MojoGrimoire.Check.libraryFunction 1308527268372629284
+MojoGrimoire.Check.formNamed 446843402413725269
+
+MojoGrimoire.Check.libraryFunction 10691047144369725116
 
 MojoGrimoire.Check.listParameters 12485433524510754439
 
@@ -84,11 +86,11 @@ MojoGrimoire.Check.libraryGetter 15339130527853877174
 
 MojoGrimoire.Check.viewParameters 4299155271987765066
 
-MojoGrimoire.Check.mathParameters 0
+MojoGrimoire.Check.mathParameters 14590941365695433132
 
-MojoGrimoire.Check.assertParameters 0
+MojoGrimoire.Check.assertParameters 5596662725662749820
 
-MojoGrimoire.Check.keywordOnly 0
+MojoGrimoire.Check.keywordOnly 2115535537812619314
 
-MojoGrimoire.Check.unmodelledParameters 0
+MojoGrimoire.Check.unmodelledParameters 6880707702289433349
 ```

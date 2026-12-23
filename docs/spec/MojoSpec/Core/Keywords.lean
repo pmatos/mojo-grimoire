@@ -81,7 +81,7 @@ MojoGrimoire.Core.misbinding? 268514890975231622
 
 MojoGrimoire.Core.viaMethod 15982255697112582321
 
-MojoGrimoire.Core.viaParts 3873208883329667582
+MojoGrimoire.Core.viaParts 1232749953087770997
 
 MojoGrimoire.Core.boundCallee 9224850042854982556
 
@@ -95,9 +95,9 @@ MojoGrimoire.Core.indices? 1241065703086723035
 
 MojoGrimoire.Core.indexOf 15256247591034228639
 
-MojoGrimoire.Core.givenPrefix 0
+MojoGrimoire.Core.givenPrefix 2803191517856450113
 
-MojoGrimoire.Core.givenCallee 0
+MojoGrimoire.Core.givenCallee 12113687149620255500
 
-MojoGrimoire.Core.givenNames 0
+MojoGrimoire.Core.givenNames 9671386676975059844
 ```

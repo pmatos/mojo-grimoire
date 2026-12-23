@@ -56,9 +56,9 @@ MojoGrimoire.Check.unfitSig 140170007900709481
 
 MojoGrimoire.Check.misfitMark 8488053270896045759
 
-MojoGrimoire.Check.mathSig 3249408655078817461
+MojoGrimoire.Check.mathSig 1629312509719451917
 
-MojoGrimoire.Check.mathSig.numbers 1526100734398662674
+MojoGrimoire.Check.mathSig.numbers 2935545431884113380
 
 MojoGrimoire.Check.unmetMark 5383937547398869304
 
@@ -66,7 +66,7 @@ MojoGrimoire.Check.numbersOfKind 4951804099332246906
 
 MojoGrimoire.Check.unmetError? 5797665934345541504
 
-MojoGrimoire.Check.mathSig.number 0
+MojoGrimoire.Check.mathSig.number 12550538924280255221
 
-MojoGrimoire.Check.mathSig.closeness 0
+MojoGrimoire.Check.mathSig.closeness 10778308308740777692
 ```

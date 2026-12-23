@@ -86,23 +86,23 @@ MojoGrimoire.Parse.walksTruths.boolable 16006778908218452103
 
 MojoGrimoire.Parse.ordersValues 4245216171446252594
 
-MojoGrimoire.Parse.TyEnv.sortCall 44528573717903064
+MojoGrimoire.Parse.TyEnv.sortCall 16482394974278493484
 
-MojoGrimoire.Parse.TyEnv.fittingCall 6924577321024620019
+MojoGrimoire.Parse.TyEnv.fittingCall 6135853853079472228
 
-MojoGrimoire.Parse.TyEnv.functionCall 8197056159950447467
+MojoGrimoire.Parse.TyEnv.functionCall 1155686261532401614
 
 MojoGrimoire.Parse.libraryNames 11093561164539990057
 
-MojoGrimoire.Parse.unmet 12243255756088035652
+MojoGrimoire.Parse.unmet 960199740000778790
 
-MojoGrimoire.Parse.TyEnv.mathCall 13015584696458004274
+MojoGrimoire.Parse.TyEnv.mathCall 6794927203413523753
 
 MojoGrimoire.Parse.divisorOfNone 4698910689823570937
 
-MojoGrimoire.Parse.TyEnv.assertCall 17981741291799713298
+MojoGrimoire.Parse.TyEnv.assertCall 9841074911961433059
 
 MojoGrimoire.Parse.typedFunctions 4584343389527028184
 
-MojoGrimoire.Parse.explicitFunction 10219315525203695483
+MojoGrimoire.Parse.explicitFunction 3610875826098585181
 ```

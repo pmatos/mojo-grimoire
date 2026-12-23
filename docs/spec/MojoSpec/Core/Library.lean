@@ -53,7 +53,7 @@ MojoGrimoire.Core.libraryFunctions 16066975084622520040
 
 MojoGrimoire.Core.libraryFunction? 2146755518582188391
 
-MojoGrimoire.Core.libraryHelpers 13093619823157364531
+MojoGrimoire.Core.libraryHelpers 1057573308681150086
 
 MojoGrimoire.Core.mathFunctions 17321361945835393935
 

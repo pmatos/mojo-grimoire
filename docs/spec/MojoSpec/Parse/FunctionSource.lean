@@ -116,7 +116,7 @@ MojoGrimoire.Parse.digitsSource 7464612149643390419
 
 MojoGrimoire.Parse.functionSource 6633251727090979595
 
-MojoGrimoire.Parse.functionNames 7908052257520596334
+MojoGrimoire.Parse.functionNames 3456751117093022462
 
 MojoGrimoire.Parse.functionDecl 15515440660592499575
 ```
