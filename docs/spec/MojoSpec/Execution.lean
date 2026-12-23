@@ -13,6 +13,7 @@ import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
 import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.VectorCalls
+import MojoSpec.Interp.TableCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.ListMethods
@@ -71,6 +72,9 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.NumberCalls "The functions of numbers" MojoSpec.Interp.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.VectorCalls "What the operations on vectors give" MojoSpec.Interp.VectorCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.TableCalls "The table operations" MojoSpec.Interp.TableCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Unwind "Reading operands when a getter raises" MojoSpec.Interp.Unwind (level := 1)}

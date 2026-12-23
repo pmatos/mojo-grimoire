@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
+import MojoGrimoire.Parse.StandingLiterals
 import MojoGrimoire.Parse.RefValues
 
 /-!

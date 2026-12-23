@@ -38,6 +38,8 @@ the getter's call returns before the value is evaluated: in
 So is one under a field or an element of the destination
 (`refSubscript`): `h[p(0)].n = p(7)` and `l[p(0)][p(1)] = p(7)` call
 `p(0)` and the getter before the rest of the destination and the value.
+There the getter supplies the reference even where the struct declares a
+setter: `d[k].n = v` changes the value in the dictionary.
 
 A range has no setter, so its index keeps the getter's type requirements
 even when a reference call occurs in the destination. For example, a singleton
@@ -76,7 +78,7 @@ value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
 two calls.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.placeRunsCall MojoGrimoire.Parse.exprRunsCall MojoGrimoire.Parse.anyRunsCall MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -130,30 +132,10 @@ has a subscript of a struct read late, so the reference is bound to the
 element that holds it: in `xs[0][0][f()] += 1`, to `xs[0]`.
 :::
 
-:::readable MojoGrimoire.Parse.eagerElems MojoGrimoire.Parse.eagerList MojoGrimoire.Parse.standing
-*Rule: a literal that stands.* Where a literal initializes a list, an
-array, a vector or an $`\mathsf{Int}` in a declaration of a variable, a typed discard, an
-assignment or a `return` that gives its type, each of its elements is read in its turn, at any depth. So a subscript read late is a
-call of its getter as a method there too: in
-`var q: List[Int] = [g[1], bump(g.v)]`, the getter runs before `bump`.
-A literal that gives a variable its type reads such a subscript late.
-An element $`[e]` expected as an $`\mathsf{Int}`, whose element has that
-type, stays a literal $`[e]_{\mathsf{Int}}` there and is built in its turn:
-`var ys: List[Int] = [[x], inc(x)]` reads `x` before `inc` changes it.
-Anywhere else, as in an argument, it is `e` itself.
-:::
-
-:::readable MojoGrimoire.Parse.keptLiteral
-*Rule: a literal as the value of an element.* An element of an
-$`\mathsf{Int}` takes its value as an argument of its setter. A literal
-$`[e]` given to it stays a literal, which is an operation: it is done with
-what $`e` reads before the setter reads the index.
-:::
-
 ```pins
 MojoGrimoire.Parse.targetCall 13850750754608630769
 
-MojoGrimoire.Parse.bindTarget 17725322727444391397
+MojoGrimoire.Parse.bindTarget 9577950271520718226
 
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
@@ -173,7 +155,7 @@ MojoGrimoire.Parse.inElement 16128143565911293704
 
 MojoGrimoire.Parse.indexStays 667485472506156489
 
-MojoGrimoire.Parse.getsReference 2378912157777178097
+MojoGrimoire.Parse.getsReference 17662692129691384165
 
 MojoGrimoire.Parse.variableIndex 2785626162850255632
 
@@ -203,13 +185,11 @@ MojoGrimoire.Parse.inPlaceThrough 6331799769601787341
 
 MojoGrimoire.Parse.refSubscript 10470820088658562183
 
-MojoGrimoire.Parse.keptLiteral 11894806174459780992
-
-MojoGrimoire.Parse.eagerElems 3446716988315523226
-
-MojoGrimoire.Parse.eagerList 9841241705348006618
-
-MojoGrimoire.Parse.standing 5970621618773761584
-
 MojoGrimoire.Parse.savedValue 15580445187226304469
+
+MojoGrimoire.Parse.setsSubscript 17403089798196950656
+
+MojoGrimoire.Parse.writtenCalls 7268876816577556602
+
+MojoGrimoire.Parse.writesThrough 11849041177925604552
 ```

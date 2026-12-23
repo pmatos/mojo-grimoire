@@ -82,7 +82,7 @@ def nonOperandKeywords : List String :=
 def startsOperand : Tok → Bool
   | .int _ | .float _ | .str _ => true
   | .ident x => !nonOperandKeywords.contains x
-  | .sym s => ["+", "-", "~", "*", "(", "[", "=="].contains s
+  | .sym s => ["+", "-", "~", "*", "(", "[", "{", "=="].contains s
   | .lineSemi _ | .newline | .indent _ | .dedent => false
 
 /-- Whether, after the name `List`, a field of it is next that the model
@@ -336,7 +336,7 @@ def primary (fuel : Nat) : P Term :=
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
-      if appliedGenerics.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
         expectSym "("
         return .expr (.list t (← exprList n ")"))
@@ -354,6 +354,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.sym "[") =>
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
+    | some (.sym "{") => let _ ← next; .expr <$> braces n [] []
     | _ => pure (.place (.var (← name)))
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
@@ -371,6 +372,20 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
     else
       expectSym close
       pure [e]
+
+/-- Reads what follows the keys `ks` and the values `vs` of a dictionary
+literal, up to its `}`. -/
+def braces (fuel : Nat) (ks vs : List Expr) : P Expr :=
+  match fuel with
+  | 0 => fail "a dictionary literal too long"
+  | n + 1 => do
+    if ← acceptSym "}" then return .call dictCall (ks ++ vs)
+    let k ← expr n
+    unless ← acceptSym ":" do fail "outside the subset: a set literal"
+    let (ks, vs) := (ks ++ [k], vs ++ [← expr n])
+    if ← acceptSym "," then braces n ks vs else
+      expectSym "}"
+      return .call dictCall (ks ++ vs)
 
 /-- Reads expressions separated by commas, up to the closing symbol
 `close`. -/

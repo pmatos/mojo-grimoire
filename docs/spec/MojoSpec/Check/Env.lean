@@ -65,7 +65,7 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a tuple literal whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -78,9 +78,10 @@ and a call of any other undeclared name is
 with no declared signature. A String operation has a signature that
 takes the receiver as its first argument, and an in-place operator of
 a number the signature that `numInPlaceSig` gives. The operations on a hasher have
-the signatures of `hashSig`, and the hidden functions of numbers those of
-`numberSig`, as those on vectors have those of `vectorSig`. A call that does not
-fit a function of the prelude with one declaration has the signature of `unfitSig`. The step that names an element
+the signatures of `hashSig`, those on a table the ones of `tableSig`, those on
+vectors the ones of `vectorSig`, and the hidden functions of numbers those of
+`numberSig`. A call that does not fit a function of the prelude with one
+declaration has the signature of `unfitSig`. The step that names an element
 which a loop made itself takes the value and gives it back.
 A method callee whose struct does not
 declare the method is `missingMethod` for the in-place method of
@@ -255,10 +256,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 17261160861740409343
+MojoGrimoire.Check.callSig 17887786798807892677
 
-MojoGrimoire.Check.methodSig 1097884935546926555
-
+MojoGrimoire.Check.methodSig 8712328319192390508
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 

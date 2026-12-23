@@ -248,18 +248,15 @@ that same place after a later assignment initializes it.
 ```pins
 MojoGrimoire.Interp.lenOf 535338610497926250
 
-
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
 MojoGrimoire.Interp.advanceRange 3441793750697807845
 
 MojoGrimoire.Interp.rangeCall 12946095687513579011
 
-
-MojoGrimoire.Interp.builtinResult 12327231628919672544
+MojoGrimoire.Interp.builtinResult 12054735647350775526
 
 MojoGrimoire.Interp.destroy 13971163623419584233
-
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 
@@ -304,7 +301,6 @@ MojoGrimoire.Interp.execWhile 15547401134401928267
 MojoGrimoire.Interp.execBlock 7259146791912172192
 
 MojoGrimoire.Interp.indexedRef 12559677530984718095
-
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 

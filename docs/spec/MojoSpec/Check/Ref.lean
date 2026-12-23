@@ -177,7 +177,8 @@ parameter the origin names, or a part of one through fields and elements
 of arrays, at any depth. An element of a list has an origin of its own,
 the list's interior, so returning one, or anything under one, is
 $`\mathsf{escapingReference}`.
-What an optional value holds is within the origin that names the value.
+What an optional value or a dictionary holds is within the origin that names
+the value.
 :::
 ```pins
 MojoGrimoire.Check.checkIteration 16259418438977437139
@@ -234,7 +235,7 @@ MojoGrimoire.Check.returnsPart 8520168600208928654
 
 MojoGrimoire.Check.registerValue 7489020698177068489
 
-MojoGrimoire.Check.returnsHeld 12570081053421788661
+MojoGrimoire.Check.returnsHeld 12875574370223737325
 
 MojoGrimoire.Check.viewSteps 4478006189107967794
 

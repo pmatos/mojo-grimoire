@@ -51,7 +51,7 @@ getter, is stored back then.
 :::
 
 :::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult
-*The operations on a hasher and on vectors.* Each reads its arguments before it releases
+*The operations on a hasher, on a table and on vectors.* Each reads its arguments before it releases
 the values last used there. The one that takes a value into a hasher then
 changes the hasher in its place.
 :::
@@ -79,7 +79,7 @@ MojoGrimoire.Interp.writingResult 11519594899530389852
 
 MojoGrimoire.Interp.printStmt 7778132899526204794
 
-MojoGrimoire.Interp.builtinResult 12327231628919672544
+MojoGrimoire.Interp.builtinResult 12054735647350775526
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 

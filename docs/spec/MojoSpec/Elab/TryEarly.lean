@@ -21,9 +21,11 @@ pins their fingerprint; the build fails when the Lean changes under it.
 function or initializer declared `raises`, or a name the program does not
 declare. A method call may raise when a struct declares a method of that
 name that raises, or none declares one. A call of a function value may
-raise when its type says so. An operator, a subscript, an assignment and
+raise when its type says so. An operator, a subscript and
 a condition may raise when some struct declares a special method, one
-whose name starts with `__`, that raises. An expression, place, statement
+whose name starts with `__`, that raises. `__enter__` and `__exit__` do not
+count, since only a `with` calls them. An assignment may raise when its
+target or its value may. An expression, place, statement
 or block may raise when one of its parts may.
 :::
 
@@ -44,7 +46,8 @@ except:
 
 $`x` dies right after `check(b)` returns, before `print("t2")`. A body
 that leaves by `return`, `break` or `continue` after that statement, or
-that has an `else` clause, keeps such a value to the end of the `try`.
+that has an `else` clause, or that is in a `with` whose `__exit__` takes
+errors, keeps such a value to the end of the `try`.
 Only which values the handler keeps matters, not their order.
 :::
 
@@ -64,7 +67,7 @@ MojoGrimoire.Elab.callRaises 4774392038215625833
 
 MojoGrimoire.Elab.methodRaises 1157516866383699011
 
-MojoGrimoire.Elab.dunderRaises 10355552201017342377
+MojoGrimoire.Elab.dunderRaises 16000878847256813582
 
 MojoGrimoire.Elab.exprRaises 2020635748858284221
 
@@ -72,7 +75,7 @@ MojoGrimoire.Elab.exprsRaise 4391646946306946221
 
 MojoGrimoire.Elab.placeRaises 12392852804423562401
 
-MojoGrimoire.Elab.stmtRaises 212848277404446610
+MojoGrimoire.Elab.stmtRaises 4612275028149908522
 
 MojoGrimoire.Elab.blockRaises 14754762948397140266
 
@@ -80,7 +83,7 @@ MojoGrimoire.Elab.blockLeaves 4956496616564896666
 
 MojoGrimoire.Elab.isDrop 111388403712458260
 
-MojoGrimoire.Elab.tryEarly 6579132115753587218
+MojoGrimoire.Elab.tryEarly 11289420971826253799
 
 MojoGrimoire.Elab.tryEarly_congr 14572507616626657816
 ```

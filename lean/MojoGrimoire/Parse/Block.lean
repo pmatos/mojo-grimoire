@@ -208,6 +208,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     else if ← acceptKw "while" then
       let c ← expr n
       pure [.whileLoop c (← block false n)]
+    else if ← acceptKw "with" then withRest n
     else if ← acceptKw "for" then
       markStmt
       let binding ← if ← acceptKw "var" then pure LoopBinding.var
@@ -224,6 +225,36 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let body ← withLocals (x :: boundIn parts) (block false n)
       pure [.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)]
     else simpleStmts n
+
+/-- Reads the rest of a `with` after its keyword, or after the comma that ends
+a manager and its target: `with A, B: body` is `with A:` around `with B: body`
+(`withForm`, #1821). -/
+def withRest (fuel : Nat) : P (List Stmt) :=
+  match fuel with
+  | 0 => fail "a statement too deeply nested"
+  | n + 1 => do
+    let held := heldManager (← expr n)
+    let target ← if ← acceptKw "as" then some <$> withTarget n else pure none
+    let taken := bindEntered target (enterCall held.2)
+    let _ ← markParts (.pass :: .pass :: .pass :: held.1 ++ taken.1)
+    let body ← withLocals (boundIn taken.1) (do
+      if ← acceptSym "," then
+        markStmt
+        withRest n
+      else block false n)
+    pure [withForm held taken body]
+
+/-- Reads what follows the `as` of a `with`: a name after an optional `var` or
+`ref`, a pattern in parentheses, or a place that exists. -/
+def withTarget (fuel : Nat) : P WithTarget :=
+  match fuel with
+  | 0 => fail "an expression too long"
+  | n + 1 => do
+    let written ← if ← acceptKw "var" then pure (some PatternKind.var)
+      else if ← acceptKw "ref" then pure (some .ref) else pure none
+    match written with
+    | some k => if ← atSym "(" then pure (k, ← namePattern (· == .sym ":") n) else pure (k, .place (.var (← declName)))
+    | none => pure (.var, ← expr n)
 
 /-- Reads a statement after its `comptime`: an `if` or a `for` whose
 condition or values are known before the program runs, a claim, or a
