@@ -38,6 +38,20 @@ structure Token where
   line : Nat
   deriving DecidableEq, Repr
 
+/-- The words that Mojo reserves beyond `Core.Name.keywords`: those of
+other statements and expressions, and those it keeps for later. None of
+them can name a variable, a parameter, a field, a function or a struct,
+or stand where a type or a name is read (#929). `alias` is not among
+them. -/
+def reservedWords : List String :=
+  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
+   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
+   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
+   "__mlir_region"]
+
+/-- The keywords, which are not names. -/
+def keywords : List String := Core.Name.keywords ++ reservedWords
+
 /-- An error in the text of a program, found by the lexer or the parser: its
 line and what went wrong. -/
 structure SyntaxError where

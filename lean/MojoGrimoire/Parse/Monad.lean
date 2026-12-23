@@ -124,6 +124,9 @@ def failMissing {α : Type} (message : String) : P α := do
   let line ← curLine
   throw ⟨if here then line else min line st.last, message⟩
 
+/-- Fails with a syntax error at the token read last. -/
+def failBefore {α : Type} (message : String) : P α := do throw ⟨(← get).last, message⟩
+
 /-- Reads the next token. -/
 def next : P Tok := do
   match (← get).toks with

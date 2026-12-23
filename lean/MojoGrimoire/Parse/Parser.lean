@@ -23,20 +23,6 @@ open MojoGrimoire.Core
 reads as the statement `loopExit` (#276). -/
 def loopExits : List String := Core.Name.loopExits
 
-/-- The words that Mojo reserves beyond `Core.Name.keywords`: those of
-other statements and expressions, and those it keeps for later. None of
-them can name a variable, a parameter, a field, a function or a struct,
-or stand where a type or a name is read (#929). `alias` is not among
-them. -/
-def reservedWords : List String :=
-  ["as", "assert", "async", "await", "case", "class", "comptime", "del", "except",
-   "finally", "for", "from", "global", "import", "in", "is", "lambda", "match", "nonlocal",
-   "raise", "trait", "try", "with", "yield", "__enum", "__extension", "__match",
-   "__mlir_region"]
-
-/-- The keywords, which are not names. -/
-def keywords : List String := Core.Name.keywords ++ reservedWords
-
 /-- The keywords that start an expression or a pattern of their own,
 outside the subset, where a name or a type is read: a syntax error at the
 token after the keyword, which may stand on a later line, inside

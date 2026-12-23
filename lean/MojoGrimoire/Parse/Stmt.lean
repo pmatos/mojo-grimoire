@@ -176,7 +176,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) :
     if (← peek) == some .newline then
       expectNewline
       if ← atEnd then return (empty, [])
-      let some (.indent _) ← peek | failMissing emptyBody
+      let some (.indent _) ← peek | failBefore emptyBody
       let _ ← next
       if ← atDocstring then
         unless ← docstringOnly false do let _ ← next
@@ -245,7 +245,7 @@ def traitDecl (fuel : Nat) : P (StructDecl × List Member) := do
       deinit := none, methods := [], conformances := parents, trait := true }
   expectNewline
   if ← atEnd then return (empty, [])
-  let some (.indent _) ← peek | failMissing emptyBody
+  let some (.indent _) ← peek | failBefore emptyBody
   let _ ← next
   if ← atDocstring then
     unless ← docstringOnly false do let _ ← next
@@ -335,7 +335,7 @@ to them (`bindBuiltinNames`), in the declarations it gives too. -/
 def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks, lines := [], bodies := [], imports := importsOf toks }
+    { toks := afterModuleDocstring toks, lines := [], bodies := [], imports := importsOf toks }
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

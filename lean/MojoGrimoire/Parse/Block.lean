@@ -50,7 +50,8 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "pass" then pure [.pass]
-    else if (← get).ellipsis.isSome && (← acceptSym "...") then
+    else if (← atSym "...") && (← get).ellipsis.isSome then
+      let _ ← next
       modify fun s => { s with ellipsis := some true }
       pure [.pass]
     else if let some k ← loopExits.findM? acceptKw then
@@ -93,7 +94,7 @@ def simpleStmt (fuel : Nat) : P (List Stmt) :=
         | .expr (.call "$tuple" es) => patternRest n es
         | .expr e => do
           if let some store := sliceStore e then
-            if (← acceptSym "=") || (← acceptOp augOps).isSome then
+            if ← if ← acceptSym "=" then pure true else pure (← acceptOp augOps).isSome then
               let _ ← expr n
               return [.expr store]
           -- A call that returns a reference is a place to write (#1010).
@@ -277,8 +278,8 @@ def block (doc : Bool) (fuel : Nat) : P (List Stmt) :=
       if ← atEnd then
         markStmt
         return [.pass]
-      if !doc && (← peek2) matches some (.indent _) then failMissing emptyBody
-      let some (.indent _) ← peek | failMissing emptyBody
+      if !doc && (← peek2) matches some (.indent _) then failBefore emptyBody
+      let some (.indent _) ← peek | failBefore emptyBody
       let _ ← next
       if doc && (← atDocstring) then
         let l ← curLine

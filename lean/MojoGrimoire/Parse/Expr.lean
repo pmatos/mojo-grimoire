@@ -98,11 +98,12 @@ def atListField : P Bool := do
   | _, _ => pure false
 
 /-- After the first string literal of an expression, join the decoded
-text of every adjacent literal (#1205). A docstring must still be a
+text of every adjacent literal (#1205), from the one on the line `line`,
+and give the line of the last. A docstring must still be a
 single token, so only a primary expression reads a run. -/
-def stringRest (s : String) : List Token → String × List Token
-  | ⟨.str t, _⟩ :: rest => stringRest (s ++ t) rest
-  | toks => (s, toks)
+def stringRest (s : String) (line : Nat) : List Token → String × Nat × List Token
+  | ⟨.str t, l⟩ :: rest => stringRest (s ++ t) l rest
+  | toks => (s, line, toks)
 
 /-- The declaration that brackets after the place `p` name, as `applied`
 reads them (`appliedPlace`). After a member they name a method only when a
@@ -306,8 +307,8 @@ def primary (fuel : Nat) : P Term :=
     | some (.float d) => let _ ← next; .expr <$> floatLiteral d
     | some (.str s) =>
       let _ ← next
-      let (text, rest) := stringRest s (← get).toks
-      modify fun st => { st with toks := rest }
+      let (text, line, rest) := stringRest s (← get).last (← get).toks
+      modify fun st => { st with toks := rest, last := line }
       pure (.expr (.str text))
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
@@ -351,6 +352,7 @@ def primary (fuel : Nat) : P Term :=
     | some (.sym "[") =>
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
+    | some (.indent _) => fail "a line at the column of no statement"
     | _ => fail "expected an expression"
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or

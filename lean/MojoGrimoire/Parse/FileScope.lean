@@ -29,10 +29,10 @@ def bareLine (ts : List Token) : Bool :=
     | [.sym "..."] => true
     | _ => false
 
-/-- The error of the declaration's name that starts `ts`, if it has none
-that can be bound. -/
-def nameError (ts : List Token) : Option SyntaxError :=
-  match nonDiscardName.run { toks := ts, lines := [], bodies := [] } with
+/-- The error of the declaration's name that starts `ts`, after a word on the
+line `line`, if it has none that can be bound. -/
+def nameError (line : Nat) (ts : List Token) : Option SyntaxError :=
+  match nonDiscardName.run { toks := ts, last := line, lines := [], bodies := [] } with
   | .ok _ => none
   | .error e => some e
 
@@ -53,7 +53,7 @@ def importLineError (ts : List Token) : Option SyntaxError :=
 /-- The error of the constant whose `comptime` stands on the line `line`
 before `ts`: its name must stand on that line, and more must follow it. -/
 def constantError (line : Nat) (ts : List Token) : Option SyntaxError :=
-  match nameError ts, (ts.drop 1).head? with
+  match nameError line ts, (ts.drop 1).head? with
   | some e, _ => some e
   | none, some t => if [.sym "[", .sym ":", .sym "=", .sym ","].contains t.tok then none
       else some ⟨line, "expected '=' in a comptime declaration"⟩
@@ -83,10 +83,10 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   let error : Option SyntaxError := some ⟨t.line, "expected a struct or a function"⟩
   let after := ts.head?.map (·.tok)
   match t.tok with
-  | .ident "def" | .ident "struct" | .ident "trait" => if first then nameError ts else error
+  | .ident "def" | .ident "struct" | .ident "trait" => if first then nameError t.line ts else error
   | .ident "fn" | .ident "__extension" | .ident "__enum" | .sym "@" => none
   | .ident "from" | .ident "import" => if decorated then error else importLineError (t :: ts)
-  | .ident "async" => if after == some (.ident "def") then nameError (ts.drop 1) else error
+  | .ident "async" => if after == some (.ident "def") then nameError t.line (ts.drop 1) else error
   | .ident "comptime" =>
     if [some (.ident "if"), some (.ident "for"), some (.ident "while"),
         some (.ident "assert")].contains after then error else constantError t.line ts
@@ -135,17 +135,20 @@ def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxE
               constant := u == .ident "comptime" || u == .ident "var" || u == .ident "struct" && inline
               parts := ![.sym "@", .ident "def", .ident "struct", .ident "trait", .ident "async"].contains u } ts
 
+/-- The tokens of a file after its docstring: a string literal alone on the
+first line. -/
+def afterModuleDocstring : List Token → List Token
+  | ⟨.str _, _⟩ :: ⟨.newline, _⟩ :: ts => ts
+  | ts => ts
+
 /-- The first error at file scope of the file of the tokens `ts`, if any: an
 indented first line, or the error of the first line outside every block that
 has one (`fileLineError`). A string literal alone on the first line is
 skipped, as the module's docstring. -/
 def fileScopeError (ts : List Token) : Option SyntaxError :=
   match ts with
-  | [] => none
-  | t :: rest => match t.tok, rest with
-    | .indent _, _ => some ⟨t.line, "expected a struct or a function"⟩
-    | .str _, n :: rest' => walkLines fileLineError false {} (if n.tok == .newline then rest' else ts)
-    | _, _ => walkLines fileLineError false {} ts
+  | ⟨.indent _, l⟩ :: _ => some ⟨l, "expected a struct or a function"⟩
+  | _ => walkLines fileLineError false {} (afterModuleDocstring ts)
 
 /-- The error of the member of a struct or a trait that starts with `t`,
 before the tokens `ts`, if it is one that precedes the errors of the types and
@@ -157,7 +160,7 @@ def memberLineError (t : Token) (ts : List Token) (first _decorated : Bool) : Op
     match memberName.run { toks := ts, last := t.line, lines := [], bodies := [] } with
     | .ok _ => none
     | .error e => some e
-  | .ident "var" => nameError ts
+  | .ident "var" => nameError t.line ts
   | .ident "comptime" => constantError t.line ts
   | .ident "pass" | .sym "..." => partEnd ts
   | .ident "fn" | .sym "@" => none

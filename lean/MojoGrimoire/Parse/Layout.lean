@@ -175,6 +175,17 @@ def Layout.needs (st : Layout) (next : Tok) : Bool :=
       ["==", "!=", "<=", ">=", ":="].contains s)
   | _ => false
 
+/-- Whether the token `next` starts a line after a word that a name follows
+on its own line, as something that is no name there: any word after `def`, and
+otherwise a word that is no value and, for a type and a field, no keyword. The
+name is missing before anything else. -/
+def Layout.misplacedName (st : Layout) (next : Tok) : Bool :=
+  match st.last, next with
+  | .ident "def", .ident _ | .ident "async", .ident _ => true
+  | .ident "comptime", .ident x => !["True", "False", "None", "Self", "not", "if", "for", "while"].contains x
+  | _, .ident x => !(["None", "Self"] ++ keywords).contains x
+  | _, _ => false
+
 /-- The line of the error when the line `m`, which starts with `next`, does
 not go on with the statement that ends on the line `n`: that of what may not
 start a line, or that where something is missing. -/
@@ -186,7 +197,7 @@ def Layout.breakLine (st : Layout) (next : Tok) (m n : Nat) : Nat :=
     | .function => next == .sym ":" || st.opensSignature next
     | .constant => st.last == .sym "=" || next == .sym "="
     | _ => st.opensSignature next
-  if st.names || own then m else n
+  if if st.names then st.misplacedName next else own then m else n
 
 /-- Whether the line at the column `c` that starts with `next` goes on with
 the statement, outside brackets. -/
@@ -198,25 +209,27 @@ def Layout.goesOn (st : Layout) (c : Nat) (next : Tok) : Bool :=
       st.names && next != .sym "(" then false
   else
     let deeper := c > st.column && !st.oneLine
-    st.needs next || match next with
+    -- What is before the line is not complete, but may end there.
+    let awaits := match st.last with
+      | .ident k => k == "return" || k == "raise"
+      | .sym s => s == "," || s.endsWith "="
+      | _ => false
+    st.needs next || deeper && awaits || match next with
       | .ident "else" => st.conditions > 0
       | .ident "in" => st.target || deeper
       | .ident "as" => st.head == .clause && st.waits
       | .sym ":" => deeper || (if st.waits then st.head == .clause else true)
       | .sym "," => deeper || st.head == .asserts
-      | .str _ => deeper && (st.last matches .str _ | .ident "return" | .ident "raise" | .sym "=" | .sym ",")
-      | _ => deeper && (carriesOn next || match st.last with
-        | .ident k => k == "return" || k == "raise"
-        | .sym "^" => startsTransferred next
-        | .sym s => s == "," || s.endsWith "="
-        | _ => false)
+      | .str _ => deeper && (st.last matches .str _)
+      | _ => deeper && (carriesOn next || st.last == .sym "^" && startsTransferred next)
 
 /-- Whether the line at the column `c` that starts with `next` goes on with
 what is in the brackets of a group or a list. -/
 def Layout.goesOnInGroup (st : Layout) (c : Nat) (next : Tok) : Bool :=
   c > st.column && !st.oneLine || st.needs next ||
     [.ident "else", .ident "for", .sym ",", .sym ":", .sym ")", .sym "]"].contains next ||
-    !(st.last == .sym "," || endsOperand st.last && carriesOn next || st.last == .sym "^" && startsTransferred next)
+    !(st.last == .sym "," || endsOperand st.last && carriesOn next || st.last == .sym "^" && startsTransferred next ||
+      (st.last matches .str _) && (next matches .str _))
 
 /-- Whether the tokens `ts` start with a string alone on its line, and the
 column of the line after it, if there is one. -/
