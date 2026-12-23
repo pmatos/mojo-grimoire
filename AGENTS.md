@@ -14,9 +14,10 @@ so that the next agent, starting cold, can continue from the repository alone.
 
 A complete model comes first (ADR-2026-12-13-1320). Until gate GM, a
 complete v1 model, pick work that adds the language the model lacks or
-widens conformance, before anything else. The soundness proofs are parked:
-they live in `proofs/`, build only nightly, and no PR adds to them or
-repairs them unless the human asks (ADR-2026-12-13-1321).
+widens conformance, before anything else. The soundness proofs resumed on
+2026-12-23, beside that work and never in its way: they live in `proofs/`,
+build only nightly, and are repaired in PRs of their own, the easiest
+first (ADR-2026-12-13-1321).
 
 ## Direction questions and standing rules
 
@@ -261,15 +262,17 @@ commands until it succeeds. Start agents in another worktree with
   `lean/MojoGrimoire/Soundness/Statement.lean`,
   `proofs/MojoGrimoireProofs/Soundness/Source.lean` or
   `lean/MojoGrimoire/Core/Source.lean`.
-- The proofs in `proofs/` are parked (ADR-2026-12-13-1321). A change to
-  `lean/` never edits `proofs/`, and never waits for it: the nightly
-  `proofs.yml` reports when the proofs stop building, and the human
-  decides when to repair them. No module of `lean/` imports `proofs/`.
-- While the proofs are parked, CI runs no pinned-statement check and no
-  fragment widens; the manifest in `docs/pinned-statements/` stays as it
-  is. Its rules ([proof trust](docs/decisions/lean-model-trust.md),
-  ADR-2026-12-05-0915, ADR-2026-12-07-1250) apply again when the proofs
-  come back. Mergify still leaves a PR that changes the manifest, its
+- A change to `lean/` never edits `proofs/`, and never waits for it
+  (ADR-2026-12-13-1321). `proofs/` holds the proofs that hold against
+  today's model, and `proofs-broken/`, which no build reads, holds the
+  others. The nightly `proofs.yml` fails when a change to the model breaks
+  one more; a PR of its own then repairs it or moves it to
+  [`proofs-broken/`](proofs-broken/README.md). No module of `lean/`
+  imports `proofs/`.
+- Until the main soundness theorems hold again, CI runs no pinned-statement
+  check and no fragment widens. A pinned statement still changes only with
+  the human's approval ([proof trust](docs/decisions/lean-model-trust.md),
+  ADR-2026-12-05-0915, ADR-2026-12-07-1250). Mergify still leaves a PR that changes the manifest, its
   check or the build config for the human to queue: leave such a PR a
   draft, and never post `@mergifyio queue` or any other Mergify command
   on it.

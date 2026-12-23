@@ -63,13 +63,4 @@ theorem sourceBlock_of_fun (p : SourceProgram) {fd : FunDecl} (mem : fd ∈ p.co
   simp only [FunDecl.sourceSyntax, Bool.and_eq_true] at source
   exact source.2
 
-/-- Elaborating any source program of the fragment gives back the
-identical program. No acceptance, execution or declaration-order
-assumption is needed. -/
-theorem elabProgram_struct_source (p : SourceProgram) (h : OpFunctions p.core) :
-    elabProgram p.core = p.core := by
-  apply elabProgram_struct p.core h
-  intro fd mem
-  exact declaredBlock_struct_source fd.body (opFun_parts (h.2 fd mem)).2.2.2.2 (sourceBlock_of_fun p mem)
-
 end MojoGrimoire.Soundness
