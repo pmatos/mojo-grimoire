@@ -1,11 +1,14 @@
 import MojoGrimoire.Driver.Files
+import MojoGrimoire.Driver.Surroundings
 import MojoGrimoire.Interp.Run
 import MojoGrimoire.Print.Source
 
 /-!
 The command-line driver: `mojo-grimoire FILE.mojo [--fuel N]` parses,
 checks, elaborates and runs a `.mojo` file, as the compiler's `mojo run`
-does. `mojo-grimoire --print FILE.mojo` parses the file and prints the
+does. The program finds only the files, input, variables and arguments that
+the command line gives it (`MojoGrimoire.Driver.Surroundings`).
+`mojo-grimoire --print FILE.mojo` parses the file and prints the
 program back as Mojo source (`MojoGrimoire.Print`), which shows how the
 model reads it, with the exit code 0, or 3 on a syntax error.
 
@@ -106,18 +109,38 @@ def RunError.name : RunError → String
 /-- The fuel of a run unless the command line gives another. -/
 def defaultFuel : Nat := 100000000
 
-/-- What the command line asks for: to run a file with some fuel, or to
-print it back. -/
+/-- How to run a program: its fuel, and what it finds around it. -/
+structure RunOptions where
+  fuel : Nat := defaultFuel
+  around : Surroundings := {}
+
+/-- What the command line asks for: to run a file, or to print it back. -/
 inductive Command where
-  | run (file : String) (fuel : Nat)
+  | run (file : String) (options : RunOptions)
   | print (file : String)
+
+/-- The command that runs the file `file`, if it is known yet, or the one that
+the arguments name, with `options` and those that the arguments add. -/
+def parseRun (file : Option String) (options : RunOptions) : List String → Option Command
+  | [] => file.map (.run · options)
+  | "--" :: arguments => file.map (.run · { options with around.arguments := arguments })
+  | "--stdin" :: rest => parseRun file { options with around.stdin := true } rest
+  | "--fuel" :: n :: rest => do parseRun file { options with fuel := ← n.toNat? } rest
+  | "--root" :: dir :: rest => parseRun file { options with around.root := some dir } rest
+  | "--env" :: v :: rest => do
+    let environment := options.around.environment ++ [← variableOf v]
+    parseRun file { options with around.environment := environment } rest
+  | x :: rest => if file.isSome || x.startsWith "--" then none else parseRun (some x) options rest
 
 /-- The command that the command-line arguments give. -/
 def parseArgs : List String → Option Command
-  | [file] => some (.run file defaultFuel)
-  | [file, "--fuel", n] => n.toNat?.map (.run file ·)
   | ["--print", file] => some (.print file)
-  | _ => none
+  | args => parseRun none {} args
+
+/-- How the command line is written. -/
+def usage : String :=
+  "usage: mojo-grimoire FILE.mojo [--fuel N] [--root DIR] [--stdin] [--env NAME=TEXT]... [-- ARG...]\n" ++
+  "       mojo-grimoire --print FILE.mojo"
 
 /-- The file that a command reads. -/
 def Command.file : Command → String
@@ -151,12 +174,15 @@ def reportRejected (mark : String) (r : Rejection) : IO UInt32 := do
   IO.eprintln s!"rejected: {CheckError.className r.error} in {writtenName mark (baseName r.decl)}"
   pure 1
 
-/-- Runs the program `prog`, with `fuel`, and gives the exit code. `linked`
-gives the exit code of an error of the checker that stands for one of
-another kind (`reportLinkError`). -/
-def runProgram (prog : Program) (fuel : Nat) (linked : CheckError → Option (IO UInt32) := fun _ => none) :
-    IO UInt32 := do
-  match runText prog fuel with
+/-- Runs the program `prog` of the file `file`, as `options` says, and gives
+the exit code. `linked` gives the exit code of an error of the checker that
+stands for one of another kind (`reportLinkError`). -/
+def runProgram (file : String) (prog : Program) (options : RunOptions)
+    (linked : CheckError → Option (IO UInt32) := fun _ => none) : IO UInt32 := do
+  let before ← options.around.load file
+  let (outcome, after) := runIn prog before options.fuel (parts := printedText)
+  options.around.save before after
+  match outcome with
   | .rejected r =>
     if let some report := linked r.error then return ← report
     reportRejected prog.mark r
@@ -195,7 +221,7 @@ def unknownName : CheckError → Option Name
 
 /-- Runs the program of the main file `file`, with the text `source` and the
 files that it imports. -/
-def runFiles (file source : String) (fuel : Nat) : IO UInt32 := do
+def runFiles (file source : String) (options : RunOptions) : IO UInt32 := do
   match MojoGrimoire.Parse.joinFiles (← loadFiles file source) with
   | .error e => reportLinkError e
   | .ok joined =>
@@ -210,25 +236,25 @@ def runFiles (file source : String) (fuel : Nat) : IO UInt32 := do
     | .error (.rejected r) =>
       if let some report := linked r.error then return ← report
       reportRejected joined.mark r
-    | .ok prog => runProgram prog fuel linked
+    | .ok prog => runProgram file prog options linked
 
 /-- Runs the driver on the command-line arguments `args`, and gives the
 exit code. -/
 def main (args : List String) : IO UInt32 := do
   let some cmd := parseArgs args
-    | IO.eprintln "usage: mojo-grimoire FILE.mojo [--fuel N] | mojo-grimoire --print FILE.mojo"; pure 4
+    | IO.eprintln usage; pure 4
   let file := cmd.file
   let source ← try IO.FS.readFile file catch e => do
     IO.eprintln s!"cannot read {file}: {e}"
     return 4
-  let fuel ← match cmd with
+  let options ← match cmd with
     | .print _ => return (← printBack source)
-    | .run _ fuel => pure fuel
-  if importsFiles source then return ← runFiles file source fuel
+    | .run _ options => pure options
+  if importsFiles source then return ← runFiles file source options
   match MojoGrimoire.Parse.parseSubset source with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
   | .error (.rejected r) => reportRejected "" r
-  | .ok prog => runProgram prog fuel
+  | .ok prog => runProgram file prog options
 
 end MojoGrimoire.Driver
