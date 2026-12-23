@@ -34,10 +34,9 @@ parameter; and of the function type, for a function value.
 :::
 
 ```pins
+MojoGrimoire.Parse.Callee 13640460736652066699
 
-MojoGrimoire.Parse.Callee 14777466925648466560
-
-MojoGrimoire.Parse.formalParams 11287320731976893246
+MojoGrimoire.Parse.formalParams 8505673512058576311
 
 MojoGrimoire.Parse.marked 3630719498658498988
 

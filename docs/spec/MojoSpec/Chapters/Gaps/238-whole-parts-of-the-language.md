@@ -27,8 +27,9 @@ be unrecognized.
   overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
-- A member of `s[i, j]`, `s[i, j] op= v` with a call among the indices,
-  and default values other than literals and constants
+- Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
+  with a call among the indices, names in backticks, and default values other
+  than literals and constants
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
   variadic parameters.
 - An `import` from the standard library of a name that the specification
