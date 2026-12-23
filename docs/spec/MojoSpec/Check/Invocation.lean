@@ -27,8 +27,8 @@ is a literal of the same text, and the sum of two literals is the
 literal of the joined text, however they nest
 (`StringOp.literalResult`). After matching,
 a mutable argument must be disjoint from all other borrowed places.
-Conversion of a String to `Int` must be allowed to raise, even if its
-argument is known to represent an integer, and so must a String's
+Conversion of a text to a number must be allowed to raise, even if its
+argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
 instantiated, and an error there is `violatedConstraint`. The conditions of an operation on
@@ -90,7 +90,7 @@ String there. `sep` is checked before `end`, and both after the values.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 12889905969769475875
+MojoGrimoire.Check.checkInvocation 12374565616658340428
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -109,7 +109,6 @@ MojoGrimoire.Check.sliceMisfit 892760068177364060
 MojoGrimoire.Check.stringIndexError 11125678028002649899
 
 MojoGrimoire.Check.rejectStringMethod 14896338565947489308
-
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 

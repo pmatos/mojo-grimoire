@@ -292,7 +292,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 10819400340295131488
+MojoGrimoire.Check.StringOp.signature 5985134919732424623
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

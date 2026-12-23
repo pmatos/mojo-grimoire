@@ -34,6 +34,7 @@ import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
 import MojoSpec.Parse.String
+import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.Implicit
@@ -145,6 +146,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.InferFn "Inference of function values" MojoSpec.Parse.InferFn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TextFunctions "Functions of a text" MojoSpec.Parse.TextFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}

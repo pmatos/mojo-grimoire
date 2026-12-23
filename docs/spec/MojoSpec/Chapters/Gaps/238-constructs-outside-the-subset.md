@@ -7,7 +7,7 @@ rejected program. Some limits depend on the values reached during a run.
 def main():
     var r = range(3)
     var it = reversed(r)    # a reversed iterator
-    var n = "hello".find("l")   # a member of a literal not yet defined
+    var n = "a b".split()   # a member of a literal not yet defined
 ```
 
 - A `for` loop over anything other than a range value
@@ -56,14 +56,17 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.find(t)`, `s.strip()` or `s.split()`, and a member
-  that is not a method, such as `s.ASCII_LETTERS`. A method named
+  yet, such as `s.strip()` or `s.split()`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
-  holds for a member of a quoted literal, such as `"ab".find("b")`; a name
+  holds for a member of a quoted literal, such as `"ab".strip()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A view of a String, `StringSpan`, a t-string, a loop over the characters of
+  a String, a `Codepoint`, and a method of a constant such as
+  `String.digits.find("3")`
+  ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - A struct that `join` or `format` writes, by its own writer or, with
   `{!r}`, as its representation, such as `",".join([P(1)])` for a
   writable struct `P`

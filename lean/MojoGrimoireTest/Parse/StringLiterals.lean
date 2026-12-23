@@ -42,7 +42,7 @@ private def mutString : List String := ["def m(mut s: String):", "    s += \"x\"
 #guard rejects ["var xs = [\"a\", \"b\"]", "xs.append(\"c\")"] "unknownAttribute"
 
 -- A member of a literal that the model has no operation for yet.
-#guard outside ["print(\"ab\".find(\"b\"))"] 1
+#guard rejects ["var s = String(1)", "print(\"ab\".find(s))"] "typeMismatch"
 #guard outside ["var n = \"a,b\".split(\",\")"] 1
 
 /-- Two overloads of `f`, one of which takes a String. -/
