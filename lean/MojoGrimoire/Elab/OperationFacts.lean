@@ -37,9 +37,11 @@ theorem elabExpr_uses (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place) :
     simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabOps_uses,
       elabPlaceSum_uses _ p]
   | .binary op a b =>
-    simp only [elabExpr]
+    cases h : shortCircuit op a
+    case true => simp [elabExpr, uses, h]
+    simp only [elabExpr, h, Bool.false_eq_true, ↓reduceIte]
     (repeat' split) <;>
-      simp [Elaborated.op, Elaborated.opAt, uses, elabExpr_uses, elabLate_uses]
+      simp [Elaborated.op, Elaborated.opAt, uses, h, elabExpr_uses, elabLate_uses]
   | .unary op a => simp [elabExpr, Elaborated.op, Elaborated.opAt, uses, elabExpr_uses]
   | .list t es =>
     simp only [elabExpr]
@@ -155,7 +157,9 @@ theorem elabExpr_dropped (ctx : Ctx) (top : Bool) (e : Expr) (after : List Place
     simp [elabExpr, Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn, elabOps_dropped,
       elabPlaceSum_dropped _ p]
   | .binary op a b =>
-    simp only [elabExpr]
+    cases h : shortCircuit op a
+    case true => simp [elabExpr, h]
+    simp only [elabExpr, h, Bool.false_eq_true, ↓reduceIte]
     split
     · split <;> split <;> simp_all [Elaborated.op, droppedIn_withDropsOf, droppedIn, elabExpr_dropped]
     · (repeat' split) <;> simp [Elaborated.op, Elaborated.opAt, droppedIn_withDropsOf, droppedIn,

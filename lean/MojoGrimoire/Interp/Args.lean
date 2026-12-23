@@ -117,7 +117,7 @@ and a string literal is written as it is. `String` writes its arguments
 `twice`, first to find how long the text is. Also the values that the
 arguments made, temporaries that die once their text is written (#1333),
 in the order in which they were made: a literal is built once every
-argument is evaluated. -/
+argument is evaluated. A view owns none of the elements that it shows. -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) (twice := false) : EvalM ((String → String → String) × List Value) := do
   let (layout, args) := splitLayout args
@@ -129,8 +129,9 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
     | .inl t => pure (Sum.inl t)
     | .inr (.loc r) => do pure (.inr ((← shownList (← readRef r)).narrow, none))
     | .inr o => do
-      let v := (← shownList (← load o)).narrow
-      pure (.inr (v, some (o matches .literal ..)))) os
+      let made ← load o
+      let v := (← shownList made).narrow
+      pure (.inr (v, if made matches .view .. then none else some (o matches .literal ..)))) os
     (stage := fun
       | .inr o => do pure ((← stageWith call o).map Sum.inr)
       | .inl _ => pure none)
@@ -153,7 +154,7 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
   let v ← match init with
     | some e => eval e
     | none => blank
-  pure ((x, ⟨← alloc v.narrow, true, t, false⟩) :: env)
+  pure ((x, ⟨← alloc v.narrow, true, t, false, none⟩) :: env)
 
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a

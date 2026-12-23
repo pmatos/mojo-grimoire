@@ -19,11 +19,14 @@ such a condition.
 namespace MojoGrimoire.Core
 
 /-- A way out of a body other than its normal end: a `break` or a
-`continue` of the loop around it, an error, or a `return`. -/
+`continue` of the loop around it, an error, or a `return`. An error of the
+`else` clause of a `try` goes `around` the handler beside it. No cleanup has
+a copy for that way: past the `try` it is an error like any other (#1593). -/
 inductive Way where
   | exit (k : LoopExit)
   | raised
   | returned
+  | around
   deriving DecidableEq, Repr
 
 /-- The name of a way in a condition that selects its copy. -/
@@ -32,9 +35,10 @@ def Way.name : Way → Name
   | .exit .continueLoop => "$continued"
   | .raised => "$raised"
   | .returned => "$returned"
+  | .around => "$around"
 
 /-- The ways, in the order in which a cleanup holds their copies. -/
-def Way.all : List Way := [.returned, .exit .breakLoop, .exit .continueLoop, .raised]
+def Way.all : List Way := [.returned, .exit .breakLoop, .exit .continueLoop, .raised, .around]
 
 /-- The condition of the `if` whose first block is the copy of the cleanup
 for the way `w`. -/
@@ -47,7 +51,7 @@ def wayOf : Expr → Option Way
 
 /-- The condition for a way names it. -/
 @[simp] theorem wayOf_head (w : Way) : wayOf w.head = some w := by
-  rcases w with ⟨_ | _⟩ | _ | _ <;> decide
+  rcases w with ⟨_ | _⟩ | _ | _ | _ <;> decide
 
 /-- A cleanup with the copies `ws` for their ways and `normal` for the
 normal end. -/
@@ -62,5 +66,11 @@ def wayCopy (w : Option Way) (b : List Stmt) : List Stmt :=
     | some v => if w == some v then yes else wayCopy w no
     | none => b
   | b => b
+
+/-- The place that the statement `s` gives a value once its call is done. -/
+def filled : Stmt → Option Place
+  | .decl x .. => some (.var x)
+  | .assign p _ => some p
+  | _ => none
 
 end MojoGrimoire.Core
