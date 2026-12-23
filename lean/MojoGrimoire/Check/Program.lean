@@ -153,7 +153,7 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
-`ImplicitlyCopyable`. The first field that cannot is the error, since the
+`ImplicitlyCopyable`, unless `sd` has a copy initializer of its own. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
@@ -162,7 +162,7 @@ def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
   for (f, t) in sd.fields do
     let copies := copyingOf prog (heldBy f t)
-    let ok := match sd.copying with
+    let ok := sd.copyInit.isSome || match sd.copying with
       | .none => true
       | .explicit => copies != Copying.none
       | .implicit => copies == Copying.implicit

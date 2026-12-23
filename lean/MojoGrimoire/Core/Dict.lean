@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Syntax
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Variant
 
 /-!
 The types of dictionaries and sets (#1770).
@@ -70,10 +71,12 @@ def constrainedLookup (t : Ty) (m : Name) : Bool :=
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it
-holds: a comparison of tuples (#1332), and the methods of a dictionary or a
+holds: a comparison of tuples (#1332), one of variants for equality (#2059), and the methods of a dictionary or a
 set that copy or compare what is in it (#1770). -/
 def constrainedMethod (t : Ty) (m : Name) : Bool :=
-  isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m
+  isTupleTy t && (BinOp.ofMethod m).isSome || constrainedLookup t m || match t with
+    | .struct s => isVariantName s && (m == "__eq__" || m == "__ne__")
+    | _ => false
 
 /-- The hidden list of the pairs of a dictionary or the elements of a set. -/
 def entriesField : Name := "$entries"

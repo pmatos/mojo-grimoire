@@ -11,6 +11,10 @@ be unrecognized.
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- Of `Variant` the methods `deinit_with` and `is_type_supported`, the
+  constructors with `copy=`, `move=` and `init_with=`, the type without its
+  arguments, and a constant or a default value that is one
+  ([#2059](https://github.com/pmatos/mojo-grimoire/issues/2059)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop

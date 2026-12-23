@@ -105,7 +105,9 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
     else match t, values with
     | .struct s, values =>
       let cs := indexCallees prog s "__getitem__"
-      match misboundIndices cs names false, values with
+      -- A variant takes one type (#2059).
+      let extra := if isVariantName s && values.length > 1 then some .extra else none
+      match extra <|> misboundIndices cs names false, values with
       | some why, _ => .index q (.call (misboundCallee why) values)
       | none, [e] => if oneIndex cs false || cs.isEmpty then .index q e else kept
       | none, e :: _ => if cs.isEmpty then .index q e else kept

@@ -261,11 +261,23 @@ def heldTy? (prog : Program) (t : Ty) : Option Ty :=
     else none
   | _ => none
 
+/-- The types of the values that the variants of the type `t` hold, if `t` is
+a type of them that the program declares (#2059). -/
+def variantTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
+  match t with
+  | .struct s => if isVariantName s then
+      (findStruct prog s).map fun sd => sd.fields.filterMap fun (_, t) => match t with
+        | .list u => some u
+        | _ => none
+    else none
+  | _ => none
+
 /-- The type parameters `arch`, bound as `binds`, with those that the
 parameter type `p` holds and `binds` lacks bound as the type `u` of an
 argument has them: `p` is one itself, a type of tuples as `u` is, of
-which each element binds, or the type of a list, an array or a view, which
-binds what the elements of `u` are (#1225), `fuel` levels deep. -/
+which each element binds, the type of a list, an array or a view, which
+binds what the elements of `u` are (#1225), or another type of the library, of
+which each field binds (#2059), `fuel` levels deep. -/
 def bindTypes (prog : Program) (arch : List Name) :
     Nat → List (Name × Ty) → Ty → Ty → List (Name × Ty)
   | 0, binds, _, _ => binds
@@ -278,7 +290,14 @@ def bindTypes (prog : Program) (arch : List Name) :
       | .list u | .array u _ => bindTypes prog arch fuel binds p u
       | _ => binds
     | .struct a, none, _ =>
-      if arch.contains a && (binds.lookup a).isNone then binds ++ [(a, u)] else binds
+      if arch.contains a then if (binds.lookup a).isNone then binds ++ [(a, u)] else binds else
+      match findStruct prog a, u with
+      | some sa, .struct b => match findStruct prog b with
+        | some sb =>
+          if !isAppliedName a || genericOf? a != genericOf? b || sa.fields.length != sb.fields.length then binds
+          else (sa.fields.zip sb.fields).foldl (fun acc (p, u) => bindTypes prog arch fuel acc p.2 u.2) binds
+        | none => binds
+      | _, _ => binds
     | _, some ps, some us =>
       if ps.length != us.length then binds
       else (ps.zip us).foldl (fun acc (p, u) => bindTypes prog arch fuel acc p u) binds

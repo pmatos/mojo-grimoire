@@ -26,6 +26,7 @@ def mathConstants : List (Name × Decimal) :=
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
   [("std.collections", ["Dict", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.utils", ["Variant"]), ("std.utils.variant", ["Variant"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1)),

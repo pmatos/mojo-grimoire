@@ -121,7 +121,8 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
     | e => e) != prog
-  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
+  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
+    ("Variant", "$Variant", "std.utils")].filter
     fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
   used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 

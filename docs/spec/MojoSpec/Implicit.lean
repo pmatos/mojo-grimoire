@@ -10,6 +10,7 @@ import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.VariantTypes
 import MojoSpec.Parse.SetSource
 import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.IndexOperand
@@ -36,6 +37,7 @@ import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
 import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.DictValues
+import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
 import MojoSpec.Parse.ListSource
@@ -122,6 +124,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.VariantTypes "Declaring the types of variants" MojoSpec.Parse.VariantTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
@@ -169,6 +173,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Functions "Calls of the prelude's functions" MojoSpec.Parse.Functions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VariantValues "Reading and asking variants" MojoSpec.Parse.VariantValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
 

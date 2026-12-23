@@ -259,7 +259,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if isVectorMethod m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if (isVectorMethod m || isVariantMethod m) && m.endsWith "]" then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -307,14 +307,18 @@ def primary (fuel : Nat) : P Term :=
         expectSym "["
         let t := typeArgument (← heldType (annotation n))
         expectSym "]"
+        if ← atVariantType then return .expr (typeValue (.list t))
         expectSym "("
         match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
+      if x == "Variant" && (← appliesHere x) && (← peek2) == some (.sym "(") then fail "a variant without its types"
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
+        if ← atVariantType then return .expr (typeValue t)
         expectSym "("
+        if x == "Variant" then return .expr (.list t (← variantValues (← argList n)))
         return .expr (.list t (← exprList n ")"))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t := pointerApplied (← annotation n)

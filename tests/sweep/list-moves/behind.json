@@ -1,6 +1,4 @@
 {
   "note": "Probes of tests/sweep/list-moves/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
-  "behind": {
-    "list-moves/lm_opt": 1824
-  }
+  "behind": {}
 }

@@ -35,14 +35,14 @@ parentheses, separated by a comma and a space. A tuple of one element has a
 comma after it, `(7,)`, and the empty tuple is `()`.
 :::
 
-:::readable MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
+:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, and `Set[K]` one of sets. A $`K` that cannot be the type
+one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
 :::
 
@@ -68,7 +68,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 15902759372485844303
+MojoGrimoire.Parse.Ty.withTuples 5562158748586416608
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -87,4 +87,6 @@ MojoGrimoire.Parse.writtenTuples 16442205302628422366
 MojoGrimoire.Parse.tuplePart 3580742161669009174
 
 MojoGrimoire.Parse.tupleComparison 7677090338647023350
+
+MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 ```

@@ -13,14 +13,15 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.reprHead
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
-inside the name of another type it is `Tuple[<unprintable>, {}]`. A struct of
+inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
+variant. A struct of
 the program has its own name, with the values of its parameters if it has any:
 `Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
 starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprVariantSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
@@ -33,7 +34,8 @@ of the file `main.mojo`.
   printed: `SIMD[DType.int32, 2](1, 2)`. A type of vectors has its name
   everywhere.
 - An optional value is the name of its type, then in parentheses the
-  representation of what it holds, or `None`.
+  representation of what it holds, or `None`. A variant is written so too, with
+  the names of all its types.
 - A tuple is the name of its type, then in parentheses the representations
   of its elements, with a comma after the only one of a tuple of one.
 - A struct that declares `Writable` with a method `write_repr_to` is what
@@ -51,7 +53,7 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 9538877472698534004
+MojoGrimoire.Parse.structText 12974125050994334736
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -67,7 +69,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 6827066896709052770
+MojoGrimoire.Parse.reprSource 6198844935340868840
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -78,4 +80,6 @@ MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 MojoGrimoire.Parse.reprVectorSource 37854401401453033
 
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
+
+MojoGrimoire.Parse.reprVariantSource 8962372369459232483
 ```

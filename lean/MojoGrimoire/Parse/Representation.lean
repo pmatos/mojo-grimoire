@@ -20,7 +20,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
-and that of a tuple the types of its elements, which it does not say inside
+and that of a tuple or a variant its types, which it does not say inside
 another type. A `StaticString` is named as the view that it is. A struct with
 parameters has the name that says them (`Program.shownName`), and deep in
 another type a struct of the program names its file. -/
@@ -30,9 +30,11 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s then do
+    else if isVariantName s && depth ≥ 1 then
+      some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
+    else if isTupleName s || isOptionalName s || isVariantName s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
+      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant" else namedInModule depth "std.collections.optional" "Optional"
       pure s!"{g}[{", ".intercalate args}]"
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
@@ -120,6 +122,17 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a variant of `n` types, written as `head`: that of the value that
+it holds, in parentheses. -/
+def reprVariantSource (head : String) (n : Nat) : String :=
+  s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+{String.join ((List.range n).map fun k =>
+    s!"    if len(x._held{k}) != 0:\n        w.write(R{k}(x._held{k}[0]))\n")}    w.write(\")\")
+    return w
+"
+
 /-- The text of `repr` for a value of the type `t`, and what its names stand
 for beside `F` and `T`. -/
 def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
@@ -133,6 +146,8 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
+    else if let some ts := variantTypes? prog t then
+      pure (reprVariantSource head ts.length, parts ts)
     else if isTupleName s then
       let ts ← appliedArguments prog s
       pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),

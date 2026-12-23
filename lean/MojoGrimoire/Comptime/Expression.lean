@@ -178,6 +178,13 @@ def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
   | none, t :: ts => if ts.all (· == t) then pure (.int 0) else pure i'
   | none, [] => pure i'
 
+/-- Whether the type `t`, as written or as declared, is one of variants, whose
+subscripts are types (#2059). -/
+def isVariantType (t : Ty) : Bool :=
+  match writtenTy t with
+  | .fn _ g _ => appliedGeneric? g == some "Variant"
+  | _ => false
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -193,6 +200,9 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .index q i => do
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
+      if let some t ← typeOf sc (.place q) then
+        if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
+          return .index (← r.place sc q) (typeValue u)
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do

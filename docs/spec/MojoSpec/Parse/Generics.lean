@@ -30,8 +30,8 @@ type and expression its body holds, inner ones first.
 *Definition: the calls that name types.* A call `g[S](x)` of a generic
 function, which reads as the call of a value at an index, calls the
 instance `g[S]`, and `g[](x)` is `g(x)`. A type's name in a call, a construction, a type
-argument of an instance, the type of an element of a tuple or the type of
-a static call `T.m(…)`, is
+argument of an instance, the type of an element of a tuple, a type that
+a variant is asked for or the type of a static call `T.m(…)`, is
 renamed with the type.
 :::
 
@@ -89,7 +89,7 @@ MojoGrimoire.Parse.mapFuns 12855530497966901021
 
 MojoGrimoire.Parse.explicitCall 4990404834385370014
 
-MojoGrimoire.Parse.renameCall 17572488661185619091
+MojoGrimoire.Parse.renameCall 2278758076363327281
 
 MojoGrimoire.Parse.boundMethods 3215310281064131877
 

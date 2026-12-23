@@ -1,11 +1,8 @@
 {
-  "program": 184482004692991,
   "outcome": "finished",
   "stdout": [
-    "copying",
-    "drop 1",
-    "1",
-    "drop 1"
+    "1 2",
+    "1 11"
   ],
   "class": null,
   "diagnostic": null

@@ -101,6 +101,11 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   | _ =>
     let q ← r.place sc p
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    if !generic && isVariantMethod m && !brackets.isEmpty then
+      let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
+        | some (.type t) => Print.tyText t
+        | _ => ""
+      return .method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
     if !generic && structs.eraseDups.length < 2 then finish "" q args else

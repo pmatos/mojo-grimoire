@@ -155,6 +155,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | some (_, fd) => (.method p' "copy" [], some fd.result)
       | none => (.copy p', t)
   | .call f args =>
+    if f == typeCall then (.call f args, none) else
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
@@ -216,7 +217,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := env.structSlice prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
+    if let some r := variantCall? prog p' pt m typed then r else
+    let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
     if m != pointerMaker && (textMethod pt m || getter.isSome) then
       let m := textWriterName prog m args (typed.get.map (·.2))

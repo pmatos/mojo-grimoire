@@ -33,9 +33,25 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.unary ..) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
+  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) | .expr e@(.list (.fn ..) _) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
+
+/-- Whether the applied type just read ends an index in brackets, where the
+file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
+for (#2059). -/
+def atVariantType : P Bool := do
+  pure ((← get).imports.contains "Variant" && ((← atSym "]") || (← atSym ",")))
+
+/-- The arguments `args` of the construction of a variant, whose value may be
+given by its name, `value` (#2059). A name that no initializer has makes one
+argument too many. -/
+def variantValues (args : List Expr) : P (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  if names.all (·.isNone) || names == [some "value"] then return values
+  if names.any fun x => [some "copy", some "move", some "init_with"].contains x then
+    fail "a variant made from another variant or by a function"
+  pure (values ++ [.int 0])
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,

@@ -141,6 +141,7 @@ def placeText : Place → String
       | .var g => if Parse.importedGenerics.contains g then " " else ""
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
+  | .deref "$refNone" _ => "NoneType()"
   | .deref _ e => exprText 13 e
 
 /-- The text of an expression that stands where the grammar reads an

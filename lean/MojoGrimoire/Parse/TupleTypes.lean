@@ -36,6 +36,13 @@ def elementTy (prog : Program) : Ty → Bool
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
+/-- Whether `t` is a type such as one of tuples that `declareTuple` has not
+declared yet. -/
+def undeclaredIn (prog : Program) (t : Ty) : Bool :=
+  match t with
+  | .struct s => isAppliedName s && !declaresStruct prog s
+  | _ => false
+
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
 names (`tupleName`), when all its arguments are types, and with `Slice` and
@@ -52,8 +59,8 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
-    else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
-      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
+    else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
+      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t

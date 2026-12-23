@@ -72,7 +72,8 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole. -/
+fields. A list moves as a whole, but the hidden list of an optional value or a
+variant element by element. -/
 def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -80,7 +81,10 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match w with
+            | .list es c => if f.startsWith heldMark then
+                do pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c) else pure w
+            | w => moveValue prog fuel ev depth w)))
       | none => pure v
     | v => pure v
 

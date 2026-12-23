@@ -142,7 +142,8 @@ initializer synthesized from its fields, so each field's type must be
 copyable; one that declares `ImplicitlyCopyable` needs each field's type
 implicitly copyable. Otherwise the struct is rejected with
 `uncopyableField`, naming its first such field, as Mojo does at
-the declaration, even when nothing copies the struct. A field's
+the declaration, even when nothing copies the struct. A struct that declares its
+own copy initializer has none synthesized, so its fields may be of any type. A field's
 struct is copyable as it declares, whatever its own fields. In the
 copy initializer after `__init__`, a field that can be copied but
 leads to a rejected cycle when it is copied is the error at its place
@@ -192,7 +193,7 @@ MojoGrimoire.Check.memberCheck 2885649070074096289
 
 MojoGrimoire.Check.checkStruct 8329772097909926174
 
-MojoGrimoire.Check.checkCopying 750290046770344924
+MojoGrimoire.Check.checkCopying 3709958041379140512
 
 MojoGrimoire.Check.located 16796575033288478659
 

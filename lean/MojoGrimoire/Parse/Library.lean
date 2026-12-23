@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BuiltinNames
 import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 
@@ -18,10 +19,14 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- The tokens that name the type `t`: one for a struct, also for the type
-of a tuple, and otherwise those of its text. -/
+of a tuple, on its own or in a list or an array, and otherwise those of its
+text. `None` is `NoneType` here, since it is no type argument. -/
 def typeTokens (t : Ty) : List Tok :=
   match t with
   | .struct s => [.ident s]
+  | .noneType => [.ident "NoneType"]
+  | .list u => [.ident "List", .sym "["] ++ typeTokens u ++ [.sym "]"]
+  | .array u n => [.ident "Array", .sym "["] ++ typeTokens u ++ [.sym ",", .int n, .sym "]"]
   | t => ((lex (Print.tyText t)).toOption.getD []).filterMap fun k =>
       if k.tok == .newline then none else some k.tok
 
@@ -35,13 +40,19 @@ def librarySplice (σ : List (Name × Ty)) (t : Token) : List Token :=
         then [⟨.ident ("$" ++ (x.drop 1).toString), t.line⟩] else [t]
   | _ => [t]
 
+/-- Whether `t` is the type of `None`, or of a list or an array of it. -/
+def elemOfNone : Ty → Bool
+  | .noneType => true
+  | .list t | .array t _ => elemOfNone t
+  | _ => false
+
 /-- What the text `source` declares, where `σ` gives the types that its
 names stand for. -/
 def libraryText (σ : List (Name × Ty)) (source : String) : Option Program :=
   let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
   match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
       { toks, lines := [], bodies := [], library := true, imports := "Hasher" :: importedGenerics } with
-  | .ok (prog, _) => some prog
+  | .ok (prog, _) => some (if σ.any fun (_, t) => elemOfNone t then bindBuiltinNames prog else prog)
   | .error _ => none
 
 /-- The structs that the text `source` declares, where `σ` gives the types
@@ -54,5 +65,10 @@ that `σ` gives, once each of `texts` has its other text in its place. -/
 def fromSource (σ : List (Name × Ty)) (texts : List (String × String)) (source : String) :
     Option StructDecl :=
   (libraryStructs σ (texts.foldl (fun s (a, b) => s.replace a b) source)).head?
+
+/-- The call that stands for a value of the type `t` that a variant would have
+to hold as one of a type that it does not have (#2059). It fails only when its
+function is instantiated. -/
+def otherType (t : Ty) : Expr := .call (functionName "otherType" [Print.tyText t]) []
 
 end MojoGrimoire.Parse

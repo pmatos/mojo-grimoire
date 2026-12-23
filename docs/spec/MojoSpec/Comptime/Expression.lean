@@ -40,10 +40,10 @@ that has no value, and before a claim that does not hold.
 those of its struct: `p.m[3](x)`.
 :::
 
-:::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
+:::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter. A type that takes no parameters has no
+a literal, a constant or a parameter. The index of a variant is a type. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
@@ -79,7 +79,9 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 17655003789651360770
+MojoGrimoire.Comptime.placeStep 9963672042601748537
 
 MojoGrimoire.Comptime.conforms 17970536078396594006
+
+MojoGrimoire.Comptime.isVariantType 10844200516059690277
 ```

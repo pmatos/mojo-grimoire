@@ -66,7 +66,7 @@ destructor's and its methods' types too. A whole program is bound before
 ```pins
 MojoGrimoire.Parse.declaresStruct 13236940521970835563
 
-MojoGrimoire.Parse.Ty.bindBuiltin 15152394360712422090
+MojoGrimoire.Parse.Ty.bindBuiltin 7357090459679985302
 
 MojoGrimoire.Parse.Place.bindBuiltin 14392350113387909633
 

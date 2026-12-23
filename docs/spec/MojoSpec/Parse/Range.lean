@@ -21,7 +21,7 @@ of the receiver determines this choice. An integer result alone
 could also be a list element or an integer lane. The range index
 is inferred without an expected type. So is an index into a String or a
 tuple. An index into a tuple that is known before the program runs names a
-field (`tupleElement`).
+field (`tupleElement`), and one into a variant names a type (`variantPlace?`).
 In particular, `s[[0]]` fails to match the positional getter even in
 an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
@@ -58,7 +58,7 @@ MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 3539918410896382460
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 

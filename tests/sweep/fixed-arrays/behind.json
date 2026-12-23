@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/fixed-arrays/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "fixed-arrays/ac_bare": 2060,
     "fixed-arrays/ac_copy_kw": 2060,
     "fixed-arrays/ac_default": 2060,
     "fixed-arrays/ac_default_nodef": 2060,
@@ -25,7 +24,6 @@
     "fixed-arrays/am_deinit_with": 2060,
     "fixed-arrays/am_dict_key": 2060,
     "fixed-arrays/am_eq": 2060,
-    "fixed-arrays/am_in": 2060,
     "fixed-arrays/am_iter_owned": 2060,
     "fixed-arrays/am_length_param": 2060,
     "fixed-arrays/am_literal_type": 2060,

@@ -25,7 +25,7 @@ place, the element of that list, and the reference that a method of the
 optional value returns points there. For a dictionary the reference points
 to the value of one of its pairs. Such a place lies in a part of the struct
 that its user cannot name (`insideHidden`). An optional value can be copied when
-what it holds can. The lanes of a vector are held in the same way.
+what it holds can. The lanes of a vector and the value of a variant are held in the same way.
 :::
 
 :::readable MojoGrimoire.Core.isCall MojoGrimoire.Core.isNotCall
@@ -45,13 +45,13 @@ MojoGrimoire.Core.isAppliedName 159015694631818959
 
 MojoGrimoire.Core.isAppliedTy 16840149429593206823
 
-MojoGrimoire.Core.heldField 16764732899849390247
+MojoGrimoire.Core.heldField 5086107555043947980
 
 MojoGrimoire.Core.heldPlace 16422632311819507757
 
 MojoGrimoire.Core.referent 3874522161965010299
 
-MojoGrimoire.Core.heldBy 7525116730159472097
+MojoGrimoire.Core.heldBy 16371996508173245986
 
 MojoGrimoire.Core.isCall 4082286309660937074
 

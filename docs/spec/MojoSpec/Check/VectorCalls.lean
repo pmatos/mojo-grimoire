@@ -52,6 +52,7 @@ does not hold, found at instantiation, after every error in the types.
   `min` and `max` of any other number of vectors than two compare so.
 - A list literal has as many elements as the vector has lanes. When it does not,
   the error is `noMatchingInit`.
+- A variant is only given, and only asked for, a type that it has.
 - The exponent of `**` is a vector of the type of the base, or one integer.
 - The lanes convert to the type that `cast` or a construction gives them.
 - A $`\mathsf{Bool}` does not become every lane of a vector, unless the
@@ -86,5 +87,5 @@ MojoGrimoire.Check.vectorSig 7936694817901754369
 
 MojoGrimoire.Core.VectorCall.holds 7231543688919870852
 
-MojoGrimoire.Check.vectorFault 17133706054405775917
+MojoGrimoire.Check.vectorFault 15933487422564231919
 ```

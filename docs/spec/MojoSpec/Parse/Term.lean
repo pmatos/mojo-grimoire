@@ -33,6 +33,13 @@ after an operator expression in parentheses. Any other value has none,
 and the program is outside the subset.
 :::
 
+:::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
+*Rule: brackets and arguments of a variant.* In a file that imports `Variant`, a
+type such as `List[Int]` may stand alone in brackets, as in `v[List[Int]]`. The
+value of a new variant may be named, `value=x`. A name that no initializer has
+is an argument too many.
+:::
+
 :::readable MojoGrimoire.Parse.atListField
 *Definition: a field of `List`.* After the prelude name `List`, a field is next when
 `.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
@@ -50,9 +57,13 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 2539290572832689883
+MojoGrimoire.Parse.Term.asPlace 3584553084244433353
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 
 MojoGrimoire.Parse.appliedCallee 3395105416270465912
+
+MojoGrimoire.Parse.atVariantType 1739162804754270839
+
+MojoGrimoire.Parse.variantValues 1941355561996219395
 ```

@@ -28,10 +28,14 @@ def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Se
 `libraryGenerics`. -/
 def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
+/-- Whether the generic type `g` of the library takes `n` types: as many as
+`libraryGenerics` says, and a variant any number (#2059). -/
+def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g == "Variant" && n != 0
+
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Contains[" || s.startsWith "SetLiteral[") &&
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Variant[") &&
     s.endsWith "]"
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
@@ -92,7 +96,7 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
+  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge", "otherType"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

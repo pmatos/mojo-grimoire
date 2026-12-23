@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
 *Definition: the types of dictionaries, sets and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
-two arguments (`libraryArity`). `Set[T]` is the type of sets. The other kinds of types serve only the
+two arguments (`libraryArity`). `Set[T]` is the type of sets. `Variant[T, U]`,
+the type of variants, takes any number of types but none (`libraryTakes`). The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one. Another, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
@@ -75,7 +76,7 @@ MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 10798960352584966296
 
-MojoGrimoire.Core.isLibraryName 1576535455122366594
+MojoGrimoire.Core.isLibraryName 17437823747265497196
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -85,7 +86,7 @@ MojoGrimoire.Core.libraryFunctions 16963145036136240091
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 9312160774152729725
+MojoGrimoire.Core.libraryHelpers 10142900768994253293
 
 MojoGrimoire.Core.mathFunctions 14738869062811582049
 
@@ -118,4 +119,6 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+
+MojoGrimoire.Core.libraryTakes 12623007816853997502
 ```

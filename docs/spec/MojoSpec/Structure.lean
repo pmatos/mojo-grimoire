@@ -9,6 +9,7 @@ import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
+import MojoSpec.Core.Variant
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
@@ -154,6 +155,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Variant "The types of variants" MojoSpec.Core.Variant (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 

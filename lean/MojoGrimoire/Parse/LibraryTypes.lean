@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.TextTypes
+import MojoGrimoire.Parse.VariantTypes
 import MojoGrimoire.Parse.VectorTypes
 
 /-!
@@ -23,6 +24,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Set", [t] => setDecl prog s t
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
+  | some "Variant", ts => variantDecl prog s ts
   | some "Hasher", [] => hasherDecl
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
