@@ -137,5 +137,4 @@ are no literals. Of the rule itself these are left:
   (`g_listlit_mid`);
 - a comparison that takes its operand `var` uses the second operand twice
   (`g_varother`);
-- the first error of a comparison on an unknown type parameter, and of an
-  operand whose construction is wrong (`y_generic`, `y_err_nolt`).
+- the first error of a comparison on an unknown type parameter (`y_generic`).
