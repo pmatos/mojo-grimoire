@@ -218,6 +218,19 @@ def ofOtherFile (mark n : Name) : Bool :=
   | _ :: rest => !mark.isEmpty && (rest.find? fun s => (s.toList.head?.map (·.isDigit)).getD false).any (!·.startsWith "0")
   | [] => false
 
+/-- The name of the `i`th declaration that only checks the one named `n` of
+another file, where the main file imports it: a name of the main file that no
+text declares, and `n` again as written (`writtenName`). -/
+def importedCheck (mark : String) (n : Name) (i : Nat) : Name := s!"{writtenName mark n}{mark}00{i}"
+
+/-- Whether `n` is a name that `importedCheck` gives. -/
+def isImportedCheck (mark n : Name) : Bool :=
+  !mark.isEmpty && ((n.splitOn mark).drop 1).any (·.startsWith "00")
+
+/-- Whether the declaration `n` comes from a file other than the main one, or
+only checks one that does. -/
+def isImported (mark n : Name) : Bool := ofOtherFile mark n || isImportedCheck mark n
+
 /-- The name of the instance of the generic function `g` at the type
 arguments written `args`, as an explicit call writes them:
 `g[S, Int]`. -/

@@ -159,7 +159,7 @@ function, or its $`i`-th struct with the order of its members. Some
 errors of a program are reported in the order of the source.
 :::
 
-:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts
+:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.importedCheck MojoGrimoire.Core.isImportedCheck MojoGrimoire.Core.isImported MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts
 *Definition: programs.* A program is a list of structs and a list of
 functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
@@ -175,7 +175,9 @@ An instance of a generic function is named by the function and its type
 arguments, `g[S, Int]`, as a call writes them.
 In a program of several files the name of a declaration ends in the number
 of its file, 0 for the main one, after a mark that no file writes before a
-digit. Its written name is the one without them.
+digit. Its written name is the one without them. Where the main file imports a
+declaration by name, a further one with 00 after the mark holds what is checked
+there.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder
@@ -278,4 +280,10 @@ MojoGrimoire.Core.writtenName 6130496293461794432
 MojoGrimoire.Core.writtenName.go 7373175357077742953
 
 MojoGrimoire.Core.ofOtherFile 3366494219567016890
+
+MojoGrimoire.Core.importedCheck 7062241254817849434
+
+MojoGrimoire.Core.isImportedCheck 10536241815268459024
+
+MojoGrimoire.Core.isImported 9221072472236945564
 ```
