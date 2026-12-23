@@ -47,6 +47,8 @@ import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
+import MojoSpec.Check.Decorators
+import MojoSpec.Check.Inlining
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
 import MojoSpec.Check.Logic
@@ -184,6 +186,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Decorators "Decorators" MojoSpec.Check.Decorators (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Signature "Signatures" MojoSpec.Check.Signature (level := 1)}
@@ -289,5 +293,7 @@ reports.
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ReachedBodies "Bodies that a program reaches" MojoSpec.Check.ReachedBodies (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Inlining "Inlined and exported functions" MojoSpec.Check.Inlining (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Instantiate "Instantiation" MojoSpec.Check.Instantiate (level := 1)}
