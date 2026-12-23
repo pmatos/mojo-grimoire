@@ -84,6 +84,14 @@ def comparisonOp : P (Option (Expr → Expr → Expr)) := do
   if let some f ← acceptIs then return some fun a b => .call f [a, b]
   pure ((← acceptOp compOps).map .binary)
 
+/-- After the first string literal of an expression, join the decoded
+text of every adjacent literal (#1205), from the one on the line `line`,
+and give the line of the last. A docstring must still be a
+single token, so only a primary expression reads a run. -/
+def stringRest (s : String) (line : Nat) : List Token → String × Nat × List Token
+  | ⟨.str t, l⟩ :: rest => stringRest (s ++ t) l rest
+  | toks => (s, line, toks)
+
 /-- The float literal `d` as an expression: its exact number. -/
 def floatLiteral (d : Decimal) : P Expr :=
   match d.value? with

@@ -21,6 +21,7 @@ import MojoSpec.Parse.TupleValues
 import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.AssertSource
+import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.FunctionSource
 import MojoSpec.Parse.MathSource
 import MojoSpec.Parse.SortSource
@@ -35,6 +36,8 @@ import MojoSpec.Parse.ListCalls
 import MojoSpec.Parse.ListConstructors
 import MojoSpec.Parse.String
 import MojoSpec.Parse.TextFunctions
+import MojoSpec.Parse.TextValues
+import MojoSpec.Parse.TextTypes
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.Implicit
@@ -129,6 +132,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.AssertSource "The asserts of std.testing" MojoSpec.Parse.AssertSource (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.BitSource "The functions of std.bit" MojoSpec.Parse.BitSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.SortSource "Sorting" MojoSpec.Parse.SortSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Representation "Representations" MojoSpec.Parse.Representation (level := 1)}
@@ -154,6 +159,10 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.String "Choosing String operations" MojoSpec.Parse.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TextFunctions "Functions of a text" MojoSpec.Parse.TextFunctions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TextValues "A text where a view is expected" MojoSpec.Parse.TextValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TextTypes "The type of a view of a literal" MojoSpec.Parse.TextTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}

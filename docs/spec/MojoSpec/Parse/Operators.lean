@@ -44,6 +44,16 @@ in-place method of $`p`'s struct, or with `p = p + e`, and likewise for the
 other operators.
 :::
 
+:::readable MojoGrimoire.Parse.stringRest
+*Definition: adjacent string literals.* In an expression, a run of string
+literal tokens forms one string. Join their decoded text in order with
+no separator. For example, `print("a" 'b')` prints `ab`, even with a
+comment and a line break between the literals inside the parentheses. An
+error after the run is on the line of its last literal.
+A comma separates arguments, so `print("a", "b")` prints `a b`. A
+docstring must be a single token.
+:::
+
 :::readable MojoGrimoire.Parse.floatLiteral
 *Floating-point literals.* A decimal floating-point literal is an
 expression that denotes its exact value.
@@ -58,6 +68,8 @@ outside the subset.
 :::
 
 ```pins
+MojoGrimoire.Parse.stringRest 18255458067004723072
+
 MojoGrimoire.Parse.nonOperandKeywords 13790039920514283859
 
 MojoGrimoire.Parse.startsOperand 13913076104536322388

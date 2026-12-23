@@ -39,6 +39,12 @@ among the arguments wait for the call, which checks its steps
 (`settleSteps`) and then makes their changes before its own.
 :::
 
+:::readable MojoGrimoire.Check.textFit MojoGrimoire.Check.checkTextPosition
+*Rule: positions known before the program runs.* A negative literal as a position in a text,
+as in `s[byte=-1]`, is an error found when the function is instantiated. A bound of
+a slice that fits no form of the getter leaves the call with no matching method.
+:::
+
 :::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
 `String` and `print` both take a sequence of writable values. Each
 argument is evaluated before the borrowed places are read together.
@@ -89,7 +95,7 @@ String there. `sep` is checked before `end`, and both after the values.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 3773161114897109494
+MojoGrimoire.Check.checkInvocation 13913778057776053687
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -113,7 +119,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 5364541815755430170
+MojoGrimoire.Check.literalResult 14702356872650331931
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
@@ -122,4 +128,8 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
 MojoGrimoire.Check.finishText 6851062190722572689
+
+MojoGrimoire.Check.textFit 12782033979770992851
+
+MojoGrimoire.Check.checkTextPosition 16105608507232970966
 ```

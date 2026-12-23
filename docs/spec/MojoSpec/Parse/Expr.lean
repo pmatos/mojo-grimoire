@@ -62,16 +62,6 @@ and the program is outside the subset.
 is a member of `List` that `=` or an augmented assignment follows.
 :::
 
-:::readable MojoGrimoire.Parse.stringRest
-*Definition: adjacent string literals.* In an expression, a run of string
-literal tokens forms one string. Join their decoded text in order with
-no separator. For example, `print("a" 'b')` prints `ab`, even with a
-comment and a line break between the literals inside the parentheses. An
-error after the run is on the line of its last literal.
-A comma separates arguments, so `print("a", "b")` prints `a b`. A
-docstring must be a single token.
-:::
-
 :::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
 *Definition: the index in an annotation.* An index that stands where a type
 argument is expected is read as an expression from the text that the
@@ -84,8 +74,9 @@ arguments of the method $`m` where the arguments read as such. When no call foll
 as in $`p.m[i, j]`, they hold the indices of an element of the field $`m`.
 :::
 
-:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces
-*Definition: expressions.*
+:::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces MojoGrimoire.Parse.keywordIndex
+*Definition: expressions.* An index that has a name may be a slice, as in
+`s[byte=1:3]`.
 
 $$`\begin{array}{lcl}
 e & ::= & p \mathrel{:=} e \\
@@ -170,8 +161,6 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.stringRest 18255458067004723072
-
 MojoGrimoire.Parse.expr 2395104475267093591
 
 MojoGrimoire.Parse.orRest 7078733576157587827
@@ -186,7 +175,7 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 6324472550562711958
+MojoGrimoire.Parse.trailers 7735619118563540633
 
 MojoGrimoire.Parse.primary 6639278487920205108
 
@@ -197,7 +186,7 @@ MojoGrimoire.Parse.sliceBound 11639812638988729287
 
 MojoGrimoire.Parse.Term.asPlace 16264334522822221062
 
-MojoGrimoire.Parse.annotation 3754713262587861387
+MojoGrimoire.Parse.annotation 1230914507192336700
 
 
 MojoGrimoire.Parse.atListField 15062524428773369965
@@ -215,7 +204,7 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 7035561193437032008
+MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 
@@ -232,4 +221,6 @@ MojoGrimoire.Parse.comparand 5296520794195784176
 MojoGrimoire.Parse.compareRest 1853366384269718739
 
 MojoGrimoire.Parse.chainLinks 14706334559303598642
+
+MojoGrimoire.Parse.keywordIndex 16745557508899711649
 ```

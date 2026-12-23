@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Formal
+import MojoGrimoire.Core.TextView
 
 /-!
 The names, keywords and types of the concrete syntax.
@@ -89,10 +90,23 @@ def typeArgument : Ty → Ty
   | .noneType => .unknown
   | t => t
 
+/-- Reads the name of the type of a view of a text with no origin in brackets,
+if one is next with one of `ends` after it: as the type of the parts of a value,
+of a field or of a variable without a first value, it is no whole type (#1820). -/
+def bareTextView (ends : List Tok) : P (Option Name) := do
+  match (← get).toks with
+  | ⟨.ident x, _⟩ :: ⟨t, _⟩ :: _ =>
+    if ["StringSpan", "StringSlice"].contains x && ends.contains t then
+      let _ ← next
+      return some x
+    return none
+  | _ => return none
+
 /-- Reads a type argument with `p`. One that is the type of a view is
 outside the model, which does not follow what a view shows through a value
 that holds it (#1225). -/
 def heldType (p : P Ty) : P Ty := do
+  if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
   let t ← p
   if t matches .listIter _ (.view _) then fail "a type whose values hold views"
   pure t
@@ -243,6 +257,24 @@ def fnDefault (t : Ty) : P Expr := do
   if let some e := value then return e
   fail "a default value of a function type other than an integer or a Boolean literal"
 
+/-- Reads the rest of the type of a view of a text that `x` names,
+`StringSpan[o]`: its origin, which is left to the value when it is not
+written. The origin of what never dies makes it `StaticString` (#1820). The
+old name `StringSlice` stays a name, one that no program can write, until the
+declarations are known. -/
+def textView (x : Name) (fuel : Nat) : P Ty := do
+  unless ← acceptSym "[" do return if x == "StringSlice" then .struct "StringSlice[]" else textSpan
+  let _ ← viewMut
+  if let some (.ident x) ← peek then
+    if ["ImmStaticOrigin", "StaticConstantOrigin"].contains x && (← peek2) == some (.sym "]") then
+      let _ ← next
+      let _ ← next
+      return .struct "StaticString"
+  let os ← viewOrigin fuel
+  expectSym "]"
+  modify fun s => { s with viewOrigin := os }
+  return textSpan
+
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
@@ -302,6 +334,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
           return .listIter t (.view access)
+      if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)

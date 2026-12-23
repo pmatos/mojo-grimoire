@@ -18,6 +18,8 @@ content. The probes kept it.
    `StringSpan[ImmStaticOrigin]`, the type of what never dies: a view of a
    literal, and a literal that is given this type (`span_named`, `ret_static`,
    `span_ctor*`). `StringSpan()` is `noMatchingInit`, `StaticString()` empty.
+   In the text of `repr` and of a struct with parameters, `StaticString` has the
+   name `StringSpan[{}, {}]` (`sp_repr_static`).
    The origin of a view of a `String` `s` is its *content*, `s["bytes"]`, which
    is apart from `s` itself as a list's elements are. A view of a view has the
    origin of the first.
