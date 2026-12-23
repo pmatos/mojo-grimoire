@@ -52,7 +52,9 @@ jobs:
     name: Suite ${{ matrix.part }}
     needs: pick
     runs-on: ubuntu-26.04
-    timeout-minutes: 150
+    # On 2026-12-23, with 41,361 programs, a share took from 118 minutes to
+    # more than 150.
+    timeout-minutes: 300
     permissions:
       contents: read
     strategy:
