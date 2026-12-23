@@ -106,7 +106,8 @@ only this chapter (#525).
 
 #doc (Manual) "Structure" =>
 
-A program is a sequence of declarations of functions and structs. This
+A program is a sequence of declarations: functions, structs, traits,
+compile-time constants and imports. This
 chapter gives its lexical structure, its abstract syntax, the layout of its
 values and the concrete syntax in which a program is written.
 

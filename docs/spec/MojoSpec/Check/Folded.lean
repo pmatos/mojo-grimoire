@@ -24,7 +24,7 @@ earlier than this specification destroys it, also for `Bool` tests.
 Flow validation excludes impossible edges. Appendix A lists the open
 question about type validation and instantiation of a skipped logical
 operand. A program that holds a constant test that makes code dead
-(`programFolds`) and that validation otherwise accepts is now rejected as
+(`programFolds`) and that validation otherwise accepts is rejected as
 `typeMismatch` at its first such test, by a check of its bodies that
 rejects it (`rejectFolded`, `MojoGrimoire.Check.checkProgram`), so that
 no program runs with an order of destruction that Mojo does not have. A
@@ -51,7 +51,7 @@ $`\mathsf{Bool}` literal, an integer literal expression, with a sign or not, and
 $`\mathsf{not}`, $`\mathsf{truth}`, $`\mathsf{and}`, $`\mathsf{or}`
 and comparisons of constant tests are constant tests, and dead code in
 any operand, argument, element or index is dead code in the expression.
-The model takes a few more shapes as constant than Mojo folds,
+This walk takes a few more shapes as constant than Mojo folds,
 such as `1 and 2`, which only keeps more programs rejected. A temporary fill or an expression cleanup keeps the full folding information of its value. A statement
 holds dead code when an expression in it does, or when it is an `if` or
 a loop whose condition is a constant test, which makes a branch, the
@@ -62,8 +62,8 @@ statements does.
 :::readable MojoGrimoire.Check.programFolds MojoGrimoire.Check.rejectFolded
 *Rule: tests in a program that folds.* Code that Mojo makes dead
 is no use of the values it names, which then die earlier than this
-specification destroys them. A program that holds a constant test that makes code dead in any body, or
-an integer literal expression computed differently (`programFolds`), and that validation otherwise accepts is rejected as
+specification destroys them. A program that holds a constant test that makes code dead in any body
+(`programFolds`), and that validation otherwise accepts, is rejected as
 `typeMismatch`: a last check of its bodies (`checkFolded`) rejects
 the test of $`\mathsf{not}`, of a condition, and of $`\mathsf{and}`
 and $`\mathsf{or}` once their operands are checked

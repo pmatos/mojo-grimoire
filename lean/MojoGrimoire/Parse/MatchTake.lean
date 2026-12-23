@@ -19,7 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
 /-- Whether the pattern `p` binds a name. -/
-def bindsName : Expr → Bool
+def patternBinds : Expr → Bool
   | .call f ps => (BindingKind.all.any (·.callee == f)) ||
       !(f == "$equals" || f == "$value" || f == "$member") && anyBinds ps
   | _ => false
@@ -27,7 +27,7 @@ def bindsName : Expr → Bool
 /-- Whether one of the patterns `ps` binds a name. -/
 def anyBinds : List Expr → Bool
   | [] => false
-  | p :: ps => bindsName p || anyBinds ps
+  | p :: ps => patternBinds p || anyBinds ps
 end
 
 /-- The parts of a value of the type `t` at `p` that the pattern `e` looks
@@ -54,7 +54,7 @@ its own. `fuel` bounds how deep the pattern nests. -/
 def takesApart (prog : Program) : Nat → Ty → Expr → Bool
   | 0, _, _ => false
   | fuel + 1, t, e =>
-    if !bindsName e then true else
+    if !patternBinds e then true else
     match e with
     | .call "$varname" _ => true
     | .call f _ =>
@@ -83,7 +83,7 @@ def movedPart : Place → Expr
 /-- Ends the fields of the struct of the type `t` in `p` that the pattern `e` of
 it needs for no name, where they are. -/
 def BodyScope.endFields (sc : BodyScope) (p : Place) (t : Ty) (e : Expr) : LowerM Unit := do
-  let kept := (patternParts sc.prog p t e).2.filterMap fun (q, r, _) => if bindsName q then some r else none
+  let kept := (patternParts sc.prog p t e).2.filterMap fun (q, r, _) => if patternBinds q then some r else none
   for f in fieldNames sc.prog t do
     if !kept.contains (.field p f) then
       sc.emit (.decl (takenWhole (← get).env.mark) .unknown (some (.transfer (.field p f))))
@@ -101,15 +101,15 @@ def BodyScope.takeApart (sc : BodyScope) (names : Nat → Name) : Nat → Place 
       let moved ← parts.mapM fun (q, r, u) => do
         let x ← target q
         sc.emit (.decl x .unknown (some (movedPart r)))
-        if q matches .call "$struct" _ && bindsName q then sc.endFields (.var x) u q
+        if q matches .call "$struct" _ && patternBinds q then sc.endFields (.var x) u q
         pure (q, x, u)
       for (q, x, u) in moved do
         if (patternName? q).isSome then pure ()
-        else if bindsName q then sc.takeApart names fuel (.var x) u q
+        else if patternBinds q then sc.takeApart names fuel (.var x) u q
         else sc.emit (.decl (takenName (← get).env.mark) .unknown (some (.transfer (.var x))))
     else
       for (q, r, u) in parts do
-        if bindsName q then
+        if patternBinds q then
           let x ← target q
           sc.emit (.decl x .unknown (some (movedPart r)))
           if q matches .call "$struct" _ then sc.endFields (.var x) u q

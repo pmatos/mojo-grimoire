@@ -39,7 +39,8 @@ private def unmatched (body : List String) (ds : List String := []) : Bool :=
 private def orders : List String :=
   ["def down(a: Int, b: Int) -> Bool:", "    return a > b",
    "def small(a: Int, b: Int8) -> Bool:", "    return True",
-   "def said(a: Int, b: Int) -> Bool:", "    print(a, b)", "    return a < b"]
+   "def said(a: Int, b: Int) -> Bool:", "    print(a, b)", "    return a < b",
+   "def by_tens(a: Int, b: Int) -> Bool:", "    return a // 10 < b // 10"]
 
 -- Lists, arrays, fields, and by `<` or by a function.
 #guard printed ["var xs: List[Int] = [3, 1, 2]", "sort(xs)", "print(xs)"] == some ["[1, 2, 3]"]
@@ -53,6 +54,15 @@ private def orders : List String :=
 #guard printed ["var xs = List[Int]()", "for i in range(70):", "    xs.append(i * 37 % 50)", "sort(xs)",
   "var ok = True", "for i in range(69):", "    if xs[i] > xs[i + 1]:", "        ok = False", "print(ok, len(xs), xs[0], xs[69])"] ==
   some ["True 70 0 49"]
+-- With `stable`, equal elements keep their order.
+#guard printed ["var xs = List[Int]()", "for i in range(70):", "    xs.append(i * 37 % 50)", "sort[stable=True](xs, by_tens)",
+  "var ok = True", "for i in range(69):", "    if xs[i] // 10 > xs[i + 1] // 10:", "        ok = False",
+  "print(ok, len(xs), xs[0], xs[1], xs[69])"] orders == some ["True 70 0 9 42"]
+#guard printed ["var xs: List[Int] = [3, 1, 2]", "sort[T=Int, stable=False](cmp_fn=down, span=xs)", "print(xs)"] orders
+  == some ["[3, 2, 1]"]
+#guard unmatched ["var xs: List[Int] = [3, 1]", "sort[T=Int8](xs)"]
+#guard unmatched ["var xs: List[Int] = [3, 1]", "sort[Int, stable=True](xs)"]
+#guard unmatched ["var xs: List[Int] = [3, 1]", "sort(xs, cmp=1)"]
 -- A reference to an element stays valid, and shows what is there now.
 #guard printed ["var xs = [3, 1, 2]", "ref r = xs[0]", "sort(xs)", "print(r)"] == some ["1"]
 #guard rejection ["var xs: List[Int] = [3, 1, 2]", "ref r = xs[0]", "xs.append(1)", "print(r)"] matches some (.invalidatedReference _)

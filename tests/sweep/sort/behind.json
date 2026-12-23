@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/sort/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "sort/so_C6s": 1824,
     "sort/so_closure": 1824,
     "sort/so_cmp_C": 1824,
     "sort/so_cmp_noncmp": 1824,
@@ -10,11 +9,8 @@
     "sort/so_dict_items": 1824,
     "sort/so_dictkeys2": 1824,
     "sort/so_generic": 1824,
-    "sort/so_kw": 1824,
-    "sort/so_kw2": 1824,
     "sort/so_lam_cap": 1824,
     "sort/so_lambda": 1824,
-    "sort/so_lcg100s": 1824,
     "sort/so_lcg34MV": 1824,
     "sort/so_lcg8C": 1824,
     "sort/so_mv2": 1824,
@@ -25,13 +21,7 @@
     "sort/so_mv7s": 1824,
     "sort/so_nan": 1824,
     "sort/so_overfn": 1824,
-    "sort/so_param_unknown": 1824,
     "sort/so_slice": 1824,
-    "sort/so_span": 1824,
-    "sort/so_stable": 1824,
-    "sort/so_stable_cmp": 1824,
-    "sort/so_ties40s": 1824,
-    "sort/so_type_param2": 1824,
-    "sort/so_type_param3": 1824
+    "sort/so_span": 1824
   }
 }

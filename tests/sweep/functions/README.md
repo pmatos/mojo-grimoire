@@ -123,12 +123,15 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
    - A `String`, a tuple, `[]`, no argument and two arguments are
      `noMatchingInit` (`an_strs`, `an_tuple`, `an_l7`, `an_none`,
      `an_two`, `an_nonbool`).
+   - What a loop walks is `iterable`, and a number is `value` (`nf_f17`,
+     `nf_f18`, `nf_g2`, `nf_g4`).
    - There are no generator expressions: `any(x > 2 for x in xs)` is a
      syntax error, and `any([x > 2 for x in xs])` is a comprehension
      (`an_comp`).
 10. **`hex`, `bin`, `oct`** write the sign, a prefix and the digits of the
     magnitude (`hx`), also for `Bool` (`hx_ty`). `prefix=` replaces `0x`,
-    `0b` or `0o` (`hx_pre`).
+    `0b` or `0o` (`hx_pre`). It is given by keyword only, and is a string
+    literal; the number is given by position only (`nf_f20` to `nf_f28`).
 11. **`repr`** writes a number as `Int(1)`, `Int8(3)`, `Float64(1.5)`; a
     `Bool` as itself; a string in quotes with escapes (`rp`, `rp2`,
     `rp3`, `rp_str`). A collection writes its type with each parameter

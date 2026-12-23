@@ -185,8 +185,9 @@ the files holds before a digit (#1817). A declaration whose parameters in
 brackets are more than such type parameters has them in `signatures`, under
 its name or `S.m` for a method (`signatureKey`), with the claims of its
 `where`; `constants` holds the constants of the file and of its structs and
-traits (#1814). `cases` says which of the structs stand for an `enum` or a
-`union`, and names their cases (#1810). -/
+traits (#1814). `imported` are the names of the library that the files import
+and that no program has otherwise (#1824). `cases` says which of the structs
+stand for an `enum` or a `union`, and names their cases (#1810). -/
 structure Program where
   structs : List StructDecl
   funs : List FunDecl
@@ -197,6 +198,7 @@ structure Program where
   mark : String := ""
   signatures : List (Name × CtSig) := []
   constants : List CtConst := []
+  imported : List Name := []
   cases : List CaseType := []
   deriving BEq
 

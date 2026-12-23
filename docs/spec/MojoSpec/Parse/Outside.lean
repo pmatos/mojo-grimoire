@@ -31,7 +31,7 @@ its form is reported with the line where the statement that holds it starts
 and the kind of construct. It can be a private range count, a bare `__len__` on a range,
 a reversal or overloaded type name, a range
 member outside the subset, a `for` over anything other than a range,
-a list, an array or a list iterator, a `for var` or `for ref` loop the subset does
+a list, an array, a view or a list iterator, a `for var` or `for ref` loop the subset does
 not cover (`outsideBinding`), a type argument applied to a struct of the
 program (`outsideShadow`), an unsupported use of a function as a value,
 a list of functions built with constructor arguments (`outsideFnListInit`),
