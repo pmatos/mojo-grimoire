@@ -136,7 +136,7 @@ private def roundTrip (body : List String) : Bool :=
 #guard prints ["ref a = xs[0:3:2]", "a.append(9)", "print(len(a), len(xs))"] ["3 3"]
 #guard outside ["print(xs[0:2, 1])"]
 #guard outside ["print(xs[1:2:3:4])"]
-#guard outside ["print(xs.try_index(1))"]
+#guard outside ["print(xs.unsafe_ptr(1))"]
 
 -- The list's last use is the slice, so its elements are destroyed before the
 -- copies are used; a discarded slice is destroyed where it stands.

@@ -60,8 +60,8 @@ when the operand is read, as a subscript read late does, destroying the
 values in `pre` once the index is read and those in `early` then `post`
 once the element is; a literal `literal os`,
 whose elements `os` are evaluated but which is built only when the
-operand is read; a place that a transfer moves, `moved r`; or a place,
-`last r drops`, whose copy is the last use of `drops`, which die right
+operand is read; a place that a transfer moves, `moved r named`, `named`
+when `r` is a variable moved at its last use; or a place, `last r drops`, whose copy is the last use of `drops`, which die right
 after it (`Core.dyingAfter`). -/
 inductive Operand where
   | loc (r : Ref)
@@ -69,7 +69,7 @@ inductive Operand where
   | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
   | intElem (base : Operand) (index : Operand) (pre early post : List Place)
   | literal (os : List Operand) (drops : List Place)
-  | moved (r : Ref)
+  | moved (r : Ref) (named : Bool)
   | last (r : Ref) (drops : List Place)
 
 /-- An argument before the operands passed by value are read: `load o` is
@@ -151,10 +151,11 @@ def Operand.ofResult : Result → Operand
 
 /-- When the element `o` of a literal is read once the literal is built:
 the elements in source order, `2`, as `Operand.rank` ranks a plain
-operand, and a place that a transfer moves last, `3`, so that a nested
-literal is built before its later sibling moves a place (#308). -/
+operand, a variable moved at its last use among them, and a place that a
+transfer `p^` moves last, `3`, so that a nested literal is built before its
+later sibling moves a place (#308). -/
 def Operand.literalRank : Operand → Nat
-  | .moved _ => 3
+  | .moved _ false => 3
   | _ => 2
 
 /-- When the operand `o` is read among its operation's: a subscript read
@@ -249,9 +250,14 @@ def literalValues (load : Operand → EvalM Value) (os : List Operand) : EvalM (
   loadFirst Operand.literalRank load os
 
 /-- The value of a literal once it is built: its elements' values
-(`literalValues`), copied into the list. -/
-def literalValue (load : Operand → EvalM Value) (os : List Operand) : EvalM Value := do
-  pure (.packed ((← literalValues load os).map Value.narrow))
+(`literalValues`), each moved into the list by `move` once all are read,
+and a variable moved at its last use moved once before, as it is read. -/
+def literalValue (move : Value → EvalM Value) (load : Operand → EvalM Value) (os : List Operand) :
+    EvalM Value := do
+  let vs ← literalValues (fun o => do
+    let v ← load o
+    if o matches .moved _ true then move v else pure v) os
+  pure (.packed (← vs.mapM fun v => move v.narrow))
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`), wrapped or not

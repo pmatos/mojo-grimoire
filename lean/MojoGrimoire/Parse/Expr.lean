@@ -63,6 +63,7 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
+  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 
@@ -330,7 +331,7 @@ def primary (fuel : Nat) : P Term :=
         let t := typeArgument (← heldType (annotation n))
         expectSym "]"
         expectSym "("
-        match ← exprList n ")" with
+        match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)

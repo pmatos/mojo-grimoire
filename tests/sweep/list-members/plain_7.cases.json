@@ -1,0 +1,20 @@
+{"template": "plain.template", "cases": [
+{"name": "resize_bad", "statements": ["var xs: List[Int] = [1]\nxs.resize(\"a\", 1)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'resize'"},
+{"name": "resize_bad2", "statements": ["var xs: List[Int] = [1]\nxs.resize(1, \"a\")"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'resize'"},
+{"name": "rs_bool", "statements": ["var xs = List[Bool]()\nxs.resize(3, False)\nprint(xs)"], "outcome": "finished", "stdout": ["[False, False, False]"]},
+{"name": "rs_grow", "statements": ["var xs = List[Int]()\nfor i in range(1, 8):\n    xs.resize(i, i)\n    print(xs.capacity(), end=\" \")\nprint(xs)"], "outcome": "finished", "stdout": ["1 2 4 4 8 8 8 [1, 2, 3, 4, 5, 6, 7]"]},
+{"name": "rs_max", "statements": ["var by = List[Int]()\nvar n = 3\nby.resize(max(n + 1, len(by) * 2), -1)\nprint(by)"], "outcome": "finished", "stdout": ["[-1, -1, -1, -1]"]},
+{"name": "rs_u8", "statements": ["var xs = List[UInt32](length=2, fill=5)\nxs.resize(4, 0)\nprint(xs)\nxs.resize(1, 0)\nprint(xs, xs.capacity())"], "outcome": "finished", "stdout": ["[5, 5, 0, 0]", "[5] 4"]},
+{"name": "rs_un", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs.resize(unsafe_uninit_length=1)\nprint(xs, xs.capacity())"], "outcome": "finished", "stdout": ["[1] 3"]},
+{"name": "rs_un_more", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs.resize(unsafe_uninit_length=5)\nxs[3] = 7\nxs[4] = 8\nprint(xs, xs.capacity())"], "outcome": "finished", "stdout": ["[1, 2, 3, 7, 8] 6"]},
+{"name": "rs_un_two", "statements": ["var xs: List[Int] = [1, 2, 3]\nxs.resize(2, unsafe_uninit_length=1)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'resize'"},
+{"name": "t_pop_neg", "statements": ["var xs: List[Int] = [1, 2, 3]\nprint(xs.pop(len(xs) - 1), xs.pop(0), xs)"], "outcome": "finished", "stdout": ["3 1 [2]"]},
+{"name": "ti", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nprint(xs.try_index(2), xs.try_index(5))"], "outcome": "finished", "stdout": ["1 None"]},
+{"name": "ti_bad", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nprint(xs.try_index(\"a\"))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to 'try_index': value passed to 'value' cannot be converted from 'StringLiteral[\"a\"]' to 'Int'"},
+{"name": "ti_bounds", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nprint(xs.try_index(2, 2), xs.try_index(2, 2, 3), xs.try_index(2, -1), xs.try_index(2, 0, -3), xs.try_index(1, 5), xs.try_index(2, -9, 9))"], "outcome": "finished", "stdout": ["3 None 3 None None 1"]},
+{"name": "ti_conv", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nvar n: Int = xs.try_index(2)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'Optional[Int]' value to 'Int'"},
+{"name": "ti_kw", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nprint(xs.try_index(2, start=2), xs.try_index(2, stop=1), xs.try_index(value=3, stop=None))"], "outcome": "finished", "stdout": ["3 None 2"]},
+{"name": "ti_none", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nprint(xs.try_index())"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'try_index': missing required argument: 'value'"},
+{"name": "ti_v", "statements": ["var xs: List[Int] = [1, 2, 3, 2]\nvar a = xs.try_index(2)\nif a: print(a.value(), a.value() + 1)\nprint(xs.try_index(9) is None)"], "outcome": "finished", "stdout": ["1 2", "True"]},
+{"name": "wr_to", "statements": ["var xs: List[Int] = [1, 2]\nvar s = String()\nxs.write_to(s)\nxs.write_repr_to(s)\nprint(s)"], "outcome": "finished", "stdout": ["[1, 2]List[SIMD[DType.int, 1]]([Int(1), Int(2)])"]}
+]}
