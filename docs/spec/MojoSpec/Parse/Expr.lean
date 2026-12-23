@@ -191,7 +191,7 @@ MojoGrimoire.Parse.unaryExpr 6932237561175747702
 
 MojoGrimoire.Parse.chain 9622568664248983754
 
-MojoGrimoire.Parse.trailers 4144977764334828824
+MojoGrimoire.Parse.trailers 3018486611693813392
 
 MojoGrimoire.Parse.primary 5842738856503990214
 
@@ -223,4 +223,6 @@ MojoGrimoire.Parse.binaryLevels 5740250444058543272
 MojoGrimoire.Parse.argList 2992028964282919891
 
 MojoGrimoire.Parse.condRest 5483287896634000520
+
+MojoGrimoire.Parse.appliedCallee 15622765133390387381
 ```
