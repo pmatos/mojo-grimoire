@@ -34,11 +34,13 @@ no program can call: one that sorts a part of the list, one that compares
 two elements, and one that exchanges them.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.importedFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.importedFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math`, `std.testing`, `std.bit` and `std.sys` are declared by a
-text in the same way. A program has them only when it imports them, and may otherwise
-use their names for its own.
+text in the same way. Those of `std.os` on the environment and those of
+`std.time` on the clock are operations on what surrounds the run. A program has
+all of these only when it imports them, and may otherwise use their names for
+its own.
 :::
 
 ```pins
@@ -65,7 +67,7 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 7560703824111049656
+MojoGrimoire.Core.importedFunctions 4443884078367016369
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024
 
@@ -74,4 +76,8 @@ MojoGrimoire.Core.turnFunctions 13411443623894114098
 MojoGrimoire.Core.neverName 7922401424129063922
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
+
+MojoGrimoire.Core.environmentFunctions 4721056029018407674
+
+MojoGrimoire.Core.clockFunctions 13843615247964427736
 ```

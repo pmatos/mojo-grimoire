@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.BitFunctions
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
-import MojoGrimoire.Check.HashCalls
+import MojoGrimoire.Check.SystemCalls
 
 /-!
 The calls of the functions of numbers that no operator gives (#1824), which
@@ -84,8 +84,9 @@ def mathSig (f : Name) : Option Signature :=
   | "fma" | "clamp" => some (numbers 3)
   | "factorial" => some (readingSig [.int] .int)
   | "comb" | "perm" => some (readingSig [.int, .int] .int)
+  | "sleep" => none
   | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
-  | f => if bitFunctions.contains f then some (numbers 1) else none
+  | f => if bitFunctions.contains f then some (numbers 1) else systemFunctionSig f
 where
   /-- The type of a parameter that takes only numbers of some types. -/
   number : Ty := .struct "SIMD"

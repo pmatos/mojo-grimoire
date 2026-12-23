@@ -69,8 +69,17 @@ def bitFunctions : List Name :=
 /-- The functions of `std.sys` that a text of the library declares. -/
 def exitFunctions : List Name := ["exit"]
 
+/-- The functions of `std.os` on the environment (#1906). -/
+def environmentFunctions : List Name := ["getenv", "setenv", "unsetenv"]
+
+/-- The functions of `std.time` that read the clock or wait (#1906). -/
+def clockFunctions : List Name :=
+  ["perf_counter_ns", "perf_counter", "monotonic", "global_perf_counter_ns", "sleep"]
+
 /-- The functions of the library that a program must import. -/
-def importedFunctions : List Name := mathFunctions ++ assertFunctions ++ bitFunctions ++ exitFunctions
+def importedFunctions : List Name :=
+  mathFunctions ++ assertFunctions ++ bitFunctions ++ exitFunctions ++
+    environmentFunctions ++ clockFunctions
 
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
