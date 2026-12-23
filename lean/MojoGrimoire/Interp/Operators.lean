@@ -142,7 +142,7 @@ def binary (op : BinOp) (a b : Value) (constant : Unit → Bool := fun _ => fals
 
 /-- The truth value of `v` that its `__bool__` gives, of the types whose
 `__bool__` the model gives: a `Bool`, a number that is not zero, or a
-nonempty String or list (#187). -/
+nonempty String, list (#187) or view (#1225). -/
 def truthOf : Value → Option Bool
   | .bool b => some b
   | .int x => some (x != 0)
@@ -150,6 +150,7 @@ def truthOf : Value → Option Bool
   | .num x => some x.truth
   | .string text => some !text.isEmpty
   | .list es _ => some !es.isEmpty
+  | .view _ _ length => some (length != 0)
   | _ => none
 
 /-- The truth value of `v` (`truthOf`), which `and` and `or` test. -/

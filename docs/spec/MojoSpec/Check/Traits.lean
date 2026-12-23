@@ -97,7 +97,7 @@ MojoGrimoire.Check.suppliedMethod 3724146163788718575
 
 MojoGrimoire.Check.equalityEvents 16328688212975495421
 
-MojoGrimoire.Check.searchEvents 10592002242562729424
+MojoGrimoire.Check.searchEvents 8007748909082763451
 
 MojoGrimoire.Check.derivedEqualities 12466257454500674639
 

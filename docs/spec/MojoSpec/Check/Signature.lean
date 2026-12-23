@@ -43,6 +43,7 @@ type, `def g(deinit x: S)` is `S`'s unknown trait, if it has one, and
 `def g(x: Int, x: List[Pair])` is `Pair`'s cycle when
 `@fieldwise_init struct Pair: var halves: Array[Pair, 2]` is rejected at
 its declaration.
+A result that is a view must name an origin, or it is `invalidType`.
 :::
 
 :::readable MojoGrimoire.Check.registerOrigins
@@ -155,7 +156,7 @@ MojoGrimoire.Check.resolveConformances 2958343842664375834
 
 MojoGrimoire.Check.resolveParams 2087275070777312758
 
-MojoGrimoire.Check.resolveSignature 617876503930490249
+MojoGrimoire.Check.resolveSignature 3248677517326580715
 
 MojoGrimoire.Check.checkOrigin 3105576092997947731
 

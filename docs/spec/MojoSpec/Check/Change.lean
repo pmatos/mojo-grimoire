@@ -69,7 +69,7 @@ stays valid across later subscripts of `v`.
 The destruction sites inside an expression include the sites in indexed places, nested operators and operands, including the callee of an indirect call. They identify the ordinary variables that can end on just one path of a logical expression.
 :::
 
-:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.shapesInvalidated MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.dropCovered MojoGrimoire.Check.lateLocs MojoGrimoire.Check.calleeParams MojoGrimoire.Check.getterArgLocs MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs
+:::readable MojoGrimoire.Check.requireUnchanged MojoGrimoire.Check.shapesInvalidated MojoGrimoire.Check.recheckLocs MojoGrimoire.Check.dropCovered MojoGrimoire.Check.lateLocs MojoGrimoire.Check.calleeParams MojoGrimoire.Check.getterArgLocs MojoGrimoire.Check.locsOf MojoGrimoire.Check.nestedLocs MojoGrimoire.Check.elemLocs MojoGrimoire.Check.elemLocsList MojoGrimoire.Check.literalLocs MojoGrimoire.Check.literalElemLocs MojoGrimoire.Check.standingLocs MojoGrimoire.Check.recheckBuilt MojoGrimoire.Check.literalPlaceLocs MojoGrimoire.Check.literalTransfers MojoGrimoire.Check.operandTransfers MojoGrimoire.Check.transfersIn MojoGrimoire.Check.transfersInList MojoGrimoire.Check.placeTransfers MojoGrimoire.Check.recheckPlaces MojoGrimoire.Check.recheckLiterals MojoGrimoire.Check.recheckArgs MojoGrimoire.Check.viewedLocs
 *Rule: places read late.* Mojo reads a place operand only once every
 operand of its operation is evaluated, and a place passed by reference is
 used during the call. So once the operands are checked, every operand that
@@ -132,6 +132,8 @@ the getter of `m` takes its list `mut`. A subscript that is itself the
 index of another getter, passed by reference, is called in its turn
 instead, so `xs.insert(h[m[ys]], ys[0])` is accepted when the getter of
 `h` takes its index `ref`.
+A view is read late too: it must still be valid, and so must the elements
+that it shows.
 :::
 
 ```pins
@@ -167,7 +169,7 @@ MojoGrimoire.Check.requireUnchanged 1562394613840839006
 
 MojoGrimoire.Check.recheckLocs 15281639144094612129
 
-MojoGrimoire.Check.lateLocs 7453557427882051724
+MojoGrimoire.Check.lateLocs 4971555136153234464
 
 MojoGrimoire.Check.locsOf 11630131341737458085
 
@@ -210,4 +212,6 @@ MojoGrimoire.Check.shapesInvalidated 7233359400263717590
 MojoGrimoire.Check.calleeParams 9391998406395818964
 
 MojoGrimoire.Check.getterArgLocs 6016671148134188752
+
+MojoGrimoire.Check.viewedLocs 5754925879392577743
 ```

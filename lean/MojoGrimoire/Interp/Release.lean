@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Interp.Unwind
 
 /-!
@@ -38,11 +39,14 @@ def evalReleased (eval : Expr → EvalM Value) (locate : Place → EvalM (EvalM 
 /-- The hidden places a call borrows from each explicit argument, in the
 order in which that argument fills them. The callee and receiver are
 separate from the arguments. -/
-def callTemps (e : Expr) (post : List Place) : List (List Place) :=
+def callTemps (e : Expr) (post : List Place) : CallTemps :=
   let args := match e with
     | .call _ es | .method _ _ es | .callValue _ _ es => es
     | _ => []
-  if post.isEmpty then [] else args.map fun a => fillOrder ((tempsIn a).filter post.contains)
+  let isShown (a : Expr) (p : Place) := (literalShown a).any (p == .var ·)
+  let hid := if post.isEmpty then [] else
+    args.map fun a => (fillOrder ((tempsIn a).filter post.contains)).partition (isShown a)
+  ⟨hid.map (·.2), hid.map (·.1)⟩
 
 /-- The places `post` that die once a call is done, split into those that
 die before its write-backs, when it writes back (`finishCall`), and those
@@ -56,7 +60,7 @@ the places that die once a call that writes back is done, before its
 write-backs (`writeBacks`, #1582). The first explicit argument has index `k`
 in the full argument list, and those from it have the `turns`. -/
 def finishCall (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit)
-    (early late : List Place) (discard : Bool) (hid : List (List Place)) (turns : List Nat)
+    (early late : List Place) (discard : Bool) (hid : CallTemps) (turns : List Nat)
     (k : Nat) (ps : List Pending) (res : EvalM Value) (args : List Arg) : EvalM Unit := do
   drop early
   if discard then destroy (← res)
@@ -71,7 +75,7 @@ the temporaries the call made, the last made first, and then `late`.
 Nothing is written back. The machine records that `e` raised, so that the
 values that die right after its statement die next (`unwindStep`). -/
 def finishRaised (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit)
-    (e : Expr) (early late : List Place) (hid : List (List Place)) (turns : List Nat) (k : Nat) (ps : List Pending)
+    (e : Expr) (early late : List Place) (hid : CallTemps) (turns : List Nat) (k : Nat) (ps : List Pending)
     (args : List Arg) : EvalM Unit := do
   drop early
   dropMade destroy (drop [·]) args (madeBy k hid ps turns)
@@ -81,7 +85,7 @@ def finishRaised (destroy : Value → EvalM Unit) (drop : List Place → EvalM U
 /-- How the call `e` ends: normally (`finishCall`), or when its callee
 raises (`finishRaised`), where the places `due` die after `late`. -/
 def callEnds (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit) (e : Expr)
-    (early late due : List Place) (discard : Bool) (hid : List (List Place)) :=
+    (early late due : List Place) (discard : Bool) (hid : CallTemps) :=
   let turns := match e with | .call f _ => (calleeTurns f).1 | _ => []
   (finishCall destroy drop early late discard hid turns,
     finishRaised destroy drop e early (late ++ due) hid turns)

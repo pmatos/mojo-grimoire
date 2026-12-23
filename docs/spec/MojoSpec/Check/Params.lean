@@ -27,8 +27,11 @@ The rules for `out self` in `bodyStates` account for the receiver's type
 and fields. No parameter starts with a field moved out, touched or
 built from its fields. Every convention other than `out` starts with
 a whole value.
+A parameter that is a view is a reference to the elements that it shows, in
+a place outside the function. It can change them when its type or its
+convention, `mut`, says so.
 :::
 
 ```pins
-MojoGrimoire.Check.paramState 17933977108324489146
+MojoGrimoire.Check.paramState 2954932178687688310
 ```

@@ -103,12 +103,23 @@ inductive Conv where
   | deinit
   deriving DecidableEq, Repr
 
+/-- What a view may do to the elements it shows (#1225): `inferred` leaves
+it to the place the view was taken from, `changing` is Mojo's
+`Span[mut=True, …]`, and `reading` is `Span[mut=False, …]`. -/
+inductive ViewAccess where
+  | inferred
+  | changing
+  | reading
+  deriving DecidableEq, Repr
+
 /-- A list traversal borrows a list in either direction or takes
-ownership and yields its elements in order (#1214). -/
+ownership and yields its elements in order (#1214). A view is Mojo's
+`Span`: it borrows consecutive elements, which it can also index (#1225). -/
 inductive ListTraversal where
   | forward
   | backward
   | consuming
+  | view (access : ViewAccess)
   deriving DecidableEq, Repr
 
 mutual
@@ -120,7 +131,8 @@ nothing, Mojo's `None`. `list t` is Mojo's `List[t]`, whose length may
 change, and `array t n` is Mojo's `Array[t, n]`, which holds exactly `n`
 elements. `unknown` is no Mojo type: it stands for a type that the parser
 leaves for inference, and stays where inference finds none (#131).
-`listIter t traversal` yields elements of type `t` from a list (#1214).
+`listIter t traversal` yields elements of type `t` from a list (#1214), and
+`listIter t (.view a)` is a view of such elements (#1225).
 `fn ps r raises` is the type of a function used as a value, Mojo's
 `def(ps) thin -> r`, with `raises` when it may raise (#418): a thin
 function pointer, which captures nothing and which Mojo copies as it

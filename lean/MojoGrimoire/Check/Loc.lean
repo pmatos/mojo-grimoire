@@ -328,13 +328,14 @@ def placeShape (prog : Program) (p : Place) : CheckM (Option Shape) :=
   tryCatch (do pure (some (← shapeOf prog p))) fun _ => pure none
 
 /-- A location passed to a call: the convention it is passed by, the place
-reported when it is aliased, and the places it may be with their shapes
-(`placeShape`). -/
+reported when it is aliased, the places it may be with their shapes
+(`placeShape`), and the error of a view that cannot be passed. -/
 structure PassedLoc where
   conv : Conv
   place : Place
   places : List Place
   shapes : List (Option Shape) := []
+  misfit : Option CheckError := none
 
 /-- The places of the location `l`, each with its shape when it is known. -/
 def PassedLoc.located (l : PassedLoc) : List (Place × Option Shape) :=
@@ -359,22 +360,23 @@ operand whose parameter is `read`, `mut` or `ref`, except an `Int` or a
 reported by its first origin. A transfer `q^` is passed as the location
 `q`, mutably when the parameter is `var`, which the compiler takes it from
 (#572). An element of an `Int` passed `mut` or `ref`, marked or not, is a
-temporary (#222, #1582). -/
+temporary (#222, #1582). A view counts by what it can change (`viewConv`). -/
 def locationArgs (prog : Program) : List Param → List Expr → CheckM (List PassedLoc)
   | prm :: prms, a :: args => do
     let rest ← locationArgs prog prms args
     if let .transfer p := a then
       let c := if prm.conv == .owned then .mutable else prm.conv
       return (← passedPlace prog c p) :: rest
-    if passedByValue prog prm then return rest
+    if passedByValue prog prm && !isView prm.ty then return rest
     if let .place p := a then
       if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog p) then return rest
-      else return (← passedPlace prog prm.conv p) :: rest
+      let changes ← if isView prm.ty then do pure ((← locOf prog a).any (·.2)) else pure false
+      return { ← passedPlace prog (viewConv prm changes) p with misfit := viewMisfit prm changes } :: rest
     if let .withDrops (.place p) _ _ _ := a then
       if ← intElemBool prog p then return rest
-    let some (o :: os, _) ← locOf prog a | return rest
+    let some (o :: os, changes) ← locOf prog a | return rest
     let shapes ← (o :: os).mapM (placeShape prog)
-    pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)
+    pure ({ conv := viewConv prm changes, place := o, places := o :: os, shapes, misfit := viewMisfit prm changes } :: rest)
   | _, _ => pure []
 
 /-- Whether places of the shapes `a` and `b` may overlap: one is the other
@@ -398,7 +400,8 @@ def clashes (a : Place) (sa : Option Shape) (b : Place) (sb : Option Shape) : Bo
 passed to the same call (`clashes`). A location passed by any other
 convention, `ref` included, is passed immutably: two immutable borrows
 may overlap. -/
-def checkExclusive (locs : List PassedLoc) : CheckM Unit :=
+def checkExclusive (locs : List PassedLoc) : CheckM Unit := do
+  if let some e := locs.findSome? (·.misfit) then throw e
   go locs []
 where
   /-- Checks each location against those before and after it. -/

@@ -42,14 +42,32 @@ does such a literal as an index, even a singleton such as `s[[0]]`,
 in a read, write or reference binding. This settles the String case
 of #1289.
 
+## Contiguous slices
+
+A contiguous slice of a stored `List`, `Array` or view gives a view, `Span`.
+The rule is in `tests/sweep/views/README.md`. The model builds it from two
+things that it had:
+
+- The type of a view is that of an iterator over a list, `Ty.listIter`, with
+  an access of its own that says whether the view can change its elements. The
+  value holds the place of the list, a start and a length.
+- A variable that holds a view is bound as a `ref` to the elements, so the
+  checks of a reference hold for it without a second copy of them. What
+  differs is in `Check/ViewAccess`: a use counts as an access, and the
+  variable can be assigned another view.
+
+Rejected: a struct type with a pointer field, whose origin no check of the
+model would see, and a constructor of its own in the syntax, which would
+change the pinned definitions.
+
 ## What exits 3
 
-- A contiguous slice of a `List`. It gives a `Span`, which the model does
-  not have yet. It is rejected where its parts do not fit.
-- A contiguous slice of an `Array`, a slice of an `Int` and a slice of
-  a struct with a `__getitem__` (#1289).
+- A view of a value that no variable holds, and a generic value whose parts
+  are views.
+- A slice of an `Int` and of a struct with a `__getitem__`, and a `Slice` as
+  a value.
 - A `ref` bound to the list that a strided slice gives (#124).
-- A trailer after a slice, such as `xs[0:3:2][1]`. The slice is a value
-  that is not a place (#206).
+- A trailer after a strided slice, such as `xs[0:3:2][1]`. The slice is a
+  value that is not a place (#206).
 
 Programs that exit 3 stay out of the conformance suite.

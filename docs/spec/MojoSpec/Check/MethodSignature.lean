@@ -26,7 +26,7 @@ positional argument too many are `arityMismatch`, and a keyword that fills no
 parameter is `unexpectedKeyword`.
 :::
 
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig
+:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig MojoGrimoire.Check.isView MojoGrimoire.Check.originParam
 *Definition: signatures.* What a call needs to know of what it calls is
 its signature: the parameter that takes a method's receiver, absent for a
 function or a construction; its other parameters; its result; for a result
@@ -36,6 +36,9 @@ for. An `out` result has no origin. Remove it from the parameters
 before assigning the first remaining parameter to a method's receiver.
 For example, `def get(out r: Int, t: T)` and `def get(t: T, out r: Int)`
 both take `t` as receiver and return an integer.
+A result that is a view points into parameters as a reference does. A result
+with the origin of a parameter that is a view can change what the argument
+can change.
 :::
 
 :::readable MojoGrimoire.Check.seqElem
@@ -46,12 +49,12 @@ fail the comparison constraint even when the method is called by name. An elemen
 specified.
 :::
 
-:::readable MojoGrimoire.Check.sliceSig MojoGrimoire.Check.sliceMethod
+:::readable MojoGrimoire.Check.sliceSig MojoGrimoire.Check.sliceMethod MojoGrimoire.Check.sliceOn MojoGrimoire.Check.contiguousMethod
 *Definition: the signature of a slice.* A slice of a list of $`t` takes
 the list `read`, and each written part as a `read` argument: an
 $`\mathsf{Int}`, or `None` when it has that type. A list literal has no
-type that fits it. A strided slice gives a list of $`t`. The result of a
-contiguous slice is not yet specified. An assignment to a slice has the
+type that fits it. A strided slice gives a list of $`t`, and a
+contiguous slice a view of the elements, whose origin is the list. An assignment to a slice has the
 same parameters and gives $`\mathsf{None}`.
 :::
 
@@ -151,6 +154,7 @@ argument, takes the array and an array of $`j` elements of type $`t`, both
 `deinit`, and gives an array of $`k + j` elements of type $`t`. A `for`
 over an array goes through its elements as one over a list does: it borrows
 an array in a place, and takes any other array.
+A contiguous slice of an array gives a view, and it has no strided slice.
 :::
 
 :::readable MojoGrimoire.Check.seqMethod MojoGrimoire.Check.seqMethodSig
@@ -181,6 +185,7 @@ an index or a slice calls. A range overloads `__init__`. Their
 misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
 An index of an `Int` or of a range reports its misfit as an ordinary
 call does.
+A view overloads `__getitem__` too.
 :::
 
 :::readable MojoGrimoire.Check.copySig
@@ -207,7 +212,7 @@ MojoGrimoire.Check.Signature 2300470404853162033
 
 MojoGrimoire.Check.Signature.allParams 4206249027805521377
 
-MojoGrimoire.Check.funSig 4278566203935260465
+MojoGrimoire.Check.funSig 5461361956484039449
 
 MojoGrimoire.Check.seqElem 15130606408597958754
 
@@ -215,9 +220,9 @@ MojoGrimoire.Check.extendSpanLength 9463736149467826760
 
 MojoGrimoire.Check.listMethodName 14774910742822825947
 
-MojoGrimoire.Check.listMethod 10688546947887849359
+MojoGrimoire.Check.listMethod 9219380091966865429
 
-MojoGrimoire.Check.arrayMethod 7159015359703073277
+MojoGrimoire.Check.arrayMethod 6275208692339738573
 
 MojoGrimoire.Check.listInitElem 11680703850057932548
 
@@ -227,17 +232,26 @@ MojoGrimoire.Check.builtOperands 9626023060255271777
 
 MojoGrimoire.Check.receiverEvaluated 16333347895382566542
 
-MojoGrimoire.Check.sliceSig 14330263577235189401
+MojoGrimoire.Check.sliceSig 17284060654612498412
 
-MojoGrimoire.Check.sliceMethod 13289888721536085955
+MojoGrimoire.Check.sliceMethod 15262835995386768801
 
 MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
-MojoGrimoire.Check.overloaded 3219488827828818453
+MojoGrimoire.Check.overloaded 16580772971760937214
 
 MojoGrimoire.Check.searchResult 12669459475045216727
 
 MojoGrimoire.Core.Misbinding.error 10880656259666862918
+
+MojoGrimoire.Check.isView 10567771383569045321
+
+MojoGrimoire.Check.originParam 15356353706413404549
+
+MojoGrimoire.Check.sliceOn 17719354008391895254
+
+MojoGrimoire.Check.contiguousMethod 10666664097067779963
+
 ```

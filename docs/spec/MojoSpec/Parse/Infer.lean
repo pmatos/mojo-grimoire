@@ -66,7 +66,8 @@ parameters, and each destructor from `self`, with the structs that the
 program's declarations resolve in their order (`resolvedInOrder`). The values a function returns
 are expected to have its result type, a reference's included: a literal
 returned there is checked against it before it is found to be no
-location. Reading a program splits
+location. The hidden variables of a function that hold what its views show
+are numbered once it is inferred (`numberedViews`). Reading a program splits
 its text into tokens and reads its syntax, binds the builtin type names
 that a struct of the program takes (`bindBuiltinNames`), makes each type
 parameter of a generic function stand for its archetype
@@ -92,17 +93,18 @@ are found apart, by `parseSubset`.
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 12411823283365588309
+MojoGrimoire.Parse.FunDecl.inferStart 6063827628143185699
 
-MojoGrimoire.Parse.inferBlock 8788685040803012161
+MojoGrimoire.Parse.inferBlock 9900179104255026038
+
 
 MojoGrimoire.Parse.borrowReturned 12098330295528288373
 
 MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
 
-MojoGrimoire.Parse.inferFun 10865010196229957111
+MojoGrimoire.Parse.inferFun 2207110531048549101
 
-MojoGrimoire.Parse.inferStruct 15780164676899213905
+MojoGrimoire.Parse.inferStruct 17588272847869368028
 
 MojoGrimoire.Parse.inferProgram 8097177025292747373
 

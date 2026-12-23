@@ -3,10 +3,8 @@
   "behind": {
     "members-places/b_parplace_mu": 1599,
     "members-places/b_parplace_n": 1599,
-    "members-places/c_array": 1599,
     "members-places/c_array_temp": 1599,
     "members-places/c_int": 1599,
-    "members-places/c_list_temp": 1599,
     "members-places/c_struct_both": 1599,
     "members-places/c_struct_fields": 1599,
     "members-places/c_struct_import": 1599,
@@ -127,7 +125,6 @@
     "members-places/s_list_in": 1599,
     "members-places/s_list_literal_index": 1599,
     "members-places/s_list_literal_paren": 1599,
-    "members-places/s_list_slice": 1599,
     "members-places/s_str_index": 1599,
     "members-places/t_chain_cmp": 1599,
     "members-places/t_overload_var": 1599,

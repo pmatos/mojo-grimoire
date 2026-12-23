@@ -39,7 +39,7 @@ type parameter bound by `Writable` is written as its type writes it
 def printableIn (prog : Program) : Nat → Ty → Bool
   | _, .num t => t != .special .e2m1fn
   | _, .bool | _, .string | _, .str _ => true
-  | n, .list t | n, .array t _ => printableIn prog n t
+  | n, .list t | n, .array t _ | n, .listIter t (.view _) => printableIn prog n t
   | n, .struct s =>
     Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable" &&
       (isArchetype prog s || match n with
@@ -65,7 +65,7 @@ def writesUncopyable (prog : Program) : Ty → Bool
 /-- The structs whose writer (`writeMethod`) writing a value of type `t`
 calls: its own, or that of its elements. -/
 def writtenStructs (prog : Program) : Ty → List Name
-  | .list t | .array t _ => writtenStructs prog t
+  | .list t | .array t _ | .listIter t _ => writtenStructs prog t
   | .struct s => if (findStruct prog s).any fun sd => (findMethod sd writeMethod).isSome then [s] else []
   | _ => []
 

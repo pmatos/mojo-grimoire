@@ -80,9 +80,10 @@ raises an error.
 ```pins
 MojoGrimoire.Interp.Arg.read 12995874260835769979
 
-MojoGrimoire.Interp.Arg.text 8455810294183039267
+MojoGrimoire.Interp.Arg.text 18084631518206715041
 
-MojoGrimoire.Interp.stringValue 11570037772399229183
+MojoGrimoire.Interp.stringValue 3017447355785042463
+
 
 MojoGrimoire.Core.stringUpper 12708157678191708262
 
@@ -110,7 +111,8 @@ MojoGrimoire.Interp.replaceIn 15548649093917179039
 
 MojoGrimoire.Interp.stringReplace 17729343003785573548
 
-MojoGrimoire.Interp.Value.hasStruct 16749355991005041270
+MojoGrimoire.Interp.Value.hasStruct 8851364438309486455
+
 
 MojoGrimoire.Interp.reprTypeName 11819797507711935565
 
@@ -118,7 +120,8 @@ MojoGrimoire.Interp.hexByte 16962508517438823462
 
 MojoGrimoire.Interp.reprText 17194712342599124933
 
-MojoGrimoire.Interp.reprValue 12977183977249299738
+MojoGrimoire.Interp.reprValue 12984389508114725670
+
 
 MojoGrimoire.Interp.stringFormat 15412628385756557605
 
@@ -126,5 +129,6 @@ MojoGrimoire.Interp.stringJoin 4641385699738588601
 
 MojoGrimoire.Core.formatTemplate 15766538413868762508
 
-MojoGrimoire.Interp.Value.show 3208926371842684780
+MojoGrimoire.Interp.Value.show 9672177794868327214
+
 ```

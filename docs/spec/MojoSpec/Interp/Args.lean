@@ -39,7 +39,7 @@ variable (`Expr.asTransfer`).
 
 
 
-:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.tempNumber MojoGrimoire.Interp.fillOrder MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade
+:::readable MojoGrimoire.Interp.Made MojoGrimoire.Interp.CallTemps MojoGrimoire.Interp.tempNumber MojoGrimoire.Interp.fillOrder MojoGrimoire.Interp.madeBy MojoGrimoire.Interp.dropMade
 *Definition: what a call makes.* Once a call returns, and its caller has
 destroyed the values that die before them, the values it made die the
 last made first, as Mojo does; the temporaries of the subscripts read
@@ -54,6 +54,13 @@ variables are taken in the order their numbers give, the order they are
 filled (`fillOrder`). So
 `g(S(1), b[2], S(3))` with `b[2]` read late destroys `b[2]`'s temporary,
 then `S(3)`, then `S(1)`.
+
+The hidden variables of the arguments fall into two groups (`CallTemps`):
+those filled as their argument is evaluated, and those that hold the list
+of a literal that a view shows. The second group is made with the
+subscripts read late, since such a list is built once every argument is
+evaluated. So `g([S(1)], mk())`, whose parameters are views, destroys the
+list of the literal before the one that `mk` returns.
 :::
 
 :::readable MojoGrimoire.Interp.writerCall MojoGrimoire.Interp.writeValue MojoGrimoire.Interp.destroyerCall MojoGrimoire.Interp.destroyWritten MojoGrimoire.Interp.destroyWith
@@ -151,9 +158,9 @@ MojoGrimoire.Interp.explicitBuiltinCopy 5975354101903736763
 
 MojoGrimoire.Interp.Made 13073804950842764741
 
-MojoGrimoire.Interp.madeBy 2747482894516650198
+MojoGrimoire.Interp.madeBy 6109969706519058639
 
-MojoGrimoire.Interp.dropMade 11178180315815671561
+MojoGrimoire.Interp.dropMade 13483555469482145909
 
 MojoGrimoire.Interp.declareWith 12240146041192731514
 
@@ -163,11 +170,12 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.owned 14008639374166575957
 
-MojoGrimoire.Interp.asInt 6060226605636837553
+MojoGrimoire.Interp.asInt 12217300068653255587
 
-MojoGrimoire.Interp.asBool 12842477347488335231
+MojoGrimoire.Interp.asBool 3032059439680972558
 
-MojoGrimoire.Interp.lookupVar 8435818687206724036
+
+MojoGrimoire.Interp.lookupVar 7423283784646847486
 
 MojoGrimoire.Interp.fillTemp 15124896967112799364
 
@@ -177,29 +185,35 @@ MojoGrimoire.Interp.testedResult 5543794586588491712
 
 MojoGrimoire.Interp.copiedTest 11492609385923160208
 
-MojoGrimoire.Interp.listMethodOn 9168437740838236632
+MojoGrimoire.Interp.listMethodOn 7666564466555503741
 
-MojoGrimoire.Interp.logicWith 3472165525448375925
+MojoGrimoire.Interp.logicWith 8340978420858972024
+
 
 MojoGrimoire.Interp.tempNumber 10873864522817454043
 
 MojoGrimoire.Interp.fillOrder 12179612013247539754
 
-MojoGrimoire.Interp.readRef 6499368731812530275
+MojoGrimoire.Interp.readRef 16452021495386654476
+
 
 MojoGrimoire.Interp.placePart 11611937876996807550
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
-MojoGrimoire.Interp.writtenParts 8107653341857741019
+MojoGrimoire.Interp.writtenParts 6711059836897958388
+
 
 MojoGrimoire.Interp.writerCall 15812139264229774421
 
-MojoGrimoire.Interp.writeValue 9966506413492347229
+MojoGrimoire.Interp.writeValue 876027145532378384
+
 
 MojoGrimoire.Interp.destroyerCall 5928579976478970968
 
 MojoGrimoire.Interp.destroyWritten 17431185733560866644
 
-MojoGrimoire.Interp.destroyWith 12909430929265790346
+MojoGrimoire.Interp.destroyWith 9740370374193643342
+
+MojoGrimoire.Interp.CallTemps 3600644257054640845
 ```

@@ -31,6 +31,7 @@ def hasMethod (prog : Program) (t : Ty) (m : Name) : Bool :=
   | .list _ => ["__add__", "__mul__", "__eq__", "__ne__", "__bool__"].contains m
   | .array .. => ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"].contains m
   | .struct s => (findStruct prog s).any fun sd => (findMethod sd m).isSome
+  | .listIter _ (.view _) => ["__eq__", "__ne__", "__bool__"].contains m
   | .noneType | .unknown | .listIter .. => false
   | .fn .. => m == "__call__"
   | .str _ => literalHasMember m
@@ -90,9 +91,10 @@ def unaryMethod : UnOp → Name
   | .invert => "__invert__"
 
 /-- Whether a value of the type `t` is tested by the `__bool__` that the
-model gives it, beside a `Bool`: a number, a `String` or a list (#187). -/
+model gives it, beside a `Bool`: a number, a `String`, a list (#187) or a
+view (#1225). -/
 def builtinTested (t : Ty) : Bool :=
-  t == .string || t matches .num _ | .str _ | .list _
+  t == .string || t matches .num _ | .str _ | .list _ | .listIter _ (.view _)
 
 /-- The type `t`, with a literal taken as the `String` that it becomes
 where a value is stored or chosen, as by `and` and `or` (#238). -/

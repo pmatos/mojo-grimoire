@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Range
+import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Folded
 import MojoGrimoire.Check.Operators
 
@@ -35,13 +36,53 @@ def literalNumber? : Expr → Option FloatNumber
 condition or by `not`: its exact value is not zero. -/
 def literalTruth? (e : Expr) : Option Bool := (literalNumber? e).map (·.toBool)
 
+/-- Whether a value of type `t` converts to the view type `exp`: a list or
+an array of the elements that the view shows (#1225). -/
+def viewable (t exp : Ty) : Bool :=
+  match t, exp with
+  | .list u, .listIter v (.view _) | .array u _, .listIter v (.view _) => u == v
+  | _, _ => false
+
+/-- Whether an argument passed to `prm`, a `mut` or a `ref` parameter, stays
+the place that it names. A view is converted to first, whatever its origin
+says (#1225). -/
+def _root_.MojoGrimoire.Core.Param.keepsPlace (prm : Param) : Bool :=
+  prm.conv == .mutable || prm.conv == .ref && !(prm.ty matches .listIter _ (.view _))
+
+/-- The method that the slice `r[:]` calls. -/
+def wholeSlice : Name := Slice.name ⟨.absent, .absent, .absent⟩
+
+/-- The view of the whole of the value `r`, the slice `r[:]`, when it is a
+place or a reference that a call returns, and a view of its elements is
+expected. -/
+def wholeView (r : Expr) : Expr :=
+  match r with
+  | .place p => .method p wholeSlice []
+  | .call .. | .method .. => .method (.deref "$refWhole" r) wholeSlice []
+  | e => e
+
+/-- Whether a view compares with, or copies, the operand `e` of type `t` as
+the list that it is, not as a view of it: a literal, or a list that no place
+holds. -/
+def takenAsList (e : Expr) (t : Option Ty) : Bool :=
+  e matches .list .. | .listInit .. || t matches some (.list _) && !(e matches .place _)
+
+/-- The view that the inferred `r` is, as one that only reads
+its elements. -/
+def readingView (r : Expr) : Expr :=
+  match r with
+  | .place p => .method p "$reading" []
+  | e => .method (.deref "$refReading" e) "$reading" []
+
 /-- The inferred expression `r`, with its type, where the type `exp` is
-expected: a literal of a number becomes a number of that type, and a
+expected: a list or an array becomes a view of it (`wholeView`), a literal of a number becomes a number of that type, and a
 `Bool` a boolean scalar. An integer literal stays one where an `Int` is
 expected. A float literal has no value of an integer type or of the
 boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   match exp, r with
+  | .listIter u (.view _), (e, some t) =>
+    if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
   | .num t, (e@(.num (.literal x)), _) =>
     (((Number.ofLiteral? t x).map .num).getD (.unary (.cast t) e), some exp)
   | .int, _ => r

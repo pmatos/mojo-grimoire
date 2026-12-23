@@ -79,13 +79,21 @@ getter is called once they are evaluated (`wrapLateGetters`); a call
 whose signature has no origin names none (`wrapLateGetters_nil`). Inside a
 place, the walk visits the call supplying the location, if any, then
 the indices in evaluation order. A call at the root of a place that
-returns a value, or a copy there, is held in a temporary of its own,
+returns a value, or a copy or a list literal there, is held in a temporary of its own,
 made when the call runs, of the type `valueRootTy` gives: `mk(1).n` is
 the field `n` of that temporary. A search of a list is no such call, since
 its result is fresh storage of its own. When operations
 are made explicit, `elabPlace` schedules cleanup for the point where each
 index is read. The temporaries are recorded the last made first, and
 declared in the order they are made.
+:::
+
+:::readable MojoGrimoire.Elab.shownLast
+*The lists of literals are made last.* In `f([S(1)], mk())`, whose
+parameters are views, the elements of the literal are evaluated before the
+call of `mk`, but the list that holds them is made once every argument is
+evaluated. So it is the last value made, and it is declared last. Several
+such lists are made in the order of the parameters.
 :::
 
 :::readable MojoGrimoire.Elab.tempDecls MojoGrimoire.Elab.withTemps MojoGrimoire.Elab.tempStmt MojoGrimoire.Elab.tempBlock
@@ -100,7 +108,7 @@ again, so that none of them lives across the back edge.
 :::
 
 ```pins
-MojoGrimoire.Elab.valueRootTy 2930172898759490066
+MojoGrimoire.Elab.valueRootTy 15963160138407363991
 
 MojoGrimoire.Elab.isTempArg 15868142850322606190
 
@@ -114,7 +122,7 @@ MojoGrimoire.Elab.intElemPlace 15996537637075427294
 
 MojoGrimoire.Elab.tempPlace 11662103846508014157
 
-MojoGrimoire.Elab.tempExpr 10460850937282133825
+MojoGrimoire.Elab.tempExpr 11073257396888666744
 
 MojoGrimoire.Elab.tempArgs 9310078010881368734
 
@@ -131,4 +139,6 @@ MojoGrimoire.Elab.wrapLateGetters 17148253471989533787
 MojoGrimoire.Elab.wrapLateGetters_nil 4288810768146308062
 
 MojoGrimoire.Check.computedElement 13083401612233211861
+
+MojoGrimoire.Elab.shownLast 3317694367779069122
 ```

@@ -6,6 +6,7 @@ import MojoGrimoire.Check.Target
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.Exit
+import MojoGrimoire.Check.ViewAccess
 
 /-!
 The values that statements use: an expression's type as a value, a value
