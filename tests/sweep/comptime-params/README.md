@@ -109,7 +109,8 @@ compile-time code does what the same code would do at run time.
    method that it cannot use (`where_method*`). Overloads may differ in
    `where` (`where_overload`), but one without it is as good as one with it,
    so the call is ambiguous when both fit (`where_overload_plain`).
-   A trait may be conformed to under a `where` (`where_cond_conf*`).
+   A trait may be conformed to under a `where` (`where_cond_conf*`), by the
+   rule of [conditional-conformance](../conditional-conformance/README.md).
 9. **What proves a claim** at a place is: the `where` of the function and of
    its struct; the condition of each `comptime if` or `elif` whose branch
    holds the place; the opposite `not c` of the conditions before it, in an

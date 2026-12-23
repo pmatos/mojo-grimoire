@@ -129,13 +129,15 @@ end
 of the function `d`, as declared in the program `raw`, which inference
 reads as `prog`, at the line where its statement starts: `lines` gives
 the line of each statement of the body, in the order of the walk. The
-body is read as inference reads it, with its builtin type names bound,
+body is read as inference reads it, with its written type arguments
+(`explicitCall`) and builtin type names bound,
 the types that a variable hides marked, `Self` resolved, and shadowing
 variables renamed, and with the structs that the declarations resolve in their order, `resolved`. -/
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
-  let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw d.decl)
+  let fd := FunDecl.mapIn id (explicitCall raw) d.decl
+  let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart resolved fd
   let env := { env with invalidRange := some invalidRangeResult }

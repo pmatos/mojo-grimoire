@@ -1,0 +1,23 @@
+@fieldwise_init
+struct PW(Writable, Movable):
+    var x: Int
+    var y: Bool
+
+
+trait K:
+    def f(self) -> Int:
+        ...
+
+
+@fieldwise_init
+struct SK(K, Copyable):
+    var n: Int
+
+    def f(self) -> Int:
+        return self.n
+
+
+def main() raises:
+#each
+    $body
+#end

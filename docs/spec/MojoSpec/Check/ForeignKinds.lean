@@ -28,7 +28,9 @@ number of 32 bits. So a program that prints and calls `close` itself with an
 *Rule: one signature for each C function.* All calls of one C function in the
 code that the program can reach pass the same kinds, in the same number and
 order, and take a result of the same kind. The first call that differs from an
-earlier one is `conflictingSignature`. This is the last rule of all. A program
+earlier one is `conflictingSignature`. So is a call of a C function whose name
+is the symbol of a function that the program exports, whatever the call passes.
+This is the last rule of all. A program
 that breaks another one too is rejected for that.
 :::
 

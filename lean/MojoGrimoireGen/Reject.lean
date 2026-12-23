@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Checksum
+import MojoGrimoireGen.Changes
 import MojoGrimoireGen.Full.Tuples
 import MojoGrimoire.Core.Slice
 
@@ -43,7 +43,9 @@ fits. Every class of the file is reached:
   whose type parameter's bound is only `Writable`, that returns its `var`
   parameter with `^` or leaves it;
 - the classes of compile-time code and `conflictingSignature` by code of its
-  own (`MojoGrimoireGen.Mutations`).
+  own (`MojoGrimoireGen.Mutations`);
+- `invalidDecorator` and `inlinedRecursion` by a function with a decorator
+  (`decorated`).
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -71,20 +73,6 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)
-
-/-- `prog` with its declarations in the default order, after one was added
-or changed. -/
-def reorder (prog : Program) : Program := { prog with order := { prog with order := [] }.declOrder }
-
-/-- `prog` with the statements `ss` at the end of `main`. -/
-def atEnd (prog : Program) (ss : List Stmt) : Program :=
-  { prog with funs := prog.funs.map fun fd =>
-      if fd.name == "main" then { fd with body := fd.body ++ ss } else fd }
-
-/-- `prog` with the function `fd` added before `main`. -/
-def addFun (prog : Program) (fd : FunDecl) : Program :=
-  let (mains, others) := prog.funs.partition (·.name == "main")
-  reorder { prog with funs := others ++ [fd] ++ mains }
 
 /-- `prog` with the struct `sd` added after its own. -/
 def addStruct (prog : Program) (sd : StructDecl) : Program :=

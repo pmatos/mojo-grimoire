@@ -23,7 +23,7 @@ A literal `[e]` of one `Int` element where an `Int` is expected is an
 `Int`, the value of `e` (#103). Mojo reads it as it reads the operand `e`: a place in it
 is read once every operand of the operation is evaluated, and destroyed
 then. So inference puts `e` in its stead, unless `e` is made only of
-literals and operators: that literal stays, typed `Int`, since Mojo does
+literals and operators: that literal stays, typed `Int`: Mojo does
 not compute an index that holds it when it compiles the program. Passed
 `mut` or `ref`, it is a temporary, so it stays too
 (`inferArg`), and a function that returns a reference expects no
@@ -185,7 +185,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none =>
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
-      match if hidden || (prog.generics.lookup f).isNone then none
+      match if hidden || (inferredCallee prog f).isNone then none
           else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
@@ -285,7 +285,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
-  | .funRef f => (.funRef f, (findFun prog f).map funTy)
+  | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
   | .callValue s c args =>
     let (c', t) := inferExpr prog env .unknown c
     let t := foreignType s c' (inferList prog env [] args) <|> t

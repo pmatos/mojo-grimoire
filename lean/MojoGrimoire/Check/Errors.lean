@@ -67,7 +67,7 @@ human ruled on 2026-12-16 that both are classes of their own (#1333).
 no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
 `conflictingSignature` is a second call of the C function `name` that passes or
 takes values of other kinds than the first one, a class of its own (#1907).
-The last five are errors that only compile-time code has (#1814).
+The next five are errors that only compile-time code has (#1814).
 `unprovenConstraint` is a `where` clause of `callee` that nothing at the call
 shows to hold, while one that is known not to hold is `violatedConstraint`, and so is a
 `comptime assert` that fails. `notMaterializable` is a use, in the running
@@ -75,7 +75,11 @@ program, of a constant of the type `ty`, which is not copied implicitly.
 `failedEvaluation` is code that fails when it runs at compile time.
 `transferFromConstant` is a transfer out of `p`, which names a constant or a
 type. `invalidParameter` is a parameter `name` in brackets that has no type, or
-one with no default value after one that has one. -/
+one with no default value after one that has one.
+`invalidDecorator` is the decorator `name` on a declaration that cannot have
+it, with arguments that it does not take, or beside one that contradicts it,
+and `inlinedRecursion` is the function `callee`, which is always inlined and
+calls itself (#1819). -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownStruct (name : Name)
@@ -133,6 +137,8 @@ inductive CheckError where
   | failedEvaluation
   | transferFromConstant (p : Place)
   | invalidParameter (name : Name)
+  | invalidDecorator (name : Name)
+  | inlinedRecursion (callee : Name)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,

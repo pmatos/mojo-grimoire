@@ -1,0 +1,5 @@
+{"template": "owners_main.template", "cases": [
+{"name": "ff_noimp", "statements": ["print(get_function_name[mk]())"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'get_function_name'; did you mean to import it from 'std.reflection'? Add 'from std.reflection import get_function_name'"},
+{"name": "ff_rfn_noimp", "statements": ["print(reflect_fn[mk].display_name())"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'reflect_fn'; did you mean to import it from 'std.reflection'? Add 'from std.reflection import reflect_fn'"},
+{"name": "nm_fnty2", "statements": ["print(reflect[type_of(e)].name())"], "outcome": "finished", "stdout": ["std.builtin._stubs.__MLIRType[<unprintable>]"]}
+]}

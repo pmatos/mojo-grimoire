@@ -6,9 +6,9 @@ What a program and a C function pass each other (#1907).
 No declaration says what a C function takes, so each call of it does, with the
 types of its arguments and of its result. All calls of one C function that the
 program can reach agree on the kinds of these (`ForeignKind`), those in the
-library included: `print` calls `write` and `close`. A program with two that do
-not is rejected after every other error is looked for
-(`tests/sweep/c-calls/README.md`).
+library included: `print` calls `write` and `close`. None of them is of a
+function that the program exports (`exports`). A program that breaks this is
+rejected after every other error is looked for (`tests/sweep/c-calls/README.md`).
 -/
 
 namespace MojoGrimoire.Check
@@ -32,15 +32,17 @@ def recordPrint : CheckM Unit := do
 
 /-- Rejects the bodies `reached` of the program, given what the check of each
 of `bodies` records, when two calls in them of one C function do not agree on
-the kinds of what they pass and take. -/
-def checkForeign (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) (reached : List Name) :
-    Except Rejection Unit := do
+the kinds of what they pass and take, or when a function that the program
+exports, one of `exported`, has the symbol of a C function that they call. -/
+def checkForeign (bodies : List (Name × Thunk (Except CheckError (List InstEvent)))) (reached : List Name)
+    (exported : List (Name × String)) : Except Rejection Unit := do
   let mut known : List (Name × List ForeignKind × List ForeignKind) := []
   for (w, check) in bodies do
     if reached.contains w then
       if let .ok events := check.get then
         for e in events do
           if let .foreign f args result := e then
+            if exported.any (·.2 == f) then throw ⟨w, .conflictingSignature f⟩
             match known.lookup f with
             | none => known := (f, args, result) :: known
             | some kinds => if kinds != (args, result) then throw ⟨w, .conflictingSignature f⟩

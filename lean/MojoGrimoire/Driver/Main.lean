@@ -98,6 +98,8 @@ def CheckError.className : CheckError → String
   | .failedEvaluation => "failedEvaluation"
   | .transferFromConstant .. => "transferFromConstant"
   | .invalidParameter .. => "invalidParameter"
+  | .invalidDecorator .. => "invalidDecorator"
+  | .inlinedRecursion .. => "inlinedRecursion"
 
 /-- The name of a run-time error, as the driver reports it. -/
 def RunError.name : RunError → String

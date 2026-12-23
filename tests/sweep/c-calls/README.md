@@ -93,6 +93,10 @@ of `read` arguments, as `print` has, copies, deaths
      False` and code after `return` included, even if the constant is in a
      variable (`sig_dead`, `reach_*`, `dead_*`). A destructor and a handler
      count (`dead_deinit`, `dead_try`).
+   - A function that the program exports is not one to call by name: a call
+     that can run of a C function whose name is the symbol of an exported
+     function is `conflictingSignature`, even if the kinds agree or nothing
+     calls the exported one (`export_*`).
    - The library calls C functions too, and those count: a call of `close`
      or `write` that differs from the library's is rejected in a program that
      only prints (`lib_close`, `lib_write`) and accepted in one that does not

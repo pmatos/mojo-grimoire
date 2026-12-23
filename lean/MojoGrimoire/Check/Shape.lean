@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Places
+import MojoGrimoire.Check.Decorators
 
 /-!
 The shapes of declarations: the conventions the parameters of a free
@@ -88,7 +89,8 @@ def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
 `deinit` or `var`, and no result, not even a reference to `None`. The
 parameter may be named anything. The compiler first walks the parameters
 (`memberParams`), and then reports a missing `self`, its type, a second
-parameter, the result, and any convention but `deinit` or `var`. -/
+parameter, the result, any convention but `deinit` or `var`, and a wrong
+decorator (`allDecorators`). -/
 def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
@@ -98,6 +100,7 @@ def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckEr
   if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
   unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)
+  allDecorators prog .method (s ++ "." ++ fd.name)
 
 /-- Checks the destructor declarations of the struct `s` in source order:
 each has the shape `checkDeinitShape` gives, and a second one whose own
