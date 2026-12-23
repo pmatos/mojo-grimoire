@@ -34,8 +34,13 @@ program. -/
 def calledByLanguage (m : Name) : Bool := m.startsWith "__" || m == "write_to"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
-body once, for no call. -/
-def addTask (t : Task) : M Unit :=
+body once, for no call. A function that runs instructions of the machine has
+none to read. -/
+def addTask (t : Task) : M Unit := do
+  let st ← get
+  let f := t.source.name
+  if !st.checking && machineFunctions.contains f && st.source.imported.contains f then
+    outside s!"a call of `{f}` that is reached"
   modify fun st => if st.checking then st else { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with

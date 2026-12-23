@@ -79,8 +79,8 @@ defined:
 - calls are acyclic, so every program terminates;
 - `break` and `continue` stand under a test that reads a variable, and leave
   no `finally`; in the body of a `try` with a handler, the branch that ends
-  with one raises nothing, since the model is behind on it
-  (`e_handler_value_used_break.mojo.held` in `tests/sweep/finally/`);
+  with one raises nothing, since the model was behind on it when the
+  generator was written (`e_handler_value_used_break` in `tests/sweep/finally/`);
 - a loop's test reads no field (D-0015), and no struct is both
   `@fieldwise_init` and has an `__init__` (D-0016);
 - a variable from outside a loop whose field the loop assigns is read
@@ -111,7 +111,7 @@ defined:
   its template; a string is tested by comparing it with `""` in a program
   where a constant test makes code dead, which the model rejects otherwise
   (#346), and in one with a `finally`, where its check of the elaborated
-  program does (`r_test_after_finally.mojo.held` in `tests/sweep/finally/`);
+  program once did (`r_test_after_finally` in `tests/sweep/finally/`);
   and no element of a list joins that list (`join_own_element` in
   `tests/sweep/string-members/`);
 - `o.value()` and `o.take()` stand only where the variable `o` holds a value

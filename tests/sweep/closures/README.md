@@ -218,11 +218,14 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
   `rr_*`: a reference as the result; `rai_*`: raising.
 - `cy_*`: a closure that a function with the bound `Copyable` copies.
 - `wi_*`: closures with `with` blocks and dictionaries.
+- `lc_*`: closures with list comprehensions and views of a text. A name that a
+  comprehension binds is its own, in the body of a closure too, and a `lambda`
+  in a comprehension may capture it.
 - `r_*`: the random functions.
 
 ## Status
 
-Steps 1 to 4 of the loop are done. The model agrees with 1,006 of the 1,026
+Steps 1 to 4 of the loop are done. The model agrees with 1,021 of the 1,041
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).

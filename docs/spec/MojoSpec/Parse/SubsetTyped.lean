@@ -52,6 +52,13 @@ type here. In `for i in List[True]:`, the header is therefore
 excluded before checking the Boolean index.
 :::
 
+:::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
+*Definition: in a comprehension.* A comprehension is walked before the statement
+that holds it, as the loops and tests that it abbreviates: the iterable of
+each `for` with what it may bind, each condition, and then the element. In the
+rest of the statement it is a value of its type.
+:::
+
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
 *Definition: in a program.* Each function, method, initializer and
 destructor is walked as inference reads it, with its builtin type names
@@ -80,9 +87,9 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 790718843721641878
+MojoGrimoire.Parse.Stmt.typedOutside 5278185697224830632
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 8562605740888251934
+MojoGrimoire.Parse.Stmt.blockTypedOutside 8474251902527292086
 
 MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
@@ -100,4 +107,15 @@ MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
 
 MojoGrimoire.Parse.inferExpr 2499268654662785168
 
+MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
+
+MojoGrimoire.Parse.TypedScope.clausesOutside 18136502905619199077
+
+MojoGrimoire.Parse.TypedScope.withoutComps 15625653598036866993
+
+MojoGrimoire.Parse.Stmt.compsOutside 9907263824882953545
+
+MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
+
+MojoGrimoire.Parse.foundWithin 11191943657032156935
 ```

@@ -20,7 +20,7 @@ The names, keywords and types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
+:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.word MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
 *Definition: names.* A name is an identifier token that is not a keyword:
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
@@ -108,6 +108,15 @@ hold views, such as a list of views, is outside the subset.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
 :::
 
+:::readable MojoGrimoire.Parse.textView MojoGrimoire.Parse.bareTextView
+*Definition: the type of a view of a text.* `StringSpan[o]` is a view of a text whose
+origin is `o`: `origin_of(p)` for a place, or `v.origin` for another view. `StringSpan`
+with no origin takes that of the value, so it is the type of a parameter or of a
+variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
+variable with no value, it is incomplete and is rejected. The older name `StringSlice`
+means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
+:::
+
 ```pins
 MojoGrimoire.Core.Name.keywords 16705694696628628281
 
@@ -115,9 +124,9 @@ MojoGrimoire.Parse.loopExits 504114154156664219
 
 MojoGrimoire.Parse.keywords 13182644082259371033
 
-MojoGrimoire.Parse.name 421531831758743957
+MojoGrimoire.Parse.name 11033434168793813631
 
-MojoGrimoire.Parse.memberName 3654043606679015588
+MojoGrimoire.Parse.memberName 738884926086085737
 
 MojoGrimoire.Parse.fnRemoved 11418913149674622628
 
@@ -127,7 +136,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 14346219417114831893
+MojoGrimoire.Parse.ty 1193411661204753639
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -135,7 +144,7 @@ MojoGrimoire.Parse.reservedWords 3559082485805314603
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
-MojoGrimoire.Parse.bindingName 12954709801482099660
+MojoGrimoire.Parse.bindingName 1782204436573647588
 
 MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
@@ -151,7 +160,7 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 13897219737252547816
 
-MojoGrimoire.Parse.heldType 7259496835595421475
+MojoGrimoire.Parse.heldType 14240023610052063269
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
 
@@ -165,5 +174,11 @@ MojoGrimoire.Parse.viewOrigin 1312474595681935654
 
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
+MojoGrimoire.Parse.word 14161192423671903780
+
 MojoGrimoire.Parse.functionTrait 503136391294379316
+
+MojoGrimoire.Parse.textView 15546385681446800892
+
+MojoGrimoire.Parse.bareTextView 16998758143144136241
 ```

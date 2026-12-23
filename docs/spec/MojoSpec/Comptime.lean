@@ -24,6 +24,7 @@ import MojoSpec.Comptime.Closures
 import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.FunctionTraits
+import MojoSpec.Parse.BuildSource
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -103,3 +104,5 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}

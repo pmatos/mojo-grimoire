@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`.
+`noMatchingInit`. The arguments of an array's type are its elements, unless
+one is given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
@@ -39,7 +40,7 @@ is called: `f[3](x)`.
 
 ```pins
 
-MojoGrimoire.Comptime.construct 17510433594016720117
+MojoGrimoire.Comptime.construct 2405171770962575543
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 

@@ -21,7 +21,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
-  | t => .list t args
+  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
 /-- The initializers of the struct `s` as written, by their names in
 `Program.defaults` with their parameters: its fields for the one that

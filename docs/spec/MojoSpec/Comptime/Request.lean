@@ -22,9 +22,9 @@ function that the code of a reached one calls, once for each set of values of
 its parameters, whether or not the call runs. Errors that only values tell,
 such as a `comptime assert` that fails, are errors of reached code alone. Within
 a function they come in the order of the text, then those of what it calls,
-*the last call first*. A function that is
-given closures is reached once for each set of them, since each has a type of its
-own.
+*the last call first*. A function that is given closures is reached once for each
+set of them, since each has a type of its own. A program that reaches a call of
+`inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
 MojoGrimoire.Comptime.calledByLanguage 17287833036531844066
 
-MojoGrimoire.Comptime.addTask 6989723740393421467
+MojoGrimoire.Comptime.addTask 16390306097663966308
 
 MojoGrimoire.Comptime.stub 7248453679469731017
 

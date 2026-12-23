@@ -56,7 +56,7 @@ compile-time code.
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 14907253813209203538
+MojoGrimoire.Comptime.withStrings 17695309885062924607
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
@@ -70,7 +70,7 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 4153790402838531115
+MojoGrimoire.Comptime.declared 10965026463437412276
 
 MojoGrimoire.Comptime.checkDeclared 4461185107306716297
 

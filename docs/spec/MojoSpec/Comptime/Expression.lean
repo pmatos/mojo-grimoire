@@ -44,6 +44,12 @@ second only when both sides are the same. Otherwise the answer is a condition
 that a claim or a `comptime if` may decide.
 :::
 
+:::readable MojoGrimoire.Comptime.clauseStep
+*Rule: comprehensions.* A name that a comprehension binds hides a constant or a
+parameter of the same name within it. A comprehension in compile-time code is
+outside this semantics.
+:::
+
 :::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
@@ -75,7 +81,7 @@ MojoGrimoire.Comptime.conforms 5787384768636017551
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 
-MojoGrimoire.Comptime.callStep 2723609158825837878
+MojoGrimoire.Comptime.callStep 3108506906090232069
 
 MojoGrimoire.Comptime.exprStep 8900781159651623265
 
@@ -88,4 +94,6 @@ MojoGrimoire.Comptime.closureField? 699758679698597891
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
 MojoGrimoire.Comptime.methodsOf 7106894086152585599
+
+MojoGrimoire.Comptime.clauseStep 10593170892653091623
 ```

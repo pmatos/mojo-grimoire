@@ -127,6 +127,7 @@ def typeOf (sc : Scope) (e : Expr) : M (Option Ty) := do
 
 /-- The type that the name `x` of the prelude names, if it names one. -/
 def preludeType? (x : Name) : Option Ty :=
+  if x == "NoneType" then some .noneType else
   match namedType x, NumTy.ofPrelude? x with
   | .struct _, some t => some (.num t)
   | .struct _, none => if preludeTypes.contains x then some (.struct x) else none

@@ -41,7 +41,10 @@ parts it holds: a slot that such a place holds dies with it (`underAny`).
 The slots a statement assigns on every later path, and the slots a block
 assigns on every path to its end or to the slots a path reaches when it
 leaves, are `mustWrite` and `mustWriteBlock`; a block assigns the union of
-what each statement assigns on every path. A defined part whose value is
+what each statement assigns on every path. An `if` assigns what both of its
+branches assign, a `try` what its protected body assigns, and a `finally` what
+its body or its cleanup assigns: a statement that raises before the assignment
+keeps what its error needs by itself. A defined part whose value is
 not replaced on every later path, and whose variable is live after the
 statement, stays in its variable: destroying it would leave the variable
 partly built while it still holds other values (`retained`). A set of
@@ -61,7 +64,9 @@ $`A \setminus B` keeps the slots of $`A` not in $`B`.
 :::readable MojoGrimoire.Elab.indexUses MojoGrimoire.Elab.uses MojoGrimoire.Elab.usesList MojoGrimoire.Elab.bindUses
 *Definition: uses.* An expression uses the slots of every place it reads,
 copies, transfers or calls a method on, the slots its index expressions
-use, and those of its arguments and of the callee of a call of a value. A
+use, and those of its arguments and of the callee of a call of a value. The
+right side of `and` or `or` that a literal on the left always skips uses
+nothing. A
 function used as a value uses none. A use of an element of a list or an
 array uses the slot of the list or array. A method call uses its receiver
 only when the call evaluates it (`receiverEvaluated`):
@@ -139,13 +144,18 @@ anything. A slot that such a destroyed or consumed value holds dies with
 it: destroying an outer value destroys its parts already.
 :::
 
-:::readable MojoGrimoire.Elab.needsDrop
-*Definition: values that are dropped.* Struct values other than ranges,
-and lists and arrays whose elements are dropped. A consuming list
-iterator drops the remaining elements. A borrowed one owns none. A range has only scalar
-fields and its destruction does nothing. Values of $`\mathsf{Int}`,
-$`\mathsf{Bool}`, $`\mathsf{String}` and $`\mathsf{None}` type have no destruction a
-program can observe.
+:::readable MojoGrimoire.Elab.needsDrop MojoGrimoire.Elab.builtInPlace
+*Definition: values that are dropped.* A number, a $`\mathsf{Bool}`, a
+$`\mathsf{String}`, a function and a list end where a struct value does.
+Their end prints nothing, but it ends what their memory holds: a pointer
+that is still kept to the place then points to nothing. Struct values
+other than ranges are dropped too, and arrays whose elements are. A
+consuming list iterator drops the remaining elements. A borrowed one owns none.
+A range has only scalar fields, and a program cannot see its end.
+
+A value is built in the place it is assigned to when it is of such a type,
+but a number, a $`\mathsf{Bool}` and a function are made first and
+then stored (`builtInPlace`).
 :::
 
 :::readable MojoGrimoire.Elab.drops
@@ -178,12 +188,19 @@ declares none. Variables of sibling blocks may share a
 name, and then share a slot, since neither is live in the other.
 :::
 
+:::readable MojoGrimoire.Elab.declaredNames MojoGrimoire.Elab.declaredNamesBlock MojoGrimoire.Elab.declaredAgain
+*Definition: names declared more than once.* Two blocks of a function may each
+declare a variable of the same name. The order in which variables die at one
+point is that of their declarations, so for such a name it differs from
+one block to the other.
+:::
+
 ```pins
 MojoGrimoire.Elab.diff 1852676012674710668
 
 MojoGrimoire.Elab.indexUses 16770643335645119856
 
-MojoGrimoire.Elab.uses 15803459275271943863
+MojoGrimoire.Elab.uses 13513922990972283314
 
 MojoGrimoire.Elab.usesList 1950039211134079933
 
@@ -193,7 +210,7 @@ MojoGrimoire.Elab.directTarget 28848439169078167
 
 MojoGrimoire.Elab.indexMoves 365342685942029623
 
-MojoGrimoire.Elab.moves 3407666924788550877
+MojoGrimoire.Elab.moves 417670670859100587
 
 MojoGrimoire.Elab.movesList 2910471938582563000
 
@@ -211,7 +228,7 @@ MojoGrimoire.Elab.movesStmt 5523884724617261580
 
 MojoGrimoire.Elab.dying 9183451138066808978
 
-MojoGrimoire.Elab.needsDrop 16683014107141703615
+MojoGrimoire.Elab.needsDrop 11166392201527191140
 
 MojoGrimoire.Elab.drops 10563326353566814105
 
@@ -223,7 +240,7 @@ MojoGrimoire.Elab.declaredBlock 11722451441903566030
 
 MojoGrimoire.Elab.underAny 7029071239266065957
 
-MojoGrimoire.Elab.mustWrite 458734025538580238
+MojoGrimoire.Elab.mustWrite 8028361892992159693
 
 MojoGrimoire.Elab.retained 1458157270208567924
 
@@ -244,4 +261,12 @@ MojoGrimoire.Elab.outerOnly_filter_singleton 16821000928041326563
 MojoGrimoire.Elab.paramParts 2154422471181274828
 
 MojoGrimoire.Elab.retUses 15542974057547038373
+
+MojoGrimoire.Elab.builtInPlace 11489708801714530113
+
+MojoGrimoire.Elab.declaredNames 12758284090779018090
+
+MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
+
+MojoGrimoire.Elab.declaredAgain 16374975779912114650
 ```

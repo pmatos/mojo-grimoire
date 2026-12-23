@@ -155,7 +155,7 @@ MojoGrimoire.Interp.Step 11790838311114371513
 
 MojoGrimoire.Interp.Value.get 6992389664009929954
 
-MojoGrimoire.Interp.Value.set 12909420615422018924
+MojoGrimoire.Interp.Value.set 11526995323685651322
 
 MojoGrimoire.Interp.Value.blank 480287294311579533
 

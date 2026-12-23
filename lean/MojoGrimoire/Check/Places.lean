@@ -230,7 +230,7 @@ def shapeOf (prog : Program) : Place → CheckM Shape
     let (x, steps) ← shapeOf prog p
     let step ← tryCatch (do
       pure (match ← placeTy prog p with
-        | .list _ => ShapeStep.listElem
+        | .list _ | .string => ShapeStep.listElem
         | .num _ => .intElem
         | _ => .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])

@@ -35,7 +35,8 @@ given any of them, and may lack a parameter with a default value before them:
 *Rule: `print` and `String`.* Both take any number of values, `sep` and `end`, and
 `print` takes `flush`, which must be a literal here. The values and the keywords
 run in the order of the text. Any other keyword is unexpected for `print`, and
-no form of `String` matches it.
+no form of `String` matches it, but for `unsafe_from_utf8` and `from_utf8`, each
+of which alone gives the bytes of the new text.
 :::
 
 ```pins
@@ -43,7 +44,7 @@ MojoGrimoire.Parse.leading 1168414775373922641
 
 MojoGrimoire.Parse.bindLibrary 3936211888648143577
 
-MojoGrimoire.Parse.bindText 7658451260808143610
+MojoGrimoire.Parse.bindText 13814653941100435215
 
 MojoGrimoire.Parse.fillers 15408190604008401643
 ```

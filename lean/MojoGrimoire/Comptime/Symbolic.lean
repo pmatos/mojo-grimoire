@@ -121,7 +121,8 @@ def declared (r : Reader) : M Program := do
     { sd with fields := [], methods := [], init := none, deinit := none, replacedInits := [] }
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
-  modify fun st => { st with out := { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark } }
+  modify fun st => { st with out :=
+    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
@@ -252,7 +253,7 @@ def declared (r : Reader) : M Program := do
 /-- The program with `String` for the type of a string literal that is known at
 compile time. -/
 def withStrings (prog : Program) : Program :=
-  let ty := Ty.substStructs [("StaticString", .string)]
+  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 

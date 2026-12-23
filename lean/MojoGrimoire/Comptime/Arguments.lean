@@ -145,6 +145,8 @@ bounds are read in the scope `own`. -/
 def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
   match ← paramTy r own p with
   | none =>
+    -- `None` is a value, whose type is `NoneType`.
+    if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
       checkBounds r { own with facts := sc.facts } p t

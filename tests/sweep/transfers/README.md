@@ -305,12 +305,7 @@ use since the one after it. The rest, by cause:
 - #1204, Accept ref [self] on a deinit self method, as the compiler does: `i1204`
 - #1272, Reject an argument moved into a call that builds its result inside that argument: `i1272`
 - #1303, Reject a list literal that moves a place holding its destination: `i1303`
-- #1412, Borrow a transfer passed to a parameter that does not own it: `i1412.mojo.held`
+- #1412, Borrow a transfer passed to a parameter that does not own it: `i1412`
 - #1525, Accept a standalone reference call on the sole lane of an Int: `i1525`
 - #1549, Move a register-passable value at its last copy instead of destroying it: `i1549`
 - #1559, Borrow a transferred register-passable value in a fieldwise construction: `i1559`
-
-A `.mojo.held` program is one that the model accepts but whose
-elaboration it then rejects, so the suite's elaboration recheck, which
-reads every program under `tests/`, would fail on it. It becomes a
-`.mojo` probe in the PR that fixes the model for it.

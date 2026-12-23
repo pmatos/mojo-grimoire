@@ -10,11 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.headNames MojoGrimoire.Comptime.placeUses MojoGrimoire.Comptime.exprUses MojoGrimoire.Comptime.usesIn MojoGrimoire.Comptime.stmtUses MojoGrimoire.Comptime.blockUses
+:::readable MojoGrimoire.Comptime.headNames MojoGrimoire.Comptime.clauseNames MojoGrimoire.Comptime.placeUses MojoGrimoire.Comptime.exprUses MojoGrimoire.Comptime.usesIn MojoGrimoire.Comptime.stmtUses MojoGrimoire.Comptime.blockUses
 *Definition: the variables that a body uses.* They are the names in its text
 that it does not declare before, in the order of their first use. A use in a
 function inside the body counts, and so does one that never runs. The names of
-its parameters are its own.
+its parameters are its own, and so are those that a comprehension binds, within it.
 :::
 
 :::readable MojoGrimoire.Comptime.Hold MojoGrimoire.Comptime.bindingOf MojoGrimoire.Comptime.holdOf
@@ -41,7 +41,7 @@ MojoGrimoire.Comptime.headNames 2548928939061357380
 
 MojoGrimoire.Comptime.placeUses 1072062290750973148
 
-MojoGrimoire.Comptime.exprUses 14397128355848123752
+MojoGrimoire.Comptime.exprUses 13248422341354694408
 
 MojoGrimoire.Comptime.usesIn 5787242433689903593
 
@@ -58,4 +58,6 @@ MojoGrimoire.Comptime.holdOf 3728044132163058102
 MojoGrimoire.Comptime.referredPlace 347062075705833427
 
 MojoGrimoire.Comptime.closuresIn 468434338383245604
+
+MojoGrimoire.Comptime.clauseNames 8743764450978886159
 ```

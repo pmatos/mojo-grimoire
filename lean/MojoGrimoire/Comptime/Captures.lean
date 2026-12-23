@@ -1,5 +1,6 @@
 import MojoGrimoire.Core.Closure
 import MojoGrimoire.Comptime.Scope
+import MojoGrimoire.Parse.Patterns
 
 /-!
 The variables that a function inside another uses, and what it may do with
@@ -24,6 +25,13 @@ def headNames (es : List Expr) : List Name × List Name :=
     | some (.place (.var x)) => some x
     | _ => none)
 
+/-- The names that a call of `f` binds in what follows it when it is the clause
+`for` of a comprehension, whose target is `bound`. -/
+def clauseNames (f : Name) (bound : Expr) : List Name :=
+  match loopBinding? f with
+  | some b => let (x, parts) := Parse.loopTarget b bound; x :: Parse.boundIn parts
+  | none => []
+
 mutual
 /-- The names in the place that are not of `own`, in the order of the text. -/
 def placeUses (own : List Name) : Place → List Name
@@ -41,6 +49,9 @@ def exprUses (own : List Name) : Expr → List Name
     let (params, captured) := headNames head
     captured.filter (!own.contains ·) ++ exprUses (params ++ own) body
   | .call "$if" [c, a, b] => exprUses own c ++ exprUses own a ++ exprUses own b
+  | .call f [bound, source, rest] =>
+    if (loopBinding? f).isSome then exprUses own source ++ exprUses (clauseNames f bound ++ own) rest
+    else (if own.contains f then [] else [f]) ++ exprUses own bound ++ exprUses own source ++ exprUses own rest
   | .call f args => (if own.contains f then [] else [f]) ++ usesIn own args
   | .method p _ args => placeUses own p ++ usesIn own args
   | .unary _ a | .temp _ a | .withDrops a .. => exprUses own a

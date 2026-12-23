@@ -120,6 +120,24 @@ def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
       let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
       (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
 
+/-- Reads the clause `for` of a comprehension that binds `bound` to each element
+of `source`: what follows, `rest`, stands in the loop that the clause is. No
+comprehension runs at compile time. -/
+def clauseStep (r : Reader) (sc : Scope) (f : Name) (bound source rest : Expr) : M Expr := do
+  if sc.static then outside "a comprehension in compile-time code"
+  let source ← r.expr sc source
+  let (x, parts) := loopTarget ((loopBinding? f).getD .plain) bound
+  let names := clauseNames f bound
+  let inner := { sc with
+    wrap := fun ss => sc.wrap [.whileLoop (.call f [source]) (.decl x .unknown none :: parts ++ ss)]
+    names := names.map (·, .dynamic) ++ sc.names }
+  let before := (← get).kept
+  modify fun st => { st with kept := [] }
+  let rest ← r.expr inner rest
+  -- A variable of the clause ends with its loop.
+  modify fun st => { st with kept := before ++ st.kept.filter fun (_, p) => !names.contains (rootOf p) }
+  pure (.call f [bound, source, rest])
+
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
   if f == ctValueCall then
@@ -129,6 +147,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     if let [a, b] := args then
       if let (.type t, .traits ks) := (← r.meaning sc .unknown a, ← r.meaning sc .unknown b) then
         return ← conforms t ks
+  if (loopBinding? f).isSome then
+    if let [bound, source, rest] := args then return ← clauseStep r sc f bound source rest
   let f := sc.real f
   let called := match bracketed? (.var f) with
     | some (g, _) => sc.real g

@@ -13,11 +13,16 @@ build, called at compile time or at run time alike.
 1. **Import.** All names come from `std.sys` (`df_noimp`, `ta_noimp`,
    `ta_width_noimp`), but `platform_map` from `std.sys.info`, and
    `optimization_level`, `debug_level` and `sanitize_address` from
-   `std.sys.compile`.
+   `std.sys.compile`. The modules `std.sys.info`, `defines`, `intrinsics` and
+   `_assembly` have those they declare (`ta_inner_modules`,
+   `as_private_path`). An imported name may not be declared again
+   (`ta_shadow_fun`), but a variable may take it (`ta_shadow_var`), and
+   without the import it is free (`ta_own_name`).
 2. **Use.** The answer is a constant wherever the call may run at compile
    time: a `comptime` name, a parameter, a `comptime if`, of which only the
    chosen branch is part of the program (`df_const`, `df_ctif`, `df_int_ty`,
-   `ta_ctif`, `ta_bool_expr`).
+   `ta_ctif`, `ta_bool_expr`, `df_array`, `df_int_loop`, `df_bool_branch`,
+   `cf_param`, `cf_struct`, `cf_generic`).
 3. **A constant, not a known one.** The compiler checks the program without
    the answer ([comptime-if](../comptime-if/README.md), point 6). After
    `comptime if CompilationTarget.is_linux(): x = 1` the variable `x` may
@@ -39,6 +44,8 @@ build, called at compile time or at run time alike.
    gives true for `is_linux` and `is_x86`, and false for `is_macos`, `is_arm`,
    `is_riscv` and every `is_apple_*` (`ta_os`, `ta_cpu`, `ta_apple`). It also
    has no GPU: `is_gpu()` and its relatives are false (`ta_gpu`).
+   `is_triple["x86_64-unknown-linux-gnu"]()` is true (`ta_triple`), and
+   `is_gpu()` is a method of a value here (`ta_gpu_value`).
 7. **By platform.** `platform_map["what", linux=1, macos=2]()` picks the
    value of the target, and `unsupported_target_error[operation="what"]()`
    is an error. Both fail only where they are reached, with
@@ -84,36 +91,48 @@ command line. Digits past the range of `Int` wrap: `99999999999999999999`
 is 7766279631452241919, a likely bug with a draft
 ([record](../../../docs/conformance/compiler-bugs/issue-1947-define-int-wraps.json)).
 
-## A processor without the feature
+## The processor
 
-A build for a plain x86 processor, `mojo build --target-cpu x86-64`, is as
-good a build as one for the machine at hand. On the pinned compiler, on
-2026-12-23, the same program then got `False` from `has_sse4`, `has_avx`,
-`has_avx2`, `has_avx512f`, `has_fma`, `has_vnni` and `_has_feature` of
-`sse4.2`, `bmi2` and `popcnt`, `True` only for `sse2`, and
-`simd_width_of[DType.float32]()` was 4, not 16; and it ran its portable
-branches. So a model that answers these questions with "no" describes a real
-build, and never has to run an instruction that it does not know.
+The scripts build each program that names `CompilationTarget` or
+`simd_width_of` for a plain x86-64 processor, `mojo build --target-cpu x86-64`
+([one build](../../../docs/decisions/semantics-build.md#one-build)), so the
+recorded answers are those of that processor wherever they are recorded. It has
+`mmx`, `sse`, `sse2`, `fxsr`, `cx8`, `cmov` and `x87`; every `has_*()` is
+`False` (`cf_plain`, `cf_plain_features`, `cf_arm`), so the portable branches
+run (`cf_hash`, `cf_portable`).
 
-It describes that build, not the machine's own: where the two branches do
-not compute the same, as for a hash that uses `crc32q` when it can, the
-output differs from that of a build without the flag. Such a program is to be
-compared with the output of `--target-cpu x86-64`. No probe here depends on
-the processor.
+Where the two branches do not compute the same, the output differs from that of
+a build for the machine at hand: `cf_hash` prints 89 here, and another number
+on a processor with `crc32q`. Such a program is to be compared with the output
+of `--target-cpu x86-64`. The rule was found before that flag was in use, so
+the other `cf_*` print the same on every processor.
+
+## Machine instructions
+
+`inlined_assembly[asm, ResultType, *Ts, constraints=c, has_side_effect=True](*args)`
+and `llvm_intrinsic[intrin, ReturnType, *Ts, has_side_effect=True](*args)`:
+
+- The texts are constant strings (`as_text_dynamic`, `as_const_text`,
+  `as_constraints_int`), and `constraints` is only given by name and never left
+  out (`as_no_constraints`, `as_constraints_plain`).
+- The result type must be given (`as_no_type`) and be
+  `TrivialRegisterPassable` (`as_result_string`), as `NoneType` is, and `None`,
+  a value, is not (`as_none`, `li_statement`, `as_result_none`). It may be a
+  type parameter (`as_generic`).
+- Any number of arguments of any types may follow (`as_counts`,
+  `li_many_types`, `as_transfer`), none by a name (`as_keyword_arg`). They are
+  uses like any other (`as_uninit_arg`). More types in the brackets change
+  nothing (`as_more_types`).
 
 ## Left out
 
 What an `inlined_assembly` or `llvm_intrinsic` that is reached does, and the
-errors of one that is not valid, are not described.
+errors of one that is not valid, are not described. The model stops at one as
+outside the subset.
 
-
-Which vector instructions the processor has, `simd_width_of` as a number, and
-the count of processors depend on the machine that runs the suite, and
-`optimization_level` on the level, so only relations between them are
-recorded (`ta_width2`, `ta_cores`, `df_opt`).
-
-For the model, a build is a record of the flags and the target, fixed before
-the program is checked: without flags, for a plain x86 processor under Linux.
+The count of processors depends on the machine that runs the suite, and
+`optimization_level` on the level, so only relations between them are recorded
+(`ta_cores`, `df_opt`).
 
 ## Errors with no class
 

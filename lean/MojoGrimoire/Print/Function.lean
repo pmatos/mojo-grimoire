@@ -210,13 +210,18 @@ def paramText (p : Param) : String :=
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
-view, nothing for one that returns `None`, and `-> T` otherwise. -/
+view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
+one that returns `None`, and `-> T` otherwise. -/
 def resultText (fd : FunDecl) : String :=
+  let view (o : Name) := fd.params.any fun p => p.name == o && p.ty matches .listIter _ (.view _)
   match fd.origin, fd.result with
+  | some os, .listIter (.struct "$text") _ =>
+    let places := os.map fun o => o ++ if view o then ".origin" else "[0]"
+    " -> StringSpan[origin_of(" ++ ", ".intercalate places ++ ")]"
   | some os, .listIter t (.view _) =>
     " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
   | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
-      if fd.params.any fun p => p.name == o && (p.ty matches .listIter _ (.view _)) then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
+      if view o then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
 /-- The lines of a function at the depth `d`, with its parameters in brackets
