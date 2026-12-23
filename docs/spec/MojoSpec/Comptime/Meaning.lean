@@ -10,10 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
-*Definition: values of structs.* A value of a struct at compile time is that
-of its fields. To make it, no initializer of the program runs. When it dies, its
-destructor runs as that of any other value.
+:::readable MojoGrimoire.Comptime.shownField?
+*Definition: a field of a value.* A value of compile time that shows its fields
+gives each of them.
 :::
 
 :::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
@@ -35,7 +34,8 @@ Arguments in brackets after anything else are an error.
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
-be copied.
+be copied. A number or a vector `x` has the constants `x.dtype`, a `DType`, and
+`x.length`, whatever value `x` has. A `DType` has no such members.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
@@ -49,15 +49,11 @@ variable, `var b: Box = Box(1)`, may leave them out.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeInit 7272636663410961749
-
-MojoGrimoire.Comptime.makeStruct 543160813105142829
-
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
-MojoGrimoire.Comptime.valueOf 13681006184967221207
+MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
@@ -65,13 +61,11 @@ MojoGrimoire.Comptime.applied 10556872211691134640
 
 MojoGrimoire.Comptime.headOf 17682802552757261879
 
-MojoGrimoire.Comptime.memberMeaning 7566845523613508169
+MojoGrimoire.Comptime.memberMeaning 17659741797752716361
 
-MojoGrimoire.Comptime.knownStep 13213219276497516834
+MojoGrimoire.Comptime.knownStep 13872067682857505162
 
 MojoGrimoire.Comptime.meaningStep 12310180125493175012
 
 MojoGrimoire.Comptime.tyStep 13508982646462795538
-
-MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 ```

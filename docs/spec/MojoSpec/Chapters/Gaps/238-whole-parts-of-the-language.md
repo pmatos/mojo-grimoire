@@ -4,8 +4,8 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- `DType` as a value of the running program, and of `SIMD` vectors the types
-  whose element type is a parameter or is inferred, the functions of
+- Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
+  the types that leave a parameter out, such as `SIMD[_, 4]`, the functions of
   `std.math`, and the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and

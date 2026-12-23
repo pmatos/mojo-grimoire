@@ -45,7 +45,8 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         set { st with out := { st.out with
           structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
         pure (Meaning.type (.struct sd.name))
-      | some t => if t == dtypeTy then pure (.value (dtypeValue ("$" ++ p.name)) t) else do
+      | some t => if t == dtypeTy && p.kind != .variadic then pure (.value (dtypeValue ("$" ++ p.name)) t) else do
+        if t == dtypeTy then let _ ← runningDType r (dtypeValue NumTy.bool.dtypeName)
         let lanes := t == lengthTy
         let t := if p.kind == .variadic then .list t else if lanes then .int else t
         addExtra (.decl s!"check__{p.name}" t none)

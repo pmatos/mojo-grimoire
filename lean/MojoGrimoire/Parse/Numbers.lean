@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.DType
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Folded
@@ -88,14 +89,23 @@ def laneGiven (t : NumTy) (r : Expr × Option Ty) : Expr × Option Ty :=
   | .bool, (e, some .bool) => (.unary (.cast .bool) e, some (.num .bool))
   | _, _ => r
 
+/-- The value of `DType` that `.int8` is where one is expected
+(`MojoGrimoire.Comptime.runningDType`). -/
+def expectedDType? (exp : Ty) (e : Expr) : Option Expr := do
+  guard (exp == .struct "DType")
+  let .call f [.str k] := e | none
+  guard (f == expectedMember)
+  pure (.call "DType" [.call madeMark [], .num (dtypeCodeValue (← NumTy.ofDType? k))])
+
 /-- The inferred expression `r`, with its type, where the type `exp` is
-expected: a text becomes one of another type (`givenText`), a list or an array a view of it (`wholeView`), a literal of a number becomes a number of that type, a
+expected: `.int8` a `DType`, a text becomes one of another type (`givenText`), a list or an array a view of it (`wholeView`), a literal of a number becomes a number of that type, a
 `Bool` a boolean scalar, and a number fills the lanes of a vector
 (`filled?`, #1813). An integer literal stays one where an `Int` is
 expected. A float literal has no value of an integer type or of the
 boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := givenText exp r then r else
+  if let some e := expectedDType? exp r.1 then (e, some exp) else
   match exp, r with
   | .listIter u (.view _), (e, some t) =>
     if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
@@ -205,9 +215,9 @@ def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
   else r.1
 
 /-- The number type that a call of `f` converts to, by a name of the
-prelude or by the parameters of `SIMD`. -/
+prelude, by the parameters of `SIMD`, or as the parameter that it is. -/
 def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
-  if f.contains '[' then NumTy.all.find? (·.simdName == f)
+  if let some (.param i) := IntKind.ofName? f then some (.int (.param i)) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
 
 /-- The bound that the member `m` of the number type `t` is: its least

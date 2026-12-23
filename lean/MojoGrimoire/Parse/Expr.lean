@@ -216,7 +216,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
+      if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
         expectSym "("
         expectSym ")"

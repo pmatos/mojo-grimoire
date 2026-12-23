@@ -19,6 +19,14 @@ may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 :::
 
+:::readable MojoGrimoire.Comptime.rebound?
+*Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
+declaration use what is known of a parameter: below
+`comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
+`rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
+reach it. `rebind` of a value that is no number is outside the subset.
+:::
+
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
@@ -34,11 +42,13 @@ MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 2593868300575017333
+MojoGrimoire.Comptime.methodCall 4929511293075393592
 
-MojoGrimoire.Comptime.methodStep 3402972861620306480
+MojoGrimoire.Comptime.methodStep 1199522886708483303
 
-MojoGrimoire.Comptime.callStep 3531671544572222467
+MojoGrimoire.Comptime.callStep 3057682516549566421
 
-MojoGrimoire.Comptime.exprStep 16839716886597959474
+MojoGrimoire.Comptime.exprStep 7232014491495707128
+
+MojoGrimoire.Comptime.rebound? 5396950023555855006
 ```

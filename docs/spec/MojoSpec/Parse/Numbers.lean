@@ -37,6 +37,12 @@ of a view $`a` only reads the elements. A parameter
 taken `mut` accepts no converted argument.
 :::
 
+:::readable MojoGrimoire.Parse.expectedDType?
+*Rule: a member of `DType` where one is expected.* `.int8` is `DType.int8` as the
+value of a variable, an argument, a result or an operand of `==` that has the
+type `DType`.
+:::
+
 :::readable MojoGrimoire.Parse.balanced MojoGrimoire.Parse.float64 (pin := MojoGrimoire.Parse.given)
 *Rule: a literal beside a number.* A literal operand takes the type of the
 other operand, on either side of the operator, but for a power.

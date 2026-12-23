@@ -115,7 +115,7 @@ private def namedRange (elem : Ty) (bound : Expr) : Program :=
 #guard outside ["var r = range(1, 3, 1)", "print(r._signed_count())"] 2
 #guard rejects ["var r = range(3)", "print(r.__next__())"] "raisingCall"
 #guard outside ["var r = range(3)", "print(r.bounds())"] 2
-#guard outside ["var r = range(3)", "print(r.dtype)"] 2
+#guard outside ["var r = range(3)", "print(r.dtype)"] 0
 #guard outside ["var r = range(3)", "var f = r.__iter__"] 2
 #guard outside ["print(range(3).end)"] 1
 #guard prints ["var r = range(3)", "r.curr = 1", "print(List[Int](r))"] ["[1, 2]"]

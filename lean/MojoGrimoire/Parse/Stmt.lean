@@ -355,7 +355,8 @@ def parseTokens (toks : List Token) :
   let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
+    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports
+      ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

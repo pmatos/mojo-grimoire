@@ -121,6 +121,9 @@ structure State where
   symbols : List (String × Name) := []
   /-- The unknown sizes of arrays, by the texts of their values. -/
   sizes : List (String × Nat) := []
+  /-- The values of `DType` that are not known, by their normal forms: the
+  number type with the index of one stands for it. -/
+  dtypes : List (String × Expr) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
   /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/

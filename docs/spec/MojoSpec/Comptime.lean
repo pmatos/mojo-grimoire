@@ -9,6 +9,7 @@ import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
@@ -23,6 +24,8 @@ import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Program
 import MojoSpec.Parse.BuildSource
+import MojoSpec.Parse.DTypeSource
+import MojoSpec.Core.DType
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -71,6 +74,8 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
@@ -96,3 +101,7 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DTypeSource "The type DType" MojoSpec.Parse.DTypeSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.DType "The number behind a DType" MojoSpec.Core.DType (level := 1)}

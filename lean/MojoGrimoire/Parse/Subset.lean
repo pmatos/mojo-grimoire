@@ -8,6 +8,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
+import MojoGrimoire.Parse.DTypeSource
 import MojoGrimoire.Comptime.Symbolic
 
 /-!
@@ -326,6 +327,7 @@ def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared �
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let own := names raw
   let (raw, bodies) := withInput toks raw bodies
+  let raw := withDType toks raw
   let library := (names raw).filter (!own.contains ·)
   if let some line := comptimeLine raw declared toks then
     let outside (p : Program) : Option String :=

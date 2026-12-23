@@ -65,10 +65,11 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
   "ConversionToPythonErrorType"
 #guard ["MAX", "MIN", "ConversionToPythonErrorType"].all fun m =>
   compileMember ["def main():", "    var b = True", s!"    _ = b.{m}"] 3 m
-#guard ["dtype", "DTYPE", "length", "ParamListType",
+#guard ["DTYPE", "length", "ParamListType",
     "device_type", "static_value", "is_static_value", "is_tuple", "is_value"].all fun m =>
   compileMember ["def main():", "    var x = 1", s!"    _ = x.{m}"] 3 m
 #guard reads ["def main():", "    var b = True", "    _ = b.length"]
+#guard reads ["def main():", "    var x = 1", "    _ = x.dtype"]
 #guard reads (withList ["_ = xs.length"])
 
 -- The flags belong to scalars and to structs too. The copy flag needs

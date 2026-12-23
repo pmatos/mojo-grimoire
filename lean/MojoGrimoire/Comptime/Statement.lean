@@ -151,7 +151,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then
-      if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
+      if let some m ← r.known sc p then
+        -- A value or a type is no variable, so nothing changes it.
+        unless m matches .dynamic do reject sc (.immutablePlace p)
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e => do pure (simple (.expr (← r.expr sc e)))
   -- What nothing uses is not computed.
