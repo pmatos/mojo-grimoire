@@ -4,7 +4,6 @@
     "comptime-params/error_method_param_none": 1814,
     "comptime-params/error_param_dyn_unknown_arg": 1814,
     "comptime-params/error_struct_list_unbound": 1814,
-    "comptime-params/narrow_eq": 1814,
     "comptime-params/par_none_given_brackets": 1814,
     "comptime-params/prove_bitand": 1814,
     "comptime-params/prove_chain": 1814,
