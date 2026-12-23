@@ -367,13 +367,14 @@ inference makes the call one of the method. A call that no method of
 its name fits is `noMatchingMethod`, and one that two fit equally well
 `ambiguousCall` (#761), once `typing` has typed its arguments, whose own
 errors come first (#417). -/
-def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : CheckM Unit) :
+def calledMethodSig (prog : Program) (t : Ty) (m : Name) (args : List Expr) (typing : CheckM Unit) :
     CheckM Signature :=
-  match methodSig prog t m n with
+  match methodSig prog t m args.length with
   | .ok sig => pure sig
   | .error err@(.noMatchingMethod _) | .error err@(.ambiguousCall _) => rejectAfter typing err
   | .error err => do
     rejectMisfit (lacks prog "__call__" (fieldOf prog t m).toOption) typing
+    if t matches .array .. then rejectMisfit (← sliceMisfit t (operandTy prog) m args) typing
     rejectSliceReceiver t m typing
     throw err
 
