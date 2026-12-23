@@ -103,7 +103,7 @@ MojoGrimoire.Check.finishPrint 6341958214304622851
 
 MojoGrimoire.Check.checkSubscriptType 8115491487557981731
 
-MojoGrimoire.Check.sliceMisfit 12968181433114937604
+MojoGrimoire.Check.sliceMisfit 5323569698274084071
 
 MojoGrimoire.Check.stringIndexError 6871042375633108097
 
