@@ -38,8 +38,8 @@ order: Mojo checks a struct's conformances wherever a free function's
 signature names it, itself or as its elements, under any convention, before
 the rest of that parameter, while its fields wait for the struct's
 declaration (#435). A method's signature does not at its declaration, but
-does where a body first looks the method up, and an initializer's does,
-which the model does not yet do (#951, #873). -/
+does where a body first looks the method up, and an initializer's does
+(`MojoGrimoire.Check.resolveMethod`, `MojoGrimoire.Check.resolveContents`). -/
 def resolveConformances (prog : Program) : List Name → Except Rejection Unit
   | [] => pure ()
   | s :: ss => do

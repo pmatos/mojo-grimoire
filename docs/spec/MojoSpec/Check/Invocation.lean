@@ -109,7 +109,6 @@ MojoGrimoire.Check.stringIndexError 11125678028002649899
 
 MojoGrimoire.Check.rejectStringMethod 14896338565947489308
 
-
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
