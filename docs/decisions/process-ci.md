@@ -14,14 +14,14 @@ one step of one job:
   Lean tests and the axiom check (ADR-2026-11-15-1906); `spec`, which renders
   the spec; `conformance`, which runs the model on the conformance suite
   ([conformance.md](conformance.md#the-suite)). `spec` runs only in the
-  merge queue, below. No job runs the pinned-statement check while the
-  proofs are parked (ADR-2026-12-13-1321).
+  merge queue, below. No job runs the pinned-statement check until the
+  main soundness theorems hold again (ADR-2026-12-13-1321).
 
 Four hooks run in separate workflows. `.github/workflows/kernels.yml` runs
 the manual-stage `kernels` hook nightly on `main`
 ([lean-model-trust.md](lean-model-trust.md#independent-kernels)), and
 `.github/workflows/proofs.yml` runs the manual-stage `proofs` hook, which
-builds the proofs in `proofs/` against the model, nightly on `main`
+builds the proofs that hold, in `proofs/`, against the model, nightly on `main`
 ([lean-model.md](lean-model.md#the-proofs-in-a-package-of-their-own)); a
 failure of either blocks nothing. The title and body hooks run as described
 below. `.github/workflows/nightly-mojo.yml` runs no hook: each week it runs
@@ -97,6 +97,17 @@ broken proof to be found in the queue, where it holds the queue for a full
 run. Rejected too: skipping in the queue the checks that passed on the PR,
 since the queue's merge of the PR with `main` is the code that lands, and
 only it shows two PRs that break each other.
+
+### No run on `main` is cancelled
+
+GitHub marks a commit as failed when one of its jobs was cancelled, although
+nothing failed. On 2026-12-23 newer pushes cancelled the jobs of `pages.yml`,
+`explorer-service.yml` and `conflicts.yml`, and `main` looked broken after
+most merges. So in every workflow that a push to `main` starts, a newer run
+waits for the one in progress. The `concurrency` group belongs to the
+workflow, not to a job: GitHub also cancels a run that waits when a newer one
+arrives, and a workflow that waits has no jobs yet, so its commit shows
+nothing. `ci.yml` still cancels the older run of a pull request.
 
 ## Hooks locally
 

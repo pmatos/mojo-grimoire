@@ -147,7 +147,7 @@ private def empty : String :=
 #guard runLines ["def main():", "    var xs = List[Self](missing)"] ==
   some (.rejected ⟨"main", .unknownVariable "Self"⟩)
 #guard runLines ["def main():", "    f(zz)", "def f(x: Self):", "    pass"] ==
-  some (.rejected ⟨"main", .unknownVariable "Self"⟩)
+  some (.rejected ⟨"f", .unknownVariable "Self"⟩)
 
 -- Like List[Node], List[Self] has a fixed size. With or
 -- without a destructor the initializer builds the same empty list.

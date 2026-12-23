@@ -4,9 +4,10 @@ import MojoGrimoire.Core.Syntax
 The names of the generic types of the standard library that are declared by
 a text in the language (#1770, `MojoGrimoire.Parse.libraryStructs`).
 
-Such a type is a struct named by its text, like a type of tuples. No program
-can write the ones here: `Hasher[]` is the hasher that a `__hash__` takes,
-and `Hasher[T]` holds the functions that give the hash of a `T`.
+A type such as `Dict[Int, Bool]` is a struct named by its text, like a type
+of tuples. What such a type needs besides, and no program can name, is a
+type of the same kind: `Hasher[T]` holds the functions that give the hash of
+a `T`.
 -/
 
 namespace MojoGrimoire.Core
@@ -14,16 +15,23 @@ namespace MojoGrimoire.Core
 /-- The name of the generic type `g` applied to the types written `args`. -/
 def appliedName (g : Name) (args : List String) : Name := g ++ "[" ++ ", ".intercalate args ++ "]"
 
-/-- The generic type that the name `s` applies, if any: `Hasher` of
-`Hasher[Bool]`. -/
+/-- The generic type that the name `s` applies, if any: `Dict` of
+`Dict[Int, Bool]`. -/
 def genericOf? (s : Name) : Option Name :=
   if s.endsWith "]" then some (s.takeWhile (· != '[')).toString else none
 
-/-- The generic types that a text of the library declares. -/
-def libraryGenerics : List Name := ["Hasher"]
+/-- The generic types that hold a hash table, the pairs of one and the hash of
+a value, with the number of their arguments. -/
+def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Hasher", 1)]
+
+/-- The number of the arguments of the generic type `g`, if it is one of
+`libraryGenerics`. -/
+def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
-def isLibraryName (s : Name) : Bool := (s.startsWith "Hasher[" || s.startsWith "Never[") && s.endsWith "]"
+def isLibraryName (s : Name) : Bool :=
+  (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[" ||
+    s.startsWith "Never[") && s.endsWith "]"
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
@@ -41,7 +49,7 @@ def functionName (g : Name) (args : List String) : Name := appliedName ("$" ++ g
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort"]
+   "repr", "sort", "chr"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
@@ -77,13 +85,40 @@ program can name. -/
 def libraryHelpers : List Name :=
   ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge"]
 
-/-- The function of `libraryFunctions`, `importedFunctions` or
-`libraryHelpers` that `f` names, with the text of the types of its arguments,
-if it is one (`functionName`). -/
+/-- The constructors, operators and methods of a list that a text of the
+library declares, one declaration for each type of the elements (#1891). -/
+def listFunctions : List Name :=
+  ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
+   "listFind", "listEach", "listEachRead", "arrayFilled"]
+
+/-- The name of the method that makes an array of `n` elements of a list
+that holds as many, and moves none. -/
+def toArrayName (n : Nat) : Name := "$toArray" ++ toString n
+
+/-- The number of elements in the name `m`, if it is one of `toArrayName`. -/
+def toArrayLength? (m : Name) : Option Nat :=
+  if m.startsWith "$toArray" then (m.drop "$toArray".length).toNat? else none
+
+/-- The callee of a call of the method `m` of a list whose elements lack what
+it needs of them, or, when `unproven` holds, whose elements are of a type
+parameter that no bound gives it. -/
+def unmetCallee (unproven : Bool) (m : Name) : Name :=
+  (if unproven then "$unproven " else "$unmet ") ++ m
+
+/-- The method that the callee `f` stands for, if it is one of a call whose
+elements lack what it needs (`unmetCallee`), after whether that is unproven. -/
+def unmetMethod? (f : Name) : Option (Bool × Name) :=
+  [(false, "$unmet "), (true, "$unproven ")].findSome? fun (unproven, mark) =>
+    if f.startsWith mark then some (unproven, (f.drop mark.length).toString) else none
+
+/-- The function of `libraryFunctions`, `importedFunctions`, `libraryHelpers`
+or `listFunctions` that `f` names, with the text of the types of its
+arguments, if it is one (`functionName`). -/
 def libraryFunction? (f : Name) : Option (Name × String) := do
   guard (f.startsWith "$")
   let g := ((← genericOf? f).drop 1).toString
-  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g)
+  guard (libraryFunctions.contains g || importedFunctions.contains g || libraryHelpers.contains g ||
+    listFunctions.contains g)
   pure (g, ((f.drop (g.length + 2)).dropEnd 1).toString)
 
 end MojoGrimoire.Core

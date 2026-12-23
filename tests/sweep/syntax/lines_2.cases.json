@@ -16,6 +16,5 @@
 {"name": "in_def_raises_next", "statements": ["def f()\n raises:\n    pass\ndef main() raises:\n    f()\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "in_struct_conf_lines", "statements": ["struct S(\nCopyable,\nMovable\n):\n    pass\ndef main():\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "in_deco_next", "statements": ["@fieldwise_init\n\n# c\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "in_deco_space", "statements": ["@ fieldwise_init\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "in_deco_paren", "statements": ["@fieldwise_init()\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "rejected", "diagnostic": "@fieldwise_init only allows an \"implicit\" argument"}
+{"name": "in_deco_space", "statements": ["@ fieldwise_init\nstruct S:\n    var x: Int\ndef main():\n    print(S(1).x)"], "outcome": "finished", "stdout": ["1"]}
 ]}

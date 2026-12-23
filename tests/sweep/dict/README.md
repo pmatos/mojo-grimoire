@@ -256,7 +256,8 @@ converts to, so the error names the type of a value.
 - `x_*`, `ro_*`: references, and dictionaries that cannot change; `er_*`:
   which error comes first; `t_*`: the table and the hash; `r_*`: random
   functions.
-- `hs_*`: `hash` and `__hash__`; `im_*`: imports.
+- `hs_*`: `hash` and `__hash__`; `im_*`: imports; `nm_*`: `DictEntry` in a
+  file that does not import it.
 
 Not recorded, since each is a syntax error with no class by design:
 `{1: 2, 3}`, `{1, 2: 3}`, `{**a}`, `{*a}`, `{1:}`, `{:1}`, `{1,,2}`,
@@ -276,7 +277,7 @@ draft report for #177:
 
 ## Status
 
-The model has the hash, the table, `hash(x)`, `Hashable` and the imports of
-the names that it has; it has no dictionaries yet. `behind.json` lists every
-probe here on which it is behind. Next is the type `Dict` in step 4, the
-model.
+The model has `Dict` with its literals and its methods, `hash(x)`,
+`Hashable` and the imports of the names that it has. `behind.json` lists
+every probe here on which it is behind. Next in step 4 are the loops, then
+sets and `in`.

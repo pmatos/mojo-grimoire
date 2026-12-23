@@ -29,7 +29,8 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `value`; `round` takes `number` and `ndigits`; `divmod` takes `numerator` and
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
 `rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
-`span` and `cmp_fn`. `hex`, `bin` and `oct` take their number by position only,
+`span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
+`str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
 and `prefix` by keyword only. `exit` takes nothing, or `code`. The methods of a list, an array, a view and a
 String have the names that the definitions list. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
@@ -68,9 +69,9 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 15923624516973601856
+MojoGrimoire.Check.libraryFunction 15211321704686287438
 
-MojoGrimoire.Check.listParameters 1802386398911455293
+MojoGrimoire.Check.listParameters 3007247097644048170
 
 MojoGrimoire.Check.arrayParameters 9545587920596269893
 

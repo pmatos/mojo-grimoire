@@ -10,7 +10,7 @@
   "reproducer": "def show(text: String, base: Int):\n    try:\n        print(repr(text), base, atol(text, base))\n    except e:\n        print(repr(text), base, \"raises:\", e)\n\n\ndef main():\n    show(\"0\", 0)\n    show(\" 0\", 0)\n    show(\"0 \", 0)\n    show(\"0 \", 10)\n    show(\"5 \", 0)\n",
   "compiler": "prints 0 for `\"0\"`, `\" 0\"` and for `\"0 \"` with base 10, and 5 for `\"5 \"` with base 0; `atol(\"0 \", 0)` raises `String is not convertible to integer with base 0: '0 '`, at the default level and with -O0",
   "fixed": "proposed, not ruled: returns 0, as Python's `int(\"0 \", 0)` does and as the documentation says (whitespace around the number is trimmed)",
-  "model": "rejects `atol` as `unknownVariable`: numbers from text come with #1820. No probe records the bug, so that the model does not take it over",
+  "model": "returns 0 for `atol(\"0 \", 0)`, so the reproducer prints `'0 ' 0 0` for it. No probe records the bug",
   "upstream": {
     "status": "unfiled",
     "draft": null,

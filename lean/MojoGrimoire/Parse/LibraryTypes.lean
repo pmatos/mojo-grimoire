@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
 
 /-!
@@ -19,6 +20,8 @@ def neverDecl : StructDecl :=
 `MojoGrimoire.Core.libraryGenerics` applied to `ts`. -/
 def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :=
   match genericOf? s, ts with
+  | some "Dict", [k, v] => dictDecl prog s k v
+  | some "DictEntry", [k, v] => entryDecl prog s k v
   | some "Hasher", [] => hasherDecl
   | some "Hasher", [t] => hashDecl prog s t
   | some "Never", [] => some neverDecl
@@ -28,6 +31,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
 its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
+  | some "Dict", [k, v] => dictParts k v
   | some "Hasher", [_] => [hasherName]
   | _, _ => []
 

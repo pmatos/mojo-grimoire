@@ -49,8 +49,7 @@ corrected against the compiler's recorded results (#25):
   and the lines printed up to that point. A branch skipped by ordinary
   control flow never requests its length. The scalar call grammar
   admits `len(range(-1, 9223372036854775807))`. Its `outside` result
-  does not satisfy `Allowed`, so this case remains open for soundness
-  while the proofs are parked.
+  does not satisfy `Allowed`, so this case remains open for soundness.
 - An operand that is a place passed by value, an argument, an operator's
   operand, a list element or a printed value, is located in order but read
   only once every operand of its operation has been evaluated, as the

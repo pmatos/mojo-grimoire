@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TypedArg MojoGrimoire.Parse.argumentFor MojoGrimoire.Parse.callFor
+:::readable MojoGrimoire.Parse.argumentFor MojoGrimoire.Parse.callFor
 *Rule: the type of the arguments.* The first argument gives the type $`T` of
 a call of `min`, `max`, `round`, `divmod` and `pow`: a literal has the type
 that a variable holding it has. Every later argument for a parameter of type
@@ -33,7 +33,7 @@ expects does not count.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
-  or 1.
+  or 1. `chr` takes an `Int`.
 - `repr` takes a value that `print` can write.
 - `exit` takes a number, a `Bool` or a value of a struct that is `Intable`.
 - `sort` takes a list or an array in a place that can change. Its elements
@@ -75,8 +75,6 @@ which convert to it. Anything but a type in the brackets is
 
 ```pins
 
-MojoGrimoire.Parse.TypedArg 5473650941349002676
-
 MojoGrimoire.Parse.argumentFor 5366040928508031086
 
 MojoGrimoire.Parse.callFor 5274875007899077902
@@ -91,7 +89,7 @@ MojoGrimoire.Parse.ordersValues 13944155853866541104
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 6391546298142536038
+MojoGrimoire.Parse.TyEnv.fittingCall 2028172719983494390
 
 MojoGrimoire.Parse.TyEnv.functionCall 9203583363357222880
 

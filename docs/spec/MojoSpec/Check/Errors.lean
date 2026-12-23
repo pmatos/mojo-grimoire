@@ -80,16 +80,15 @@ of these classes, each with the names or types it concerns:
 * declarations: a parameter of a convention its function may not have
   (`invalidConvention`), a method or initializer whose `self` is wrong
   (`invalidSelf`), a free function named `__init__` or `__deinit__`, a name
-  that only a method has (`notAMethod`), a construction of
-  a struct with no initializer
-  (`noInitializer`), a field of a struct that declares `Copyable`, or
+  that only a method has (`notAMethod`), a field of a struct that declares `Copyable`, or
   `ImplicitlyCopyable`, whose type cannot be copied, or not implicitly
   (`uncopyableField`), a struct that breaks a rule of a trait it
   declares, such as a `TrivialRegisterPassable` one with a field that is
   not register-passable or with a destructor, a `Comparable` struct
   without strict order, or a struct whose field prevents derivation of
-  equality (`traitConformance`), an
-  `__init__` that declares a result
+  equality (`traitConformance`), a `with` on a value of a type whose
+  `__enter__` consumes it although its `__exit__` needs it
+  (`consumingManager`), an `__init__` that declares a result
   (`invalidReturn`), a function with a result that can end without
   returning (`missingReturn`), a program with no `main` (`noMain`), and
   an origin that names something other than a parameter passed as a
@@ -139,7 +138,7 @@ its fields, or nothing for an error about the whole program.
 :::
 
 ```pins
-MojoGrimoire.Check.CheckError 15799770989375454964
+MojoGrimoire.Check.CheckError 4983536300924635313
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

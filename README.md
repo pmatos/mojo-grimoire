@@ -16,8 +16,9 @@ each of which follows a compiler bug that the decision log records, and those
 of `behind.json`, on which the model is behind since the pin moved. Work now
 targets [gate GM](https://github.com/pmatos/mojo-grimoire/issues/1329), a
 complete v1 model. Run `scripts/conformance.py gm` to measure agreement on
-the [GM program set](tests/gm/README.md). The soundness proofs (#30) are
-parked until GM (ADR-2026-12-13-1320).
+the [GM program set](tests/gm/README.md). The soundness proofs (#30) are being
+repaired beside that work, which never waits for them
+(ADR-2026-12-13-1320).
 
 ## Scope of v1
 

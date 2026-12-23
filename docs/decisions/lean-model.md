@@ -69,12 +69,19 @@ them and the model. The human ruled on 2026-12-13 that a complete model
 comes first (ADR-2026-12-13-1320), so pull requests and the merge queue
 never build `proofs/`; the nightly workflow `proofs.yml` does, with
 `scripts/build-proofs.sh`, and its failure blocks nothing. A model change
-never edits `proofs/` to keep it building. `MojoGrimoire.Soundness.Statement`
+never edits `proofs/` to keep it building. The human ruled on 2026-12-23
+that the proofs resume beside the features, the easiest first, and that no
+feature waits for them. Since then `proofs/` holds only what holds against
+the model, so a red night means that a change broke one more proof, and
+[`proofs-broken/`](../../proofs-broken/README.md), which no build reads,
+holds the rest until it is repaired. `MojoGrimoire.Soundness.Statement`
 stays in `lean/`: it states soundness, and the property tests of the scalar
 generator use its fragment.
 
 Rejected: leaving the proof files in `lean/` outside the default targets,
-since the axiom check requires every file of `lean/` to be imported.
+since the axiom check requires every file of `lean/` to be imported; and a
+nightly check that tolerates a recorded list of failures, since it needs a
+checker of its own where the ordinary build does.
 
 ## The printer
 

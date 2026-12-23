@@ -11,7 +11,8 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
-*Definition: the types of hashers of a program.* A program declares the
+*Definition: the library types of a program.* A program declares each type
+of dictionaries that it uses, after the type of its pairs, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
 :::
 
@@ -22,9 +23,9 @@ of. It converts to no other type, and can be neither printed nor tested.
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 12851614431097278562
+MojoGrimoire.Parse.libraryDecl 3449157669039118039
 
-MojoGrimoire.Parse.libraryParts 7998367654508958873
+MojoGrimoire.Parse.libraryParts 872173670740464863
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

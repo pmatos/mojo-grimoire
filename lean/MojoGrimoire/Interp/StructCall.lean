@@ -97,9 +97,24 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
   if ownsInits prog false then moveValue prog fuel ev fuel v else pure v
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
-which it borrows. -/
+which it borrows: each element is copied, then moved three times on its way
+into the list. A value that `e` makes dies once the list is done. -/
 def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
-  copied prog fuel ev (← listSource fuel ev.listArg e)
+  let (source, made) ← match e with
+    | .place _ => do pure (← ev.listArg e, none)
+    | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
+      | .ref r => do pure (← readRef r, none)
+      | .value v => pure (v, some v)
+  let move := moved prog fuel ev
+  let v ← match ← listSource fuel (fun _ => pure source) e with
+    | .list es cap => do
+      let es ← if ownsInits prog true || ownsInits prog false then
+          .ofList <$> es.toList.mapM fun v => do move (← move (← move (← copied prog fuel ev v)))
+        else pure es
+      pure (.list es cap)
+    | v => pure v
+  made.forM ev.destroy
+  pure v
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
@@ -112,35 +127,13 @@ def takesValue : Expr → Bool
   | .method _ "$takeFirst" _ => true
   | e => e.asTransfer matches .transfer _
 
-/-- The elements of `e` when it is a list literal, with or without the
-places that die around it. -/
-def literalElems : Expr → Option (List Expr)
-  | .list _ es => some es
-  | .withDrops e .. => literalElems e
-  | _ => none
-
-/-- The list `v` that the literal of the elements `es` builds: each
-element moved into it, and a variable moved at its last use moved once
-before, as its operand (#1594, `cm_li_x`). -/
-def literalMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (es : List Expr) :
-    Value → EvalM Value
-  | .list vs c => do
-    let ms ← (vs.toList.zip es).mapM fun (v, e) => do
-      moved prog fuel ev (← if e.movedVar?.isSome then moved prog fuel ev v else pure v)
-    pure (.list (.ofList (ms ++ (vs.drop es.length).toList)) c)
-  | v => pure v
-
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
-(`takesValue`), with its elements moved into it when `e` is a list
-literal (`literalMoved`), once the places that die at `e` have died, and
-as is, with no move, when `e` makes it. -/
+(`takesValue`), once the places that die at `e` have died, and as is,
+with no move, when `e` makes it. -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
-  if takesValue e then moved prog fuel ev v
-  else match literalElems e with
-    | some es => literalMoved prog fuel ev es v
-    | none => pure v
+  if takesValue e then moved prog fuel ev v else pure v
 
 /-- The struct `v` that a fieldwise construction builds: each field's
 value moved into it, as the synthesized initializer moves its

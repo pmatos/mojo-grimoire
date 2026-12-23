@@ -54,8 +54,10 @@ soundness proofs (ADR-2026-12-13-1320). A new gate, GM, a complete v1 model,
 comes before G2: every construct of the roadmap's v1 scope runs in the
 model or leaves the subset by a ruling, and the suite agrees with the
 compiler except where `known.json` says otherwise. Until GM, work goes to
-the language the model lacks, then to conformance at scale; epic #30 is
-parked, and its proofs build nightly in `proofs/` (ADR-2026-12-13-1321).
+the language the model lacks, then to conformance at scale. By the human's
+ruling of 2026-12-23, the proofs of epic #30 are repaired beside that work,
+the easiest first, and no feature waits for them; they build nightly in
+`proofs/` (ADR-2026-12-13-1321).
 Rejected: keeping the proofs in every PR's build and only stopping new
 ones, since every checker change still had to keep them building.
 
@@ -145,9 +147,10 @@ a ready PR from a fork would merge unreviewed once its checks pass.
    `mergify queue add <N>`, then check the head again. A push takes such a
    PR out of the queue for good; review the new commits and queue it again.
 5. Mergify tries its [Markdown strategy](https://docs.mergify.com/merge-queue/conflict-resolution/)
-   on the semantics pages and individual spec entries named by the patterns
-   in `.mergify.yml` (#1313). Independent edits to adjacent paragraphs can
-   keep both changes. Competing edits to the same words, or a conflict in
+   on the semantics pages and spec entries named in `.mergify.yml` (#1313),
+   and its JSON strategy on the sweep's `behind.json` lists. Edits to
+   adjacent paragraphs or entries can keep both changes. Competing edits to
+   the same words or entry, or a conflict in
    any other file, still need a person. With squash merging, Mergify can
    push a merge of `main` to an eligible ready PR if it resolves every
    conflict. It skips drafts, already queued PRs and Dependabot PRs.
@@ -186,12 +189,13 @@ human chose these rules that day:
 - An issue is claimed with `in-progress` (or the `sym:claimed` and
   `sym:running` labels of the tool that uses them), `agent-ready` comes off
   while it is claimed, and an issue that an open PR names is taken.
-- Any number of open PRs may change the same module of `lean/`, as long as
-  their Lean merges. One that conflicts with an open PR stays local until
-  that one merges (AGENTS.md has the command). The queue tests the merged
-  tree, so this only saves rework. It replaces, on 2026-12-23,
-  one open PR at a time on seven hot modules, which landed one an hour while
-  18 agents waited; 8 of 15 pairs of such PRs had no conflict in Lean.
+- Any number of open PRs may change the same module of `lean/`. Those whose
+  Lean conflicts merge in the order they were opened, and a finished change
+  opens as a draft at once to take its place (AGENTS.md has the command).
+  The queue tests the merged tree, so this only saves rework. It replaces,
+  on 2026-12-23, one open PR at a time on seven hot modules, which landed
+  one an hour while 18 agents waited. Rejected: keeping a conflicting change
+  local, where nobody saw it and later PRs kept passing it.
 - An agent with four unmerged PRs, or any agent while more than fifteen
   ready PRs wait, starts no new issue and fixes conflicts and queue
   failures instead.

@@ -128,6 +128,20 @@ A position is always a number of bytes, except with `codepoint=` and
     `find_*`, `split_int*`). An unknown method is reported before an error in
     its arguments (`er_6`).
 
+## Status
+
+Steps 1 to 3 of the loop are done: 806 probes in the four folders are recorded
+at both of the suite's compiler settings. The model has a part of the rule and
+agrees on 98 of them. It has `chr`, `ord`, `ascii`, `atol`, `atof` and
+`Float64(t)`, `find` and `rfind`, `count_graphemes()`, `is_ascii_whitespace()`,
+`is_ascii_printable()` and the constants of `String`. The other 708 are in the
+folders' `behind.json` under #1820. They wait for:
+
+- views of a String: `strip`, `removeprefix`, subscripts, `as_bytes()`,
+  `StaticString`;
+- `split`, `splitlines` and loops over characters;
+- t-strings.
+
 ## Compiler bugs
 
 These programs are left out of the probes.
