@@ -54,6 +54,25 @@ directly or through `Error`. The two-block forms use private heads
 `$try`, `$success` and `$finally`, so ordinary scope and shadowing rules
 apply to each suite. See the recordings under `tests/conformance/errors/`.
 
+A statement that may raise has two ways out, and a value stays while either
+needs it (#1592, #1593). Elaboration first puts a branch after each such
+statement for the way of its error (`withEdges`), finds the ends of the values
+as for any branch, and then takes the branches out: what ended at the start of
+the other side ends right after the statement. So a value that only a handler
+reads lives until the last statement on each path that may raise, and not for
+the whole protected body. The erased program stays the source, since only drops
+were added. The rule and its probes are in
+[tests/sweep/raised-ends](../../tests/sweep/raised-ends/README.md).
+
+Rejected: keeping what the handler reads for the whole protected body, and
+ending it early after the last raising statement at the top of the body. It
+gave the wrong end under nested branches, loops and `try`s, and stopped the
+program where a store after a raising call had already ended the old value.
+
+An error in the `else` clause of a `try` is not caught by the handler beside
+it. It has a way of its own (`Way.around`), which goes where an error of the
+whole `try` does.
+
 A `finally` runs on every way out of its `try`: the normal end, an error, a
 `return`, a `break` and a `continue` (#1460). Each way has its own state and
 its own destructions in the cleanup, as if the cleanup were written once at

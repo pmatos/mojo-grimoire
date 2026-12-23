@@ -57,7 +57,8 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` (#238). Any other value
+operator is such a value only before a `member` (#238), or the unit of an
+index of a text. Any other value
 is `message`. A call `f[a](…)` is one of a value only when `f` is no
 function with parameters in brackets, and is then outside the subset
 (`outsideValueCall`). -/
@@ -257,7 +258,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let p ← t.asPlace "an index into a value that is not a place"
+      let p ← t.asPlace "an index into a value that is not a place" (← atUnitIndex)
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -371,7 +372,7 @@ def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr)
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let e ← expr n
+    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
     let e := x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
@@ -406,11 +407,28 @@ def exprList (fuel : Nat) (close : String) : P (List Expr) :=
         unless ← acceptSym close do (if close == "]" then fail else failMissing) s!"expected `{close}`"
         pure [e]
 
+/-- Reads an index given by keyword: an expression, or a slice, as a call
+whose name is the slice's (`sliceCall`). -/
+def keywordIndex (fuel : Nat) : P Expr :=
+  match fuel with
+  | 0 => fail "an expression too deeply nested"
+  | n + 1 => do
+    let start ← sliceBound n [":", "]", ","]
+    unless ← acceptSym ":" do
+      let some e := start | fail "expected an index"
+      return e
+    let stop ← sliceBound n [":", "]", ","]
+    let step ← if ← acceptSym ":" then sliceBound n ["]", ","] else pure none
+    let .method _ m vs := sliceCall (.var "") start stop step | fail "expected a slice"
+    return .call m vs
+
 /-- A written type, with the arithmetic grammar for value indices. -/
 def annotation (fuel : Nat) : P Ty :=
   match fuel with
   | 0 => fail "a type too deeply nested"
-  | n + 1 => ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
+  | n + 1 => do
+    if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
+    ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
 
 /-- Keep the enclosing type of a `Self` operand separate from the

@@ -20,11 +20,12 @@ starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
 of the file `main.mojo`.
 :::
 
-:::readable MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
+:::readable MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource
 *Rule: `repr`.*
 
 - A number, a `Bool` or a text is written as `{!r}` writes it: `Int(1)`,
-  `True`, `'a'`. `None` is `None`.
+  `True`, `'a'`. `None` is `None`. So is a `StaticString`, whose type has the
+  name `StringSpan[{}, {}]`.
 - An error is `Error('x')`, with the representation of its message.
 - A list or an array is the name of its type, then `([`, the
   representations of its elements separated by `, `, and `])`.
@@ -47,7 +48,7 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 9435065091598095434
+MojoGrimoire.Parse.structText 16856282891315004114
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -63,11 +64,13 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 7625815868942651918
+MojoGrimoire.Parse.reprSource 15121610576918804737
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
 MojoGrimoire.Parse.representable 10785006588280171794
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
+
+MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 ```

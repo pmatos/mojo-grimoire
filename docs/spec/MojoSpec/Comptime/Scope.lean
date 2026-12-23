@@ -54,6 +54,11 @@ parameter's type. Two unknown values with one normal form are the same call. A
 string literal known at compile time is a `StaticString`.
 :::
 
+:::readable MojoGrimoire.Comptime.isStaticString
+*A literal of a declared type.* A constant or a parameter of the type `StaticString` is
+known by its literal.
+:::
+
 :::readable MojoGrimoire.Comptime.boundedType MojoGrimoire.Comptime.addExtra MojoGrimoire.Comptime.takeExtra
 *Definition: archetypes.* A type parameter `T: K & L` stands as a type of
 which only the bounds are known: it has the members that `K` and `L` promise. A
@@ -104,7 +109,7 @@ MojoGrimoire.Comptime.State.table 17338511939829355688
 
 MojoGrimoire.Comptime.unknownNorm 326316939614879340
 
-MojoGrimoire.Comptime.symbolFor 16778604677107057211
+MojoGrimoire.Comptime.symbolFor 7055509603171326300
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
@@ -117,4 +122,6 @@ MojoGrimoire.Comptime.takeExtra 10356770304935716104
 MojoGrimoire.Comptime.Slot.owner 9440234507689729329
 
 MojoGrimoire.Comptime.Slot.place 15056738379262088765
+
+MojoGrimoire.Comptime.isStaticString 2492927559524165354
 ```
