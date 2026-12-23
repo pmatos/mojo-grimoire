@@ -72,13 +72,15 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
-:::readable MojoGrimoire.Check.viewSteps MojoGrimoire.Check.shownSteps MojoGrimoire.Check.argSteps MojoGrimoire.Check.viewShapes
+:::readable MojoGrimoire.Check.viewSteps MojoGrimoire.Check.elementSteps MojoGrimoire.Check.shownSteps MojoGrimoire.Check.argSteps MojoGrimoire.Check.viewShapes
 *Definition: what a view shows.* A view of a list shows the elements of the
 list, and one of an array the array itself, whose elements it holds in
 place. A view of a view shows what that view shows. A view that a call gives
 shows elements of a part of its origins that only the callee knows. So a
 change of the length of a list ends each view of it, as it ends a reference
 to an element.
+The reference that a loop binds to an element of a list goes one step below the
+list, so a pointer to the loop variable is a pointer to an element.
 :::
 
 :::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
@@ -221,7 +223,7 @@ MojoGrimoire.Check.checkValueCall 9861602198069956126
 
 MojoGrimoire.Core.calleeMethod 15445872703816981238
 
-MojoGrimoire.Check.bindReference 10922727502088853086
+MojoGrimoire.Check.bindReference 15840132881666990464
 
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
@@ -238,7 +240,9 @@ MojoGrimoire.Check.returnsHeld 12570081053421788661
 
 MojoGrimoire.Check.viewSteps 4478006189107967794
 
-MojoGrimoire.Check.shownSteps 12630622454556666565
+MojoGrimoire.Check.elementSteps 16341984306166186932
+
+MojoGrimoire.Check.shownSteps 3466181069496328754
 
 MojoGrimoire.Check.argSteps 7006682977429613535
 
