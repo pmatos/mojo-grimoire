@@ -1,6 +1,5 @@
 import MojoGrimoireProofs.Soundness.ScalarCheckExpr
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
+import MojoGrimoireProofs.Soundness.ScalarScope
 
 /-!
 The actual declaration checker checks freshness before adding a binding.

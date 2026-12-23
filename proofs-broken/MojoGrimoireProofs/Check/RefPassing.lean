@@ -29,8 +29,8 @@ open MojoGrimoire.Core TypeCleanup CallInput RootCleanup
 /-- An accepted argument `r` passed `mut`, where `r` is bound with `ref`
 to the variable `y`. -/
 theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} {load : ArgLoad}
-    {s out : State} {r y : Name} {v : VarState} {m sub tmp : Bool} {res : List Place × Nat}
-    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] m sub tmp)
+    {s out : State} {r y : Name} {v : VarState} {ss : List Shape} {m tmp : Bool} {res : List Place × Nat}
+    (found : s.vars.find? (·.name == r) = some v) (access : v.access = .alias [.var y] ss m tmp)
     (ok : (checkArg prog fit callee ⟨.mutable, n, t⟩ load (.place (.var r))).run s = .ok (res, out)) :
     m = true ∧ out = s ∧ res = ([.var r], s.changes.length) ∧
       (s.live = true → s.phase = .flow →
@@ -58,11 +58,11 @@ theorem checkArg_refMut {prog : Program} {fit : Fit} {callee n : Name} {t : Ty} 
 /-- A variable bound with `ref` to the variable `y`, passed as a location,
 is passed as `y`, whole. -/
 theorem passedPlace_refVar (prog : Program) (c : Conv) {s : State} {r y : Name} {v : VarState}
-    {m sub tmp : Bool} (found : s.vars.find? (·.name == r) = some v)
-    (access : v.access = .alias [.var y] m sub tmp) :
+    {ss : List Shape} {m tmp : Bool} (found : s.vars.find? (·.name == r) = some v)
+    (access : v.access = .alias [.var y] ss m tmp) :
     (passedPlace prog c (.var r)).run s =
       .ok ({ conv := c, place := .var r, places := [.var y], shapes := [some (y, [])],
-             lent := c == .ref && sub }, s) := by
+             lent := c == .ref && ss }, s) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   have find : (findVar r).run s = .ok (some v, s) := by rw [findVar_run, found]
   rw [passedPlace_eq, bind_value get, resolvePlace_refVar found access]
@@ -147,11 +147,11 @@ theorem checkExclusive_same {locs : List PassedLoc} {s out : State}
 not be passed beside `y` itself, by any convention that passes `y` as a
 location: both are located at `y`, whole (`passedPlace_refVar`,
 `passedPlace_plainVar`). -/
-theorem checkExclusive_refVar_origin {s out : State} {r y : Name} {c : Conv} {sub lent : Bool}
+theorem checkExclusive_refVar_origin {s out : State} {r y : Name} {c : Conv} {ss : List Shape} {lent : Bool}
     {pre post : List PassedLoc}
     (other : { conv := c, place := .var y, places := [.var y], shapes := [some (y, [])], lent } ∈ pre ++ post) :
     (checkExclusive (pre ++
-      { conv := .mutable, place := .var r, places := [.var y], shapes := [some (y, [])], lent := Conv.mutable == Conv.ref && sub } ::
+      { conv := .mutable, place := .var r, places := [.var y], shapes := [some (y, [])], lent := Conv.mutable == Conv.ref && ss } ::
         post)).run s ≠ .ok ((), out) :=
   fun ok => checkExclusive_same ok rfl other rfl (a := .var y) (y := y) (b := .var y)
     (by simp [PassedLoc.located]) (by simp [PassedLoc.located])

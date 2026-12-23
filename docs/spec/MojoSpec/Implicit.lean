@@ -28,6 +28,7 @@ import MojoSpec.Parse.SortSource
 import MojoSpec.Parse.Representation
 import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
+import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.DictValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
@@ -182,6 +183,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.RefValues "References bound to values" MojoSpec.Parse.RefValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Loops "Traversals" MojoSpec.Parse.Loops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DictLoops "Loops over dictionaries" MojoSpec.Parse.DictLoops (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
 

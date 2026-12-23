@@ -14,33 +14,6 @@ path of fields leads to (`FieldPath`), so the run reads a value of it.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- The type of the place of fields `p` is the type that its path of
-fields leads to. -/
-theorem fieldPath_of_typeOf {prog : Program} {t : Ty} {x : Name} :
-    ∀ (p : Place) (steps : List Step) (u : Ty), fieldSteps p = some (x, steps) →
-      typeOfPath prog t p = some u → FieldPath prog t steps u
-  | .var _, steps, u, path, typed => by
-    simp only [fieldSteps, Option.some.injEq, Prod.mk.injEq] at path
-    simp only [typeOfPath, Option.some.injEq] at typed
-    obtain ⟨-, rfl⟩ := path
-    subst typed
-    exact .nil
-  | .field q f, steps, u, path, typed => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at path
-    obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
-    simp only [Prod.mk.injEq] at eq
-    obtain ⟨rfl, rfl⟩ := eq
-    simp only [typeOfPath, Option.bind_eq_some_iff] at typed
-    obtain ⟨mid, hmid, hf⟩ := typed
-    refine (fieldPath_of_typeOf q inner mid hq hmid).snoc ?_
-    have ok : fieldOf prog mid f = .ok u := by
-      cases h : fieldOf prog mid f with
-      | error e => simp [h, Except.toOption] at hf
-      | ok w => simp only [h, Except.toOption, Option.some.injEq] at hf; rw [hf]
-    obtain ⟨s, sd, rfl, found, declared⟩ := Check.fieldOf_ok ok
-    exact .field found declared .nil
-  | .index .., _, _, path, _ | .transferred _, _, _, path, _ => by simp [fieldSteps] at path
-
 /-- The variable a place of fields starts from is the one the checker
 splits it at. -/
 theorem splitPlace_fields {x : Name} : ∀ {p : Place} {steps : List Step},

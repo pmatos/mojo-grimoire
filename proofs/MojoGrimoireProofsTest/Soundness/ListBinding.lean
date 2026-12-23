@@ -1,9 +1,7 @@
 import MojoGrimoireTest.Soundness.ListCallOutcome
 import MojoGrimoireProofs.Soundness.ScalarBind
 import MojoGrimoireProofs.Soundness.ListChecked
-import MojoGrimoireProofs.Soundness.CheckFunctions
-import MojoGrimoireProofs.Soundness.ScalarFrame
-import MojoGrimoireProofs.Soundness.StructArgs
+import MojoGrimoireProofs.Soundness.ScalarParamState
 import MojoGrimoireProofs.Soundness.ScalarCleanup
 
 /-! Binding the same list twice, including an empty list. -/

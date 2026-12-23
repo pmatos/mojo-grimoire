@@ -1,7 +1,7 @@
 import MojoGrimoireProofs.Soundness.ScalarAssignCheck
 import MojoGrimoireProofs.Soundness.ScalarPrintCheck
 import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ScalarLocals
+import MojoGrimoireProofs.Soundness.ListLiteral
 import MojoGrimoireProofs.Soundness.RefPush
 
 /-!

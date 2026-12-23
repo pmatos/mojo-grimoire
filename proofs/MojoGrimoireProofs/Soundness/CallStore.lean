@@ -37,6 +37,36 @@ theorem partAt_lt {store : Array Value} {r : Ref} {w : Value} (part : partAt sto
   obtain ⟨c, slot, -⟩ := part
   exact (getElem?_eq_some_iff.mp slot).choose
 
+/-- An absent value has every part, each absent. -/
+theorem Value.get_uninit : ∀ q : List Step, Value.uninit.get q = some .uninit
+  | [] | .field _ :: _ | .elem _ :: _ | .listLength _ :: _ => rfl
+
+/-- The part at a path that continues another is the part, at the rest of
+the path, of the part the first leads to. -/
+theorem Value.get_append : ∀ (v : Value) (p q : List Step), v.get (p ++ q) = (v.get p).bind (·.get q)
+  | _, [], _ => rfl
+  | v, .field f :: p, q => by
+    cases v with
+    | struct s fs =>
+      cases h : fs.lookup f with
+      | none => simp [Value.get, h]
+      | some c => simp [Value.get, h, Value.get_append c p q]
+    | uninit => simp [Value.get, Value.get_uninit]
+    | _ => rfl
+  | v, .elem i :: p, q => by
+    cases v with
+    | list es =>
+      cases h : es[i]? with
+      | none => simp [Value.get, h]
+      | some c => simp [Value.get, h, Value.get_append c p q]
+    | uninit => simp [Value.get, Value.get_uninit]
+    | _ => rfl
+  | v, .listLength t :: p, q => by
+    cases v with
+    | list es => simp [Value.get, Value.get_append _ p q]
+    | uninit => simp [Value.get, Value.get_uninit]
+    | _ => rfl
+
 /-- The reference `r` is in a cell that holds a struct. -/
 def StructRoot (store : Array Value) (r : Ref) : Prop := ∃ s fs, store[r.loc]? = some (.struct s fs)
 
@@ -206,6 +236,16 @@ theorem within {allowed : List Ref} (h : OverwritesAt fields env old new)
 theorem outside (h : OverwritesAt fields env old new) {i : Nat}
     (lt : i < old.size) (away : ∀ b ∈ env, b.2.ref.loc ≠ i) : new[i]? = old[i]? :=
   (h.changes i lt).resolve_right fun ⟨⟨b, mem, eq⟩, _⟩ => away b mem eq
+
+/-- Overwrites do not change lists. -/
+theorem list (h : OverwritesAt fields env old new) {i : Nat}
+    {es : Storage Value} {cap : Nat} (slot : old[i]? = some (.list es cap)) : new[i]? = some (.list es cap) := by
+  rcases h.changes i (getElem?_eq_some_iff.mp slot).choose with same | ⟨_, ⟨_, _, _, prev, _, hw, _⟩ | change⟩
+  · exact same.trans slot
+  · cases prev.symm.trans slot
+    cases hw
+  · obtain ⟨_, _, _, prev, _⟩ := change.roots
+    cases prev.symm.trans slot
 
 end OverwritesAt
 
