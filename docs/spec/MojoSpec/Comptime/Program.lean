@@ -46,7 +46,7 @@ MojoGrimoire.Comptime.takesSome 9081133294777348782
 
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
-MojoGrimoire.Comptime.usesComptime 6962385314199785373
+MojoGrimoire.Comptime.usesComptime 14576884289343984345
 
 MojoGrimoire.Comptime.openedParams 16511776607644890313
 
