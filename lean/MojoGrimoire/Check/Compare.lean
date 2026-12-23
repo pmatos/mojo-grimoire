@@ -377,5 +377,4 @@ def calledMethodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) (typing : Che
     rejectSliceReceiver t m typing
     throw err
 
-
 end MojoGrimoire.Check

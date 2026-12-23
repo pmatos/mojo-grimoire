@@ -172,6 +172,17 @@ def calleeParams (prog : Program) (f : Name) : List Param :=
   | .ok sig => sig.params
   | .error _ => []
 
+/-- The places `ps` that the operand `e` is read from, with the elements of
+the list that a view `e` gives shows, for all of which one stands (#1225). -/
+def viewedLocs (prog : Program) (e : Expr) (ps : List Place) : CheckM (List Place) := do
+  let elem (p : Place) (m : Name) : CheckM (List Place) := do
+    if (sliceOf m).any (!·.strided) && (← placeTy prog p) matches .list _ then
+      pure (.index p (.int 0) :: ps)
+    else pure ps
+  match e with
+  | .method p m _ | .withDrops (.method p m _) _ _ _ => elem p m
+  | _ => pure ps
+
 mutual
 /-- The places that the operand `e` is read from once every operand of its
 operation is evaluated: a place itself, or the origins of a call that
@@ -180,7 +191,8 @@ left out. Mojo reads such a call's reference only then. A subscript that
 Mojo reads late reads those of its getter's arguments then, when it calls
 the getter (`lateGetter`, #191; `getterArgLocs`), and so does an element of an `Int`,
 `n[i]`, those of its index (#1582), but the parts of what the getters in
-its index destroy once they are called. -/
+its index destroy once they are called. A view that a slice of a list gives
+is read from its elements (`viewedLocs`). -/
 def lateLocs (prog : Program) : Expr → CheckM (List Place)
   | .place (.index q i) => do
     if ← intElemBool prog (.index q i) then
@@ -194,7 +206,7 @@ def lateLocs (prog : Program) : Expr → CheckM (List Place)
     if ← intElemBool prog (.index q i) then
       pure (.index q i :: (← lateLocs prog i).filter (!dropCovered i ·))
     else locsOf prog e
-  | e => locsOf prog e
+  | e => do viewedLocs prog e (← locsOf prog e)
 
 /-- The places that the arguments `es` of the late getter `f`, for the
 parameters `prms`, read when it is called, one list for each: none for an

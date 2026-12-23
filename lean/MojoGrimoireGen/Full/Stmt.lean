@@ -34,12 +34,12 @@ structure Shape where
 
 /-- The types a variable may have: `Int`, `Bool`, and, as the features
 allow, the program's other number types, the structs, the tuple types,
-`List[Int]` and a list of another scalar. -/
+`List[Int]`, a list of another scalar, and lists of structs and tuples. -/
 def varTypes (env : Env) : List Ty :=
   let numbers := env.features.numbers.map .num
   [.int, .int, .bool] ++ numbers ++ (if env.features.structs then (env.structs.filter (!·.archetype)).map (.struct ·.name) else []) ++
     env.tuples ++
-    (if env.features.lists then [.list .int] ++ (numbers.take 1).map .list else [])
+    (if env.features.lists then [.list .int] ++ (numbers.take 1 ++ env.elems).map .list else [])
 
 /-- Declares a fresh variable of type `t`, which holds a value or not, in
 the innermost loop. -/
@@ -49,15 +49,16 @@ def declareFresh (pfx : String) (t : Ty) (init : Bool) (minLen : Nat := 0) : GC 
   pure x
 
 /-- A `print` of a part of the variable `v`: a number or a `Bool`, or else a
-tuple of these. -/
+tuple of these, or the length of a list. -/
 def printPart (env : Env) (v : Var) : List Stmt :=
+  if isList v.ty then [.print [.call "len" [.place (.var v.name)]]] else
   match (paths env v).find? (isScalar ·.2) <|> (paths env v).find? (printable ·.2) with
   | some (p, _) => [.print [.place p]]
   | none => []
 
 /-- The function that `e` calls, if its value has parts. -/
 def wholeCall? (env : Env) (e : Expr) : Option FInfo :=
-  let find (f : Name) := env.funs.find? fun fi => fi.name == f && hasParts fi.result
+  let find (f : Name) := env.funs.find? fun fi => fi.name == f && showsEnd fi.result
   match e with
   | .call f _ | .callValue _ (.place (.index (.var f) _)) _ => find f
   | _ => none
@@ -85,7 +86,7 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     else
       let e ← genE env t sh.exprDepth
       let x ← declareFresh "xs" t true
-      pure [.decl x (.list u) (some e)]
+      pure (.decl x t (some e) :: (← readResult env x e))
   | _ => do
     -- The type of a number is written where a bare literal takes it.
     if let .num n := t then
@@ -104,13 +105,13 @@ def declStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     pure (.decl x annot (some e) :: (← readResult env x e))
 
 /-- `x = e` for a variable of type `t` that may be replaced whole: locked
-first, so that `e` does not read it. -/
+first, with the list that it refers into, so that `e` does not read it. -/
 def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let targets := c.vars.filter fun v => replaceable v && lockable c v &&
     (!isList v.ty || v.depth == c.depth)
   let some v ← choose? targets | pure none
-  markLocked v.name
+  markPassed v
   let e ← genE env v.ty sh.exprDepth
   modifyVar v.name fun w => { w with init := true, minLen := 0, reset := true }
   pure (some (.assign (.var v.name) e :: (← readResult env v.name e)))
@@ -129,21 +130,22 @@ value of a call that may raise, as for `readResult`. -/
 def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let fields := c.vars.flatMap fun v =>
-    if v.mutable && !v.counter && !v.frozen && readable c v && lockable c v then
+    if v.mutable && !v.counter && !v.frozen && !gone c v && readable c v && lockable c v then
       ((paths env v).drop 1).filterMap fun (p, t) =>
         if v.kept && hasParts t || crashes p t then none else some (p, t, v)
     else []
   let elements := c.vars.filterMap fun v => match v.ty with
-    | .list u => if v.mutable && !v.frozen && readable c v && lockable c v && v.minLen > 0 then
+    | .list u => if v.mutable && !v.frozen && !gone c v && readable c v && lockable c v && v.minLen > 0 &&
+        !(v.kept && hasParts u) then
         some (Place.index (.var v.name) (.int 0), u, v) else none
     | _ => none
   let some (p, t, v) ← choose? (fields ++ elements) | pure none
   let p ← match p with
-    | .index b _ => do
+    | .index b@(.var _) _ => do
       if isList v.ty then pure (Place.index b (.int (← lift (below v.minLen)))) else pure p
     | p => pure p
   markLocked v.name
-  if !isList v.ty then modifyVar v.name fun w => { w with stored := true }
+  if !isList v.ty || p matches .field .. then modifyVar v.name fun w => { w with stored := true }
   let e ← genE env t sh.exprDepth
   pure (if (wholeCall? env e).any (·.raises) then none else some [.assign p e])
 
@@ -197,7 +199,7 @@ def callStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let some args := args.mapM id | pure none
   let c ← get
   let borrowed := args.filterMap fun
-    | .place p => (c.var? (Place.root p)).bind fun v => if hasParts v.ty then some v.name else none
+    | .place p => (c.var? (Place.root p)).bind fun v => if showsEnd v.ty then some v.name else none
     | _ => none
   if fi.origin.isSome && borrowed.eraseDups.length > 1 then return none
   let call ← callExpr fi args
@@ -319,9 +321,13 @@ def unpackStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     pure (some (unpackStmts .assign (names.map (.place ∘ .var)) .unknown e))
   else
     let e ← value
+    -- The model gets stuck when a call raises and no part of its result is read.
+    let read := (wholeCall? env e).any (·.raises)
     let names ← ts.mapM fun et => do
-      if ← lift (chance 1 8) then pure "_" else declareFresh "v" et true
-    pure (some (unpackStmts .var (names.map (.place ∘ .var)) .unknown e))
+      if !read && (← lift (chance 1 8)) then pure "_" else declareFresh "v" et true
+    let c ← get
+    let reads := if read then (names.filterMap c.var?).flatMap (printPart env) else []
+    pure (some (unpackStmts .var (names.map (.place ∘ .var)) .unknown e ++ reads))
 
 /-- The test of an `if`: a `Bool` expression. One that reads no variable
 gives way to a test of the checksum when `always` holds, or when the
@@ -342,17 +348,23 @@ def testOf (env : Env) (sh : Shape) (always : Bool := false) : GC Expr := do
 of a struct or type parameter that conforms to `Writable`. Where an
 argument may raise, such a value is a place: the model never destroys a
 temporary one that a `print` made before (`g_print_temp_raises` in
-`tests/sweep/raising/`). -/
+`tests/sweep/raising/`). A `print` of a parameter leaves temporary ones
+out, since the model destroys an owned parameter after them
+(`u_print_param` in `tests/sweep/destruction/`). -/
 def printStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
   let n ← lift (between 1 3)
   let written := (env.structs.filter (·.writable)).map (.struct ·.name)
   let args ← (List.range n).mapM fun _ => do
     let t ← lift (pick (.int :: env.scalars ++ env.tuples.filter printable ++ written) .int)
+    let whole := written.contains t
     let placed := env.isArchetype t || (← get).raises
-    if written.contains t && (placed || (← lift (chance 1 2))) then
-      if let some p ← readPlace env t then return .place p
-    genE env (if written.contains t && placed then .int else t) sh.exprDepth
-  pure [.print args]
+    if whole && (placed || (← lift (chance 1 2))) then
+      if let some p ← readPlace env t then return (.place p, false)
+    pure (← genE env (if whole && placed then .int else t) sh.exprDepth, whole && !placed)
+  let ofParam := args.any fun
+    | (.place p, _) => (Place.root p).startsWith "p"
+    | _ => false
+  pure [.print ((args.filter fun (_, made) => !(ofParam && made)).map (·.1))]
 
 /-- A statement that holds no block, and the statements it is: one drawn
 by weight, or a `print` when three draws cannot be made here. -/

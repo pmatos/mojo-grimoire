@@ -1,7 +1,7 @@
 import MojoGrimoire.Interp.Prepare
 import MojoGrimoire.Interp.Unwind
 import MojoGrimoire.Interp.Range
-import MojoGrimoire.Interp.Slices
+import MojoGrimoire.Interp.ViewMethods
 
 /-!
 The methods of a list that change its elements in place or read them,
@@ -14,14 +14,6 @@ namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- An operand of an equality: its value, and the place that it is read
-from, when it is one. -/
-abbrev Side := Option Ref × Value
-
-/-- The place one `step` below the place `r`, if there is one. -/
-def below (r : Option Ref) (step : Step) : Option Ref :=
-  r.map fun r => { r with path := r.path ++ [step] }
-
 /-- The side of the operand `e`: a place is located, and read there; any
 other operand is evaluated. -/
 def sideOf (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) : Expr → EvalM Side
@@ -30,7 +22,7 @@ def sideOf (locate : Place → EvalM Ref) (eval : Expr → EvalM Value) : Expr �
 
 /-- The type of the elements of a sequence of type `t`. -/
 def seqElem : Ty → Ty
-  | .list u | .array u _ => u
+  | .list u | .array u _ | .listIter u (.view _) => u
   | _ => .unknown
 
 /-- Equality through Equatable of operands of type `t`: scalars by value,
@@ -77,11 +69,17 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
   finish (pure (.bool b))
   pure (.value (.bool b))
 
+/-- Whether the method `m` is `extend` by a span: a view (#1225), or an
+array, whose elements the list copies. -/
+def extendsBySpan (m : Name) : Bool := m == "extend$view" || (extendSpanLength m).isSome
+
 /-- Whether the list method `m` takes its arguments `read`, in the place
-they are in: `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span. -/
-def readsInPlace (m : Name) : Bool :=
+they are in: `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span, and
+the methods of a `view` that read an element or other elements. -/
+def readsInPlace (view : Bool) (m : Name) : Bool :=
   m == "resize" || m == "_unchecked_grow" || listMethodName m == "index" ||
-    m == "count" || m == "__contains__" || (extendSpanLength m).isSome
+    m == "count" || m == "__contains__" || extendsBySpan m || view &&
+      (searchesView m || m == "fill" || viewMethodName m == "copy_from")
 
 /-- The operand of the argument `e` of a list method. One that the method
 reads in place (`inPlace`) borrows the place $`p` of a transfer
@@ -119,17 +117,21 @@ def listArgRank (m : Name) (e : Expr) (o : Operand) : Nat :=
   else o.rank
 
 /-- The values of the arguments `args` of the list method `m`, and the
-temporaries among them to destroy once it is done (`sideOfResult`). Every
+temporaries among them to destroy once it is done (`sideOfResult`). A value
+read from a place is copied with `copy`. Every
 argument is an operand (`listOperand`), read by `load` (`loadResult`) once
 all of them are evaluated, in the order of `listArgRank` (#1430). -/
 def listArgs (operand : Expr → EvalM Operand) (load : Operand → EvalM Result)
-    (drop : Value → EvalM Unit) (m : Name) (args : List Expr) : EvalM (List Side × List Value) := do
-  let inPlace := readsInPlace m
+    (drop : Value → EvalM Unit) (copy : Value → EvalM Value) (view : Bool) (m : Name) (args : List Expr) :
+    EvalM (List Side × List Value) := do
+  let inPlace := readsInPlace view m
   let prepare (e : Expr) := do pure (e, ← listOperand operand inPlace e)
   let rank := fun o : Expr × Operand => listArgRank m o.1 o.2
   let read (o : Expr × Operand) : EvalM (Side × Option Value) := do
     let r ← load o.2
-    if inPlace then sideOfResult r else pure ((none, ← r.read), none)
+    if inPlace then sideOfResult r else match r with
+      | .ref r => do pure ((none, ← copy (← readRef r)), none)
+      | .value v => pure ((none, v), none)
   let ss ← match listMethodName m, args with
     | "index", e :: bounds => do
       let first ← prepare e
@@ -180,12 +182,12 @@ length, so out of range they are undefined there; here, as in a checked
 build (`-D ASSERT=all`), they fail at run time (#910). A strided slice
 gives a new list (`stridedSlice`). The other methods are
 `listMethodOn`'s. -/
-def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value → EvalM Unit)
-    (fuel : Nat) (elem : Ty) (r : Ref) (m : Name) (vs : List Value) (sides : List Side) : EvalM Result := do
+def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop : Value → EvalM Unit)
+    (copy : Value → EvalM Value) (fuel : Nat) (elem : Ty) (r : Ref) (m : Name) (vs : List Value) (sides : List Side) : EvalM Result := do
   let needle := Thunk.mk fun _ => sides.head?.map fun (o, w) => (o, w.narrow)
   let found (e : Nat × Value) : EvalM Bool := do
     let some target := needle.get | stuck s!"{m} needs an element"
-    equal elem (below (some r) (.elem e.1), ← readValue e.2) target
+    equal false elem (below (some r) (.elem e.1), ← readValue e.2) target
   let value ← readRef r (elements := false)
   if let .listIter source size reverse := value then
     match m, vs with
@@ -198,7 +200,11 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
       if live[j]?.isNone then fail .indexOutOfBounds
       return .ref { source with path := source.path ++ [.elem j] }
     | _, _ => stuck "unknown list iterator method"
+  if let .view origin first length := value then
+    return ← viewMethodRun (equal false elem) (equal true elem) drop copy origin first length m sides
   let .list es cap := value | stuck s!"{m} on a value that is not a list"
+  if let some s := (sliceOf m).filter (!·.strided) then
+    return .ref (← alloc (← viewSlice s r 0 es.length vs))
   match m, vs with
   | "capacity", [] => pure (.value (.int cap))
   | "_realloc", [k] | "_grow_amortized", [k] => do
@@ -271,7 +277,10 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
       (es.drop n).forM drop
     else if len < n then
       if fuel < n - len then fail .outOfFuel
-      writeRef r (.list (es.pushMany (n - len) v) (grownCapacity cap n))
+      let made ← if v matches .struct .. | .list .. then do
+          pure (es.append ((← (List.replicate (n - len) v).mapM copy).map Value.narrow))
+        else pure (es.pushMany (n - len) v)
+      writeRef r (.list made (grownCapacity cap n))
     pure (.value .none)
   | "unsafe_get", [k] => do
     let some e := es[← position es.length (← asInt k)]? | stuck "unsafe_get out of range"
@@ -284,7 +293,7 @@ def listMethodRun (equal : Ty → Side → Side → EvalM Bool) (drop : Value �
     pure (.value .none)
   | "extend$int", [v] => listMethodOn r es cap "append" [v]
   | m, [k] =>
-    if m == "extend" || (extendSpanLength m).isSome then do
+    if m == "extend" || extendsBySpan m then do
       let .list other _ := k | stuck "extend needs a list or an array"
       writeRef r (.list (es.append other.toList) (grownCapacity cap (es.length + other.length)))
       pure (.value .none)
@@ -329,18 +338,24 @@ def builtinMethod (prog : Program) (env : Env) (locate : Place → EvalM Ref)
 `args`: reads them (`listArgs`), runs `before`, which drops the places
 that the call ends, calls the method (`listMethodRun`) with the fuel
 `fuel`, gives its result to `finish`, which releases what the call made,
-and destroys with `drop` the temporaries that the arguments made, last. -/
-def listCall (equal : Ty → Side → Side → EvalM Bool) (t : Option Ty)
-    (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit) (before : EvalM Unit)
-    (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
+and destroys with `drop` the temporaries that the arguments made, last. The
+elements of a span that extends the list, and those that a strided slice
+takes, are copied with `copy`. -/
+def listCall (equal : Bool → Ty → Side → Side → EvalM Bool) (t : Option Ty)
+    (operand : Expr → EvalM Operand) (load : Operand → EvalM Result) (drop : Value → EvalM Unit)
+    (copy : Value → EvalM Value) (before : EvalM Unit) (finish : EvalM Value → EvalM Unit) (fuel : Nat) (r : Ref) (m : Name) (args : List Expr) :
     EvalM Result := do
   let m := if m == "__iter__" && (t matches some (.listIter _ .consuming))
     then "$intoIter" else m
-  let (ss, ts) ← listArgs operand load drop m args
+  let (ss, ts) ← listArgs operand load drop copy (t.any isView) m args
   before
+  let ss ← if extendsBySpan m then ss.mapM fun (o, v) => do pure (o, ← copy (← shownList v)) else pure ss
   let elem := seqElem (t.getD .unknown)
   let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|
-    listMethodRun equal drop fuel elem r m (ss.map (·.2)) ss
+    listMethodRun equal drop copy fuel elem r m (ss.map (·.2)) ss
+  let res ← match res with
+    | .value v => if (sliceOf m).isSome then .value <$> copy v else pure res
+    | _ => pure res
   finish (pure res.owned)
   ts.forM drop
   pure res

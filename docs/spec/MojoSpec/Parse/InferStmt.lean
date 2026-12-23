@@ -128,6 +128,8 @@ The condition of an `if` or a `while` is
 inferred by `inferCond`, which tests an $`\mathsf{Int}`, a `String` or a list.
 A variable declared with the type `Optional` alone holds a value of the type
 that its initial value has.
+A declaration whose value is a view gives the variable the type of the
+view, and binds it to what the view shows.
 :::
 
 ```pins
@@ -140,7 +142,8 @@ MojoGrimoire.Parse.inferCond 17430192831635677114
 
 MojoGrimoire.Parse.inferTarget 1028432288107266444
 
-MojoGrimoire.Parse.inferSimpleStmt 2211978720288325894
+MojoGrimoire.Parse.inferSimpleStmt 7975002785058741337
+
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 

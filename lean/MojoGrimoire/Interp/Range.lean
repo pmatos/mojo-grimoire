@@ -183,6 +183,7 @@ def listSource (fuel : Nat) (read : Expr → EvalM Value) (e : Expr) : EvalM Val
     if let some t := rangeType? (.struct s) then
       let .finite r ← rangeProgression t fs | fail .outOfFuel
       return ← rangeList fuel r t.kind
+  if v matches .view .. then return ← shownList v
   if let .listIter source size reverse := v then
     let .list es _ ← readRef source | fail .indexOutOfBounds
     let length := es.length

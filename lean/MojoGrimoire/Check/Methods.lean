@@ -188,13 +188,14 @@ def unaryMisfit (prog : Program) (op : UnOp) (ta : Option Ty) : Option CheckErro
   lacks prog (unaryMethod op) ta
 
 /-- The misfit of the built-in `len` whose one argument has the type `t`.
-A list, an array, a range and a number, a SIMD vector of width 1, fit; a String
+A list, an array, a view, a range and a number, a SIMD vector of width 1, fit; a String
 or a literal requires a choice of length unit. Leave an unknown type to
 checking. Any other type is `noMatchingInit` of `t`: `Bool`, `None` and a
 struct, which the model does not tell apart by `Sized` (#190, #230). -/
 def lenMisfit : Ty → Option CheckError
   | .string | .str _ => some .ambiguousStringLength
   | .list _ | .array .. | .num _ | .unknown => none
+  | .listIter _ (.view _) => none
   | t => if (rangeType? t).isSome then none else some (.noMatchingInit t)
 
 /-- Runs `check`, and when it fails with an error of the type phase, runs
@@ -236,7 +237,8 @@ is taken by a `var` or `deinit` `self` with no copy (#1599). A range
 initializer needs only the type of a plain receiver.
 The arguments pass the locations of `methodArgLocs`, and an argument
 stored back is checked again once the call is done, as a function's is
-(`recheckIntElemArgs`). -/
+(`recheckIntElemArgs`). A method that changes what a view shows counts as an
+access that changes it, and changes its elements, not the view (#1225). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
     (held : Bool := false) : CheckM Ty := do
@@ -247,9 +249,15 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   let consumed := consumedReceiver self.conv p
   let isRange := (rangeType? t).isSome
   let reads := receiverEvaluated p m || !isRange
+  let changing := isView t && changesView m
+  let changes ← if changing then do pure ((← locOf prog (.place p)).any (·.2)) else pure false
   let recv ← match consumed with
     | some q => do pure [← passedPlace prog .mutable q]
-    | none => if !reads || passedByValue prog self then pure [] else do pure [← passedPlace prog self.conv p]
+    | none => if !reads || passedByValue prog self then pure [] else
+        if changing then do
+          pure [{ ← passedPlace prog (if changes then .mutable else .read) p with
+            misfit := receiverMisfit t m changes }]
+        else do pure [← passedPlace prog self.conv p]
   let locs := recv ++ (← methodArgLocs prog t m sig.params args)
   callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do
     if reads && consumed.isNone then
@@ -257,9 +265,10 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m c t p)
     let k ← mark
     pure (k, ← check fit)) fun (k, ks) => do
-    if elementMisfit prog t m then throw (.violatedConstraint t m)
+    if elementMisfit prog t m || changing && !changes then throw (.violatedConstraint t m)
     if isRange then checkRaises (m == "__next__")
     else if t matches .list _ then checkRaises (listMethodName m == "index")
+    else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
       checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
     recheckLocs prog (if reads then ([p], k) :: ks else ks)
@@ -274,7 +283,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
     for q in takenArgs sig.params args do markMoved prog q
     leaveEdge
     recordCall prog false m (.place p :: args) (.arguments sig.allParams false)
-      (← changedArgs prog sig.allParams (.place p :: args))
+      ((if changing then [.index p (.int 0)] else []) ++ (← changedArgs prog sig.allParams (.place p :: args)))
     recheckIntElemArgs prog sig.params args ks
     refResult prog asRef sig args
 
@@ -353,16 +362,5 @@ def afterMethod (prog : Program) (t : Ty) (p : Place) (m : Name) : CheckM Unit :
   else if let some r := (rangeType? t).filter fun r => m == "__init__" && !r.supported then
     instThrow (.violatedConstraint r.elem "range")
   else if let .struct s := t then instCall prog (methodCallee s m) else pure ()
-
-/-- Rejects a slice of a value of type `t` that has no method for it
-(#1225), once `typing` has typed its parts: an array has other getters, so
-`noMatchingMethod`, a slice is no index of a tuple, `typeMismatch`, and any
-other value takes no slice, `notAList`. -/
-def rejectSliceReceiver (t : Ty) (m : Name) (typing : CheckM Unit) : CheckM Unit :=
-  if (sliceOf m).isSome then
-    rejectAfter typing
-      (if t matches .array .. then .noMatchingMethod (getterName m)
-        else if isTupleTy t then .typeMismatch .int .unknown else .notAList t)
-  else pure ()
 
 end MojoGrimoire.Check

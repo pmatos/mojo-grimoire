@@ -246,17 +246,20 @@ that same place after a later assignment initializes it.
 :::
 
 ```pins
-MojoGrimoire.Interp.lenOf 8417297542640787558
+MojoGrimoire.Interp.lenOf 8148425883353799537
+
 
 MojoGrimoire.Interp.rangeLength 8375009348674040309
 
 MojoGrimoire.Interp.advanceRange 14828517527612880232
 
-MojoGrimoire.Interp.rangeCall 11515888020391116942
+MojoGrimoire.Interp.rangeCall 375934705804780001
+
 
 MojoGrimoire.Interp.builtinResult 6171748540608950519
 
-MojoGrimoire.Interp.destroy 8032212669131458245
+MojoGrimoire.Interp.destroy 14079808065012304585
+
 
 MojoGrimoire.Interp.runBody 18341437650491860049
 
@@ -264,7 +267,7 @@ MojoGrimoire.Interp.destroyOwned 1721220060323317868
 
 MojoGrimoire.Interp.placeRef 15149888877026404661
 
-MojoGrimoire.Interp.evalExpr 12149077526937538458
+MojoGrimoire.Interp.evalExpr 9542805785373535639
 
 MojoGrimoire.Interp.evalResult 6766298523986222384
 
@@ -274,7 +277,7 @@ MojoGrimoire.Interp.evalOperand 4298663451131066980
 
 MojoGrimoire.Interp.loadOperand 10765216107687199468
 
-MojoGrimoire.Interp.loadGetter 8922183704241940667
+MojoGrimoire.Interp.loadGetter 14962033918772531264
 
 MojoGrimoire.Interp.loadArgs 7581420752296768091
 
@@ -286,7 +289,7 @@ MojoGrimoire.Interp.evalArgs 17982720647138847531
 
 MojoGrimoire.Interp.callFun 3517678620110813627
 
-MojoGrimoire.Interp.evalCall 5848927536377942646
+MojoGrimoire.Interp.evalCall 16464676044812378307
 
 MojoGrimoire.Interp.evalListArg 17453919976538913537
 
@@ -300,7 +303,8 @@ MojoGrimoire.Interp.execWhile 1588876001168448887
 
 MojoGrimoire.Interp.execBlock 14385955130631604102
 
-MojoGrimoire.Interp.indexedRef 12449048003172329416
+MojoGrimoire.Interp.indexedRef 5887633828077605649
+
 
 MojoGrimoire.Interp.placeResult 4799282669864729407
 
@@ -314,7 +318,8 @@ MojoGrimoire.Interp.discardDeclWith 121536540803847564
 
 MojoGrimoire.Interp.Result.read 5244229365969528984
 
-MojoGrimoire.Interp.writingResult 6556142606581932899
+MojoGrimoire.Interp.writingResult 5125478520280306870
+
 
 MojoGrimoire.Interp.stringResult 12162414944605218007
 

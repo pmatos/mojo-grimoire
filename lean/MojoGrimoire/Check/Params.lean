@@ -11,14 +11,24 @@ open MojoGrimoire.Core
 
 /-- The default parameter record. An `out` parameter starts constructing
 a fresh value and every other convention starts wholly initialized.
-The receiver-specific rules for `out self` are in `bodyStates`. -/
+The receiver-specific rules for `out self` are in `bodyStates`. What a view
+passed to the function shows is known by the parameter's own name alone, and
+only a view declared as one that changes its elements can change them
+(#1225). A `var` or `mut` view may be assigned another view, a `read` one may not:
+its shape names the parameter whole. -/
 def paramState (prm : Param) : VarState :=
   match prm.conv with
-  | .read => ⟨prm.name, prm.ty, .readOnly, [], [], [[]], [], []⟩
+  | .read => ⟨prm.name, prm.ty, if prm.ty matches .listIter _ (.view .changing) then
+      .alias [.var prm.name] [(prm.name, [])] true false else .readOnly, [], [], [[]], [], []⟩
   | .ref => ⟨prm.name, prm.ty, .refParam, [], [], [[]], [], []⟩
-  | .mutable => ⟨prm.name, prm.ty, .mutable, [], [], [[]], [], []⟩
-  | .owned => ⟨prm.name, prm.ty, .owned, [], [], [[]], [], []⟩
+  | .mutable => ⟨prm.name, prm.ty, held .mutable, [], [], [[]], [], []⟩
+  | .owned => ⟨prm.name, prm.ty, held .owned, [], [], [[]], [], []⟩
   | .out => ⟨prm.name, prm.ty, .constructing, [[]], [], [], [], []⟩
   | .deinit => ⟨prm.name, prm.ty, .dying, [], [], [[]], [], []⟩
+where
+  /-- The access `a`, but for a view, which may be assigned. -/
+  held (a : Access) : Access := match prm.ty with
+    | .listIter _ (.view k) => .alias [.var prm.name] [(prm.name, [.part prm.name])] (k == .changing) false
+    | _ => a
 
 end MojoGrimoire.Check

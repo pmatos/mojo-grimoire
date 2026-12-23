@@ -1,0 +1,28 @@
+import VersoManual
+import MojoGrimoire.Parse.ViewOperators
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Comparing views" =>
+
+:::moduleDocs
+:::
+
+The operators `==` and `!=` with a view on either side call the methods of
+the view.
+
+:::readable MojoGrimoire.Parse.TyEnv.viewCompared MojoGrimoire.Parse.TyEnv.viewComparison
+*Definition: the comparison of a view.* The other operand may be a view, a
+list, an array or a list literal. A list or an array that a place holds is
+taken as the view of all of its elements. A literal takes the type of a list
+with the elements of the view. With the literal on the left, the
+comparison is that of the view with the literal.
+:::
+
+```pins
+MojoGrimoire.Parse.TyEnv.viewCompared 7254336627102544465
+
+MojoGrimoire.Parse.TyEnv.viewComparison 9643353367283590038
+```

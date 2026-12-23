@@ -1,5 +1,3 @@
-import MojoGrimoire.Parse.Parser
-import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.RefCalls
@@ -356,7 +354,7 @@ def sliceBound (fuel : Nat) (ends : List String) : P (Option Expr) :=
 
 /-- Reads a primary expression: a literal, a name, a parenthesized
 expression, a tuple, `Tuple[A, B](x, y)`, a list literal, `List[T]()`, `List[T](e₁, …, eₙ)`, or the name `List` before a field
-(`atListField`). -/
+(`atListField`) or a call, `List(x)`. -/
 def primary (fuel : Nat) : P Term :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
@@ -378,9 +376,9 @@ def primary (fuel : Nat) : P Term :=
           return .place (.index (.var x) (.list t []))
       if x == "List" && !(← get).locals.contains x then
         let _ ← next
-        if ← atListField then return .place (.var "List")
+        if (← atListField) || (← atSym "(") then return .place (.var "List")
         expectSym "["
-        let t := typeArgument (← annotation n)
+        let t := typeArgument (← heldType (annotation n))
         expectSym "]"
         expectSym "("
         match ← exprList n ")" with

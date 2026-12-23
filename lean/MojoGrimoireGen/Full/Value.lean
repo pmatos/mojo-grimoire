@@ -165,6 +165,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (2, transferOf env t),
         (2, copyOf env t),
         (1, do
+          if env.copying t == .none then return none
           let some p ← readPlace env t | pure none
           pure (some (.listInit u [.place p]))),
         (calls, callOf env t d)]

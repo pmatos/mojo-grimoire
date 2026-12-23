@@ -1,0 +1,11 @@
+{
+  "outcome": "finished",
+  "stdout": [
+    "W(n=1) W(n=2)",
+    "del 2",
+    "del 1",
+    "end"
+  ],
+  "class": null,
+  "diagnostic": null
+}

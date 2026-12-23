@@ -40,7 +40,8 @@ comma after it, `(7,)`, and the empty tuple is `()`.
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
-`Optional[T]` names a type of optional values in the same way.
+`Optional[T]` names a type of optional values in the same way. Either may be
+the type of the elements of a list, an array or a view.
 :::
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
@@ -64,7 +65,7 @@ MojoGrimoire.Parse.tupleWriter 13609191442104421123
 
 MojoGrimoire.Parse.elementTy 11966968524797059748
 
-MojoGrimoire.Parse.Ty.withTuples 17867802690790867242
+MojoGrimoire.Parse.Ty.withTuples 9928596538974674695
 
 MojoGrimoire.Parse.FnParams.withTuples 6818358677995795171
 
@@ -72,7 +73,8 @@ MojoGrimoire.Parse.FunDecl.withTuples 11801892300891834010
 
 MojoGrimoire.Parse.namesTuples 2171720762422333782
 
-MojoGrimoire.Parse.appliedArguments 6223761152936081306
+MojoGrimoire.Parse.appliedArguments 867704260268765456
+
 
 MojoGrimoire.Parse.programTuples 3260158167624253786
 

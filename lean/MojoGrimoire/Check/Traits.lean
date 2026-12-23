@@ -116,6 +116,10 @@ def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
       equalityEvents prog "__eq__" u ++ iterationErrors prog m u
     else []
   | .array u _ => if m == "__contains__" then equalityEvents prog "__eq__" u else []
+  | .listIter u (.view _) =>
+    if searchesView m then
+      equalityEvents prog (if m == "__contains__" then "__eq__" else "__ne__") u
+    else []
   | _ => []
 
 /-- Reflection bodies for derived equality. Only a reached call to the

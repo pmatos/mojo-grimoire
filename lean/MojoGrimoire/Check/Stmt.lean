@@ -168,6 +168,7 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
       if (← operandTy prog (.place q)) matches some (.list _) then throw (.immutablePlace p)
   if let .var x := p then
     let v ← lookup x
+    if isView v.ty then return ← assignView prog v e
     if let (.listIter .., .alias os ..) := (v.ty, v.access) then
       -- Rebinding changes the iterator snapshot, never the source list.
       -- Both direction and origin are part of the iterator type.
@@ -258,7 +259,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog))
-      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark)) (finishPrint prog args)
+      (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
+      (finishPrint prog args)
     for a in args do
       if a matches .call .. then
         if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)"
@@ -286,7 +288,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let (t, located) ← refReturn prog sig.name e sig.result
       expect sig.result t
       let some _ := located | throw (CheckError.escapingReference sig.name)
-      unless (returnsHeld e || (← refShapes prog e).all (withinOrigin os)) && !(← tempOrigin prog true e) do
+      unless (returnsHeld e || (← refShapes prog e).all (withinOrigin os (isView t))) && !(← tempOrigin prog true e) do
         throw (CheckError.escapingReference sig.name)
     leaveReturn prog
   | .loopExit k => checkLoopExit prog k

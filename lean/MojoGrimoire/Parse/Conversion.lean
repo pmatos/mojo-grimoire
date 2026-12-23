@@ -43,12 +43,28 @@ def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr)
     if u == some (.num t) then (e, u) else (.unary (.cast t) e, some (.num t))
   | _, none => (.unary (.cast t) (borrowedTransfer e), some (.num t))
 
+/-- The view `Span(x)`, or the new list `List(x)`, of the elements of the
+inferred `x`, a list, an array or a view (#1225). A view of a view only
+reads its elements. -/
+def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
+  let [(e, some t)] := args.get | none
+  let u ← match t with
+    | .list u | .array u _ | .listIter u (.view _) => some u
+    | _ => none
+  if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
+  let view := Ty.listIter u (.view .inferred)
+  if isView t then return (readingView e, some (.listIter u (.view .reading)))
+  guard (e matches .place _ | .call .. | .method ..)
+  return (wholeView e, some view)
+
 /-- The conversion that a call of the prelude's type `f` with the inferred
 arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := env.stringConversion prog f args then some r else
+  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|>
       hashConversion prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with

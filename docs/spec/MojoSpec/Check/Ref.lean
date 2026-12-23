@@ -72,6 +72,15 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
+:::readable MojoGrimoire.Check.viewSteps MojoGrimoire.Check.shownSteps MojoGrimoire.Check.argSteps MojoGrimoire.Check.viewShapes
+*Definition: what a view shows.* A view of a list shows the elements of the
+list, and one of an array the array itself, whose elements it holds in
+place. A view of a view shows what that view shows. A view that a call gives
+shows elements of a part of its origins that only the callee knows. So a
+change of the length of a list ends each view of it, as it ends a reference
+to an element.
+:::
+
 :::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -156,6 +165,9 @@ duplicated name. A `mut`, `ref` or `var` parameter, a local variable and
 a `read` parameter of a type with storage keep their memory origin. A
 returned reference to such a place is $`\mathsf{escapingReference}` by
 the rule of a returned reference, or of a declared origin.
+A `return` of a view is checked like that of a reference: the view may show
+only what the origin in the result type names, or it is
+$`\mathsf{escapingReference}`.
 :::
 
 :::readable MojoGrimoire.Check.withinOrigin MojoGrimoire.Check.returnsHeld
@@ -186,15 +198,16 @@ MojoGrimoire.Check.refOfPlace 8170477529476735187
 
 MojoGrimoire.Check.noMemoryOrigin 14965463027077775464
 
-MojoGrimoire.Check.refTarget 15687724759711232835
+MojoGrimoire.Check.refTarget 3445059973151293554
 
 MojoGrimoire.Check.refLocated 9667622174831828549
 
-MojoGrimoire.Check.refReturn 17843775857289693185
+MojoGrimoire.Check.refReturn 14664499699016409401
+
 
 MojoGrimoire.Check.structMisfit 3050517955502977220
 
-MojoGrimoire.Check.withinOrigin 5872792438211046464
+MojoGrimoire.Check.withinOrigin 14644070040980373143
 
 MojoGrimoire.Check.refAccess 12460272001177069596
 
@@ -208,11 +221,12 @@ MojoGrimoire.Check.checkValueCall 1039789219306383691
 
 MojoGrimoire.Core.calleeMethod 2175520020605458417
 
-MojoGrimoire.Check.bindReference 6209536445286958125
+MojoGrimoire.Check.bindReference 6161725870276882073
+
 
 MojoGrimoire.Check.rejectHiddenBase 14910366610952585953
 
-MojoGrimoire.Check.stringNoOrigin 3301454016886877054
+MojoGrimoire.Check.stringNoOrigin 328548396150324832
 
 MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
 
@@ -221,4 +235,12 @@ MojoGrimoire.Check.returnsPart 6091963898795123950
 MojoGrimoire.Check.registerValue 4012319475958349559
 
 MojoGrimoire.Check.returnsHeld 11701188950083893383
+
+MojoGrimoire.Check.viewSteps 4071011324102451754
+
+MojoGrimoire.Check.shownSteps 376490926914084958
+
+MojoGrimoire.Check.argSteps 13604359826642258484
+
+MojoGrimoire.Check.viewShapes 679451054973553763
 ```

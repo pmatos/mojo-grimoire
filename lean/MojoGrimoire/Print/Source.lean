@@ -168,12 +168,15 @@ def paramText (p : Param) : String :=
   paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
-returns a reference, nothing for one that returns `None`, and `-> T`
-otherwise. -/
+returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
+view, nothing for one that returns `None`, and `-> T` otherwise. -/
 def resultText (fd : FunDecl) : String :=
-  match fd.origin with
-  | some os => " -> ref [" ++ ", ".intercalate os ++ "] " ++ tyText fd.result
-  | none => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
+  match fd.origin, fd.result with
+  | some os, .listIter t (.view _) =>
+    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
+  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
+      if fd.params.any fun p => p.name == o && (p.ty matches .listIter _ (.view _)) then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
+  | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
 /-- The type parameters `tps` of a generic function, `[T: K & L, U]`;
 nothing for a function that has none. -/

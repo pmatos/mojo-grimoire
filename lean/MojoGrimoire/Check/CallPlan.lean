@@ -69,7 +69,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
       deferMatch? rest (pure ())
         (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
-      pure (os, ← mark)
+      pure (← viewedLocs prog e os, ← mark)
     | none =>
       if prm.conv == .mutable then
         unless built do
@@ -123,15 +123,16 @@ def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) 
         if let .transfer q := e then
           let c := if prm.conv == .owned then .mutable else prm.conv
           return (← passedPlace prog c q) :: rest
-        if passedByValue prog prm then return rest
+        if passedByValue prog prm && !isView prm.ty then return rest
         if let .place q := e then
           if (prm.conv == .mutable || prm.conv == .ref) && (← intElemBool prog q) then return rest
-          else return (← passedPlace prog prm.conv q) :: rest
+          let changes ← if isView prm.ty then do pure ((← p.probeLoc).any (·.2)) else pure false
+          return { ← passedPlace prog (viewConv prm changes) q with misfit := viewMisfit prm changes } :: rest
         if let .withDrops (.place q) _ _ _ := e then
           if ← intElemBool prog q then return rest
-        let some (o :: os, _) ← p.probeLoc | return rest
+        let some (o :: os, changes) ← p.probeLoc | return rest
         let shapes ← (o :: os).mapM (placeShape prog)
-        pure ({ conv := prm.conv, place := o, places := o :: os, shapes } :: rest)
+        pure ({ conv := viewConv prm changes, place := o, places := o :: os, shapes, misfit := viewMisfit prm changes } :: rest)
     run := fun fit f ps n m => match ps with
       | [] => throw (fit.misfit (CheckError.arityMismatch f n m))
       | prm :: prms => do

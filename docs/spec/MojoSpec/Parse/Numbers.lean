@@ -20,7 +20,7 @@ infinity or a NaN. As a condition, a literal is true unless its value is
 zero.
 :::
 
-:::readable MojoGrimoire.Parse.given (pin := MojoGrimoire.Core.Number.ofInt)
+:::readable MojoGrimoire.Parse.given MojoGrimoire.Parse.viewable MojoGrimoire.Core.Param.keepsPlace MojoGrimoire.Parse.wholeSlice MojoGrimoire.Parse.wholeView MojoGrimoire.Parse.takenAsList MojoGrimoire.Parse.readingView (pin := MojoGrimoire.Core.Number.ofInt)
 *Rule: a literal where a type is expected.* Where a number type is expected,
 an integer literal becomes a number of that type, its value wrapped to an
 integer type and rounded to a floating-point one. A floating-point literal
@@ -28,6 +28,12 @@ takes a floating-point type in the same way. Where an integer type or a
 boolean scalar is expected, even `2.0` is `violatedConstraint`. Where a
 boolean scalar is expected, a $`\mathsf{Bool}` converts to one. Nothing else
 converts by being expected.
+A list, an array or a view that a place holds, or that a call gives,
+converts to a view where a view is expected, and shows all of its elements,
+as the slice `a[:]` does. A view converts
+to a list of copies of its elements where a list is expected. `Span(a)`
+of a view $`a` only reads the elements. A parameter
+taken `mut` accepts no converted argument.
 :::
 
 :::readable MojoGrimoire.Parse.balanced MojoGrimoire.Parse.float64 (pin := MojoGrimoire.Parse.given)
@@ -83,7 +89,7 @@ the greatest finite value. The special formats have no bounds.
 :::
 
 ```pins
-MojoGrimoire.Parse.given 13328416584566155034
+MojoGrimoire.Parse.given 9068541498687574994
 
 MojoGrimoire.Core.Number.ofInt 864531371149240249
 
@@ -91,13 +97,13 @@ MojoGrimoire.Parse.balanced 14985940362272793777
 
 MojoGrimoire.Parse.mergedElems 14382063529450411845
 
-MojoGrimoire.Parse.foldBinary 11244603895747161401
+MojoGrimoire.Parse.foldBinary 364434974303599604
 
 MojoGrimoire.Parse.foldUnary 288115166621961438
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Parse.intIndex 12685366533641499952
+MojoGrimoire.Parse.intIndex 11266523781810639293
 
 MojoGrimoire.Parse.numberCallee? 17556078145968708453
 
@@ -113,13 +119,25 @@ MojoGrimoire.Core.FloatNumber.toBool 6942179838380181548
 
 MojoGrimoire.Parse.float64 11244939439303880045
 
-MojoGrimoire.Parse.powerOperands 18412091936647620208
+MojoGrimoire.Parse.powerOperands 8678282954339248552
 
-MojoGrimoire.Parse.foldIntegers 17667317871947105986
+MojoGrimoire.Parse.foldIntegers 6354437978498502827
 
 MojoGrimoire.Core.FloatOp.evalLiteral 4908392795877858380
 
 MojoGrimoire.Core.FloatCmp.eval 13733097957179511909
 
 MojoGrimoire.Core.FloatFormat.maxFinite 2484597818601327209
+
+MojoGrimoire.Parse.viewable 8680347228371921032
+
+MojoGrimoire.Core.Param.keepsPlace 8172935082082711847
+
+MojoGrimoire.Parse.wholeSlice 10199094251740563672
+
+MojoGrimoire.Parse.wholeView 16949782736610861985
+
+MojoGrimoire.Parse.takenAsList 9473424353428389595
+
+MojoGrimoire.Parse.readingView 16630196950987296231
 ```

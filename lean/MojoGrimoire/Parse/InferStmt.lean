@@ -99,7 +99,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let t := env.collectionType prog false t
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let init' := init.map fun raw =>
-      let r := inferExpr prog env t raw
+      let r := boundLiteral t raw (inferExpr prog env t raw)
       (raw, if bare then bareOptional r else r)
     let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
@@ -108,7 +108,10 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     match init' with
     | some (raw, e, _) =>
       if borrowedIterator t' then
-        (.refDecl x (iteratorOrigin false e), { env.push x t' with fixed := x :: env.fixed })
+        let e := iteratorOrigin false e
+        let e := if t matches .listIter _ (.view .reading) then readingView e else e
+        let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
+        (.refDecl x e, { env.push x t' with fixed })
       else (.decl x t' (some (standing prog t raw e)), env.push x t')
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
@@ -149,6 +152,9 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
         mutableBinding p free (env.counters.contains y)
       | e' => env.mutableAt prog e'
     let fixed := if mutable then env.fixed else x :: env.fixed
+    -- A view that a slice gives is a value, whose place is a temporary
+    -- that no name may refer to (#1225).
+    let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
     (.refDecl x e', { binding.push x (t.getD .unknown) with fixed })
   | .assign (.index q i) e =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
@@ -164,7 +170,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    let (a, rhs) := inferExpr prog env (t.getD .unknown) e
+    let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
       else standing prog (t.getD .unknown) e a
     (.assign p' value, env)
@@ -203,8 +209,13 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer a), env)
   | .print args => (inferPrint prog env args, env)
   | .ret value =>
-    (.ret (value.map fun e => (if result == .unknown then inferTarget prog env result e
-      else inferExpr prog env result e).1), env)
+    (.ret (value.map fun e =>
+      if result == .unknown then
+        -- A returned view is a copy, whatever holds it (#1225).
+        match inferTarget prog env result e with
+        | (.place p, some (.listIter _ (.view _))) => .method p "copy" []
+        | r => r.1
+      else (inferExpr prog env result e).1), env)
   | s => (s, env)
 
 end MojoGrimoire.Parse

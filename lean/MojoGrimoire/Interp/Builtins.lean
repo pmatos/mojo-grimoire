@@ -14,11 +14,12 @@ operations and `print`. The latter writes its arguments' line and gives
 namespace MojoGrimoire.Interp
 open MojoGrimoire.Core
 
-/-- Read the argument once. A list or array has a stored size,
+/-- Read the argument once. A list or array has a stored size, a view its length,
 a number has one lane and a range has a live remaining count. -/
 def lenOf (eval : EvalM Value) : EvalM Value := do
   match ← eval with
   | .list es _ => pure (.int es.length)
+  | .view _ _ length => pure (.int length)
   | .int _ | .intLit _ | .num _ => pure (.int 1)
   | .struct s fs =>
     let some t := rangeType? (.struct s) | stuck "len of an unsized struct"

@@ -284,7 +284,7 @@ MojoGrimoire.Check.expectLiteralArg_notBool 5972446331926751375
 
 MojoGrimoire.Check.failedOperands 8514980370825355579
 
-MojoGrimoire.Check.literalLeaves 9293002873716654712
+MojoGrimoire.Check.literalLeaves 2526607925133605396
 
 MojoGrimoire.Check.leavesTy 8101885554633938408
 

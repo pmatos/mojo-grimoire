@@ -46,7 +46,7 @@ def checkPrintMoves (prog : Program) (args : List Expr) : CheckM Unit := do
       for p in ← nestedLocs prog e do
         let origins := resolvePlace (← get).vars p
         if origins.any (fun o => moved.any (overlaps · o)) then discard (readPlace prog p)
-    checkExclusive (ps.map fun p => ⟨.mutable, p, [p], []⟩)
+    checkExclusive (ps.map fun p => { conv := .mutable, place := p, places := [p] })
     for p in ps do discard (transferPlace prog p)
     moved := ps ++ moved
   for e in args do
