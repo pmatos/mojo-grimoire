@@ -146,7 +146,22 @@ later step takes them in the order of the parameters.
     `br_param_unknown`; `gn_param_missing`). Between brackets, a subscript
     included, a positional argument may follow a keyword: `s[j=2, 3]` is
     `s[3, 2]` (`br_posafter_ok`, `br_order`). An error of the arguments in
-    parentheses comes before one of the parameters (`br_f_param_*`).
+    parentheses comes before one of the parameters (`br_f_param_*`). A type
+    parameter that the brackets leave out takes its type from the arguments,
+    whichever it is: `f[U=Bool](1, True)` (`ta_*`).
+
+11. **Function types.** The type of a function used as a value holds, for each
+    parameter, its default value and whether it is positional-only or
+    keyword-only, and a type may write them: `def(a: Int, *, b: Int = 4) thin`.
+    A call of the value binds by rule 1 with those of the value's type, not of
+    the function it holds (`va_default_reassigned`, `va_star_kept`,
+    `va_type_default_other`). A conversion pairs the parameters in order and
+    ignores the markers and the default values, but if either parameter of a
+    pair is keyword-only, both must have the same name (`va_*_to_*`), also in a
+    function type inside another (`va_nested*`). Inside a list the types must be
+    the same, markers and default values included (`va_list_*`). A type's
+    parameter with no name must be positional-only: `def(Int, b: Int)` is an
+    error, `def(Int, /, b: Int)` is not (`va_unnamed_*`).
 
 ## Names of the library
 
@@ -216,7 +231,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 730 of the 779 probes. This folder's own `behind.json`
+The model agrees with 887 of the 936 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
@@ -228,17 +243,20 @@ a syntax error, by cause:
   (`mx_lib_n1`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
-- a type argument by keyword (`gi_*`);
-- a function value whose function has default values or keyword-only
-  parameters, and a function type with `*` (`fv_*`);
+- a type argument written in a call of a method (`ta_method*`), in a use of a
+  function as a value (`ta_value*`), or that is a list (`ta_list`);
+- a call of a function value whose keywords have effects out of the order of
+  the parameters (`va_order*`);
 - a parameter `*xs` (`vr_*`), a name in backticks (`nm_*`), and a default
   value other than a literal (`df_*`);
 - constructs of other features: `assert`, a result `ref[a, b]`, `Int(copy=x)`
   and a `var` argument copied before a later one converts
   (`cv_conv_order`, #1753).
 
-`lb_array_init` differs for a reason that needs no keyword:
-`Array[T, n](fill)`.
+Some differ for a reason that needs no keyword: `lb_array_init`
+(`Array[T, n](fill)`), `va_literal_merge` (a literal of functions whose types
+differ is ambiguous), `ta_variable` and `ta_function` (a variable or a function
+where a type argument stands).
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
 
 ## Left out
@@ -265,14 +283,16 @@ a syntax error, by cause:
   allowed, `G` no error.
 - By family: `bd_` binding, `mk_` markers, `df_` defaults, `vr_` `*xs`,
   `er_` errors, `ev_`, `mv_`, `cv_` and `bo_` evaluation, `mu_` exclusivity,
-  `rs_` raising, `ov_` overloads, `fv_` function values, `tr_` traits, `gi_`
-  and `gn_` generic functions, `ct_` and `cp_` initializers, `rc_`
+  `rs_` raising, `ov_` overloads, `fv_` and `va_` function values, `tr_` traits, `gi_`
+  `gn_` and `ta_` generic functions, `ct_` and `cp_` initializers, `rc_`
   receivers, operators and subscripts, `br_` brackets, `lb_` and `pr_` the
   library, `nm_` names and `ex_` other constructs.
 - `mx_`: keywords with conditionals and `@implicit` (`mixed.cases.json`,
   `conversions.cases.json`), also in calls of the library and in subscripts
-  (`mx_lib_`, `mixed_library.cases.json`) and with views (`mx_view_`, and
-  `vk_` for the names of their methods, `views.cases.json`), and initializers that only a keyword tells
+  (`mx_lib_`, `mixed_library.cases.json`), with views (`mx_view_`, and
+  `vk_` for the names of their methods, `views.cases.json`) and with function
+  values and type arguments (`mx_ty_`, `mixed_types.cases.json`), and
+  initializers that only a keyword tells
   apart (`initializers.cases.json`).
 
 The rule was also checked, without recording, on 6,600 generated calls of

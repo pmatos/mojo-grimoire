@@ -83,7 +83,8 @@ Each need of a statement is met in one of these ways.
 Each has what it needs looked at first, and then its own error. An unknown
 name has its place among the needs of its statement, so in `f(zz, g(1))` the
 unknown `zz` comes before an error in the signature of `g`, and after one in
-the signature of `f`.
+the signature of `f`. A name that every program has in scope is never unknown,
+so a use of one that this specification does not cover hides no later error.
 :::
 
 :::readable MojoGrimoire.Check.membersByName MojoGrimoire.Check.memberBody MojoGrimoire.Check.withMemberBody
@@ -94,8 +95,8 @@ the first of them.
 :::readable MojoGrimoire.Check.firstRound
 *Rule: the first round.* What no use has brought forward is looked at in
 rounds, each in the order of the text. In the first, a function has its
-signature looked at and then its body, one overload after the other, and a
-struct its traits and what it holds.
+signature looked at, then its decorators that mean nothing, and then its body,
+one overload after the other, and a struct its traits and what it holds.
 :::
 
 :::readable MojoGrimoire.Check.secondRound
@@ -165,7 +166,7 @@ MojoGrimoire.Check.resolveNeed 11309307169452428682
 
 MojoGrimoire.Check.leastFailing 17900616034301726914
 
-MojoGrimoire.Check.resolveBody 18384116501232212635
+MojoGrimoire.Check.resolveBody 18348172694325200538
 
 MojoGrimoire.Check.membersByName 5635153218850128038
 
@@ -173,7 +174,7 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 18019636088502954256
+MojoGrimoire.Check.firstRound 15732922817216680603
 
 MojoGrimoire.Check.secondRound 9468279069268831620
 

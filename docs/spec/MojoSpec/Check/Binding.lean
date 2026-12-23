@@ -20,11 +20,10 @@ when the Lean changes under it.
 The arguments of a call fill the parameters of its callee by their position
 and by their names.
 
-:::readable MojoGrimoire.Check.ParamKind MojoGrimoire.Check.Formal MojoGrimoire.Check.formals
-*Definition: kinds of parameters.* A parameter before `/` is positional-only,
-one after `*` is keyword-only, and any other is regular: an argument may be
-given for it either way. An `out` parameter is the result and takes no
-argument.
+:::readable MojoGrimoire.Check.formals
+*Definition: the parameters of a declaration.* The markers and the default
+values of a declaration give the kind and the default value of each of its
+parameters. An `out` parameter is the result and takes no argument.
 :::
 
 :::readable MojoGrimoire.Check.bindArgs
@@ -40,12 +39,7 @@ fills no parameter, the first in the text (`unexpectedKeyword`).
 :::
 
 ```pins
+MojoGrimoire.Check.formals 8205527862808985963
 
-MojoGrimoire.Check.ParamKind 17068479497226501143
-
-MojoGrimoire.Check.Formal 741165694644626865
-
-MojoGrimoire.Check.formals 463242575675913879
-
-MojoGrimoire.Check.bindArgs 2921580242098108859
+MojoGrimoire.Check.bindArgs 1746195912307087148
 ```

@@ -156,11 +156,11 @@ MojoGrimoire.Parse.TyEnv.collectionIndex 5820417421014299265
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.collectionParams 13858172213263780622
+MojoGrimoire.Parse.TyEnv.collectionParams 16573747979661998349
 
 MojoGrimoire.Parse.FunDecl.collectionTypes 1396795604736013775
 
-MojoGrimoire.Parse.FnParams.markHidden 11032996454161105066
+MojoGrimoire.Parse.FnParams.markHidden 5993336193864856924
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 

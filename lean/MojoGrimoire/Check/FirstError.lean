@@ -7,8 +7,8 @@ Which error of a program is the first (#1597).
 A program with several errors shows one, the first in the order in which its
 declarations are resolved. A declaration is resolved where something first
 needs it (`Need`), and otherwise at its own turn, in two rounds, each in the
-order of the text. In the first round each function has its signature and
-its body checked, one overload after the other, and each struct its traits
+order of the text. In the first round each function has its signature, its
+unknown decorators and its body checked, one overload after the other, and each struct its traits
 and what it holds. In the second each struct and each trait has its members
 checked, each name at its first declaration with all its overloads, then the
 signatures of what its traits require. Whether each struct meets what they
@@ -286,13 +286,16 @@ def leastFailing (fails : Nat → Bool) : Nat → Nat → Nat → Nat
 
 /-- Goes through the body `fd` at `who`, which `check` checks: each statement
 has what it needs resolved, and then its own error, if it has one. An unknown
-name comes in the order of the text among the needs of its statement. -/
+name comes in the order of the text among the needs of its statement. A name
+of the prelude is never unknown: that its use is not covered here is no error
+of the program, which the errors after it come before. -/
 def resolveBody (prog : Program) (who : Name) (fd : FunDecl)
     (check : FunDecl → Except CheckError BodyResult) : ResolveM Unit := do
   let needs := bodyNeeds prog fd
   match check fd with
   | .ok _ => for ns in needs do ns.forM (resolveNeed prog who)
   | .error e =>
+    if let .unknownVariable x := e then if builtinName prog x then return
     let fails (n : Nat) : Bool := !(check { fd with body := (firstStmts n fd.body).1 }).isOk
     let n := leastFailing fails (needs.length + 1) 0 needs.length
     for ns in needs.take (n - 1) do ns.forM (resolveNeed prog who)
@@ -335,6 +338,7 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     if fd.name == "main" then
       checkAt "main" (checkSignature prog fd)
       unless fd.params.isEmpty && fd.result == .noneType do throw ⟨"main", .noMain⟩
+    checkAt fd.name (unknownDecorators prog .function fd.name)
     resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
     laterDecls prog (← get).structs fd.name
   | .struct i _ => match prog.structs[i]? with
