@@ -1,5 +1,5 @@
 {"template": "plain_top.template", "cases": [
-{"name": "st_args", "statements": ["struct S1:\n    @staticmethod()\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.f())"], "outcome": "rejected", "diagnostic": "'@staticmethod' cannot have arguments"},
+{"name": "st_args", "statements": ["struct S1:\n    @staticmethod()\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.f())"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "'@staticmethod' cannot have arguments"},
 {"name": "st_plain_call_type", "statements": ["struct S1:\n    def __init__(out self):\n        pass\n    def f(self) -> Int:\n        return 2\ndef main():\n    var s = S1()\n    print(S1.f(s))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "st_missing", "statements": ["struct S1:\n    @staticmethod\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.g())"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'S1' value has no attribute 'g'"},
 {"name": "st_arity", "statements": ["struct S1:\n    @staticmethod\n    def f() -> Int:\n        return 1\ndef main():\n    print(S1.f(1))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'f': unexpected argument"},

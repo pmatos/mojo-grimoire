@@ -51,27 +51,55 @@ This rule explains the recorded result of every probe in this folder.
    `List[]`, or some parameters given and the others left out with no `_`, is
    `arityMismatch` (`u_list_brackets`, `u_dict_one`).
 
-### Decorators on functions
+### Decorators
 
-`@always_inline`, `@always_inline("nodebug")`, `@no_inline`,
-`@inline(.always)`, `@export`, `@deprecated("…")` and `@doc_hidden` change
-nothing in what a program does: copies, deaths, references and errors are the
-same (`i_plain`, `i_owner`, `i_ref`, `i_raises`, `i_method`, `z_*`). They
-stand on any function, a method, a nested one and `main` too, in any order with
-`@staticmethod` (`z_order_static`, `i_nested`, `i_main`). They only add
-rejections:
+A decorator changes nothing in what a program does: copies, deaths, references
+and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
+`i_method`, `z_*`). It only adds rejections.
 
-- a call of an `@always_inline` function that reaches itself through such
-  functions alone (`i_rec`, `i_rec_mutual`, `z_inl_rec_method`), but not
-  through another function (`i_rec_half`), nor when it is never called
-  (`i_inf_unused`). It comes after every error of types and of
-  initialization (`z_inl_rec_vs_type`, `z_inl_rec_vs_uninit`);
-- both inline levels on one function, a wrong argument, or a struct
-  (`z_both`, `i_other`, `i_struct`).
+1. **Inline levels.** `@always_inline` (also `()`), `@always_inline("nodebug")`,
+   `@no_inline` and `@inline(.always | .nodebug | .never | .automatic)` each give
+   one. Two levels on a function are an error unless they are the same
+   (`z_both`, `dc_c_level_never_no`, `dc_c_auto_always`). They stand on any
+   function, `main` and a nested one too, in any order with the others
+   (`i_main`, `i_nested`, `z_order_static`).
+2. **Where the others stand.** On functions and methods `@deprecated`,
+   `@doc_hidden` and `@export`; on structs `@deprecated`, `@doc_hidden`,
+   `@align(n)` with a power of two, and `@fieldwise_init`, in any order
+   (`dc_s_align_fieldwise`); on traits only `@deprecated`
+   (`dc_s_hidden_trait`); on a constant `@doc_hidden` and `@deprecated("…")`;
+   on a field only `@doc_hidden` (`dc_h_field_dep`). `@deprecated` needs a
+   reason or `use=f` with a declared `f` (`dc_s_deprecated_*`, `dc_h_dep_*`).
+3. **Unknown ones.** A name that means nothing is `unknownVariable`
+   (`i_unknown`), and one that is something else is `invalidDecorator`
+   (`i_unknown_int`), as most other errors of decorators are.
+4. **Which error is first.** The errors of known decorators come before unknown
+   ones, and of each kind the last written is first (`dc_c_order_*`). A known
+   one belongs to the signature: after its types, before the receiver and a
+   redefinition, and found by an earlier body that calls the function
+   (`dc_o_call_before`, `dc_o_method_own_self`, `dc_q_free_dup_known`). An
+   unknown one on a function comes right before its body
+   (`dc_q_call_before_unknown`, `dc_q_main_unknown`). Those of a struct come at
+   the end of its own declaration (`dc_o_struct_field`, `dc_o_struct_method`),
+   with the known ones of its initializers and destructor before them
+   (`dc_o_init`, `dc_o_deinit`).
+5. **Recursion.** An always inlined function that reaches itself through such
+   functions alone is an error (`i_rec`, `i_rec_mutual`), also a generic one, an
+   initializer, an operator, a destructor and a default of a trait
+   (`dc_r_*`), but not through another function (`i_rec_half`), nor when neither
+   `main` nor an exported function reaches it (`i_inf_unused`). Calls in dead
+   code do not count (`dc_r_dead_if`, `dc_r_and_const`). It comes after every
+   other error (`z_inl_rec_vs_type`, `dc_r_vs_inst`).
+6. **`@export`** makes a function compiled though nothing calls it, so its errors
+   of instantiation count (`dc_x_unused_inst`). Its symbol is the string given or
+   its name, and no two are the same (`dc_s_export_same`, `dc_x_two_structs`,
+   `dc_x_name_main`).
 
-`@always_inline("builtin")` also limits the body to operations that the
-compiler evaluates itself (`i_builtin`, `i_builtin_print`); which ones is left
-out.
+`@always_inline("builtin")` also limits the body to operations that the compiler
+evaluates itself: `+ - * & <<`, comparisons and `not` on `Int`, and calls of other
+such functions; no `if`, `//`, `Float64`, `raises` or argument in memory
+(`i_builtin`, `dc_b_*`). `@explicit_destroy`, `@unavailable` and `@stable` are
+features of their own (`dc_t_*`, `dc_s_unavailable`).
 
 `@staticmethod` makes a method without a receiver (#781). `S.f(x)` calls it,
 and so do `Self.f(x)` and `s.f(x)`, which evaluates `s`, drops it unless it is
@@ -132,7 +160,7 @@ report (#177).
 
 `u_*` and `v_*` are types without parameters on variables, where `v_t_*`
 convert to `W` so that the error names the type found, and `p_*` on
-parameters. `i_*` and `z_*` are decorators, `st_*` static methods, `doc_*`
+parameters. `i_*`, `z_*` and `dc_*` are decorators, `st_*` static methods, `doc_*`
 docstrings, `a_*` `assert`, `wa_*` and `wb_*` `:=`, and `ra_*` typed `ref`
 bindings.
 
@@ -140,23 +168,27 @@ bindings.
 
 | Diagnostic | Probe |
 | --- | --- |
-| function has recursive call to 'always_inline' function | `i_rec` |
-| function has conflicting inline level from a previous '@no_inline' decorator | `z_both` |
-| '@always_inline' operand must be "nodebug" or "builtin" | `i_other` |
-| '@always_inline' decorator takes 0 or 1 arguments, found 2 | `i_twoargs` |
-| '@no_inline' cannot have arguments | `i_no_inline_call` |
-| '@staticmethod' cannot have arguments | `st_args` |
-| only methods on structs may be declared static | `st_free` |
-| unsupported compiler decorator | `i_unknown_int` |
 | expressions must not appear at file scope | `doc_mod_two` |
 | invalid escape sequence | `doc_escape` |
 | '@always_inline("builtin")' does not support MLIR operation … | `i_builtin_print` |
+| decorators not supported on this statement | `dc_h_field_no` |
 
 ## Status
 
 `behind.json` lists the probes on which the model is behind. One of them is a
 bug of its own: `List[T](e)` with observable copies (`v_t_ctor_typed_copies`,
-#1829). Next is step 4, the model.
+#1829). Step 4, the model, has the decorators; the other forms are next. On these
+decorators it is behind on purpose:
+
+- `@always_inline("builtin")`, `@explicit_destroy`, `@unavailable`, `@stable`,
+  and nested functions, which are outside it;
+- a decorator where the text allows none, before a field, `var` or `if`, dotted,
+  or on the line of its `def`, which it reports as a syntax error;
+- a number that is no literal in `@align`, and a raw string;
+- `False and f(n)`, whose call it counts in rule 5 (`dc_r_and_const`);
+- three orders of errors in rule 4: the second of two methods of one name
+  (`dc_o_method_dup`), a struct that a body before it constructs
+  (`dc_o_make_before*`), and an unknown origin (`dc_q_fun_conv_known`).
 
 Two programs that the compiler accepts are not recorded, because the model
 reads them but keeps static methods by name, so its printer gives back another
