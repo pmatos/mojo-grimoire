@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Brackets
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.Stmt
 
 /-!
@@ -126,14 +127,19 @@ def callCounts (f : Name) (toks : List Token) : List Nat :=
   if ns.isEmpty then [0] else ns
 
 /-- The program `prog`, parsed from the tokens `toks`, with the declaration of
-each question about the build that it imports (`Program.imported`), after its
-own. -/
+each question about the build and of each helper (`helperSources`) that it
+imports (`Program.imported`), after its own. -/
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
   let asked := prog.imported.filter fun x => buildFunctions.contains x || machineFunctions.contains x
-  if asked.isEmpty then prog else
-  match parseRaw ("\n".intercalate (asked.map fun x => buildSource x (callCounts x toks))) with
+  let helpers := helperSources toks prog
+  if asked.isEmpty && helpers.isEmpty then prog else
+  match parseRaw ("\n".intercalate (helpers ++ asked.map fun x => buildSource x (callCounts x toks))) with
   | .error _ => prog
   | .ok own =>
+    -- A suite reads the arguments of the program.
+    let own := mapFuns own (FunDecl.mapIn id fun
+      | .call "_arguments" [] => .call argumentsVar []
+      | e => e)
     let shifted := own.order.map fun
       | .struct i ms => Decl.struct (i + prog.structs.length) ms
       | .func i => .func (i + prog.funs.length)

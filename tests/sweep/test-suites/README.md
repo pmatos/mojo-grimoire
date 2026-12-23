@@ -114,4 +114,16 @@ The probes that print a report take the path and the times out of it first
 
 ## In the model
 
-Not modelled yet: `behind.json` lists every probe on which the model is behind.
+Each name is declared by a text in the language itself
+([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). The
+model lets each test take one microsecond and writes `?` for the path. What it
+does not do yet is in `behind.json`:
+
+- Rule 7: it accepts a suite that is neither run nor abandoned (`ts_notcalled`).
+- `discover_tests[__functions_in_module()]` outside `main` (`ts_helperdisc`), a
+  tuple of functions with another use (`ts_mainlen`), and `cli_args=None`
+  (`ts_clinone`).
+- A test that is a nested function or a static method (`ts_nested`,
+  `ts_staticm`), or that raises a type of its own (`ts_typed`).
+- `assert_raises[E]()`, `error=`, `check=` and `location=` (`ar_type`,
+  `ar_error`, `ts_location`).

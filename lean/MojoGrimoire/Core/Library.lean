@@ -130,6 +130,17 @@ def buildFunctions : List Name :=
   ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
    "is_apple_gpu", "has_accelerator"]
 
+/-- The names of `std.testing` for test suites (#2053), which a text of the
+library declares (`MojoGrimoire.Parse.helperSources`). -/
+def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSuiteReport"]
+
+/-- The names of `std.benchmark` that hold a value back from the optimizer
+(#2055), which a text of the library declares too. -/
+def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
+
+/-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
+def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions
+
 /-- The functions of `std.sys` that run instructions of the machine, which the
 model does not have. A program that calls one only where it is not reached is
 in the subset. -/

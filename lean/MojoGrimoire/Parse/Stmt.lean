@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.FunDecl
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
+import MojoGrimoire.Parse.SuiteTokens
 
 /-!
 The parsing of functions, structs and programs, whose bodies are the
@@ -349,7 +350,7 @@ def parseTokens (toks : List Token) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
+    { toks := withConstants imports (← suiteTokens imports (afterModuleDocstring toks)), lines := [], bodies := [], imports }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

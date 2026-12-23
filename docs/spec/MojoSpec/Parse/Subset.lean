@@ -135,7 +135,8 @@ A field or a method after the call of an element is outside the subset.
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
-constant or takes a parameter in brackets other than a type bounded by traits.
+constant, takes a parameter in brackets other than a type bounded by traits, or
+imports a name of `helperNames`, whose text has such parameters.
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code

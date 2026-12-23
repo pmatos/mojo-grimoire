@@ -26,10 +26,12 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing` and
 `std.bit` that the section on types of the library lists, the constants `pi`,
-`tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the
-names of `std.ffi` that the section on C functions lists, and the questions
+`tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the test
+suites and `assert_raises` of `std.testing`, the functions of `std.benchmark`
+that hold a value back, the names of `std.ffi` that the section on C functions lists, and the questions
 about the build of `std.sys`, which the chapter on compile-time code describes.
-Those stand in inner modules of `std.sys` too. For files and input it may name
+Those stand in inner modules of `std.sys` too, and the names for tests and for
+values held back in `std.testing.suite` and `std.benchmark.compiler`. For files and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
 changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
@@ -40,8 +42,8 @@ forms and rules of their own.
 :::readable MojoGrimoire.Parse.importsOf
 *Rule: the scope of an import.* An imported name is known in the whole file,
 also before the line that imports it. `Hasher`, `DictEntry` and the names of
-`std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
-`std.sys`, `std.os` and `std.os.path` are known only in a file that imports
+`std.math`, `std.testing`, `std.benchmark`, `std.bit`, `std.memory`, `std.ffi`,
+`std.pathlib`, `std.sys`, `std.os` and `std.os.path` are known only in a file that imports
 them. The other names above are known in every file.
 :::
 
@@ -53,8 +55,9 @@ or a field reads it as that name.
 :::
 
 :::readable MojoGrimoire.Parse.withBuildImports
-*Definition: the imported questions.* A program records the names of `std.sys`
-that it imports.
+*Definition: the imported declarations.* A program records the names that it
+imports of `std.sys`, of test suites and of the functions that hold a value
+back, and has a declaration of each.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice

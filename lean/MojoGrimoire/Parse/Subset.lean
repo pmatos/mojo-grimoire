@@ -286,8 +286,9 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
 
 /-- The line of the first code of compile time, whose tokens are `toks`: a
 word `comptime` that names no method, a call of `materialize` or of
-`conforms_to`, or the first line when only parameters in brackets are such
-code (#1814). -/
+`conforms_to`, or the first line when only parameters in brackets, or the
+text of a helper that the file imports (`helperNames`), are such code
+(#1814). -/
 def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := t == .sym "(" || t == .sym "["
@@ -295,7 +296,7 @@ def comptimeLine (prog : Program) (toks : List Token) : Option Nat :=
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> if Comptime.usesComptime prog then some 1 else none
+  first.map (·.1.line) <|> if Comptime.usesComptime prog || prog.imported.any helperNames.contains then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), and with the declarations of the

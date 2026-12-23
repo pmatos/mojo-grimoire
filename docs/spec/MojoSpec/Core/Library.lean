@@ -66,6 +66,13 @@ gets a declaration of it. The first list asks about the build of the program.
 The second runs instructions of the machine, which are outside this semantics.
 :::
 
+:::readable MojoGrimoire.Core.suiteNames MojoGrimoire.Core.heldBackFunctions MojoGrimoire.Core.helperNames
+*Definition: the names for tests and measurements.* These are the types of
+`std.testing` that run tests and report on them, `assert_raises`, and the
+functions of `std.benchmark` that hold a value back. A text in the language
+declares each of them in a program that imports it.
+:::
+
 ```pins
 
 MojoGrimoire.Core.appliedName 17271882989180540959

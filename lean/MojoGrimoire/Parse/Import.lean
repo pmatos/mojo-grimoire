@@ -41,7 +41,10 @@ def importable : List (String × List Name) :=
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
-   ("std.testing", assertFunctions),
+   ("std.testing", assertFunctions ++ ["TestSuite", "assert_raises"]),
+   ("std.testing.suite", suiteNames),
+   ("std.benchmark", heldBackFunctions),
+   ("std.benchmark.compiler", heldBackFunctions),
    ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
    ("std.os.path", ["basename", "dirname", "exists", "getsize", "isdir", "isfile", "join", "split"]),
    ("std.pathlib", ["Path"])]
@@ -117,12 +120,12 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
-/-- The program `prog` with the names of `std.sys` that the lines of its file,
-whose tokens are `toks`, import and it does not declare, among those it
-imports. -/
+/-- The program `prog` with the names that a text of the library declares, such
+as those of `std.sys`, that the lines of its file, whose tokens are `toks`,
+import and it does not declare, among those it imports. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
-  let used := (buildFunctions ++ machineFunctions).filter fun x =>
+  let used := (buildFunctions ++ machineFunctions ++ helperNames).filter fun x =>
     imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

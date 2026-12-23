@@ -119,7 +119,8 @@ the first, and a
 generic method's with its struct, as `S.m` (`addStruct`), unless a method
 of its name comes first. The default values of parameters and the decorators
 are recorded with the program once its last declaration is read (`decls`), and
-so are the questions about the build that it imports (`withBuildImports`).
+so are the questions about the build that it imports (`withBuildImports`). The uses
+of a test suite are read first (`suiteTokens`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 

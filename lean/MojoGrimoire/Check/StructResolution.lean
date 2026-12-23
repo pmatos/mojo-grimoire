@@ -41,7 +41,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
     match findStruct prog v, nameError prog param v with
     | some fd, none => (checkConformances prog fd).mapError (⟨v, ·⟩)
     | _, some err => throw ⟨sd.name, err⟩
-    | none, none => throw ⟨sd.name, typeError prog t⟩
+    | none, none => unless Ty.struct v == errorTy prog do throw ⟨sd.name, typeError prog t⟩
   | .listIter (.struct "$text") _ => pure ()
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r effect => do
