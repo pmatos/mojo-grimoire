@@ -67,9 +67,9 @@ built earlier in another directory: a likely compiler bug,
 
 ## In the model
 
-The model follows points 1 to 6. It does not know the columns of a program's text, so its errors start with `At ?: ` in
-place of the position. The list
-is in `behind.json`.
+The model follows points 1 to 7. It does not know the columns of a program's
+text, so its errors start with `At ?: ` in place of the position. The probes
+that differ for this reason are in `behind.json`.
 
 ## Not recorded
 

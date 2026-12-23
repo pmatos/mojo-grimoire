@@ -13,6 +13,7 @@
     "asserts/as_text_loc_multiline": 1824,
     "asserts/as_text_ne": 1824,
     "asserts/as_text_opt_fail": 1824,
+    "asserts/as_text_raises_none": 1824,
     "asserts/as_text_true": 1824,
     "asserts/as_text_true_msg": 1824,
     "asserts/na_t23": 1824

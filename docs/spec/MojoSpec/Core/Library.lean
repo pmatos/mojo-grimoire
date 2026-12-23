@@ -122,4 +122,10 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+
+MojoGrimoire.Core.suiteNames 9376817049448738422
+
+MojoGrimoire.Core.heldBackFunctions 13097653450866502685
+
+MojoGrimoire.Core.helperNames 16698376765701590310
 ```

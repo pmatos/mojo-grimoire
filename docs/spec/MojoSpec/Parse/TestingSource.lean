@@ -64,3 +64,22 @@ is a reference to `x`, and `black_box(take=v)` gives back the value of `v`.
 `clobber_memory()` does nothing. They are there for programs that measure time,
 which is no part of the meaning of a program.
 :::
+
+```pins
+
+MojoGrimoire.Parse.suiteParts 5601041937604625569
+
+MojoGrimoire.Parse.suiteSource 9422962584023865029
+
+MojoGrimoire.Parse.testResultSource 12660168139354066812
+
+MojoGrimoire.Parse.milliseconds 6094273036391441234
+
+MojoGrimoire.Parse.testReportSource 5649052906780950777
+
+MojoGrimoire.Parse.suiteReportSource 10928675666180868977
+
+MojoGrimoire.Parse.assertRaisesSource 5815550918609295075
+
+MojoGrimoire.Parse.heldBackSource 269311614714570895
+```
