@@ -44,7 +44,8 @@ def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
 does something: the conversion waits for it. One of a call whose arguments
 stand in another order than the parameters (`calleeTurns`), or whose constants
 do not stand last, waits for its turn. So does the getter of a field of a
-subscript read late (`gettersWait`), the receiver of a method included. -/
+subscript read late (`gettersWait`, `mixedTuple`), the receiver of a method
+included. -/
 def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   let late (es : List Expr) (turned : Bool := false) : Bool :=
     let args := match e, (inferExpr prog env .unknown e).1 with
@@ -55,7 +56,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     let acts (e : Expr) := !madeConstant e && !env.inert prog false e
     (converts.zipIdx.any fun (c, i) => c && (turned || (es.drop (i + 1)).any acts))
   let getters := match e with
-    | .call f es => f != condCall && (augOps.lookup f).isNone &&
+    | .call f es => f == tupleCall && env.mixedTuple prog es || f != condCall && (augOps.lookup f).isNone &&
         (env.gettersWait prog es || env.loadsWait prog e es)
     | .method p _ es => env.gettersWait prog (.place p :: es) || env.loadsWait prog e es
     | _ => false

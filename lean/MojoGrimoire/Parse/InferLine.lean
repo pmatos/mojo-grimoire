@@ -21,6 +21,9 @@ structure BodyScope where
   prog : Program
   result : Ty
   out : Option Name
+  /-- Whether the places that the statement at hand, a pattern, assigns to
+  keep their indices already (`keptTargets`). -/
+  kept : Bool := false
 
 /-- `bindTarget`, where an augmented assignment to the target of a pointer
 finds the target first, once (#1822). -/
@@ -59,10 +62,11 @@ def bindWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option 
     (bindTargets prog result env s).map fun (ss, final) => (ss.dropLast ++ value :: ss.getLast?.toList, final)
 
 /-- `inferUnpack`, or what the write `s` to a slice stands for
-(`sliceWrite`), or `bindWrites`, when `s` is one of these. -/
-def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+(`sliceWrite`), or `bindWrites`, when `s` is one of these; `kept` as in
+`BodyScope`. -/
+def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) (kept : Bool) :
     Option (List Stmt × TyEnv) :=
-  inferUnpack prog result env s rest <|>
+  inferUnpack prog result env s rest kept <|>
   match sliceWrite prog env (inferExpr prog env .unknown) s with
   | some s => bindWrites prog result env s <|>
     let (s', env') := inferSimpleStmt prog result env s
@@ -93,7 +97,7 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   | .ret (some e) => (sc.returned env e, env)
   | s =>
     let simple (env : TyEnv) (s : Stmt) :=
-      match inferWrites sc.prog sc.result env s rest with
+      match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r
       | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
     (env.templateLines sc.prog simple s).getD (simple env s)

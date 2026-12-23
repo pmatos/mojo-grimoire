@@ -52,19 +52,19 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     List Stmt → List Stmt
   | [] => []
   | .whileLoop c body :: rest =>
-    if let some loop := BodyScope.matchLoop ⟨prog, result, out⟩ env c body
+    if let some loop := BodyScope.matchLoop { prog, result, out } env c body
         fun env => inferBlock prog result out env body then
       loop :: inferBlock prog result out env rest
     else
     let plain := fun (_ : Unit) =>
-      let (first, inner, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
+      let (first, inner, c) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env c)
       testedLoop first (inferCond prog inner c) (inferBlock prog result out inner body) ::
         inferBlock prog result out env rest
     match c, body with
     | .call f [source], .decl x _ none :: body' =>
       match loopBinding? f with
       | some b =>
-        let (first, env, source) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env source)
+        let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
         if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
           first ++ loop.setup ++ (.whileLoop loop.more
             (loop.next ++ inferBlock prog result out loop.inner body') ::
@@ -83,24 +83,24 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
   | .ifElse c a b :: rest =>
     if c == withHead then .ifElse (.bool true) (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else if let .call "$within" [.place m] := c then
-      BodyScope.within ⟨prog, result, out⟩ env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
+      BodyScope.within { prog, result, out } env m (inferBlock prog result out env a) ++ inferBlock prog result out env rest
     else if c == .call "$else" [] && a matches [.whileLoop (.call "$ifcase" _) _] then
       .ifElse caseElse (inferBlock prog result out env a) (inferBlock prog result out env b) ::
         inferBlock prog result out env rest
     else if c matches .call "$body" _ then .ifElse c (inferBlock prog result out env a) [] :: inferBlock prog result out env rest
     else
-    if let some (here, env) := BodyScope.matchStmt ⟨prog, result, out⟩ env c a rest
+    if let some (here, env) := BodyScope.matchStmt { prog, result, out } env c a rest
         (fun env => inferBlock prog result out env a) (fun env => inferBlock prog result out env b)
         (inferCases prog result out a) then
       here ++ inferBlock prog result out env rest
     else
-    let (first, env, c) := BodyScope.lowerHead ⟨prog, result, out⟩ env (bindExpr prog env c)
+    let (first, env, c) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env c)
     let inner := if c == .call "$try" [] then { env with guarded := true } else env
     first ++ .ifElse (inferCond prog env c) (inferBlock prog result out inner a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
   | s :: rest =>
-    let (here, env) := (BodyScope.caseStmt ⟨prog, result, out⟩ env s rest).getD
-      (BodyScope.inferSimple ⟨prog, result, out⟩ env (bindCalls prog env (env.entering prog s)) rest)
+    let (here, env) := (BodyScope.caseStmt { prog, result, out } env s rest).getD
+      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
     here ++ inferBlock prog result out env rest
 
 /-- What inference makes of the block of each case of a `match`, whose

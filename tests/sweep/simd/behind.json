@@ -9,7 +9,6 @@
     "simd/cv_int32_Scalarb": 1813,
     "simd/dt_arg": 1813,
     "simd/dt_eq_run": 1813,
-    "simd/e_lanemember": 1813,
     "simd/e_refparam": 1813,
     "simd/f_builtin": 1813,
     "simd/f_math": 1813,

@@ -103,8 +103,7 @@ it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `.x` alone is the member `x`
-of the type that is expected where it stands. `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
+`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -123,8 +122,8 @@ that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. Braces around pairs make a dictionary,
 and around other expressions a set. A comma may follow the last element or pair.
-A dot at the start of an operand, `.c`, names a case of the type that is
-expected there.
+A dot at the start of an operand, `.c`, names a case, or another member, of the
+type that is expected there.
 `Span(e)` makes a view of the list, the array or the view $`e`.
 A t-string holds an expression in each of its holes, and t-strings that stand
 side by side are one.
