@@ -1,5 +1,7 @@
+import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
+import MojoGrimoire.Parse.VectorCalls
 import MojoGrimoire.Parse.Implicit
 import MojoGrimoire.Parse.ViewOperators
 import MojoGrimoire.Parse.ListCalls
@@ -29,9 +31,10 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   if let some r := textBinary op left right then r else
   let (left, right) := balanced op left right
   if let some r := optionalComparison prog op left right then r else
-  if let some r := env.viewComparison prog op left right then r else
+  if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
+  if let some r := vectorOperator op left right then r else
   if op == .and || op == .or then
     if let some t := decidingTy ta tb then (.binary op a₀ b₀, some t)
     else (.binary op (toBool prog (borrowedTransfer a₀) ta) (toBool prog b₀ tb), some .bool)
@@ -114,6 +117,7 @@ call of the method of a struct that declares it, `not` on what its
 `__bool__` gives, and otherwise the operation (`foldUnary`). -/
 def unaryCall (prog : Program) (op : UnOp) : Expr × Option Ty → Expr × Option Ty
   | (a', ta) =>
+    if let some r := vectorUnary op (a', ta) then r else
     match declaredMethod prog ta (unaryMethod op), op with
     | some (s, fd), .neg | some (s, fd), .pos | some (s, fd), .invert =>
       (.call (methodCallee s (unaryMethod op)) [a'], some fd.result)

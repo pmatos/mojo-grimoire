@@ -4,8 +4,8 @@ import MojoGrimoire.Check.Instantiate
 
 /-!
 A program with compile-time code as the program without it that runs: its
-functions and structs that `main` reaches, each as many times as it has
-values of its parameters (`tests/sweep/comptime/README.md`).
+functions and structs that `main` or an exported function reaches, each as many
+times as it has values of its parameters (`tests/sweep/comptime/README.md`).
 -/
 
 namespace MojoGrimoire.Comptime
@@ -40,24 +40,41 @@ def plainTrait (tr : StructDecl) : StructDecl :=
     { fd with body := if tr.required.contains fd.name then fd.body else stubBody }
   { tr with methods, required := tr.required.filter fun m => methods.any (·.name == m) }
 
-/-- The program that runs, from the functions that `main` reaches. -/
+/-- Reads the exported function or method at the place `w`, whether or not
+`main` reaches it (#1819). One of a struct with parameters is none. -/
+def requestExported (r : Reader) (w : Name) : M Unit := do
+  match (baseName w).splitOn "." with
+  | [f] => requestPlain r f
+  | [s, m] =>
+    if (signature? (← get).source s).isNone then
+      let x ← requestStruct r s []
+      callMethod r x m
+  | _ => pure ()
+
+/-- The program that runs, from the functions that `main` reaches and those
+that the program exports. -/
 def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
-    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark,
-      imported := source.imported } }
+    { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
+      modules := source.modules, imported := source.imported } }
   requestPlain r "main"
+  drain r 1000000
+  for (w, _) in exports source do requestExported r w
   drain r 1000000
   pure (← get).out
 
 /-- The function `fd` with the signature `sig`, where the types of its
 arguments name the struct `b` with no brackets: the parameters of `b` are
-parameters of `fd` then, which only its arguments give. `k` tells apart those
-of each argument. -/
+parameters of `fd` then, which only its arguments give. So is the type of an
+argument declared `Some[K]`. `k` tells apart those of each argument. -/
 def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
   let step := fun ((ps, qs) : List Param × List CtParam) ((a, k) : Param × Nat) =>
     match a.ty with
-    | .struct s => match p.structs.any (·.name == s), signature? p s with
+    | .struct s =>
+      if let some bounds := someBounds? s then
+        (ps ++ [{ a with ty := .struct s!"_{k}_Some" }], qs ++ [{ kind := .inferred, name := s!"_{k}_Some", bounds }]) else
+      match p.structs.any (·.name == s), signature? p s with
       | true, some own =>
         let name (x : Name) := s!"_{k}_{x}"
         let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }
@@ -82,9 +99,17 @@ def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
     else (acc.1 ++ [{ fd' with params := self ++ fd'.params }], acc.2 ++ [(key, sig')])
   fds.foldl step ([], [])
 
+/-- Whether a function or a method of the program has an argument declared
+`Some[K]`. -/
+def takesSome (p : Program) : Bool :=
+  let takes (fd : FunDecl) : Bool := fd.params.any fun a => match a.ty with
+    | .struct s => (someBounds? s).isSome
+    | _ => false
+  p.funs.any takes || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any takes
+
 /-- The program with the parameters that `openedDecls` finds. -/
 def withOpened (p : Program) : Program :=
-  if p.structs.all fun (sd : StructDecl) => (signature? p sd.name).isNone then p else
+  if !takesSome p && p.structs.all fun (sd : StructDecl) => (signature? p sd.name).isNone then p else
   let (funs, new) := openedDecls p none p.funs
   p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
     fun (q : Program) (sd : StructDecl) =>
@@ -94,15 +119,35 @@ def withOpened (p : Program) : Program :=
 /-- The program `source` with each struct given the methods that it takes from
 its traits. -/
 def withDefaults (source : Program) : Program :=
-  { source with structs := source.structs.map fun sd =>
+  { withInherited source with structs := source.structs.map fun sd =>
       if sd.trait then sd else StructDecl.withTraitMethods source sd }
 
-/-- Whether the program declares a constant, or a parameter in brackets that
-is no plain type parameter bounded by traits. -/
+/-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
+def isStaticMethod (p : Program) (key : Name) : Bool :=
+  match key.splitOn "." with
+  | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
+  | _ => false
+
+/-- Whether the program declares a constant, a parameter in brackets that
+is no plain type parameter bounded by traits, an argument of the type
+`Some[K]`, a static method with type parameters, whose calls name no
+receiver that says which struct's it is, or a default value that must be
+computed. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || !p.signatures.isEmpty || p.generics.any fun (_, tps) => tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+  !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
+    isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+
+/-- The rejection of the program `prog`, some of whose default values stand for
+the errors `marks` (`defaultValue`), if a call uses one of these. -/
+def usedMark (prog : Program) (marks : List (Name × CheckError)) : Option Rejection :=
+  if marks.isEmpty then none else
+  let prog := inferRaw prog
+  let fds := prog.funs ++ prog.structs.flatMap fun sd =>
+    sd.init.toList ++ sd.replacedInits ++ sd.methods ++ (sd.deinit.map (deinitDecl sd.name)).toList
+  fds.findSome? fun fd => (Stmt.blockCallNames fd.body).findSome? fun x =>
+    (marks.lookup x).map fun e => ⟨fd.name, e⟩
 
 end MojoGrimoire.Comptime

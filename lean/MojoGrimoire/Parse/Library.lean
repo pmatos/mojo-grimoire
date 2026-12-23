@@ -39,7 +39,8 @@ def librarySplice (σ : List (Name × Ty)) (t : Token) : List Token :=
 names stand for. -/
 def libraryText (σ : List (Name × Ty)) (source : String) : Option Program :=
   let toks := ((lex source).toOption.getD []).flatMap (librarySplice σ)
-  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run { toks, lines := [], bodies := [], library := true, imports := importedGenerics } with
+  match (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
+      { toks, lines := [], bodies := [], library := true, imports := "Hasher" :: importedGenerics } with
   | .ok (prog, _) => some prog
   | .error _ => none
 

@@ -8,7 +8,7 @@ initializer, an assigned value, a condition, a printed value or a returned
 value, and as an operand of arithmetic, a comparison, a negation or a
 short-circuiting operator. Each of those programs parses into the
 fragment `ScalarFunctions`, is source syntax, is accepted, and elaborates to
-itself, so the soundness theorem covers it. The outcomes pin the order in
+itself but for the ends of its values. The outcomes pin the order in
 which the calls run, which the reference compiler shares. A call that passes
 arguments to a function without parameters, a call of a variable, and a
 printed `None` are rejected.
@@ -23,11 +23,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp 
 open MojoGrimoire.Soundness
 
 /-- Whether the source parses to a program of the fragment that is source
-syntax, accepted, and its own elaboration. -/
+syntax, accepted, and
+elaborated only by adding the ends of its values. -/
 private def covered (source : String) : Bool :=
   match parse source with
   | .ok p => p.structs.isEmpty && p.funs.all scalarFun && p.funs.all FunDecl.sourceSyntax &&
-      (checkProgram p matches .ok ()) && elabProgram p == p
+      (checkProgram p matches .ok ()) && stripProgram (elabProgram p) == p
   | .error _ => false
 
 /-- The error the checker rejects the source with, if it parses. -/
@@ -143,7 +144,7 @@ private def expressionStatements : String :=
 -- Expression statements widen the grammar while retaining the call's effect.
 #guard (parse expressionStatements).toOption.any fun prog =>
   !prog.funs.all scalarFun && prog.funs.all FunDecl.sourceSyntax &&
-    prog.funs.all (opFun prog) && elabProgram prog == prog
+    prog.funs.all (opFun prog) && stripProgram (elabProgram prog) == prog
 #guard outcome expressionStatements 1000 == some (.finished ["1"])
 
 end MojoGrimoireTest.Soundness.CallOperands

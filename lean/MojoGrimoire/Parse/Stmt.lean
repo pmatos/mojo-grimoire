@@ -87,11 +87,13 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
   | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
+    if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
     if docs then
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next
@@ -328,12 +330,17 @@ def decls : Nat → Program → P Program
     | none =>
       let st ← get
       let prog := (importedTwice prog st.imports).elim prog (addStruct prog · [])
-      let imported := importedFunctions.filter fun f =>
-        st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
+      let declared (x : Name) := prog.structs.any (·.name == x) || prog.funs.any (·.name == x)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, decorators := st.decorators, imported }
+        constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
+        decorators := st.decorators
+        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
     | some .newline => let _ ← next; decls n prog
+    | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
+      unless bareLine (← get).toks do fail "expected a struct or a function"
+      modify fun st => { st with toks := st.toks.dropWhile (·.tok != .newline) }
+      decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
 

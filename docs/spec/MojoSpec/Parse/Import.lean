@@ -24,19 +24,25 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.collections`, and `DictEntry` of `std.collections.dict`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. It may also name the functions of `std.math`, `std.testing` and `std.bit` that the
-section on types of the library lists, the constants `pi`, `tau` and `e` of
-`std.math`, and the questions about the build of `std.sys`, which the chapter on
-compile-time code describes. Those stand in inner modules of `std.sys` too. A
+for them. It may also name the functions of `std.math`, `std.testing` and
+`std.bit` that the section on types of the library lists, the constants `pi`,
+`tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the
+names of `std.ffi` that the section on C functions lists, and the questions
+about the build of `std.sys`, which the chapter on compile-time code describes.
+Those stand in inner modules of `std.sys` too. For files and input it may name
+`Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
+`std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
 program with any other import is one of several files, whose imports have more
 forms and rules of their own.
 :::
 
 :::readable MojoGrimoire.Parse.importsOf MojoGrimoire.Parse.setCalls
-*Rule: the scope of an import.* An imported name is known in the whole
-file, also before the line that imports it. `Hasher`, `DictEntry`, `Set` and
-the names of `std.math`, `std.testing`, `std.bit` and `std.sys` are known only
-in a file that imports them. The other names above are known in every file. A set literal
+*Rule: the scope of an import.* An imported name is known in the whole file,
+also before the line that imports it. `Hasher`, `DictEntry`, `Set` and the names of
+`std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
+`std.sys`, `std.os` and `std.os.path` are known only in a file that imports
+them. The other names above are known in every file. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
@@ -61,11 +67,11 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 
 MojoGrimoire.Parse.moduleName 545347457191048276
 
-MojoGrimoire.Parse.importedNames 2211857713731931880
+MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 15264297600450744689
+MojoGrimoire.Parse.importable 17956304395595003713
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

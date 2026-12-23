@@ -108,8 +108,10 @@ which the expression alone does not show: the destruction of values finds it wit
 method's signature.
 :::
 
-:::readable MojoGrimoire.Elab.usesOpt
-*Definition: uses of an optional expression.* None when it is absent.
+:::readable MojoGrimoire.Elab.usesOpt MojoGrimoire.Elab.declUses
+*Definition: uses of an optional expression.* None when it is absent. The
+declaration of a variable uses the slots of its value and those that the
+pointers in its type may point to.
 :::
 
 :::readable MojoGrimoire.Elab.retUses
@@ -148,7 +150,9 @@ it: destroying an outer value destroys its parts already.
 *Definition: values that are dropped.* A number, a $`\mathsf{Bool}`, a
 $`\mathsf{String}`, a function and a list end where a struct value does.
 Their end prints nothing, but it ends what their memory holds: a pointer
-that is still kept to the place then points to nothing. Struct values
+that is still kept to the place then points to nothing. A list of pointers, or
+what a loop takes from an array of them, keeps what they point to alive instead.
+Struct values
 other than ranges are dropped too, and arrays whose elements are. A
 consuming list iterator drops the remaining elements. A borrowed one owns none.
 A range has only scalar fields, and a program cannot see its end.
@@ -222,13 +226,13 @@ MojoGrimoire.Elab.locatedUses 17197356724615662051
 
 MojoGrimoire.Elab.defs 11121463444171387015
 
-MojoGrimoire.Elab.usesStmt 4593482125854829478
+MojoGrimoire.Elab.usesStmt 6129957481517518775
 
 MojoGrimoire.Elab.movesStmt 5523884724617261580
 
 MojoGrimoire.Elab.dying 9183451138066808978
 
-MojoGrimoire.Elab.needsDrop 11166392201527191140
+MojoGrimoire.Elab.needsDrop 5270552555351273858
 
 MojoGrimoire.Elab.drops 10563326353566814105
 
@@ -269,4 +273,7 @@ MojoGrimoire.Elab.declaredNames 12758284090779018090
 MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
 
 MojoGrimoire.Elab.declaredAgain 16374975779912114650
+
+MojoGrimoire.Elab.declUses 17758066527508395442
+
 ```

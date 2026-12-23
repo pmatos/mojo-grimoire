@@ -24,7 +24,8 @@ the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
 or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
-number are outside the subset in any use (`unmodelledNumberMembers`). A bare `__init__` or `__deinit__` on a list
+number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
+(`unmodelledFileMember`). A bare `__init__` or `__deinit__` on a list
 is outside the subset except as the target of an assignment.
 A list’s `byte_length` is defined when called on a list whose element type
 has a layout. Only then does the name carry the element size
@@ -54,6 +55,13 @@ annotation such as `List[Int]` denote a subscript. Its index is checked.
 with no initial value is outside the subset, since nothing in its
 declaration tells which elements it may show. So is a conditional expression
 one of whose values is a view.
+:::
+
+:::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
+*Pointers outside the subset.* A pointer in a tuple or in an optional value is
+outside the subset. So is a pointer with an origin of any value, such as
+`MutAnyOrigin`, in a function with a variable whose destruction runs code: each
+use of such a pointer keeps every variable in scope alive.
 :::
 
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
@@ -93,7 +101,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 17335372129214235559
+MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -105,11 +113,11 @@ MojoGrimoire.Parse.TyEnv.collectionIndex 5820417421014299265
 
 MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
-MojoGrimoire.Parse.collectionApplication 8334072010343926445
+MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 14919048386650792126
+MojoGrimoire.Parse.primary 5744519166014153704
 
-MojoGrimoire.Parse.TyEnv.collectionUse 4580267709530305863
+MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
 MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
@@ -117,9 +125,9 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 12553985625424375312
+MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
 
-MojoGrimoire.Parse.Expr.listTypedOutside 1630924724552396441
+MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
@@ -137,5 +145,20 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
 
-MojoGrimoire.Parse.inferSimpleStmt 5975426706390845861
+MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
+
+MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
+
+MojoGrimoire.Parse.hidesPointer 4320144244768026347
+
+MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
+
+MojoGrimoire.Parse.pointsAnywhere 6008277531887022620
+
+MojoGrimoire.Parse.endShows 5150095364245875905
+
+MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
+
+MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
+
 ```

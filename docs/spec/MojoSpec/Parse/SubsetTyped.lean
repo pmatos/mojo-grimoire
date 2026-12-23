@@ -28,6 +28,7 @@ walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
 (`inOperatorResult`), and so does a transfer out of a member of a value
 that a call returns (`TyEnv.valueRooted`).
+A declaration can lie outside it for the pointers that its variable holds.
 :::
 
 :::readable MojoGrimoire.Parse.invalidRangeResult MojoGrimoire.Parse.TypedExclusion MojoGrimoire.Parse.foundTyped MojoGrimoire.Parse.Stmt.typedOutside MojoGrimoire.Parse.Stmt.blockTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Parse.TyEnv.methodResult) (pin := MojoGrimoire.Parse.TyEnv.iterationType) (pin := MojoGrimoire.Parse.TyEnv.indexResult) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.inferExpr)
@@ -74,11 +75,11 @@ MojoGrimoire.Parse.TypedScope.assigned 4550671270242800289
 
 MojoGrimoire.Parse.outsideOperatorWrite 17770143067287400276
 
-MojoGrimoire.Parse.inOperatorResult 2366035771868669338
+MojoGrimoire.Parse.inOperatorResult 667119427043502957
 
 MojoGrimoire.Parse.writeOutside 13351571066761788245
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 1854302999926125694
+MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
@@ -104,9 +105,9 @@ MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8796504878402352772
+MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
-MojoGrimoire.Parse.inferExpr 2499268654662785168
+MojoGrimoire.Parse.inferExpr 575792163600843821
 
 MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
