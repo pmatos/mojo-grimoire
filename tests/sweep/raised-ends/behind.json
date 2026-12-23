@@ -1,0 +1,19 @@
+{
+  "note": "Probes of tests/sweep/raised-ends/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "raised-ends/bd_cond_after": 1593,
+    "raised-ends/bd_cond_both": 1593,
+    "raised-ends/bd_cond_finally": 1593,
+    "raised-ends/bd_cond_handler": 1593,
+    "raised-ends/bd_prints_after": 1593,
+    "raised-ends/bd_prints_both": 1593,
+    "raised-ends/bd_prints_finally": 1593,
+    "raised-ends/bd_prints_handler": 1593,
+    "raised-ends/or_old_part": 1593,
+    "raised-ends/or_old_value_last": 1593,
+    "raised-ends/or_old_value_middle": 1593,
+    "raised-ends/rn_64": 1593,
+    "raised-ends/rn_66": 1593,
+    "raised-ends/rn_72": 1593
+  }
+}

@@ -11,8 +11,7 @@ with or without `.copy()`, locates its source, its indices and the calls that re
 included, then runs the first group before it reads that source, and the
 other two after;
 every other expression reads itself first and then runs all three, which is
-why the releases are separate from `MojoGrimoire.Interp.Eval`. Conditional
-cleanup is here too (`dropPresent`).
+why the releases are separate from `MojoGrimoire.Interp.Eval`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -84,11 +83,11 @@ def finishRaised (destroy : Value → EvalM Unit) (drop : List Place → EvalM U
 
 /-- How the call `e` ends: normally (`finishCall`), or when its callee
 raises (`finishRaised`), where the places `due` die after `late`. -/
-def callEnds (destroy : Value → EvalM Unit) (drop : List Place → EvalM Unit) (e : Expr)
+def callEnds (destroy : Value → EvalM Unit) (drop dropRaised : List Place → EvalM Unit) (e : Expr)
     (early late due : List Place) (discard : Bool) (hid : CallTemps) :=
   let turns := match e with | .call f _ => (calleeTurns f).1 | _ => []
   (finishCall destroy drop early late discard hid turns,
-    finishRaised destroy drop e early (late ++ due) hid turns)
+    finishRaised destroy dropRaised e early (late ++ due) hid turns)
 
 /-- Calls the function `fd` that `f` names with the arguments `as`, in the
 order of the text, of which `k` precede those that have turns: `call` takes
@@ -102,16 +101,5 @@ def callTurned (call : FunDecl → List Arg → (Result → List Arg → EvalM U
   | [] => call fd as fin raised
   | ts => call { fd with params := inTurn ts fd.params } (inTurn ts as) (fun r _ => fin r as)
       fun _ => raised as
-
-/-- Conditional cleanup of the value at `r`: nothing when it holds nothing,
-and the fields it holds, in order, when it is a struct partly built, as an
-error out of its initializer leaves it (#1593). -/
-def dropPresent (r : Ref) (destroy : Value → EvalM Unit) : EvalM Unit := do
-  match ← inspectRef r with
-  | v@(.struct _ fs) =>
-    if v.empty || v.initialized then destroyRef r destroy true else
-      writeRef r v.blank
-      fs.forM fun (_, w) => unless w.empty do destroy w
-  | _ => destroyRef r destroy true
 
 end MojoGrimoire.Interp

@@ -65,8 +65,9 @@ moves any variable.
 
 :::readable MojoGrimoire.Elab.elabReturn
 *Definition: the value of a return.* A call that returns a reference is
-read once it is done, so the values it points into that the function owns
-live until then, and die then, in the order of the owned slots. The call is
+read once it is done, so the values it points into that the function owns and
+does not give to the call live until then, and die then, in the order of the
+owned slots. The call is
 made one operand, so that they die after it is read, not before it is
 made. A `return` of a place transfers the place through the kept slots; a
 subscript read late keeps only what its getter's reference points into. A
@@ -112,7 +113,7 @@ MojoGrimoire.Elab.elabPrintArgs 15955850829101804831
 
 MojoGrimoire.Elab.refOperands 4963611756762969320
 
-MojoGrimoire.Elab.elabReturn 15832421714038587351
+MojoGrimoire.Elab.elabReturn 16193678723836748175
 
 MojoGrimoire.Elab.bitCopied 17208664444227872007
 

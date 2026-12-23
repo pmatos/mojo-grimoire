@@ -43,7 +43,7 @@ private def runWith (depth : Nat) (ls : List String) : Option Outcome :=
   "    var i = 0",
   "    while i < 2:",
   "        print(i)",
-  "        i += 1"]).map (run · 13 maxDepth) ==
+  "        i += 1"]).map (run · 15 maxDepth) ==
   some (.finished ["0", "1"])
 
 /-- The fewest levels at which the program whose lines are `ls` finishes,

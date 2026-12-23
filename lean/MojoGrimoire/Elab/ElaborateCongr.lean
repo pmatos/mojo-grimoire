@@ -24,13 +24,18 @@ theorem opDrops_congr (owned : List Place) (direct : List (List Place × Bool)) 
       (opDrops owned direct A).2.1 = (opDrops owned direct A').2.1 ∧
       SameMembers (opDrops owned direct A).2.2 (opDrops owned direct A').2.2 := by
   have hl := SameMembers.union h (SameMembers.refl ((direct.filter (!·.2)).foldl (fun acc d => union acc d.1) []))
-  refine ⟨?_, ?_, SameMembers.union hl (SameMembers.refl _)⟩
+  have hw := SameMembers.union hl
+    (SameMembers.refl ((direct.filter (·.2)).foldl (fun acc d => union (diff acc d.1) d.1) []))
+  refine ⟨?_, ?_, SameMembers.union hw fun d => ?_⟩
   · simp only [opDrops]
     congr 1
     exact List.filter_congr fun x _ => by rw [hl]
   · simp only [opDrops]
     congr 1
     exact List.filter_congr fun x _ => by rw [h]
+  · refine congrArg (·.contains d) (List.filter_congr fun q _ => ?_)
+    simp only [h _]
+    exact any_congr_contains hw _
 
 /-- What an index releases depends on the members of the slots it keeps. -/
 theorem indexEarly_congr (ctx : Ctx) (e out : Expr) {k k' : List Place} (h : SameMembers k k') (b : Bool) :
@@ -95,6 +100,8 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
   | .binary op a b =>
     simp only [elabExpr]
     split
+    · rfl
+    split
     · rw [elabExpr_congr ctx false b (SameMembers.union (SameMembers.union h (SameMembers.refl _))
         (SameMembers.refl _))]
       have hd := opDrops_congr ctx.owned [if isGetter ctx.prog a then locOperand ctx a true else directOf ctx a true,
@@ -121,7 +128,8 @@ theorem elabExpr_congr (ctx : Ctx) (top : Bool) (e : Expr) {A A' : List Place} (
       · exact SameMembers.union h (SameMembers.refl _)
       · exact h
     simp only [elabExpr]
-    rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 (SameMembers.refl []) (SameMembers.refl []),
+    rw [hd.1, hd.2.1, elabOps_congr ctx es (SameMembers.union hd.2.2 (SameMembers.refl _)) (SameMembers.refl [])
+        (SameMembers.refl []),
       elabOps_congr ctx es hk (SameMembers.refl []) (SameMembers.refl [])]
   | .listInit u es =>
     have hd := opDrops_congr ctx.owned (directArgs ctx es []) h
@@ -205,7 +213,8 @@ theorem elabLate_congr (ctx : Ctx) (e : Expr) {A A' H H' : List Place} (h : Same
     have hd := opDrops_congr ctx.owned (directArgs ctx (literalOrder ctx.prog es) (es.map fun _ => true))
       (SameMembers.diff h (SameMembers.refl (due.filter (literalReads ctx (.list t es) ++ (directArgs ctx (literalOrder ctx.prog es) (es.map fun _ => true)).flatMap (·.1)).contains)))
     simp only [elabLate]
-    rw [hd.1, hd.2.1, elabOps_congr ctx es hd.2.2 hh (SameMembers.refl []), elabOps_congr ctx es h hh (SameMembers.refl [])]
+    rw [hd.1, hd.2.1, elabOps_congr ctx es (SameMembers.union hd.2.2 (SameMembers.refl _)) hh (SameMembers.refl []),
+      elabOps_congr ctx es h hh (SameMembers.refl [])]
   | .temp x v => simp only [elabLate]; rw [elabLate_congr ctx v h hh]
   | .withDrops w pre early post => simp only [elabLate]; rw [elabWrapped_congr ctx w pre early post h hh]
   | .method .. | .binary .. | .unary .. | .listInit .. | .copy _ | .int _ | .num _ | .bool _
