@@ -13,30 +13,31 @@ open MojoSpecSite
 A slice `p[a:b:c]` is a call of the getter of `p`. The arguments of the
 call are the parts of the slice that are written, in order. The name of
 the call records which parts are written, and which of them have the type
-`None`. No name that a program writes is such a name.
+`None` or $`\mathsf{Optional}[\mathsf{Int}]`. No name that a program writes is such a name.
 
-:::readable MojoGrimoire.Core.SlicePart MojoGrimoire.Core.Slice MojoGrimoire.Core.Slice.parts MojoGrimoire.Core.Slice.written MojoGrimoire.Core.Slice.strided
+:::readable MojoGrimoire.Core.SlicePart MojoGrimoire.Core.Slice MojoGrimoire.Core.Slice.parts MojoGrimoire.Core.Slice.written MojoGrimoire.Core.Slice.strided MojoGrimoire.Core.sliceTyName
 *Definition: slices.* A slice has three parts: its start, its end and its
 step. A part is not written, or written, or written with the type `None`,
-or it is a start or an end written as a list literal, which no getter
-takes. The written parts carry the names `start`, `end` and `step`. A
+or an optional integer, or it is one that no getter takes: a start or an end
+that is a list literal or a number of a type other than $`\mathsf{Int}`, or a
+step that is an optional integer. The written parts carry the names `start`, `end` and `step`. A
 slice is strided when its step is written and does not have the type
-`None`. Any other slice is contiguous.
+`None`. Any other slice is contiguous. A value of the type `Slice` stands for
+a strided slice whose three parts are all optional integers.
 :::
 
 :::readable MojoGrimoire.Core.SlicePart.mark MojoGrimoire.Core.Slice.marks MojoGrimoire.Core.Slice.name MojoGrimoire.Core.Slice.storeName
 *Definition: the names of a slice's calls.* The name of the call that a
 slice makes is `__getitem__` followed by the marks of its three parts.
 The mark of a part is empty when the part is not written, `i` when it is
-written, `n` when it has the type `None` and `l` when it is a list
-literal. An assignment to a slice has the name `__setitem__` with the
+written, `n` when it has the type `None`, `o` when it is an optional
+integer and `l` when no getter takes it. An assignment to a slice has the name `__setitem__` with the
 same marks.
 :::
 
 :::readable MojoGrimoire.Core.allSlices MojoGrimoire.Core.sliceOf MojoGrimoire.Core.storeOf MojoGrimoire.Core.sliced MojoGrimoire.Core.getterName
 *Definition: the slice of a name.* A method name is the call of a slice,
-or an assignment to one, when it is that slice's name. A step is never a
-list literal in a name. An error that says that no method fits a slice,
+or an assignment to one, when it is that slice's name. An error that says that no method fits a slice,
 or an assignment to one, names `__getitem__`.
 :::
 
@@ -48,7 +49,7 @@ argument shows no literal.
 :::
 
 ```pins
-MojoGrimoire.Core.SlicePart 2605239978126296617
+MojoGrimoire.Core.SlicePart 10032505722946162484
 
 MojoGrimoire.Core.Slice 9812438930739362556
 
@@ -56,9 +57,9 @@ MojoGrimoire.Core.Slice.parts 12665986616471985881
 
 MojoGrimoire.Core.Slice.written 12041691054101888645
 
-MojoGrimoire.Core.Slice.strided 17332246178348031532
+MojoGrimoire.Core.Slice.strided 12977447735088915420
 
-MojoGrimoire.Core.SlicePart.mark 13137199711976310668
+MojoGrimoire.Core.SlicePart.mark 11596763618637095822
 
 MojoGrimoire.Core.Slice.marks 9717932149439067877
 
@@ -66,7 +67,7 @@ MojoGrimoire.Core.Slice.name 16946468238201385775
 
 MojoGrimoire.Core.Slice.storeName 3132774153232651122
 
-MojoGrimoire.Core.allSlices 1519956557604703997
+MojoGrimoire.Core.allSlices 4295507206626641794
 
 MojoGrimoire.Core.sliceOf 2409269254052293398
 
@@ -77,4 +78,7 @@ MojoGrimoire.Core.sliced 4248347778198314132
 MojoGrimoire.Core.getterName 1814977644994447469
 
 MojoGrimoire.Core.literalShown 13277920268669700915
+
+MojoGrimoire.Core.sliceTyName 2374748828297747521
+
 ```
