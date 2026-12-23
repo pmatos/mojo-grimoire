@@ -74,7 +74,7 @@ MojoGrimoire.Core.prefixBase? 16882565618198140143
 
 MojoGrimoire.Core.readDigits 1292406586876048348
 
-MojoGrimoire.Core.integerOfText 2745064379846495840
+MojoGrimoire.Core.integerOfText 14891151995127345376
 
 MojoGrimoire.Core.leadingDigits 11277352969321721839
 
