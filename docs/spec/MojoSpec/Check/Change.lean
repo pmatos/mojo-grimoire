@@ -169,7 +169,7 @@ MojoGrimoire.Check.requireUnchanged 2176942733294953472
 
 MojoGrimoire.Check.recheckLocs 6790993067982289375
 
-MojoGrimoire.Check.lateLocs 11908535145180963945
+MojoGrimoire.Check.lateLocs 10143544242849282641
 
 MojoGrimoire.Check.locsOf 432649671253832228
 
@@ -213,5 +213,5 @@ MojoGrimoire.Check.calleeParams 7044324003262474580
 
 MojoGrimoire.Check.getterArgLocs 11512054390920888132
 
-MojoGrimoire.Check.viewedLocs 14051263330292673984
+MojoGrimoire.Check.viewedLocs 5654875288269135059
 ```

@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.Slice
 import MojoGrimoire.Check.Folded
 import MojoGrimoire.Check.Operators
+import MojoGrimoire.Parse.TextValues
 
 /-!
 The types that the literals of numbers take, and the values of the
@@ -75,11 +76,12 @@ def readingView (r : Expr) : Expr :=
   | e => .method (.deref "$refReading" e) "$reading" []
 
 /-- The inferred expression `r`, with its type, where the type `exp` is
-expected: a list or an array becomes a view of it (`wholeView`), a literal of a number becomes a number of that type, and a
+expected: a text becomes one of another type (`givenText`), a list or an array a view of it (`wholeView`), a literal of a number becomes a number of that type, and a
 `Bool` a boolean scalar. An integer literal stays one where an `Int` is
 expected. A float literal has no value of an integer type or of the
 boolean scalar, and stays under the conversion. -/
 def given (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
+  if let some r := givenText exp r then r else
   match exp, r with
   | .listIter u (.view _), (e, some t) =>
     if viewable t exp && !(e matches .list ..) then (wholeView e, some (.listIter u (.view .inferred))) else r
