@@ -1,0 +1,7 @@
+{
+  "program": 32429479219824,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownVariable",
+  "diagnostic": "use of unknown declaration 'Nope'"
+}

@@ -13,7 +13,9 @@ one step of one job:
 - `lean`: `lean-build`, which builds `lean/` with `--wfail` and so runs the
   Lean tests and the axiom check (ADR-2026-11-15-1906); `spec`, which renders
   the spec; `conformance`, which runs the model on the conformance suite
-  ([conformance.md](conformance.md#the-suite)). `spec` runs only in the
+  ([conformance.md](conformance.md#the-suite)); `appendix`, which finds the
+  [entries of Appendix A](conformance-pin.md#the-examples-of-appendix-a) that
+  are out of date. `spec` runs only in the
   merge queue, below. No job runs the pinned-statement check while the
   proofs are parked (ADR-2026-12-13-1321).
 
