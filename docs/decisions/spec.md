@@ -217,11 +217,11 @@ Every module of the language under `lean/MojoGrimoire` is in the spec.
 `mojospec` fails when `docs/spec/MojoSpec.lean`, or a chapter it includes
 with `{include 1 MojoSpec.Chapters.Name}`, has no `{includeReadable}` or
 `{includeLiterate}` line for a module. The modules that only implement the
-model are listed in `MojoSpecSite.implementationModules`, today the
-parser's monad (`MojoGrimoire.Parse.Monad`), the command-line driver
-(`MojoGrimoire.Driver.Main`), the printer (`MojoGrimoire.Print.Source`,
-ruled on 2026-12-03 in #493) and the storage of a list's elements
-(`MojoGrimoire.Interp.Storage`). `mojospec` fails when a listed module has a
+model are listed in `MojoSpecSite.implementationModules`: the parser's monad
+(`MojoGrimoire.Parse.Monad`), the storage of a list's elements, and every
+module of the command-line driver (`MojoGrimoire.Driver`) and of the printer
+(`MojoGrimoire.Print`, ruled on 2026-12-03 in #493), whose entries stand for
+all the modules below them. `mojospec` fails when a listed module has a
 section, or does not exist. A module goes on the list only when none of its
 declarations defines part of the language; a module that mixes the two is
 split first, as `MojoGrimoire.Parse.Monad` was split from
