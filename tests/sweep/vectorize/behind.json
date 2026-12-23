@@ -13,6 +13,7 @@
     "vectorize/v_inline": 2054,
     "vectorize/v_kw": 2054,
     "vectorize/v_kwbad": 2054,
+    "vectorize/v_kwwidth": 2054,
     "vectorize/v_lambda": 2054,
     "vectorize/v_list": 2054,
     "vectorize/v_literal": 2054,

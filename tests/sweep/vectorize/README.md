@@ -47,7 +47,8 @@ never changes the calls. That is so for a size of zero or more, but not for
    raise, return a value or have other parameters (`v_raises`, `v_result`,
    `v_partial`), and a type with `__call__` is none (`v_struct`). Anything
    else is `noMatchingInit`, as are the arguments in the other order
-   (`v_order_old`) and by a wrong name (`v_kw`, `v_kwbad`).
+   (`v_order_old`). The arguments are named `size` and `closure` (`v_kw`,
+   `v_kwbad`), and `W` has no name (`v_kwwidth`).
 8. **Order.** The size is evaluated once, before the first call (`v_order`).
    The function is read, not copied, so what it captured dies when the
    function does (`v_varcap2`, `v_xfer`).
