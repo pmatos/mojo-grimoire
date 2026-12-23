@@ -138,7 +138,7 @@ yet what they mean. A program with any of them is outside the subset. The word
 `comptime` as the name of a method, `s.comptime()`, is no such code.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.firstOutside MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -183,9 +183,11 @@ MojoGrimoire.Parse.FunDecl.outside 84632644658999873
 
 MojoGrimoire.Parse.outsideSubset 2358125930327192731
 
-MojoGrimoire.Parse.parseSubset 7418653049974018699
+MojoGrimoire.Parse.parseSubset 12244521802560647794
 
 MojoGrimoire.Parse.thinValue 5580230917136495766
+
+MojoGrimoire.Parse.firstOutside 11037716221996801092
 
 MojoGrimoire.Parse.callsElement 10326248427183082180
 

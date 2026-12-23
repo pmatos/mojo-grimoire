@@ -48,13 +48,13 @@ MojoGrimoire.Parse.plainTypeParams? 10168490954453813885
 
 MojoGrimoire.Parse.ctClaims 7310620228979859833
 
-MojoGrimoire.Parse.addSignature 15901478737840600448
+MojoGrimoire.Parse.addSignature 7814914430652120408
 
 MojoGrimoire.Parse.constValue 13619150827241864524
 
 MojoGrimoire.Parse.constNames 15031215989726214990
 
-MojoGrimoire.Parse.constDecl 1942860613457881007
+MojoGrimoire.Parse.constDecl 4335550965886664935
 
 MojoGrimoire.Parse.ctConstant 3510657832515224446
 

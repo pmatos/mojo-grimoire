@@ -37,7 +37,8 @@ def genFeatures : G Features := do
   pure { structs := ← chance 3 4, deinits := ← chance 3 4, methods := ← chance 3 4,
          lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
          transfers := ← chance 3 4, loops := ← chance 3 4,
-         numbers := ← if ← chance 1 2 then genNumbers else pure [],
+         fors := ← chance 3 4, exits := ← chance 3 4, owners := ← chance 1 2,
+         numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
          tuples := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
@@ -57,7 +58,7 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
         if ← chance 1 2 then pure (some (s!"get_{f}", f, t)) else pure none
     else pure []
   let setters ← if env.features.methods then
-      (fields.filter (·.2.isNum)).filterMapM fun (f, t) => do
+      (scalarFields.filter (·.2 != .bool)).filterMapM fun (f, t) => do
         if ← chance 1 2 then pure (some (s!"add_{f}", f, t)) else pure none
     else pure []
   let checks ← if env.features.methods && env.features.raising then
@@ -65,7 +66,7 @@ def genStruct (env : Env) (i : Nat) : G SInfo := do
         if ← chance 1 2 then pure (some (s!"try_get_{f}", f, t)) else pure none
     else pure []
   let puts ← if env.features.methods && env.features.raising then
-      (fields.filter (·.2.isNum)).filterMapM fun (f, t) => do
+      (scalarFields.filter (·.2 != .bool)).filterMapM fun (f, t) => do
         if ← chance 1 2 then pure (some (s!"try_set_{f}", f, t)) else pure none
     else pure []
   pure { name := s!"S{i}", fields, copying, fieldwise := ← chance 2 3,
@@ -89,11 +90,11 @@ def SInfo.decl (si : SInfo) : StructDecl :=
     FunDecl.mk m [{ self with conv := .mutable }, ⟨.read, "d", t⟩] .noneType
       [.assign (.field (.var "self") f)
         (.binary .add (.place (.field (.var "self") f)) (.place (.var "d")))] none false
-  -- The methods that may raise do for a small number or `True`: a getter
+  -- The methods that may raise do for a small number or text or `True`: a getter
   -- before it returns, a setter once it has changed the field.
   let raiseIf (f : Name) (t : Ty) : Stmt :=
     let p : Expr := .place (.field (.var "self") f)
-    .ifElse (if t == .bool then p else .binary .lt p (.int 5)) [raiseError s!"{si.name}.{f}"] []
+    .ifElse (if t == .bool then p else .binary .lt p (if t == .string then .str "b" else .int 5)) [raiseError s!"{si.name}.{f}"] []
   let checks := si.checks.map fun (m, f, t) =>
     FunDecl.mk m [self] t [raiseIf f t, .ret (some (.place (.field (.var "self") f)))] none true
   let puts := si.puts.map fun (m, f, t) =>
@@ -104,11 +105,11 @@ def SInfo.decl (si : SInfo) : StructDecl :=
     conformances := copyingTraits si.copying ++ si.conformances,
     statics := (si.methods.filter fun m => m.receiver == .static).map (·.name) }
 
-/-- A parameter of a function, named `p{j}`. `ref` and `mut` take a struct,
-a tuple or a list, whose place the caller passes; `read` and `var` any type. -/
+/-- A parameter of a function, named `p{j}`. `ref` and `mut` take a string,
+a struct, a tuple or a list, whose place the caller passes; `read` and `var` any type. -/
 def genParam (env : Env) (j : Nat) : G Param := do
   let t ← pick (varTypes env) .int
-  let byPlace := !isScalar t
+  let byPlace := !isScalar t || t == .string
   let conv ← if byPlace then pick [Conv.read, .read, .mutable, .owned, .ref] .read
     else pick [Conv.read, .read, .owned] .read
   pure ⟨conv, s!"p{j}", t⟩
@@ -121,15 +122,21 @@ def paramVar (p : Param) : Var :=
   | _ => { name := p.name, ty := p.ty }
 
 /-- The folds into the checksum that end a function: of every number and
-`Bool` that a variable holds, itself or in its fields. -/
+`Bool` that a variable holds, itself or in its fields, and half of the time
+those in the elements of a list, in a loop. -/
 def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
   newStatement
   let c ← get
-  pure (c.vars.reverse.flatMap fun v =>
-    if readable c v then
-      (paths env v).flatMap fun (p, t) =>
-        if isScalar t then fold sh.verbose (.place p) t else []
-    else [])
+  let folds (v : Var) := (paths env v).flatMap fun (p, t) =>
+    if isScalar t then fold sh.verbose (.place p) t else []
+  let each ← (c.vars.reverse.filter (readable c)).mapM fun v => do
+    let .list u := v.ty | pure (folds v)
+    if !env.features.fors || env.copying v.ty == .none || (← lift (chance 1 2)) then return folds v
+    let x ← lift (fresh "x")
+    let body := folds { name := x, ty := u }
+    let head : Head := { binding := .plain, source := .place (.var v.name), bound := [{ name := x, ty := u }] }
+    pure (if body.isEmpty then [] else [head.loop body])
+  pure each.flatten
 
 /-- The function `f{i}` of the shape `sh`, which may call the functions of
 `env`. -/
@@ -149,10 +156,10 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let refResult : Option Name := if returnsRef then some "p0" else none
   let result ← match refResult with
     | some _ => pure refTy
-    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter hasParts) .noneType
+    | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter (!isScalar ·)) .noneType
   let raises ← if env.features.raising then chance 1 2 else pure false
   let ctx : Ctx := { vars := own.reverse.map fun p => { paramVar p with
-      kept := env.isArchetype p.ty || raises && p.conv == .mutable && hasParts p.ty }, raises }
+      kept := env.isArchetype p.ty || raises && p.conv == .mutable && showsEnd p.ty }, raises }
   let name := s!"f{i}"
   let body : GC (List Stmt × Ty) := do
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
@@ -193,6 +200,10 @@ def genProgram (sh : Shape := {}) : G Program := do
     let owned := env.structs.map (.struct ·.name)
     let t ← genTupleTy (env.scalars ++ owned ++ owned)
     env := { env with tuples := (env.tuples ++ [t]).eraseDups }
+  if features.owners && features.lists then
+    let ts := env.structs.map (.struct ·.name) ++ env.tuples
+    if !ts.isEmpty then
+      env := { env with elems := (← (List.range 2).mapM fun _ => pick ts .int).eraseDups }
   let nf ← if features.calls then between 1 4 else pure 0
   let mut funs : List FunDecl := []
   for i in List.range nf do
@@ -207,6 +218,6 @@ def genProgram (sh : Shape := {}) : G Program := do
   let generics := (env.funs.filter (!·.bounds.isEmpty)).map fun fi =>
     (fi.name, fi.bounds.map fun (x, b) => (x, b.names))
   let prog : Program := { structs, generics, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
-  pure { prog with order := prog.declOrder }
+  pure (keyedProgram { prog with order := prog.declOrder })
 
 end MojoGrimoireGen.Full

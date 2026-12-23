@@ -71,7 +71,7 @@ MojoGrimoire.Check.StringOp.signature 6117812456380080479
 
 MojoGrimoire.Parse.TyEnv.stringConversion 18353357425088993066
 
-MojoGrimoire.Parse.TyEnv.printArg 1142116393703073344
+MojoGrimoire.Parse.TyEnv.printArg 15713684676731408411
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 15600381600754370763
 

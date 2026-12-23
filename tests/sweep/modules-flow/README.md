@@ -40,5 +40,7 @@ This rule explains the recorded result of every probe in the folder.
 
 ## Status
 
-All 85 probes are recorded and explained, and the model is behind on each.
-The state of the feature is in [modules](../modules/README.md#status).
+All 85 probes are recorded and explained. The model agrees on 74 of them. The
+other 11 use compile-time code (#1814), a nested function (#937), a type
+declared in a function or a default value that the model lacks. The state of
+the feature is in [modules](../modules/README.md#status).

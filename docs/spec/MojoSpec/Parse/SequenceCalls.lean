@@ -47,6 +47,7 @@ any `Indexer` and no list literal converts to one, and so does the
 argument of `concat` or `extend` except for a list literal, which is typed
 against its parameter. Every other argument is typed against the parameter it is
 passed to. Each argument is typed once.
+`__getitem__` with one argument on a view is its subscript as well.
 :::
 
 :::readable MojoGrimoire.Parse.sequenceMethodName
@@ -60,18 +61,21 @@ its signature depends on it. A call of an array's `unsafe_get` is named
 apart from a list's, since it gives a reference into the array where a
 list's that stays a call gives a copy of its element. The name of a slice
 records which of its parts have the type `None` (`sliceName`).
+A comparison of a view, and its `copy_from`, are named apart when the other
+operand is a list.
 :::
 
 ```pins
 MojoGrimoire.Parse.unwrapIntLiteral 13963350129683607593
 
-MojoGrimoire.Parse.listSubscript 10281281919147270423
+MojoGrimoire.Parse.listSubscript 9107666139197142172
+
 
 MojoGrimoire.Parse.runtimeIndex 12335611687646492295
 
-MojoGrimoire.Parse.sequenceMethodName 10191219352504789425
+MojoGrimoire.Parse.sequenceMethodName 5234093292378185145
 
 MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
-MojoGrimoire.Parse.intIndex 12685366533641499952
+MojoGrimoire.Parse.intIndex 11266523781810639293
 ```

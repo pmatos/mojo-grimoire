@@ -151,6 +151,7 @@ expression, which is valid only for one argument, a list or an array
 that it copies, or an integer range when the element type is `Int`.
 A comma in parentheses makes a tuple: `(7,)` has one element, `(7)` is
 just `7`, and `()` is the empty tuple. A comma may follow the last element.
+`Span(e)` makes a view of the list, the array or the view $`e`.
 
 $`\mathsf{comptime}~(e)` is the value that $`e` has at compile time. Brackets
 after a name that hold several arguments, a type, or an argument with the
@@ -186,7 +187,8 @@ MojoGrimoire.Parse.chain 9622568664248983754
 
 MojoGrimoire.Parse.trailers 4144977764334828824
 
-MojoGrimoire.Parse.primary 14117393567805764459
+MojoGrimoire.Parse.primary 5842738856503990214
+
 
 MojoGrimoire.Parse.exprList 8653207499783105768
 
@@ -196,11 +198,13 @@ MojoGrimoire.Parse.Term.asPlace 10520492180480624947
 
 MojoGrimoire.Parse.annotation 9790645418385936934
 
+
 MojoGrimoire.Parse.atListField 520547771868577349
 
 MojoGrimoire.Parse.indexWithSelf 11001649877861588838
 
-MojoGrimoire.Parse.writtenIndex 1451499171037876752
+MojoGrimoire.Parse.writtenIndex 8760256275202080923
+
 
 MojoGrimoire.Parse.arith 6809656276786568183
 

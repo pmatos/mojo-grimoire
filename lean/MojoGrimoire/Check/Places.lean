@@ -49,6 +49,7 @@ is the `Int` (#127). A String or literal index needs an explicit unit
 def subscriptType : Ty → Except CheckError (Ty × Bool)
   | .num t => pure (.num t, false)
   | .string | .str _ => throw .ambiguousStringIndex
+  | .listIter t (.view _) => pure (t, false)
   | t => match rangeType? t with
     | some r => pure (r.elem, true)
     | none => do pure (← elemOf t, false)
@@ -80,7 +81,7 @@ or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives
 `immutablePlace` (#239). A method of a String or of a literal named
 without a call is `unsupportedBoundMethod`, or `ambiguousCall` when it
-is overloaded (`boundTextMember`, #238), as is one of an optional value, but a String's length needs a
+is overloaded (`boundTextMember`, #238), as is one of an optional value or a view, but a String's length needs a
 unit. -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
@@ -95,7 +96,7 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   | .str _ =>
     if let some err := boundTextMember true f then .error err else fieldOf prog t f
   | t =>
-    if isOptionalTy t && (methodSig prog t f 0).isOk then
+    if (isOptionalTy t || isView t) && (methodSig prog t f 0).isOk then
       .error (.unsupportedBoundMethod f)
     else if boundRangeMethod f && (rangeType? t).isSome then
       .error (.immutablePlace (.var f))

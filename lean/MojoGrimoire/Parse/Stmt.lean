@@ -319,23 +319,19 @@ def decls : Nat → Program → P Program
       decls n prog
     | _ => fail "expected a struct or a function"
 
-/-- Parses the text of a `.mojo` file, before inference, and gives each
+/-- Parses the tokens `toks` of a program, before inference, and gives each
 function, method, initializer and destructor in the order of the file, as
 declared, with the lines where its statements start, in the order that a
 walk of its body visits them, each statement before the statements it
 holds. The builtin type names that the program's structs take are bound
-to them (`bindBuiltinNames`), in the declarations it gives too. An error
-of the file comes first (`firstFileError`), and then the earlier of the
-first error of a declaration and the first dedent to no enclosing
+to them (`bindBuiltinNames`), in the declarations it gives too. The first
+error is that of a declaration or `layout`, the first dedent to no enclosing
 indentation, the latter when both are on one line. -/
-def parseLines (source : String) :
+def parseTokens (toks : List Token) (layout : Option SyntaxError := none) :
     Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
-  let lexed := lexAll source
-  if let some e := firstFileError lexed then throw e
-  let toks := lexed.tokens
   let parsed := (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks, lines := [], bodies := [], imports := importsOf toks }
-  if let some layout := lexed.layoutError then
+  if let some layout := layout then
     if let .error e := parsed then
       if e.line < layout.line then throw e
     throw layout
@@ -343,6 +339,14 @@ def parseLines (source : String) :
   let prog := bindBuiltinNames raw
   pure (prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })
+
+/-- Parses the text of a `.mojo` file, before inference, as `parseTokens`
+does its tokens. An error of the file comes first (`firstFileError`). -/
+def parseLines (source : String) :
+    Except SyntaxError (Program × List (Declared × List Nat) × List Declared) := do
+  let lexed := lexAll source
+  if let some e := firstFileError lexed then throw e
+  parseTokens lexed.tokens lexed.layoutError
 
 /-- Parses the text of a `.mojo` file, before inference. -/
 def parseRaw (source : String) : Except SyntaxError Program := do

@@ -50,7 +50,8 @@ A line that starts with `fn`, `from`, `import`, `__extension`, `__enum` or
 a decorator is no error at file scope. Neither is any other `comptime`, nor
 a line of `pass`, `break`, `continue` and `...` alone (`bareLine`), by
 itself. A string
-literal alone on the first line of a file is the module's docstring.
+literal alone on the first line of a file is the module's docstring, and one
+alone on the line after a `comptime` declaration is that of the constant.
 
 A string with no closing quote and an unexpected character are errors of
 the file too. The earlier of such an error and the first error at file
@@ -63,13 +64,14 @@ MojoGrimoire.Parse.bareLine 6167949144787141093
 
 MojoGrimoire.Parse.indentedNext 8992572772926255498
 
-MojoGrimoire.Parse.nameError 3791412376728191845
+MojoGrimoire.Parse.nameError 17077890906158184927
+
 
 MojoGrimoire.Parse.fileLineError 2072287562252760595
 
-MojoGrimoire.Parse.fileScopeError 4552036807019263544
+MojoGrimoire.Parse.fileScopeError 1876619016853678309
 
-MojoGrimoire.Parse.fileScopeError.go 15854888727238484782
+MojoGrimoire.Parse.fileScopeError.go 16386548058810000364
 
 MojoGrimoire.Parse.firstFileError 9210953894324252574
 ```

@@ -57,7 +57,9 @@ own declaration unless a struct before it resolved it already
 (`checkStruct`), which rejects a method that redefines an earlier one of
 its name with the struct's members. Every body is checked from the structs
 that the declarations resolve in their order (`resolved`), found once for
-them all (#880). -/
+them all (#880). In a program of several files the main file comes first,
+whole: the members of its structs before any declaration of another file
+(#1817). -/
 def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolvedInOrder prog) :
     Except Rejection (List Rejection) := do
   let structs := prog.structs.map (·.name)
@@ -68,7 +70,16 @@ def checkTypes (prog : Program) (strict : Bool) (resolved : List Name := resolve
   let mut seen : List Name := []
   let mut declared : List (StructDecl × List Member) := []
   let mut started : List Name := []
+  let mut inMain := true
   for d in typeOrder prog do
+    let name : Option Name := match d with
+      | .func i => prog.funs[i]?.map FunDecl.name
+      | .struct i _ => prog.structs[i]?.map StructDecl.name
+    if inMain && name.any (ofOtherFile prog.mark) then
+      inMain := false
+      for (sd, ms) in declared.reverse do
+        missing := missing ++ (← checkStruct prog strict sd ms resolved)
+      declared := []
     match d with
     | .func i =>
       let some fd := prog.funs[i]? | continue

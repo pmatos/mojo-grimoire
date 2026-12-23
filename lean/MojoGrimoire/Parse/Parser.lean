@@ -95,6 +95,14 @@ def typeArgument : Ty → Ty
   | .noneType => .unknown
   | t => t
 
+/-- Reads a type argument with `p`. One that is the type of a view is
+outside the model, which does not follow what a view shows through a value
+that holds it (#1225). -/
+def heldType (p : P Ty) : P Ty := do
+  let t ← p
+  if t matches .listIter _ (.view _) then fail "a type whose values hold views"
+  pure t
+
 /-- Reads the convention of a parameter of a function type, if one is
 next: `mut`, `var` or `imm`. As in a declaration, `read` is an error. The
 model reads no other convention there: `ref` makes the type parametric,
@@ -145,12 +153,73 @@ def namedType : Name → Ty
   | "None" => .noneType
   | s => ((NumTy.ofName? s).map Ty.num).getD (.struct s)
 
+/-- What the name `s` of a type of views says that they may do to their
+elements, when it is one: `MutSpan` and `ImmSpan` are `Span` with its `mut`
+given (#1225). -/
+def viewName? : Name → Option ViewAccess
+  | "Span" => some .inferred
+  | "MutSpan" => some .changing
+  | "ImmSpan" => some .reading
+  | _ => none
+
+/-- Reads `mut=True,` or `mut=False,` at the start of the arguments of the
+type of a view, if it is there. -/
+def viewMut : P (Option ViewAccess) := do
+  unless (← atKw "mut") && (← peek2) == some (.sym "=") do return none
+  let _ ← next
+  let _ ← next
+  let access ← if ← acceptKw "True" then pure ViewAccess.changing
+    else if ← acceptKw "False" then pure .reading
+    else fail "a `mut` that is no constant"
+  expectSym ","
+  return some access
+
+/-- Reads the rest of a place in an origin, its fields and its elements at
+constant indices, which the origin of the whole stands for. -/
+def originPath : Nat → P Unit
+  | 0 => fail "an origin too long"
+  | fuel + 1 => do
+    if ← acceptSym "." then
+      let _ ← memberName
+      originPath fuel
+    else if ← acceptSym "[" then
+      let .int _ ← next | fail "an origin with an index that is no constant"
+      expectSym "]"
+      originPath fuel
+
+/-- Reads the places of `origin_of(…)`, after its `(` and up to its `)`,
+each as the name that it starts from. The origin of a whole variable is not
+the origin of its elements, which a view of it has. -/
+def originPlaces : Nat → P (List Name)
+  | 0 => fail "an origin too long"
+  | fuel + 1 => do
+    let x ← name
+    unless (← atSym ".") || (← atSym "[") do fail "a view with the origin of a whole variable"
+    originPath fuel
+    if ← acceptSym "," then return x :: (← originPlaces fuel)
+    expectSym ")"
+    return [x]
+
+/-- Reads the origin of the type of a view: `_`, which leaves it to the
+value, `origin_of(…)`, or the origin of another view, `s.origin`. -/
+def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
+  if ← acceptKw "_" then return none
+  let x ← name
+  if x == "origin_of" then
+    expectSym "("
+    return some (← originPlaces fuel)
+  expectSym "."
+  unless ← acceptKw "origin" do fail "an origin that is no place's"
+  return some [x]
+
 mutual
 /-- Reads a type: a number type, `Bool`, `String`, `None`, `List[T]`, `Array[T, N]` with
 `N` a literal, the name of a struct, or a function type
 `def(…) thin -> T` (#418). An integer literal there is a value where a
 type is expected, which the checker rejects (`literalTy`, #1596), and so
-is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). The argument reader
+is a tuple of types `(A, B)` (`tupleOfTypes`, #1332). `Span[T, o]` is the
+type of a view, whose origin it leaves in the parser's state, and `Span[T]`,
+which names none, is no type (#1225). The argument reader
 distinguishes a subscript on a local name from a type application. A type
 that takes other arguments in brackets, and a member of a type, is the type
 named by its text (`MojoGrimoire.Parse.bracketText`), whose values `value`
@@ -174,13 +243,13 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     match ← name with
     | "List" => do
       expectSym "["
-      let t ← argument "List" (ty value argument fuel)
+      let t ← argument "List" (heldType (ty value argument fuel))
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       let st ← get
       expectSym "["
-      let t ← argument "Array" (ty value argument fuel)
+      let t ← argument "Array" (heldType (ty value argument fuel))
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
         let _ ← next
@@ -190,6 +259,17 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       set st
       return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
     | s =>
+      if let some access := viewName? s then
+        if ← acceptSym "[" then
+          let access := (← viewMut).getD access
+          let t := typeArgument (← heldType (ty value argument fuel))
+          unless ← acceptSym "," do
+            expectSym "]"
+            return appliedTy "Span" [t]
+          let os ← viewOrigin fuel
+          expectSym "]"
+          modify fun s => { s with viewOrigin := os }
+          return .listIter t (.view access)
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return .num (← simdArguments s)
@@ -204,7 +284,7 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
   | 0, _ => fail "a type too deeply nested"
   | fuel + 1, close => do
     if ← acceptSym close then return []
-    let t := typeArgument (← ty value argument fuel)
+    let t := typeArgument (← heldType (ty value argument fuel))
     if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]

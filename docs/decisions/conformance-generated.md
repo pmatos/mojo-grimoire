@@ -23,9 +23,15 @@ which may conform to one and to `Writable`, each `@fieldwise_init` or with an
 `__deinit__` that prints and getters and setters; the integer types of
 every width, `Float64`, `Float32`, `Float16` and `BFloat16` (#1793), of
 which a program draws up to three beside `Int`, with their operators,
-conversions and bare literals; lists of `Int` and of one more of these
-types with literals, `len`, `append`, indexing and copies; one or two tuple
-types of one to three elements, numbers and `Bool`s or structs of the
+conversions and bare literals; `String` in half of the programs (#1866),
+wherever a number may stand, with literals, `String(e)`, `+`, `*`, `+=`,
+comparisons, `if s` and `not s`, its length, `upper`, `lower`, `replace`,
+`join`, `format`, padding, counts and tests of the text; lists of `Int`, of
+one more of these types and of structs and tuples of the program, with
+literals, `len`, `append`, indexing and copies; `for` loops over ranges,
+lists and literals, which bind an element by its name, with `var`, with
+`ref` or by a pattern, and `break` and `continue` under an `if` in every
+loop (#1866); one or two tuple types of one to three elements, numbers and `Bool`s or structs of the
 program, with literals, elements read, assigned and passed as fields are,
 comparisons, and patterns that take one apart, `var a, b = e`, `a, b = e`
 and the swap `a, b = (b, a)`; `raise Error(…)` under an `if`, `try` with
@@ -48,9 +54,11 @@ what it has locked, passed `mut`, transferred or is assigning. So every
 program is accepted by construction, and every program is built to be
 defined:
 
-- every loop is bounded by a counter of its own that only its last
-  statement writes, at most 4 iterations and two loops deep, and moves
-  only variables declared in it;
+- every `while` is bounded by a counter of its own that only its last
+  statement and the one before a `continue` write, and every `for` by a
+  range of a few steps or by a list, which its body keeps as long as it is;
+  loops nest two deep, and move only variables declared in them, or, before
+  a `break`, in the loop around;
 - `/`, `//` and `%` on integers take a literal divisor from 2 to 9 or from
   -9 to -2, never `0` or `-1`; `/` takes a negative one only when it
   divides a variable
@@ -63,6 +71,10 @@ defined:
   `IntLiteral`, has a value within 62 bits;
 - a constant index is below the length its list has on every path;
 - calls are acyclic, so every program terminates;
+- `break` and `continue` stand under a test that reads a variable, and leave
+  no `finally`; in the body of a `try` with a handler, the branch that ends
+  with one raises nothing, since the model is behind on it
+  (`e_handler_value_used_break.mojo.held` in `tests/sweep/finally/`);
 - a loop's test reads no field (D-0015), and no struct is both
   `@fieldwise_init` and has an `__init__` (D-0016);
 - a variable from outside a loop whose field the loop assigns is read
@@ -88,9 +100,18 @@ defined:
 - `Bool(x)` of a number is left out, since the model rejects it beside a
   `Bool` literal in `and` and `or` (`o_or_bool_of` in
   `tests/sweep/literal-types/`);
+- a loop gives a string from outside it only texts that no other string
+  goes into, so that none doubles at each step; `format` has a literal for
+  its template; a string is tested by comparing it with `""` in a program
+  where a constant test makes code dead, which the model rejects otherwise
+  (#346), and in one with a `finally`, where its check of the elaborated
+  program does (`r_test_after_finally.mojo.held` in `tests/sweep/finally/`);
+  and no element of a list joins that list (`join_own_element` in
+  `tests/sweep/string-members/`);
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
-  checksum, and printing it.
+  checksum, and printing it, and prints the strings and floating-point
+  numbers that they hold.
 
 Every build checks 300 seeds of the scalar fragment and 200 of the whole
 subset, and that the latter together use every construct above

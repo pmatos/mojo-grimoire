@@ -61,5 +61,5 @@ MojoGrimoire.Parse.bracketText 13831638157349042690
 
 MojoGrimoire.Parse.typeSuffix 7830648190242919937
 
-MojoGrimoire.Parse.appliedPlace 17278746335775297299
+MojoGrimoire.Parse.appliedPlace 13522503932498323658
 ```

@@ -50,7 +50,7 @@ instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
 field or a parameter cannot be named `_` (`nonDiscardName`).
 :::
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.fnEffects MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -58,13 +58,15 @@ $$`\begin{array}{lcl}
 
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
- & \mid & \mathit{name} \mid n \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
+ & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
+ & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & \mathsf{thin} \mid \mathsf{thin}~\mathsf{raises} \mid \mathsf{raises}~\mathsf{thin} \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
- & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, 1]
+ & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, 1] \\
+\mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
 \end{array}`
 
 A number type is written by its name or through the field $`x` of `DType`
@@ -95,6 +97,12 @@ type, which is invalid: `typeArgument` reads it as $`?`, which validation
 rejects as `invalidType`. The arguments of `Tuple` are separated by
 commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
+The type of a view names the type of its elements and, after it, its origin.
+`_` leaves the origin to be found, and `mut=True` or `mut=False` before the
+element type says whether the view can change its elements. A place in
+`origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
+hold views, such as a list of views, is outside the subset.
+`MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
 :::
 
 ```pins
@@ -116,7 +124,8 @@ MojoGrimoire.Parse.nonDiscardName 17355516790029495183
 
 MojoGrimoire.Parse.namedType 11020201862319995994
 
-MojoGrimoire.Parse.ty 12693942787144634503
+MojoGrimoire.Parse.ty 4330121004402276372
+
 
 MojoGrimoire.Parse.typeArgument 9038783554731112051
 
@@ -134,9 +143,23 @@ MojoGrimoire.Parse.fnConv 6252249467066680369
 
 MojoGrimoire.Parse.fnEffects 11281004091498224776
 
-MojoGrimoire.Parse.typeArgs 11326958314176543928
+MojoGrimoire.Parse.typeArgs 9390011043050911691
+
 
 MojoGrimoire.Parse.appliedGenerics 10322195547544613556
 
 MojoGrimoire.Parse.appliesHere 1785821161174863323
+
+MojoGrimoire.Parse.heldType 4792731945680402919
+
+MojoGrimoire.Parse.viewName? 15651674511094518729
+
+MojoGrimoire.Parse.viewMut 14933646048859734808
+
+MojoGrimoire.Parse.originPath 15535796996129065677
+
+MojoGrimoire.Parse.originPlaces 17863842972883319846
+
+MojoGrimoire.Parse.viewOrigin 9200309691427056101
+
 ```

@@ -65,7 +65,8 @@ def genMethod (env : Env) (sh : Shape) (owner : Name) (m : MInfo) : G FunDecl :=
   let place : Expr := .place (.var "d")
   let body : GC (List Stmt) := do
     let shown := Stmt.print [.str s!"{owner}.{m.name}", place]
-    let test : Expr := if m.arg == .bool then place else .binary .lt place (.int 3)
+    let test : Expr := if m.arg == .bool then place
+      else .binary .lt place (if m.arg == .string then .str "b" else .int 3)
     let raised := if m.raises then [Stmt.ifElse test [raiseError s!"{owner}.{m.name}"] []] else []
     let rest ← if m.receiver == .mutable then
         pure ((← firstOf [assignPart env sh, setterStmt env sh, traitStmt env sh]).getD [])
@@ -154,8 +155,8 @@ def Bound.names (b : Bound) : List Name :=
 struct conforms to a trait. -/
 def genBounds (env : Env) : G (List (Name × Bound)) := do
   let sis := env.structs.filter fun si => !si.archetype && !si.traits.isEmpty
-  if sis.isEmpty || (← chance 1 2) then return []
-  let names := if ← chance 1 2 then ["T", "U"] else ["T"]
+  if sis.isEmpty || (← chance 1 3) then return []
+  let names := if ← chance 2 3 then ["T", "U"] else ["T"]
   names.filterMapM fun x => do
     match sis[← below sis.length]? with
     | some si => pure (some (x, ← genBound si))

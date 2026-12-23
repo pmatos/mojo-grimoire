@@ -95,7 +95,7 @@ line among the members continues the line before when it stands right of
 the `struct`, and in a method's body when it stands right of the `def`.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). Of the others, a dedent to no enclosing indentation and
@@ -106,7 +106,7 @@ in any order, with imports among them (`importLine`), which the program's
 order of declarations records, each
 struct with the order of its members. The only decorator is
 `@fieldwise_init`. A function declared with `fn` is a syntax error
-(`fnRemoved`), after the decorator too. `parseLines` also gives every function, method,
+(`fnRemoved`), after the decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
@@ -134,27 +134,29 @@ MojoGrimoire.Parse.traitComposition 12061812208696435524
 
 MojoGrimoire.Parse.conformances 8592667026029636792
 
-MojoGrimoire.Parse.PState.deinitScope 7296647144745197631
+MojoGrimoire.Parse.PState.deinitScope 13040314945258057213
 
 MojoGrimoire.Parse.memberEnd 9651604206980622779
 
-MojoGrimoire.Parse.members 9334290012218628238
+MojoGrimoire.Parse.members 2550081651607324957
 
 MojoGrimoire.Parse.structDecl 6530776282339496607
 
 MojoGrimoire.Parse.emptyBody 14400839984932252793
 
-MojoGrimoire.Parse.fileScopeError 4552036807019263544
+MojoGrimoire.Parse.fileScopeError 1876619016853678309
 
 MojoGrimoire.Parse.docstringOnly 6797765923486382213
 
-MojoGrimoire.Parse.addStruct 2838817577038178222
+MojoGrimoire.Parse.addStruct 8912886297581250906
 
-MojoGrimoire.Parse.addFun 8368111426532550257
+MojoGrimoire.Parse.addFun 13876408956180249439
 
-MojoGrimoire.Parse.decls 13445357251591494003
+MojoGrimoire.Parse.decls 11376351722011346653
 
-MojoGrimoire.Parse.parseLines 17038950242689193048
+MojoGrimoire.Parse.parseLines 15830767443724967908
+
+MojoGrimoire.Parse.parseTokens 3177085075111872850
 
 MojoGrimoire.Parse.parseRaw 10897762275554237166
 
@@ -162,9 +164,9 @@ MojoGrimoire.Parse.simpleMember 16864611879749202431
 
 MojoGrimoire.Parse.lineMembers 9646865178051628953
 
-MojoGrimoire.Parse.traitMembers 5465036724743534275
+MojoGrimoire.Parse.traitMembers 16314048447511742478
 
 MojoGrimoire.Parse.traitDecl 18298849395834434523
 
-MojoGrimoire.Parse.takeMemberGenerics 9841503017362265861
+MojoGrimoire.Parse.takeMemberGenerics 10913114523267473539
 ```

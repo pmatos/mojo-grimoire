@@ -63,6 +63,19 @@ part of its place, located when the place is, so in
 `k[[xs[i]]][inc(i)] += 1` the element is read before `inc` changes `i`.
 :::
 
+:::readable MojoGrimoire.Parse.showable MojoGrimoire.Parse.boundLiteral
+*Rule: a literal where a view is expected.* A list literal passed to a
+parameter that takes a view, as in `f([1, 2])`, makes a list that lives as
+long as the view, which shows all of its elements. It needs an element, and
+each element must fit (`showable`): it has the type that the view shows, once
+an integer or a floating-point literal has taken a number type, or it is a
+quoted literal where a `String` is shown. Where a list or a struct is shown,
+the element has that type by itself, so `[[1], [2]]`, a literal of arrays,
+shows no lists, and `[1, None]` no optional values. A view that must be able
+to change its elements takes no literal. Nor does a variable: `var a: Span[Int, _] = [1, 2]`
+and the assignment `a = [1, 2]` are `noMatchingInit` (`boundLiteral`).
+:::
+
 :::readable MojoGrimoire.Parse.literalResult
 *Rule: literal formation.* An explicit literal annotation takes precedence
 over its expected type. An open literal expected to have a list or array
@@ -194,7 +207,7 @@ MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
 
 MojoGrimoire.Check.iterationResult 8210781129244449919
 
-MojoGrimoire.Parse.TyEnv.iterationType 17888152909970500002
+MojoGrimoire.Parse.TyEnv.iterationType 3326835129212818938
 
 MojoGrimoire.Parse.TyEnv.methodResult 15936529636553561218
 
@@ -206,7 +219,7 @@ MojoGrimoire.Parse.rangeElement 16031489167054526639
 
 MojoGrimoire.Parse.TyEnv.indexCall 7081538199065499662
 
-MojoGrimoire.Parse.TyEnv.printArg 1142116393703073344
+MojoGrimoire.Parse.TyEnv.printArg 15713684676731408411
 
 MojoGrimoire.Parse.openLiteralTy 8964959492725308990
 
@@ -214,7 +227,11 @@ MojoGrimoire.Parse.elemExpected 9424719100606871846
 
 MojoGrimoire.Parse.foldable 10348739532588291216
 
-MojoGrimoire.Parse.literalResult 1806067848540481500
+MojoGrimoire.Parse.literalResult 10113015534379173140
+
+MojoGrimoire.Parse.showable 1089744223355309214
+
+MojoGrimoire.Parse.boundLiteral 5809788624982739326
 
 MojoGrimoire.Parse.TyEnv.leafTy 16997682001924214681
 
@@ -228,13 +245,13 @@ MojoGrimoire.Parse.TyEnv.retype 10495502343835109002
 
 MojoGrimoire.Parse.TyEnv.retypeList 6131890073734193968
 
-MojoGrimoire.Parse.TyEnv.compared 12156893383368904993
+MojoGrimoire.Parse.TyEnv.compared 8205881311342388912
 
 MojoGrimoire.Parse.lenConverted 10627972790977335799
 
-MojoGrimoire.Parse.literalArg 6305156294254418816
+MojoGrimoire.Parse.literalArg 8804048139337647414
 
-MojoGrimoire.Parse.literalsInTurn 112744287254743259
+MojoGrimoire.Parse.literalsInTurn 14130974947663570625
 
 MojoGrimoire.Parse.indexArg 9333538727767798840
 

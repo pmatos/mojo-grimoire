@@ -66,31 +66,35 @@ def fileLineError (t : Token) (ts : List Token) : Option SyntaxError :=
 indented first line, or the error of the first line outside every block that
 has one (`fileLineError`), a `;` that starts a line at column zero included.
 A string literal alone on the first line is skipped, as the module's
-docstring. -/
+docstring, and one alone on the line after a constant, as the constant's. -/
 def fileScopeError (ts : List Token) : Option SyntaxError :=
   match ts with
   | [] => none
   | t :: rest => match t.tok, rest with
     | .indent _, _ => some ⟨t.line, "expected a struct or a function"⟩
-    | .str _, n :: rest' => if n.tok == .newline then go 0 true rest' else go 0 true ts
-    | _, _ => go 0 true ts
+    | .str _, n :: rest' => if n.tok == .newline then go 0 true false rest' else go 0 true false ts
+    | _, _ => go 0 true false ts
 where
-  /-- Walks the tokens with the number of blocks open and whether a logical
-  line starts. -/
-  go (depth : Nat) (start : Bool) : List Token → Option SyntaxError
+  /-- Walks the tokens with the number of blocks open, whether a logical
+  line starts, and whether the last one at file scope declares a constant. -/
+  go (depth : Nat) (start constant : Bool) : List Token → Option SyntaxError
     | [] => none
     | t :: ts => match t.tok with
-      | .indent _ => go (depth + 1) start ts
-      | .dedent => go (depth - 1) start ts
-      | .newline => go depth true ts
+      | .indent _ => go (depth + 1) start constant ts
+      | .dedent => go (depth - 1) start constant ts
+      | .newline => go depth true constant ts
       | .lineSemi 0 => some ⟨t.line, "expected a struct or a function"⟩
-      | .lineSemi _ => go depth false ts
+      | .lineSemi _ => go depth false constant ts
+      | .str _ =>
+        if start && depth == 0 && !(constant && ts.head?.map (·.tok) == some .newline) then
+          some ⟨t.line, "expected a struct or a function"⟩
+        else go depth false (constant && depth != 0) ts
       | _ =>
         if start && depth == 0 then
           match fileLineError t ts with
           | some e => some e
-          | none => go depth false ts
-        else go depth false ts
+          | none => go depth false (t.tok == .ident "comptime") ts
+        else go depth false constant ts
 
 /-- The error of a file that precedes every error of its declarations, if
 any: the earlier of the error in its text and the first error at file scope,

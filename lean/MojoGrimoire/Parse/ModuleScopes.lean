@@ -1,0 +1,267 @@
+import MojoGrimoire.Parse.ModuleNames
+
+/-!
+The names inside a declaration, in a program of several files (#1817).
+
+A program of several files is read as one text that holds the declarations
+it needs, each under a name of its own: the declaration `f` of the file
+number `k` becomes `f__k`. This module renames the uses. It works on the
+tokens of a declaration, before they are parsed, so that whatever the
+parser makes of a name afterwards refers to the right declaration.
+
+A name inside a declaration is looked up from its use outward: in each block
+around it, among the names declared before it, and then in its file
+(`lookupName`). A parameter, a variable, the variable of a loop or a
+handler, and a nested function hide the names of the file, and keep their
+own. A path such as `a.b.f` through modules becomes the name of the
+declaration it leads to. A bare name never refers to a member of a struct.
+
+An import in a function counts from its place to the end of its block, and
+hides the file's names. It may stand only in the body of a function or of a
+`comptime if` or `for`.
+
+An error of a name becomes a name that nothing declares, at the place of
+the use, so that it is reported where a check of the program first meets it.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- What a name of a block is bound to: nothing that a file declares; the
+module that a local `import` names; or the name that a local `from` import
+takes from a module. -/
+inductive LocalBinding where
+  | hidden
+  | module (m : ModulePath) (renamed : Bool) (line : Nat)
+  | name (m : ModulePath) (n : Name) (line : Nat)
+
+/-- A block: its names, last first; its star imports, last first; whether an
+import may stand in it; whether it is the body of a struct or a trait, whose
+names are members; whether it stands for the file itself, whose names have
+their own lookup; and whether the last compound statement in it was a
+`comptime if`, which an `else` continues. -/
+structure Block where
+  names : List (Name × LocalBinding) := []
+  stars : List (ModulePath × Nat) := []
+  imports : Bool := false
+  type : Bool := false
+  file : Bool := false
+  comptimeIf : Bool := false
+
+/-- What the renaming of a program gathers: the separator of the names it
+makes; the declarations that something needs, last first; the names of the
+library that the prelude lacks and something uses; the errors, each under
+the name that stands for it; and those of the local imports of the main
+file, which are reported after the bodies of its functions. -/
+structure WalkState where
+  mark : String
+  needed : List (Nat × Name) := []
+  library : List Name := []
+  errors : Array LinkError := #[]
+  late : List Nat := []
+
+/-- The monad of the renaming of one file. -/
+abbrev Walk := ReaderT ReadModule (StateT WalkState Link)
+
+/-- How deep imports may lead. -/
+def linkFuel : Nat := 10000
+
+/-- The name in the joined program of the declaration `n` of the file number
+`k`: its own, the mark and the number, but for the `main` of the main
+file. -/
+def joinedName (mark : String) (k : Nat) (n : Name) : Name :=
+  if k == 0 && n == "main" then n else n ++ mark ++ toString k
+
+/-- The name that stands for the error number `i`. -/
+def errorName (mark : String) (i : Nat) : Name := s!"unresolved{mark}0_{i}"
+
+/-- The name that stands for a new error. -/
+def reportName (e : LinkError) : Walk Name := do
+  let s ← get
+  match s.errors.findIdx? (· == e) with
+  | some i => return errorName s.mark i
+  | none =>
+    set { s with errors := s.errors.push e }
+    return errorName s.mark s.errors.size
+
+/-- The result of a lookup, with its error as a value. -/
+def attempt {α : Type} (l : Link α) : Walk (Except LinkError α) :=
+  ((do try return .ok (← l) catch e => return .error e.toError : Link (Except LinkError α)) : Link _)
+
+/-- What a name of the blocks `bs` refers to: `none` when none of them has
+it, and `some none` when it hides the names of the file. -/
+def lookupLocal (r : ReadModule) (n : Name) : List Block → Link (Option (Option Entity))
+  | [] => pure none
+  | b :: bs => do
+    let bound := (b.names.filter (·.1 == n)).map (·.2)
+    let mut reachable : Option (List (List Name)) := none
+    let mut got : Option Entity := none
+    for x in bound.reverse do
+      match x with
+      | .hidden => return some none
+      | .module m renamed line =>
+        let found ← locate linkFuel r.found.file line m
+        if renamed then return some (some (.module found.path []))
+        reachable := some (reachable.getD [] ++ [m.parts.drop 1])
+      | .name m k line =>
+        let e ← lookupName.member linkFuel r line m k false
+        if let some old := got then
+          if old != e then linkFail r.found.file line s!"import of '{n}' is ambiguous"
+        got := some e
+    if let some subs := reachable then return some (some (.module [n] (subs.filter (!·.isEmpty))))
+    if got.isSome then return some got
+    for (m, line) in b.stars do
+      let found ← locate linkFuel r.found.file line m
+      if let some e ← lookupName linkFuel found n true [] then return some (some e)
+    lookupLocal r n bs
+
+/-- What the member `n` of the module at `path` is, through which the
+modules at `reachable` inside it can be reached, for a use at the line `line`
+of `file`. -/
+def moduleMember (file : List Name) (line : Nat) (path : List Name) (reachable : List (List Name)) (n : Name) :
+    Link Entity := do
+  let inside := reachable.filter (·.head? == some n)
+  unless inside.isEmpty do return .module (path ++ [n]) ((inside.map (·.drop 1)).filter (!·.isEmpty))
+  if path.head? == some "std" then
+    let some e := libraryEntity path n
+      | linkFail file line s!"the name `{n}` of `{showPath path}`" .outside
+    return e
+  let some found := (← read).find path | linkFail file line s!"unable to locate module '{showPath path}'"
+  let some e ← lookupName linkFuel found n false []
+    | linkFail file line s!"{if found.package then "package" else "module"} '{showPath path}' has no declaration '{n}'"
+  return e
+
+/-- The words that are no names in an expression. -/
+def expressionWords : List Name :=
+  ["and", "or", "not", "in", "is", "if", "else", "for", "as", "True", "False", "None", "Self", "_", "return",
+   "raise", "raises", "where", "pass", "break", "continue", "assert", "del", "while", "elif", "try", "finally"]
+
+/-- The words that are conventions before the name of a parameter or a
+variable. -/
+def conventionWords : List Name := ["mut", "out", "ref", "var", "deinit", "imm", "read", "owned"]
+
+/-- Splits the tokens `ts` at the first one that `stop` holds of, outside
+every bracket. -/
+def splitOutside (stop : Tok → Bool) (depth : Nat) (acc : List Token) : List Token → List Token × List Token
+  | [] => (acc.reverse, [])
+  | t :: ts =>
+    if depth == 0 && stop t.tok then (acc.reverse, t :: ts)
+    else
+      let depth := match t.tok with
+        | .sym "(" | .sym "[" | .sym "{" => depth + 1
+        | .sym ")" | .sym "]" | .sym "}" => depth - 1
+        | _ => depth
+      splitOutside stop depth (t :: acc) ts
+
+/-- Splits the tokens after an open bracket at the bracket that closes it,
+which starts the second part. -/
+def splitGroup (ts : List Token) : List Token × List Token :=
+  splitOutside (fun t => t == .sym ")" || t == .sym "]" || t == .sym "}") 0 [] ts
+
+/-- The parts of `ts` between the tokens `sep` outside every bracket. -/
+def splitParts (sep : Tok) : Nat → List Token → List (List Token)
+  | 0, ts => [ts]
+  | n + 1, ts =>
+    match splitOutside (· == sep) 0 [] ts with
+    | (p, _ :: rest) => p :: splitParts sep n rest
+    | (p, []) => [p]
+
+/-- The names among the tokens `ts` that a pattern binds. -/
+def patternNames (ts : List Token) : List Name :=
+  ts.filterMap fun t => match t.tok with
+    | .ident x => if conventionWords.contains x then none else some x
+    | _ => none
+
+/-- The names that the comprehensions directly inside a bracket bind, given
+the tokens after it. -/
+def comprehensionNames (ts : List Token) : List Name :=
+  go ts.length (splitGroup ts).1
+where
+  go : Nat → List Token → List Name
+    | 0, _ => []
+    | n + 1, ts =>
+      match (splitOutside (· == .ident "for") 0 [] ts).2 with
+      | [] => []
+      | _ :: rest =>
+        let (target, rest) := splitOutside (· == .ident "in") 0 [] rest
+        patternNames target ++ go n rest
+
+/-- The name that a use of `e` at the line `line` becomes, and the tokens
+after it: a module goes on through the names after it. -/
+def followPath (line : Nat) : Nat → Entity → List Token → Walk (Name × List Token)
+  | 0, _, rest => return ("_", rest)
+  | fuel + 1, e, rest => do
+    let r ← read
+    let s ← get
+    match e with
+    | .declared k n =>
+      if k != 0 then set { s with needed := (k, n) :: s.needed }
+      return (joinedName s.mark k n, rest)
+    | .prelude n => return (n, rest)
+    | .library n =>
+      set { s with library := n :: s.library }
+      return (n, rest)
+    | .module path reachable =>
+      match rest with
+      | ⟨.sym ".", _⟩ :: ⟨.ident n, l⟩ :: rest' =>
+        match ← attempt (moduleMember r.found.file l path reachable n) with
+        | .ok e => followPath line fuel e rest'
+        | .error e => return (← reportName e, rest')
+      | _ =>
+        let called := rest.head?.map (·.tok) == some (.sym "(")
+        let e : LinkError := ⟨r.found.file, line, if called then .moduleCall else .moduleValue,
+          s!"cannot use package name '{showPath path}' as a runtime value"⟩
+        return (← reportName e, rest)
+
+/-- What the name `n` refers to in the blocks `bs` and the file, or `none`
+for a name to leave as it is. -/
+def resolveName (bs : List Block) (n : Name) : Walk (Except LinkError (Option Entity)) := do
+  let r ← read
+  match ← attempt (lookupLocal r n bs) with
+  | .error e => return .error e
+  | .ok (some e) => return .ok e
+  | .ok none => attempt (lookupName linkFuel r.found n false [])
+
+/-- The tokens `ts` of an expression, or of anything else that binds no name
+of its own, with each name that a file declares renamed. -/
+def renameUses (bs : List Block) (ts : List Token) : Walk (List Token) := do
+  let mut out : Array Token := #[]
+  let mut rest := ts
+  let mut prev : Option Tok := none
+  let mut inner : List (List Name) := []
+  let mark := (← get).mark
+  for _ in ts do
+    let t :: after := rest | break
+    rest := after
+    let next := after.head?.map (·.tok)
+    match t.tok with
+    | .ident x =>
+      let nextName := match next with
+        | some (.ident y) => !expressionWords.contains y
+        | _ => false
+      if prev == some (.sym ".") || expressionWords.contains x || (next == some (.sym "=") && !inner.isEmpty) ||
+          (conventionWords.contains x && nextName) || inner.any (·.contains x) then
+        out := out.push t
+      else
+        match ← resolveName bs x with
+        | .error e => out := out.push ⟨.ident (← reportName e), t.line⟩
+        | .ok (some e) =>
+          let (y, rest') ← followPath t.line ts.length e after
+          out := out.push ⟨.ident y, t.line⟩
+          rest := rest'
+        | .ok none =>
+          let known := importable.any (·.2.contains x) && !Check.preludeNames.contains x
+          let y := if known && !(bs.any (·.names.any (·.1 == x))) then x ++ mark ++ "0_" else x
+          out := out.push ⟨.ident y, t.line⟩
+    | .sym "(" | .sym "[" | .sym "{" =>
+      inner := comprehensionNames after :: inner
+      out := out.push t
+    | .sym ")" | .sym "]" | .sym "}" =>
+      inner := inner.drop 1
+      out := out.push t
+    | _ => out := out.push t
+    prev := some t.tok
+  return out.toList
+
+end MojoGrimoire.Parse

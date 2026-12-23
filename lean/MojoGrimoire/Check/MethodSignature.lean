@@ -41,6 +41,17 @@ structure Signature where
 def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
+/-- Whether a value of type `t` is a view (#1225). -/
+def isView : Ty → Bool
+  | .listIter _ (.view _) => true
+  | _ => false
+
+/-- The parameter `prm` as the caller of `fd` meets it: a view whose origin
+the result has, `s.origin`, gives the result what it can do to its elements,
+as a `ref` parameter does. -/
+def originParam (fd : FunDecl) (prm : Param) : Param :=
+  if isView prm.ty && fd.origin.any (·.contains prm.name) then { prm with conv := .ref } else prm
+
 /-- The signature of a function or method. Remove the `out` result
 (`FunDecl.resultOut`) before separating the receiver from a method's
 other inputs. The result can precede the receiver. -/
@@ -48,7 +59,7 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   let result := fd.resultOut
   let inputs := match result with
     | some _ => fd.params.filter (·.conv != .out)
-    | none => fd.params
+    | none => fd.params.map (originParam fd)
   let ps := if method then inputs.tail else inputs
   let self := if method then inputs.head? else none
   match result with
@@ -64,29 +75,38 @@ def seqElem : Ty → Bool
   | .list u | .array u _ => seqElem u
   | _ => false
 
-/-- The signature of the slice `s` of a list of elements of type `t`
-(#1225): it takes the list `read`, and each written part as an `Int`, or as
+/-- The signature of the slice `s` of a value of type `self` that holds
+elements of type `t` (#1225): it takes each written part as an `Int`, or as
 `None` when it has that type; a list literal bound has no type to fit, so
-that inference keeps it for `sliceMisfit`. A strided slice gives a new
-list. The model
-has no `Span` yet, so a contiguous slice has no result type here: one
-whose parts fit is outside the subset (`MojoGrimoire.Parse.sliceOutside`),
-and the checker meets only its misfits. An assignment to a slice has the
+that inference keeps it for `sliceMisfit`. A strided slice takes its value
+`read` and gives a new list. A contiguous one takes it by `ref` and gives a
+view into it. An assignment to a slice has the
 same parts and no result: the checker rejects it once they fit
 (`MojoGrimoire.Check.afterMethod`). -/
-def sliceSig (t : Ty) (s : Slice) : Signature :=
-  ⟨some ⟨.read, "self", .list t⟩,
-    s.written.map fun (n, p) => ⟨.read, n, match p with
-      | .noneTyped => .noneType
-      | .literal => .unknown
-      | _ => .int⟩,
-    if s.strided then .list t else .unknown, none, false⟩
+def sliceOn (self t : Ty) (s : Slice) : Signature :=
+  let parts : List Param := s.written.map fun (n, p) => ⟨.read, n, match p with
+    | .noneTyped => .noneType
+    | .literal => .unknown
+    | _ => .int⟩
+  if s.strided then ⟨some ⟨.read, "self", self⟩, parts, .list t, none, false⟩
+  else ⟨some ⟨.ref, "self", self⟩, parts, .listIter t (.view .inferred), some ["self"], false⟩
+
+/-- The signature of the slice `s` of a list of elements of type `t`. -/
+def sliceSig (t : Ty) (s : Slice) : Signature := sliceOn (.list t) t s
+
+/-- The signature of the contiguous slice that the name `m` is, or of an
+assignment to one, on a value of type `self` that holds elements of type
+`t`. An array and a view have no strided slice. -/
+def contiguousMethod (self t : Ty) (m : Name) : Option Signature :=
+  ((sliceOf m).filter (!·.strided)).map (sliceOn self t) <|>
+    ((storeOf m).filter (!·.strided)).map fun s =>
+      { sliceOn self t s with result := .noneType, origin := none }
 
 /-- The signature of the slice, or of the assignment to one, that the name
 `m` is, on a list of elements of type `t`. -/
 def sliceMethod (t : Ty) (m : Name) : Option Signature :=
   (sliceOf m).map (sliceSig t) <|>
-    (storeOf m).map fun s => { sliceSig t s with result := .noneType }
+    (storeOf m).map fun s => { sliceSig t s with result := .noneType, origin := none }
 
 /-- The length of the array passed as a span to `extend`. Inference records
 it in the method name, as it does for `concat` (#907). -/
@@ -135,7 +155,7 @@ def iteratorMethod (u : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
 
 /-- The signature of the method `m` of a list of elements of type `t` when
 it is called with `n` arguments. `append` takes an element and gives
-nothing. `extend` consumes another list, reads an array of the length
+nothing. `extend` consumes another list, reads a view or an array of the length
 `extendSpanLength` gives as a span, or reads an `Int` on a list of
 `Int`s. Each takes the list `mut` and gives nothing. `pop` gives an element, and has two overloads: `pop()` takes
 nothing, and `pop(i)` takes an `Int`, which the overload for any number of
@@ -187,6 +207,8 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "$takeFirst", _ => some ⟨some self, [], t, none, false⟩
   | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
+  | "extend$view", _ =>
+    some ⟨some self, [⟨.read, "other", .listIter t (.view .inferred)⟩], .noneType, none, false⟩
   | "extend$int", _ =>
     if t == .int then some ⟨some self, [⟨.read, "value", .int⟩], .noneType, none, false⟩ else none
   | "pop", 0 => some ⟨some self, [], t, none, true⟩
@@ -270,7 +292,7 @@ def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
       .array t (k + j), none, false⟩
   | none, "__contains__", some s => some { s with self := some self }
   | none, "__len__", some s | none, "__getitem__", some s => some { s with self := some self }
-  | _, _, _ => none
+  | _, _, _ => contiguousMethod (.array t k) t m
 
 /-- The signature of `copy`, the method that `p.copy()` calls on a value
 of type `t`: it takes its receiver `read`, and nothing else. The parser
@@ -310,7 +332,9 @@ def rangeMethod (r : RangeType) (m : Name) (n : Nat) : Option Signature :=
 reports that no declaration fits the call. -/
 def overloaded (t : Ty) (m : Name) : Bool :=
   t matches .list _ && (m == "pop" || m == "__iter__" || m == "resize" || listMethodName m == "extend") ||
-    t matches .list _ | .array .. && getterName m == "__getitem__" ||
+    t matches .list _ | .array .. | .listIter _ (.view _) && getterName m == "__getitem__" ||
+    t matches .listIter _ (.view _) &&
+      ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||
     (rangeType? t).isSome && m == "__init__"
 
 /-- Whether the type `t` has the method `m` as the method of a comparison

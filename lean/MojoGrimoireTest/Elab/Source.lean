@@ -92,7 +92,7 @@ private def structNameCase (n : Name) : Program :=
   let sd : StructDecl := ⟨n, [("i", .int)], .none, true, none, none, [], [], false, [], false, [], false, [], []⟩
   let same : FunDecl := ⟨"same", [⟨.ref, "x", t⟩], t, [.ret (some (.place (.var "x")))], some ["x"], false⟩
   let main : FunDecl := ⟨"main", [], .noneType, [.discard (.call "same" [.call n [.int 7]])], none, false⟩
-  ⟨[sd], [same, main], [], [], [], [], [], []⟩
+  ⟨[sd], [same, main], [], [], [], [], "", [], []⟩
 
 #guard (SourceProgram.ofCore? (structNameCase "_W2")).isSome
 #guard !(SourceProgram.ofCore? (structNameCase "$W")).isSome

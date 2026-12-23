@@ -36,6 +36,7 @@ type, and none for any other type.
 its parameters, names the type in an error about its methods or about
 the elements of a list literal of that type. A function type's name is
 `def`.
+The type of a view is named `Span`.
 :::
 
 :::readable MojoGrimoire.Check.asCallee MojoGrimoire.Check.findCallee
@@ -209,7 +210,7 @@ inference could not find, is no such type.
 its elements through any number of lists and arrays, or $`t` itself.
 :::
 
-:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue
+:::readable MojoGrimoire.Check.byValueIn MojoGrimoire.Check.passedByValue MojoGrimoire.Check.keptByTransfer
 *Definition: places passed by value.* A value of type $`t` is used by
 value when $`t` is $`\mathsf{Int}`, $`\mathsf{Bool}`, $`\mathsf{None}`,
 a thin function type, a range, or a struct that declares `TrivialRegisterPassable`
@@ -217,6 +218,7 @@ a thin function type, a range, or a struct that declares `TrivialRegisterPassabl
 and does not move it with $`p\,\hat{}`. A place passed to a `var` or
 `deinit` parameter, or a value used by value passed to a `read` one, is
 passed by value. Any other place is passed by reference.
+A view is copied and never moved, so `p^` leaves the view in $`p` usable.
 :::
 
 :::readable MojoGrimoire.Check.consumedReceiver
@@ -243,7 +245,7 @@ MojoGrimoire.Check.fieldOf 12577596657454465679
 
 MojoGrimoire.Check.fieldNames 7433143891777129188
 
-MojoGrimoire.Check.typeName 9353255088449738543
+MojoGrimoire.Check.typeName 5054152738192320482
 
 MojoGrimoire.Check.asCallee 1025663493490606582
 
@@ -253,7 +255,8 @@ MojoGrimoire.Check.lateGetter 1953889125103530822
 
 MojoGrimoire.Check.callSig 5047541891991269778
 
-MojoGrimoire.Check.methodSig 6493323098488351645
+MojoGrimoire.Check.methodSig 3826807086524316995
+
 
 MojoGrimoire.Check.builtinPrint 4224650480880936574
 
@@ -288,4 +291,6 @@ MojoGrimoire.Check.failedOperator 5481739824526496766
 MojoGrimoire.Check.validParams 13586021599146582437
 
 MojoGrimoire.Check.StringOp.signature 6117812456380080479
+
+MojoGrimoire.Check.keptByTransfer 15765688456212963940
 ```

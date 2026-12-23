@@ -154,6 +154,7 @@ read. Any other number of arguments is `noMatchingInit` of $`?`, once
 they are typed.
 When its argument gives a reference into a consumed `var` parameter,
 reading the argument is `uninitializedUse`.
+It takes a view as well.
 :::
 
 :::readable MojoGrimoire.Check.methodCall (pin := MojoGrimoire.Check.recheckIntElemArgs) (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit) (pin := MojoGrimoire.Check.settleOperands)
@@ -205,6 +206,8 @@ under `operatorMisfit`. For example, `x.__mlir_i1__(unknown)` reports
 the method's invalid result before the unknown argument.
 A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
+A method of a view that changes elements needs a view that can change them,
+and records a change of the elements and not of the list.
 :::
 
 :::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter
@@ -262,18 +265,7 @@ An assignment to a slice, plain or augmented, names
 a place that may not change, and is `immutablePlace`.
 :::
 
-:::readable MojoGrimoire.Check.rejectSliceReceiver
-*Rule: a slice of a value that takes none.* A value whose type has no
-getter for a slice is rejected once the parts of the slice are typed. An
-array has other getters, so the error is `noMatchingMethod` of
-`__getitem__`, and a tuple takes an integer, so the error is
-`typeMismatch`. Any other value takes no slice, and the error is
-`notAList`.
-:::
-
 ```pins
-MojoGrimoire.Check.rejectSliceReceiver 3610875014145953907
-
 MojoGrimoire.Check.rangeMethod 6985041296482454891
 
 MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
@@ -312,11 +304,12 @@ MojoGrimoire.Check.seqMisfit 3188569542585576544
 
 MojoGrimoire.Check.seqCallMisfit 17083394411987800923
 
-MojoGrimoire.Check.lenMisfit 9635601119644291279
+MojoGrimoire.Check.lenMisfit 1809338336874740612
 
 MojoGrimoire.Check.lenCall 11642759631787255279
 
-MojoGrimoire.Check.methodCall 9335629590360378891
+MojoGrimoire.Check.methodCall 11698044917967154898
+
 
 MojoGrimoire.Check.operatorArity 10672225867324391013
 

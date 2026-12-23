@@ -25,6 +25,7 @@ Both calls read the values before releasing their temporaries. As a
 statement `print` writes the line and keeps the variables. `w.write(…)`
 on a String `w` locates `w`, then appends its arguments' text, with no
 separator, and gives `None`.
+The length of a view is that of the elements that it shows.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
@@ -68,13 +69,14 @@ MojoGrimoire.Interp.advanceRange 14828517527612880232
 
 MojoGrimoire.Interp.errorMessage 9744382614697472009
 
-MojoGrimoire.Interp.caughtError 1523479268751817086
+MojoGrimoire.Interp.caughtError 12448767601316811127
 
-MojoGrimoire.Interp.lenOf 8417297542640787558
+MojoGrimoire.Interp.lenOf 8148425883353799537
 
 MojoGrimoire.Interp.rangeLength 8375009348674040309
 
-MojoGrimoire.Interp.writingResult 6556142606581932899
+MojoGrimoire.Interp.writingResult 5125478520280306870
+
 
 MojoGrimoire.Interp.printStmt 14138328979877622737
 

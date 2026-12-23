@@ -66,6 +66,7 @@ is itself. A number and an
 integer literal are true when they are nonzero. A String or a list is
 true when it is nonempty. Any other value has no truth value here, and testing it is
 stuck.
+A view is true when it has an element.
 :::
 
 :::readable MojoGrimoire.Interp.unary MojoGrimoire.Interp.invertedValue (pin := MojoGrimoire.Core.wrap) (pin := MojoGrimoire.Core.Number.cast?)
@@ -85,7 +86,8 @@ made of numbers written in the program and operators alone.
 :::
 
 ```pins
-MojoGrimoire.Interp.Value.order 16537174765704735007
+MojoGrimoire.Interp.Value.order 2987764149135329735
+
 
 MojoGrimoire.Interp.orderList 17611023706714886806
 
@@ -103,19 +105,21 @@ MojoGrimoire.Interp.intBinary 13046517922950208660
 
 MojoGrimoire.Interp.literalBinary 8023712594339785540
 
-MojoGrimoire.Interp.computed 11976819449923507216
+MojoGrimoire.Interp.computed 220827157308023023
+
 
 MojoGrimoire.Core.wrap 5192640480932598721
 
 MojoGrimoire.Core.IntOp.evalLiteral 717562784648535468
 
-MojoGrimoire.Interp.binary 7364614981692907595
+MojoGrimoire.Interp.binary 4487798465063483169
 
-MojoGrimoire.Interp.truthOf 16261654444753789066
+MojoGrimoire.Interp.truthOf 2300125527738305762
 
 MojoGrimoire.Interp.asTruth 712638217462499242
 
-MojoGrimoire.Interp.unary 17358163866065758073
+MojoGrimoire.Interp.unary 9162377748007029593
+
 
 MojoGrimoire.Interp.invertedValue 6420659360499182777
 

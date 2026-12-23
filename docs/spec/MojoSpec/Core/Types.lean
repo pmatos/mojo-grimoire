@@ -40,7 +40,7 @@ The loop exits `break` and `continue` are keywords. The names `mut`,
 `out`, `deinit` and `raises` may each name a struct.
 :::
 
-:::readable MojoGrimoire.Core.ListTraversal MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams
+:::readable MojoGrimoire.Core.ListTraversal MojoGrimoire.Core.Ty MojoGrimoire.Core.FnParams MojoGrimoire.Core.ViewAccess
 *Definition: types.* A type $`t` is one of:
 
 ```grammar MojoGrimoire.Core.Ty
@@ -83,6 +83,9 @@ each with an optional name, a convention and a type, its result $`t`, and
 whether it may raise. Mojo writes it `def(x: Int, mut y: Int) thin -> Int`,
 and a parameter's name may be left out. A function type with no `thin`
 is not a type of the subset.
+The kind $`k` may also be that of a view, $`\mathsf{Span}[t]`, which shows
+consecutive elements of a list or an array. The kind says whether the view
+can change them, or that its origin decides.
 :::
 
 :::readable MojoGrimoire.Core.Ty.int MojoGrimoire.Core.Ty.isNum
@@ -245,7 +248,7 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
 
 ```pins
-MojoGrimoire.Core.ListTraversal 15879747257524004186
+MojoGrimoire.Core.ListTraversal 8625177030352959936
 
 MojoGrimoire.Core.Name 17987575212195285839
 
@@ -338,4 +341,7 @@ MojoGrimoire.Core.BinOp.floatOp? 3094251701226419904
 MojoGrimoire.Core.BinOp.floatCmp? 9413500850461204401
 
 MojoGrimoire.Core.overloadIndex 4638691180238061919
+
+MojoGrimoire.Core.ViewAccess 6625130843439500168
+
 ```

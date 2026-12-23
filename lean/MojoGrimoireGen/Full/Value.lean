@@ -11,7 +11,8 @@ or list a place, which is borrowed, or a temporary; a `ref` one a place; a
 `mut` one a place whose root may change and is free in the statement,
 which it locks; a `var` one an owned value, a copy, a construction or a
 transfer. The checksum's accumulator `h` is passed to every function as
-`mut`, at most once in a statement.
+`mut`, at most once in a statement. A method of a string may follow any
+expression that gives one, `(a + b).upper()`.
 -/
 
 namespace MojoGrimoireGen.Full
@@ -68,6 +69,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
     let calls := if env.features.calls then 2 else 0
     let numbers := if env.features.numbers.isEmpty then 0 else 1
     let traits := if env.traits.isEmpty then 0 else 2
+    let strings := if env.features.strings then 1 else 0
     match t with
     | .int => orLeaf env t [
         (3, pure none),
@@ -85,9 +87,16 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let some p ← numberPlace env false | pure none
           pure (some (convert (.int .int) (.place p)))),
         (numbers, intOperation env),
+        (strings, do
+          let raises := (← get).raises
+          if raises && (← lift (chance 1 3)) then
+            return (← readPlace env .string).map fun p => .call "Int" [.place p]
+          let some r ← receiver env d | pure none
+          if ← lift (chance 1 3) then return some (.method r "count" [← textArg env d])
+          pure (some (.method r (← lift (pick textCounts "byte_length")) []))),
         (calls, callOf env .int d),
         (traits, traitCallOf env .int d),
-        (1, getterOf env .int)]
+        (2, getterOf env .int)]
     | .num n => orLeaf env t [
         (3, pure none),
         (5, do
@@ -112,7 +121,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           pure (some (convert n (.place p)))),
         (calls, callOf env t d),
         (traits, traitCallOf env t d),
-        (1, getterOf env t)]
+        (2, getterOf env t)]
     | .bool => orLeaf env t [
         (2, pure none),
         (2 * numbers, do
@@ -131,6 +140,17 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
             | none => do pure (tupleLit (withValue env ts (← ts.mapM fun et => genE env et d)))
           let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .eq)
           pure (some (.binary op (.place p) b))),
+        (2 * strings, do
+          let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .lt)
+          let a ← genE env .string d
+          let b ← textArg env d
+          pure (some (if ← lift (chance 1 3) then .binary op b a else .binary op a b))),
+        (strings, do
+          let some r ← receiver env d | pure none
+          if ← lift (chance 1 2) then
+            return some (.method r (← lift (pick ["startswith", "endswith"] "startswith")) [← textArg env d])
+          pure (some (.method r (← lift (pick textTests "isupper")) []))),
+        (strings, do pure ((← readPlace env .string).map fun p => .unary .not (emptyTest (.place p)))),
         (4, do
           let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .lt)
           let a ← genE env .int d
@@ -150,7 +170,50 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (1, do pure (some (.unary .not (← genE env .bool d)))),
         (calls, callOf env .bool d),
         (traits, traitCallOf env .bool d),
-        (1, getterOf env .bool)]
+        (2, getterOf env .bool)]
+    | .string => orLeaf env t [
+        (3, pure none),
+        (4, do
+          let a ← genE env t d
+          let b ← textArg env d
+          pure (some (if ← lift (chance 1 3) then .binary .add b a else .binary .add a b))),
+        (1, do pure (some (.binary .mul (← genE env t d) (← lift repeatCount)))),
+        (3, do
+          let u ← lift (pick env.scalars .int)
+          pure (some (toText (← genE env u d)))),
+        (2, do
+          let some r ← receiver env d | pure none
+          pure (some (.method r (← lift (pick textMaps "upper")) []))),
+        (1, do
+          let some r ← receiver env d | pure none
+          let old ← textArg env d
+          pure (some (.method r "replace" [old, ← textArg env d]))),
+        (1, do
+          let some r ← receiver env d | pure none
+          let fill ← lift (pick [[], [Expr.str "*"], [.str "0"]] [])
+          pure (some (.method r (← lift (pick textPads "ascii_rjust")) (.int (← lift (below 12)) :: fill)))),
+        (1, do
+          -- The elements of a list, with a text between them that is no part of
+          -- that list (`join_own_element` in `tests/sweep/string-members/`).
+          let lists := env.scalars.eraseDups.map Ty.list
+          let some r ← if ← lift (chance 1 2) then receiver env 0 else
+            (some ∘ valuePlace) <$> lift textLit | pure none
+          let some p ← firstOf (lists.map (readPlace env)) | pure none
+          let c ← get
+          let roots (q : Place) := Place.root q :: ((c.var? (Place.root q)).map (·.roots)).getD []
+          if !(r matches .deref ..) && (roots r).any (roots p).contains then return none
+          pure (some (.method r "join" [.place p]))),
+        (1, do
+          -- A template in a literal is checked before the program runs.
+          let us ← (List.range (← lift (between 1 3))).mapM fun _ => lift (pick env.scalars .int)
+          let args ← us.mapM fun u => genE env u (d - 1)
+          let template := (← lift (pick texts "a")) ++ "|".intercalate (us.map fun _ => "{}")
+          pure (some (.method (valuePlace (.str template)) "format" args))),
+        (calls, callOf env t d),
+        (traits, traitCallOf env t d),
+        (1, transferOf env t),
+        (1, copyOf env t),
+        (2, getterOf env t)]
     | .struct s => orLeaf env t [
         (2, pure none),
         (3, do
@@ -165,6 +228,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (2, transferOf env t),
         (2, copyOf env t),
         (1, do
+          if env.copying t == .none then return none
           let some p ← readPlace env t | pure none
           pure (some (.listInit u [.place p]))),
         (calls, callOf env t d)]
@@ -184,6 +248,23 @@ either side. -/
 def operands (env : Env) (n : NumTy) (a : Expr) (d : Nat) : GC (Expr × Expr) := do
   let b ← if ← lift (chance 1 3) then lift (numberLit n) else genE env (.num n) d
   if ← lift (chance 1 3) then pure (b, a) else pure (a, b)
+termination_by (d, 1)
+
+/-- A string where any string is taken: a bare literal one time in three. -/
+def textArg (env : Env) (d : Nat) : GC Expr := do
+  if ← lift (chance 1 3) then lift textLit else genE env .string d
+termination_by (d, 1)
+
+/-- A string that a method follows: one in a place, or the value of a call or
+an operator. -/
+def receiver (env : Env) (d : Nat) : GC (Option Place) := do
+  if ← lift (chance 1 2) then
+    if let some p ← readPlace env .string then return some p
+  attempt do
+    match ← genE env .string d with
+    | .place p => pure (some p)
+    | e@(.call ..) | e@(.binary ..) | e@(.method ..) => pure (some (valuePlace e))
+    | _ => pure none
 termination_by (d, 1)
 
 /-- A call of a function declared so far whose result is `t`, with an
@@ -225,6 +306,8 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
   if env.isArchetype p.ty && (p.conv == .read || p.conv == .owned) then
     if p.conv == .owned then return ← archetypeOf env p.ty
     return (← readPlace env p.ty).map .place
+  if p.ty == .string && (p.conv == .read || p.conv == .owned) && (← lift (chance 1 4)) then
+    return some (← lift textLit)
   match p.conv, p.ty with
   | .read, .num _ | .read, .bool | .owned, _ => pure (some (← genE env p.ty d))
   | .read, t => do

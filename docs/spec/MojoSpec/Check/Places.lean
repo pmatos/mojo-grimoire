@@ -80,6 +80,8 @@ Both rejections are checks of the flow phase, which the type phase skips
 invalidated.
 A method of an optional value named without a call is
 `unsupportedBoundMethod`.
+A view has element places too, which are places in what it shows. They may
+be changed when the view can change its elements.
 :::
 
 :::readable MojoGrimoire.Check.rangeIndexed MojoGrimoire.Check.rangeIndexBase.indexed MojoGrimoire.Check.rangeIndexBase (pin := MojoGrimoire.Check.checkAssign) (pin := MojoGrimoire.Check.subscriptType)
@@ -162,7 +164,7 @@ MojoGrimoire.Check.iteratorOrigins 17371001191730988156
 
 MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
 
-MojoGrimoire.Check.iteratorSources 10566148800646025148
+MojoGrimoire.Check.iteratorSources 420344848606095949
 
 MojoGrimoire.Check.iteratorArray 8646908472103808651
 
@@ -192,7 +194,7 @@ MojoGrimoire.Check.requireInit 16662098213804381070
 
 MojoGrimoire.Check.readPlace 8865780632179768408
 
-MojoGrimoire.Check.memberTy 2200771706147793447
+MojoGrimoire.Check.memberTy 10315518857591803027
 
 MojoGrimoire.Check.rejectLackedMember 15481043153060717237
 
@@ -208,13 +210,14 @@ MojoGrimoire.Check.typedPrefix 2457486223890529553
 
 MojoGrimoire.Check.rangeIndexed 2834710257749250333
 
-MojoGrimoire.Check.checkAssign 10427931317111831613
+MojoGrimoire.Check.checkAssign 1231633728128748275
+
 
 MojoGrimoire.Check.bindsSourceName 13531871300622531402
 
 MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
 
-MojoGrimoire.Check.subscriptType 11575161715870603419
+MojoGrimoire.Check.subscriptType 16676270499933838808
 
 MojoGrimoire.Check.rangeIndexBase 17347410196062887249
 

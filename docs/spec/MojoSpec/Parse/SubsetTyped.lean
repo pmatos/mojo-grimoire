@@ -44,14 +44,9 @@ a value, `x.m(…)`, is outside the subset: Mojo evaluates `x` and then
 calls the method without it.
 :::
 
-:::readable MojoGrimoire.Parse.sliceBoundFits MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
-*Definition: slices outside the subset.* A slice of a list with no step,
-or with a step of type `None`, gives a view into the list, a `Span`, and
-is outside the subset when its parts fit: each is no list literal, and its
-type is $`\mathsf{Int}` or `None`, or is not known. When a part does not
-fit, the program is checked, and rejected. A slice of an array with no
-step is outside the subset, and so is a slice of a user-defined struct
-that declares `__getitem__`. A $`\mathsf{Bool}`, a struct with no getter
+:::readable MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
+*Definition: slices outside the subset.* A slice of a user-defined struct
+that declares `__getitem__` is outside the subset. A $`\mathsf{Bool}`, a struct with no getter
 and an undeclared variable have errors of their own. Slicing a range
 gives `typeMismatch`, even in a reference binding. String slices
 also have their own diagnostics. A contiguous slice needs an explicit
@@ -60,6 +55,13 @@ outside the subset. So does a `ref` bound to a strided
 list slice.
 If `var List` binds a range, the brackets in `List[i]()` and in an
 annotation such as `List[Int]` denote a subscript. Its index is checked.
+:::
+
+:::readable MojoGrimoire.Parse.outsideLateView MojoGrimoire.Parse.outsideViewConditional
+*Views outside the subset.* A variable that holds a view and is declared
+with no initial value is outside the subset, since nothing in its
+declaration tells which elements it may show. So is a conditional expression
+one of whose values is a view.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope.assigned
@@ -144,11 +146,15 @@ MojoGrimoire.Parse.outsideValueTransfer 7102121154704917826
 
 MojoGrimoire.Parse.outsideValueLoop 9189926254518823423
 
+MojoGrimoire.Parse.outsideLateView 7277787022111926541
+
+MojoGrimoire.Parse.outsideViewConditional 9171627261118304731
+
 MojoGrimoire.Parse.TyEnv.valueRooted 9341719158559929779
 
 MojoGrimoire.Parse.outsideBuiltinValue 10254208960768115515
 
-MojoGrimoire.Parse.TyEnv.iterationType 17888152909970500002
+MojoGrimoire.Parse.TyEnv.iterationType 3326835129212818938
 
 MojoGrimoire.Parse.TyEnv.rangeResult 15613520639727838386
 
@@ -176,11 +182,12 @@ MojoGrimoire.Parse.Stmt.typedOutside 16574035665801100496
 
 MojoGrimoire.Parse.foundTyped 5648563845792448933
 
-MojoGrimoire.Parse.Stmt.ownTypedOutside 7911437823702412723
+MojoGrimoire.Parse.Stmt.ownTypedOutside 9796923026160154932
 
-MojoGrimoire.Parse.Expr.listTypedOutside 15681191444427020491
+MojoGrimoire.Parse.Expr.listTypedOutside 6261501055058734804
 
-MojoGrimoire.Parse.Expr.typedOutside 9233687093315357605
+MojoGrimoire.Parse.Expr.typedOutside 7012413382214870909
+
 
 MojoGrimoire.Parse.Place.typedOutside 5891792217736778597
 
@@ -190,9 +197,7 @@ MojoGrimoire.Parse.TypedScope 15954265077330702221
 
 MojoGrimoire.Parse.TypedScope.assigned 16710534946488827133
 
-MojoGrimoire.Parse.sliceBoundFits 3346737952013264740
-
-MojoGrimoire.Parse.TypedScope.sliceOutside 4528741579563047904
+MojoGrimoire.Parse.TypedScope.sliceOutside 14686893066782511832
 
 MojoGrimoire.Parse.refBindingOutside 11047147489091247033
 
@@ -204,11 +209,12 @@ MojoGrimoire.Check.resolveMethodArgs 6118713600593402581
 MojoGrimoire.Parse.TyEnv.indexResult 17136901017830781625
 
 
-MojoGrimoire.Parse.TypedScope.methodOutside 3120014437861831226
+MojoGrimoire.Parse.TypedScope.methodOutside 6833120308174806254
 
 MojoGrimoire.Parse.collectionApplication 7835032355407247651
 
-MojoGrimoire.Parse.primary 14117393567805764459
+MojoGrimoire.Parse.primary 5842738856503990214
+
 
 MojoGrimoire.Parse.TyEnv.collectionUse 8255113053562884967
 
@@ -216,7 +222,8 @@ MojoGrimoire.Parse.TyEnv.rangeRead 16963004450323990044
 
 MojoGrimoire.Parse.inferExpr 11528688358669361952
 
-MojoGrimoire.Parse.inferSimpleStmt 2211978720288325894
+MojoGrimoire.Parse.inferSimpleStmt 7975002785058741337
+
 
 MojoGrimoire.Parse.outsideOperatorWrite 15837692173173851063
 
