@@ -1,0 +1,29 @@
+# Current decisions: what a program finds around it
+
+A page of [semantics.md](semantics.md).
+
+What a program reads and changes outside its own values is one value of the
+machine, `MojoGrimoire.Core.System`, with which a run starts
+(ADR-2026-12-23-0720). The human ruled on 2026-12-23 that the model reads
+files, `input()` and arguments. Rejected: asking the real system during a run,
+which would make a result depend on the machine.
+
+- **What it holds:** the arguments, the variables of the environment, the bytes
+  of standard input, and the files and directories below the directory where the
+  program runs. By default there is none of it but the program's own name.
+- **The operations** follow Linux: a descriptor is the lowest free number, each
+  has a position of its own, and an error has the number that `errno` would
+  have. On 1,500 random sequences, 56,280 operations, the results and the files
+  left were those of Linux, except where the operation is outside the subset.
+- **Outside the subset:** a path that starts with `/` or leads out of the
+  directory of the run, a move in standard input or in a directory, and any
+  operation at compile time (`Machine.system` is `none` there). There are no
+  permissions and no links.
+- **The library** gets its functions one by one. Each is made of these
+  operations through `onSystem` and gives the text of its own errors.
+- **The command line** gives a program only what it names: `--root DIR`,
+  `--stdin`, `--env NAME=TEXT` and the arguments after `--`
+  (`MojoGrimoire.Driver.Surroundings`). Files that the run changed are written
+  back when it ends, also after a run-time error.
+- **A probe** states its input beside its program
+  ([how](../../tests/conformance/README.md#programs-that-need-an-input)).

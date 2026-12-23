@@ -33,9 +33,9 @@
     "notes": "provisional ruling, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-14",
-    "reproduces": true,
-    "result": "crashes while it resolves the body of the struct, with no diagnostic, at the default level and with -O0, as on 1.3.0.dev2026111905. The later nightly 1.4.0.dev2026121615 no longer crashes: it accepts each shape as an overload, which is why `upstream.status` is `fixed-upstream` (#1584)"
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
+    "reproduces": false,
+    "result": "no longer crashes (run 51282978572 of `nightly-mojo.yml`). On the pin: crashes while it resolves the body of the struct, with no diagnostic, at the default level and with -O0, as on 1.3.0.dev2026111905. The later nightly 1.4.0.dev2026121615 no longer crashes: it accepts each shape as an overload, which is why `upstream.status` is `fixed-upstream` (#1584)"
   }
 }

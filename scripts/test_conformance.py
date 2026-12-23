@@ -394,6 +394,7 @@ def load_tests(loader, tests, _pattern):
     import test_conformance_claims
     import test_conformance_differ
     import test_conformance_gm
+    import test_conformance_input
     import test_conformance_lists
     import test_conformance_nightly
     import test_conformance_patterns
@@ -408,6 +409,7 @@ def load_tests(loader, tests, _pattern):
         test_conformance_claims,
         test_conformance_differ,
         test_conformance_gm,
+        test_conformance_input,
         test_conformance_lists,
         test_conformance_nightly,
         test_conformance_patterns,
