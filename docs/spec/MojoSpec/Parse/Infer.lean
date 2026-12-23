@@ -90,32 +90,34 @@ call borrows written as a borrowed place (`borrowProgram`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
+The origins in the types of each signature are found before inference
+(`declaredOrigins`).
 :::
 
 ```pins
-MojoGrimoire.Parse.FunDecl.inferStart 6063827628143185699
+MojoGrimoire.Parse.FunDecl.inferStart 4068280807600911894
 
-MojoGrimoire.Parse.inferBlock 9900179104255026038
+MojoGrimoire.Parse.inferBlock 10051508247455143276
 
 
-MojoGrimoire.Parse.borrowReturned 12098330295528288373
+MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
-MojoGrimoire.Parse.borrowReturnedIn 5092643093023748585
+MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
 
-MojoGrimoire.Parse.inferFun 2207110531048549101
+MojoGrimoire.Parse.inferFun 8499057330695752215
 
-MojoGrimoire.Parse.inferStruct 17588272847869368028
+MojoGrimoire.Parse.inferStruct 1130725438402214616
 
-MojoGrimoire.Parse.inferProgram 8097177025292747373
+MojoGrimoire.Parse.inferProgram 11033903488176167484
 
-MojoGrimoire.Parse.inferRaw 8168286753656263273
+MojoGrimoire.Parse.inferRaw 16027233961283867206
 
-MojoGrimoire.Parse.parse 11898110500683748399
+MojoGrimoire.Parse.parse 909073263098664137
 
-MojoGrimoire.Parse.inferDeclared 6290860726529709107
+MojoGrimoire.Parse.inferDeclared 4166453173504041019
 
-MojoGrimoire.Parse.inferWithTuples 13872079326384704620
+MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 
-MojoGrimoire.Parse.testedLoop 3988742745629151284
+MojoGrimoire.Parse.testedLoop 6407391156893366924
 
 ```

@@ -18,8 +18,8 @@ names, and on a document with no pins block.
 says only that the module's `/-! -/` docs were read. A changed
 declaration means reading its block again, and the module docs where they
 speak of it, before its line is set. `MojoSpecSite/Pins.lean` and
-`MojoSpecSite/ReadableElab.lean` implement this. It refines how
-ADR-2026-11-15-2030 pins blocks.
+`MojoSpecSite/ReadableElab.lean` implement this. ADR-2026-11-15-2030 says
+what a fingerprint covers.
 
 ## Why
 

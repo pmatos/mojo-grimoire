@@ -67,6 +67,8 @@ names in order, until a name it does not know, once it has resolved the
 types of the parameters and the result, and before the other
 parameters' conventions. Where a reference result is allowed, its type may
 be $`\mathsf{None}`, but the body has no location of that type to return.
+The parameters that the origin of a returned pointer names are subject to the
+same rule.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -148,53 +150,53 @@ other type has none.
 :::
 
 ```pins
-MojoGrimoire.Check.registerOrigins 543139154048157435
+MojoGrimoire.Check.registerOrigins 17736200209017178927
 
-MojoGrimoire.Check.resolveReached 16121004526835501959
+MojoGrimoire.Check.resolveReached 3205681743779236478
 
-MojoGrimoire.Check.resolveConformances 2958343842664375834
+MojoGrimoire.Check.resolveConformances 4925080503002273990
 
-MojoGrimoire.Check.resolveParams 2087275070777312758
+MojoGrimoire.Check.resolveParams 18067638535135051351
 
-MojoGrimoire.Check.resolveSignature 3248677517326580715
+MojoGrimoire.Check.resolveSignature 11546152519467064841
 
-MojoGrimoire.Check.checkOrigin 3105576092997947731
+MojoGrimoire.Check.checkOrigin 8518499984250578250
 
-MojoGrimoire.Check.originNames 9984111894939080948
+MojoGrimoire.Check.originNames 9876735308171453155
 
-MojoGrimoire.Check.methodSignature 9968498861600120678
+MojoGrimoire.Check.methodSignature 9023502992535495887
 
-MojoGrimoire.Check.operatorArity 10672225867324391013
+MojoGrimoire.Check.operatorArity 11910452758639536587
 
-MojoGrimoire.Check.operatorMisfit 17224459516002925283
+MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.methodResolution 4610985746920235862
+MojoGrimoire.Check.methodResolution 8386552603133521402
 
-MojoGrimoire.Check.funResolution 1209621102047436614
+MojoGrimoire.Check.funResolution 17515352728907814038
 
-MojoGrimoire.Check.calleeResolution 11135203292454645404
+MojoGrimoire.Check.calleeResolution 2909343551510868380
 
-MojoGrimoire.Check.resolvedEarly 18343617273515696394
+MojoGrimoire.Check.resolvedEarly 18276516948261472475
 
-MojoGrimoire.Check.resolveCallee 9522956877267364383
+MojoGrimoire.Check.resolveCallee 8446432526991364663
 
-MojoGrimoire.Check.lateResolution 4227208632450965044
+MojoGrimoire.Check.lateResolution 8492879482256260199
 
-MojoGrimoire.Check.structMisfit 3050517955502977220
+MojoGrimoire.Check.structMisfit 6465541099249038405
 
-MojoGrimoire.Check.resolvedFrom 711748836283772664
+MojoGrimoire.Check.resolvedFrom 13693624918046340705
 
-MojoGrimoire.Check.resolvedInOrder 11637553690447949400
+MojoGrimoire.Check.resolvedInOrder 999416154352118681
 
-MojoGrimoire.Check.subscriptCallee 15008275132665462168
+MojoGrimoire.Check.subscriptCallee 1639832414866707903
 
 MojoGrimoire.Check.methodResolution_inOrder 17426086143513272265
 
 MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 
-MojoGrimoire.Check.inferredOperatorArity 15906790980712143704
+MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 
-MojoGrimoire.Check.malformedRepeat 9456314396589147337
+MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.namedLookupOperators 16100857725655172875
+MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 ```

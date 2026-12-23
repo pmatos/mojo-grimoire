@@ -38,15 +38,15 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 18233532868398847364
+MojoGrimoire.Parse.TyEnv.waits 12283126120397035193
 
-MojoGrimoire.Parse.TyEnv.convertsArg 7641857382045312210
+MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
-MojoGrimoire.Parse.hasConversions 12098295389633988016
+MojoGrimoire.Parse.hasConversions 408383929183260023
 
-MojoGrimoire.Parse.TyEnv.inert 12211700603324008324
+MojoGrimoire.Parse.TyEnv.inert 17917919962670200934
 
-MojoGrimoire.Parse.TyEnv.settled 8412468486505556754
+MojoGrimoire.Parse.TyEnv.settled 18194814828640365097
 
-MojoGrimoire.Parse.TyEnv.storedAs 11624671940490425796
+MojoGrimoire.Parse.TyEnv.storedAs 148599141326192887
 ```

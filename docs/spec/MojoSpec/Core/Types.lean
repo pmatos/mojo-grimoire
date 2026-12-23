@@ -125,7 +125,7 @@ also of the parameters and the result of a function type.
 
 :::readable MojoGrimoire.Core.Ty.byValue
 *Definition: values used by value.* Mojo copies a number, a
-$`\mathsf{Bool}`, a $`\mathsf{None}` or a function value where it would otherwise use its location: when it is
+$`\mathsf{Bool}`, a $`\mathsf{None}`, a pointer or a function value where it would otherwise use its location: when it is
 passed to a `read` parameter, and when it is transferred with `^`, which
 does not move it.
 :::
@@ -250,31 +250,31 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 :::
 
 ```pins
-MojoGrimoire.Core.ListTraversal 8625177030352959936
+MojoGrimoire.Core.ListTraversal 15150155363943923527
 
-MojoGrimoire.Core.Name 17987575212195285839
+MojoGrimoire.Core.Name 1001555193360169021
 
-MojoGrimoire.Core.Name.isStart 17150730633060332776
+MojoGrimoire.Core.Name.isStart 2222413559883163121
 
-MojoGrimoire.Core.Name.isContinue 5883268028429619146
+MojoGrimoire.Core.Name.isContinue 3661293612122695077
 
-MojoGrimoire.Core.Name.isIdentifier 1039805752089290962
+MojoGrimoire.Core.Name.isIdentifier 15360539626709646876
 
 MojoGrimoire.Core.Name.scanned_isIdentifier 14910468100224229618
 
-MojoGrimoire.Core.Name.loopExits 7095734698029028789
+MojoGrimoire.Core.Name.loopExits 17269032901325058248
 
-MojoGrimoire.Core.Name.keywords 5512139460937007926
+MojoGrimoire.Core.Name.keywords 16705694696628628281
 
-MojoGrimoire.Core.Name.isStructName 13535782712176349965
+MojoGrimoire.Core.Name.isStructName 333205970629894182
 
 MojoGrimoire.Core.Ty 7738483193480295133
 
-MojoGrimoire.Core.hiddenTy 9601357363893196970
+MojoGrimoire.Core.hiddenTy 14935599371562778402
 
-MojoGrimoire.Core.Ty.hidden 17270164343786974835
+MojoGrimoire.Core.Ty.hidden 13299840963217537824
 
-MojoGrimoire.Core.Ty.byValue 15296751620447012470
+MojoGrimoire.Core.Ty.byValue 1982801524571418546
 
 MojoGrimoire.Core.Conv 11609666784133341925
 
@@ -282,41 +282,41 @@ MojoGrimoire.Core.UnOp 16792506552826566453
 
 MojoGrimoire.Core.BinOp 16759173266480774122
 
-MojoGrimoire.Core.BinOp.ofMethod 6994519366655477426
+MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
-MojoGrimoire.Core.BinOp.arith 11672204340546479857
+MojoGrimoire.Core.BinOp.arith 7702598924476327117
 
-MojoGrimoire.Core.wrap 5192640480932598721
+MojoGrimoire.Core.wrap 7298779235526811806
 
-MojoGrimoire.Core.overloadName 4214391160982324477
+MojoGrimoire.Core.overloadName 8839912704566241859
 
-MojoGrimoire.Core.baseName 9169530580400445186
+MojoGrimoire.Core.baseName 12391134362860773503
 
-MojoGrimoire.Core.noMatchName 11853470893304623526
+MojoGrimoire.Core.noMatchName 3380364885549218648
 
-MojoGrimoire.Core.ambiguousName 14234876996064175691
+MojoGrimoire.Core.ambiguousName 18103193993341619931
 
-MojoGrimoire.Core.isNoMatchName 4967537505748102285
+MojoGrimoire.Core.isNoMatchName 13470814106124841654
 
-MojoGrimoire.Core.isAmbiguousName 18085662206562617756
+MojoGrimoire.Core.isAmbiguousName 17137597570764382797
 
-MojoGrimoire.Core.markedBaseName 2681067213560252006
+MojoGrimoire.Core.markedBaseName 10227330432262050497
 
 MojoGrimoire.Core.FnParams 12854534982196821476
 
-MojoGrimoire.Core.FnParams.hidden 4229773870785304809
+MojoGrimoire.Core.FnParams.hidden 7514722358400523366
 
 MojoGrimoire.Core.FnParams.hidden_eq_none_iff 1883915229137670452
 
-MojoGrimoire.Core.Ty.reprTerm 9115622453688068781
+MojoGrimoire.Core.Ty.reprTerm 11775761013603454821
 
-MojoGrimoire.Core.FnParams.reprTerm 17200979389109213302
+MojoGrimoire.Core.FnParams.reprTerm 16595888365388929767
 
-MojoGrimoire.Core.FnParams.toList 12025455881881856175
+MojoGrimoire.Core.FnParams.toList 2326073631249692408
 
-MojoGrimoire.Core.FnParams.ofList 6531379420254849735
+MojoGrimoire.Core.FnParams.ofList 10549953213536724867
 
-MojoGrimoire.Core.FnParams.types 6032071377660731538
+MojoGrimoire.Core.FnParams.types 1614918838863765866
 
 MojoGrimoire.Core.FnParams.types_nil 15195356372300403144
 
@@ -326,23 +326,23 @@ MojoGrimoire.Core.Ty.ind 9624575082441912359
 
 MojoGrimoire.Core.FnParams.ind 6400761189152211569
 
-MojoGrimoire.Core.literalTy 7013453085665354427
+MojoGrimoire.Core.literalTy 14173418266466173109
 
-MojoGrimoire.Core.Ty.int 2671250945892828103
+MojoGrimoire.Core.Ty.int 3791865907007715100
 
-MojoGrimoire.Core.Ty.isNum 16995023433009710418
+MojoGrimoire.Core.Ty.isNum 12161867794184719056
 
-MojoGrimoire.Core.UnOp.isArithmetic 15142464663989865945
+MojoGrimoire.Core.UnOp.isArithmetic 17257487088372860803
 
-MojoGrimoire.Core.BinOp.isBitwise 16074498993666203113
+MojoGrimoire.Core.BinOp.isBitwise 16844698379398527156
 
-MojoGrimoire.Core.BinOp.intOp? 10575123921828548143
+MojoGrimoire.Core.BinOp.intOp? 1238532289112987358
 
-MojoGrimoire.Core.BinOp.floatOp? 3094251701226419904
+MojoGrimoire.Core.BinOp.floatOp? 15648384349345827958
 
-MojoGrimoire.Core.BinOp.floatCmp? 9413500850461204401
+MojoGrimoire.Core.BinOp.floatCmp? 15168424397533728530
 
-MojoGrimoire.Core.overloadIndex 4638691180238061919
+MojoGrimoire.Core.overloadIndex 12694516303182708125
 
 MojoGrimoire.Core.ViewAccess 6625130843439500168
 

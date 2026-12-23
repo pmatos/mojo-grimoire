@@ -26,11 +26,11 @@ to a `ref` parameter can when the caller's place can change.
 :::
 
 ```pins
-MojoGrimoire.Parse.openOrigins 0
+MojoGrimoire.Parse.openOrigins 15524240340080369870
 
-MojoGrimoire.Parse.paramLocated 0
+MojoGrimoire.Parse.paramLocated 7626915950940145768
 
-MojoGrimoire.Parse.FunDecl.origins 0
+MojoGrimoire.Parse.FunDecl.origins 11485530094279484561
 
-MojoGrimoire.Parse.declaredOrigins 0
+MojoGrimoire.Parse.declaredOrigins 5310568283354459746
 ```

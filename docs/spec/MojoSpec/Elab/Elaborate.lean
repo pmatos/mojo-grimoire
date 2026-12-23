@@ -175,6 +175,8 @@ returns the slots live before it, those of `liveStmt`, with its explicit
 form. A declaration with no value appears as written.
 A while test that returns a Boolean reference keeps its origins until execution reads the Boolean. Either outgoing edge releases any origin
 whose last use was the test.
+A declared pointer reads nothing of what it may point to, so its declaration
+keeps no slot until a copy.
 :::
 
 :::readable MojoGrimoire.Elab.flatWrites MojoGrimoire.Elab.flatBlock_eq MojoGrimoire.Elab.elabFlat MojoGrimoire.Elab.elabBlockTree_eq_elabFlat
@@ -243,47 +245,47 @@ gives (`elabBody_live`), including for loops with `break` and `continue`.
 :::
 
 ```pins
-MojoGrimoire.Elab.elabStmt 16170278818032574263
+MojoGrimoire.Elab.elabStmt 4050089860297458436
 
 MojoGrimoire.Elab.flatWrites 9793831678767809875
 
 MojoGrimoire.Elab.flatBlock_eq 9773290289364674969
 
-MojoGrimoire.Elab.elabFlat 16345344164505434919
+MojoGrimoire.Elab.elabFlat 3783941127132833244
 
 MojoGrimoire.Elab.elabBlockTree_eq_elabFlat 1202026931851320923
 
-MojoGrimoire.Elab.elabBlockLive 17171864454929963572
+MojoGrimoire.Elab.elabBlockLive 8921023094555076963
 
-MojoGrimoire.Elab.elabBlock 17302016011124808687
+MojoGrimoire.Elab.elabBlock 16508067753363976873
 
-MojoGrimoire.Elab.elabBody 2867869639375978251
+MojoGrimoire.Elab.elabBody 1668468019755151093
 
-MojoGrimoire.Elab.ownedParams 5274301220578950193
+MojoGrimoire.Elab.ownedParams 17813571617926097473
 
-MojoGrimoire.Elab.paramEnv 3932934514540831441
+MojoGrimoire.Elab.paramEnv 3706944385301848458
 
-MojoGrimoire.Elab.outResult 7104727928106073074
+MojoGrimoire.Elab.outResult 13639155480744781698
 
 MojoGrimoire.Elab.outResult_nil 474485785732775423
 
-MojoGrimoire.Elab.skipEntry 9420252467333591785
+MojoGrimoire.Elab.skipEntry 10674952496235926474
 
 MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
-MojoGrimoire.Elab.elabFun 7957405069864517455
+MojoGrimoire.Elab.elabFun 17266684150065720947
 
-MojoGrimoire.Elab.elabStmtLive 9352932083420120817
+MojoGrimoire.Elab.elabStmtLive 12239099695248250938
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
-MojoGrimoire.Elab.elabStmtTree 1009267335644443948
+MojoGrimoire.Elab.elabStmtTree 14881796721601574549
 
-MojoGrimoire.Elab.elabBlockTree 16621828575807381272
+MojoGrimoire.Elab.elabBlockTree 9538405167028285031
 
-MojoGrimoire.Elab.elabIfWith 6383612473777487147
+MojoGrimoire.Elab.elabIfWith 10482519102830218469
 
-MojoGrimoire.Elab.elabLoopWith 119882220472582546
+MojoGrimoire.Elab.elabLoopWith 9284420761283837458
 
-MojoGrimoire.Elab.resultSlot 9646115260649175010
+MojoGrimoire.Elab.resultSlot 10289592127695868891
 ```

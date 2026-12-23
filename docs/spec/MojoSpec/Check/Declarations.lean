@@ -32,6 +32,8 @@ the declaration alone (`MojoGrimoire.Check.Shape`).
 declarable types, and its result type is declarable or $`\mathsf{None}`;
 a type in which a variable hides a name is `valueAsType`, and a type that
 names a struct the program does not declare is `unknownVariable`.
+So is an origin in one of these types that names neither a parameter nor an
+origin parameter.
 :::
 
 :::readable MojoGrimoire.Check.checkConformances
@@ -97,35 +99,35 @@ method `copy`, so a field named `copy` redefines it, `duplicate`
 :::
 
 ```pins
-MojoGrimoire.Check.checkDistinct 11816127125804813338
+MojoGrimoire.Check.checkDistinct 4570307363609692942
 
-MojoGrimoire.Check.checkFieldNames 9882130368146305851
+MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 9849106702708647902
+MojoGrimoire.Check.checkSignature 2781114944930507817
 
-MojoGrimoire.Check.checkConformances 10112668267693183502
+MojoGrimoire.Check.checkConformances 9570565090500803075
 
-MojoGrimoire.Check.containerStruct 15046687819098907900
+MojoGrimoire.Check.containerStruct 4402289356835674062
 
-MojoGrimoire.Check.nestedContainer 11960620570415897444
+MojoGrimoire.Check.nestedContainer 15257486730128099263
 
-MojoGrimoire.Check.paramStruct 5360124173207051785
+MojoGrimoire.Check.paramStruct 2080341942249607012
 
 MojoGrimoire.Check.DeclChecks 2546371346932652264
 
-MojoGrimoire.Check.overloadKind 7576087872825368724
+MojoGrimoire.Check.overloadKind 3920820879573277029
 
-MojoGrimoire.Check.initSignature 3048607112376124056
+MojoGrimoire.Check.initSignature 5549474464335377192
 
-MojoGrimoire.Check.initParams 15330393811932008241
+MojoGrimoire.Check.initParams 12780984065725115411
 
-MojoGrimoire.Check.checkInits 5870527473965822564
+MojoGrimoire.Check.checkInits 2256542477503881071
 
-MojoGrimoire.Check.checkInitDecls 12006158675098277709
+MojoGrimoire.Check.checkInitDecls 7916773712841855627
 
-MojoGrimoire.Check.checkDelCount 8709068749736729683
+MojoGrimoire.Check.checkDelCount 830814645139354052
 
-MojoGrimoire.Check.checkFieldDecls 1983305263216099504
+MojoGrimoire.Check.checkFieldDecls 9864320033050152003
 
-MojoGrimoire.Check.checkCopyField 3576141401962622404
+MojoGrimoire.Check.checkCopyField 290818496782107430
 ```

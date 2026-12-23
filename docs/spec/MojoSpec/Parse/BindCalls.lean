@@ -29,15 +29,15 @@ does, and those within a subscript before the subscript.
 
 ```pins
 
-MojoGrimoire.Parse.bindBinary 8011869007548988776
+MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 5474008417773456792
+MojoGrimoire.Parse.bindPlace 2504218784981348193
 
-MojoGrimoire.Parse.bindExpr 9171263767557388899
+MojoGrimoire.Parse.bindExpr 1243870712940471623
 
-MojoGrimoire.Parse.bindList 3415147452990305077
+MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 8664119890259846529
+MojoGrimoire.Parse.bindCalls 10584459060873027930
 
-MojoGrimoire.Parse.bindsIndex 15693202689221694109
+MojoGrimoire.Parse.bindsIndex 7989490347005198210
 ```

@@ -67,11 +67,11 @@ cleanup every destination of its body, but then goes on to those around it.
 :::
 
 ```pins
-MojoGrimoire.Elab.armInputs 6665963025496875297
+MojoGrimoire.Elab.armInputs 932910716437879712
 
 MojoGrimoire.Elab.expr_mem 616384810271298254
 
-MojoGrimoire.Elab.SameMembers 589619739847340154
+MojoGrimoire.Elab.SameMembers 8579937022027270770
 
 MojoGrimoire.Elab.SameMembers.refl 14899860681265705333
 
@@ -91,55 +91,55 @@ MojoGrimoire.Elab.contains_union_nil 9118684941878999312
 
 MojoGrimoire.Elab.simple_plain 17479741149981403784
 
-MojoGrimoire.Elab.stmtSum 13161256132305897247
+MojoGrimoire.Elab.stmtSum 14943782571212415577
 
 MojoGrimoire.Elab.LiveTree 4628938125306568035
 
-MojoGrimoire.Elab.blockSum 11954741977170542145
+MojoGrimoire.Elab.blockSum 9490310038105974499
 
-MojoGrimoire.Elab.treeStmt 2171998682983183803
+MojoGrimoire.Elab.treeStmt 352464525710052331
 
-MojoGrimoire.Elab.treeBlock 610661586618543000
+MojoGrimoire.Elab.treeBlock 14313880493736784404
 
 MojoGrimoire.Elab.stmtSum_mem 1935574092928534455
 
-MojoGrimoire.Elab.LiveTree.apply 18213993835380404054
+MojoGrimoire.Elab.LiveTree.apply 6993504134541319892
 
-MojoGrimoire.Elab.jumpsOut 4060193985955917380
+MojoGrimoire.Elab.jumpsOut 7918291791761224417
 
-MojoGrimoire.Elab.retSum 3853281456885767249
+MojoGrimoire.Elab.retSum 10494488536245364801
 
 MojoGrimoire.Elab.retSum_mem 12168945414920514398
 
 MojoGrimoire.Elab.NodeSum 9687681071630477321
 
-MojoGrimoire.Elab.NodeSum.at 7976882233323372761
+MojoGrimoire.Elab.NodeSum.at 6575292576976330850
 
-MojoGrimoire.Elab.closing 10899547698000919011
+MojoGrimoire.Elab.closing 11447717404150732209
 
 MojoGrimoire.Elab.WaySums 7837030010374372055
 
-MojoGrimoire.Elab.WaySums.at 4197871438201878705
+MojoGrimoire.Elab.WaySums.at 15705148226133177363
 
-MojoGrimoire.Elab.WaySums.of 9467827770043735873
+MojoGrimoire.Elab.WaySums.of 17093432979623823460
 
 MojoGrimoire.Elab.WaySums.of_at 12422602168854639406
 
-MojoGrimoire.Elab.wayInput 9544846352372080655
+MojoGrimoire.Elab.wayInput 8641701878107757521
 
-MojoGrimoire.Elab.armSums 14939952172727587959
+MojoGrimoire.Elab.armSums 329419065500260194
 
-MojoGrimoire.Elab.LiveTree.leaves 5148335778457156165
+MojoGrimoire.Elab.LiveTree.leaves 6981661078196099580
 
 MojoGrimoire.Elab.LiveTree.leaves_node 16745617663713822706
 
-MojoGrimoire.Elab.wayPasses 10587136045228803242
+MojoGrimoire.Elab.wayPasses 16744008882880152532
 
-MojoGrimoire.Elab.armWays 10241123828940537099
+MojoGrimoire.Elab.armWays 4735386535415966523
 
 MojoGrimoire.Elab.armWays_contains 714394537717684862
 
-MojoGrimoire.Elab.loopWays 13870560593138863034
+MojoGrimoire.Elab.loopWays 14902323133766805886
 
 MojoGrimoire.Elab.loopWays_contains 3516704469508983981
 

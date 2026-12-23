@@ -45,19 +45,19 @@ is counted separately.
 :::
 
 ```pins
-MojoGrimoire.Elab.Flat.simple 2909515559544161617
+MojoGrimoire.Elab.Flat.simple 17432952295744969529
 
-MojoGrimoire.Elab.Flat.candidates 12960372071197345173
+MojoGrimoire.Elab.Flat.candidates 6803883002939308447
 
 MojoGrimoire.Elab.Flat.candidates_cover 18025616244164052615
 
-MojoGrimoire.Elab.Flat.writes 8939775325987397217
+MojoGrimoire.Elab.Flat.writes 15415126130320273417
 
 MojoGrimoire.Elab.Flat.retained_eq 18089694149057785390
 
 MojoGrimoire.Elab.Flat.Result 17565808747731433694
 
-MojoGrimoire.Elab.Flat.run 6094197200036184786
+MojoGrimoire.Elab.Flat.run 6426082136440174428
 
 MojoGrimoire.Elab.Flat.run_sum 10972248699202653668
 ```

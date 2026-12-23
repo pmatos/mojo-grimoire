@@ -33,17 +33,17 @@ type $`T`:
 :::
 
 ```pins
-MojoGrimoire.Check.pointerMaker 0
+MojoGrimoire.Check.pointerMaker 12219713390485648566
 
-MojoGrimoire.Check.pointerTo 0
+MojoGrimoire.Check.pointerTo 11412819247209104617
 
-MojoGrimoire.Check.pointerMakerSig 0
+MojoGrimoire.Check.pointerMakerSig 4094004366792377180
 
-MojoGrimoire.Check.offsetPlace 0
+MojoGrimoire.Check.offsetPlace 4381344674726967185
 
-MojoGrimoire.Check.pointeeMethod 0
+MojoGrimoire.Check.pointeeMethod 9725998436309865837
 
-MojoGrimoire.Check.anyPointer 0
+MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 0
+MojoGrimoire.Check.pointerMethod 9885376852579600434
 ```

@@ -69,20 +69,20 @@ fields.
 :::
 
 ```pins
-MojoGrimoire.Interp.dropPresent 9781665628453556616
+MojoGrimoire.Interp.dropPresent 23407230604891516
 
 
-MojoGrimoire.Interp.callEnds 16763295900519603438
+MojoGrimoire.Interp.callEnds 10026007535166757763
 
-MojoGrimoire.Interp.finishRaised 10339264406534141001
+MojoGrimoire.Interp.finishRaised 5947175912652410346
 
-MojoGrimoire.Interp.finishCall 295088681067756000
+MojoGrimoire.Interp.finishCall 1804242628859740382
 
-MojoGrimoire.Interp.callTemps 13986705694757723559
+MojoGrimoire.Interp.callTemps 686839634590284241
 
-MojoGrimoire.Interp.evalReleased 12263186081368094205
+MojoGrimoire.Interp.evalReleased 2008140379927274064
 
-MojoGrimoire.Interp.lateDrops 1810666862093070403
+MojoGrimoire.Interp.lateDrops 17990633783805464721
 
-MojoGrimoire.Interp.callTurned 18023459729452538640
+MojoGrimoire.Interp.callTurned 1408026094000202581
 ```

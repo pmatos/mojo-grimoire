@@ -45,13 +45,13 @@ moves nothing.
 
 ```pins
 
-MojoGrimoire.Parse.renameInits 16257904351935987909
+MojoGrimoire.Parse.renameInits 5730559540645086259
 
-MojoGrimoire.Parse.withInits 17281696558928639179
+MojoGrimoire.Parse.withInits 8509172062395326244
 
-MojoGrimoire.Parse.initCandidates 14916179060250169481
+MojoGrimoire.Parse.initCandidates 3757511054482220317
 
-MojoGrimoire.Parse.implicitInit? 9378713172182212649
+MojoGrimoire.Parse.implicitInit? 9489190089786814721
 
-MojoGrimoire.Parse.converted? 16227811651498551681
+MojoGrimoire.Parse.converted? 7692318317070629439
 ```

@@ -250,26 +250,31 @@ A standalone call that returns a reference through a `var` origin
 does not read the result. A discard of that result does read it,
 and is rejected as `uninitializedUse`.
 An assignment to a variable that holds a view follows the rule of views.
+A variable declared with a pointer type that leaves its origin open needs a
+value, and is `invalidType` without one. An assignment to a variable that holds
+a pointer makes it valid again, and a pointer that does not convert gives the
+error of the rule on such pointers. A reference bound to the target of a pointer
+needs that target.
 :::
 ```pins
-MojoGrimoire.Check.cannotEndPart 10894261187720646252
+MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
-MojoGrimoire.Check.touchedAfterMove 3732461358261770111
+MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 15618812416820413773
+MojoGrimoire.Check.checkDeclInput 8399501925616797347
 
-MojoGrimoire.Check.checkDecl 13041265496956545780
+MojoGrimoire.Check.checkDecl 1916243768484243097
 
-MojoGrimoire.Check.checkDiscardDecl 4312740950627422233
+MojoGrimoire.Check.checkDiscardDecl 2275585146772029165
 
-MojoGrimoire.Check.checkAssign 8060164418802170201
+MojoGrimoire.Check.checkAssign 13773863457240219504
 
 
-MojoGrimoire.Check.listUnknown 5001572640992420679
+MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 612073898953295008
+MojoGrimoire.Check.checkSimple 13688405161185746590
 
-MojoGrimoire.Check.rangeIndexBase 17347410196062887249
+MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.checkConstructed 219512331232749966
+MojoGrimoire.Check.checkConstructed 1456227588129336084
 ```

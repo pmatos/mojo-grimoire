@@ -30,7 +30,8 @@ the write then rejects: `mk(1).n = 5` is `immutablePlace`. Thus `f(p).a += g()` 
 operation both reads and writes the field. In `xs[f()] += g()`, `f` runs
 once, before `g`, and the read and the write use the same index. So `f`
 may change what it reads: with `c = range(2)`, `xs[next(c)] += 1` takes one
-value from `c`. A subscript whose getter returns a reference, of a struct
+value from `c`. The target of a pointer is found first too, once (`bindPointed`):
+`q()[].n += 1` calls `q` once. A subscript whose getter returns a reference, of a struct
 that declares no `__setitem__`, is assigned through that reference, which
 the getter's call returns before the value is evaluated: in
 `g[bump(k)] = bump(k)` the getter runs between the two calls of `bump`.
@@ -149,65 +150,66 @@ what $`e` reads before the setter reads the index.
 :::
 
 ```pins
-MojoGrimoire.Parse.targetCall 2093746185380047175
+MojoGrimoire.Parse.targetCall 13850750754608630769
 
-MojoGrimoire.Parse.bindTarget 17985697267814337744
+MojoGrimoire.Parse.bindTarget 17725322727444391397
 
-MojoGrimoire.Parse.bindPointed 0
+MojoGrimoire.Parse.saveDestination 14100079108243466380
 
-MojoGrimoire.Parse.saveDestination 10851487444123663211
+MojoGrimoire.Parse.bindPointed 5630906928204008083
 
-MojoGrimoire.Parse.genericIndexArg 13740909591431573889
 
-MojoGrimoire.Parse.savesIndices 13936332004685097193
+MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
-MojoGrimoire.Parse.intIndices 6910705071143703804
+MojoGrimoire.Parse.savesIndices 12069769460793380870
 
-MojoGrimoire.Parse.placeRunsCall 7507280383140762262
+MojoGrimoire.Parse.intIndices 13606429134506947076
 
-MojoGrimoire.Parse.exprRunsCall 2082604737024222045
+MojoGrimoire.Parse.placeRunsCall 4220768538867406399
 
-MojoGrimoire.Parse.anyRunsCall 13367656444485889751
+MojoGrimoire.Parse.exprRunsCall 10413759150024202468
 
-MojoGrimoire.Parse.inElement 1936799710345090909
+MojoGrimoire.Parse.anyRunsCall 3700036221347523856
 
-MojoGrimoire.Parse.indexStays 12117195425764795022
+MojoGrimoire.Parse.inElement 16128143565911293704
 
-MojoGrimoire.Parse.getsReference 13622856785225628886
+MojoGrimoire.Parse.indexStays 667485472506156489
 
-MojoGrimoire.Parse.variableIndex 2466029777160263937
+MojoGrimoire.Parse.getsReference 2378912157777178097
 
-MojoGrimoire.Parse.getterCalls 17510206087188034377
+MojoGrimoire.Parse.variableIndex 2785626162850255632
 
-MojoGrimoire.Parse.getterCallsIn 1311352755035533318
+MojoGrimoire.Parse.getterCalls 14693188222822317750
 
-MojoGrimoire.Parse.lateElement 18085682454692799455
+MojoGrimoire.Parse.getterCallsIn 5344286816384398807
 
-MojoGrimoire.Parse.elementAfterValue 6385288674706487082
+MojoGrimoire.Parse.lateElement 5205248974833856642
 
-MojoGrimoire.Parse.lateStore 14450026129818354245
+MojoGrimoire.Parse.elementAfterValue 826615383972758111
 
-MojoGrimoire.Parse.lateBase 14092617401572043362
+MojoGrimoire.Parse.lateStore 10931179568155429279
 
-MojoGrimoire.Parse.lateSave 6091394092824248720
+MojoGrimoire.Parse.lateBase 197960716116769543
 
-MojoGrimoire.Parse.movedKeys 7636921183064122808
+MojoGrimoire.Parse.lateSave 18320752891006296665
 
-MojoGrimoire.Parse.movedArgs 4547539914201829715
+MojoGrimoire.Parse.movedKeys 17999653556617565121
 
-MojoGrimoire.Parse.movedPlace 8971087906385092303
+MojoGrimoire.Parse.movedArgs 5162879761378436921
 
-MojoGrimoire.Parse.inPlaceStruct 6468006907568755542
+MojoGrimoire.Parse.movedPlace 6898935761014254275
 
-MojoGrimoire.Parse.inPlaceThrough 6488411995629529832
+MojoGrimoire.Parse.inPlaceStruct 16685082875728419362
 
-MojoGrimoire.Parse.refSubscript 8951471228460035224
+MojoGrimoire.Parse.inPlaceThrough 6331799769601787341
 
-MojoGrimoire.Parse.keptLiteral 13577774676998704956
+MojoGrimoire.Parse.refSubscript 10470820088658562183
 
-MojoGrimoire.Parse.eagerElems 12279486269065679902
+MojoGrimoire.Parse.keptLiteral 11894806174459780992
 
-MojoGrimoire.Parse.eagerList 13010251532357893166
+MojoGrimoire.Parse.eagerElems 9736311119563269400
 
-MojoGrimoire.Parse.standing 5312825306517356407
+MojoGrimoire.Parse.eagerList 9841241705348006618
+
+MojoGrimoire.Parse.standing 17622393737211201234
 ```

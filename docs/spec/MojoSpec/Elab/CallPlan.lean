@@ -33,6 +33,8 @@ In a subscript assignment the literal assigned is built before the index
 is read, so what the index reads lives through its build. The right
 operand of a reflected operator is read before what the left one reads
 late, so what the left one reads lives until then.
+A call that gives a value with pointers also takes its origins from what they
+may point to.
 :::
 
 :::readable MojoGrimoire.Elab.CallPlan.binary MojoGrimoire.Elab.CallPlan.unary MojoGrimoire.Elab.planCall MojoGrimoire.Elab.planOperands MojoGrimoire.Elab.elabPrepared MojoGrimoire.Elab.elabExpr_eq_prepared
@@ -48,20 +50,20 @@ MojoGrimoire.Elab.CallPlan 15449074200743505271
 
 MojoGrimoire.Elab.OperandPlan 1589940211414289270
 
-MojoGrimoire.Elab.OperandPlan.call 16152615877925452295
+MojoGrimoire.Elab.OperandPlan.call 5316859086961758698
 
-MojoGrimoire.Elab.CallPlan.cons 2897043764889100963
+MojoGrimoire.Elab.CallPlan.cons 4835019903693668224
 
 
-MojoGrimoire.Elab.CallPlan.binary 12880613373452389415
+MojoGrimoire.Elab.CallPlan.binary 18410823926346946693
 
-MojoGrimoire.Elab.CallPlan.unary 5189780045973966061
+MojoGrimoire.Elab.CallPlan.unary 1609977610345110841
 
-MojoGrimoire.Elab.planCall 1762488931237969363
+MojoGrimoire.Elab.planCall 445405618573168967
 
-MojoGrimoire.Elab.planOperands 5493768472043691595
+MojoGrimoire.Elab.planOperands 16215283489170102477
 
-MojoGrimoire.Elab.elabPrepared 6184841898435902989
+MojoGrimoire.Elab.elabPrepared 16177150801863575059
 
 MojoGrimoire.Elab.elabExpr_eq_prepared 13845833746996273864
 ```

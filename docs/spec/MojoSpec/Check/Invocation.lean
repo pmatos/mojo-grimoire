@@ -37,6 +37,8 @@ one that it never calls is not. Finally apply the changes
 to the borrowed places and return the result type. The late getters
 among the arguments wait for the call, which checks its steps
 (`settleSteps`) and then makes their changes before its own.
+The origins in the type of any other result are those of the arguments
+(`settledSig`).
 :::
 
 :::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
@@ -89,38 +91,38 @@ String there. `sep` is checked before `end`, and both after the values.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 10493565166584101520
+MojoGrimoire.Check.checkInvocation 9853146205010015568
 
-MojoGrimoire.Check.callOrder 4692337122464703614
+MojoGrimoire.Check.callOrder 8785426352198096248
 
-MojoGrimoire.Check.writableArg 1434994593095433792
+MojoGrimoire.Check.writableArg 5339077418382903413
 
-MojoGrimoire.Check.checkWriting 10837808588829634124
+MojoGrimoire.Check.checkWriting 153363755070388714
 
-MojoGrimoire.Check.printable 394578785866903474
+MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Check.finishPrint 6341958214304622851
+MojoGrimoire.Check.finishPrint 6443430222214691104
 
-MojoGrimoire.Check.checkSubscriptType 8115491487557981731
+MojoGrimoire.Check.checkSubscriptType 10106208575976545710
 
-MojoGrimoire.Check.sliceMisfit 5323569698274084071
+MojoGrimoire.Check.sliceMisfit 892760068177364060
 
-MojoGrimoire.Check.stringIndexError 6871042375633108097
+MojoGrimoire.Check.stringIndexError 11125678028002649899
 
-MojoGrimoire.Check.rejectStringMethod 9541521519865200219
+MojoGrimoire.Check.rejectStringMethod 14896338565947489308
 
 
-MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
+MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
-MojoGrimoire.Check.noneValue 10949329620035143914
+MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 9785807011537525851
+MojoGrimoire.Check.literalResult 12630345108518964674
 
-MojoGrimoire.Check.checkWriters 277892264906505188
+MojoGrimoire.Check.checkWriters 1423773812322231888
 
-MojoGrimoire.Check.tupleIndexError 6619270326617843082
+MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
-MojoGrimoire.Check.checkLayout 1419058114081047902
+MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 2622910652301819878
+MojoGrimoire.Check.finishText 6851062190722572689
 ```

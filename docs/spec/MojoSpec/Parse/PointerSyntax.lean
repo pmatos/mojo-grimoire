@@ -47,17 +47,17 @@ nowhere else.
 :::
 
 ```pins
-MojoGrimoire.Parse.namedOrigin? 0
+MojoGrimoire.Parse.namedOrigin? 15026830487540578729
 
-MojoGrimoire.Parse.originBound? 0
+MojoGrimoire.Parse.originBound? 7183903736984859640
 
-MojoGrimoire.Parse.pointerPath 0
+MojoGrimoire.Parse.pointerPath 11257653208464581926
 
-MojoGrimoire.Parse.pointerPlaces 0
+MojoGrimoire.Parse.pointerPlaces 7610346083448225915
 
-MojoGrimoire.Parse.pointerOrigin 0
+MojoGrimoire.Parse.pointerOrigin 16120360052908901867
 
-MojoGrimoire.Parse.pointerArgs 0
+MojoGrimoire.Parse.pointerArgs 11899159192229463895
 
-MojoGrimoire.Parse.pointerApplied 0
+MojoGrimoire.Parse.pointerApplied 17946473749394083565
 ```

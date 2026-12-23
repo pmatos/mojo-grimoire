@@ -22,16 +22,17 @@ has the origin of the pointer. An element that a view shows has the origin of
 the view. What an optional value holds is an element of it.
 :::
 
-:::readable MojoGrimoire.Check.placeAt MojoGrimoire.Check.exprAt MojoGrimoire.Check.exprTyAt MojoGrimoire.Check.elemTyAt
+:::readable MojoGrimoire.Check.placeAt MojoGrimoire.Check.exprAt MojoGrimoire.Check.exprTyAt MojoGrimoire.Check.elemTyAt MojoGrimoire.Check.passedArgs
 *Rule: the origin of an expression.* A variable is its own place, and a
 reference stands for the places that it is bound to. A call that returns a
 reference gives the places that the arguments named by its origin have. A
 literal or another value that no variable holds is a place of its own, which a
 pointer can only read. A literal of several pointers has elements of one type,
-whose origin has the places of all.
+whose origin has the places of all. The arguments of a call are matched with its
+parameters in order, each with its origin.
 :::
 
-:::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.passedArgs MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
+:::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
 *Rule: what a call passes.* A parameter passed `mut`, and a `var` parameter,
 can be changed through a pointer to it. A `read` parameter can only be read.
 A pointer to a `ref` parameter can do what the caller can do. A value that the
@@ -47,37 +48,37 @@ these places can change.
 :::
 
 ```pins
-MojoGrimoire.Check.Located 0
+MojoGrimoire.Check.Located 14284840258835151347
 
-MojoGrimoire.Check.OriginEnv 0
+MojoGrimoire.Check.OriginEnv 11596591183919807194
 
-MojoGrimoire.Check.Located.below 0
+MojoGrimoire.Check.Located.below 14509759448455072853
 
-MojoGrimoire.Check.Located.element 0
+MojoGrimoire.Check.Located.element 7018652031977837166
 
-MojoGrimoire.Check.Located.held 0
+MojoGrimoire.Check.Located.held 8305290703680477088
 
-MojoGrimoire.Check.isIterator 0
+MojoGrimoire.Check.isIterator 678780413462419971
 
-MojoGrimoire.Check.Located.join 0
+MojoGrimoire.Check.Located.join 2515578781658185622
 
-MojoGrimoire.Check.placeAt 0
+MojoGrimoire.Check.placeAt 5578149218713190068
 
-MojoGrimoire.Check.exprAt 0
+MojoGrimoire.Check.exprAt 3133719579989062217
 
-MojoGrimoire.Check.exprTyAt 0
+MojoGrimoire.Check.exprTyAt 5563009709775108027
 
-MojoGrimoire.Check.elemTyAt 0
+MojoGrimoire.Check.elemTyAt 12184528933862307497
 
-MojoGrimoire.Check.passedKind 0
+MojoGrimoire.Check.passedKind 9882600311808043552
 
-MojoGrimoire.Check.passedArgs 0
+MojoGrimoire.Check.passedArgs 8782072872706991326
 
-MojoGrimoire.Check.referred 0
+MojoGrimoire.Check.referred 1055517743495970012
 
-MojoGrimoire.Check.Signature.settled 0
+MojoGrimoire.Check.Signature.settled 10011707921833589196
 
-MojoGrimoire.Core.OriginPart.resolve 0
+MojoGrimoire.Core.OriginPart.resolve 8075644071648562804
 
-MojoGrimoire.Check.resolveOrigins 0
+MojoGrimoire.Check.resolveOrigins 4602272202889461268
 ```

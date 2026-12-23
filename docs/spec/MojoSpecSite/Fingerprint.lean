@@ -1,43 +1,27 @@
 import Lean
 
 /-!
-The fingerprint of Lean declarations, which a readable block pins so that it
+The fingerprint of a Lean declaration, which a readable block pins so that it
 cannot drift from the Lean it explains (ADR-2026-11-15-2030). It covers what
-a declaration says, not how it is proved:
+a declaration says, as its author wrote it (ADR-2026-11-15-2030):
 
-* a theorem: its statement;
-* a definition: its type and its body;
+* a theorem: its statement, and not its proof;
+* a definition: its type and its source text, without comments, blank lines
+  and blanks at the end of a line;
 * an inductive type: its type and each constructor's name and type, and for
   a structure, the default value of each field.
 
-It is a hash of Lean's terms, which does not depend on the names of bound
-variables or on layout, so a change to a proof or to the spelling of a
-binder keeps it. Any change to the declaration's own statement, body,
-constructors or field defaults changes it.
+A definition counts by its text, not by the term that Lean compiles it to.
+Such a term spells out what the text leaves to other declarations: a match
+with a `_` arm lists every constructor that `_` stands for, and
+`{ s with x := 1 }` every other field of the structure. Pinned to its term, a
+definition changed whenever such a type gained a constructor or a field, and
+two PRs that each touched the type changed the same lines of the spec. A
+declaration that another refers to counts by its name there: a readable block
+that restates one pins it as well, with `(pin := …)`.
 
-A definition's body includes the helpers that Lean generates to hold part
-of it, since its stored value only names them. These are the body of a
-recursive definition (`f._f`, `f._unary`, or `f._mutual`, which holds the
-whole mutual block), its case splits (`f._sparseCasesOn_1`), and its
-pattern matchers (`f.match_1`), followed transitively. Any other definition
-that the declaration only refers to counts by its name: a change to that
-definition's body does not change the fingerprint. A readable block that
-restates such a definition pins it as well, with `(pin := …)`.
-
-A definition of a mutual block of recursive definitions covers its own body
-only. Lean compiles the block into one definition (`f._mutual`, or each
-`f._f` naming the others) that every definition of the block uses, so its
-stored value would make a change to one definition change them all.
-Instead its fingerprint takes the body as Lean elaborated it, before
-compiling the recursion, which Lean keeps to state its equations; there the
-other definitions of the block are calls that count by their name. Lean
-shares a pattern matcher between definitions whose patterns are the same,
-and names it after the first, so in such a body a helper counts by its
-contents and its place, not its name.
-
-A section's module docs pin the fingerprint of all the declarations of their
-module, so that a change to what the module says fails the build until
-someone reads them again.
+The layout of a definition counts, since indentation can carry meaning. Its
+type is hashed as a term, so that what a `variable` line adds to it counts.
 -/
 
 open Lean
@@ -45,106 +29,94 @@ open Lean
 namespace MojoSpecSite
 
 /--
-Whether `c` is a definition that Lean generated to hold part of another: a
-pattern matcher, or a definition whose name ends in a component that starts
-with `_`. A theorem is never one, so that proofs stay out of the fingerprint.
+The Lean code `s` without its comments, blank lines and blanks at the end of
+a line. A comment sign inside a string literal is part of the code.
 -/
-def isHelper (env : Environment) (c : Name) : Bool :=
-  match env.find? c with
-  | some (.defnInfo _) =>
-    Meta.isMatcherCore env c || match c with
-      | .str _ s => s.startsWith "_"
-      | _ => false
-  | _ => false
+def codeText (s : String) : String := Id.run do
+  let cs := s.toList.toArray
+  let at' (i : Nat) (c : Char) : Bool := cs[i]? == some c
+  let mut out := ""
+  let mut i := 0
+  let mut depth := 0
+  while i < cs.size do
+    let c := cs[i]!
+    if at' i '/' && at' (i + 1) '-' then
+      depth := depth + 1
+      i := i + 2
+    else if depth > 0 then
+      if c == '-' && at' (i + 1) '/' then
+        depth := depth - 1
+        i := i + 2
+      else
+        if c == '\n' then out := out.push c
+        i := i + 1
+    else if c == '-' && at' (i + 1) '-' then
+      while i < cs.size && !at' i '\n' do i := i + 1
+    else if c == '\'' && at' (i + 1) '"' && at' (i + 2) '\'' then
+      out := out ++ "'\"'"
+      i := i + 3
+    else if c == '"' then
+      out := out.push c
+      i := i + 1
+      while i < cs.size && !at' i '"' do
+        out := out.push cs[i]!
+        if at' i '\\' then
+          if let some e := cs[i + 1]? then out := out.push e
+          i := i + 1
+        i := i + 1
+      out := out.push '"'
+      i := i + 1
+    else
+      out := out.push c
+      i := i + 1
+  let lines := (out.trimAscii.copy.splitOn "\n").map (·.trimAsciiEnd.copy)
+  return "\n".intercalate (lines.filter (!·.isEmpty))
 
-/-- The helpers that the value `e` uses, then those that theirs use, in the order first met. -/
-def helpers (env : Environment) (e : Expr) : Array Name := Id.run do
-  let mut found : Array Name := #[]
-  let mut seen : NameSet := {}
-  let mut next := #[e]
-  while !next.isEmpty do
-    let mut later := #[]
-    for v in next do
-      for c in v.getUsedConstants do
-        if !seen.contains c && isHelper env c then
-          seen := seen.insert c
-          found := found.push c
-          if let some (.defnInfo d) := env.find? c then
-            later := later.push d.value
-    next := later
-  return found
-
-/-- The hash of the definition body `e`, with the type and value of each of its helpers. -/
-def bodyHash (env : Environment) (e : Expr) : UInt64 :=
-  (helpers env e).foldl (init := hash e) fun h c =>
-    match env.find? c with
-    | some ci => mixHash h (mixHash (hash ci.type) (ci.value?.map hash |>.getD 0))
-    | none => h
+/-- The file of the Lean module `mod` of `lean/`, from `docs/spec/`, where Lake builds the spec. -/
+def sourceFile (mod : Name) : System.FilePath :=
+  (mod.components.foldl (· / ·.toString) ("../../lean" : System.FilePath)).addExtension "lean"
 
 /--
-The body of `n` as Lean elaborated it, when `n` is one of several recursive
-definitions of a mutual block, or none otherwise.
+The source text of the declaration `n`: from its module's file, or from the
+text being elaborated when `n` is not imported. None when Lean records no
+place for `n`.
 -/
-def ownBody? (env : Environment) (n : Name) : Option Expr :=
-  match Elab.Structural.eqnInfoExt.find? env n with
-  | some i => if i.declNames.size > 1 then some i.value else none
-  | none => match Elab.WF.eqnInfoExt.find? env n with
-    | some i => if i.declNames.size > 1 then some i.value else none
-    | none => none
-
-/--
-The hash of the body `e` of a definition of a mutual block, with the type
-and value of each of its helpers, where each helper stands for its place in
-the order first met rather than for its name.
--/
-def ownBodyHash (env : Environment) (e : Expr) : UInt64 :=
-  let hs := helpers env e
-  let place (c : Name) : Option Nat := hs.idxOf? c
-  let anon (v : Expr) : Expr := v.replace fun
-    | .const c us => (place c).map fun i => .const (.num `_helper i) us
-    | _ => none
-  hs.foldl (init := hash (anon e)) fun h c =>
-    match env.find? c with
-    | some ci => mixHash h (mixHash (hash (anon ci.type)) (ci.value?.map (hash ∘ anon) |>.getD 0))
-    | none => h
+def source? (n : Name) : CoreM (Option String) := do
+  let some r ← findDeclarationRanges? n | return none
+  let env ← getEnv
+  let map ← match env.getModuleIdxFor? n with
+    | some i => pure (← IO.FS.readFile (sourceFile env.header.moduleNames[i.toNat]!)).toFileMap
+    | none => getFileMap
+  return some (String.Pos.Raw.extract map.source (map.ofPosition r.range.pos) (map.ofPosition r.range.endPos))
 
 /-- The hash of what the declaration `n` says, or none when there is no such declaration. -/
-def declHash (env : Environment) (n : Name) : Option UInt64 := do
-  let ci ← env.find? n
+def declHash (n : Name) : CoreM (Option UInt64) := do
+  let env ← getEnv
+  let some ci := env.find? n | return none
   let base := hash ci.type
   match ci with
-  | .defnInfo v =>
-    match ownBody? env n with
-    | some e => return mixHash base (ownBodyHash env e)
-    | none => return mixHash base (bodyHash env v.value)
-  | .opaqueInfo v => return mixHash base (bodyHash env v.value)
+  | .defnInfo _ | .opaqueInfo _ =>
+    let some text ← source? n | throwError "Lean records no source text for {n}, so it cannot be pinned"
+    return mixHash base (hash (codeText text))
   | .inductInfo v =>
     let withCtors := v.ctors.foldl (init := base) fun h c =>
       match env.find? c with
       | some cc => mixHash h (mixHash (hash c) (hash cc.type))
       | none => mixHash h (hash c)
     let fields := if isStructure env n then getStructureFields env n else #[]
-    let defaults := fields.foldl (init := withCtors) fun h f =>
+    let withDefaults := fields.foldl (init := withCtors) fun h f =>
       match env.find? (n ++ f ++ `_default) with
       | some (.defnInfo d) => mixHash h (mixHash (hash f) (hash d.value))
       | _ => h
-    return defaults
+    return withDefaults
   | _ => return base
 
 /--
-The fingerprint of the declarations `names`, in order, in decimal digits, or
-the first name that is not a declaration. Decimal, so that no run of hex
-letters reads as a misspelt word to the `typos` hook.
+The fingerprint of the declaration `n` in decimal digits, or none when there
+is no such declaration. Decimal, so that no run of hex letters reads as a
+misspelt word to the `typos` hook.
 -/
-def fingerprint (env : Environment) (names : Array Name) : Except Name String := do
-  let mut h : UInt64 := 7
-  for n in names do
-    let some x := declHash env n | throw n
-    h := mixHash h x
-  return toString h
-
-/-- The fingerprint of a module's declarations `names`, whatever their order. -/
-def moduleFingerprint (env : Environment) (names : Array Name) : Except Name String :=
-  fingerprint env (names.qsort Name.lt)
+def fingerprint (n : Name) : CoreM (Option String) :=
+  return (← declHash n).map (toString <| mixHash 7 ·)
 
 end MojoSpecSite

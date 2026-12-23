@@ -31,17 +31,17 @@ variable holds can only be read.
 :::
 
 ```pins
-MojoGrimoire.Parse.givesPointers 0
+MojoGrimoire.Parse.givesPointers 16210204480566876322
 
-MojoGrimoire.Parse.TyEnv.madePlace 0
+MojoGrimoire.Parse.TyEnv.madePlace 12941961966758413015
 
-MojoGrimoire.Parse.TyEnv.pointedValues 0
+MojoGrimoire.Parse.TyEnv.pointedValues 8924796725386647836
 
-MojoGrimoire.Parse.TyEnv.pointsToValue 0
+MojoGrimoire.Parse.TyEnv.pointsToValue 14076220055879568775
 
-MojoGrimoire.Parse.keptPlace 0
+MojoGrimoire.Parse.keptPlace 11683237471523336782
 
-MojoGrimoire.Parse.keptTy 0
+MojoGrimoire.Parse.keptTy 11312744150730369686
 
-MojoGrimoire.Parse.readingValue 0
+MojoGrimoire.Parse.readingValue 2755610927638516556
 ```

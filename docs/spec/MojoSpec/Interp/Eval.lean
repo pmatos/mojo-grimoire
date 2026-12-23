@@ -243,84 +243,86 @@ A transfer to a `var` parameter named by the result origin, including
 a `var self` receiver, uses the existing location. The callee owns
 and releases its contents there, so a returned reference can name
 that same place after a later assignment initializes it.
+A pointer written with its type, `Pointer[t, o](to=p)`, is the value of the
+pointer that it converts.
 :::
 
 ```pins
-MojoGrimoire.Interp.lenOf 8148425883353799537
+MojoGrimoire.Interp.lenOf 535338610497926250
 
 
-MojoGrimoire.Interp.rangeLength 8375009348674040309
+MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.advanceRange 14828517527612880232
+MojoGrimoire.Interp.advanceRange 3441793750697807845
 
-MojoGrimoire.Interp.rangeCall 375934705804780001
-
-
-MojoGrimoire.Interp.builtinResult 6171748540608950519
-
-MojoGrimoire.Interp.destroy 14079808065012304585
+MojoGrimoire.Interp.rangeCall 12946095687513579011
 
 
-MojoGrimoire.Interp.runBody 18341437650491860049
+MojoGrimoire.Interp.builtinResult 17870321548209824842
 
-MojoGrimoire.Interp.destroyOwned 1721220060323317868
-
-MojoGrimoire.Interp.placeRef 15149888877026404661
-
-MojoGrimoire.Interp.evalExpr 9542805785373535639
-
-MojoGrimoire.Interp.evalResult 6766298523986222384
-
-MojoGrimoire.Interp.dropAll 9043577239811554050
-
-MojoGrimoire.Interp.evalOperand 4298663451131066980
-
-MojoGrimoire.Interp.loadOperand 10765216107687199468
-
-MojoGrimoire.Interp.loadGetter 14962033918772531264
-
-MojoGrimoire.Interp.loadArgs 7581420752296768091
-
-MojoGrimoire.Interp.loadArg 677847629329507819
-
-MojoGrimoire.Interp.evalLogic 2450496550297424828
-
-MojoGrimoire.Interp.evalArgs 17982720647138847531
-
-MojoGrimoire.Interp.callFun 3517678620110813627
-
-MojoGrimoire.Interp.evalCall 16464676044812378307
-
-MojoGrimoire.Interp.evalListArg 17453919976538913537
-
-MojoGrimoire.Interp.evalRef 14094966801435392324
-
-MojoGrimoire.Interp.execStmt 11230722651136309875
-
-MojoGrimoire.Interp.evalReturn 13950129337165108180
-
-MojoGrimoire.Interp.execWhile 1588876001168448887
-
-MojoGrimoire.Interp.execBlock 14385955130631604102
-
-MojoGrimoire.Interp.indexedRef 5887633828077605649
+MojoGrimoire.Interp.destroy 13971163623419584233
 
 
-MojoGrimoire.Interp.placeResult 4799282669864729407
+MojoGrimoire.Interp.runBody 2802583990499825140
 
-MojoGrimoire.Interp.placePart 11611937876996807550
+MojoGrimoire.Interp.destroyOwned 388446568945153323
 
-MojoGrimoire.Interp.Result.location 10963503869726161875
+MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.discardWith 12356564434973242986
+MojoGrimoire.Interp.evalExpr 131314669550181424
 
-MojoGrimoire.Interp.discardDeclWith 121536540803847564
+MojoGrimoire.Interp.evalResult 10726825941442623725
 
-MojoGrimoire.Interp.Result.read 5244229365969528984
+MojoGrimoire.Interp.dropAll 13126923896738820397
 
-MojoGrimoire.Interp.writingResult 3187375380783304291
+MojoGrimoire.Interp.evalOperand 4358650606504793853
 
-MojoGrimoire.Interp.stringResult 12162414944605218007
+MojoGrimoire.Interp.loadOperand 9625616361424562954
 
-MojoGrimoire.Interp.assignTo 11000658798776036219
+MojoGrimoire.Interp.loadGetter 6738697720365926269
+
+MojoGrimoire.Interp.loadArgs 5438733524306867090
+
+MojoGrimoire.Interp.loadArg 8595968033702607881
+
+MojoGrimoire.Interp.evalLogic 12520126890713791872
+
+MojoGrimoire.Interp.evalArgs 9013943958594975111
+
+MojoGrimoire.Interp.callFun 9494850168001601284
+
+MojoGrimoire.Interp.evalCall 471184346165631231
+
+MojoGrimoire.Interp.evalListArg 16010487382337151689
+
+MojoGrimoire.Interp.evalRef 6228574430758133362
+
+MojoGrimoire.Interp.execStmt 4919738699981028746
+
+MojoGrimoire.Interp.evalReturn 15292984062511642417
+
+MojoGrimoire.Interp.execWhile 15547401134401928267
+
+MojoGrimoire.Interp.execBlock 7259146791912172192
+
+MojoGrimoire.Interp.indexedRef 6735015907390974225
+
+
+MojoGrimoire.Interp.placeResult 13570228524168689106
+
+MojoGrimoire.Interp.placePart 6335671427953712727
+
+MojoGrimoire.Interp.Result.location 18337934666905037955
+
+MojoGrimoire.Interp.discardWith 17086231650201002710
+
+MojoGrimoire.Interp.discardDeclWith 6243142015456426031
+
+MojoGrimoire.Interp.Result.read 11173268804495183915
+
+MojoGrimoire.Interp.writingResult 11519594899530389852
+
+MojoGrimoire.Interp.stringResult 12582258141987134503
+
+MojoGrimoire.Interp.assignTo 15280241826313821369
 ```

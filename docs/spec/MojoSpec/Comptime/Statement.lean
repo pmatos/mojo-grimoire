@@ -48,29 +48,29 @@ constant that follows is.
 
 ```pins
 
-MojoGrimoire.Comptime.truth 14916105540223990053
+MojoGrimoire.Comptime.truth 11726049586092721566
 
-MojoGrimoire.Comptime.Arm 5482073541588125660
+MojoGrimoire.Comptime.Arm 6307352101634534089
 
-MojoGrimoire.Comptime.armsOf 5539770391603656598
+MojoGrimoire.Comptime.armsOf 12495596135554359949
 
-MojoGrimoire.Comptime.chooseArm 10727715780931189739
+MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
-MojoGrimoire.Comptime.usesOf 7220657075473228316
+MojoGrimoire.Comptime.usesOf 6871161286263643284
 
-MojoGrimoire.Comptime.neverTaken 18324413044283875662
+MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
-MojoGrimoire.Comptime.Scope.inside 5291033855400062989
+MojoGrimoire.Comptime.Scope.inside 10755530213011513679
 
-MojoGrimoire.Comptime.visited 4557724609842542608
+MojoGrimoire.Comptime.visited 16031715382078746022
 
-MojoGrimoire.Comptime.roundsLoop 3653205802651125102
+MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.stmtStep 1672503111786262912
+MojoGrimoire.Comptime.stmtStep 399000207334596601
 
-MojoGrimoire.Comptime.computeRest 3063298114368167503
+MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 16780569898760479295
+MojoGrimoire.Comptime.blockStep 15984632979468376244
 ```

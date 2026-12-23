@@ -103,6 +103,9 @@ a receiver from a list element into a `var self`, a later change to the
 list cannot invalidate the reference to the copy.
 A reference that a method of an optional value returns points into what the
 value holds, as a reference to an element of a list does.
+The target of a pointer, `p[]`, is a located operand. Its origins are the places
+that the type of the pointer names, and it may be changed when the pointer may
+change it.
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (pin := MojoGrimoire.Check.intElemBool) (pin := MojoGrimoire.Check.rangeIndexed) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
@@ -145,6 +148,7 @@ returns, so `l.xs[0]` with `ref l = f(w)` is a list element of `w`
 reached by `.xs`, and keeps the types of `l`'s own steps. The shapes an
 operand points to are those of these places; a place that cannot be
 typed stands for its whole variable.
+The target of a pointer points into the places that the pointer may point to.
 :::
 
 :::readable MojoGrimoire.Check.intElem MojoGrimoire.Check.intElemBool MojoGrimoire.Check.intElemBool_var MojoGrimoire.Check.intElemBool_field MojoGrimoire.Check.computedElement
@@ -164,63 +168,64 @@ changes one, as the rule of argument exclusivity says.
 :::
 
 ```pins
-MojoGrimoire.Check.Access.canEnd 11411278428742293457
+MojoGrimoire.Check.Access.canEnd 15013854624204019060
 
-MojoGrimoire.Check.Access.canChange 498579317090690945
+MojoGrimoire.Check.Access.canChange 10407184019809383042
 
-MojoGrimoire.Check.canChangeIn 12988190894333886920
+MojoGrimoire.Check.canChangeIn 656033216024073388
 
-MojoGrimoire.Check.placeMutable 3371171494321348050
+MojoGrimoire.Check.placeMutable 12121618321811642098
 
-MojoGrimoire.Check.passedMutable 12971611278006034397
+MojoGrimoire.Check.passedMutable 3454926414331759720
 
-MojoGrimoire.Check.passOn 16211745439690078897
+MojoGrimoire.Check.passOn 9943099988669365418
 
-MojoGrimoire.Check.lateCall 2540921189180691002
+MojoGrimoire.Check.lateCall 18377012750233574639
 
-MojoGrimoire.Check.lateArgs 8131562331719067501
+MojoGrimoire.Check.lateArgs 10957306702196236564
 
-MojoGrimoire.Check.locOfAs 1269710288433249904
+MojoGrimoire.Check.locOfAs 10543856790717765117
 
-MojoGrimoire.Check.placeOf 4541486101540001024
+MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 15828641809347601959
+MojoGrimoire.Check.originsOf 17095825289270445488
 
-MojoGrimoire.Check.locOf 4749290519612735949
+MojoGrimoire.Check.locOf 18007300832153335549
 
-MojoGrimoire.Check.calleeOf 6373216470213911699
+MojoGrimoire.Check.calleeOf 5228546419338785958
 
-MojoGrimoire.Check.throughTemp 4361449554771657472
+MojoGrimoire.Check.throughTemp 8761477873838695882
 
-MojoGrimoire.Check.tempOrigin 7983614107390080978
+MojoGrimoire.Check.tempOrigin 5977305183324937535
 
-MojoGrimoire.Check.tempArgs 15669278846314988746
+MojoGrimoire.Check.tempArgs 6150110935341984626
 
-MojoGrimoire.Check.intElem 10813621777029073626
+MojoGrimoire.Check.intElem 13305846654439569948
 
-MojoGrimoire.Check.intElemBool 9285340699197754221
+MojoGrimoire.Check.intElemBool 6501351401974231871
 
 MojoGrimoire.Check.intElemBool_var 13576921191758782814
 
 MojoGrimoire.Check.intElemBool_field 12219460587641980162
 
-MojoGrimoire.Check.locationArgs 880096076958029998
+MojoGrimoire.Check.locationArgs 15116316941432626879
 
-MojoGrimoire.Check.placeShapesOr 14582506379665698508
+MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
-MojoGrimoire.Check.refShapes 2920758451438179096
 
-MojoGrimoire.Check.originPlaces 15008497115896961214
+MojoGrimoire.Check.refShapes 289506485003089563
 
-MojoGrimoire.Check.argPlaces 5500810559401802804
+MojoGrimoire.Check.originPlaces 2277920007340892151
 
-MojoGrimoire.Check.rangeIndexed 2834710257749250333
+MojoGrimoire.Check.argPlaces 8334383648821701106
 
-MojoGrimoire.Check.rangeIndexBase 17347410196062887249
+MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
+MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.computedElement 13083401612233211861
+MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
-MojoGrimoire.Check.calledOn 10694812290943885618
+MojoGrimoire.Check.computedElement 5651054008451001870
+
+MojoGrimoire.Check.calledOn 16059778873725258152
 ```

@@ -166,6 +166,7 @@ misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
 An index of an `Int` or of a range reports its misfit as an ordinary
 call does.
 A view overloads `__getitem__` too.
+So does a pointer every method but `__add__` and `__sub__`.
 :::
 
 :::readable MojoGrimoire.Check.copySig
@@ -174,53 +175,53 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 ```pins
-MojoGrimoire.Check.storageMethod 15638162496742643445
+MojoGrimoire.Check.storageMethod 2622317862764939136
 
-MojoGrimoire.Check.iteratorMethod 12403623333252532592
+MojoGrimoire.Check.iteratorMethod 9512558453321228018
 
-MojoGrimoire.Check.boundRangeMethod 4997965100385643266
+MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
-MojoGrimoire.Check.boundListMethod 1099747018193951242
+MojoGrimoire.Check.boundListMethod 3397114633359605273
 
-MojoGrimoire.Check.seqMethod 1827077537117777812
+MojoGrimoire.Check.seqMethod 6904571498324226459
 
-MojoGrimoire.Check.seqMethodSig 13330448709104539999
+MojoGrimoire.Check.seqMethodSig 17809034691420026364
 
-MojoGrimoire.Check.copySig 2490878541917124696
+MojoGrimoire.Check.copySig 15848224463173480907
 
-MojoGrimoire.Check.seqElem 15130606408597958754
+MojoGrimoire.Check.seqElem 2829132110917529113
 
-MojoGrimoire.Check.extendSpanLength 9463736149467826760
+MojoGrimoire.Check.extendSpanLength 11851466956067629482
 
-MojoGrimoire.Check.listMethodName 14774910742822825947
+MojoGrimoire.Check.listMethodName 676142662835736493
 
-MojoGrimoire.Check.listMethod 14541474853883433382
+MojoGrimoire.Check.listMethod 11969981961833991838
 
-MojoGrimoire.Check.arrayMethod 5550061796589622277
+MojoGrimoire.Check.arrayMethod 276275929602739787
 
-MojoGrimoire.Check.listInitElem 11680703850057932548
+MojoGrimoire.Check.listInitElem 13576042242949269723
 
-MojoGrimoire.Check.evaluatedReceiver 8517119212576591818
+MojoGrimoire.Check.evaluatedReceiver 12192757409214713220
 
-MojoGrimoire.Check.builtOperands 9626023060255271777
+MojoGrimoire.Check.builtOperands 17913066749979275584
 
-MojoGrimoire.Check.receiverEvaluated 16333347895382566542
+MojoGrimoire.Check.receiverEvaluated 15148698533501170200
 
-MojoGrimoire.Check.sliceSig 17284060654612498412
+MojoGrimoire.Check.sliceSig 7177242805488834335
 
-MojoGrimoire.Check.sliceMethod 15262835995386768801
+MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.rangeMethod 6985041296482454891
+MojoGrimoire.Check.rangeMethod 15859336576579010222
 
-MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
+MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Check.overloaded 8033063076660260036
+MojoGrimoire.Check.overloaded 15538954743701966972
 
-MojoGrimoire.Check.searchResult 12669459475045216727
+MojoGrimoire.Check.searchResult 15417910524641674734
 
-MojoGrimoire.Check.sliceOn 14371443195622588370
+MojoGrimoire.Check.sliceOn 15613469117265028076
 
 
-MojoGrimoire.Check.contiguousMethod 10666664097067779963
+MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
 ```

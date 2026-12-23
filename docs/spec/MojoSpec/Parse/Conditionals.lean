@@ -23,6 +23,7 @@ and then for itself, with a hidden variable moved in place of an expression.
 *Definition: what holds a conditional.* An expression makes the value of a
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places.
+So does a call that gives a pointer to a value that no variable holds.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.elementsOf
@@ -54,6 +55,8 @@ itself runs. So in `f(g(), x, a if c else b)` the call `g()` comes before
 of a call are evaluated in the same way before one of them converts, when a
 later one does something, or when they stand in another order than the
 parameters: what is left of the call then follows the parameters.
+A call that gives a pointer to one of its values keeps that value first
+(`BodyScope.keepValues`).
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.keepPlace MojoGrimoire.Parse.BodyScope.keepValues
@@ -69,57 +72,59 @@ assignment takes it: a variable at its last use moves, and any other place
 is copied. This holds also where the conditional is only borrowed. The value
 that a call or an operation makes in an arm, and one that converts, is moved
 once into the value of the conditional.
+A pointer in an arm takes the type of the conditional, which may point to more.
 :::
 
 ```pins
 
 MojoGrimoire.Parse.Lowering 3543609504857354990
 
-MojoGrimoire.Parse.LowerM 5560227691987731777
+MojoGrimoire.Parse.LowerM 7275428072462822051
 
-MojoGrimoire.Parse.BodyScope.emit 3580732752006001601
+MojoGrimoire.Parse.BodyScope.emit 6647463511108656892
 
-MojoGrimoire.Parse.asBlock 13642643992473714485
+MojoGrimoire.Parse.asBlock 8552253758788383092
 
-MojoGrimoire.Parse.hiddenName 18297437146804181376
+MojoGrimoire.Parse.hiddenName 1428133267957771077
 
-MojoGrimoire.Parse.BodyScope.heldValue 9231015500939758342
+MojoGrimoire.Parse.BodyScope.heldValue 7175709301072156641
 
-MojoGrimoire.Parse.BodyScope.typeOf 14370748153185049030
+MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
-MojoGrimoire.Parse.Place.splits 2965314387727660375
+MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 5028335161249672367
+MojoGrimoire.Parse.Expr.splits 12146872341990689728
 
-MojoGrimoire.Parse.Expr.listSplits 8410044191830310450
+MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 705911233327135487
+MojoGrimoire.Parse.BodyScope.lower 17521345613778070364
 
-MojoGrimoire.Parse.BodyScope.lowerAll 15495700667113812473
+MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
-MojoGrimoire.Parse.BodyScope.lowerPlace 16078778916090895311
+MojoGrimoire.Parse.BodyScope.lowerPlace 10040607415574876062
 
-MojoGrimoire.Parse.elementsOf 18421200779665375937
+MojoGrimoire.Parse.elementsOf 4948928353019047182
 
-MojoGrimoire.Parse.BodyScope.hoist 6468757263653554638
+MojoGrimoire.Parse.BodyScope.hoist 624809244110088739
 
-MojoGrimoire.Parse.BodyScope.hoistAll 7932756636395517359
+MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
 
-MojoGrimoire.Parse.BodyScope.hoistPlace 15663321673387221941
+MojoGrimoire.Parse.BodyScope.hoistPlace 8699567560298681672
 
-MojoGrimoire.Parse.BodyScope.save 18077911169279587948
+MojoGrimoire.Parse.BodyScope.save 8539118517495995550
 
-MojoGrimoire.Parse.BodyScope.choose 12431289161264847014
+MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
-MojoGrimoire.Parse.BodyScope.giveArm 7461425448927772504
+MojoGrimoire.Parse.BodyScope.giveArm 1250168799972158015
 
-MojoGrimoire.Parse.madeByCall 10553371875574522610
+MojoGrimoire.Parse.madeByCall 6748596588528376571
 
-MojoGrimoire.Parse.BodyScope.beforeConversions 3707964554064580653
+MojoGrimoire.Parse.BodyScope.beforeConversions 1425067089864353531
 
-MojoGrimoire.Parse.BodyScope.lowerCall 12221181611562895207
+MojoGrimoire.Parse.BodyScope.lowerCall 1320363035841559603
 
-MojoGrimoire.Parse.BodyScope.keepPlace 0
+MojoGrimoire.Parse.BodyScope.keepPlace 17463612378068148812
 
-MojoGrimoire.Parse.BodyScope.keepValues 0
+MojoGrimoire.Parse.BodyScope.keepValues 2544770479042245587
+
 ```

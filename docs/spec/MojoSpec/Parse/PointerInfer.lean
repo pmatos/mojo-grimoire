@@ -37,23 +37,23 @@ and the comparisons are calls of the methods of the pointer on the left.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.located 0
+MojoGrimoire.Parse.TyEnv.located 3100834658362702852
 
-MojoGrimoire.Parse.TyEnv.locate 0
+MojoGrimoire.Parse.TyEnv.locate 10225962393179547293
 
-MojoGrimoire.Parse.pointerMade 0
+MojoGrimoire.Parse.pointerMade 14902998576299473584
 
-MojoGrimoire.Parse.pointerCreation? 0
+MojoGrimoire.Parse.pointerCreation? 2510326995380615639
 
-MojoGrimoire.Parse.typedArguments 0
+MojoGrimoire.Parse.typedArguments 9540650330006724060
 
-MojoGrimoire.Parse.madeRoot? 0
+MojoGrimoire.Parse.madeRoot? 16447188835369939787
 
-MojoGrimoire.Parse.TyEnv.settle 0
+MojoGrimoire.Parse.TyEnv.settle 2166847070122451087
 
-MojoGrimoire.Parse.TyEnv.givenAs 0
+MojoGrimoire.Parse.TyEnv.givenAs 775532989968680067
 
-MojoGrimoire.Parse.offsetPlaceOf 0
+MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 
-MojoGrimoire.Parse.TyEnv.pointerOperation 0
+MojoGrimoire.Parse.TyEnv.pointerOperation 6099313455711016159
 ```

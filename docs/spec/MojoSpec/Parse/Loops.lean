@@ -34,15 +34,16 @@ element, and it can only read it unless the loop is `for ref`.
 
 ```pins
 
-MojoGrimoire.Parse.borrowedIterator 408600903845263679
+MojoGrimoire.Parse.borrowedIterator 3000671792148611220
 
-MojoGrimoire.Parse.iteratorOrigin 9412359349327057841
+MojoGrimoire.Parse.iteratorOrigin 16972629898858492988
 
 MojoGrimoire.Parse.ForLoop 4846245756239085431
 
-MojoGrimoire.Parse.TyEnv.listLoop 16678424272330704536
+MojoGrimoire.Parse.TyEnv.listLoop 6907059314219475813
 
-MojoGrimoire.Parse.TyEnv.forLoop 12918494970470262797
+MojoGrimoire.Parse.TyEnv.forLoop 13407879676674208529
 
-MojoGrimoire.Parse.ForLoop.located 0
+MojoGrimoire.Parse.ForLoop.located 18032764039092826848
+
 ```

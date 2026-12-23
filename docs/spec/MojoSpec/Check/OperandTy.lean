@@ -43,23 +43,23 @@ that gives an `Int`, the index in `s[f(s)]` is an integer.
 :::
 
 ```pins
-MojoGrimoire.Check.operandTy 6681728815086618907
+MojoGrimoire.Check.operandTy 13875262774776191186
 
-MojoGrimoire.Check.operandTy.formTy 16091124524978477457
+MojoGrimoire.Check.operandTy.formTy 17975096491000786204
 
-MojoGrimoire.Check.operandTy.argumentTy 6633935684301687213
+MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
-MojoGrimoire.Check.operandTy.rangeElem 11168695006195229558
+MojoGrimoire.Check.operandTy.rangeElem 7685493223549626257
 
-MojoGrimoire.Check.operandTy.sameTy 17581391626098775612
+MojoGrimoire.Check.operandTy.sameTy 11967722728041846340
 
-MojoGrimoire.Check.operandTy.formTys 7087221529181940626
+MojoGrimoire.Check.operandTy.formTys 10249290860915122141
 
-MojoGrimoire.Check.declaredResult 15085948307730834526
+MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.iterationResult 8210781129244449919
+MojoGrimoire.Check.iterationResult 12211267176712237581
 
-MojoGrimoire.Check.rangeMethod 6985041296482454891
+MojoGrimoire.Check.rangeMethod 15859336576579010222
 
-MojoGrimoire.Check.rangeMethodBuilder 13162397205006623860
+MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 ```

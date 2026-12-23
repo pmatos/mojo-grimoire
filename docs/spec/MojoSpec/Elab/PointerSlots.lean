@@ -31,15 +31,15 @@ Making a pointer without an annotation uses only the place that it is made of.
 :::
 
 ```pins
-MojoGrimoire.Elab.originEnv 0
+MojoGrimoire.Elab.originEnv 910893602689847653
 
-MojoGrimoire.Elab.Slots.pointed 0
+MojoGrimoire.Elab.Slots.pointed 14700415703028821235
 
-MojoGrimoire.Elab.pointedBy 0
+MojoGrimoire.Elab.pointedBy 10361495398584217684
 
-MojoGrimoire.Elab.givenPointed 0
+MojoGrimoire.Elab.givenPointed 15390133923597872578
 
-MojoGrimoire.Elab.pointeeOrigins 0
+MojoGrimoire.Elab.pointeeOrigins 9734155185319547723
 
-MojoGrimoire.Elab.Slots.pointers 0
+MojoGrimoire.Elab.Slots.pointers 8810030249546584974
 ```

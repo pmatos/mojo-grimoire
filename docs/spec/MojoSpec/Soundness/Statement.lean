@@ -52,43 +52,43 @@ The explicit empty main, declared `raises` or not, has a permitted outcome for e
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 13070732874190490472
+MojoGrimoire.Soundness.Allowed 18263843211486072649
 
-MojoGrimoire.Soundness.SoundOn 5001166791791843054
+MojoGrimoire.Soundness.SoundOn 15021271102352277875
 
 MojoGrimoire.Soundness.run_of_accepted 3561800294624949411
 
 MojoGrimoire.Soundness.SoundOn.run 12093366696089007864
 
-MojoGrimoire.Soundness.scalarExpr 15722162337449200798
+MojoGrimoire.Soundness.scalarExpr 15280793230937356883
 
-MojoGrimoire.Soundness.scalarArgs 10886802607238931087
+MojoGrimoire.Soundness.scalarArgs 6297084286258992488
 
-MojoGrimoire.Soundness.scalarStmt 3740148735092459331
+MojoGrimoire.Soundness.scalarStmt 15464856070859799317
 
-MojoGrimoire.Soundness.scalarBlock 14969999340698996641
+MojoGrimoire.Soundness.scalarBlock 6801613838443522352
 
-MojoGrimoire.Soundness.ScalarMain 6218336477661193699
+MojoGrimoire.Soundness.ScalarMain 11110070260384935084
 
 MojoGrimoire.Soundness.scalarArgs_eq_all 11625140151017556535
 
 MojoGrimoire.Soundness.scalarCall_args 11519193969044119206
 
-MojoGrimoire.Soundness.scalarParam 18147745119097789393
+MojoGrimoire.Soundness.scalarParam 17184391260877844976
 
-MojoGrimoire.Soundness.scalarFun 12491432081278672399
+MojoGrimoire.Soundness.scalarFun 15066100445092109102
 
-MojoGrimoire.Soundness.structFree 12735170724861687677
+MojoGrimoire.Soundness.structFree 3477850648548405576
 
-MojoGrimoire.Soundness.callsFree 7855033487554774666
+MojoGrimoire.Soundness.callsFree 9140304465804851669
 
-MojoGrimoire.Soundness.callsFreeArgs 7878974847493728144
+MojoGrimoire.Soundness.callsFreeArgs 360054386298993936
 
-MojoGrimoire.Soundness.stmtFree 16310699513230681550
+MojoGrimoire.Soundness.stmtFree 4919409407392503881
 
-MojoGrimoire.Soundness.blockFree 14292079908374569789
+MojoGrimoire.Soundness.blockFree 14414000791140416262
 
-MojoGrimoire.Soundness.ScalarFunctions 17744993933507508101
+MojoGrimoire.Soundness.ScalarFunctions 11858077962467577966
 
 MojoGrimoire.Soundness.scalarParam_parts 14538799793629850790
 

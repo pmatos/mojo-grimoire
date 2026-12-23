@@ -56,6 +56,7 @@ only read, an error with no class of its own.
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
+A cell that takes the pointer a call gives has the origin of that pointer.
 :::
 
 :::readable MojoGrimoire.Check.lateErrors
@@ -159,6 +160,8 @@ bound, so its type may differ from the parameter's in the names of the
 parameters of functions in it, at any depth. No argument may be passed
 `out`. A misfit is
 reported as the call's fit says.
+A pointer passed to a call needs its targets too, unless the call reads only the
+pointer (`readPassed`).
 :::
 
 :::readable MojoGrimoire.Check.typeFirst
@@ -185,41 +188,41 @@ An ordinary call borrows an argument passed to a parameter that is neither `var`
 :::
 
 ```pins
-MojoGrimoire.Check.Below 15321364149084050162
+MojoGrimoire.Check.Below 16582498270125715131
 
-MojoGrimoire.Check.lift 16312255200435881585
+MojoGrimoire.Check.lift 5963033531978230434
 
-MojoGrimoire.Check.expect 1586272057206032574
+MojoGrimoire.Check.expect 7955286609129940618
 
-MojoGrimoire.Check.checkTemp 14045333806490787148
+MojoGrimoire.Check.checkTemp 154396926766614910
 
-MojoGrimoire.Check.lateErrors 6813149190120378136
+MojoGrimoire.Check.lateErrors 15336877659919807914
 
-MojoGrimoire.Check.Phase.rank 9661724467150907106
+MojoGrimoire.Check.Phase.rank 2765978436114575379
 
-MojoGrimoire.Check.CheckError.phase 7447681040781351921
+MojoGrimoire.Check.CheckError.phase 10392051006755454586
 
-MojoGrimoire.Check.calleeBody 6510238822461984000
+MojoGrimoire.Check.calleeBody 11644191655522312546
 
-MojoGrimoire.Check.instCall 16735523814207871652
+MojoGrimoire.Check.instCall 188125971797689179
 
-MojoGrimoire.Check.destructorOf 17905913753402010236
+MojoGrimoire.Check.destructorOf 12049069016528788376
 
-MojoGrimoire.Check.dropCall 3952888851104780886
+MojoGrimoire.Check.dropCall 7354439259909656252
 
-MojoGrimoire.Check.refResult 13272055008162649339
+MojoGrimoire.Check.refResult 7784420140306524249
 
-MojoGrimoire.Check.resultCopyLast 14742138941947588887
+MojoGrimoire.Check.resultCopyLast 2497291130462982488
 
-MojoGrimoire.Check.returnsRef 15931539928674094241
+MojoGrimoire.Check.returnsRef 11703353777663273140
 
-MojoGrimoire.Check.misfitFirst 4964450364329851020
+MojoGrimoire.Check.misfitFirst 16841528224439733309
 
-MojoGrimoire.Check.passIntElem 14818249571147026229
+MojoGrimoire.Check.passIntElem 10712395266683458033
 
-MojoGrimoire.Check.passPlaceArg 4213982946252116362
+MojoGrimoire.Check.passPlaceArg 6659812748230483244
 
-MojoGrimoire.Check.recheckIntElemArgs 11438560072832696836
+MojoGrimoire.Check.recheckIntElemArgs 12988797869242589781
 
 MojoGrimoire.Check.recheckIntElemArgs_params_nil 912631571381703530
 
@@ -231,31 +234,32 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 10710725025330973808
+MojoGrimoire.Check.passPlace 8731769629705123049
 
-MojoGrimoire.Check.typeFirst 12647412992597071983
+MojoGrimoire.Check.typeFirst 10940925193381157454
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
-MojoGrimoire.Check.ArgLoad.borrowedBy 1196771146880211812
+MojoGrimoire.Check.ArgLoad.borrowedBy 6921706803135111322
 
-MojoGrimoire.Check.requireMutableArg 2657344518700875863
+MojoGrimoire.Check.requireMutableArg 81686143620044043
 
-MojoGrimoire.Check.rangeIndexBase 17347410196062887249
+MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.intElem 10813621777029073626
+MojoGrimoire.Check.intElem 13305846654439569948
 
-MojoGrimoire.Check.computedElement 13083401612233211861
+MojoGrimoire.Check.computedElement 5651054008451001870
 
-MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
+MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
-MojoGrimoire.Check.storedBack 11414149265093893214
+MojoGrimoire.Check.storedBack 12694827491806407976
 
-MojoGrimoire.Check.recheckBack 8902973067337520831
+MojoGrimoire.Check.recheckBack 307081129616273442
 
-MojoGrimoire.Check.requireMutableIndices 14578907257054820558
+MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 
-MojoGrimoire.Check.misfitPointer 0
+MojoGrimoire.Check.misfitPointer 1003480228224282156
 
-MojoGrimoire.Check.pointerMismatch 0
+MojoGrimoire.Check.pointerMismatch 8764981985643965570
+
 ```

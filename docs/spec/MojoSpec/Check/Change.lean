@@ -55,6 +55,8 @@ by another convention, `ref` included, changes no place. Validation records the 
 call's operands are checked, and marks as invalidated every reference
 bound with `ref` into a place whose shape the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
+A variable that holds a pointer is marked in the same way when the change
+invalidates a place that the pointer may point to.
 :::
 
 :::readable MojoGrimoire.Check.subscript
@@ -137,81 +139,81 @@ that it shows.
 :::
 
 ```pins
-MojoGrimoire.Check.placeDrops 224160571696255515
+MojoGrimoire.Check.placeDrops 6601084451151138657
 
-MojoGrimoire.Check.exprDrops 14828377132007556635
+MojoGrimoire.Check.exprDrops 13587949533772006830
 
-MojoGrimoire.Check.exprsDrops 7326167548376719139
+MojoGrimoire.Check.exprsDrops 12615504915531231823
 
-MojoGrimoire.Check.mark 10891676139977718732
+MojoGrimoire.Check.mark 3295124029763809902
 
-MojoGrimoire.Check.invalidatedBy 7997196923572926748
+MojoGrimoire.Check.invalidatedBy 9645158915048493760
 
-MojoGrimoire.Check.changePlace 2040557571335985090
+MojoGrimoire.Check.changePlace 11504781537682128672
 
-MojoGrimoire.Check.consumedArgs 447157709809090722
+MojoGrimoire.Check.consumedArgs 8755673300956428532
 
-MojoGrimoire.Check.builtMoves 3154299721259047391
+MojoGrimoire.Check.builtMoves 5117562993500611979
 
-MojoGrimoire.Check.builtMovesList 16193645068885311019
+MojoGrimoire.Check.builtMovesList 15663962466049468063
 
-MojoGrimoire.Check.takenArgs 17442597326778752226
+MojoGrimoire.Check.takenArgs 17595897699198432646
 
-MojoGrimoire.Check.changedArgs 14603505992550601073
+MojoGrimoire.Check.changedArgs 15824785929801419051
 
 MojoGrimoire.Check.changedArgs_cons_mutable_place 11302250883741987930
 
 MojoGrimoire.Check.changedArgs_cons_other 2470007460335894062
 
-MojoGrimoire.Check.subscript 2603744989080683653
+MojoGrimoire.Check.subscript 7881735359008697743
 
-MojoGrimoire.Check.requireUnchanged 1562394613840839006
+MojoGrimoire.Check.requireUnchanged 2176942733294953472
 
-MojoGrimoire.Check.recheckLocs 15281639144094612129
+MojoGrimoire.Check.recheckLocs 6790993067982289375
 
-MojoGrimoire.Check.lateLocs 4971555136153234464
+MojoGrimoire.Check.lateLocs 11908535145180963945
 
-MojoGrimoire.Check.locsOf 11630131341737458085
+MojoGrimoire.Check.locsOf 432649671253832228
 
-MojoGrimoire.Check.nestedLocs 1228525746181997116
+MojoGrimoire.Check.nestedLocs 2103134928815743318
 
-MojoGrimoire.Check.literalLocs 853252648758569167
+MojoGrimoire.Check.literalLocs 16157216884428557224
 
-MojoGrimoire.Check.recheckPlaces 4165201836783349210
+MojoGrimoire.Check.recheckPlaces 2539132271786301990
 
-MojoGrimoire.Check.recheckLiterals 120142910161604793
+MojoGrimoire.Check.recheckLiterals 9991584012761870943
 
-MojoGrimoire.Check.recheckArgs 13528778529606489231
+MojoGrimoire.Check.recheckArgs 4795923873777625322
 
-MojoGrimoire.Check.elemLocs 11397043975133188963
+MojoGrimoire.Check.elemLocs 9843469284157167611
 
-MojoGrimoire.Check.elemLocsList 4878353539500206686
+MojoGrimoire.Check.elemLocsList 13306881033162811578
 
-MojoGrimoire.Check.literalElemLocs 7018547044905135934
+MojoGrimoire.Check.literalElemLocs 10854118387052819266
 
-MojoGrimoire.Check.literalPlaceLocs 17612371707959102324
+MojoGrimoire.Check.literalPlaceLocs 4141254492127926513
 
-MojoGrimoire.Check.literalTransfers 273941735405359596
+MojoGrimoire.Check.literalTransfers 5820875064874043608
 
-MojoGrimoire.Check.operandTransfers 15730957200860286960
+MojoGrimoire.Check.operandTransfers 17662487908461569473
 
-MojoGrimoire.Check.transfersIn 8650542589639233196
+MojoGrimoire.Check.transfersIn 1865781822480368558
 
-MojoGrimoire.Check.transfersInList 17459148743682329730
+MojoGrimoire.Check.transfersInList 11187100508336356124
 
-MojoGrimoire.Check.placeTransfers 2568370141829851043
+MojoGrimoire.Check.placeTransfers 1888297750235662439
 
-MojoGrimoire.Check.recheckBuilt 11077333259088123322
+MojoGrimoire.Check.recheckBuilt 8502697966037106924
 
-MojoGrimoire.Check.standingLocs 11856229568741726127
+MojoGrimoire.Check.standingLocs 16914517389077836574
 
-MojoGrimoire.Check.dropCovered 5428835580678828783
+MojoGrimoire.Check.dropCovered 2278894970800471975
 
-MojoGrimoire.Check.shapesInvalidated 7233359400263717590
+MojoGrimoire.Check.shapesInvalidated 9939130314108495925
 
-MojoGrimoire.Check.calleeParams 9391998406395818964
+MojoGrimoire.Check.calleeParams 7044324003262474580
 
-MojoGrimoire.Check.getterArgLocs 6016671148134188752
+MojoGrimoire.Check.getterArgLocs 11512054390920888132
 
-MojoGrimoire.Check.viewedLocs 5754925879392577743
+MojoGrimoire.Check.viewedLocs 14051263330292673984
 ```

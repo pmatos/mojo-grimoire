@@ -87,6 +87,7 @@ is read where all of `self` is read, and building a value in place in
 (`argumentExclusivity`). Its steps are still the ones the program
 writes, `.field b`, which order the origins of one reference among
 themselves.
+The target of a pointer is each place that the pointer may point to.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -147,59 +148,60 @@ the result keeps the slots it can denote alive.
 :::
 
 ```pins
-MojoGrimoire.Elab.TyEnv 8803222123172763763
+MojoGrimoire.Elab.TyEnv 16700108291627664362
 
-MojoGrimoire.Elab.placeTyOf 17575170414069569975
+MojoGrimoire.Elab.placeTyOf 17992904262201940390
 
-MojoGrimoire.Elab.refCallee 15971580936341360951
+MojoGrimoire.Elab.refCallee 2838935187779579922
 
-MojoGrimoire.Elab.locSlots 17626060575311672020
+MojoGrimoire.Elab.locSlots 6160104246018341582
 
-MojoGrimoire.Elab.originArgs 480412664692272410
+MojoGrimoire.Elab.originArgs 14483127094532015941
 
-MojoGrimoire.Elab.refSlots 18424206953999993884
+MojoGrimoire.Elab.refSlots 143747369646507564
 
-MojoGrimoire.Elab.expandPlace 2517313956802865533
+MojoGrimoire.Elab.expandPlace 490745897993903942
 
-MojoGrimoire.Elab.isListPlace 4101600429023410372
+MojoGrimoire.Elab.isListPlace 1897012950780344559
 
-MojoGrimoire.Elab.refPlaces 10313519617200718243
+MojoGrimoire.Elab.refPlaces 16858418835845330388
 
-MojoGrimoire.Elab.originPlaces 3046657772421244844
+MojoGrimoire.Elab.originPlaces 9783603065399544989
 
-MojoGrimoire.Elab.rootOf 8800362755606713279
+MojoGrimoire.Elab.rootOf 16585357466107719056
 
-MojoGrimoire.Elab.placeSteps 775907280397521916
+MojoGrimoire.Elab.placeSteps 15104661175571651931
 
-MojoGrimoire.Elab.apartSteps 10290526190436487275
+MojoGrimoire.Elab.apartSteps 17347251677649809110
 
-MojoGrimoire.Elab.apartPlaces 4544523301247015277
+MojoGrimoire.Elab.apartPlaces 1710983665841829127
 
-MojoGrimoire.Elab.scopeAfter 14507407501659086708
+MojoGrimoire.Elab.scopeAfter 5693310688360568476
 
-MojoGrimoire.Elab.slotsOf 17908927532410380661
+MojoGrimoire.Elab.slotsOf 10770135035168197853
 
-MojoGrimoire.Elab.callModes 9310310796768518886
+MojoGrimoire.Elab.callModes 11805538651410263474
 
-MojoGrimoire.Elab.readsOnce 1861488279461490028
+MojoGrimoire.Elab.readsOnce 590306458167656810
 
-MojoGrimoire.Elab.methodModes 12188103626911138297
+MojoGrimoire.Elab.methodModes 629338456695907697
 
-MojoGrimoire.Elab.refTarget 17029352274002699435
+MojoGrimoire.Elab.refTarget 7641839869182420985
 
-MojoGrimoire.Elab.valueModes 3195394530029342774
+MojoGrimoire.Elab.valueModes 3556855020215191689
 
-MojoGrimoire.Elab.valueParams 5443573040547119581
+MojoGrimoire.Elab.valueParams 8856899343527992562
 
-MojoGrimoire.Elab.callSlots 15506447731021345619
+MojoGrimoire.Elab.callSlots 16150895261838176709
 
-MojoGrimoire.Elab.nestedSlots 16028778720898819376
+MojoGrimoire.Elab.nestedSlots 14372734327083577345
 
-MojoGrimoire.Elab.wholeOrigins 16477457179297085463
+MojoGrimoire.Elab.wholeOrigins 9657406797956770322
 
-MojoGrimoire.Elab.callParams 6333760135297437983
+MojoGrimoire.Elab.callParams 13441753934951023792
 
-MojoGrimoire.Elab.methodSigOn 17153319336438051436
+MojoGrimoire.Elab.methodSigOn 4413961290988164323
 
-MojoGrimoire.Elab.heldSlots 0
+MojoGrimoire.Elab.heldSlots 4167505036860902023
+
 ```

@@ -32,13 +32,13 @@ location. Their order is that of the positions of their targets in one list.
 :::
 
 ```pins
-MojoGrimoire.Interp.pointee 0
+MojoGrimoire.Interp.pointee 15841256883989030933
 
-MojoGrimoire.Interp.PointerTarget.offset 0
+MojoGrimoire.Interp.PointerTarget.offset 12918780176804316990
 
-MojoGrimoire.Interp.PointerTarget.distance 0
+MojoGrimoire.Interp.PointerTarget.distance 12043851806508219133
 
-MojoGrimoire.Interp.pointerRun 0
+MojoGrimoire.Interp.pointerRun 5011307960571656074
 
-MojoGrimoire.Interp.pointerCall 0
+MojoGrimoire.Interp.pointerCall 10280734146822466836
 ```

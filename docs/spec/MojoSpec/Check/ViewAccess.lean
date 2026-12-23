@@ -39,11 +39,12 @@ is `var` or `mut`.
 :::
 
 ```pins
-MojoGrimoire.Check.borrowedLoc 3855206878101336751
+MojoGrimoire.Check.borrowedLoc 18251594611668108237
 
-MojoGrimoire.Check.checkViewAccess 9558810981851703997
+MojoGrimoire.Check.checkViewAccess 13807087615523267755
 
-MojoGrimoire.Check.assignView 16670188196657668606
+MojoGrimoire.Check.assignView 18273240534297422228
 
-MojoGrimoire.Check.checkPointerAccess 0
+MojoGrimoire.Check.checkPointerAccess 9594659571266120164
+
 ```

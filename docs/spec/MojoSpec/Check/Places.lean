@@ -82,6 +82,8 @@ A method of an optional value named without a call is
 `unsupportedBoundMethod`.
 A view has element places too, which are places in what it shows. They may
 be changed when the view can change its elements.
+A value that holds a pointer may be read only while the pointer is valid, as the
+rule on the use of a pointer says.
 :::
 
 :::readable MojoGrimoire.Check.rangeIndexed MojoGrimoire.Check.rangeIndexBase.indexed MojoGrimoire.Check.rangeIndexBase (pin := MojoGrimoire.Check.checkAssign) (pin := MojoGrimoire.Check.subscriptType)
@@ -160,90 +162,90 @@ call.
 :::
 
 ```pins
-MojoGrimoire.Check.iteratorOrigins 17371001191730988156
+MojoGrimoire.Check.iteratorOrigins 11844363196610098920
 
-MojoGrimoire.Check.iteratorArrayAccess 1551847523491057675
+MojoGrimoire.Check.iteratorArrayAccess 11495845769476770006
 
-MojoGrimoire.Check.iteratorSources 420344848606095949
+MojoGrimoire.Check.iteratorSources 11078957149660612303
 
-MojoGrimoire.Check.iteratorArray 8646908472103808651
+MojoGrimoire.Check.iteratorArray 14575953183581165998
 
-MojoGrimoire.Check.findVar 5297501606184221531
+MojoGrimoire.Check.findVar 9969240668472142703
 
-MojoGrimoire.Check.lookup 9045430444349224769
+MojoGrimoire.Check.lookup 13192577418982915336
 
-MojoGrimoire.Check.setVar 9489195428015198182
+MojoGrimoire.Check.setVar 12118881794222894485
 
-MojoGrimoire.Check.setVar.go 1544094974719714913
+MojoGrimoire.Check.setVar.go 11515690012111610241
 
-MojoGrimoire.Check.elemOf 292610672133757984
+MojoGrimoire.Check.elemOf 10704604160504220310
 
-MojoGrimoire.Check.indexedOf 8438167673047722948
+MojoGrimoire.Check.indexedOf 3384130234233135905
 
-MojoGrimoire.Check.fixedLength 10707441170040759243
+MojoGrimoire.Check.fixedLength 3252557218340956237
 
-MojoGrimoire.Check.placeTy 16020275587218843088
+MojoGrimoire.Check.placeTy 14116248648974578540
 
-MojoGrimoire.Check.placeTy.liftM 16312255200435881585
+MojoGrimoire.Check.placeTy.liftM 4470197966998993238
 
-MojoGrimoire.Check.rebase 9292892755861848633
+MojoGrimoire.Check.rebase 14416319736481197764
 
-MojoGrimoire.Check.resolvePlace 14355732932889609853
+MojoGrimoire.Check.resolvePlace 11356786076240736974
 
-MojoGrimoire.Check.requireInit 16662098213804381070
+MojoGrimoire.Check.requireInit 4401835159486752308
 
-MojoGrimoire.Check.readPlace 8865780632179768408
+MojoGrimoire.Check.readPlace 1457241651888432666
 
-MojoGrimoire.Check.memberTy 10315518857591803027
+MojoGrimoire.Check.memberTy 4847563098848955871
 
-MojoGrimoire.Check.rejectLackedMember 15481043153060717237
+MojoGrimoire.Check.rejectLackedMember 7907146443898830272
 
-MojoGrimoire.Check.typeField 16089317557444497559
+MojoGrimoire.Check.typeField 8484225438859229530
 
 MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
-MojoGrimoire.Check.requireReadable 17744188482723716472
+MojoGrimoire.Check.requireReadable 13405558310055961408
 
-MojoGrimoire.Check.typedPrefix 2457486223890529553
+MojoGrimoire.Check.typedPrefix 10143429120434420934
 
-MojoGrimoire.Check.rangeIndexed 2834710257749250333
+MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
-MojoGrimoire.Check.checkAssign 8060164418802170201
+MojoGrimoire.Check.checkAssign 13773863457240219504
 
 
-MojoGrimoire.Check.bindsSourceName 13531871300622531402
+MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
-MojoGrimoire.Check.rangeIndexBase.indexed 14767458471996233956
+MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
-MojoGrimoire.Check.subscriptType 16676270499933838808
+MojoGrimoire.Check.subscriptType 15409164397495447654
 
-MojoGrimoire.Check.rangeIndexBase 17347410196062887249
+MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 
-MojoGrimoire.Check.shapeOf 16764252745777733339
+MojoGrimoire.Check.shapeOf 14249237082954560823
 
-MojoGrimoire.Check.inPlace 11467068653535356658
+MojoGrimoire.Check.inPlace 6521657489279131
 
-MojoGrimoire.Check.dropFields 4783515101020986294
+MojoGrimoire.Check.dropFields 16146831032459554249
 
-MojoGrimoire.Check.fieldEnds 13708607953497980669
+MojoGrimoire.Check.fieldEnds 1773548629545888104
 
-MojoGrimoire.Check.stepRests 7525714105302539004
+MojoGrimoire.Check.stepRests 11184745492281724189
 
-MojoGrimoire.Check.stepRests.go 6977691853703113929
+MojoGrimoire.Check.stepRests.go 1298756841557743266
 
-MojoGrimoire.Check.invalidates 16014885344346949589
+MojoGrimoire.Check.invalidates 13277035451238714991
 
-MojoGrimoire.Check.throughPart 3320049401028115810
+MojoGrimoire.Check.throughPart 9971586746758471018
 
-MojoGrimoire.Check.placeShapes 15821696981922980376
+MojoGrimoire.Check.placeShapes 5416031631883292534
 
-MojoGrimoire.Check.intIndexed 15155628736128652149
+MojoGrimoire.Check.intIndexed 4667376468820158541
 
-MojoGrimoire.Check.wholeOrigin 18101323711107388607
+MojoGrimoire.Check.wholeOrigin 2433083551232660984
 
-MojoGrimoire.Check.wholeOrigin.go 7352033134882306320
+MojoGrimoire.Check.wholeOrigin.go 10008751913471653495
 
-MojoGrimoire.Check.checkTupleIndex 573838123583428395
+MojoGrimoire.Check.checkTupleIndex 9189077624081422990
 ```

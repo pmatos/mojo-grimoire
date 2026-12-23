@@ -50,27 +50,27 @@ $`T` beside it optional ones of that type.
 
 ```pins
 
-MojoGrimoire.Parse.inferWrapped 14540810671131712467
+MojoGrimoire.Parse.inferWrapped 17306480104824226624
 
-MojoGrimoire.Parse.optionalCreation 17314801712671097102
+MojoGrimoire.Parse.optionalCreation 18326746642165719115
 
-MojoGrimoire.Parse.bareOptional 9918998581604776108
+MojoGrimoire.Parse.bareOptional 7515041167769319560
 
-MojoGrimoire.Parse.optionalConversion 3130574587920892682
+MojoGrimoire.Parse.optionalConversion 13445593034167137432
 
-MojoGrimoire.Parse.emptyTest 9368771597441075100
+MojoGrimoire.Parse.emptyTest 12937268904052115012
 
-MojoGrimoire.Parse.isNone 3327672311108334618
+MojoGrimoire.Parse.isNone 3707608648094452268
 
-MojoGrimoire.Parse.noneTest 15963198302258286294
+MojoGrimoire.Parse.noneTest 7726172908097340965
 
-MojoGrimoire.Parse.identity 8219435662825827023
+MojoGrimoire.Parse.identity 9566693919987873397
 
-MojoGrimoire.Parse.identityCall 16360769829715354275
+MojoGrimoire.Parse.identityCall 13452467606469266262
 
-MojoGrimoire.Parse.besideOptional 16422773069132906706
+MojoGrimoire.Parse.besideOptional 1975024986085939525
 
-MojoGrimoire.Parse.optionalComparison 11477857351110369532
+MojoGrimoire.Parse.optionalComparison 6029173483268922224
 
-MojoGrimoire.Parse.mergedOptionals 17196240795945890329
+MojoGrimoire.Parse.mergedOptionals 8812449621984855420
 ```

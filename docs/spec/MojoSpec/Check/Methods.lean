@@ -179,6 +179,9 @@ A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 A method of a view that changes elements needs a view that can change them,
 and records a change of the elements and not of the list.
+The target that a method of a pointer names must hold a value when it is read
+(`readTarget`). The pointer itself is not read again after the arguments
+(`readAgain`).
 :::
 
 :::readable MojoGrimoire.Check.typedFirst MojoGrimoire.Check.throughGetter
@@ -237,50 +240,52 @@ a place that may not change, and is `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.afterMethod 16650066109394698455
+MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.lacks 9165118788855733721
-
-MojoGrimoire.Check.missingGetter 1308907409206179198
-
-MojoGrimoire.Check.rejectMissingGetter 1205052998017049754
-
-MojoGrimoire.Check.unaryMisfit 10563125007175787331
-
-MojoGrimoire.Check.seqCompare 3042811189701879470
-
-MojoGrimoire.Check.seqCompare.modelled 11721756641427936369
-
-MojoGrimoire.Check.seqCompare.conforms 14737167579891389017
-
-MojoGrimoire.Check.seqMisfit 3188569542585576544
-
-MojoGrimoire.Check.seqCallMisfit 14701811726894589222
-
-MojoGrimoire.Check.lenMisfit 1809338336874740612
-
-MojoGrimoire.Check.lenCall 11642759631787255279
-
-MojoGrimoire.Check.methodCall 11698044917967154898
+MojoGrimoire.Check.lacks 8840690836354216165
 
 
-MojoGrimoire.Check.operatorArity 10672225867324391013
+MojoGrimoire.Check.missingGetter 16675848960489531341
 
-MojoGrimoire.Check.operatorMisfit 17224459516002925283
+MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
 
-MojoGrimoire.Check.typedFirst 12527906039174197249
+MojoGrimoire.Check.unaryMisfit 14443246769438191089
 
-MojoGrimoire.Check.throughGetter 16777702296084515080
+MojoGrimoire.Check.seqCompare 2643615476913704828
 
-MojoGrimoire.Check.rejectNoneCopy 6292668699120082784
+MojoGrimoire.Check.seqCompare.modelled 11496640084383522750
 
-MojoGrimoire.Check.rejectCalledVar 3043078157478825986
+MojoGrimoire.Check.seqCompare.conforms 4042610480565490925
 
-MojoGrimoire.Check.requireInPlace 14226137122703313525
+MojoGrimoire.Check.seqMisfit 3188310630961921415
 
-MojoGrimoire.Check.noAttributes 13278359881491026912
+MojoGrimoire.Check.seqCallMisfit 13900005669693859232
 
-MojoGrimoire.Check.settleOperands 994267892300395126
+MojoGrimoire.Check.lenMisfit 12546174551641488367
 
-MojoGrimoire.Check.recheckIntElemArgs 11438560072832696836
+MojoGrimoire.Check.lenCall 2621609005749407395
+
+MojoGrimoire.Check.methodCall 14914075258758787458
+
+
+MojoGrimoire.Check.operatorArity 11910452758639536587
+
+MojoGrimoire.Check.operatorMisfit 13601727014169234870
+
+MojoGrimoire.Check.typedFirst 8794270310748297134
+
+MojoGrimoire.Check.throughGetter 15876955615473133978
+
+MojoGrimoire.Check.rejectNoneCopy 16654130448018899617
+
+MojoGrimoire.Check.rejectCalledVar 8276844544946536678
+
+MojoGrimoire.Check.requireInPlace 6075528109034991136
+
+MojoGrimoire.Check.noAttributes 2906578207371110192
+
+MojoGrimoire.Check.settleOperands 6963294460152667944
+
+
+MojoGrimoire.Check.recheckIntElemArgs 12988797869242589781
 ```

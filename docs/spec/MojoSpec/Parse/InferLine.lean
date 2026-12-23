@@ -44,14 +44,14 @@ those before it. Any other stands for itself.
 :::
 
 ```pins
-MojoGrimoire.Parse.inferWrites 16104637433438884692
+MojoGrimoire.Parse.inferWrites 7010843375137480018
 
 
 MojoGrimoire.Parse.BodyScope 16237397474548308021
 
-MojoGrimoire.Parse.bindTargets 18240479074410525454
+MojoGrimoire.Parse.bindTargets 5628596798465479353
 
-MojoGrimoire.Parse.BodyScope.returned 12434151444893335498
+MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
 
-MojoGrimoire.Parse.BodyScope.inferLine 13192326130395174543
+MojoGrimoire.Parse.BodyScope.inferLine 10994571980036277118
 ```
