@@ -103,7 +103,7 @@ class GateModel(unittest.TestCase):
     def test_extra_output_on_a_rejection_counts_only_for_gm(self):
         self.case("reject", "rejected", 1, cls="typeMismatch")
         run = subprocess.CompletedProcess(
-            [], 1, "unexpected\n", "rejected: typeMismatch in main\n"
+            [], 1, b"unexpected\n", b"rejected: typeMismatch in main\n"
         )
         output = io.StringIO()
         with (

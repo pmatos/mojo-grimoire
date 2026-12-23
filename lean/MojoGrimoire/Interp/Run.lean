@@ -29,6 +29,10 @@ def printedLines (texts : List String) : List String :=
   let lines := (String.join texts).splitOn "\n"
   if lines.getLast? == some "" then lines.dropLast else lines
 
+/-- The text that the texts printed make, whole, so that it shows whether the
+last line has its end (#1740). -/
+def printedText (texts : List String) : List String := [String.join texts]
+
 /-- The levels of the depth of calls that a run may take at once, for the
 steps of evaluation under way, unless the caller gives another bound: a
 run that would take more stops with `outOfFuel` (`nested`, #246). The measured recursive paths used less than half of
@@ -37,16 +41,22 @@ measurement coverage. A stack made smaller with `LEAN_STACK_SIZE_KB`, or `main` 
 stack with `LEAN_MAIN_USE_THREAD=0`, can overflow first. -/
 def maxDepth : Nat := 2700000
 
-/-- Runs `main` of an elaborated program with `fuel`, its steps of
-evaluation nested at most `depth` levels deep, and gives as its output what
-`parts` makes of the texts printed. -/
-def runMainAs (parts : List String → List String) (prog : Program) (fuel depth : Nat) : Outcome :=
-  let m : Machine := ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, []⟩
+/-- Runs `main` of an elaborated program in the surroundings `system` with
+`fuel`, its steps of evaluation nested at most `depth` levels deep, and gives
+as its output what `parts` makes of the texts printed, and the surroundings
+that it leaves. -/
+def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
+    (parts : List String → List String := printedLines) : Outcome × System :=
+  let m : Machine :=
+    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system⟩
   match findFun prog "main" with
-  | none => .failed (.stuck "no main") []
+  | none => (.failed (.stuck "no main") [], system)
   | some fd =>
     let (result, m') := (callFun prog fuel fd []).run m
-    let output := parts m'.output.toList
+    (outcome result (parts m'.output.toList), m'.system.getD {})
+where
+  /-- How a run ends whose output is `output`. -/
+  outcome (result : Except Signal Result) (output : List String) : Outcome :=
     match result with
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output
@@ -55,24 +65,29 @@ def runMainAs (parts : List String → List String) (prog : Program) (fuel depth
     | .error (.returned _) => .failed (.stuck "a return outside a call") output
     | .error (.exited _) => .failed (.stuck "a loop exit outside a loop") output
 
-/-- Runs `main` of an elaborated program (`runMainAs`), and gives the lines
-that it prints. -/
+/-- Runs `main` of an elaborated program with nothing around it. -/
 def runMain (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
-  runMainAs printedLines prog fuel depth
+  (runMainIn prog {} fuel depth).1
 
-/-- Checks a program, elaborates it and runs it with `fuel`, its steps of
-evaluation nested at most `depth` levels deep. -/
+/-- Checks a program, elaborates it and runs it in the surroundings `system`
+with `fuel`, its steps of evaluation nested at most `depth` levels deep, and
+gives its output (`runMainIn`) and the surroundings that it leaves. -/
+def runIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
+    (parts : List String → List String := printedLines) : Outcome × System :=
+  match checkedElaboration prog with
+  | .error r => (.rejected r, system)
+  | .ok ir => runMainIn ir system fuel depth parts
+
+/-- Checks a program, elaborates it and runs it with nothing around it. -/
 def run (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
   match checkedElaboration prog with
   | .error r => .rejected r
   | .ok ir => runMain ir fuel depth
 
-/-- Runs a program as `run` does, but gives the text that it prints whole, so
-that it shows whether the last line has its end (#1740). -/
+/-- Runs a program as `run` does, but gives the text that it prints whole
+(`printedText`). -/
 def runText (prog : Program) (fuel : Nat) (depth : Nat := maxDepth) : Outcome :=
-  match checkedElaboration prog with
-  | .error r => .rejected r
-  | .ok ir => runMainAs (fun texts => [String.join texts]) ir fuel depth
+  (runIn prog {} fuel depth printedText).1
 
 /-- The steps of an expression statement. A proof reaches `execStmt` through
 this lemma rather than by unfolding it (ADR-2026-12-04-1042). A place on a
