@@ -78,6 +78,11 @@ private def subscripts : List String := ["struct S:", "    def __getitem__(self,
 -- A repeated name in a function type comes before what follows it there.
 #guard rejection ["def f(g: def(a: Int, a: Int, b: Y) thin -> None):", "    pass", "struct Y(Nope):", "    pass"] ==
   some ("f", .duplicate "a")
+-- A type of the library in brackets needs what the struct in it holds.
+#guard rejection ["def f():", "    g[List[S]]()", "    zz()", "def g[T: AnyType]():", "    pass",
+    "struct S(Copyable):", "    var x: Nope"] == some ("S", .unknownVariable "Nope")
+#guard rejection ["def f():", "    g[S]()", "    zz()", "def g[T: AnyType]():", "    pass",
+    "struct S(Copyable):", "    var x: Nope"] == some ("f", .unknownVariable "zz")
 -- Never a body, whose turn comes later.
 #guard rejection ["def f():", "    g(zz)", "def g(a: Int):", "    nope()"] ==
   some ("f", .unknownVariable "zz")
