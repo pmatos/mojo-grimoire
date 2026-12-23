@@ -30,6 +30,7 @@ import MojoSpec.Core.RangeType
 import MojoSpec.Core.StringCase
 import MojoSpec.Core.StringAffix
 import MojoSpec.Core.StringFormat
+import MojoSpec.Core.Comptime
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.Layout
@@ -40,12 +41,16 @@ import MojoSpec.Core.Equality
 import MojoSpec.Core.Way
 import MojoSpec.Parse.Parser
 import MojoSpec.Parse.Operators
+import MojoSpec.Parse.Brackets
+import MojoSpec.Parse.CollectionArguments
 import MojoSpec.Parse.Continuation
 import MojoSpec.Parse.ArgNames
 import MojoSpec.Parse.Expr
 import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.Unpacking
+import MojoSpec.Parse.Lines
+import MojoSpec.Parse.Constants
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.FileScope
 import MojoSpec.Parse.Import
@@ -155,6 +160,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.StringFormat "String templates" MojoSpec.Core.StringFormat (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Comptime "Parameters, claims and constants" MojoSpec.Core.Comptime (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
@@ -175,6 +182,10 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Operators "Operators and scalar types" MojoSpec.Parse.Operators (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.Brackets "The syntax of arguments in brackets" MojoSpec.Parse.Brackets (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CollectionArguments "Variables named List or Array" MojoSpec.Parse.CollectionArguments (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.RefCalls "Fields of calls that return references" MojoSpec.Parse.RefCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Continuation "The lines of a conditional expression" MojoSpec.Parse.Continuation (level := 1)}
@@ -186,6 +197,10 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Slices "The syntax of slices" MojoSpec.Parse.Slices (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Unpacking "The syntax of unpacking" MojoSpec.Parse.Unpacking (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Lines "The pieces of a line" MojoSpec.Parse.Lines (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Constants "The syntax of parameters and constants" MojoSpec.Parse.Constants (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Block "The syntax of statements and blocks" MojoSpec.Parse.Block (level := 1)}
 

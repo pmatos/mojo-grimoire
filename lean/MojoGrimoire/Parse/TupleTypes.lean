@@ -72,7 +72,7 @@ def namesTuples (prog : Program) : Program :=
 elements of a tuple, read from the text of the name as from a program's. -/
 def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
   let toks ← (lex s).toOption
-  let read := (ty (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [], library := true }
+  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run { toks, lines := [], bodies := [], library := true }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome
   -- `None` is a value where a program writes a type, and the type of an

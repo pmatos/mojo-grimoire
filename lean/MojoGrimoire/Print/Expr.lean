@@ -100,22 +100,6 @@ def numberText (ctx : Nat) (x : Number) : String :=
   | .special y => call (literalText 0 y.value)
   | _ => call (intText (x.toInt?.getD 0))
 
-/-- A double-quoted string. Fixed-width escapes for control characters
-remain unambiguous even when a digit follows. -/
-def stringText (s : String) : String :=
-  let body := s.foldl (fun acc c =>
-    match c with
-    | '"' => acc ++ "\\\""
-    | '\\' => acc ++ "\\\\"
-    | '\n' => acc ++ "\\n"
-    | '\r' => acc ++ "\\r"
-    | '\t' => acc ++ "\\t"
-    | _ =>
-      if c.toNat < 32 || c.toNat == 127 then
-        ((acc ++ "\\x").push (c.toNat / 16).digitChar).push (c.toNat % 16).digitChar
-      else acc.push c) "\""
-  body.push '"'
-
 /-- The text between the brackets of a slice whose parts are `ps` and
 whose written ones have the texts `args`. -/
 def partTexts : List SlicePart → List String → List String
@@ -169,6 +153,8 @@ def exprText (ctx : Nat) : Expr → String
     else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
+  | .call "$ct" [e] => "comptime (" ++ exprText 0 e ++ ")"
+  | .call "$type" [.list t []] => tyText t
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
