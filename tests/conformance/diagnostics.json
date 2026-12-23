@@ -6,7 +6,7 @@
     {"pattern": "^a bare 'raise' can only re-raise an error in an 'except' block; raise an explicit error value instead$", "class": "raisingCall"},
     {"pattern": "^cannot call function that may raise in a context that cannot raise$", "class": "raisingCall"},
     {"pattern": "^cannot transfer value into destination, because '.*' doesn't conform to 'Movable'$", "class": "notMovable"},
-    {"pattern": "^'.*' abandoned without being explicitly destroyed: .*$", "class": "missingExplicitDestruction"},
+    {"pattern": "^('.*'|value) abandoned without being explicitly destroyed: .*$", "class": "missingExplicitDestruction"},
     {"pattern": "^function instantiation failed: rebind input type '.*' does not match result type '.*'$", "class": "typeMismatch"},
     {"pattern": "^TODO: function type conversions between closures not supported yet$", "class": "typeMismatch"},
     {"pattern": "^invalid redefinition of '.*'$", "class": "duplicate"},
