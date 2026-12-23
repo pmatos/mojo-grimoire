@@ -107,7 +107,7 @@ MojoGrimoire.Parse.BodyScope.typeOf 17220836924077996622
 
 MojoGrimoire.Parse.Place.splits 2223135900283777243
 
-MojoGrimoire.Parse.Expr.splits 14068586400917325465
+MojoGrimoire.Parse.Expr.splits 14330409079122059266
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
@@ -136,4 +136,10 @@ MojoGrimoire.Parse.emptyValue 5802110229557791313
 MojoGrimoire.Parse.appends 8056997196147903162
 
 MojoGrimoire.Parse.dryRun 4306499214311671483
+
+MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
+
+MojoGrimoire.Parse.BodyScope.keepSecond 16097748303618103375
+
+MojoGrimoire.Parse.BodyScope.literalChain? 17061122898780990675
 ```
