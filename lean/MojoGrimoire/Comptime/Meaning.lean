@@ -145,17 +145,6 @@ def functionValue (r : Reader) (g : Name) : M Meaning := do
   requestPlain r g
   pure (.value (.place (.var g)) .unknown)
 
-/-- The size of an array that is the value of `e`, which is not known: a number
-that no array of the program has, the same for equal values. -/
-def sizeOf (e : Expr) : M Nat := do
-  let st ← get
-  unless st.checking do outside "the size of an array"
-  let key := (norm st.table false e).key
-  if let some k := st.sizes.lookup key then return k
-  let k := 10 ^ 15 + st.sizes.length
-  set { st with sizes := (key, k) :: st.sizes }
-  pure k
-
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
   let .family g := m | reject sc (.arityMismatch "" 0 args.length)
@@ -223,6 +212,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))
               | none => pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
+          | "SIMD", args | "Scalar", args =>
+            if (VectorTy.ofName? x).isSome then pure none else
+            pure (some (Meaning.type (← vectorApplied r sc h args), rest))
           | _, _ => pure none
         | none, _ => pure none
         | some m, rest => pure (some (← force r sc m, rest))
@@ -252,6 +244,19 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 `t` is expected of it. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
+  if t == lengthTy then
+    let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
+    return .value e t
+  if t == .int || t == .unknown then
+    if let some e' ← lengthIn? r sc e then
+      let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
+      return .value e' (if t == .unknown then lengthTy else t)
+  if t == .unknown || t == dtypeTy then
+    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
+  if let .call f [.str k] := e then
+    if f == expectedMember then
+      if t == .unknown then outside "a member of the type that is expected"
+      return ← (← memberMeaning r sc (.type t) k).elim (reject sc (.unknownAttribute (Print.tyText t) k)) pure
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m

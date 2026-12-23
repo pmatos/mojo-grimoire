@@ -190,6 +190,28 @@ is a value behind a subscript, not a place of its own.
     (`b_bool_conv_*`, `b_int_fr_lane`). A `Bool` fills no vector implicitly
     (`b_boolvar_impl`, `b_bool_arg`).
 
+16. **A computed number of lanes.** `n` in `SIMD[DType.t, n]` is any
+    compile-time `Int`: a constant, a parameter, or an expression of them
+    (`w_const`, `w_expr`, `w_z_local`). A `Bool`, a float or a number of
+    another type is a type error (`w_z_true`, `w_z_float`, `w_z_uint`).
+    - The body of a function with `W` is checked once for all values.
+      `SIMD[t, W]` is then neither a vector of 4 lanes nor a scalar
+      (`w_s_mix*`), and no constraint fails, not even for `<` (`w_s_lt`) or a
+      wrong number of values (`w_unused_lanes`). Each instance checks its own
+      constraints (`w_bad3`, `w_s_intbad`, `w_s_listbad`).
+    - An argument tells `W` only when it is declared `W: SIMDLength`, not
+      `W: Int` (`w_len_infer`, `w_int_infer`), and only when the lanes have the
+      right type: a literal is an `Int` here (`w_o_infernum*`, `w_flit`). When
+      `W` is open after its argument, a later one is too late (`w_l_int_two`,
+      `w_ord`, `w_ord3`).
+    - A `SIMDLength` converts to an `Int`, and `W + 1` is a `SIMDLength` but
+      `1 + W` an `Int` (`w_o_radd`, `w_o_addk`). It compares, shifts, indexes
+      and counts in `range`, and has no text, no truth and no `abs`
+      (`w_o_lt`, `w_o_shift`, `w_o_list`, `w_l_range`, `w_o_str`, `w_o_bool`,
+      `w_o_call`).
+    - `.t` is `DType.t` wherever a `DType` is expected: in brackets, in a
+      comparison, and as an argument (`dt_eq`, `dt_bitcast`, `dt_arg`).
+
 ## Rejections without a class
 
 These messages match no pattern of
@@ -209,7 +231,7 @@ kind ([the classes](../../../docs/decisions/conformance-classes-comptime.md)).
 A vector of several lanes is a struct named by its type, with one hidden field
 for its lanes, and every operation on it is a hidden call that says the types
 it takes and gives (`MojoGrimoire.Core.VectorCall`). The model agrees with
-531 of the 587 probes, and with 1,000 more random programs that the rule
+636 of the 705 probes, and with 1,000 more random programs that the rule
 predicts. This folder's own `behind.json` lists the others under #1813:
 
 - `Scalar[DType.t](v)` of a vector, which the model reads as
@@ -217,9 +239,15 @@ predicts. This folder's own `behind.json` lists the others under #1813:
   wrongly.
 - A lane passed to a `ref` parameter, or bound by `ref` (`e_refparam`,
   `e_lanemember`, `l_laneref`): the result of any getter has the same gap.
-- `SIMD` with parameters missing, inferred, wrong or computed (`c_infer*`,
-  `n_ann_*`, `n_width*`, `n_generic*`, `x_params_*`, `x_len_*`), and `v.dtype`
-  (`p_dtype`, `p_tylen`).
+- `SIMD` with parameters missing or inferred (`c_infer*`, `n_ann_*`), a type of
+  lanes that is a parameter (`n_generic2`, `w_dt*`), `v.dtype` (`p_dtype`,
+  `p_tylen`), and a `DType` in the running program (`dt_arg`, `dt_eq_run`).
+- An unknown name after `DType` (`x_params_dbad`, `x_params_shortbad`), and a list
+  of vectors with a length that is no power of two (`x_len_list_only`).
+- `join`, `split`, `interleave` and `deinterleave` on a number of lanes that is a
+  parameter (`w_l_mul*`, `w_s_split`), and a `SIMDLength` in a variable or an
+  argument (`w_o_var*`, `w_o_user`). The model says that both are outside its
+  subset.
 - The functions of `std.math` (`f_math`, `f_sqrti`, `k_nan_int`), `round` to a
   number of digits (`f_builtin`), and the hash of a vector (`n_hash`).
 - Other features inside a probe: `in`, chained comparisons, t-strings, braces
