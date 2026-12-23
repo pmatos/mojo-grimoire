@@ -296,13 +296,6 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
   | .expr (.call f [.place p, rhs]) => do
     let (_, op) ← augOps.find? (·.1 == f)
-    -- The target of a pointer is located first, once (#1822).
-    let (first, p, env) := match targetCall p with
-      | some (x, e@(.method q _ [])) =>
-        if (env.placeTy prog q).any isPointer && env.refResult prog e then
-          ([Stmt.refDecl x e], rebase (.var x) p, env.push x ((inferExpr prog env .unknown e).2.getD .unknown))
-        else ([], p, env)
-      | _ => ([], p, env)
     let late := lateElement prog env p
     let through := inPlaceStruct prog env p
     let (store, after) : (Place → Stmt) × (Stmt → Stmt) := if late
@@ -315,13 +308,30 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
       | some (x, _) => some x
       | none => if savesIndices prog env late p then some (toString env.vars.length) else none
     match key with
-    | none => if late || through.isSome || !first.isEmpty then pure (first, store p, after) else none
+    | none => if late || through.isSome then pure ([], store p, after) else none
     | some key =>
       let generic := fun q => genericIndexArg (env.placeTy prog q) "__getitem__"
       let (bindings, q, _) := saveDestination key generic (inElement prog env)
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (getterCalls prog env key p)
-      pure (first ++ bindings, store q, after)
+      pure (bindings, store q, after)
   | _ => none
+
+/-- `bindTarget`, where an augmented assignment to the target of a pointer
+finds the target first, once (#1822). -/
+def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
+  let pointed := match s with
+    | .expr (.call f [.place p, rhs]) => match targetCall p with
+      | some (x, e@(.method q _ [])) =>
+        if augOps.any (·.1 == f) && (env.placeTy prog q).any isPointer && env.refResult prog e then
+          some (x, e, Stmt.expr (.call f [.place (rebase (.var x) p), rhs])) else none
+      | _ => none
+    | _ => none
+  match pointed with
+  | none => bindTarget prog env s
+  | some (x, e, s) =>
+    let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
+    let (bindings, store, after) := (bindTarget prog env s).getD ([], s, id)
+    some (.refDecl x e :: bindings, store, after)
 
 mutual
 /-- The literal `e` that initializes a value of a known type where it

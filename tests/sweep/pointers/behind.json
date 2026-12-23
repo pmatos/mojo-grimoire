@@ -20,7 +20,6 @@
     "pointers/mo_any_arg": 1822,
     "pointers/mo_any_drop": 1822,
     "pointers/mo_int_plus": 1822,
-    "pointers/mo_ref_field_copy": 1592,
     "pointers/mv_int": 1822,
     "pointers/mv_write": 1822,
     "pointers/mv_write_re": 1822,

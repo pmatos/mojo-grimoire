@@ -207,10 +207,11 @@ def elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) : List St
   -- A pointer reads nothing of what it may point to.
   let returned := if (placeTyOf ctx.prog ctx.env p).any isPointer then [] else keptSlots ctx e
   let kept := if stored then (p :: target) :: (late.drop 1).reverse ++ storedSlots ctx e :: late.take 1 else [p :: target ++ returned]
-  -- What a copy through a reference reads dies before the value that it replaces.
+  -- What a copy through a reference reads dies before the value that it
+  -- replaces, but with the variable that holds both, if that dies too.
   let through := (sl.aliases.lookup x).isSome || readsPointee ctx e
   match (storeSplit ctx p e e'.out d).map fun pre =>
-      if through then pre else diff pre (locSlots ctx.prog sl ctx.env e) with
+      if through then pre.filter fun r => !dead.any (belowPlace · r) else diff pre (locSlots ctx.prog sl ctx.env e) with
   | none =>
     .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
   | some pre =>
