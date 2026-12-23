@@ -37,14 +37,16 @@ is evaluated and its value is destroyed. A reference returned by a
 call belongs to the values it points into and is left alone.
 :::
 
-:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainAs MojoGrimoire.Interp.runMain MojoGrimoire.Interp.run
+:::readable MojoGrimoire.Interp.maxDepth MojoGrimoire.Interp.runMainIn MojoGrimoire.Interp.runMainIn.outcome MojoGrimoire.Interp.runMain MojoGrimoire.Interp.runIn MojoGrimoire.Interp.run
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
 caller allows another depth. Reaching an operation outside the subset
-ends the run with the reason for that limit.
+ends the run with the reason for that limit. A run starts in some
+surroundings, and leaves them as the program changed them. Unless the caller
+gives others, nothing surrounds it.
 :::
 
-:::readable MojoGrimoire.Interp.printedLines MojoGrimoire.Interp.runText
+:::readable MojoGrimoire.Interp.printedLines MojoGrimoire.Interp.printedText MojoGrimoire.Interp.runText
 *Definition: the lines printed.* The output of a run is the text that its `print`
 calls write, one after the other, split into lines. The last line may have no
 end, as after `print("a", end="")`. The lines alone do not show this, and the
@@ -66,7 +68,7 @@ MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
 
 MojoGrimoire.Interp.maxDepth 1001371613839795998
 
-MojoGrimoire.Interp.runMain 8682457962271742844
+MojoGrimoire.Interp.runMain 1744322073690015695
 
 MojoGrimoire.Interp.run 18087085347457335264
 
@@ -76,7 +78,13 @@ MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.printedLines 5917512577899096102
 
-MojoGrimoire.Interp.runMainAs 12900888349608514983
+MojoGrimoire.Interp.runText 16483371409331907317
 
-MojoGrimoire.Interp.runText 14527955910585109831
+MojoGrimoire.Interp.runMainIn 7086231628666170532
+
+MojoGrimoire.Interp.runMainIn.outcome 4679751669296249611
+
+MojoGrimoire.Interp.runIn 3582741148529472722
+
+MojoGrimoire.Interp.printedText 6900508209796822279
 ```
