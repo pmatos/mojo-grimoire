@@ -32,6 +32,13 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Hasher[") && s.endsWith "]"
 
+/-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
+no program can write (#1821): that of `stdout`, and `FileHandle` and `Path` for
+a program that does not import `Path` or that declares a type of the same name
+itself. -/
+def hiddenFileTypes : List Name :=
+  ["BorrowedFileDescriptor", "FileHandle", "Path"].map (appliedName · [])
+
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
 

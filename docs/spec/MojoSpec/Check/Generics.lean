@@ -147,7 +147,7 @@ MojoGrimoire.Check.instanceError 4875773830584275619
 
 MojoGrimoire.Check.instanceError.firstError 11509213981556567621
 
-MojoGrimoire.Check.Ty.substStructs 16239445127577075781
+MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 

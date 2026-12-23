@@ -26,17 +26,20 @@ function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
 returns a value. An ordinary instance method takes its receiver as
-its first input. An initializer starts with `out self`. `raises`
-holds when it is declared `raises`, which the type of the function used as
-a value records (#418). -/
+its first input. An initializer starts with `out self`. `effect` says whether
+it is declared `raises` or `abi("C")`, which the type of the function used as
+a value records (#418, #1907). -/
 structure FunDecl where
   name : Name
   params : List Param
   result : Ty
   body : List Stmt
   origin : Option (List Name) := none
-  raises : Bool := false
+  effect : Effect := .plain
   deriving BEq
+
+/-- Whether the function is declared `raises`. -/
+def FunDecl.raises (fd : FunDecl) : Bool := fd.effect == .mayRaise
 
 /-- The `out` parameter that is the function's result, if it has one: the
 parameter of convention `out` other than `self`. A

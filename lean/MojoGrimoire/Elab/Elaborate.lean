@@ -83,7 +83,7 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
     let init' := init.map fun e => elabExpr (ctx.valueOf e) (x != "_") e after
     rest (.decl x t (init'.map (·.out)))
       ((init'.map (·.dropped)).getD [] ++ (init.map (consumedIn ctx)).getD [])
-      (if x == "_" then [] else (init.map (keptSlots ctx)).getD [])
+      (if x == "_" || isPointer t then [] else (init.map (keptSlots ctx)).getD [])
   | .refDecl x e =>
     let e' := elabExpr ctx true e after
     rest (.refDecl x e'.out) (e'.dropped ++ consumedIn ctx e)

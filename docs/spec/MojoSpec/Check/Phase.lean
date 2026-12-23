@@ -23,7 +23,8 @@ functions that it instantiates. The first phase that finds an error gives
 the program's error. The flow phase has three stages: the uses of values, then
 the values that may not end, and then the values that must be destroyed by a
 call and are not. The instantiation phase records the calls
-of a body, and the errors that count as a call does, in their order.
+of a body, and the errors that count as a call does, in their order. A call of
+a C function is recorded with the kinds of what it passes and takes.
 :::
 
 ```pins
@@ -32,5 +33,5 @@ MojoGrimoire.Check.Phase 14542947424897948214
 
 MojoGrimoire.Check.Stage 17222634248423028435
 
-MojoGrimoire.Check.InstEvent 6456791325905002468
+MojoGrimoire.Check.InstEvent 8647621423985360958
 ```

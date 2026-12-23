@@ -35,6 +35,7 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
   for prm in fd.params do
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
+  if let some e := signatureOriginError fd then throw e
 
 /-- The kind of the convention `c` that tells two declarations of one name
 apart: the compiler takes `imm` and `mut` as one, and `var` and `deinit` as
@@ -101,12 +102,14 @@ def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Uni
     | _ => throw ((nameError prog false c).getD (.unknownVariable c))
   if listsClash prog sd then throw (.traitConformance sd.name "not")
 
-/-- The struct that the elements of a list or an array of type `t` lead
-to, under any number of lists and arrays; none for any other type. -/
+/-- The struct that the elements of a list or an array of type `t`, or of one
+that a pointer points to, lead to, under any number of lists and arrays; none
+for any other type. -/
 def containerStruct : Ty → Option Name
   | .list u | .array u _ => match elemBase u with
     | .struct v => some v
     | _ => none
+  | .listIter u (.pointer ..) => containerStruct u
   | _ => none
 
 /-- Whether `t` is a list or an array whose elements are lists or arrays

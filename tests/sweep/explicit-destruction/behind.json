@@ -14,7 +14,6 @@
     "explicit-destruction/n_error_type": 2051,
     "explicit-destruction/n_error_type_ok": 2051,
     "explicit-destruction/n_exit": 2051,
-    "explicit-destruction/n_pointer": 2051,
     "explicit-destruction/p_deinit_where_false": 2051,
     "explicit-destruction/p_deinit_where_false_lost": 2051,
     "explicit-destruction/p_deinit_where_true": 2051,

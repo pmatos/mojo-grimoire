@@ -83,4 +83,28 @@ def splitPart : List Stmt → Option Place
       | .whileLoop _ x => splitPart x
       | _ => none) <|> splitPart b)
 
+/-- The bodies of the program `prog` written in its source, each with where
+it is, in the order in which `checkTypes` checks them: the free functions
+in the order of their declarations, then each struct's members. -/
+def sourceBodies (prog : Program) : List (Name × FunDecl) :=
+  let funs := prog.declOrder.flatMap fun
+    | .func i => (prog.funs[i]?.map fun fd => (fd.name, fd)).toList
+    | .struct _ _ => []
+  funs ++ prog.declOrder.flatMap fun
+    | .func _ => []
+    | .struct i ms => match prog.structs[i]? with
+      | some sd => ms.filterMap fun
+        | .init => sd.init.map (sd.name ++ ".__init__", ·)
+        | .deinit => sd.deinit.map fun body =>
+          (sd.name ++ ".__deinit__", deinitDecl sd.name body)
+        | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name, fd)
+        | .field _ => none
+      | none => []
+
+/-- Rejects explicit bodies where a part dies on its own on one path while
+another assigns whole the field that holds it (`splitPart`). -/
+def checkSplitParts (ir : Program) : Except Rejection Unit :=
+  for (w, fd) in sourceBodies ir do
+    if let some p := splitPart fd.body then throw ⟨w, .partiallyDestroyed (placeRoot p)⟩
+
 end MojoGrimoire.Check

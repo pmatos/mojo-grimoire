@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "conflictingSignature",
+  "diagnostic": "existing function with conflicting signature"
+}

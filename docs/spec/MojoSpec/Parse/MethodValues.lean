@@ -35,7 +35,7 @@ MojoGrimoire.Parse.methodValueMark 12260118351819403827
 
 MojoGrimoire.Parse.methodValueName 12722560557622901464
 
-MojoGrimoire.Parse.methodValue 14475921255127419233
+MojoGrimoire.Parse.methodValue 13665507103936806143
 
 MojoGrimoire.Parse.methodValueDecl? 5377314440671034006
 
@@ -43,7 +43,7 @@ MojoGrimoire.Parse.methodNamed 13541080515898699034
 
 MojoGrimoire.Parse.destructorName 1184053550795589864
 
-MojoGrimoire.Parse.withDestructor 11222869055060263996
+MojoGrimoire.Parse.withDestructor 4529624457255480771
 
 MojoGrimoire.Parse.withDestructors 4480785776947849403
 ```

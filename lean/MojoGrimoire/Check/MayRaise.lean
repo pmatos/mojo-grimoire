@@ -38,7 +38,7 @@ def raisesIn (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   | .call f args => callRaises prog f || anyRaisesIn prog env args
   | .method p m args => methodRaisesAt prog env p m || placeRaisesIn prog env p || anyRaisesIn prog env args
   | .callValue t c args =>
-    (match t with | .fn _ _ r => r | _ => true) || raisesIn prog env c || anyRaisesIn prog env args
+    (match t with | .fn _ _ r => r == .mayRaise | _ => true) || raisesIn prog env c || anyRaisesIn prog env args
   | .unary op a => (operatorSig prog env (unaryMethod op) a).any (·.raises) || raisesIn prog env a
   | .withDrops a _ _ _ | .temp _ a => raisesIn prog env a
   | .binary op a b =>

@@ -3,6 +3,7 @@ import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.Abandoned
+import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
 
@@ -88,25 +89,8 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       match e with
       | .fail err => throw ⟨w, err⟩
       | .call c => seen ← instantiate bodies n c seen
+      | .foreign .. => pure ()
     pure seen
-
-/-- The bodies of the program `prog` written in its source, each with where
-it is, in the order in which `checkTypes` checks them: the free functions
-in the order of their declarations, then each struct's members. -/
-def sourceBodies (prog : Program) : List (Name × FunDecl) :=
-  let funs := prog.declOrder.flatMap fun
-    | .func i => (prog.funs[i]?.map fun fd => (fd.name, fd)).toList
-    | .struct _ _ => []
-  funs ++ prog.declOrder.flatMap fun
-    | .func _ => []
-    | .struct i ms => match prog.structs[i]? with
-      | some sd => ms.filterMap fun
-        | .init => sd.init.map (sd.name ++ ".__init__", ·)
-        | .deinit => sd.deinit.map fun body =>
-          (sd.name ++ ".__deinit__", deinitDecl sd.name body)
-        | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name, fd)
-        | .field _ => none
-      | none => []
 
 /-- Records the destruction of an unnamed result, such as a discarded
 constructor call or a temporary argument borrowed by a call. Locating
@@ -317,13 +301,14 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
+    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
   pure last.events
 
 /-- Instantiates only the bodies called from `main` or from an exported
 function (`exports`), using the explicit bodies `ir`, synthetic destructors
 and derived field comparisons. Then no function that is always inlined may
-call itself (`checkInlining`). -/
+call itself (`checkInlining`), and what the calls of C functions pass comes
+last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
@@ -332,16 +317,11 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
   let visited ← ("main" :: exported.map (·.1)).foldlM (fun seen w => instantiate bodies (bodies.length + 1) w seen) []
   checkExports exported
   checkInlining decls bodies visited
+  checkForeign bodies visited exported
 
 /-- Checks a source program's instantiation tier on its elaboration. -/
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkInstBodies prog (elabProgram prog) strict
-
-/-- Rejects explicit bodies where a part dies on its own on one path while
-another assigns whole the field that holds it (`splitPart`). -/
-def checkSplitParts (ir : Program) : Except Rejection Unit :=
-  for (w, fd) in sourceBodies ir do
-    if let some p := splitPart fd.body then throw ⟨w, .partiallyDestroyed (placeRoot p)⟩
 
 /-- The value that the body at `w` would wrongly destroy (`abandonedValue`), in
 the explicit bodies `edged` of the program `terms` (#2051). -/

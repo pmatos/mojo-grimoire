@@ -44,7 +44,7 @@ def methodValue (prog : Program) (s m : Name) : Option FunDecl := do
       if p.name != "self" then .call (methodCallee s m) (ps.map give)
       else .method (if q.conv == .owned then .transferred (.var q.name) else .var q.name) m (qs.map give)
     | _, _ => .call (methodCallee s m) []
-  pure { name := methodValueName s m, params := ps, result := fd.result, raises := fd.raises
+  pure { name := methodValueName s m, params := ps, result := fd.result, effect := fd.effect
          body := if fd.result == .noneType then [.expr call] else [.ret (some call)] }
 
 /-- The function named `f` that stands for a method, if it is one
@@ -72,7 +72,7 @@ def withDestructor (prog : Program) (sd : StructDecl) : StructDecl :=
   if sd.trait || sd.methods.any (·.name == destructorName) ||
       !(sd.deinit.isSome || conformsTo prog (.struct sd.name) "Deinitable") then sd
   else { sd with methods := sd.methods ++
-    [⟨destructorName, [⟨.deinit, "self", .struct sd.name⟩], .noneType, sd.deinit.getD [.pass], none, false⟩] }
+    [⟨destructorName, [⟨.deinit, "self", .struct sd.name⟩], .noneType, sd.deinit.getD [.pass], none, .plain⟩] }
 
 /-- The program `prog` with a method for each destructor (`withDestructor`),
 when `named` holds: some body names one. The declarations in the order of the

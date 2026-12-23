@@ -113,6 +113,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       | some (f, k) => bindTurn prog env f k args
       | none => bindNewList prog env f none args (bindCall prog env f)
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
+  | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>
     let args := bindList prog env args

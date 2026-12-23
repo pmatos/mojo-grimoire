@@ -29,7 +29,7 @@ MojoGrimoire.Check.operatorSig 15148953515391628599
 
 MojoGrimoire.Check.methodRaisesAt 15817478055371375907
 
-MojoGrimoire.Check.raisesIn 12731884723056128544
+MojoGrimoire.Check.raisesIn 10091524491597174953
 
 MojoGrimoire.Check.anyRaisesIn 15470382343882558146
 

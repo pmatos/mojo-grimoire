@@ -5,8 +5,10 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
+import MojoGrimoire.Parse.PointerOrigins
 import MojoGrimoire.Parse.With
 import MojoGrimoire.Parse.DictLoops
 
@@ -65,7 +67,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
         let (source, t) := inferExpr prog env .unknown source
         let t := t.getD .unknown
         let (x, b) := env.loopTuple prog x source t b body'
-        let loop := env.forLoop prog x source t b
+        let loop := env.forLoop prog x source t b |>.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
         first ++ loop.setup ++ (.whileLoop loop.more
           (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
@@ -115,7 +117,9 @@ def FunDecl.inferStart (resolved : List Name) (fd : FunDecl) : Ty × Option Name
     | .listIter _ (.view a) => a != .changing
     | _ => p.conv == .read || p.conv == .ref
   (result, fd.resultOut.map (·.name),
-    { vars := fd.params.map fun p => (p.name, p.ty), fixed := fixed.map (·.name), resolved, raises := fd.raises
+    { vars := fd.params.map fun p => (p.name, p.ty)
+      origins := (fd.params.filter (·.conv == .ref)).map fun p => (p.name, .parts [⟨p.name, []⟩], .same [p.name])
+      fixed := fixed.map (·.name), resolved, raises := fd.raises
       readParams := (fd.params.filter (·.conv == .read)).map (·.name) })
 
 /-- Infers inside a function, from its parameters (`FunDecl.inferStart`).
@@ -166,21 +170,27 @@ def inferWithTuples (prog : Program) : Program × Program :=
 /-- Infers inside every declaration of a program (`inferWithTuples`). -/
 def inferProgram (prog : Program) : Program := (inferWithTuples prog).2
 
-/-- The program `raw`, as parsed, as inference starts from it:
-the types that a variable hides are marked (`markHidden`) and
+/-- The program `raw`, as parsed, before the origins in its signatures are
+found: the types that a variable hides are marked (`markHidden`) and
 the fields of the type `List` (`markPreludeFields`), once each type
 parameter stands for its archetype (`withArchetypes`), then
 `Self` is resolved, then each declaration that shadows a variable of an
 enclosing block takes a name of its own (`unshadow`, #1017). -/
-def lowered (raw : Program) : Program :=
+def unlocated (raw : Program) : Program :=
   unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))
+
+/-- The program `raw`, as parsed, as inference starts from it: the origins in
+each signature are found (`declaredOrigins`, #1822) in the program that
+`unlocated` gives. -/
+def lowered (raw : Program) : Program := declaredOrigins (unlocated raw)
 
 /-- What `lowered` makes of the function `fd`, which is not generic, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.markHidden (if raw.generics.isEmpty then fd else FunDecl.mapIn id (explicitCall raw) fd)
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
-  FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
+  let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
+  if FunDecl.namesPointer fd then FunDecl.origins (unlocated raw) fd else fd
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: inference fills in what the program leaves open, from the
@@ -193,6 +203,6 @@ def inferRaw (raw : Program) : Program := inferProgram (lowered raw)
 as `inferRaw` gives it. It does not check the constructs outside the
 subset, which `MojoGrimoire.Parse.parseSubset` does. -/
 def parse (source : String) : Except SyntaxError Program := do
-  pure (inferRaw (← parseRaw source))
+  pure (inferRaw (withInput (← lex source) (← parseRaw source) []).1)
 
 end MojoGrimoire.Parse

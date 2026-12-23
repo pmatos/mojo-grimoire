@@ -39,9 +39,11 @@ def checkConventions (fn : Name) (params : List Param) : Except CheckError Unit 
   for prm in params do
     if prm.conv == .deinit then throw (.invalidConvention fn)
 
-/-- An unnamed parameter after a named one in any function type in
-the signature rejects the signature before its names resolve (#1409). -/
+/-- What rejects a signature before its names resolve: an `abi` that names no
+conventions (#1907), and then an unnamed parameter after a named one in any
+function type in the signature (#1409). -/
 def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
+  if let .abi text := fd.effect then throw (abiError text)
   for p in fd.params do
     if badParamOrder p.ty then throw (.invalidType p.ty)
   if badParamOrder fd.result then throw (.invalidType fd.result)

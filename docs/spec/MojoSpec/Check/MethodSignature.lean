@@ -155,6 +155,7 @@ misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
 An index of an `Int` or of a range reports its misfit as an ordinary
 call does.
 A view overloads `__getitem__` too.
+So does a pointer every method but `__add__` and `__sub__`.
 :::
 
 :::readable MojoGrimoire.Check.copySig
@@ -197,12 +198,11 @@ MojoGrimoire.Check.sliceSig 7177242805488834335
 
 MojoGrimoire.Check.sliceMethod 3811670896832872419
 
-MojoGrimoire.Check.overloaded 9046257948324692452
+MojoGrimoire.Check.overloaded 15538954743701966972
 
 MojoGrimoire.Check.searchResult 15417910524641674734
 
 MojoGrimoire.Check.sliceOn 15613469117265028076
-
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 ```
