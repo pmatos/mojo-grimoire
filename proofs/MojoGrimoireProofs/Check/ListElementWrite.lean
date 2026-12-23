@@ -38,13 +38,13 @@ theorem listAssignmentPath {prog : Program} {s : State} {x : Name} {v : VarState
 reference binding at its root. -/
 theorem resolvePlace_local {vars : List VarState} {p : Place} {v : VarState}
     (found : vars.find? (·.name == (splitPlace p).1) = some v)
-    (notAlias : ∀ os m sub tmp, v.access ≠ .alias os m sub tmp) : resolvePlace vars p = [p] := by
+    (notAlias : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp) : resolvePlace vars p = [p] := by
   apply RefFacts.resolvePlace_plain
   intro candidate same
   rw [found] at same
   cases same
   cases access : v.access with
-  | alias os m sub tmp => exact (notAlias os m sub tmp access).elim
+  | alias os ss m tmp => exact (notAlias os ss m tmp access).elim
   | _ => simp
 
 /-- A subscript of a variable in scope is no subscript of a prelude name,

@@ -4,9 +4,7 @@ import MojoGrimoireProofs.Check.InitializerEntry
 import MojoGrimoireProofs.Soundness.InitializerEffectCheck
 import MojoGrimoireProofs.Soundness.ListIndexCheck
 import MojoGrimoireProofs.Soundness.ScalarEval
-import MojoGrimoireProofs.Check.InitializerReturn
-import MojoGrimoireProofs.Soundness.InitializerReplace
-import MojoGrimoireProofs.Soundness.InitializerFlow
+import MojoGrimoireProofs.Soundness.InitializerReturn
 
 /-!
 A recursive construction uses a fresh receiver. When evaluating its

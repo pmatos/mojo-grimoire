@@ -29,7 +29,7 @@ theorem readonly_mutable (x : Name) (fit : Fit) : ReadOnly (requireMutable (.var
 
 /-- A visible variable with its own storage record or parameter access, without a local alias to follow. -/
 def ordinary (x : Name) (s : State) : Prop :=
-  ∃ v, visible x s = some v ∧ ∀ os m sub tmp, v.access ≠ .alias os m sub tmp
+  ∃ v, visible x s = some v ∧ ∀ os ss m tmp, v.access ≠ .alias os ss m tmp
 
 def marks (xs : List Name) (n : Nat) : List (List Place × Nat) :=
   xs.map fun x => ([.var x],n)

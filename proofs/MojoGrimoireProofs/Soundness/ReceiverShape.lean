@@ -17,10 +17,10 @@ wherever it is initialized. Its nonempty struct nodes have materialized
 field storage even when some or all of those fields are blank. -/
 inductive InitializerValue (prog : Program) : Ty → Value → Prop where
   | uninit {t} (leaf : ∀ s, t ≠ .struct s) : InitializerValue prog t .uninit
-  | emptyStruct {s sd} (found : findStruct prog s = some sd) (empty : sd.fields = []) :
+  | emptyStruct {s sd} (found : Check.Declares prog s sd) (empty : sd.fields = []) :
       InitializerValue prog (.struct s) .uninit
   | scalar {t v} (h : ScalarValue t v) : InitializerValue prog t v
-  | struct {s sd fs} (found : findStruct prog s = some sd) (fields : InitializerFields prog sd.fields fs) :
+  | struct {s sd fs} (found : Check.Declares prog s sd) (fields : InitializerFields prog sd.fields fs) :
       InitializerValue prog (.struct s) (.struct s fs)
 
 /-- The fields under construction follow the declared field list. -/

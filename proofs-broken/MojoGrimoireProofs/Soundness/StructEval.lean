@@ -43,7 +43,7 @@ theorem fieldRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarStat
   intro building fuel m calls frame
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   obtain ⟨steps, path⟩ := fieldSteps_of_root root
-  have fieldPath := fieldPath_of_typeOf p steps u path (typeOfPath_of_pathTy typed)
+  have fieldPath := fieldPath_of_typeOf p steps u path (typeOfPath_of_pathTy frame.structs typed)
   have read : ∃ (b : Binding) (w : Value), env.lookup v.name = some b ∧ partAt m.store b.ref = some w ∧
       ∃ part, w.get steps = some part ∧ WholeValue prog u part := by
     rcases param.1 with access | ⟨out, filled⟩
@@ -68,13 +68,13 @@ theorem fieldRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarStat
   rw [name] at lookup
   have sw := hw'.toScalar scalar
   have value (k : Nat) : Gives (evalExpr prog k env (.place p)) m (ValueOf u) := by
-    obtain ⟨r, hr, read⟩ := fieldValue (prog := prog) lookup held path part sw k
+    obtain ⟨r, hr, read⟩ := fieldValue (prog := prog) lookup held fieldPath path part sw k
     exact ⟨r, hr.valueOf, read⟩
   refine ⟨(value fuel).exec, ?_, ?_⟩
   · cases fuel with
     | zero => exact Executes.out _ _
     | succ n =>
-      have locate := placeRef_fields (prog := prog) lookup m p steps n path
+      have locate := placeRef_fields (prog := prog) lookup m p steps n fieldPath path
       have operand : ReadOnly (evalOperand prog (n + 1) env (.place p)) m
           (.loc {b.ref with path := b.ref.path ++ steps}) := by
         simp only [evalOperand]
@@ -111,15 +111,14 @@ theorem structRuns_of_call {prog : Program} {ctx : EvalContext prog} {vars : Lis
 types of its fields gives a whole value of the struct, as a result and
 as an operand. -/
 theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List VarState} {env : Env} {S : Name} {sd : StructDecl}
-    {args : List Expr} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+    {args : List Expr} (found : Check.Declares prog S sd) (cons : constructs prog S = true)
     (noInit : sd.init = none) (arity : args.length = sd.fields.length)
     (runs : ∀ a d, (a, d) ∈ args.zip sd.fields → TypedRunsAt prog ctx vars env a d.2) :
     StructRunsAt prog ctx vars env (.call S args) (.struct S) := by
   have parts := cons
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at parts
   obtain ⟨-, sd', found', _, part⟩ := parts
-  rw [found] at found'
-  cases found'
+  cases found.unique found'
   rw [noInit] at part
   have fieldTys := (Bool.and_eq_true_iff.mp part).2
   have tys : ∀ d ∈ sd.fields, (d.2 = .int ∨ d.2 = .bool) ∨ ∃ S', d.2 = .struct S' := by
@@ -171,12 +170,12 @@ theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List Var
 The smaller budget covers the arguments and construction of the receiver. -/
 theorem initializerRuns {prog : Program} {vars : List VarState} {env : Env} {S : Name}
     {sd : StructDecl} {fd : FunDecl} {args : List Expr}
-    (found : findStruct prog S = some sd)
+    (found : Check.Declares prog S sd)
     (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
     (arguments : ArgsRun prog vars env {fd with params := fd.params.tail} args) :
     CallRunsAt prog (.scalar prog) vars env S args (fun r => ∃ v, r = .value v ∧ WholeValue prog (.struct S) v) := by
   obtain ⟨_, signature, each⟩ := initializerEligible_parts eligible
-  obtain rfl := (Check.findStruct_some found).2
+  obtain rfl := found.name
   intro building k m calls frame
   have calls := SafeCalls.mono calls (Nat.le_succ k)
   exact evalInitializer calls.accepted found init signature each arguments

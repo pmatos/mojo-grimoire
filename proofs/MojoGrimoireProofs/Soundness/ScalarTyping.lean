@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Check.EnvCases
 import MojoGrimoireProofs.Soundness.Frame
 import MojoGrimoireProofs.Soundness.ScalarProgram
 import MojoGrimoireProofs.Soundness.StructFragment
@@ -99,8 +100,8 @@ def varRoot (vars : List VarState) (x : Name) : Name :=
   | none => x
 
 /-- A reference into the whole variable `y` reaches `y`. -/
-theorem varRoot_alias {vars : List VarState} {x y : Name} {v : VarState} {os m sub tmp}
-    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias os m sub tmp)
+theorem varRoot_alias {vars : List VarState} {x y : Name} {v : VarState} {os ss m tmp}
+    (found : vars.find? (·.name == x) = some v) (access : v.access = .alias os ss m tmp)
     (whole : os = [.var y]) : varRoot vars x = y := by
   subst whole
   simp [varRoot, found, access]
@@ -110,7 +111,7 @@ namespace ScalarCheck
 /-- The variable that `vars` finds for the name `x`, if any, is no
 reference bound with `ref`. -/
 def PlainVar (vars : List VarState) (x : Name) : Prop :=
-  ∀ v, vars.find? (·.name == x) = some v → ∀ os m sub tmp, v.access ≠ .alias os m sub tmp
+  ∀ v, vars.find? (·.name == x) = some v → ∀ os ss m tmp, v.access ≠ .alias os ss m tmp
 
 /-- A variable that is no reference reaches itself. -/
 theorem PlainVar.root {vars : List VarState} {x : Name} (plain : PlainVar vars x) : varRoot vars x = x := by
@@ -121,7 +122,7 @@ theorem PlainVar.root {vars : List VarState} {x : Name} (plain : PlainVar vars x
     have h := plain v found
     simp only
     split
-    · rename_i y m sub tmp access
+    · rename_i y ss m tmp access
       exact absurd access (h _ _ _ _)
     · rfl
 
@@ -156,8 +157,8 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
   | var {x v} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
       (scalar : v.ty = .int ∨ v.ty = .bool) (init : strict → initialized v.uninit [] = true) :
       ScalarTypedAs prog strict vars (.place (.var x)) v.ty
-  | refVar {x v y m sub} (found : vars.find? (·.name == x) = some v)
-      (access : v.access = .alias [.var y] m sub false) (scalar : v.ty = .int ∨ v.ty = .bool)
+  | refVar {x v y ss m} (found : vars.find? (·.name == x) = some v)
+      (access : v.access = .alias [.var y] ss m false) (scalar : v.ty = .int ∨ v.ty = .bool)
       (init : strict → ∀ w, vars.find? (·.name == y) = some w → initialized w.uninit [] = true) :
       ScalarTypedAs prog strict vars (.place (.var x)) v.ty
   | elem {x v u i} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
@@ -196,11 +197,11 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
         ∃ S, v.ty = .struct S) (notVar : ∀ y, p ≠ .var y)
       (typed : pathTy prog v.ty p = some u) (scalar : u = .int ∨ u = .bool) :
       ScalarTypedAs prog strict vars (.place p) u
-  | construct {S sd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+  | construct {S sd args} (found : Check.Declares prog S sd) (cons : constructs prog S = true)
       (noInit : sd.init = none) (unbound : vars.find? (·.name == S) = none) (arity : args.length = sd.fields.length)
       (typed : ∀ a d, (a, d) ∈ args.zip sd.fields → ScalarTypedAs prog strict vars a d.2) :
       ScalarTypedAs prog strict vars (.call S args) (.struct S)
-  | initializer {S sd fd args} (found : findStruct prog S = some sd) (cons : constructs prog S = true)
+  | initializer {S sd fd args} (found : Check.Declares prog S sd) (cons : constructs prog S = true)
       (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
       (unbound : vars.find? (·.name == S) = none) (arity : args.length = fd.params.tail.length)
       (typed : ∀ a prm, (a, prm) ∈ args.zip fd.params.tail →
@@ -262,5 +263,10 @@ theorem binaryTy_scalar {op : BinOp} {ta tb t : Ty} (a : ValueTy ta) (b : ValueT
     (ta = .int ∨ ta = .bool) ∧ (tb = .int ∨ tb = .bool) := by
   rcases a with rfl | rfl | rfl <;> rcases b with rfl | rfl | rfl <;> cases op <;>
     first | (simp; done) | cases checked | simp [binaryTy] at checked
+
+/-- A binary operator on scalars gives a scalar. -/
+theorem binaryTy_result {op : BinOp} {ta tb t : Ty} (a : ta = .int ∨ ta = .bool)
+    (b : tb = .int ∨ tb = .bool) (checked : binaryTy op ta tb = .ok t) : t = .int ∨ t = .bool := by
+  rcases a with rfl | rfl <;> rcases b with rfl | rfl <;> cases op <;> first | (cases checked; decide) | cases checked
 
 end MojoGrimoire.Soundness

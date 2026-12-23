@@ -1,12 +1,5 @@
 import MojoGrimoireProofs.Soundness.ListMethodFrame
-import MojoGrimoire.Interp.Run
-import MojoGrimoireProofs.Soundness.ScalarCallValue
-import MojoGrimoireProofs.Soundness.StructEval
-import MojoGrimoireProofs.Soundness.ScalarStore
-import MojoGrimoireProofs.Soundness.ScalarPrintValue
-import MojoGrimoireProofs.Soundness.ScalarLocals
-import MojoGrimoireProofs.Soundness.ScalarWeaker
-import MojoGrimoireProofs.Soundness.StructCallCheck
+import MojoGrimoireProofs.Soundness.ScalarCall
 
 /-! List mutation evaluates to its scalar result or `None` and
 preserves the calling frame, even when the result is discarded. -/

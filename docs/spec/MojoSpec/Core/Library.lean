@@ -110,6 +110,4 @@ MojoGrimoire.Core.toArrayLength? 18328235065641151669
 MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
-
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
 ```
