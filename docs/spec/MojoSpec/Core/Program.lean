@@ -159,7 +159,7 @@ function, or its $`i`-th struct with the order of its members. Some
 errors of a program are reported in the order of the source.
 :::
 
-:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.importedCheck MojoGrimoire.Core.isImportedCheck MojoGrimoire.Core.isImported MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts
+:::readable MojoGrimoire.Core.Program MojoGrimoire.Core.writtenName MojoGrimoire.Core.writtenName.go MojoGrimoire.Core.ofOtherFile MojoGrimoire.Core.importedCheck MojoGrimoire.Core.isImportedCheck MojoGrimoire.Core.isImported MojoGrimoire.Core.instanceName MojoGrimoire.Core.typeArgText MojoGrimoire.Core.typeArgTexts MojoGrimoire.Core.Program.shownName MojoGrimoire.Core.Program.moduleOf
 *Definition: programs.* A program is a list of structs and a list of
 functions, with the order of its declarations in the source, which is
 empty for a program that has no source, and the type parameters of each
@@ -180,6 +180,10 @@ of its file, 0 for the main one, after a mark that no file writes before a
 digit. Its written name is the one without them. Where the main file imports a
 declaration by name, a further one with 00 after the mark holds what is checked
 there.
+
+A value of a struct writes itself with its written name, or with the name that
+the program gives for a struct with parameters, which says their values. Deep in
+the name of another type, the name of the file comes before it.
 :::
 
 :::readable MojoGrimoire.Core.StructDecl.defaultMembers MojoGrimoire.Core.completeIndices MojoGrimoire.Core.completeIndices_perm MojoGrimoire.Core.StructDecl.completeMembers MojoGrimoire.Core.Program.completeOrder MojoGrimoire.Core.Program.declOrder
@@ -235,7 +239,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 6030218182035265857
+MojoGrimoire.Core.Program 2814332230387884692
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
@@ -278,6 +282,10 @@ MojoGrimoire.Core.replacedInitName 5103058342438591837
 MojoGrimoire.Core.StructDecl.variant 7984614042428567361
 
 MojoGrimoire.Core.typeArgTexts 7669392319903073273
+
+MojoGrimoire.Core.Program.shownName 5821392554940932585
+
+MojoGrimoire.Core.Program.moduleOf 14330229431672458210
 
 MojoGrimoire.Core.writtenName 16550176087896361945
 

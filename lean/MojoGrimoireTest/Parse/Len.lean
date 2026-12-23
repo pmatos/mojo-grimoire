@@ -84,6 +84,23 @@ private def decls : List String := [
 #guard rejects [] ["var x: Int = [len(True), nope]", "print(x)"] (.noMatchingInit .bool)
 #guard rejects [] ["var xs = List[Int](range(len(True)))", "print(len(xs))"]
   (.noMatchingInit .bool)
+-- The length of a value of a struct that conforms to `Sized` is what its
+-- `__len__` gives, also through a type parameter; a String is not `Sized`.
+private def sized : List String := [
+  "@fieldwise_init", "struct S(Sized):", "    var a: Int",
+  "    def __len__(self) -> Int:", "        print(\"len\")", "        return self.a",
+  "def n[T: Sized](x: T) -> Int:", "    return len(x)", ""]
+#guard prints sized ["var s = S(2)", "print(len(s), len(S(3)))"] ["len", "len", "2 3"]
+#guard prints sized ["var xs: List[Int] = [1, 2]", "print(n(S(4)), n(xs))"] ["len", "4 2"]
+#guard match runLines (sized ++ inMain ["print(n(String(\"abc\")))"]) with
+  | some (.rejected ⟨"main", .typeMismatch ..⟩) => true
+  | _ => false
+-- A struct that conforms to `Sized` needs a `__len__` that only reads it and
+-- gives an `Int`.
+private def sizedWith (method : List String) : List String := ["struct S(Sized):"] ++ method.map ("    " ++ ·)
+#guard runLines (sizedWith ["var a: Int"] ++ inMain ["pass"]) == some (.rejected ⟨"S", .traitConformance "S" "Sized"⟩)
+#guard runLines (sizedWith ["def __len__(mut self) -> Int:", "    return 1"] ++ inMain ["pass"]) ==
+  some (.rejected ⟨"S", .traitConformance "S" "Sized"⟩)
 -- The length of a string literal is ambiguous (#238).
 #guard rejects [] ["print(len(\"abc\"))"] .ambiguousStringLength
 

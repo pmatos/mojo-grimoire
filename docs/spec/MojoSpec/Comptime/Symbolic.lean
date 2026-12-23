@@ -80,7 +80,7 @@ MojoGrimoire.Comptime.declared 14071850822756090250
 
 MojoGrimoire.Comptime.checkDeclared 8052666155140943321
 
-MojoGrimoire.Comptime.expand 1611951756396632534
+MojoGrimoire.Comptime.expand 17516817303307366975
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
