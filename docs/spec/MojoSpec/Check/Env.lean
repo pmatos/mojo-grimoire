@@ -260,7 +260,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 13315616520664299398
+MojoGrimoire.Check.callSig 6607316433508811493
 
 MojoGrimoire.Check.methodSig 8712328319192390508
 
