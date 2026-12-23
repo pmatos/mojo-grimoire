@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "ty_module", "statements": ["import std.math\n\n\ndef main():\n    var y: type_of(std.math) = 3"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"}
+]}

@@ -14,7 +14,7 @@
   "upstream": {
     "status": "unfiled",
     "draft": null,
-    "draft_text": "**Title:** [BUG] Compiler segfaults when a struct's field has the name of a method its trait requires\n\n### Bug description\n\nWhen a struct declares a trait and has a field whose name is the name of a method that the trait requires, `mojo build` and `mojo run` crash with a segmentation fault (exit status 139) and a stack dump, instead of reporting an error. Nothing in `main` uses the struct.\n\n### Steps to reproduce\n\n```mojo\ntrait K:\n    def f(self) -> Int:\n        ...\n\n\n@fieldwise_init\nstruct S(K):\n    var f: Int\n\n\ndef main():\n    print(1)\n```\n\nRun `mojo build repro.mojo` or `mojo run repro.mojo`.\n\n### Expected behavior\n\nAn error such as `'S' does not implement all requirements for 'K'`, which the compiler already gives when the struct lacks the method and has no field of that name. A field does not implement a method.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139. The same happens with `-O0`.\n\n- It does not depend on `@fieldwise_init`: the same struct with its own `__init__(out self, f: Int)` crashes too.\n- With the trait requiring `g` instead of `f`, the compiler reports `'S' does not implement all requirements for 'K'`, as expected.\n- Without the conformance, `struct S:` with the field `f`, the program builds and prints `1`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "draft_text": "**Title:** [BUG] Compiler segfaults when a struct's field has the name of a method its trait requires\n\n### Bug description\n\nWhen a struct declares a trait and has a field whose name is the name of a method that the trait requires, `mojo build` and `mojo run` crash with a segmentation fault (exit status 139) and a stack dump, instead of reporting an error. Nothing in `main` uses the struct.\n\n### Steps to reproduce\n\n```mojo\ntrait K:\n    def f(self) -> Int:\n        ...\n\n\n@fieldwise_init\nstruct S(K):\n    var f: Int\n\n\ndef main():\n    print(1)\n```\n\nRun `mojo build repro.mojo` or `mojo run repro.mojo`.\n\n### Expected behavior\n\nAn error such as `'S' does not implement all requirements for 'K'`, which the compiler already gives when the struct lacks the method and has no field of that name. A field does not implement a method.\n\n### Actual behavior\n\n`Please submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.`, then a stack dump; exit status 139. The same happens with `-O0`.\n\n- It does not depend on `@fieldwise_init`: the same struct with its own `__init__(out self, f: Int)` crashes too.\n- With the trait requiring `g` instead of `f`, the compiler reports `'S' does not implement all requirements for 'K'`, as expected.\n- Without the conformance, `struct S:` with the field `f`, the program builds and prints `1`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`. The bug is also in the nightly `Mojo 1.4.0.dev2026122205 (097c42f1)`.\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
     "target": "new report",
     "tracking": 177,
     "report": null,
@@ -30,9 +30,9 @@
     "notes": "no ruling on the semantics is needed: the fixed compiler rejects the program"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-20",
+    "version": "1.4.0.dev2026122205",
+    "checked": "2026-12-23",
     "reproduces": true,
-    "result": "the crash, at the default level and with -O0; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51282978572 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: the crash, at the default level and with -O0"
   }
 }
