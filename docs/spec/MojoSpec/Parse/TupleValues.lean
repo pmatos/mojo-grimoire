@@ -55,7 +55,8 @@ element's type has no default.
 
 :::readable MojoGrimoire.Parse.tupleConversion
 *Rule: `len` and `Tuple` on tuples.* `len(t)` is the number of elements in
-the type of $`t`. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
+the type of $`t`. For a value $`x` of a struct that conforms to `Sized`,
+`len(x)` is `x.__len__()`. `Tuple(x, y)` makes the tuple that `(x, y)` makes where
 no type is expected.
 :::
 

@@ -18,11 +18,12 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 A function may take a `Writer`, which in the subset is a `String`.
 
-:::readable MojoGrimoire.Parse.writerMark MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
+:::readable MojoGrimoire.Parse.writerMark MojoGrimoire.Parse.hasherTy MojoGrimoire.Parse.someName MojoGrimoire.Parse.someBounds? MojoGrimoire.Parse.someType MojoGrimoire.Parse.writerParams
 *Definition: `Writer` and `Hasher` parameters.* A parameter's type may be `Some[K]`, a
-value of some type that conforms to the trait `K`. The subset has
-`Some[Writer]` and `Some[Hasher]` only: any other trait there is a syntax error. Since
-`String` is the only type of the subset that conforms to `Writer`, a
+value of some type that conforms to the trait `K`, or `Some[K & L]`, to both.
+The type is then that of a type parameter that only the argument gives, by the
+rules of the chapter on compile-time code. `Writer` and `Hasher` are read in
+another way, and neither stands beside a second trait here. Since `String` is the only type of the subset that conforms to `Writer`, a
 parameter of type `Some[Writer]` is a `String` parameter. So is one whose
 type is a type parameter bounded by `Writer` alone, as in
 `def write_to[W: Writer](self, mut w: W)`, and that type parameter is no

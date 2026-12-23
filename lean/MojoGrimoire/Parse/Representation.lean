@@ -20,8 +20,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
 and that of a tuple the types of its elements, which it does not say inside
-another type. Deep in another type a struct of the program names its file, so
-there it has no name here. -/
+another type. A struct with parameters has the name that says them
+(`Program.shownName`), and deep in another type a struct of the program names its
+file. -/
 def structText (prog : Program) : Nat → Nat → Name → Option String
   | 0, _, _ => none
   | fuel + 1, depth, s =>
@@ -31,7 +32,11 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
       pure s!"{g}[{", ".intercalate args}]"
-    else if depth ≥ 2 then none else some s
+    else do
+      guard (depth ≤ 1 || (findStruct prog s).isSome)
+      let name := prog.shownName s
+      guard (name != "")
+      pure (namedInModule depth (prog.moduleOf s) name)
 
 /-- The name of the type of a value in its representation. -/
 def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText prog 64) 0 t

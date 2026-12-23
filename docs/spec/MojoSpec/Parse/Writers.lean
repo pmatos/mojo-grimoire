@@ -21,7 +21,7 @@ How a value of a struct that declares `Writable` is written.
 :::readable MojoGrimoire.Parse.defaultParts MojoGrimoire.Parse.writerDecl MojoGrimoire.Parse.withWriters
 *Rule: `Writable`'s default.* A struct that declares `Writable` and has no
 `write_to` of its own takes `Writable`'s, which writes the struct's name
-as its file gives it, then, in parentheses and separated by `, `, each field's name, `=` and
+as its file gives it, with the values of its parameters if it has any, then, in parentheses and separated by `, `, each field's name, `=` and
 the field's text: a String without quotes, a struct as it writes itself.
 So with `struct In(Writable)` holding `n` and `struct S(Writable)` holding
 `a: Int`, `b: Bool`, `s: String` and `i: In`, `print(S(1, True, "x",

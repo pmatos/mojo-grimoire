@@ -46,7 +46,7 @@ Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
 no trait of the program. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are.
+its elements are. A `String` is not `Sized`.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound
@@ -59,7 +59,8 @@ A concrete type lacks neither.
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
 *Definition: a type argument.* A type argument is a type's name: a number
-type's, `Bool`, `String`, or a struct's or an archetype's. A literal or a trait
+type's, `Bool`, `String`, or a struct's or an archetype's, or `List[T]` or
+`Array[T, 2]` with such a name for $`T`. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -88,7 +89,7 @@ after `self`, and a call `x.m(...)` on a value of the struct calls it.
 *Rule: the instance a call runs.* A call of a generic function or method with as
 many arguments as parameters binds each type parameter to the type of the
 first argument whose parameter has that type, or holds it as the type of an
-element of a tuple; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
+element of a tuple, a list or an array; an integer literal is an `Int`. When every one is bound to a type that meets its bounds, the call
 runs that instance, with its parameters and its result at those types.
 When one is left unbound, the call names an instance that cannot exist
 (`arityMismatch`). Otherwise the call stays a call of the generic function

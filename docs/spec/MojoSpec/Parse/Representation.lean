@@ -14,8 +14,10 @@ open MojoSpecSite
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`. A struct of
-the program has its own name. Two types deep or more, that name starts with
-the name of the file, which a program here does not have.
+the program has its own name, with the values of its parameters if it has any:
+`Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
+starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
+of the file `main.mojo`.
 :::
 
 :::readable MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprOwnSource

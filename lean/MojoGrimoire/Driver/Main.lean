@@ -225,7 +225,7 @@ def main (args : List String) : IO UInt32 := do
     | .print _ => return (← printBack source)
     | .run _ fuel => pure fuel
   if importsFiles source then return ← runFiles file source fuel
-  match MojoGrimoire.Parse.parseSubset source with
+  match MojoGrimoire.Parse.parseSubset source (file : System.FilePath).fileStem with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
   | .error (.rejected r) => reportRejected "" r

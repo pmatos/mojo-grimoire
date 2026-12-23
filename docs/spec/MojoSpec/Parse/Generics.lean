@@ -39,7 +39,8 @@ renamed with the type.
 *Rule: what an archetype has.* The archetype of a type parameter has no
 fields and no initializer. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
-archetype, and the comparisons that `Equatable` and `Comparable` promise.
+archetype, the comparisons that `Equatable` and `Comparable` promise, and the
+`__len__` that `Sized` requires.
 Its static methods are its bounds' static methods.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
