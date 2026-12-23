@@ -27,7 +27,8 @@ the language, and that the printer is such a module.
 def implementationModules : Array String :=
   #["MojoGrimoire.Parse.Monad", "MojoGrimoire.Driver.Files", "MojoGrimoire.Driver.Main",
     "MojoGrimoire.Driver.Surroundings",
-    "MojoGrimoire.Print.Expr", "MojoGrimoire.Print.Comptime", "MojoGrimoire.Print.Printable",
+    "MojoGrimoire.Print.Expr", "MojoGrimoire.Print.Comptime", "MojoGrimoire.Print.Function",
+    "MojoGrimoire.Print.Printable",
     "MojoGrimoire.Print.Source", "MojoGrimoire.Print.Type", "MojoGrimoire.Interp.BlockTree",
     "MojoGrimoire.Interp.Storage"]
 
