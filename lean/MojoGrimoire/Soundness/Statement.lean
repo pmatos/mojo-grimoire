@@ -226,7 +226,7 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
-    ∃ order raises, p = ⟨[], [⟨"main", [], .noneType, [], none, raises⟩], order, [], [], [], "", [], [], [], []⟩) := by
+    ∃ order raises, p = ⟨[], [⟨"main", [], .noneType, [], none, raises⟩], order, [], [], [], "", [], [], [], [], []⟩) := by
   intro prog mem _ fuel
   obtain ⟨order, raises, h⟩ := mem
   subst prog

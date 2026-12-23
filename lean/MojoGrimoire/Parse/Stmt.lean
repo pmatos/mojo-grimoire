@@ -145,7 +145,7 @@ struct stand where the first one is written, as overloads do. A
 generic method's type parameters wait in `PState.memberGenerics`, under
 `S.m`, unless a method of its name comes first. A method after
 `@staticmethod` is static, and an initializer after `@implicit` a conversion
-(`methodDecorator`). -/
+(`methodDecorators`); `@staticmethod` says nothing of an initializer. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a struct too long"
   | n + 1, sd, ms => do
@@ -159,13 +159,15 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       expectNewline
       members s n sd ms
     | some (.sym "@") | some (.ident "def") =>
-      let decorator ← methodDecorator
-      let _ ← next
-      let fd ← funDecl (some (.struct s)) n
-      checkImplicit decorator fd
-      let sd := if decorator == some .implicit then
+      let ds ← methodDecorators n
+      unless ← acceptKw "def" do
+        valueDecorators ds.others
+        return ← members s n sd ms
+      let fd ← funDecl (some (.struct s)) n ds.others
+      checkImplicit ds.implicit fd
+      let sd := if ds.implicit then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
-      let sd := if decorator == some .static then { sd with statics := sd.statics ++ [fd.name] } else sd
+      let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
@@ -185,16 +187,21 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let _ ← memberEnd
       members s n sd ms
 
+/-- Records the decorators `ds` of the struct or the trait `s`. -/
+def addDecorators (s : Name) (ds : List Decorator) : P Unit :=
+  unless ds.isEmpty do modify fun st => { st with decorators := st.decorators ++ [(s, ds)] }
+
 /-- Reads a struct, from its `struct`, with whether it is
-`@fieldwise_init`, and gives the order of its members. Its body stands on
+`@fieldwise_init` and its other decorators, and gives the order of its members. Its body stands on
 the lines after its `:`, where a string literal alone on the first line is
 its docstring, or on the line of the `:` (#925, #939). A body that holds
 only the docstring is "body must not be empty", unless the file ends after
 it, and a `;` that starts the line after a docstring on the line of the
 `:` stands where a member starts (`docstringOnly`, #980). -/
-def structDecl (fieldwise : Bool) (fuel : Nat) : P (StructDecl × List Member) := do
+def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
   modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
+  addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
   addSignature s { params, claims := ← ctClaims fuel }
@@ -244,18 +251,19 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       expectNewline
       traitMembers k n sd ms
     | some (.sym "@") | some (.ident "def") =>
-      let decorator ← methodDecorator
-      let static := decorator == some .static
-      let _ ← next
+      let ds ← methodDecorators n
+      unless ← acceptKw "def" do
+        valueDecorators ds.others
+        return ← traitMembers k n sd ms
       modify fun s => { s with ellipsis := some false }
-      let fd ← funDecl (some (.struct k)) n
-      checkImplicit decorator fd
+      let fd ← funDecl (some (.struct k)) n ds.others
+      checkImplicit ds.implicit fd
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
       traitMembers k n
         { sd with methods := sd.methods ++ [fd],
                   required := if required then sd.required ++ [fd.name] else sd.required,
-                  statics := if static then sd.statics ++ [fd.name] else sd.statics }
+                  statics := if ds.static then sd.statics ++ [fd.name] else sd.statics }
         (ms ++ [.method sd.methods.length])
     | _ =>
       let (sd, ms) ← simpleMember true n sd ms
@@ -265,8 +273,9 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
 /-- Reads a trait, from its `trait`: its name, the traits it inherits,
 written as a struct's conformances, and its indented body, which may start
 with a docstring (#1333). -/
-def traitDecl (fuel : Nat) : P (StructDecl × List Member) := do
+def traitDecl (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let k ← nonDiscardName
+  addDecorators k ds
   let parents ← if ← acceptSym "(" then conformances fuel [] else pure []
   expectSym ":"
   let empty : StructDecl :=
@@ -307,6 +316,43 @@ def addFun (prog : Program) (fd : FunDecl) (tps : List (Name × List Name) := []
                 prog.signatures ++ [(signatureKey none fd.name again,
                   { params := tps.map fun (x, bs) => { name := x, bounds := bs } })] }
 
+/-- Reads a declaration at file scope, with the decorators before it, and adds
+it to the program `prog`. -/
+def declaration (n : Nat) (prog : Program) : P Program := do
+  let ds ← decorators n
+  match ← peek with
+  | some (.ident "struct") =>
+    let _ ← next
+    let (made, ds) := takeDecorator (·.name == "fieldwise_init") ds
+    let implicit := made.any (·.args.isSome)
+    if implicit && made != some { name := "fieldwise_init", args := some [.text "implicit"] } then
+      fail "unrecognized argument to 'fieldwise_init' decorator"
+    let (sd, ms) ← structDecl made.isSome n ds
+    let sd := if implicit then
+        { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
+    return addStruct prog sd ms (← takeMemberGenerics)
+  | some (.ident "enum") | some (.ident "union") =>
+    let union := (← next) == .ident "union"
+    modify fun st => { st with caseType := some { name := "", union } }
+    let (sd, ms) ← structDecl false n ds
+    return addStruct prog sd ms (← takeMemberGenerics)
+  | some (.ident "trait") =>
+    let _ ← next
+    let (sd, ms) ← traitDecl n ds
+    return addStruct prog sd ms (← takeMemberGenerics)
+  | some (.ident "fn") => fnRemoved
+  | some (.ident "def") =>
+    let _ ← next
+    let fd ← funDecl none n ds
+    return addFun prog fd (← get).typeParams
+  | some (.ident "comptime") =>
+    valueDecorators ds
+    let _ ← next
+    constDecl none prog.order.length n
+    let _ ← lineEnd
+    return prog
+  | _ => fail "expected a struct or a function"
+
 /-- Reads the declarations of a program up to the end of the file. -/
 def decls : Nat → Program → P Program
   | 0, _ => fail "a program too long"
@@ -319,48 +365,11 @@ def decls : Nat → Program → P Program
         st.imports.contains f && !prog.structs.any (·.name == f) && !prog.funs.any (·.name == f)
       pure { prog with
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
-        constants := st.constants, imported, cases := st.caseTypes }
+        constants := st.constants, decorators := st.decorators, imported
+        cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
-    | some (.sym "@") =>
-      let _ ← next
-      let d ← name
-      unless d == "fieldwise_init" do fail s!"unknown decorator @{d}"
-      let implicit ← acceptSym "("
-      if implicit then
-        unless (← next) == .str "implicit" do fail "unrecognized argument to 'fieldwise_init' decorator"
-        expectSym ")"
-      expectNewline
-      if ← atKw "fn" then fnRemoved
-      expectKw "struct"
-      let (sd, ms) ← structDecl true n
-      let sd := if implicit then
-          { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
-      decls n (addStruct prog sd ms (← takeMemberGenerics))
-    | some (.ident "struct") =>
-      let _ ← next
-      let (sd, ms) ← structDecl false n
-      decls n (addStruct prog sd ms (← takeMemberGenerics))
-    | some (.ident "enum") | some (.ident "union") =>
-      let union := (← next) == .ident "union"
-      modify fun st => { st with caseType := some { name := "", union } }
-      let (sd, ms) ← structDecl false n
-      decls n (addStruct prog sd ms (← takeMemberGenerics))
-    | some (.ident "trait") =>
-      let _ ← next
-      let (sd, ms) ← traitDecl n
-      decls n (addStruct prog sd ms (← takeMemberGenerics))
-    | some (.ident "fn") => fnRemoved
-    | some (.ident "def") =>
-      let _ ← next
-      let fd ← funDecl none n
-      decls n (addFun prog fd (← get).typeParams)
     | some (.ident "from") => importLine n; decls n prog
-    | some (.ident "comptime") =>
-      let _ ← next
-      constDecl none prog.order.length n
-      let _ ← lineEnd
-      decls n prog
-    | _ => fail "expected a struct or a function"
+    | _ => decls n (← declaration n prog)
 
 /-- Parses the tokens `toks` of a program, before inference, and gives each
 function, method, initializer and destructor in the order of the file, as

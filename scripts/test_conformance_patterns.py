@@ -119,7 +119,8 @@ class Diagnostics(unittest.TestCase):
         # The Lean build checks that each mutation is rejected with its
         # class; this checks that the classes of the mutations are those of
         # the patterns, each once.
-        files = sorted((ROOT / "lean" / "MojoGrimoireGen").glob("Reject*.lean"))
+        gen = ROOT / "lean" / "MojoGrimoireGen"
+        files = [gen / "Changes.lean", *sorted(gen.glob("Reject*.lean"))]
         found = [cls for file in files for cls in MUTATION.findall(file.read_text())]
         self.assertCountEqual(found, pattern_classes())
 

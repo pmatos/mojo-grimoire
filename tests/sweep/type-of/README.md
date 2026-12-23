@@ -1,0 +1,95 @@
+# Feature: `type_of`
+
+The part of the feature of #1946 about `type_of(e)`, the type of an
+expression ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)).
+What a program can ask of a type once it has one is in
+[reflection](../reflection/README.md).
+
+In one sentence: `type_of(e)` is a type, the one `e` has as an expression;
+`e` is checked as if it stood there and never runs.
+
+## Rule
+
+1. **Where it may stand.** Wherever a type may: on a variable, a parameter
+   and a result, after `out` and `raises`, inside the brackets of another
+   type, as a `comptime` name, and before a dot or a call
+   (`use_list`, `use_ret_ty*`, `use_arg_ty*`, `ta_out`, `ta_raises`,
+   `use_alias*`, `use_static`, `use_ctor*`). So `type_of(x)(7)` creates a
+   value, `type_of(p).n` is the parameter `n` of the type of `p`, a constant,
+   and `type_of(x).k` a member of its struct (`use_param*`, `ta_arr`,
+   `use_ret_param*`). In a signature, `e` may use the parameters before it,
+   not those after (`use_ret_ty_later`); in a method, `self`
+   (`use_self`). A field's type cannot name another field
+   (`use_field_ty_other`).
+2. **`e` is checked in full.** Its names, types, arguments, permissions,
+   implicit copies and exclusivity give the errors that they give anywhere,
+   at the place where `e` stands and so before those of the value that is
+   assigned (`use_err_*`, `ev_excl`). A name declared later, the variable's
+   own included, is unknown (`use_self_ref`, `ta_undef_local`).
+3. **`e` does not run.** It prints nothing and changes nothing
+   (`ev_call`, `ev_nested`, `ev_mut`, `ta_mut_borrow`). It may call a
+   function that raises where nothing may raise (`ev_raise_noctx`,
+   `use_alias_raising`).
+4. **`e` is not a use.** A variable in it needs no value, and may have been
+   moved away (`use_uninit`, `use_moved*`); `a^` in it moves nothing
+   (`ev_move`). A value dies after its last use elsewhere, even when a later
+   `type_of` names it (`ev_var_dead`, `ev_var_last`, `use_static_dead`,
+   `ta_dead_owner`).
+5. **The type of a variable, a call, a member, an operator** is the usual
+   one. A reference has the type of what it refers to (`ty_ref_*`,
+   `ty_elem`, `use_eq_ref`). A type that holds an origin holds that of `e`:
+   a `Pointer` to `z` is not of the type of a `Pointer` to `x`
+   (`ty_ptr*`). A function has its own type, `def e(n: Int) thin -> Int`,
+   which another function of the same shape does not have (`ty_fn*`).
+6. **A literal keeps its literal type** (`lit_*`, `lv_*`):
+   - `type_of(3)` is `IntLiteral[3]`, whose one value is `3`: `4` does not
+     convert, and `y += 1` on such a variable is rejected. So with `1 + 2`,
+     `-3`, `2.5`, `"a"` and an untyped `comptime N = 3`.
+   - Everything that turns a literal into an ordinary value does so here:
+     `x + 1`, `1 if c else 2`, `1 < 2`, `[1, 2][0]`, and `N` when it is
+     declared `N: Int`. `[1, 2]` is `Array[Int, 2]`, so a list of three does
+     not fit, `(1, "a")` is a tuple of an `Int` and a string, and `[]` has no
+     type (`lit_empty_list`). A copy of a variable of literal type is an
+     `Int` (`lv_copy`).
+   - As the value of a type parameter, a literal type becomes the ordinary
+     one: `List[type_of(3)]` is `List[Int]`, and `g[type_of(3)]()` runs `g`
+     for `Int` (`ta_list`, `ta_opt`, `ta_gen*`, `ta_struct`,
+     `lit_int_arg`). In `conforms_to(type_of(3), Comparable)` and
+     `type_of(3) == Int` it does not, so both are false (`ta_conf`,
+     `ta_eq`).
+7. **The type of a type** is one that no value has: `type_of(Int)` is
+   `AnyStruct[Int]`, `type_of(K)` for a trait is `AnyTrait[K]` (`ty_int`,
+   `ty_struct_in`, `ty_trait`, `use_type_of_type_of`). `type_of(x)` is itself
+   a type, so it cannot be stored in a variable or printed (`use_print`).
+8. **As a claim.** `type_of(x) == type_of(y)` and
+   `conforms_to(type_of(x), K)` are known at compile time, and the second
+   proves that `x` conforms to `K` as `conforms_to(X, K)` does for its type
+   `X` (`use_eq*`, `use_conf*`;
+   [comptime-params](../comptime-params/README.md), points 8 to 11).
+9. **Form.** Exactly one expression in parentheses; a comma may follow it
+   (`ta_paren_comma`, `ta_two`, `ta_empty`). `type_of` is a word of the
+   language: only a method may have that name (`tn_method`). `reflect` is an
+   ordinary name (`tn_reflect`).
+
+Points 3 to 5 were tested on random expressions: for 150 of them,
+`var y: type_of(e) = e` and `var y = e` behaved alike in all, 20 of which are
+`random_*`.
+
+## Errors with no class
+
+These are recorded without a class, until the model step gives them one.
+
+| Program | Message | Class to use |
+|---|---|---|
+| `var y = type_of(x)` (`use_var`) | dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var' | `typeAsValue`, new |
+
+`type_of x`, `type_of(*[1])`, `type_of(q := 3)`, `type_of(x=x)` and a lambda
+without types are errors of syntax (`ta_noparen`, `ta_name_only`, `ta_star`,
+`ta_walrus`, `use_kw`, `use_lambda`).
+
+## Probes
+
+`use_*`: where it stands and what `e` may be; `ev_*`: what does not
+happen; `lit_*`, `lv_*`, `ta_*`: literals and forms; `ty_*`: which type;
+`tn_*`: the name.
+Most name their types with [reflection](../reflection/README.md).

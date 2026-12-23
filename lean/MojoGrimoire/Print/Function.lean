@@ -1,0 +1,140 @@
+import MojoGrimoire.Print.Simple
+import MojoGrimoire.Print.Pattern
+
+/-!
+Printing statements and functions, with their decorators
+(`MojoGrimoire.Print.Source`).
+-/
+
+namespace MojoGrimoire.Print
+
+open MojoGrimoire.Core MojoGrimoire.Parse
+
+/-- The text of an argument of a decorator. -/
+def decoratorArgText : DecoratorArg → String
+  | .text s => stringText s
+  | .number n => toString n
+  | .level x => "." ++ x
+  | .keyText k s => k ++ "=" ++ stringText s
+  | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
+  | .keyName k x => k ++ "=" ++ x
+
+/-- The text of a decorator. -/
+def decoratorText (d : Decorator) : String :=
+  "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
+
+mutual
+/-- The lines of a statement at the depth `d`. An `else` block that holds
+one `if` alone is written `elif`, as the parser reads it. -/
+def stmtLines (d : Nat) : Stmt → List String
+  | .ifElse (.call "$finally" []) [s@(.ifElse (.call "$try" []) _ _)] b =>
+    stmtLines d s ++ line d "finally:" ++ blockLines (d + 1) b
+  | .ifElse (.call "$finally" []) a b =>
+    line d "try:" ++ blockLines (d + 1) a ++ line d "finally:" ++ blockLines (d + 1) b
+  | .ifElse (.call "$try" []) a b =>
+    let handler := match b with
+      | .decl x _ (some (.call "$caught" [])) :: rest =>
+        line d ("except " ++ x ++ ":") ++ blockLines (d + 1) rest
+      | b => line d "except:" ++ blockLines (d + 1) b
+    match a with
+    | [.ifElse (.call "$success" []) body success] =>
+      line d "try:" ++ blockLines (d + 1) body ++ handler ++
+        line d "else:" ++ blockLines (d + 1) success
+    | a => line d "try:" ++ blockLines (d + 1) a ++ handler
+  | .ifElse (.call "$ctif" [c]) a b =>
+    line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
+  | .ifElse (.call "$match" [e]) cases _ => line d ("match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
+  | .ifElse (.call "$ctmatch" [e]) cases _ =>
+    line d ("comptime match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
+  | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
+  | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
+  | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
+  | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
+    line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
+  | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
+    match loopBinding? f with
+    | some b =>
+      -- A suite of skipped string literals has no statements, unlike `pass`.
+      let (ms, own) := if isUnpacked x then patternSplit body else ([], body)
+      let x := if isUnpacked x then patternText ms unpackDepth x else x
+      line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
+        (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
+    | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
+  | .whileLoop c body => line d ("while " ++ conditionText c body ++ ":") ++ blockLines (d + 1) body
+  | s => line d (simpleText s)
+
+/-- The lines of the `else` block `b` of an `if` at the depth `d`: none
+when it is empty, and an `elif` when it holds one `if` alone, a `comptime
+if` as the `if` before it when `ct` holds. -/
+def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
+  | [] => []
+  | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)] =>
+    line d "else:" ++ stmtLines (d + 1) s
+  | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]
+  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)] =>
+    line d "else:" ++ stmtLines (d + 1) s
+  | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
+    if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+    else line d "else:" ++ stmtLines (d + 1) s
+  | [s@(.ifElse c a b)] =>
+    if ct then line d "else:" ++ stmtLines (d + 1) s
+    else line d ("elif " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+  | b => line d "else:" ++ blockLines (d + 1) b
+
+/-- The lines of a block at the depth `d`. An empty block, which no program
+writes, is `pass`. -/
+def blockLines (d : Nat) : List Stmt → List String
+  | [] => line d "pass"
+  | s :: rest => stmtsLines d (s :: rest) ++ (if (s :: rest).all onPatternLine then line d "\"\"" else [])
+
+/-- The lines of the statements `ss` at the depth `d`. -/
+def stmtsLines (d : Nat) : List Stmt → List String
+  | [] => []
+  | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
+    line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
+  | s :: rest =>
+    (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
+end
+
+/-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
+`deinit` or `read` is written with `imm` to distinguish its name
+from a convention (including the removed `read`). A missing annotation on a later method parameter
+stays absent so that it remains an invalid type. -/
+def paramText (p : Param) : String :=
+  paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
+
+/-- The text of the result of a function: `-> ref [o₁, …] T` for one that
+returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
+view, nothing for one that returns `None`, and `-> T` otherwise. -/
+def resultText (fd : FunDecl) : String :=
+  match fd.origin, fd.result with
+  | some os, .listIter t (.view _) =>
+    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
+  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
+      if fd.params.any fun p => p.name == o && (p.ty matches .listIter _ (.view _)) then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
+  | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
+
+/-- The lines of a function at the depth `d`, with its parameters in brackets
+and its claims, `sig`, and the default values and the markers of its
+parameters, which `extras` holds. A copy or a move initializer is an
+`__init__` whose parameter after `out self` is keyword-only, after `*`
+(`copyInitName`). -/
+def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
+    (extras : List (Name × Expr) × Markers := ([], {})) : List String :=
+  let (ds, m) := extras
+  let special := fd.name == copyInitName || fd.name == moveInitName
+  let name := if special then "__init__" else fd.name
+  let star := if special then some 1 else m.star
+  let ps := fd.params.zipIdx.flatMap fun (p, i) =>
+    (if star == some i then ["*"] else []) ++
+      [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
+      (if m.slash == some (i + 1) then ["/"] else [])
+  line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
+    (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+
+/-- The lines at the depth `d` of the decorators that `prog` keeps for the
+declaration under `key`, the `i`th of its name. -/
+def decoratorLines (prog : Program) (d : Nat) (key : Name) (i : Nat := 0) : List String :=
+  ((prog.decorators.lookup (overloadName key i)).getD []).flatMap fun a => line d (decoratorText a)
+
+end MojoGrimoire.Print

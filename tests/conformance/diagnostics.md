@@ -249,6 +249,16 @@ Two other errors concern how much of a value has been initialized.
   struct type from the conformance list` gives `traitConformance` for a
   struct named in another struct's conformance list. `expected a type, not
   a value` gives `valueAsType` for a function named there (#638, #1596).
+  “expected a trait for the second argument”, for a struct as the trait of
+  `conforms_to`, gives `traitConformance` too (#1945).
+- The messages of a list of traits whose conditions do not agree give
+  `traitConformance` (#1945): “constraint for 'L' does not imply constraint
+  for ancestor trait 'K'”, “ancestor trait 'K' is reached via multiple
+  inheritance paths with different constraints” and “trait 'K' appears
+  multiple times in the conformance list with different constraints”.
+- “expected 1 arguments, but this call has 2 arguments”, of `type_of`, and
+  “missing required keyword-only parameter” give `arityMismatch` (#1946,
+  #1947).
 - `destructor must not declare 'raises'; remove the 'raises' keyword`
   gives `invalidReturn`, as a special method's other wrong signatures do
   (#976, #1596).
@@ -264,7 +274,8 @@ Two other errors concern how much of a value has been initialized.
   says why.
 - “cannot transfer value into destination, because 'T' doesn't conform
   to 'Movable'” gives `notMovable`, and “'x' abandoned without being
-  explicitly destroyed: unhandled explicitly destroyed type 'K'”, for a
+  explicitly destroyed: unhandled explicitly destroyed type 'K'”, or any
+  other text there, since a struct may give its own (#1945), for a
   variable or an `(expression temporary)`, gives
   `missingExplicitDestruction`: the two classes the human ruled on
   2026-12-16 for a type parameter's value moved without `Movable` or left

@@ -119,15 +119,11 @@ def callsElement (prog : Program) : Expr → Bool
 mutual
 /-- The first construct outside the subset in the place `p`, where the
 names `vs` are in scope: a function of the program as its root, or one in
-its indices. A generic function indexed by its type argument is no value
-(`explicitCall`, #1333). -/
+its indices. -/
 def Place.outside (prog : Program) (vs : List Name) : Place → Option String
   | .var x => if funValue prog vs x then some (outsideFunValue x) else none
   | .field p _ => Place.outside prog vs p
-  | .index p i =>
-    (match p with
-      | .var g => if (prog.generics.lookup g).isSome then none else Place.outside prog vs p
-      | _ => Place.outside prog vs p) <|> Expr.outside prog vs i
+  | .index p i => Place.outside prog vs p <|> Expr.outside prog vs i
   | .transferred p => Place.outside prog vs p
   | .deref _ e => (if callsElement prog e then some outsideValueCall else none) <|> Expr.outside prog vs e
 
@@ -139,7 +135,8 @@ def Place.outsideTarget (prog : Program) (vs : List Name) : Place → Option Str
 
 /-- The first construct outside the subset in the expression `e`, in the
 order of its text, where the names `vs` are in scope. A quoted literal
-is in the subset (#238). -/
+is in the subset (#238), and so is a function called with type arguments
+written (`explicitCall`, #1333). -/
 def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .int _ | .num _ | .bool _ | .str _ => none
   | .place (.var x) =>
@@ -155,6 +152,8 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .listInit _ es => Expr.listOutside prog vs es
   | .withDrops e _ _ _ | .temp _ e => Expr.outside prog vs e
   | .funRef _ => none
+  | .callValue _ (.place (.index (.var _) i)) args =>
+    Expr.outside prog vs i <|> Expr.listOutside prog vs args
   | .callValue _ c args => Expr.outside prog vs c <|> Expr.listOutside prog vs args
 
 /-- The first construct outside the subset in the expressions `es`. -/

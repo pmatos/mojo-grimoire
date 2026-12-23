@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.NamedCalls
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -29,7 +30,7 @@ not compute an index that holds it when it compiles the program. Passed
 (`inferArg`), and a function that returns a reference expects no
 `Int` of what it returns, which must be a place. A literal of any other
 length where an `Int` is expected is typed `Int` too, and so is each of
-its elements; the checker rejects it
+its elements, as SIMD's initializer takes them; the checker rejects it
 (#153, #154). An `Int` is also expected by a list, array or `Int`
 index, and by either operand of an operator other
 than `and` and `or` whose other operand is an `Int`, as Mojo reads it
@@ -39,8 +40,8 @@ that does not fit `Int`: it keeps its own type, so its copies come first (#338, 
 literal compared with an array or a list takes that operand's type when it
 fits (`MojoGrimoire.Parse.Compared`).
 Where none is expected, it is an `Array[t, n]` of its `n` elements, with
-the type `t` of the first: inference gives that type to what
-holds the literal, and leaves the literal's own type `unknown`, so the
+the type `t` of the first, as in Mojo: inference gives that type to what
+holds the literal, and leaves the literal's own type `unknown`, so that the
 checker tells a literal that initializes an expected type from one that
 takes the type of its elements (#46). Passed to the built-in `len`, a
 literal with no type expected is expected to have the type `Array[t, n]`
@@ -58,7 +59,8 @@ checker rejects it, once it has typed the arguments (#176), unless the
 variable has function type or its struct declares `__call__`. So does a method call `p.m(…)` of
 a field `m`, when the receiver's struct has no method `m`: a field whose
 struct declares `__call__` calls it, on the place `p.m` (#196). `p.copy()`
-follows the same rule. A field of function type calls its value. A method call whose
+follows the same rule. A field of function type calls its value,
+including a field named `copy`. A method call whose
 receiver is no variable in scope but names a struct of the program is the
 call of the method as a function, `S.m`, with the method's parameters and
 the receiver first, which `S.m(r, …)` then passes by the method's `self`
@@ -151,16 +153,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    if let some e := env.stringGetter prog p' then stringCall "copy" e [] else
-    if textTy t then receiverCall t "copy" (stringReceiver p') [] else
-    match t.bind fun t => (fieldOf prog t "copy").toOption with
-    | some ft =>
-      (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
-        (.method p' "copy" [], none)
-    | none =>
-      match t.bind fun t => declaredMethod prog (some t) "copy" with
-      | some (_, fd) => (.method p' "copy" [], some fd.result)
-      | none => (.copy p', t)
+    env.copyOf prog p' t
   | .call f args =>
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
@@ -185,7 +178,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | none =>
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
-      match if hidden || (prog.generics.lookup f).isNone then none
+      match if hidden || (inferredCallee prog f).isNone then none
           else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
@@ -235,17 +228,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | .var x, none =>
       match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
-        match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
-            (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
-            (.call <| methodCallee x ·) with
-        | some r => r
-        | none =>
-        match findMethod sd m with
-        | some fd =>
-          let sig := funSig fd false
-          (.call (methodCallee x m) (inferArgs prog env sig.params args ++
-            defaultArgs prog (methodCallee x m) args.length), some sig.result)
-        | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
+        env.namedMethodCall prog sd x m typed args.length
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (inferArgs prog env · args)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
       let pad := match pt with
@@ -286,7 +270,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let (e', t) := inferExpr prog env exp e
     (.withDrops e' pre early post, t)
   | .temp x e => let (e', t) := inferExpr prog env exp e; (.temp x e', t)
-  | .funRef f => (.funRef f, (findFun prog f).map funTy)
+  | .funRef f => (.funRef f, (findFun prog f).map (funTy prog))
   | .callValue _ c args =>
     let (c', t) := inferExpr prog env .unknown c
     let (e, u) := valueCall prog (inferArgs prog env · args) c' t

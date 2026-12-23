@@ -91,8 +91,8 @@ a function's bare name is a value of its function type.
 *Definition: constructs in an expression.* The first construct outside
 the subset in an expression, in the order of its text, is a function of
 the program used as the root
-of a place, at any depth, also in the index of a place, but not a
-generic function indexed by its type argument, or the bare name
+of a place, at any depth, also in the index of a place, but not one
+called with type arguments, or the bare name
 of a function whose value the subset does not cover. The bare name of
 any other function is its value, which the subset covers, and so are the
 callee and the arguments of a call of a value, which are walked in turn. The target of an
@@ -171,11 +171,11 @@ MojoGrimoire.Parse.outSelfOutside 7351217048723747789
 
 MojoGrimoire.Parse.funValue 3356226731364401643
 
-MojoGrimoire.Parse.Place.outside 3238432689728521049
+MojoGrimoire.Parse.Place.outside 12526623711203984748
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
-MojoGrimoire.Parse.Expr.outside 10273377759429318697
+MojoGrimoire.Parse.Expr.outside 17905408861696967046
 
 MojoGrimoire.Parse.Expr.listOutside 1067039594136359739
 
@@ -193,7 +193,6 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12864331451036674750
 
-
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
 MojoGrimoire.Parse.subsetProgram 2712558291873405646
@@ -205,5 +204,4 @@ MojoGrimoire.Parse.comptimeLine 503073642997310716
 MojoGrimoire.Parse.programOutside 12097263665173741516
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
-
 ```

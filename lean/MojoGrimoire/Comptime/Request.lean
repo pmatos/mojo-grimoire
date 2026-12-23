@@ -50,11 +50,13 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDec
 def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
   fd.params.map (fun p => (p.name, .dynamic)) ++ names
 
-/-- Copies the default values and the markers of the parameters of `key` to
-`key'`, in the scope of `names`. -/
+/-- Copies the decorators, and the default values and the markers of the
+parameters, of `key` to `key'`, in the scope of `names`. -/
 def copyDefaults (r : Reader) (key key' : Name) (names : List (Name × Meaning)) : M Unit := do
   if let some m := (← get).source.markers.lookup key then
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(key', m)] } }
+  if let some ds := (← get).source.decorators.lookup key then
+    modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(key', ds)] } }
   let some ds := (← get).source.defaults.lookup key | pure ()
   let sc : Scope := { names, within := declScope key }
   let ds ← ds.mapM fun (x, e) => do pure (x, ← r.expr sc e)
@@ -146,7 +148,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let init ← sd.init.mapM (stub r names ∘ self)
   let replacedInits ← (sd.replacedInits.map self).mapM (stub r names)
   setStruct i { done with init, replacedInits }
-  let keys := source.defaults.map (·.1) ++ source.markers.map (·.1)
+  let keys := source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)
   for key in keys.eraseDups do
     if key.startsWith (s ++ ".") then copyDefaults r key (x ++ (key.drop s.length).toString) names
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)

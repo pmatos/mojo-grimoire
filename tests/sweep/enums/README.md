@@ -25,6 +25,11 @@ does with them, the points 4 to 8, and
      `un_default`), and their types must be `Deinitable` (`un_ref_payload`).
      A union may hold itself through a list, not directly (`un_self`,
      `un_self_list`).
+   - Both take the decorators of a struct
+     ([small-forms](../small-forms/README.md#decorators)) but
+     `@fieldwise_init` (`en_deco_*`, `un_deco_*`). A type with `@align(16)`
+     is rejected when a match reads it (`en_deco_align`), and a case takes no
+     decorator (`en_deco_case`).
    - Both stand at the top level only (`en_in_fn`, `en_in_struct`). A name
      used for two cases is `duplicate` (`en_dup`, `un_dup`), and one used
      for a case and a method has no class (`en_method_name`).
@@ -63,6 +68,9 @@ says how the new ones were chosen.
 | an enum case with values | `invalidCase` | enum case 'a' must not have a payload; declare 'K' with 'union' | `en_payload`, `en_parens` |
 | a union case with no parentheses | `invalidCase` | union case 'a' must have parentheses; add '()' for a case without a payload | `un_noparen` |
 | a named value in a union case | `invalidCase` | labeled payloads in union cases are not supported; ... | `un_label`, `un_default` |
+| `@fieldwise_init` on either | `invalidDecorator` | '@fieldwise_init' cannot be applied to an enum | `en_deco_fieldwise*` |
+| a decorator on a case | `invalidDecorator` | 'case' statement does not support decorators; ... | `en_deco_case`, `un_deco_case` |
+| an alignment larger than its own | `violatedConstraint` | an 'enum' must have its discriminant as its only field | `en_deco_align`, `un_deco_align` |
 | a field in an enum | `invalidCase` | enums do not support 'var' fields; ... | `en_var` |
 | an enum in a function | none | enum inside a function not supported here | `en_in_fn` |
 | an enum in a struct | none | nested enum not supported here | `en_in_struct` |

@@ -120,6 +120,14 @@
     {
       "pattern": "^case '.*' has recursive payload type '.*'$",
       "class": "recursiveStruct"
+    },
+    {
+      "pattern": "^'@fieldwise_init' cannot be applied to an? (enum|union)$",
+      "class": "invalidDecorator"
+    },
+    {
+      "pattern": "^'case' statement does not support decorators; remove the decorator$",
+      "class": "invalidDecorator"
     }
   ]
 }

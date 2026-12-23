@@ -1,0 +1,7 @@
+{"template": "mixed_main.template", "cases": [
+{"name": "ty_method", "statements": ["var s = SK(1)\nvar y: type_of(s.f()) = 3\nprint(y)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ty_method_bound", "statements": ["var s = SK(1)\nvar y: type_of(s.f) = s.f\nprint(y())"], "outcome": "rejected", "class": "unsupportedBoundMethod", "diagnostic": "member method closures are not supported; add '()' to call 'f'"},
+{"name": "ty_struct_in", "statements": ["var y: type_of(PW) = PW(1, True)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'PW' value to 'AnyStruct[PW]'"},
+{"name": "ty_trait", "statements": ["var y: type_of(K) = 3"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'AnyTrait[K]' in 'var' initializer"},
+{"name": "use_err_attr2", "statements": ["var y: type_of(PW(1, True).zork) = 5"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'PW' value has no attribute 'zork'"}
+]}

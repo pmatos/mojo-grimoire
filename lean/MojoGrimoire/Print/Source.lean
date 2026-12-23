@@ -1,5 +1,4 @@
-import MojoGrimoire.Print.Simple
-import MojoGrimoire.Print.Pattern
+import MojoGrimoire.Print.Function
 import MojoGrimoire.Print.Printable
 
 /-!
@@ -46,115 +45,6 @@ namespace MojoGrimoire.Print
 
 open MojoGrimoire.Core MojoGrimoire.Parse
 
-mutual
-/-- The lines of a statement at the depth `d`. An `else` block that holds
-one `if` alone is written `elif`, as the parser reads it. -/
-def stmtLines (d : Nat) : Stmt → List String
-  | .ifElse (.call "$finally" []) [s@(.ifElse (.call "$try" []) _ _)] b =>
-    stmtLines d s ++ line d "finally:" ++ blockLines (d + 1) b
-  | .ifElse (.call "$finally" []) a b =>
-    line d "try:" ++ blockLines (d + 1) a ++ line d "finally:" ++ blockLines (d + 1) b
-  | .ifElse (.call "$try" []) a b =>
-    let handler := match b with
-      | .decl x _ (some (.call "$caught" [])) :: rest =>
-        line d ("except " ++ x ++ ":") ++ blockLines (d + 1) rest
-      | b => line d "except:" ++ blockLines (d + 1) b
-    match a with
-    | [.ifElse (.call "$success" []) body success] =>
-      line d "try:" ++ blockLines (d + 1) body ++ handler ++
-        line d "else:" ++ blockLines (d + 1) success
-    | a => line d "try:" ++ blockLines (d + 1) a ++ handler
-  | .ifElse (.call "$ctif" [c]) a b =>
-    line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
-  | .ifElse (.call "$match" [e]) cases _ => line d ("match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
-  | .ifElse (.call "$ctmatch" [e]) cases _ =>
-    line d ("comptime match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
-  | .ifElse (.call "$of" [p]) body _ => line d (caseText p body) ++ blockLines (d + 1) body
-  | .ifElse (.call "$guard" [c]) _ b => line d ("guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
-  | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
-  | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
-    line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
-  | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
-    match loopBinding? f with
-    | some b =>
-      -- A suite of skipped string literals has no statements, unlike `pass`.
-      let (ms, own) := if isUnpacked x then patternSplit body else ([], body)
-      let x := if isUnpacked x then patternText ms unpackDepth x else x
-      line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
-        (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
-    | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
-  | .whileLoop c body => line d ("while " ++ conditionText c body ++ ":") ++ blockLines (d + 1) body
-  | s => line d (simpleText s)
-
-/-- The lines of the `else` block `b` of an `if` at the depth `d`: none
-when it is empty, and an `elif` when it holds one `if` alone, a `comptime
-if` as the `if` before it when `ct` holds. -/
-def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
-  | [] => []
-  | [s@(.ifElse (.call "$try" []) _ _)] | [s@(.ifElse (.call "$finally" []) _ _)] =>
-    line d "else:" ++ stmtLines (d + 1) s
-  | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]
-  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)] =>
-    line d "else:" ++ stmtLines (d + 1) s
-  | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
-    if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
-    else line d "else:" ++ stmtLines (d + 1) s
-  | [s@(.ifElse c a b)] =>
-    if ct then line d "else:" ++ stmtLines (d + 1) s
-    else line d ("elif " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
-  | b => line d "else:" ++ blockLines (d + 1) b
-
-/-- The lines of a block at the depth `d`. An empty block, which no program
-writes, is `pass`. -/
-def blockLines (d : Nat) : List Stmt → List String
-  | [] => line d "pass"
-  | s :: rest => stmtsLines d (s :: rest) ++ (if (s :: rest).all onPatternLine then line d "\"\"" else [])
-
-/-- The lines of the statements `ss` at the depth `d`. -/
-def stmtsLines (d : Nat) : List Stmt → List String
-  | [] => []
-  | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
-    line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
-  | s :: rest =>
-    (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
-end
-
-/-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
-`deinit` or `read` is written with `imm` to distinguish its name
-from a convention (including the removed `read`). A missing annotation on a later method parameter
-stays absent so that it remains an invalid type. -/
-def paramText (p : Param) : String :=
-  paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
-
-/-- The text of the result of a function: `-> ref [o₁, …] T` for one that
-returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
-view, nothing for one that returns `None`, and `-> T` otherwise. -/
-def resultText (fd : FunDecl) : String :=
-  match fd.origin, fd.result with
-  | some os, .listIter t (.view _) =>
-    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
-  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
-      if fd.params.any fun p => p.name == o && (p.ty matches .listIter _ (.view _)) then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
-  | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
-
-/-- The lines of a function at the depth `d`, with its parameters in brackets
-and its claims, `sig`, and the default values and the markers of its
-parameters, which `extras` holds. A copy or a move initializer is an
-`__init__` whose parameter after `out self` is keyword-only, after `*`
-(`copyInitName`). -/
-def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
-    (extras : List (Name × Expr) × Markers := ([], {})) : List String :=
-  let (ds, m) := extras
-  let special := fd.name == copyInitName || fd.name == moveInitName
-  let name := if special then "__init__" else fd.name
-  let star := if special then some 1 else m.star
-  let ps := fd.params.zipIdx.flatMap fun (p, i) =>
-    (if star == some i then ["*"] else []) ++
-      [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
-      (if m.slash == some (i + 1) then ["/"] else [])
-  line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    (if fd.raises then " raises" else "") ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
-
 /-- The conformances of a struct that give how its values are copied. -/
 def copyingText : Copying → String
   | .none => ""
@@ -196,7 +86,7 @@ prints each declaration it makes, `__deinit__` or `__del__`, or else
 `__deinit__(deinit self)` with the body it records. A
 method has the signature that the program `prog` records for it
 (`signatureOf`), a static method follows `@staticmethod`, an initializer
-that is a conversion `@implicit`, and the
+that is a conversion `@implicit`, each its other decorators, and the
 parameters have the default values and the markers that `prog` records
 (`paramExtras`). -/
 def memberLines (prog : Program) (sd : StructDecl) : Member → List String
@@ -205,12 +95,14 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .init => (sd.earlierInits ++ sd.init.toList).zipIdx.flatMap fun (fd, i) =>
       (if sd.implicitInits.contains i then line 1 "@implicit" else []) ++
+        decoratorLines prog 1 (sd.name ++ ".__init__") i ++
         funLines 1 fd (signatureOf prog (signatureKey sd.name "__init__" i))
           (paramExtras prog (sd.name ++ ".__init__") i)
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
-      decls.flatMap (funLines 1)
+      decls.zipIdx.flatMap fun (fd, i) =>
+        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
@@ -219,6 +111,7 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       (if sd.statics.contains fd.name && !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
+      decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
       else funLines 1 fd sig ds
@@ -238,7 +131,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
        else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
-  header ++ (if body.isEmpty then line 1 "pass" else body)
+  decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
 its functions or methods takes a hasher, and those of the functions that it
@@ -256,7 +149,7 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i
-      funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
+      decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
   let decls := (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
