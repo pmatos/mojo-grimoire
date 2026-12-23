@@ -94,7 +94,9 @@ of `read` arguments, as `print` has, copies, deaths
    - The type is `def(Int) thin abi("C") -> Int`, in either order of `thin`
      and `abi` (`abi_type`, `abi_type_order`). It does not convert to or from
      the type without `abi("C")`: `typeMismatch` (`abi_type_other1`,
-     `abi_type_other2`, `abi_conv`, `abi_mixed_list`). Two functions that differ
+     `abi_type_other2`, `abi_conv`, `abi_mixed_list`), nor to a type that
+     `raises` (`abi_to_raises`). A method gives what a trait requires only
+     when both have the same `abi` (`abi_trait_*`). Two functions that differ
      in nothing else are a `duplicate` (`abi_overload`).
    - It cannot be `raises`. That error, a second `abi`, and an `abi` with no
      argument are found while the header is read, as an error of syntax is
@@ -103,7 +105,8 @@ of `read` arguments, as `print` has, copies, deaths
    - `abi("Mojo")`, the default, may be written, and may be `raises`
      (`abi_mojo_raises`). The text may be a constant, and `"c"` and `"mojo"`
      work; anything else is `typeMismatch` (`abi_const`, `abi_lower`,
-     `abi_case`, `abi_other`, `abi_name`).
+     `abi_case`, `abi_other`, `abi_name`). That error is the first one of its
+     signature (`abi_bad_sig`, `abi_bad_first`).
    - `abi` is no keyword elsewhere (`abi_local`, `abi_name_var`).
    - A function passed to C may lack `abi("C")` when its arguments and
      result are words (`bsearch_mojo`).
@@ -136,7 +139,8 @@ declarations they share. The scripts are in the project files under
 ## Status
 
 Steps 1 to 3 of the loop are done, and the rule explains the result of each
-probe. The model has no `external_call` yet; what it does not agree on is in
+probe. The model has functions declared `abi("C")`, but no `external_call`
+yet; what it does not agree on is in
 `behind.json` under #1907.
 
 The error of point 4 needs a class of its own, `conflictingSignature`, and a
