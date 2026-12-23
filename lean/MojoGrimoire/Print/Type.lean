@@ -54,6 +54,7 @@ def tyText : Ty → String
   | .string => "String"
   | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
+  | .struct "Slice[]" => "Slice"
   | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
