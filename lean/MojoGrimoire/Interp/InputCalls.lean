@@ -164,7 +164,7 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
   | "$pathHead", [.string path], _ => pure (.string (pathHead path))
   | "$pathJoin", [.string path, .string other], _ => pure (.string (joinPaths path other))
   | "$pathSuffix", [.string path], _ => pure (.string (pathSuffix path))
-  | "$pathRepr", [.string path], _ => pure (.string s!"Path({reprText path})")
+  | "$pathRepr", [.string path], _ => pure (.string s!"Path({textRepr path})")
   | "$inputLine", [.string prompt], _ => do
     emit prompt
     .string <$> inputLine

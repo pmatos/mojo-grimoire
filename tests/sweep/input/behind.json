@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/input/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "input/ar_string": 1821,
     "input/ar_view_uses": 1821,
     "input/er_main_typed": 1821,
     "input/er_main_typed_bad": 1821,
