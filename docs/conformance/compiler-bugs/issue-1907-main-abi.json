@@ -1,0 +1,40 @@
+{
+  "issue": 1907,
+  "title": "the compiler hangs on `def main() abi(\"C\")`",
+  "ruled": "2026-12-22",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main() abi(\"C\"):\n    pass\n",
+  "compiler": "never finishes building it, with no diagnostic and no binary: killed after 60 s at the default level and at -O0, after 25 s with `--emit llvm` and `--emit object`, and after 20 s with `mojo run`; `def main() abi(\"Mojo\")` and an exported `abi(\"C\")` function that `main` calls build and run",
+  "fixed": "builds it, or rejects the declaration of `main`",
+  "model": "does not know `abi` yet (#1907)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] The compiler hangs on `def main() abi(\"C\")`\n\n### Bug description\n\n`mojo build` never finishes when `main` is declared with `abi(\"C\")`: it prints nothing and writes no binary. It hangs before it checks the body, since a body that calls an undeclared function gives no error either. It hangs at `-O0`, with `--emit llvm` and with `mojo run` too.\n\n`abi(\"C\")` on any other function works, with `@export` or without, and so does `def main() abi(\"Mojo\")`.\n\n### Steps to reproduce\n\n```mojo\ndef main() abi(\"C\"):\n    pass\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nIt builds the program, or reports that `main` cannot have this ABI.\n\n### Actual behavior\n\nIt does not end. We stopped it after 60 seconds; the same program without `abi(\"C\")` builds in a few seconds.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/7197"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: no issue on modular/modular that searches for `abi` with `main`, and for a hang of the compiler, find reports this. modular/modular#7197, open, is another hang, on a struct that holds itself through `ArcPointer`."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #846, #1416 and #1333. Found by the probes of #1907.",
+    "2026-12-23: a body that calls an undeclared function hangs too, so the compiler does not reach the check of the body."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "as in `compiler`; no newer nightly was run"
+  }
+}
