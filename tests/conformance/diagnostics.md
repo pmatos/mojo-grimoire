@@ -225,6 +225,8 @@ Two other errors concern how much of a value has been initialized.
   failed function instantiation (“constraint failed: Index 2 not in
   \*args”, a single curly brace left unclosed, mixed indexing, a missing
   argument or a bad conversion flag), give `violatedConstraint` (#238).
+- Passing a `String` to `external_call` gives `violatedConstraint`, by the
+  exact note on the failed function instantiation (#1907).
 - A `TrivialRegisterPassable` struct with a field that is not
   register-passable gives `all members of 'TrivialRegisterPassable'
   struct must themselves be 'TrivialRegisterPassable'`. A destructor

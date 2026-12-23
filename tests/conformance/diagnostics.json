@@ -214,7 +214,7 @@
       "class": "recursiveStruct"
     },
     {
-      "pattern": "^function instantiation failed: constraint failed: (range requires a numeric dtype|the SIMD type must be numeric)$",
+      "pattern": "^function instantiation failed: constraint failed: (range requires a numeric dtype|the SIMD type must be numeric|Passing a `String` to `external_call` .*)$",
       "class": "violatedConstraint"
     },
     {

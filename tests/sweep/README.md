@@ -195,6 +195,12 @@ with `scripts/conformance.py record --mojo WRAPPER` from the nightly
   states a part of the rule that explains them, and each `behind.json`
   lists the probes on which the model is behind. A probe cannot hold an
   input yet, so `input/` has only the programs that need none.
+- `c-calls/` and `c-functions/`: the probes of #1907, calls of C functions
+  with `external_call`, functions with `abi("C")`, and what each C function
+  that Lojok calls does. Each README states a part of the rule that explains
+  them, and each `behind.json` lists the probes on which the model is
+  behind. The probes with no recorded result wait for an error class of
+  their own.
 - `keywords/`: the probes of #1740, keyword arguments. Its README states
   the rule that explains them, and its own `behind.json` lists the probes
   on which the model is behind.
