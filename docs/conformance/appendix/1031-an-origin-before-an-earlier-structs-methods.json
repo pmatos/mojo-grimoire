@@ -1,0 +1,7 @@
+{
+  "program": 33229996939802,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "escapingReference",
+  "diagnostic": "value of type 'Int' doesn't have a memory origin in origin specifier"
+}

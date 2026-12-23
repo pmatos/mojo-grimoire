@@ -1,0 +1,7 @@
+{
+  "program": 244919867326281,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "unknownVariable",
+  "diagnostic": "'Self' type may only be used inside a struct, trait, or extension"
+}
