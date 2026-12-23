@@ -44,21 +44,21 @@ MojoGrimoire.Parse.FileNode 2154539417761004429
 
 MojoGrimoire.Parse.ModuleFiles 6064003971338170851
 
-MojoGrimoire.Parse.initPart 6028806533563456725
+MojoGrimoire.Parse.initPart 6684229018077016148
 
 MojoGrimoire.Parse.FoundModule 17993612564124223176
 
-MojoGrimoire.Parse.ModuleFiles.text 8595696678138470400
+MojoGrimoire.Parse.ModuleFiles.text 8837964867387278822
 
-MojoGrimoire.Parse.ModuleFiles.isDirectory 9517873067720237961
+MojoGrimoire.Parse.ModuleFiles.isDirectory 13734377042883723228
 
-MojoGrimoire.Parse.ModuleFiles.find 14827406107359198827
+MojoGrimoire.Parse.ModuleFiles.find 596012068968669562
 
-MojoGrimoire.Parse.modulePathOf 8592761777806865926
+MojoGrimoire.Parse.modulePathOf 7258907334382522098
 
-MojoGrimoire.Parse.relativeBase 15053387952876251453
+MojoGrimoire.Parse.relativeBase 15848405702267395200
 
-MojoGrimoire.Parse.showPath 16199648306681035475
+MojoGrimoire.Parse.showPath 460461211536669655
 
-MojoGrimoire.Parse.showFile 9717511014737964697
+MojoGrimoire.Parse.showFile 15299751950319924348
 ```

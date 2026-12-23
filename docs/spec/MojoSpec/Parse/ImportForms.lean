@@ -35,17 +35,17 @@ MojoGrimoire.Parse.ModulePath 2475747702273440374
 
 MojoGrimoire.Parse.ImportForm 8852408426774135652
 
-MojoGrimoire.Parse.leadingDots 8579957372127245732
+MojoGrimoire.Parse.leadingDots 10050932989774001092
 
-MojoGrimoire.Parse.moduleParts 4627061065339544606
+MojoGrimoire.Parse.moduleParts 1708734361063304079
 
-MojoGrimoire.Parse.importedAs 12654521459171600441
+MojoGrimoire.Parse.importedAs 16114320490399250161
 
-MojoGrimoire.Parse.importedModules 15150939395326263633
+MojoGrimoire.Parse.importedModules 4505980953035973002
 
-MojoGrimoire.Parse.fromNames 16134141448555369316
+MojoGrimoire.Parse.fromNames 7772590229001621449
 
-MojoGrimoire.Parse.importForm 8165718243545457770
+MojoGrimoire.Parse.importForm 5146917542823877895
 
-MojoGrimoire.Parse.readImport 14017603720034441469
+MojoGrimoire.Parse.readImport 159689661918848024
 ```

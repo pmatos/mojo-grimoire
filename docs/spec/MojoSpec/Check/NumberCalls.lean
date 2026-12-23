@@ -28,13 +28,13 @@ also be places that can change, or the call is an `immutablePlace`.
 
 ```pins
 
-MojoGrimoire.Check.numberCallee 16072549106416828148
+MojoGrimoire.Check.numberCallee 2653215002268210483
 
-MojoGrimoire.Check.numberCall? 7108702774462610389
+MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 4977070476450994174
+MojoGrimoire.Check.numberFunctions 3424393262983782659
 
-MojoGrimoire.Check.numberSig 11424770214666080721
+MojoGrimoire.Check.numberSig 8290168089921725896
 
-MojoGrimoire.Check.unfitSig 1322608128160562818
+MojoGrimoire.Check.unfitSig 14527051740814060895
 ```

@@ -48,37 +48,37 @@ declaration of a file declares gets its own name (`joinedName`).
 
 ```pins
 
-MojoGrimoire.Parse.Block.bind 5387583389305351445
+MojoGrimoire.Parse.Block.bind 16909874465453040283
 
-MojoGrimoire.Parse.useOf 14785403994232472506
+MojoGrimoire.Parse.useOf 8384975868555096928
 
-MojoGrimoire.Parse.renameParams 2131358400851507317
+MojoGrimoire.Parse.renameParams 11923499686631288518
 
-MojoGrimoire.Parse.renameParams.splitCommas 3717647764020836382
+MojoGrimoire.Parse.renameParams.splitCommas 8555348704193421330
 
-MojoGrimoire.Parse.renameParams.weave 5914945437470039009
+MojoGrimoire.Parse.renameParams.weave 15469903232444616055
 
-MojoGrimoire.Parse.renameHeader 10763616171826709605
+MojoGrimoire.Parse.renameHeader 11322856496654507817
 
-MojoGrimoire.Parse.importError 823433491185979580
+MojoGrimoire.Parse.importError 2732816346610835139
 
-MojoGrimoire.Parse.renameImport 12356348057810327112
+MojoGrimoire.Parse.renameImport 14465511371953495262
 
-MojoGrimoire.Parse.renameSimple 9557226867745427363
+MojoGrimoire.Parse.renameSimple 2007580872942164346
 
-MojoGrimoire.Parse.blockWords 1592025435017594753
+MojoGrimoire.Parse.blockWords 15683331582637472776
 
-MojoGrimoire.Parse.catchesType 4071637526107882783
+MojoGrimoire.Parse.catchesType 13251855601290983070
 
-MojoGrimoire.Parse.renameCompound 6968275902241808740
+MojoGrimoire.Parse.renameCompound 18181083653648508458
 
-MojoGrimoire.Parse.renameLine 16350231009933740736
+MojoGrimoire.Parse.renameLine 9841346698406309349
 
-MojoGrimoire.Parse.renameLine.renameLineIn 3809015625858306308
+MojoGrimoire.Parse.renameLine.renameLineIn 903623871929288724
 
-MojoGrimoire.Parse.renameDeclared 10543558639864034125
+MojoGrimoire.Parse.renameDeclared 11354686202883187808
 
-MojoGrimoire.Parse.renameLines 3390752401749814508
+MojoGrimoire.Parse.renameLines 10228811882138390654
 
-MojoGrimoire.Parse.renameItem 7249994788089919191
+MojoGrimoire.Parse.renameItem 4532340580368881597
 ```

@@ -24,7 +24,7 @@ of a generic type other than `List` starts with its module:
 
 ```pins
 
-MojoGrimoire.Core.namedInModule 2898395874511269272
+MojoGrimoire.Core.namedInModule 16652918576840486592
 
-MojoGrimoire.Core.typeText 5858073344296842143
+MojoGrimoire.Core.typeText 14547928832244254167
 ```

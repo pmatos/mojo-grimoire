@@ -54,43 +54,43 @@ value its name says. Replacing each fact of a formula by a formula
 ```pins
 MojoGrimoire.Elab.LiveAtom 9957524874701198239
 
-MojoGrimoire.Elab.LiveAtom.beq 17899882985932234421
+MojoGrimoire.Elab.LiveAtom.beq 17971005665134417515
 
 MojoGrimoire.Elab.LiveAtom.eq_of_beq 12568437286982570716
 
-MojoGrimoire.Elab.LiveAtom.eval 226869248306839530
+MojoGrimoire.Elab.LiveAtom.eval 14624906069337007846
 
 MojoGrimoire.Elab.LiveAtom.eval_mem 11089054094209190416
 
 MojoGrimoire.Elab.LiveFm 1386243607423930255
 
-MojoGrimoire.Elab.LiveFm.evalBy 2925949931394166151
+MojoGrimoire.Elab.LiveFm.evalBy 5048756721782435390
 
-MojoGrimoire.Elab.LiveFm.eval 3994546480834748068
+MojoGrimoire.Elab.LiveFm.eval 16979009098353861068
 
-MojoGrimoire.Elab.LiveFm.restrict 14460830307058323105
+MojoGrimoire.Elab.LiveFm.restrict 459835699178690622
 
 MojoGrimoire.Elab.LiveFm.restrict_evalBy 3133180029744539783
 
-MojoGrimoire.Elab.LiveFm.node 2751990257812863040
+MojoGrimoire.Elab.LiveFm.node 15397443806311074008
 
 MojoGrimoire.Elab.LiveFm.node_evalBy 16504534846096648720
 
-MojoGrimoire.Elab.LiveFm.ite 15296819323331081402
+MojoGrimoire.Elab.LiveFm.ite 8539120144772005128
 
 MojoGrimoire.Elab.LiveFm.ite_evalBy 3680500221278747909
 
-MojoGrimoire.Elab.LiveFm.atom 17988824189213874246
+MojoGrimoire.Elab.LiveFm.atom 4398489119882120378
 
-MojoGrimoire.Elab.LiveFm.neg 4063690637403622151
+MojoGrimoire.Elab.LiveFm.neg 972123853614592347
 
-MojoGrimoire.Elab.LiveFm.conj 955465932958163065
+MojoGrimoire.Elab.LiveFm.conj 2231771149240014884
 
-MojoGrimoire.Elab.LiveFm.disj 3145548236369526125
+MojoGrimoire.Elab.LiveFm.disj 16361477048984944651
 
-MojoGrimoire.Elab.LiveFm.any 320514769367095841
+MojoGrimoire.Elab.LiveFm.any 6770379959064585542
 
-MojoGrimoire.Elab.LiveFm.subst 6355109230728566524
+MojoGrimoire.Elab.LiveFm.subst 4688038516846118067
 
 MojoGrimoire.Elab.LiveFm.subst_evalBy 5659637585655935730
 

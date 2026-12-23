@@ -52,10 +52,9 @@ MojoGrimoire.MojoVersion 9876543210
 
 The build fails when a declaration's statement, body, fields or
 constructors change, printing the new signatures and the lines to set. A
-body includes the helpers that Lean generates for it, such as the body of
-a recursive definition and its pattern matchers: read the block again
-against the Lean, and the module's `/-! -/` docs where they speak of it,
-correct them, then set the lines. It also fails when a declaration of the
+definition's body counts as its source text, without comments. Read the
+block again against the Lean, and the module's `/-! -/` docs where they
+speak of it, correct them, then set the lines. It also fails when a declaration of the
 module has no block, when a ```` ```grammar ```` box misses a constructor
 or shows one twice, when the pins block pins a declaration that no block
 names, when a document has no pins block, when a module has `/-! -/` docs and its document no `:::moduleDocs`

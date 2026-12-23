@@ -81,13 +81,38 @@ line. It comes before every other syntax error.
 :::
 
 ```pins
-MojoGrimoire.Parse.bareLine 6167949144787141093
+MojoGrimoire.Parse.bareLine 5251127680549919812
 
-MojoGrimoire.Parse.nameError 17077890906158184927
+MojoGrimoire.Parse.indentedNext 3027263676565553087
 
-MojoGrimoire.Parse.fileLineError 2072287562252760595
+MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileScopeError 1876619016853678309
 
-MojoGrimoire.Parse.firstFileError 9210953894324252574
+MojoGrimoire.Parse.fileLineError 17767286902884490779
+
+MojoGrimoire.Parse.fileScopeError 16766693151954011648
+
+MojoGrimoire.Parse.fileScopeError.go 5278932546724883900
+
+MojoGrimoire.Parse.firstFileError 6242480043695171674
+
+MojoGrimoire.Parse.partEnd 6327188558892027327
+
+MojoGrimoire.Parse.importLineError 10726916106689061211
+
+MojoGrimoire.Parse.constantError 1367148414804368476
+
+MojoGrimoire.Parse.refusedKeywords 8113348333365092990
+
+MojoGrimoire.Parse.statementError 6910731711506250190
+
+MojoGrimoire.Parse.LineWalk 16197347835640687993
+
+MojoGrimoire.Parse.walkLines 17516159128976335498
+
+MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
+
+MojoGrimoire.Parse.memberLineError 18368060521617246577
+
+MojoGrimoire.Parse.checkMembers 16293557130984275122
 ```

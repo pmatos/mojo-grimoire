@@ -168,39 +168,73 @@ The first error in the characters ends the tokens. It is kept beside them
 :::
 
 ```pins
-MojoGrimoire.Parse.Tok 12284426620013379683
+MojoGrimoire.Parse.Tok 17012999407689313578
 
 MojoGrimoire.Parse.Token 16025196878780415509
 
 MojoGrimoire.Parse.SyntaxError 3950821691361451645
 
-MojoGrimoire.Parse.symbols 13015554203229890284
+MojoGrimoire.Parse.symbols 2419283792730906512
 
-MojoGrimoire.Parse.isNameStart 12145746076763411351
+MojoGrimoire.Parse.isNameStart 14760847261660135944
 
-MojoGrimoire.Parse.isNameChar 15688081334514981233
+MojoGrimoire.Parse.isNameChar 6227547630020618009
 
-MojoGrimoire.Parse.digitValue 11018200215309589969
+MojoGrimoire.Parse.digitValue 13651138303884730030
 
-MojoGrimoire.Parse.scanInteger 8626130328572561385
+MojoGrimoire.Parse.scanInteger 4218337612603324533
 
-MojoGrimoire.Parse.scanInteger.inBase 12228395590794949617
+MojoGrimoire.Parse.scanInteger.inBase 17988370414884312056
 
-MojoGrimoire.Parse.scanInteger.digits 126593853499279596
+MojoGrimoire.Parse.scanInteger.digits 16934832455847984691
 
-MojoGrimoire.Parse.lexChars 2035546389959893064
+MojoGrimoire.Parse.lexChars 10882997776433717533
 
-MojoGrimoire.Parse.Lexed 13129974476422489918
+MojoGrimoire.Parse.lexLine 6243607870575604677
 
-MojoGrimoire.Parse.lexLines 13311147304219050072
+MojoGrimoire.Parse.indentation 8696353157246760584
 
-MojoGrimoire.Parse.escapeDigits 8161573438408673474
+MojoGrimoire.Parse.isBlank 16271072398623971701
 
-MojoGrimoire.Parse.stringEscape 3429327519834642033
+MojoGrimoire.Parse.Lexed 10729615270817283507
 
-MojoGrimoire.Parse.scanString 16169967603171062924
+MojoGrimoire.Parse.closeFile 9546945418583474089
 
-MojoGrimoire.Parse.scanNumber 14604629342050246850
+MojoGrimoire.Parse.lexLines 11473473855733654681
 
-MojoGrimoire.Parse.scanDecimal 6082420071762650238
+MojoGrimoire.Parse.lexAll 3106722450968265066
+
+MojoGrimoire.Parse.lex 8808642419622684669
+
+MojoGrimoire.Parse.escapeDigits 3508280918784367033
+
+MojoGrimoire.Parse.stringEscape 15739558306238146455
+
+MojoGrimoire.Parse.OpenString 806312218978061194
+
+MojoGrimoire.Parse.scanString 455243694483483322
+
+MojoGrimoire.Parse.scanNumber 17549419955886447730
+
+MojoGrimoire.Parse.scanDecimal 15819445901222245666
+
+MojoGrimoire.Parse.settleBreaks 1045549357731943160
+
+MojoGrimoire.Parse.wordsBeforeOperand 9372677984829865501
+
+MojoGrimoire.Parse.endsOperand 6690134386346052512
+
+MojoGrimoire.Parse.carriesOn 7577624829691208511
+
+MojoGrimoire.Parse.reservedWords 3559082485805314603
+
+MojoGrimoire.Parse.keywords 13182644082259371033
+
+MojoGrimoire.Parse.Spot 9181007935040854443
+
+MojoGrimoire.Parse.Spot.push 9676191857724751276
+
+MojoGrimoire.Parse.Spot.mixes 5211303168820393405
+
+MojoGrimoire.Parse.joinedLine 13899254675806699478
 ```

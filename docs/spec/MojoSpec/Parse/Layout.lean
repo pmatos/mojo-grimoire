@@ -157,4 +157,56 @@ is the sequence of its tokens.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.wordsBeforeOperand 3863139061048694839
+
+MojoGrimoire.Parse.endsOperand 17179058874738574767
+
+MojoGrimoire.Parse.carriesOn 4185098284679378281
+
+MojoGrimoire.Parse.startsTransferred 16637991149679508991
+
+MojoGrimoire.Parse.fileWords 5325373545760558547
+
+MojoGrimoire.Parse.Head 10034890814376057558
+
+MojoGrimoire.Parse.headOf 18361374924088982015
+
+MojoGrimoire.Parse.Bracket 17301108245425959616
+
+MojoGrimoire.Parse.OpenBlock 9609113542345418393
+
+MojoGrimoire.Parse.Layout 3880564593295791258
+
+MojoGrimoire.Parse.Layout.names 9695813674373152766
+
+MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
+
+MojoGrimoire.Parse.Layout.needs 5526104825667690779
+
+MojoGrimoire.Parse.Layout.goesOn 98259889181514420
+
+MojoGrimoire.Parse.Layout.goesOnInGroup 12256181387182526806
+
+MojoGrimoire.Parse.Layout.misplacedName 9825181298242937303
+
+MojoGrimoire.Parse.Layout.breakLine 13215867447493901839
+
+MojoGrimoire.Parse.docstringLine 6710740923276931703
+
+MojoGrimoire.Parse.closeBlocks 5085196706209022852
+
+MojoGrimoire.Parse.Layout.newLine 686773425266952559
+
+MojoGrimoire.Parse.Layout.step 18445436750058747977
+
+MojoGrimoire.Parse.Layout.close 15524577071971141406
+
+MojoGrimoire.Parse.layoutLines 1574522906834745032
+
+MojoGrimoire.Parse.layout 18164303547620604763
+
+MojoGrimoire.Parse.lexAll 10957067248036163745
+
+MojoGrimoire.Parse.lex 7842317872575579965
 ```
