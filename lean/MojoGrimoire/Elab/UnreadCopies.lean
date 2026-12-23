@@ -43,8 +43,16 @@ def buildsResult (prog : Program) : Expr → Bool
   | .withDrops e .. => buildsResult prog e
   | .call f _ => !callRaises prog f
   | .method _ m _ => !methodRaises prog m
-  | .callValue (.fn _ _ raises) _ _ => !raises
+  | .callValue (.fn _ _ effect) _ _ => effect != .mayRaise
   | .copy _ | .listInit _ [_] => true
+  | _ => false
+
+/-- Whether `e` copies through a pointer that may point to the variable `y`
+itself: that copy is made all the same (#1822). -/
+def copiesItself (prog : Program) (env : TyEnv) (y : Name) : Expr → Bool
+  | .withDrops e _ _ _ => copiesItself prog env y e
+  | .method p m _ => pointeeMethod m && ((placeTyOf prog env p).filter isPointer).any fun t =>
+      (originParts t).any (·.root == y)
   | _ => false
 
 /-- The statement `s`, before the statements `rest` of its block, when it
@@ -60,7 +68,7 @@ def unmadeCopy (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) : Op
       (withoutDrop y rest).map (.decl y t (some (unreadOf y e)) :: ·)
     else none
   | .assign (.var y) e =>
-    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) then
+    if copiesFrom prog env e && !(env.lookup y).any (bitCopied prog) && !copiesItself prog env y e then
       (withoutDrop y rest).map (.assign (.var y) (unmadeOf y e) :: ·)
     else none
   | _ => none

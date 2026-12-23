@@ -45,10 +45,18 @@ unless it converts to it (`converts`): a function type as a function
 value converts (`fnConverts`), or a quoted literal to `String`.
 :::
 
+:::readable MojoGrimoire.Check.misfitPointer (pin := MojoGrimoire.Check.pointerMismatch)
+*Rule: a pointer that does not convert.* Where a variable, a place or a result
+takes a pointer that does not convert to its type, the error is
+`typeMismatch`, or, when only the origins differ and the expected pointer can
+only read, `unprovenConstraint`.
+:::
+
 :::readable MojoGrimoire.Check.checkTemp
 *Rule: a temporary origin cell.* Filling a hidden cell requires owned
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
+A cell that takes the pointer a call gives has the origin of that pointer.
 :::
 
 :::readable MojoGrimoire.Check.lateErrors
@@ -152,6 +160,8 @@ bound, so its type may differ from the parameter's in the names of the
 parameters of functions in it, at any depth. No argument may be passed
 `out`. A misfit is
 reported as the call's fit says.
+A pointer passed to a call needs its targets too, unless the call reads only the
+pointer (`readPassed`).
 :::
 
 :::readable MojoGrimoire.Check.typeFirst
@@ -184,7 +194,7 @@ MojoGrimoire.Check.lift 5963033531978230434
 
 MojoGrimoire.Check.expect 7955286609129940618
 
-MojoGrimoire.Check.checkTemp 13679818397834883452
+MojoGrimoire.Check.checkTemp 154396926766614910
 
 MojoGrimoire.Check.lateErrors 15336877659919807914
 
@@ -224,7 +234,7 @@ MojoGrimoire.Check.recheckIntElemArgs_place 12627493560792700517
 
 MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
-MojoGrimoire.Check.passPlace 3959730598677315381
+MojoGrimoire.Check.passPlace 8731769629705123049
 
 MojoGrimoire.Check.typeFirst 10940925193381157454
 
@@ -247,4 +257,9 @@ MojoGrimoire.Check.storedBack 12694827491806407976
 MojoGrimoire.Check.recheckBack 307081129616273442
 
 MojoGrimoire.Check.requireMutableIndices 4161934715126474040
+
+MojoGrimoire.Check.misfitPointer 4802698388143636714
+
+MojoGrimoire.Check.pointerMismatch 8764981985643965570
+
 ```
