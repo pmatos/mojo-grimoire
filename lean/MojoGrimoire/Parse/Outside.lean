@@ -54,9 +54,9 @@ def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value
 /-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
 def outsideValueCall : String := "a field or method of the result of a call of a value"
 
-/-- What a name for the rest of a list in a pattern, `[a, *b]`, is: a view of
-the list (#1810). -/
-def outsideRest : String := "a name for the rest of a list in a pattern"
+/-- What a pattern for the rest of a list that is no name, `[a, *[b, c]]`,
+is (#1810). -/
+def outsideRest : String := "a pattern after `*` that is no name"
 
 /-- The first `comptime match`, or `enum` or `union` with parameters, among the
 tokens of a program (#1810). -/

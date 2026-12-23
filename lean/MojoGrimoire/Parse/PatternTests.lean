@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.CaseValues
+import MojoGrimoire.Parse.ListPatterns
 import MojoGrimoire.Parse.InferExpr
 
 /-!
@@ -124,6 +125,7 @@ def sameNames (ps qs : List PartChoice) : Except CaseFault Unit := do
   for (p, q) in [(p, q), (q, p)] do
     for x in p do
       let some y := q.find? (·.index == x.index) | throw (.pattern "alternatives that bind different names")
+      if x.rest.isSome && x.kind != .var then throw (.pattern "alternatives that name the rest of a list")
       if x.kind != y.kind then throw (.pattern "alternatives that bind a name in different ways")
       if x.ty != y.ty then throw (.pattern "alternatives that bind a name to different types")
 
@@ -166,24 +168,6 @@ def caseTest (prog : Program) (p : Place) (u : Ty) (c : Name) (parens : Bool) :
   if t.union && !parens then throw (.pattern "a case of a union without parentheses")
   let held := sd.fields.filter fun (f, _) => isFieldOfCase c f
   pure (hasCase p k, held.map fun (f, v) => (heldAt p f, heldBy f v))
-
-/-- The type of the elements of a value of the type `t`, if a list pattern
-can match one: a list, an array, or a struct with a length and a subscript. -/
-def sequenceElement? (prog : Program) (t : Ty) : Option Ty :=
-  match t with
-  | .list u | .array u _ => some u
-  | .struct s => do
-    let _ ← findMethod (← findStruct prog s) "__len__"
-    let (_, fd) ← declaredMethod prog (some t) "__getitem__"
-    pure fd.result
-  | _ => none
-
-/-- The place of the element `i` of the `n` that a list pattern has around
-its `*`, which is the `star`th, of the sequence at `p`: from the end when it
-is after that. -/
-def patternElement (p : Place) (star : Option Nat) (n i : Nat) : Place :=
-  if star.all (i < ·) then .index p (.int i)
-  else .index p (.binary .sub (.call "len" [.place p]) (.int (n - i)))
 
 /-- The meaning of a pattern that asks whether the value of the type `t` at
 `p` equals the literal `e`, with `==` before it or not. -/
@@ -240,7 +224,7 @@ def patternMeaning (prog : Program) (env : TyEnv) (p : Place) (t : Ty) (element 
     let star := ps.findIdx? (· matches .call "$star" _)
     if (ps.countP (· matches .call "$star" _)) > 1 then throw (.pattern "a list pattern with two starred parts")
     let some u := sequenceElement? prog t | throw (.pattern "a list pattern for a value that is no sequence")
-    let n : Expr := .call "len" [.place p]
+    let n := lengthOf p t
     let m ← elementMeanings prog env p t u star ps.length 0 ps
     let least : Expr := .int (ps.length - if star.isSome then 1 else 0 : Nat)
     pure { m with
@@ -307,13 +291,13 @@ def elementMeanings (prog : Program) (env : TyEnv) (p : Place) (t u : Ty) (star 
     (n i : Nat) : List Expr → PatternM PatternMeaning
   | [] => pure {}
   | .call "$star" [e] :: es => do
-    let m : PatternMeaning ← match e with
-      | .call "$any" [] => pure {}
-      | _ => throw (.pattern "a name for the rest of a list")
+    let m : PatternMeaning ← match patternName? e with
+      | some (k, x) => pure { names := [{ parts := [restPart p t (k, x) i (n - i - 1)] }] }
+      | none => if e matches .call "$any" [] then pure {} else throw (.pattern "a pattern for the rest of a list")
     let rest ← elementMeanings prog env p t u star n (i + 1) es
     pure { tests := m.tests ++ rest.tests, names := bothNames m.names rest.names, matched := .some }
   | e :: es => do
-    let m ← patternMeaning prog env (patternElement p star n i) u true e
+    let m ← patternMeaning prog env (patternElement p t star n i) u true e
     let rest ← elementMeanings prog env p t u star n (i + 1) es
     pure { tests := m.tests ++ rest.tests, names := bothNames m.names rest.names, matched := .some }
 end

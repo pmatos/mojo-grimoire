@@ -65,10 +65,18 @@ inductive BindingWay where
   | taken
   deriving DecidableEq, Repr
 
+/-- The elements of a sequence that the `*` of a list pattern stands for: from
+the index `start` up to the index that `stop` gives. -/
+structure Rest where
+  start : Nat
+  stop : Expr
+
 /-- What a name of a pattern stands for: its number and kind, the place of
 its part and the type of that. `element` holds when a name for the part is a
 use of the subject: one for an element, or for what a case holds, and not for
-the whole or a field alone. -/
+the whole or a field alone. When `rest` is given, the name stands for those
+elements of the sequence at that place, whose type is `ty`. `owned` holds when
+the match owns the subject. -/
 structure Part where
   index : Nat
   kind : BindingKind
@@ -76,6 +84,8 @@ structure Part where
   ty : Ty
   element : Bool
   way : BindingWay := .copies
+  rest : Option Rest := none
+  owned : Bool := false
 
 /-- The kind and the number of the name that the pattern `p` is, if it is one. -/
 def patternName? : Expr → Option (BindingKind × Nat)
@@ -120,14 +130,16 @@ def patternField? (f : Name) : Option Name :=
 /-- What is wrong with a pattern, or with a case that stands for a value: it
 cannot match a value of the type (`pattern`), it asks for the case or the
 field `name` that the type `ty` lacks (`member`), it takes the value or the
-type `name` for the type of a pattern (`value`, `type`), or no type says of
-which one it is a case (`untyped`). -/
+type `name` for the type of a pattern (`value`, `type`), no type says of
+which one it is a case (`untyped`), or it binds a reference to a new value
+(`unreferable`). -/
 inductive CaseFault where
   | pattern (what : String)
   | member (ty name : Name)
   | value (name : Name)
   | type (name : Name)
   | untyped
+  | unreferable
   deriving DecidableEq, Repr, Inhabited
 
 /-- The callee whose call the program is rejected for, because of the fault:
@@ -138,6 +150,7 @@ def CaseFault.callee : CaseFault → Name
   | .value x => "$reject/value/" ++ x
   | .type x => "$reject/type/" ++ x
   | .untyped => "$reject/untyped"
+  | .unreferable => "$reject/unreferable"
 
 /-- The fault that a call of the callee `f` stands for, if it is one of
 `CaseFault.callee`. -/
@@ -148,6 +161,7 @@ def caseFault? (f : Name) : Option CaseFault :=
   | ["$reject", "value", x] => some (.value x)
   | ["$reject", "type", x] => some (.type x)
   | ["$reject", "untyped"] => some .untyped
+  | ["$reject", "unreferable"] => some .unreferable
   | _ => none
 
 /-- The callee that marks the end of a block that no way may reach, that of a

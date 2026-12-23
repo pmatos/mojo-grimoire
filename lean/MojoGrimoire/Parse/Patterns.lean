@@ -43,11 +43,13 @@ def patternAs (commas : Bool) (k : BindingKind) (fuel : Nat) : P Expr :=
     if commas && (← atSym ",") then pure (.call "$tuple" (first :: (← patternsAfter k n)))
     else pure first
 
-/-- Reads the names after `as` that the pattern `p` takes. -/
+/-- Reads the names after `as` that the pattern `p` takes. The rest of a list,
+`*p`, takes none. -/
 def asNames (fuel : Nat) (p : Expr) : P Expr :=
   match fuel with
   | 0 => fail "a pattern too long"
   | n + 1 => do
+    if p matches .call "$star" _ then return p
     unless ← acceptKw "as" do return p
     let x ← bindingName
     asNames n (.call "$as" [p, .call BindingKind.plain.callee [.str x]])

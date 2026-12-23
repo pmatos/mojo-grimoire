@@ -77,6 +77,42 @@ def foundTyped (k : Nat) : Option String → Except (Nat × TypedExclusion) Unit
   | some m => throw (k, .expression m)
   | none => pure ()
 
+/-- The variable that stands for the subject of a `match` during this walk
+alone. -/
+def subjectName : Name := "$subject"
+
+/-- The types in scope with the parts of the subject that the pattern `p`
+names, each with its type. -/
+def TyEnv.withParts (env : TyEnv) (prog : Program) (p : Expr) : TyEnv :=
+  let t := (env.lookup subjectName).getD .unknown
+  match (patternMeaning prog env (.var subjectName) t false p).run 0 with
+  | .ok (m, _) =>
+    let typed (part : Part) : Part := match part.rest with
+      | some r => { part with ty := (inferExpr prog env .unknown (r.value part.place)).2.getD .unknown }
+      | none => part
+    { env with parts := (m.names.head?.getD {}).parts.map typed }
+  | .error _ => { env with parts := [] }
+
+/-- The types in scope in the first block of the `if` or the loop of the
+condition `c`, which may be the head of a statement that takes a pattern. -/
+def TyEnv.matching (env : TyEnv) (prog : Program) (c : Expr) : TyEnv :=
+  let subject (e : Expr) : TyEnv :=
+    env.push subjectName ((inferExpr prog env .unknown (bindExpr prog env e)).2.getD .unknown)
+  match c with
+  | .call "$match" [e] => subject e
+  | .call "$of" [p] => env.withParts prog p
+  | .call "$ifcase" [p, e] | .call "$guardcase" [p, e] => (subject e).withParts prog p
+  | _ => env
+
+/-- The name that the statement `st` gives a part of a subject, with the type
+of the part, if it is such a statement. -/
+def TyEnv.namedPart? (env : TyEnv) : Stmt → Option (Name × Ty)
+  | .decl x _ (some (.call f [.int (.ofNat i)])) | .refDecl x (.call f [.int (.ofNat i)]) => do
+    guard (BindingKind.all.any (·.part == f))
+    let p ← env.parts.find? (·.index == i)
+    pure (x, p.ty)
+  | _ => none
+
 mutual
 /-- Walks an ordinary statement `st`, whose index is `k`, where the names
 of `env` are in scope. A `for` header is handled in `Stmt.blockTypedOutside`. As
@@ -90,12 +126,14 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     Stmt → Except (Nat × TypedExclusion) (Nat × TyEnv)
   | .ifElse c a b => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
-    let k' ← Stmt.blockTypedOutside sc env (k + 1) a
-    pure (← Stmt.blockTypedOutside sc env k' b, env)
+    let inner := env.matching sc.prog c
+    let k' ← Stmt.blockTypedOutside sc inner (k + 1) a
+    pure (← Stmt.blockTypedOutside sc env k' b, if c matches .call "$guardcase" _ then inner else env)
   | .whileLoop c body => do
     foundTyped k (Expr.typedOutside sc env (inferCond sc.prog env (bindExpr sc.prog env c)))
-    pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
+    pure (← Stmt.blockTypedOutside sc (env.matching sc.prog c) (k + 1) body, env)
   | st => do
+    if let some (x, t) := env.namedPart? st then return (k + 1, env.push x t)
     let st := bindCalls sc.prog env st
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let (st', env') := inferSimpleStmt sc.prog sc.result env st

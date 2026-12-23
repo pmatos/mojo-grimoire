@@ -102,6 +102,7 @@ def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
   | .value x => .valueAsType x
   | .type x => .invalidType (.struct x)
   | .untyped => .caseWithoutType
+  | .unreferable => .escapingReference "ref"
 
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field

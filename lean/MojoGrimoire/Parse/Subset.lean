@@ -145,7 +145,7 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
-  | .call "$star" [.call f _] => if f == "$any" then none else some outsideRest
+  | .call "$star" [p] => if p matches .call "$any" [] || (patternName? p).isSome then none else some outsideRest
   | .call _ args => Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a

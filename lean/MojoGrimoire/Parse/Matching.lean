@@ -79,6 +79,11 @@ def Subject.way (s : Subject) (p : Part) : BindingWay :=
   | .ref => .refers s.owned
   | .var => .copies
 
+/-- The part `p` of the subject `s`, when the case does not take the subject
+apart. -/
+def Subject.bound (s : Subject) (p : Part) : Part :=
+  { p with way := s.way p, owned := s.owned }
+
 /-- The variable that stands for `x`, when the pattern `e` is `var x` for the
 whole subject `s`, which is one. -/
 def Subject.renamed? (s : Subject) (e : Expr) (names : List (BindingKind × Name)) : Option (Name × Name) := do
@@ -104,7 +109,7 @@ def BodyScope.runCase (sc : BodyScope) (base : Name) (s : Subject) (c : MatchCas
         sc.takeWhole (fun i => ((c.names[i]?).map (·.2)).getD "_") s.place s.ty c.pattern
         let env := { (← get).env with parts := n.parts.map ({ · with way := .taken }) }
         modify fun st => { st with done := (c.code env).reverse ++ st.done }
-    let parts := n.parts.map fun p => { p with way := s.way p }
+    let parts := n.parts.map s.bound
     let block := c.code { env with parts }
     if rest.isEmpty then return block
     let chosen (n : Nat × Bool) : Expr :=
@@ -123,6 +128,15 @@ def Subject.unreferable? (prog : Program) (s : Subject) (m : PatternMeaning) : O
   guard (byValueIn prog s.ty && m.names.any (·.parts.any fun p => p.kind == .ref && p.place == s.place))
   pure e
 
+/-- Declares again a name that the pattern has twice among its `names`, which
+the checker rejects, used or not. -/
+def rejectTwice (names : List (BindingKind × Name)) : LowerM Unit := do
+  let xs := (names.map (·.2)).filter (· != "_")
+  let again := xs.zipIdx.find? fun (x, i) => (xs.take i).contains x
+  if let some (x, _) := again then
+    let decl : Stmt := .decl x .int (some (.int 0))
+    addInferred (neverRun [decl, decl])
+
 /-- The statements that a match of the subject `e` by the `cases` is, with
 what runs when none of them matches, `other`. When `whole` holds, the cases
 may cover the type of the subject together, else only one that matches
@@ -140,6 +154,7 @@ def BodyScope.matched (sc : BodyScope) (whole : Bool) (e : Expr) (cases : List M
     for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
     let before (k : Nat) : List Matched := ((cases.zip ms).take k).filterMap fun (c, m) =>
       if c.guarded.isNone || c.guarded == some true && !m.matched.refutable then some m.matched else none
+    for c in cases do rejectTwice c.names
     if let some e := ms.findSome? (s.unreferable? sc.prog) then sc.emit (.refDecl "$ref" e)
     if !(ms.all (·.tests.isEmpty)) then
       addInferred (neverRun (← asBlock (ms.forM fun m => sc.runTests base (m.tests.map (·.literally s.place s.value)))))
@@ -170,14 +185,44 @@ def BodyScope.guarded (sc : BodyScope) (p e : Expr) (names : List (BindingKind �
   | .error fault => sc.emit (.expr (.call fault.callee []))
   | .ok (m, choices) =>
     for n in List.range choices do sc.emit (.decl (choiceName base n) .bool (some (.bool false)))
+    rejectTwice names
     let row := CaseRow.mk 0 m.tests (pure []) false
     let (tree, _) ← sc.caseTree base (!m.matched.refutable) (m.tests.length + 2) [row]
     addInferred (tried tree (other (← get).env))
     let parts := (m.names.head?.getD {}).parts
     let takes := s.owned && names.any (·.1 == .var) && takesApart sc.prog 64 s.ty p
     if takes then sc.takeWhole (fun i => ((names[i]?).map (·.2)).getD "_") s.place s.ty p
-    let way (p : Part) : BindingWay := if takes then .taken else s.way p
-    modify fun st => { st with env := { st.env with parts := parts.map fun p => { p with way := way p } } }
+    let bound (p : Part) : Part := if takes then { p with way := .taken } else s.bound p
+    modify fun st => { st with env := { st.env with parts := parts.map bound } }
+
+/-- Whether the place `e` is a new value: what a getter gives that returns no
+reference. -/
+def BodyScope.isNew (sc : BodyScope) (env : TyEnv) (e : Expr) : Bool :=
+  match (inferExpr sc.prog env .unknown e).1 with
+  | .place _ | .transfer _ => false
+  | e' => !env.refResult sc.prog e'
+
+/-- Gives the name `x` of the part `p` the new value `e`: `var x` is a variable
+of its own, and `x` alone one that does not change, but for a view. No `ref x` can be bound to
+it. A name that is not `used` still takes the value. -/
+def BodyScope.bindNew (sc : BodyScope) (x : Name) (p : Part) (e : Expr) (used : Bool) : LowerM Unit := do
+  if p.kind == .ref then addInferred (.expr (.call CaseFault.unreferable.callee []))
+  else if !used then sc.emit (.discard e)
+  else if p.kind == .var then sc.emit (.decl x .unknown (some e))
+  else match (inferExpr sc.prog (← get).env .unknown e).2 with
+    | none | some .unknown | some (.listIter _ (.view _)) => sc.emit (.decl x .unknown (some e))
+    | some t =>
+      let h : Name := "$part" ++ toString (← get).env.vars.length
+      sc.emit (.decl h .unknown (some e))
+      sc.emit (.refDecl x (.call (fixedName (Print.tyText t)) [.place (.var h)]))
+
+/-- The value of the elements `r` of the sequence of the part `p`. A view of a
+subject that the match owns only reads it. -/
+def BodyScope.restValue (sc : BodyScope) (p : Part) (r : Rest) : LowerM Expr := do
+  if !p.owned then return r.value p.place
+  let h : Name := "$whole" ++ toString (← get).env.vars.length
+  sc.emit (.refDecl h (.call (fixedName (Print.tyText p.ty)) [.place p.place]))
+  return r.value (.var h)
 
 /-- The statements that the statement `s` at the start of a case stands for,
 before the statements `rest`, if it declares a name of the pattern or is the
@@ -196,6 +241,8 @@ def BodyScope.caseStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List St
     let used := Stmt.blockNames x rest
     some <| run do
       let place : Expr := .place p.place
+      if let some r := p.rest then return ← sc.bindNew x p (← sc.restValue p r) used
+      if p.element && sc.isNew env place then return ← sc.bindNew x p place used
       match p.way with
       | .taken => pure ()
       | .copies =>
