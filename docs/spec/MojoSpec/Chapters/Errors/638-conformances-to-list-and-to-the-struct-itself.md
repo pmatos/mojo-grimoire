@@ -9,8 +9,8 @@ def main():
 ```
 
 The compiler rejects a conformance to the name `List` because it "is not
-concrete, use '[]' to bind missing parameters". The specification reports
-`unknownVariable`. A struct that names itself, `struct S(S)`, is
+concrete, use '[]' to bind missing parameters": `invalidType`. The
+specification reports `unknownVariable`. A struct that names itself, `struct S(S)`, is
 `recursiveStruct` in the compiler, and `traitConformance` in the
 specification, as is a conformance to any other struct
 ([#638](https://github.com/pmatos/mojo-grimoire/issues/638)).
