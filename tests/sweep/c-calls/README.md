@@ -1,0 +1,146 @@
+# Feature: calls of C functions
+
+A feature of the rule loop (#1907)
+([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): how
+a program calls a C function with `external_call`, the names of C's types,
+and functions declared `abi("C")`, which C can call. The folder
+[c-functions](../c-functions/README.md) has the other half: what each C
+function does. It combines with settled rules: a call with a variable number
+of `read` arguments, as `print` has, copies, deaths
+([destruction](../destruction/README.md), #1592), pointers
+([pointers](../pointers/README.md), #1822) and function values.
+
+## Rule
+
+1. **The names.** `external_call`, `c_int` and the other C types must be
+   imported from `std.ffi`, `unknownVariable` otherwise (`noimp`,
+   `noimp_cint`). `c_int` is `Int32` itself, in types, operators and prints
+   (`cint_ops`, `cint_param`), and does not convert to `Int` (`cint_mixed`).
+   `c_long` is no `Int64`, though it has its width (`clong_mixed`).
+2. **The call.** `external_call[NAME, R](arguments)`.
+   - `NAME` is a `StaticString` known when compiling: a literal, a
+     constant, a `String` constant or a parameter (`callee_const`,
+     `callee_str`, `callee_static`). A variable is `valueAsType`, a number
+     `typeMismatch` (`callee_var`, `callee_int`).
+   - `R` is the type of the result. It cannot be left out, or
+     `arityMismatch` (`none_def`, `infer_ret`), and must be a type that fits
+     in registers, or `typeMismatch`: not `String`, nor a struct without
+     `TrivialRegisterPassable`, nor `None` (`ret_string`, `ret_struct_mem`,
+     `none_none`). It is `NoneType` for a C function that gives nothing
+     (`none`, `none_var`).
+   - An argument may have any type but `String`, which fails a constraint:
+     `violatedConstraint` (`arg_string`, `arg_strlit`). It is borrowed, as an
+     argument of `print` is: no copy, a `Movable` value stays where it is
+     (`moveonly`), a temporary dies after the call (`keep_temp`), a variable
+     at its last use too (`keep_order`). There are no keywords (`kw`).
+   - An `Int` literal is an `Int`, and a float literal a `Float64`
+     (`kinds_arg_same_*`).
+   - The program need not say `raises`, and the result may be ignored
+     (`unused`, `raise_ctx`).
+3. **Pointers in a call.** A pointer argument is an access of what it points
+   to, so `f(p, p)` is `argumentExclusivity`, as `print(p, p)` is (`pp`,
+   `pp_two`, `pp_x`), and not when both only read, or both are numbers
+   (`pp_imm`, `pp_int`). It keeps its target alive for the call. An address
+   as an `Int` keeps nothing alive.
+   - `s.as_c_string_span()` gives the text of a variable `s` with a zero
+     byte after it, and changes `s` to do so. So `s` must be a variable that
+     may change: `immutablePlace` for `String("a").as_c_string_span()` and
+     for a `read` parameter (`cstr_rvalue`, `cstr_let`), though a literal
+     has the method (`cstr_lit`). A later change of `s`, a second
+     `as_c_string_span()` included, ends the first one:
+     `invalidatedReference` (`cstr_change`, `pp_str`).
+4. **One signature per C function.** Every call of the same C function in
+   the program must pass the same *kinds*, in number and order, and take the
+   same kind of result, or the program is rejected with "existing function
+   with conflicting signature": `conflictingSignature` (`two_sigs_*`,
+   `sig_*`). The kinds, each different from the others (`kinds_arg_*`,
+   `kinds_ret_*`):
+
+   | Kind | Types |
+   | --- | --- |
+   | a word | `Int`, `UInt`, `Int64`, `UInt64`, `Optional` of a pointer |
+   | 32 bits | `Int32`, `UInt32` |
+   | 16 bits, 8 bits | `Int16`; `Int8` and `UInt8` are two kinds |
+   | truth | `Bool` |
+   | floats | `Float64` and `Float32` are two kinds |
+   | an address | any pointer, `CStringSpan`, a function |
+   | two words | `Optional[Int]`, `Tuple[Int, Int]`, an array of two |
+   | nothing | `None` as an argument, `NoneType` as a result |
+
+   A struct or a tuple is the kinds of its fields, so one with a single `Int`
+   is a word (`arg_struct`, `kinds_arg_same_Int`).
+   - Only calls that can run count: not those of a function that nothing
+     calls, nor in a branch that a constant condition rules out, `while
+     False` and code after `return` included, even if the constant is in a
+     variable (`sig_dead`, `reach_*`, `dead_*`). A destructor and a handler
+     count (`dead_deinit`, `dead_try`).
+   - The library calls C functions too, and those count: a call of `close`
+     or `write` that differs from the library's is rejected in a program that
+     only prints (`lib_close`, `lib_write`), and one of `open` or `getenv` in
+     a program that uses Mojo's function of that name (`c_read_open`,
+     `lib_getenv`).
+   - This is the last error to be found: any error of names, types, flow or
+     of a constraint comes first (`ord_*`).
+5. **What crosses over.** The C function gets the bits of each argument. When
+   the C type is narrower than what is passed, it gets the low bits
+   (`wide_arg`), and when `R` is narrower than the C result, the call gives
+   its low bits (`narrow_ret`, `narrow_ret8`). When something is passed or
+   taken that is wider than what is there, the upper bits are garbage, and
+   the program is not defined.
+6. **`abi("C")`** stands after the parameters, before `->`. The function is
+   called as any other: conventions, defaults, keywords, overloads, type
+   parameters, methods and results in memory all work (`abi*`). Only its
+   type differs.
+   - The type is `def(Int) thin abi("C") -> Int`, in either order of `thin`
+     and `abi` (`abi_type`, `abi_type_order`). It does not convert to or from
+     the type without `abi("C")`: `typeMismatch` (`abi_type_other1`,
+     `abi_type_other2`, `abi_conv`, `abi_mixed_list`). Two functions that differ
+     in nothing else are a `duplicate` (`abi_overload`).
+   - It cannot be `raises`. That error, a second `abi`, and an `abi` with no
+     argument are found while the header is read, as an error of syntax is
+     (`tests/parse/abi.cases.json`). In the body, an uncaught `raise` is
+     `raisingCall` (`raise_in_abi`).
+   - `abi("Mojo")`, the default, may be written, and may be `raises`
+     (`abi_mojo_raises`). The text may be a constant, and `"c"` and `"mojo"`
+     work; anything else is `typeMismatch` (`abi_const`, `abi_lower`,
+     `abi_case`, `abi_other`, `abi_name`).
+   - `abi` is no keyword elsewhere (`abi_local`, `abi_name_var`).
+   - A function passed to C may lack `abi("C")` when its arguments and
+     result are words (`bsearch_mojo`).
+
+## Not recorded
+
+- A C function that does not exist. The program fails to link, with no error
+  of the compiler's own.
+- A result or an argument that is wider than what C gives or takes (point 5).
+- `external_call` in a value computed at compile time, which is rejected with
+  a message about an operation that cannot be interpreted.
+- `def main() abi("C")`, on which the compiler never ends
+  ([a likely compiler bug](../../../docs/conformance/compiler-bugs/issue-1907-main-abi.json)).
+- `def(Int) abi("C") -> Int` without `thin` as the type of a parameter, which
+  belongs to closures (#937).
+
+## Tested by prediction
+
+The table of point 4 was found by grouping 37 types of argument and 19 types
+of result by pairs, each pair in a program of its own. The random programs of
+[c-functions](../c-functions/README.md#tested-by-prediction) use the rest of
+the rule.
+
+## Probes
+
+`NAME.cases.json` lists the body of each probe, and `NAME.template` the
+declarations they share. The scripts are in the project files under
+`c-calls/`.
+
+## Status
+
+Steps 1 to 3 of the loop are done, and the rule explains the result of each
+probe. The model has no `external_call` yet; what it does not agree on is in
+`behind.json` under #1907.
+
+The error of point 4 needs a class of its own, `conflictingSignature`, and a
+class joins `diagnostics.json` together with the model's error. So the probes
+that it rejects are here without a recorded result, for the change that models
+the calls to record. All were run at both of the suite's compiler settings,
+which agree.
