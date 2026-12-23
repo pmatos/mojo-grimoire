@@ -147,25 +147,6 @@ def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
   if made.fields.any (!destroyed out ·.2) then
     addError (if made.deinit.isSome then .missingExplicitDestruction "self" else .recursiveStruct sd.name)
 
-/-- A function or a method as written, with what its parameters in brackets
-are in the program that is checked, and its name there. -/
-structure Own where
-  source : FunDecl
-  key : Name
-  name : Name
-  sig : CtSig := {}
-  params : List (Name × Meaning) := []
-
-/-- The functions `fds` of the struct `owner`, or of the file, with their
-signatures in brackets. One of several of a name that has such a signature
-gets a name of its own. -/
-def ownSignatures (source : Program) (owner : Option Name) (fds : List FunDecl) : List Own :=
-  fds.zipIdx.map fun (fd, i) =>
-    let key := signatureKey owner fd.name ((fds.take i).countP (·.name == fd.name))
-    let sig := (signature? source key).getD {}
-    let many := fds.countP (·.name == fd.name) > 1
-    { source := fd, key, sig, name := if many && sig != {} then s!"{fd.name}__of{i}" else fd.name }
-
 /-- Whether the types of the signature of `fd` hold nothing of compile-time
 code. -/
 def plainSignature (fd : FunDecl) : Bool :=
@@ -214,6 +195,7 @@ def declared (r : Reader) : M Program := do
       for (o, k) in (ownSignatures source (some sd.name) sd.methods).zipIdx do
         let names := [("Self", Meaning.type (.struct sd.name))]
         let params ← unknownParams r o.key o.sig names
+        if o.repeats source (some sd.name) ms then addError (.duplicate o.source.name)
         if let some x := (params.map (·.1) ++ o.source.params.map (·.name)).find? (outer.lookup · |>.isSome) then
           if o.sig != {} || outer.any (·.1 == x) then addError (.duplicate x)
         if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
@@ -231,6 +213,7 @@ def declared (r : Reader) : M Program := do
   for (o, i) in funs.zipIdx do
     let mut params : List (Name × Meaning) := []
     params ← unknownParams r o.key o.sig []
+    if o.repeats source none funs' then addError (.duplicate o.source.name)
     if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
     let key ← instanceKey s!"{o.source.name}#{i}" params
     modify fun st => { st with instances := (key, o.name) :: st.instances }
@@ -355,7 +338,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let source := numbered source
   let found ← checkDeclared uncovered (withOpened source)
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait, chosen := found.chosen }
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

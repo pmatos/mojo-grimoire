@@ -47,8 +47,12 @@ be unrecognized.
 - Of the parameters that take any number of arguments
   ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): packs of
   several types, `[*Ts: Copyable](*xs: *Ts)`, values in brackets,
-  `[*ns: Int]`, keywords, `var **k: Int`, such a function used as a value,
-  and the choice between several declarations of which one is generic.
+  `[*ns: Int]`, keywords, `var **k: Int`, and such a function used as a value.
+- An initializer with parameters of its own in brackets,
+  `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
+  that have the same parameters for one type, such as `f(self, x: Int)` and
+  `f(self, x: Self.T)` in `Box[Int]`
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
 - A default value of a second index, as in `s[1]` for
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal

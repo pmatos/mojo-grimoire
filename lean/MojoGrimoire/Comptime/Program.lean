@@ -131,14 +131,16 @@ def isStaticMethod (p : Program) (key : Name) : Bool :=
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, an argument of the type
 `Some[K]`, a static method with type parameters, whose calls name no
-receiver that says which struct's it is, or a default value that must be
+receiver that says which struct's it is, a function or a method with type
+parameters among several of its name, or a default value that must be
 computed. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
-    isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+    isStaticMethod p key || tps.any (fun (_, bs) => bs.isEmpty || !bs.all isTrait) || p.funs.countP (·.name == key) > 1 ||
+      p.structs.any fun sd => sd.methods.countP (sd.name ++ "." ++ ·.name == key) > 1
 
 /-- The rejection of the program `prog`, some of whose default values stand for
 the errors `marks` (`defaultValue`), if a call uses one of these. -/

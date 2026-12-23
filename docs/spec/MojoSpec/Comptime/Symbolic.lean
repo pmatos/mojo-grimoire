@@ -34,7 +34,7 @@ to destroy it, such as `Deinitable`. In a program of several files, a use of a
 constant reaches what its value calls, wherever else the constant is used.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
+:::readable MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
 *Definition: the program that is checked.* Each declaration is checked once,
 whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
@@ -68,19 +68,15 @@ MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
 MojoGrimoire.Comptime.declaredPromises 6434970970838816744
 
-MojoGrimoire.Comptime.Own 13746514105256447661
-
-MojoGrimoire.Comptime.ownSignatures 4501607806284670426
-
 MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 7769396270771022022
+MojoGrimoire.Comptime.declared 1435897309638184648
 
 MojoGrimoire.Comptime.checkDeclared 614082195418167239
 
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.expand 3045393943439300189
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 

@@ -35,6 +35,14 @@ program. -/
 def calledByLanguage (m : Name) : Bool :=
   m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
 
+/-- Whether a `with` never calls the method `m` with the parameters in brackets
+`sig`, where the struct `s` also declares `others` without any: an `__exit__` that
+asks its error for more than any value may have, or beside another that takes an
+error (#1821). -/
+def neverExit (p : Program) (s m : Name) (others : List FunDecl) (sig : CtSig) : Bool :=
+  m == "__exit__" && (others.any (fun fd => fd.name == m && takesError p s fd) || sig.params.any fun q => q.bounds.any
+    (!["AnyType", "Movable", "Copyable", "ImplicitlyCopyable", "Deinitable"].contains ·))
+
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
 none to read. -/
@@ -178,13 +186,18 @@ program. -/
 def setStruct (i : Nat) (sd : StructDecl) : M Unit :=
   modify fun st => { st with out := { st.out with structs := st.out.structs.set i sd } }
 
+/-- The declaration `fd` of the struct `s` with the type `Self` for each
+parameter of the type `s`, such as the receiver. -/
+def withSelf (s : Name) (fd : FunDecl) : FunDecl :=
+  { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct "Self" } else p }
+
 /-- Puts the method of index `k` of the struct that the struct `x` of the program
 is into `x`, and gives the task of its body. -/
 def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let some (s, _) := (← get).structs.lookup x | return none
   let some sd ← sourceStruct? s | return none
   let some fd := sd.methods[k]? | return none
-  let fd := { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
+  let fd := withSelf s fd
   let names := [("Self", Meaning.type (.struct x))]
   let sig ← stub r names fd
   let i := (← get).out.structs.findIdx (·.name == x)
@@ -223,19 +236,23 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     out := { st.out with structs := st.out.structs ++
       [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [] }] } }
   let names := [("Self", Meaning.type (.struct x))]
-  let plain (m : Name) (earlier : Nat) := (signature? source (signatureKey (some s) m earlier)).isNone
-  let self (fd : FunDecl) : FunDecl :=
-    { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
+  let signature (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   setStruct i done
-  let init ← sd.init.mapM (stub r names ∘ self)
-  let replacedInits ← (sd.replacedInits.map self).mapM (stub r names)
+  let init ← sd.init.mapM (stub r names ∘ withSelf s)
+  let replacedInits ← (sd.replacedInits.map (withSelf s)).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
-  let methods := sd.methods.zipIdx.filter fun (fd, k) => plain fd.name ((sd.methods.take k).countP (·.name == fd.name))
+  let several (m : Name) := sd.methods.countP (·.name == m) > 1
+  let signatureAt (fd : FunDecl) (k : Nat) := signature fd.name ((sd.methods.take k).countP (·.name == fd.name))
+  let (methods, opened) := sd.methods.zipIdx.partition fun (fd, k) => (signatureAt fd k).isNone
+  -- An operator or a `with` calls the one that fits best, which only a call by name finds.
+  if let some (fd, _) := opened.find? fun (fd, k) => calledByLanguage fd.name && several fd.name &&
+      !(signatureAt fd k).any (neverExit source s fd.name (methods.map (·.1))) then
+    outside s!"one of several `{fd.name}` with parameters in brackets"
   let (now, later) := methods.partition fun (fd, _) => calledByLanguage fd.name || promised.contains fd.name
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
@@ -244,9 +261,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if let some body := sd.deinit then
     let fd := deinitDecl x body
     addTask ⟨.deinit i, fd, bodyNames fd names, []⟩
-  for (fd, k) in (sd.replacedInits.map self).zipIdx.reverse do
+  for (fd, k) in (sd.replacedInits.map (withSelf s)).zipIdx.reverse do
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
-  if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, []⟩
+  if let some fd := sd.init.map (withSelf s) then addTask ⟨.init i, fd, bodyNames fd names, []⟩
   for key in declaredKeys source do
     if key.startsWith (s ++ ".") then
       copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
@@ -263,7 +280,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   let m ← instanceIdent fd.name params
   modify fun st => { st with instances := (key, m) :: st.instances }
   let names := params ++ [("Self", Meaning.type (.struct x))]
-  let fd := { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
+  let fd := withSelf s fd
   let sig ← stub r names { fd with name := m }
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | outside "a struct that is not there"

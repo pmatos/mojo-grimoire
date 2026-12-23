@@ -27,6 +27,12 @@ parameters, and `*xs` is of a kind of its own. An `out` parameter is the result
 and takes no argument.
 :::
 
+:::readable MojoGrimoire.Check.spreadFormals
+*Definition: the arguments of `*xs`.* It takes the positional arguments that are
+left when the parameters before it have theirs, and stands for one parameter for
+each of them.
+:::
+
 :::readable MojoGrimoire.Check.bindArgs
 *Rule: binding.* The positional arguments fill the positional-only and the
 regular parameters from the left. A keyword fills the parameter of its name,
@@ -43,4 +49,6 @@ fills no parameter, the first in the text (`unexpectedKeyword`).
 MojoGrimoire.Check.formals 12619287922884440823
 
 MojoGrimoire.Check.bindArgs 1746195912307087148
+
+MojoGrimoire.Check.spreadFormals 2846835696266622834
 ```

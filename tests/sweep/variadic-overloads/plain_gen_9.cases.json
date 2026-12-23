@@ -1,0 +1,5 @@
+{"template": "plain_top.template", "cases": [
+{"name": "gen_z_36_1", "statements": ["def f[n: Int = 1, m: Int = 2]():\n    print(\"c0\")\n\n\ndef f[*ns: Int]():\n    print(\"c1\")\n\n\ndef main():\n    f[1]()"], "outcome": "rejected", "class": "ambiguousCall", "diagnostic": "ambiguous call to 'f'"},
+{"name": "gen_z_36_3", "statements": ["def f[n: Int = 1, m: Int = 2]():\n    print(\"c0\")\n\n\ndef f[*ns: Int]():\n    print(\"c1\")\n\n\ndef main():\n    f[True]()"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'f'"},
+{"name": "gen_z_56_4", "statements": ["def f[b: Bool]():\n    print(\"c0\")\n\n\ndef f[*ns: Int]():\n    print(\"c1\")\n\n\ndef main():\n    f[1, 2]()"], "outcome": "finished", "stdout": ["c1"]}
+]}

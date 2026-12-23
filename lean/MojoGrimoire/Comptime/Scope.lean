@@ -141,6 +141,10 @@ structure State where
   stand in and their texts, each with the trait whose default values it
   takes. -/
   viaTrait : List (String × Name) := []
+  /-- The calls of a name with several declarations, some with parameters in
+  brackets, by the bodies that they stand in and their texts, each with the
+  place of the declaration that it runs (`chosenRival`). -/
+  chosen : List (String × Nat) := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

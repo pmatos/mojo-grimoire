@@ -117,9 +117,10 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
       (bindArgs (c.params.map (·.2)) names).toOption.map (c, ·)
     let self := fun (c : Callee) => receiver.toList.filterMap fun r =>
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
-    let given := binding.map fun (c, filled) => (c.cand, packRank c.size, self c ++
-      (c.params.zip filled).filterMap fun ((prm, _), i) =>
-        (i.bind (known.get[·]?)).map (prm, ·))
+    let given := binding.map fun (c, filled) => (c.cand, packRank c.size, c.brackets, self c ++
+      (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
+        | some i => (known.get[i]?).map fun a => (prm, { a with inMemory := c.generic.contains f.name })
+        | none => some (prm, defaultArg prm))
     match pickBound prog given with
     | .one c => match binding.find? (·.1.cand.name == c.name) with
       | some (b, filled) => .ofCall (boundTo prog env c.name (b.packFirst filled) args)

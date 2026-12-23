@@ -96,7 +96,7 @@ A field whose type names the places that a pointer may point to is outside the
 subset.
 :::
 
-:::readable MojoGrimoire.Parse.structNames MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.structNames MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
@@ -119,9 +119,8 @@ holds the error. The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
 with it (`addFun`), those of a later function of its name apart from those of
-the first, and a
-generic method's with its struct, as `S.m` (`addStruct`), unless a method
-of its name comes first. The default values of parameters and the decorators
+the first (`plainSig`), and a
+generic method's with its struct, as `S.m` (`addStruct`), in the same way. The default values of parameters and the decorators
 are recorded with the program once its last declaration is read (`decls`), and
 so are the questions about the build that it imports (`withBuildImports`).
 
@@ -143,7 +142,7 @@ MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
 MojoGrimoire.Parse.memberEnd 7473701068562182479
 
-MojoGrimoire.Parse.members 4367553790453592543
+MojoGrimoire.Parse.members 6206079182264603158
 
 MojoGrimoire.Parse.structDecl 14709403339239492978
 
@@ -155,7 +154,7 @@ MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.addStruct 17789646104589206210
 
-MojoGrimoire.Parse.addFun 12292532358679489644
+MojoGrimoire.Parse.addFun 1718885969809196420
 
 MojoGrimoire.Parse.decls 2448451536329226331
 
@@ -180,4 +179,6 @@ MojoGrimoire.Parse.addDecorators 1798540361119791506
 MojoGrimoire.Parse.declaration 13619222205550511740
 
 MojoGrimoire.Parse.structNames 2250063276337367416
+
+MojoGrimoire.Parse.plainSig 7042137521594667599
 ```

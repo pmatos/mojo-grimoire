@@ -1,0 +1,68 @@
+import VersoManual
+import MojoGrimoire.Comptime.Choice
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Which of several declarations a call runs: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.Rival MojoGrimoire.Comptime.rivalName MojoGrimoire.Comptime.Rival.markers MojoGrimoire.Comptime.chooseRival
+*Rule: overloads with parameters in brackets.* A declaration competes for a call
+when its parameters in brackets all have a value there, from the brackets, from
+the arguments or from its own default values, and its claims hold. It competes
+with the types that these values give its other parameters, by the rule for all
+overloads. Two things set it apart from a declaration without brackets:
+
+- A parameter whose type is a parameter in brackets takes its argument in memory,
+  whatever type the argument has. So `f(1)` prefers `def f(x: Int)` to
+  `def f[T: Copyable](x: T)`. With the bound `TrivialRegisterPassable` it is as any
+  other parameter.
+- Among declarations that fit equally well, the one with the fewest parameters in
+  brackets runs. Nothing else counts: neither a stricter bound nor a type such as
+  `List[T]` in place of `T` makes a declaration a better fit, so a call that
+  differs in these alone is `ambiguousCall`.
+
+When none competes, it is `noMatchingInit` for a function and `noMatchingMethod`
+for a method. An error in an argument is reported before either.
+:::
+
+:::readable MojoGrimoire.Comptime.chosenRival
+*Rule: calls in a body with parameters.* Such a body is read once, for all values
+of its parameters, and its calls choose there. In `def h[T: Copyable](x: T)`,
+`f(x)` runs a declaration that takes every `T`, also in `h[Int]`, though `f(1)`
+outside it runs the one for `Int`.
+:::
+
+:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.repeats
+*Rule: redefinitions.* Two declarations of one name are the same one, `duplicate`,
+when their parameters in brackets are of the same kinds with the same types or
+bounds in the same order, their claims are equal, and their other parameters have
+the same types once each parameter in brackets is known by its place. The names of
+the parameters in brackets and their default values make no difference:
+`f[n: Int](x: Int)` repeats `f[m: Int = 2](x: Int)`. Another bound, another number
+or another claim makes an overload.
+:::
+
+```pins
+MojoGrimoire.Comptime.Rival 18120131745754956573
+
+MojoGrimoire.Comptime.rivalName 13676194847161846421
+
+MojoGrimoire.Comptime.Rival.markers 7246693493502686063
+
+MojoGrimoire.Comptime.chooseRival 9514580921917480999
+
+MojoGrimoire.Comptime.chosenRival 12082555614867693606
+
+MojoGrimoire.Comptime.Own 13746514105256447661
+
+MojoGrimoire.Comptime.ownSignatures 4501607806284670426
+
+MojoGrimoire.Comptime.Own.unnamed 179416269194771991
+
+MojoGrimoire.Comptime.Own.repeats 13670713919510138125
+```

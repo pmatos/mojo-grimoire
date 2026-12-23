@@ -7,6 +7,7 @@ import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.Choice
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
@@ -68,6 +69,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Choice "Which of several declarations a call runs" MojoSpec.Comptime.Choice (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 

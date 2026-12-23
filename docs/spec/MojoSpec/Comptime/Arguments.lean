@@ -83,7 +83,7 @@ MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
 MojoGrimoire.Comptime.bracketed? 15595283724232416787
 
-MojoGrimoire.Comptime.filledBy 1093884363962649163
+MojoGrimoire.Comptime.filledBy 10468265160238593189
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
@@ -101,5 +101,5 @@ MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
 
 MojoGrimoire.Comptime.literalText? 6004532326584160982
 
-MojoGrimoire.Comptime.inferDefaults 4315915758876733906
+MojoGrimoire.Comptime.inferDefaults 11133422294378746226
 ```

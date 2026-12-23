@@ -275,7 +275,6 @@ The model follows this rule. Of the 705 probes here and in
   (`tc_default`, `tc_type`), `in` (`sy_in`), a line that ends in `\`
   (`nl_backslash`), a result that
   refers to a field, `ref[self.a]` (`pd_rgetter`), `+` on two lists
-  (`op_add`), a `Float64` as a condition (`cd_float`), and a `String`
-  where a bound asks for `ImplicitlyCopyable` (`ps_generic2`).
+  (`op_add`), and a `Float64` as a condition (`cd_float`).
 - An argument that converts to an `Optional` is read before a later argument
   instead of after it (`cv_opt_after`).

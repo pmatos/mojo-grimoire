@@ -29,15 +29,15 @@ one is given by name.
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
-parameters name. Of several functions with one name it runs the first whose
-parameters and claims fit, and it is `ambiguousCall` when two with the same
-parameters do. An argument of the wrong type is reported before a parameter
+parameters name. Of several functions with one name it runs the one that fits it
+best (`chosenRival`). An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
 :::readable MojoGrimoire.Comptime.methodOpen
 *Rule: methods with parameters.* A method may have parameters of its own, after
-those of its struct: `p.m[3](x)`.
+those of its struct: `p.m[3](x)`. Among several methods of one name a call runs the
+one that fits it best, the receiver being its first argument.
 :::
 
 :::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
@@ -71,9 +71,9 @@ MojoGrimoire.Comptime.candidates 5230888744865368244
 
 MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
-MojoGrimoire.Comptime.callOpen 16043044390621559766
+MojoGrimoire.Comptime.callOpen 3257249877936058231
 
-MojoGrimoire.Comptime.methodOpen 6422860911638667383
+MojoGrimoire.Comptime.methodOpen 14665801506059557698
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 

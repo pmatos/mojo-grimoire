@@ -70,8 +70,26 @@ know how many elements `xs` has, so it never takes a function with fixed
 parameters. The model does, among overloads, when the number fits. That is a known
 difference (`sp_unp_overl_mixed`).
 
+## Overloads with parameters in brackets
+
+The pass for compile-time code replaces a call of a generic function by a call of
+one of its copies, before inference ranks overloads. So the choice has to be made
+in that pass, and it must be the same choice as for all other overloads. The pass
+therefore does not rank anything itself. It writes a small program in which each
+candidate that can take the call stands as a plain function `rival__of`, with the
+types that the call gives it, and asks inference which one a call of
+`rival__of` runs (`Comptime.chooseRival`). Two facts that a plain function does not
+show go beside its markers (`Core.Markers`): the number of its parameters in
+brackets and which of its parameters are generic.
+
+The alternative was a second table of costs in the pass. Conversions, literals,
+`*xs`, keywords and default values would each have needed a second form there.
+
+A call in a generic body chooses once for all types. The pass that checks every
+declaration makes the choice with the type parameters unknown and keeps it, and the
+copies of the body look it up by the body and the text of the call.
+
 ## What is left
 
-Packs of several types, `[*ns: Int]`, `**k`, such a function as a value, and the
-cost of generic candidates among overloads. The
+Packs of several types, `[*ns: Int]`, `**k`, and such a function as a value. The
 [status](../../tests/sweep/variadics/README.md#status) lists the probes.

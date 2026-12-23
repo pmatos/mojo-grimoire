@@ -24,6 +24,17 @@ def formals (m : Markers) (ds : List (Name × Expr)) (ps : List Param) : List Fo
       some ⟨p.name, if isPack p.name then .variadic else if m.slash.any (i < ·) then .positional
         else if m.keywordOnly i then .keyword else .regular, ds.lookup p.name⟩
 
+/-- The parameters `ps`, each beside what a call sees of it, for a call whose
+arguments have the names `names`: in the place of `*xs` stands one for each
+argument that it takes, as many as are left when the parameters before it have
+theirs (#1917). -/
+def spreadFormals (names : List (Option Name)) (ps : List (Param × Formal)) : List (Param × Formal) :=
+  ps.zipIdx.flatMap fun ((p, f), i) =>
+    if f.kind != .variadic then [(p, f)] else
+      (List.range (names.countP (·.isNone) - i)).map fun j =>
+        let x := packCopy ((packOf? p.name).getD (p.name.dropEnd 2).toString) j
+        ({ p with name := x }, ⟨x, .positional, none⟩)
+
 /-- Which argument of a call fills each of the parameters `ps`, in their
 order, by its place in the text; none for a parameter that takes its
 default value. `names` gives, for each argument in the order of the text,

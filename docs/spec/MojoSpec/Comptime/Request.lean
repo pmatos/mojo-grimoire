@@ -38,13 +38,19 @@ whether or not anything calls it. For `a: X = 5`, where the type `X` is a
 parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
 :::
 
-:::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
+:::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.neverExit MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
 trait promises, come with it; any other method is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
-called.
+called. In a struct with parameters, its own name as the type of a parameter, such
+as the receiver, is `Self`.
+An operator, a loop or a `with` calls a method that the program does not name. When
+several have that name and one has parameters in brackets, this specification does
+not cover the struct. An `__exit__` that no `with` calls is no obstacle: one whose
+bound is a trait such as `Writable`, which not every error has, or one beside an
+`__exit__` that takes an error of a written type.
 :::
 
 :::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
@@ -74,13 +80,13 @@ MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
 MojoGrimoire.Comptime.setStruct 13829556814565452560
 
-MojoGrimoire.Comptime.installMethod 4433525380204262610
+MojoGrimoire.Comptime.installMethod 17816860157444359274
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 1085240999857384754
+MojoGrimoire.Comptime.requestStruct 9530814186239491118
 
-MojoGrimoire.Comptime.requestMethod 3751971237169762981
+MojoGrimoire.Comptime.requestMethod 11006219742613295004
 
 MojoGrimoire.Comptime.readTask 1128513138131600846
 
@@ -101,4 +107,8 @@ MojoGrimoire.Comptime.countedKey 1990268200726222766
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
 MojoGrimoire.Comptime.declaredKeys 10011847455284485383
+
+MojoGrimoire.Comptime.withSelf 8667157945310209179
+
+MojoGrimoire.Comptime.neverExit 17656419039097270386
 ```

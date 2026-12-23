@@ -48,9 +48,11 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is an integer literal, whose type is `Int` unless it converts, and which
-types of optional values or of views it becomes one of, and which types have
-an `@implicit` initializer that takes it. -/
+it is an integer literal, whose type is `Int` unless it converts, which
+types of optional values or of views it becomes one of, which types have
+an `@implicit` initializer that takes it, and whether the parameter that it
+fills has the type of a parameter in brackets that may be any type
+(`Markers.generic`). -/
 structure ResArg where
   ty : Option Ty
   form : ArgForm
@@ -59,6 +61,7 @@ structure ResArg where
   integer : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
+  inMemory : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
 is the internal name of an overloaded declaration (`overloadName`). -/
@@ -107,8 +110,16 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
 /-- Whether the argument `a` is a list literal with no type of its own. -/
 def ResArg.untypedLiteral (a : ResArg) : Bool := a.litFit.isSome
 
+/-- The convention mismatches of the argument `a` that a `read` parameter takes in
+memory whatever its type is: one for `*xs`, or one of the type of a parameter in
+brackets that may be any type. -/
+def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
+  match a.form with
+  | .place _ => if reg then 1 else 0
+  | _ => if reg && !a.constant then 2 else 1
+
 /-- The convention mismatches of the argument `a` passed to the parameter
-`p`, which are more for a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
+`p`, which are more for one taken in memory (`memoryMismatches`), such as a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
 a place that may change, and no `out` parameter is a caller's. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := byValueIn prog p.ty
@@ -116,7 +127,7 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
   match p.conv with
-  | .read => some (if literal then 1 else if standsForPack p.name then (if reg || value then 1 else 0) else if value && !(reg && a.constant) then 1 else 0)
+  | .read => some (if literal then 1 else if a.inMemory || standsForPack p.name then memoryMismatches reg a else if value && !(reg && a.constant) then 1 else 0)
   | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue then 2 else 0))
   | .ref => some (if literal then 1
     else (if reg then 1 else 0) + (if value then 1 else 0))
@@ -145,7 +156,7 @@ passes, and an origin for each `ref` parameter, which the compiler binds
 too. -/
 def boundCount (fd : FunDecl) : Nat :=
   let ps := (funSig fd false).params
-  ps.length + ps.countP (·.conv == .ref)
+  ps.length + 2 * ps.countP (·.conv == .ref)
 
 /-- The implicit conversions and the convention mismatches of the
 arguments `args` passed to the parameters `ps`; none when one does not
@@ -193,14 +204,19 @@ def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) 
 one that has none, and last if the call gives it no argument (#1917). -/
 def packRank (n : Option Nat) : Nat := n.elim 0 fun n => if n == 0 then 2 else 1
 
+/-- What a call knows of the default value that the parameter `p` takes when no
+argument fills it: it costs what a variable that may not change would. -/
+def defaultArg (p : Param) : ResArg := { ty := some p.ty, form := .place false }
+
 /-- The candidate a call runs among `cands`, each with its rank (`packRank`), the
-parameters that an argument fills, and that argument (#1740). A parameter that
-takes its default value counts for nothing. -/
-def pickBound (prog : Program) (cands : List (Candidate × Nat × List (Param × ResArg))) : Pick :=
-  pickScored (cands.filterMap fun (c, rank, given) =>
+number of its parameters in brackets (`Markers.brackets`), its other
+parameters, and the argument that fills each, or its default value
+(`defaultArg`, #1740). The number of these does not count. -/
+def pickBound (prog : Program) (cands : List (Candidate × Nat × Nat × List (Param × ResArg))) : Pick :=
+  pickScored (cands.filterMap fun (c, rank, brackets, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, rank, mism, ps.length + ps.countP (·.conv == .ref)⟩))
+      (c, ⟨conv, rank, mism, brackets + 2 * ps.countP (·.conv == .ref)⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

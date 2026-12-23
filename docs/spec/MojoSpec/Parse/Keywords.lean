@@ -22,8 +22,8 @@ parameter, passes its arguments as binding tells.
 
 :::readable MojoGrimoire.Parse.Bound MojoGrimoire.Parse.bindTo MojoGrimoire.Parse.Bound.ofCall MojoGrimoire.Parse.TyEnv.knownArg
 *Rule: binding and overloads.* Among overloads, those that the arguments do not
-bind to are dropped, and the types of the arguments that the call gives rank
-the others. When none is left, no declaration matches; when several fit equally
+bind to are dropped, and the types of the arguments that the call gives, and of
+the default values that it uses, rank the others. When none is left, no declaration matches; when several fit equally
 well, the call is ambiguous. A candidate whose `*xs` stands for several parameters
 is ranked with all of them.
 :::
@@ -73,7 +73,7 @@ MojoGrimoire.Parse.valueFormals 6668176122797691294
 
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 6771377844242409405
+MojoGrimoire.Parse.bindTo 5311643446678764307
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 

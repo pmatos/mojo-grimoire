@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.TraitDefaults
+import MojoGrimoire.Comptime.Choice
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -97,27 +97,31 @@ def Name.mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
 
 /-- Calls the function `g` of the program, one of whose declarations has
-parameters, with `brackets` in brackets. -/
-def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
+parameters, with `brackets` in brackets: the one that fits best, where `call` is
+the text of the call (`chosenRival`). -/
+def callOpen (r : Reader) (sc : Scope) (g call : Name) (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
   let source := (← get).source
   let key (i : Nat) := overloadName g ((source.funs.take i).countP (·.name == g))
   let filled (i : Nat) (fd : FunDecl) := filledBy source (key i) fd.params args
-  let one (c : Nat × FunDecl × CtSig) : M Expr := do
-    let (i, fd, sig) := c
+  let bound (i : Nat) (fd : FunDecl) (sig : CtSig) : M (List (Name × Meaning)) := do
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
-    let params ← bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
-    pure (.call (← requestFun r i params) args)
-  let st ← get
-  let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
-  let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
-  if let c :: cs := fits then
-    if args.isEmpty && cs.any (types · == types c) then return ← erroneous sc (.ambiguousCall g)
-  let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
-  let [(i, fd, sig)] ← candidates g | call
-  caught call fun e => do
+    bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
+  let cs ← candidates g
+  let [(i, fd, sig)] := cs | do
+    let rivals := cs.zipIdx.map fun ((i, fd, sig), k) => (({ index := k, key := key i, params := fd.params, sig } : Rival), i, fd)
+    let of (c : Rival) := (rivals.find? (·.1.index == c.index)).map (·.2)
+    let bind (c : Rival) : M (List (Name × Meaning)) := do
+      let some (i, fd) := of c | reject sc (.unknownVariable g)
+      bound i fd c.sig
+    match ← chosenRival r sc g call (rivals.map (·.1)) [] args bind with
+    | .error f => return .call f args
+    | .ok c =>
+      let some (i, _) := of c | reject sc (.unknownVariable g)
+      return ← caught (do pure (.call (← requestFun r i (← bind c)) args)) (erroneous sc)
+  caught (do pure (.call (← requestFun r i (← bound i fd sig)) args)) fun e => do
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
     let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
@@ -133,11 +137,13 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
           return ← erroneous sc (.typeMismatch (.struct g) .unknown)
     erroneous sc e
 
-/-- The method `m` of the struct `x` of the program that has parameters of its
-own, called with `args` and `brackets` in brackets, by its name there; `m`
-itself when it has none. -/
-def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Name := do
+/-- The method `m` of the struct `x` of the program that a call with `args` and
+`brackets` in brackets runs, by its name there, when a declaration of it has
+parameters of its own; `m` itself when none has. `receiver` is the value before
+the point, unless that is a type, and `call` the text of the call
+(`chosenRival`). -/
+def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Expr) (brackets : List BracketArg)
+    (args : List Expr) : M Name := do
   let some (s, _) := (← get).structs.lookup x | pure m
   let some sd ← sourceStruct? s | pure m
   let p := (← get).source
@@ -145,18 +151,30 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
   let names := [("Self", Meaning.type (.struct x))]
-  let one (c : Nat × FunDecl × CtSig) : M Name := do
-    let (i, fd, sig) := c
+  let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
+  let bound (i : Nat) (fd : FunDecl) (sig : CtSig) : M (List (Name × Meaning)) := do
     let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
-    let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
     -- The receiver of `S.m(…)` is an argument like any other.
-    let given ← match filledBy p key ps args with
+    let given ← match filledBy p (key i) ps args with
       | .ok given => pure given
-      | .error why => match filledBy p key fd.params args with
+      | .error why => match filledBy p (key i) fd.params args with
         | .ok given => pure given
         | .error _ => reject sc (misfit m ps.length args.length why)
-    requestMethod r x i (← bindParams r sc m sig names brackets fun f => inferFrom sc given f >>= inferDefaults r key ps names args)
-  firstOf (pure m) one all
+    bindParams r sc m sig names brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) ps names args
+  let [(i, fd, sig)] := all | do
+    let rivals := all.zipIdx.map fun ((i, fd, sig), k) =>
+      (({ index := k, key := key i, params := (withSelf s fd).params, sig } : Rival), i, fd)
+    let of (c : Rival) := (rivals.find? (·.1.index == c.index)).map (·.2)
+    let bind (c : Rival) : M (List (Name × Meaning)) := do
+      let some (i, fd) := of c | reject sc (.unknownAttribute s m)
+      bound i fd c.sig
+    let receiver := if sd.statics.contains m then none else receiver
+    match ← chosenRival r sc m call (rivals.map (·.1)) names (receiver.toList ++ args) bind with
+    | .error m => return m
+    | .ok c =>
+      let some (i, _) := of c | reject sc (.unknownAttribute s m)
+      return ← if c.sig == {} then pure m else do requestMethod r x i (← bind c)
+  requestMethod r x i (← bound i fd sig)
 
 /-- The place that holds the value `e` of a constant while an operation uses
 it. -/

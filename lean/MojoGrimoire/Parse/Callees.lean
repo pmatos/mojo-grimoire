@@ -28,6 +28,10 @@ structure Callee where
   size : Option Nat := none
   /-- Whether the first of `params` is the receiver of a method. -/
   receiver : Bool := false
+  /-- The number of its parameters in brackets, and the names of its parameters
+  that one of them gives the type (`Markers`). -/
+  brackets : Nat := 0
+  generic : List Name := []
 
 /-- The declaration that a call whose arguments have the names `names` runs, if
 it runs `c`: the copy that takes as many arguments for `*xs` as are left when
@@ -38,12 +42,10 @@ def Callee.spread (c : Callee) (names : List (Option Name)) : Callee :=
   | none => c
   | some i =>
     let n := names.countP (·.isNone) - i
-    let many (p : Param) : List Param := (List.range n).map fun j =>
-      { p with name := packCopy (p.name.dropEnd 2).toString j }
-    let params := c.params.flatMap fun (p, f) =>
-      if f.kind == .variadic then (many p).map fun p => (p, ⟨p.name, .positional, none⟩) else [(p, f)]
-    let all := c.cand.fd.params.flatMap fun p => if isPack p.name then many p else [p]
-    { cand := ⟨c.copy n, { c.cand.fd with params := all }⟩, params, size := some n }
+    let params := spreadFormals names c.params
+    let all := c.cand.fd.params.flatMap fun p =>
+      if isPack p.name then ((params.drop i).take n).map (·.1) else [p]
+    { c with cand := ⟨c.copy n, { c.cand.fd with params := all }⟩, params, size := some n }
 
 /-- The parameters of `c`, each with what `filled` gives for it, in the order in
 which a call converts and copies its arguments: those for `*xs` come before the
@@ -69,7 +71,7 @@ too: one has a parameter that such a call may not fill, or, among several,
 one that it may leave out, or one whose default value is inferred as an
 argument is (`computedValue`, #1689). -/
 def marked (cs : List Callee) : Bool :=
-  cs.any fun c => c.params.any fun (_, p) =>
+  cs.any fun c => c.brackets > 0 || c.params.any fun (_, p) =>
     p.kind == .keyword || p.kind == .variadic || cs.length > 1 && p.default.isSome || p.default.any computedValue
 
 /-- The declarations that a call of the free function `f` may run. -/
@@ -80,7 +82,9 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
       ((findFun prog g).map fun fd => ⟨f, fd⟩).toList
     | cs => cs
   cands.map fun c =>
-    { cand := c, params := formalParams prog ((decodeInstance c.name).elim c.name (·.1)) c.fd.params }
+    let key := (decodeInstance c.name).elim c.name (·.1)
+    let m := (prog.markers.lookup key).getD {}
+    { cand := c, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, the receiver among their parameters. -/

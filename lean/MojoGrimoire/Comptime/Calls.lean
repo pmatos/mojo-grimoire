@@ -20,6 +20,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
       if let (.type t, .traits ks) := (← r.meaning sc .unknown a, ← r.meaning sc .unknown b) then
         return ← conforms t ks
   let args' := args.mapM (r.expr sc)
+  let e : Expr := .call f args
   if f.startsWith "$" || (sc.names.lookup f) matches some .dynamic then
     if sc.static && !f.startsWith "$" then return ← erroneous sc (dynamicError f)
     -- A function of the library under a name that no program can write (#1821).
@@ -35,7 +36,7 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     let cs ← candidates g
     if cs.isEmpty || cs.all fun (_, _, sig) => sig == {} then return none
     let args ← args'
-    return some (← (markIn? args).elim (callOpen r sc g brackets args) pure)
+    return some (← (markIn? args).elim (callOpen r sc g (Print.exprText 0 e) brackets args) pure)
   match bracketed? (.var f) with
   | some (g, brackets) =>
     if ← callsForeign sc g then return ← foreignCall r sc brackets args
@@ -58,8 +59,8 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
   | none => pure (.call f (← args'))
 
 /-- Calls the static method `m` of the struct `s`, whose own parameters the
-arguments `args` give: `Box.make(4)`. -/
-def staticOpen (r : Reader) (sc : Scope) (s m : Name) (brackets : List BracketArg) (args : List Expr) :
+arguments `args` give: `Box.make(4)`. `call` is the text of the call. -/
+def staticOpen (r : Reader) (sc : Scope) (s m call : Name) (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
@@ -71,7 +72,7 @@ def staticOpen (r : Reader) (sc : Scope) (s m : Name) (brackets : List BracketAr
       | .error why => reject sc (misfit m fd.params.length args.length why)
     let params ← bindParams r sc s sig [] [] fun f => inferFrom sc given f >>= inferDefaults r key fd.params [] args
     let x ← requestStruct r s params
-    let m' ← methodOpen r sc x m brackets args
+    let m' ← methodOpen r sc x m call none brackets args
     callMethod r (some x) m
     pure (.method (.var x) m' args)
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
@@ -80,23 +81,24 @@ def staticOpen (r : Reader) (sc : Scope) (s m : Name) (brackets : List BracketAr
 member of a type that is a type itself creates a value: `Self.T()`. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
     (args : List Expr) : M Expr := do
+  let call := Print.exprText 0 (.method p m args)
   let args ← args.mapM (r.expr sc)
   let source := (← get).source
   let generic := source.structs.any fun sd =>
     (signature? source (sd.name ++ "." ++ m)).isSome || (signature? source (sd.name ++ "." ++ m ++ "#1")).isSome
-  let finish (x : Name) (q : Place) (args : List Expr) : M Expr := do
-    let m' ← if generic then methodOpen r sc x m brackets args else pure m
+  let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
+    let m' ← if generic then methodOpen r sc x m call (if isType then none else some (.place q)) brackets args else pure m
     callMethod r (if x.isEmpty then none else some x) m
     pure (.method q m' args)
   match ← r.known sc p with
-  | some (.family s) => staticOpen r sc s m brackets args
+  | some (.family s) => staticOpen r sc s m call brackets args
   | some (.type t) =>
     match (← memberOf t m), t with
     | some k, _ => match ← force r sc k with
       | .type u => pure (construct u args)
       | .value (.place (.var g)) _ => pure (.call g args)
       | k => use sc m k
-    | none, .struct x => finish x (.var x) (← withTraitValues r p m (pure (some t)) args)
+    | none, .struct x => finish x (.var x) (← withTraitValues r p m (pure (some t)) args) true
     | none, t => pure (.method (.var (Print.tyText t)) m args)
   | _ =>
     let q ← r.place sc p
@@ -176,7 +178,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
             return ← (markIn? args).elim (constructOpen r sc g brackets args) pure
           if (← candidates g).any fun (_, _, sig) => sig != {} then
             let args ← args.mapM (r.expr sc)
-            return ← (markIn? args).elim (callOpen r sc g brackets args) pure
+            return ← (markIn? args).elim (callOpen r sc g (Print.exprText 0 e) brackets args) pure
       match ← r.known sc p with
       | some (.type t) => return construct t (← args.mapM (r.expr sc))
       | some (.value (.place (.var g)) _) => return .call g (← args.mapM (r.expr sc))

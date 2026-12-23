@@ -16,10 +16,15 @@ namespace MojoGrimoire.Core
 
 /-- Where the markers `/` and `*` stand in a parameter list, by the number
 of parameters written before each: those before `/` take no name, and those
-after `*` take nothing else. -/
+after `*` take nothing else. For the choice among overloads, `brackets` is the
+number of parameters that the declaration has in brackets, one that takes any
+number of values counting as two, and `generic` names the parameters whose type
+is one of those and may be any type (#1917). -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
+  brackets : Nat := 0
+  generic : List Name := []
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only
