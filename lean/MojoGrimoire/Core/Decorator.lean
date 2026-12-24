@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Quick.Names
 
 /-!
 The decorators of functions, structs and traits (#1819).
@@ -54,6 +54,13 @@ def Decorator.level? (d : Decorator) : Option InlineLevel :=
   | "no_inline", none => some .never
   | "inline", some [.level x] => InlineLevel.ofName? x
   | _, _ => none
+
+/-- The alignment that the decorators `ds` ask for: that of the first `@align`,
+a power of two. -/
+def alignmentOf (ds : List Decorator) : Nat :=
+  (ds.findSome? fun
+    | ⟨"align", some [.number n]⟩ => some n.toNat
+    | _ => none).getD 1
 
 /-- Whether the decorators `ds` have their function always inlined. -/
 def alwaysInlined (ds : List Decorator) : Bool :=

@@ -104,9 +104,9 @@ MojoGrimoire.Core.IntDivision 4850715357633576328
 
 MojoGrimoire.Core.IntDivision.settled 5630468028535701809
 
-MojoGrimoire.Core.IntKind.width 9203908657130596544
+MojoGrimoire.Core.IntKind.width 3161502578893315509
 
-MojoGrimoire.Core.IntKind.signed 7134836562974369357
+MojoGrimoire.Core.IntKind.signed 17426817736479646240
 
 MojoGrimoire.Core.NumTy.all 18343886154167035538
 
@@ -126,7 +126,7 @@ MojoGrimoire.Core.ScalarFloat.cast 12081445404907156817
 
 MojoGrimoire.Core.FloatNumber.truncate? 293652479579470427
 
-MojoGrimoire.Core.Number.ofLiteral? 1119449259631060973
+MojoGrimoire.Core.Number.ofLiteral? 14174056310568529244
 
 MojoGrimoire.Core.Number.settled 6957424615997145337
 

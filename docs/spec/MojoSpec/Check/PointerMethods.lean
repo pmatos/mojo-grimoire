@@ -13,10 +13,47 @@ open MojoSpecSite
 `Pointer(to=p)` makes a pointer to the value in the place `p`, and `p[]` is the
 place that the pointer `p` points to.
 
-:::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointerMakerSig
+:::readable MojoGrimoire.Check.pointerMaker MojoGrimoire.Check.pointerTo MojoGrimoire.Check.pointedSelf MojoGrimoire.Check.pointerMakerSig
 *Rule: making a pointer.* `Pointer(to=p)` takes any place. The pointer has the
 origin of the place and can change its target when the place can change. It does
 not copy the value.
+:::
+
+:::readable MojoGrimoire.Check.fromAddress MojoGrimoire.Check.fromAddressSig MojoGrimoire.Check.pointerAddress MojoGrimoire.Check.danglingName MojoGrimoire.Check.danglingPointer
+*Rule: addresses.* `Int(p)` is the address of the target of `p`.
+`Pointer[T, o](unsafe_from_address=n)` is a pointer to the value of type $`T` at
+the address $`n`. The type must give the origin, because a number does not.
+`Pointer[T, o].unsafe_dangling()` points to nothing. It can be compared and
+converted to a number.
+:::
+
+:::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer
+*Rule: pointers to elements.* `xs.unsafe_ptr()` is a pointer to the first element of
+a list, an array or a view. Its origin is the elements of a list, or the array
+or the view itself. `s.unsafe_ptr()` is a pointer to the first byte of the String
+`s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes.
+:::
+
+:::readable MojoGrimoire.Check.layoutMethods
+*Rule: sizes.* `size_of[T]()` is the number of bytes of a value of type $`T`,
+and `align_of[T]()` the number that its address is a multiple of.
+:::
+
+:::readable MojoGrimoire.Check.castMethods MojoGrimoire.Check.castResult
+*Rule: casts.* A cast gives a pointer to the same address with another type:
+
+- `p.unsafe_bitcast[U]()` points to a value of type $`U`;
+- `p.unsafe_origin_cast[o]()` has the origin $`o`, which must allow as much as
+  that of `p` does, `typeMismatch` otherwise;
+- `p.unsafe_mut_cast[True]()` can change its target, and
+  `p.unsafe_mut_cast[False]()` can only read it.
+:::
+
+:::readable MojoGrimoire.Check.spanMethod MojoGrimoire.Check.changesTarget
+*Rule: views and writes.* `Span(unsafe_ptr=p, length=n)` is a view with the
+origin of `p`. It can change its elements when `p` can change its target. `unsafe_write`, `unsafe_store`,
+`unsafe_take_pointee` and `unsafe_deinit_pointee` need a pointer that can
+change its target, `noMatchingMethod` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.offsetPlace MojoGrimoire.Check.pointeeMethod MojoGrimoire.Check.anyPointer MojoGrimoire.Check.pointerMethod
@@ -25,9 +62,12 @@ type $`T`:
 
 - `p[]` is the place of the target, and `p[i]` the place $`i` values further;
 - `p.unsafe_offset(i)` and `p + i` give a pointer with the same type;
-- `p - q` gives the number of values between two targets;
+- `p - q` and `p.offset_from(q)` give the number of values between two targets;
 - `p.as_imm()` gives a pointer with the same origin that only reads;
 - `p.copy()` gives the same pointer;
+- `p.unsafe_write(v)`, `p.unsafe_store(v)`, `p.unsafe_load()`,
+  `p.unsafe_take_pointee()` and `p.unsafe_deinit_pointee()` write, read and end
+  the target;
 - the six comparisons compare the places of two pointers, whatever their
   origins.
 :::
@@ -37,13 +77,39 @@ MojoGrimoire.Check.pointerMaker 12219713390485648566
 
 MojoGrimoire.Check.pointerTo 11412819247209104617
 
-MojoGrimoire.Check.pointerMakerSig 4094004366792377180
+MojoGrimoire.Check.pointedSelf 13270186223724055293
+
+MojoGrimoire.Check.pointerMakerSig 12855742028036885355
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
-MojoGrimoire.Check.pointeeMethod 9725998436309865837
+MojoGrimoire.Check.pointeeMethod 12502323812573930411
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 9885376852579600434
+MojoGrimoire.Check.pointerMethod 10957345251544842297
+
+MojoGrimoire.Check.fromAddress 8827380387636609675
+
+MojoGrimoire.Check.fromAddressSig 9587841991598278922
+
+MojoGrimoire.Check.pointerAddress 10168247563168002353
+
+MojoGrimoire.Check.danglingName 16081533698999480460
+
+MojoGrimoire.Check.danglingPointer 12058928834611158674
+
+MojoGrimoire.Check.elementsPointer 14275356007527152802
+
+MojoGrimoire.Check.textPointer 4193378890144921262
+
+MojoGrimoire.Check.layoutMethods 5662649640466169279
+
+MojoGrimoire.Check.castMethods 16847749157389596537
+
+MojoGrimoire.Check.castResult 18112774990283240805
+
+MojoGrimoire.Check.spanMethod 13065587692418782616
+
+MojoGrimoire.Check.changesTarget 2820031523366080668
 ```

@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/bits/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "bits/gen": 1906,
     "bits/param": 1906,
     "bits/param2": 1906,
     "bits/paramkw": 1906,

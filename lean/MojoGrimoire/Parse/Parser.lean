@@ -241,13 +241,15 @@ def originPlaces : Nat → P (List Name)
     return [x]
 
 /-- Reads the origin of the type of a view: `_`, which leaves it to the
-value, `origin_of(…)`, or the origin of another view, `s.origin`. -/
+value, `origin_of(…)`, the origin of another view, `s.origin`, or one that
+names no variable (`untrackedName?`). -/
 def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
   if ← acceptKw "_" then return none
   let x ← name
   if x == "origin_of" then
     expectSym "("
     return some (← originPlaces fuel)
+  if let some o ← untrackedName? x then return some [o]
   expectSym "."
   unless ← acceptKw "origin" do fail "an origin that is no place's"
   return some [x]
@@ -356,6 +358,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           let os ← viewOrigin fuel
           expectSym "]"
           modify fun s => { s with viewOrigin := os }
+          let access := match os with
+            | some ["MutUntrackedOrigin"] => .changing
+            | some ["ImmUntrackedOrigin"] => .reading
+            | _ => access
           return .listIter t (.view access)
       if s == "StringSpan" || s == "StringSlice" then return ← textView s fuel
       if let some kind := Check.pointerNames.lookup s then

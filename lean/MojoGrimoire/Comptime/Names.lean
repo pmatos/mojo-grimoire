@@ -72,31 +72,50 @@ def isPlainType (source : Program) (t : Ty) : Bool :=
 /-- Whether `t` is the type of a number, a truth value or a text. -/
 def isBasic (t : Ty) : Bool := t matches .num _ | .bool | .string
 
+/-- The declaration of the constant with the key `key`, in the scope of `within`,
+whatever values its parameters have. A constant of a block has a key of its own. -/
+def declarationOf (key : Name) (within : FunDecl) : Name :=
+  if key.startsWith "$" then key
+  else if key.endsWith "]" then within.name
+  else match key.splitOn "." with
+    | [x] => x
+    | parts => within.name ++ "." ++ parts.getLastD key
+
+/-- How many values of one constant may each need the next. More of them mean
+that its declaration needs itself, as in `comptime A[n: Int]: Int = A[n - 1]`. -/
+def nestedLimit : Nat := 100
+
+/-- What the value `e` of a constant is, whose type was written as `t` and is
+`t'`, if it has one. -/
+def declaredMeaning (r : Reader) (sc : Scope) (t t' : Ty) (e : Expr) : M Meaning := do
+  let st ← get
+  let m ← r.meaning sc t' e
+  if t != .unknown && isPlainType st.source t && m matches .type _ | .traits _ then reject sc (.typeMismatch t' .unknown)
+  -- An unknown value, such as a parameter in brackets, converts to no other type.
+  if let .value (.call f []) u := m then
+    if ((← get).table f).isSome && u != t' && isBasic u && isBasic t' then reject sc (.typeMismatch t' u)
+  pure m
+
 /-- The value of the constant `m`, which is computed once, from its own scope. A
-constant that needs its own value is `recursiveStruct`. A value of another type
-than the declared one has its own errors first. -/
+constant that needs its own value, or whose declaration needs itself without
+end (`nestedLimit`), is `recursiveStruct`. A value of another type than the
+declared one has its own errors first. -/
 def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key t e names within wrap := m | pure m
   let st ← get
   if let some m := st.computed.lookup key then return m
-  if st.open_.contains key then reject sc (.recursiveStruct key)
-  modify fun st => { st with open_ := key :: st.open_ }
+  let declaration := declarationOf key within
+  let around := st.open_.countP (·.2 == declaration)
+  if st.open_.any (·.1 == key) || around ≥ nestedLimit then reject sc (.recursiveStruct key)
+  modify fun st => { st with open_ := (key, declaration) :: st.open_ }
   let sc : Scope := { names, within, wrap, static := true }
-  let isValue := t != .unknown && isPlainType st.source t
-  let t ← if t == .unknown then pure t else r.ty sc t
-  let read := do
-    let m ← r.meaning sc t e
-    if isValue && m matches .type _ | .traits _ then reject sc (.typeMismatch t .unknown)
-    -- An unknown value, such as a parameter in brackets, converts to no other type.
-    if let .value (.call f []) u := m then
-      if ((← get).table f).isSome && u != t && isBasic u && isBasic t then reject sc (.typeMismatch t u)
-    pure m
-  let m ← caught read fun err => do
+  let t' ← if t == .unknown then pure t else r.ty sc t
+  let m ← caught (declaredMeaning r sc t t' e) fun err => do
     let _ ← r.meaning sc .unknown e
-    let mark := Expr.call (← marked err) []
-    addExtra (.expr mark)
-    pure (.value mark .unknown)
-  modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
+    let error := Expr.call (← marked err) []
+    addExtra (.expr error)
+    pure (.value error .unknown)
+  modify fun st => { st with open_ := st.open_.erase (key, declaration), computed := (key, m) :: st.computed }
   pure m
 
 /-- Declares the function that checks the constant `m`, if there is none yet,
@@ -128,7 +147,7 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key .. := m | pure m
   unless (← get).checking do return ← compute r sc m
   let check := Expr.call (← checkerOf r sc m) []
-  let inside := (← get).open_.contains key
+  let inside := (← get).open_.any (·.1 == key)
   let v ← caught (some <$> compute r sc m) fun e => do
     -- The check meets the cycle itself, after what it needs before.
     if inside then
@@ -224,6 +243,10 @@ plain type parameters included. -/
 def signature? (p : Program) (key : Name) : Option CtSig :=
   p.signatures.lookup key <|>
     (p.generics.lookup key).map fun tps => { params := tps.map fun (t, bs) => { name := t, bounds := bs } }
+
+/-- The markers of the methods of the traits of the program `p`. -/
+def traitMethodMarkers (p : Program) : List (Name × Markers) :=
+  p.markers.filter fun (key, _) => p.structs.any fun sd => sd.trait && key.startsWith (sd.name ++ ".")
 
 /-- The error of a value that no constant may use. -/
 def dynamicError (x : Name) : CheckError := .valueAsType x

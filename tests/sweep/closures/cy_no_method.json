@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "notCopyable",
+  "diagnostic": "'def() -> None' value has no attribute 'copy'"
+}

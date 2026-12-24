@@ -161,9 +161,14 @@ It reads as an unknown name, `unknownVariable`. The others are in
 
 ## Status
 
-Of the 1,366 probes here the model agrees with 1,328. The others are in this
+Of the 1,445 probes here the model agrees with 1,409. The others are in this
 folder's `behind.json`. They are, by cause: the type of a function with a
 default value (`fn_*_default`), a field of a function type in a struct that
 needs more than that type (`*_ftype`), a type of a trait that a constant gives
 (`constant_trait_*`), the choice between overloads (`choice_*`), a repeated name
-in a use of a struct (`twice_*`), and forms that the model does not read yet.
+in a use of a struct (`twice_*`), a constant with parameters of its own in a
+struct (`family_member_named_as_file`, `recursive_family_member`), another name
+of a struct whose parameters a call must find (`closure_struct_alias`), and
+forms that the model does not read yet. In `operator_ever_more` an operator of
+`S[k]` gives an `S[k + 1]`, which the model leaves out: it takes an operator to
+be reached with its struct, so there would be no last one.

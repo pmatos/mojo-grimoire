@@ -107,7 +107,6 @@ Each need of a statement is met in one of these ways.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Resolved 3731143635366643672
 
 MojoGrimoire.Check.ResolveM 533335803884214606

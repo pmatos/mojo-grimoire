@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Layout
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Quick.Slice
 
 /-!
 The byte layout of each type (#1903): how many bytes its values take, and
@@ -40,29 +41,35 @@ def typeLayout (table : List (Name × TypeLayout)) : Ty → Option TypeLayout
   | .list _ => some ⟨.list, true⟩
   | .listIter _ (.view _) => some ⟨.view, true⟩
   | .fn .. => some ⟨.pointer, false⟩
+  | .listIter _ (.pointer ..) => some ⟨.pointer, true⟩
+  | .noneType => some ⟨.aggregate [], false⟩
   | .array t n => (typeLayout table t).map fun e => ⟨e.layout.array n, false⟩
   | .struct s => table.lookup s
-  | .str _ | .noneType | .unknown | .listIter .. => none
+  | .str _ | .unknown | .listIter .. => none
 
 /-- The layout of the struct `sd`. Its fields lie in the order of their
 declaration. A tuple is laid out as a struct, and leaves a pattern unused
 where one of its elements does. An optional value is what it may hold, and a
-flag where that leaves none unused. -/
-def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) : Option TypeLayout := do
+flag where that leaves none unused. The decorators `ds` may raise the
+alignment of a struct. -/
+def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : List Decorator := []) :
+    Option TypeLayout := do
   if isOptionalName sd.name then
     let (f, t) ← sd.fields.head?
     let held ← typeLayout table (heldBy f t)
     return ⟨.optional held.layout held.spare, false⟩
   let fields ← sd.fields.mapM fun f => typeLayout table f.2
-  return ⟨.aggregate (fields.map (·.layout)), isTupleName sd.name && fields.any (·.spare)⟩
+  return ⟨(Layout.aggregate (fields.map (·.layout))).raised ⟨(alignmentOf ds).log2⟩,
+    isTupleName sd.name && fields.any (·.spare)⟩
 
-/-- The layouts of the structs `structs`. Each round lays out the structs
+/-- The layouts of the structs `structs`, with their decorators. Each round lays out the structs
 whose fields the previous round could, and there are as many rounds as
 structs, so that a struct may be declared after one that holds it, and one
 that holds itself by value has no layout. -/
-def structLayouts (structs : List StructDecl) : List (Name × TypeLayout) :=
+def structLayouts (structs : List StructDecl) (decorators : List (Name × List Decorator) := []) :
+    List (Name × TypeLayout) :=
   structs.foldl (fun table _ => structs.filterMap fun sd =>
-    (structLayout table sd).map (sd.name, ·)) []
+    (structLayout table sd ((decorators.lookup sd.name).getD [])).map (sd.name, ·)) []
 
 /-- The offset of the field `f` of the struct `sd`, from the start of the
 struct. -/

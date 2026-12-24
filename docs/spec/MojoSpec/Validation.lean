@@ -22,7 +22,9 @@ import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
+import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
+import MojoSpec.Check.Builtins
 import MojoSpec.Check.Env
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
@@ -173,6 +175,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
@@ -180,6 +184,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.TableCalls "Signatures of the table operations" MojoSpec.Check.TableCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Builtins "Functions of the prelude" MojoSpec.Check.Builtins (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 

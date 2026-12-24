@@ -2,8 +2,6 @@
   "note": "Probes of tests/sweep/names-values/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "names-values/address_space_member": 1597,
-    "names-values/dtype_member": 1597,
-    "names-values/dtype_member_equal": 1597,
     "names-values/dtype_of_number": 1597,
     "names-values/float_literal_member": 1597,
     "names-values/fnover_add": 1597,
@@ -39,7 +37,6 @@
     "names-values/value_a8": 1597,
     "names-values/value_a9": 1597,
     "names-values/value_i5": 1597,
-    "names-values/value_random_35": 1597,
     "names-values/value_random_6": 1597,
     "names-values/value_u12": 1597,
     "names-values/value_u14": 1597,

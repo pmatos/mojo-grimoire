@@ -122,8 +122,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 
 -- For two excluded arguments the first wins, even when it is the
 -- parameter's annotation that puts the argument outside the subset.
-#guard rangeArguments "y: range, n: Int" "r, r.dtype" outsideRange
-#guard rangeArguments "n: Int, y: range" "r.dtype, r" "the compile-time member `dtype`"
+#guard rangeArguments "y: range, n: Int" "r, r.Element" outsideRange
+#guard rangeArguments "n: Int, y: range" "r.Element, r" "the compile-time member `Element`"
 #guard rejects (inMain ["var xs = List[Int](range(3), 4)"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (.list .int))

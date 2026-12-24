@@ -14,7 +14,7 @@
 {"name": "use_for", "statements": ["for i in range(2):\n    var y: type_of(i) = 5\n    print(y)"], "outcome": "finished", "stdout": ["5", "5"]},
 {"name": "use_for_after", "statements": ["for i in range(2): pass\nvar y: type_of(i) = 5"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'i'"},
 {"name": "use_kw", "statements": ["var x = 5\nvar y: type_of(x=x) = 3"], "outcome": "rejected", "diagnostic": "expected ')'"},
-{"name": "use_lambda", "statements": ["var y: type_of(lambda x: x) = 3"], "outcome": "rejected", "diagnostic": "lambda is not fully typed, add missing type annotations on arguments and parameters"},
+{"name": "use_lambda", "statements": ["var y: type_of(lambda x: x) = 3"], "outcome": "rejected", "class": "invalidType", "diagnostic": "lambda is not fully typed, add missing type annotations on arguments and parameters"},
 {"name": "use_list", "statements": ["var x = 5\nvar xs: List[type_of(x)] = [x, x]\nprint(len(xs))"], "outcome": "finished", "stdout": ["2"]},
 {"name": "use_nested", "statements": ["var x = 5\nvar y: type_of(type_of(x)(3)) = 8\nprint(y)"], "outcome": "finished", "stdout": ["8"]},
 {"name": "use_none", "statements": ["var y: type_of(None) = None\nprint(\"ok\")"], "outcome": "finished", "stdout": ["ok"]},

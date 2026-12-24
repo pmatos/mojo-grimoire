@@ -1,7 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Parse.CaseTypes
-import MojoSpec.Check.CaseFaults
 import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
 import MojoSpec.Parse.ListPatterns
@@ -36,8 +35,6 @@ ones, tests, references, copies and moves, and the later chapters say what
 those do.
 
 {includeReadable "." MojoGrimoire.Parse.CaseTypes "The members of an enum and a union" MojoSpec.Parse.CaseTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Check.CaseFaults "The errors of patterns and cases" MojoSpec.Check.CaseFaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.CaseErrors "Valid declarations of an enum and a union" MojoSpec.Parse.CaseErrors (level := 1)}
 

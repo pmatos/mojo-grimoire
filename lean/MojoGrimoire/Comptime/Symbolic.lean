@@ -65,6 +65,7 @@ def declared (r : Reader) : M Program := do
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   for sd in source.structs do
     let first ← if sd.trait then pure [] else ordered do
       let sig := (signature? source sd.name).getD {}
@@ -156,17 +157,18 @@ def declared (r : Reader) : M Program := do
       (source.structs.zipIdx.map fun (sd, i) => Decl.struct i sd.defaultMembers) ++
         (List.range source.funs.length).map .func
     else source.order
+  -- What stands inside a body comes before the declaration.
   let body (slot : Slot) (fd : FunDecl) (names : List (Name × Meaning)) (facts : List Claim)
-      (own : List Name) : M Unit := do
+      (own : List Name) : M (List Decl) := ordered do
     modify fun st => { st with own }
-    readTask r ⟨slot, fd, bodyNames fd names, facts⟩
+    readTask r { slot, source := fd, names := bodyNames fd names, facts }
   for (d, at_) in decls.zipIdx do
     order := order ++ (← ordered (declaredConstants r none [] (·.before == at_)))
     match d with
     | .struct i _ =>
       order := order ++ (before[i]?).getD []
       let some sd := source.structs[i]? | pure ()
-      let names := [("Self", Meaning.type (.struct sd.name))]
+      let names := (← calledIn sd.name) ++ [("Self", Meaning.type (.struct sd.name))]
       let (outer, ms) := (owns[i]?).getD ([], [])
       -- What a trait gives its parameters, and what a struct takes from it.
       let given := source.defaults.filterMap fun (x, _) =>
@@ -195,12 +197,12 @@ def declared (r : Reader) : M Program := do
               copyDefaults r x x (defaultParams source x).1 names true (memberSite sd x))
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
-          if fd.name == "__init__" then body (.replaced i k) fd names facts []
-        if let some fd := sd.init then body (.init i) fd names facts []
-        if let some b := sd.deinit then body (.deinit i) (deinitDecl sd.name b) names facts []
+          if fd.name == "__init__" then order := order ++ (← body (.replaced i k) fd names facts [])
+        if let some fd := sd.init then order := order ++ (← body (.init i) fd names facts [])
+        if let some b := sd.deinit then order := order ++ (← body (.deinit i) (deinitDecl sd.name b) names facts [])
         for (o, k) in ms.zipIdx do
           let facts ← declaredClaims r o.key o.sig o.params names facts o.source.params
-          body (.method i k) o.source (o.params ++ names) facts (o.params.map (·.1))
+          order := order ++ (← body (.method i k) o.source (o.params ++ calledNames o.sig o.params ++ names) facts (o.params.map (·.1)))
         order := order ++ (← ordered declareChecks)
       order := order ++ [d]
     | .func i =>
@@ -211,7 +213,7 @@ def declared (r : Reader) : M Program := do
       copyDefaults r (overloadName o.source.name (nth source.funs o.source.name))
         (overloadName o.name (nth (← get).out.funs o.name)) o.source.params o.params true (some (.func i))
       order := order ++ (← ordered declareChecks)
-      body (.func i) o.source o.params facts (o.params.map (·.1))
+      order := order ++ (← body (.func i) o.source (o.params ++ calledNames o.sig o.params) facts (o.params.map (·.1)))
       order := order ++ [d]
   order := order ++ (← ordered (declaredConstants r none [] (·.before ≥ decls.length)))
   let out := (← get).out
@@ -229,6 +231,48 @@ def withStrings (prog : Program) : Program :=
   let prog := mapFuns prog (FunDecl.mapIn ty id)
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
+/-- The program `terms` as its errors of what each path does with its variables
+are found: first those of the closures, the last one made first, then those
+of the functions and the methods, then those of the plain functions inside
+others. -/
+def lateOrder (st : State) (terms : Program) : Program :=
+  if st.headCopies.isEmpty then terms else
+  let name (d : Decl) : Name := match d with
+    | .func i => ((terms.funs[i]?).map (·.name)).getD ""
+    | .struct i _ => ((terms.structs[i]?).map (·.name)).getD ""
+  let rest := terms.order.filter fun d => !(st.headCopies ++ st.made ++ st.nestedFuns).contains (name d)
+  { terms with
+    funs := terms.funs.map fun fd => if st.headCopies.contains fd.name then { fd with body := stubBody } else fd
+    order := st.made.filterMap (fun c => terms.order.find? (name · == c)) ++ rest ++
+      st.nestedFuns.reverse.filterMap (fun g => terms.order.find? (name · == g)) ++
+      terms.order.filter (st.headCopies.contains ∘ name) }
+
+/-- The closure whose body, the declaration `d`, has an error at the variable
+at `p` that it captures by `var`, a field of the closure, if one does. -/
+def closureOf? (st : State) (d : Name) (p : Place) : Option Name :=
+  if rootOf p == "self" then st.made.find? fun c => (methodCallee c "").isPrefixOf d else none
+
+/-- What the rejection `r` means where the body of a closure changes a variable
+that it captures by `var`: that is outside the subset (#937). -/
+def closureError (st : State) (r : Rejection) : Stop :=
+  match r.error with
+  | .immutablePlace p =>
+    if (closureOf? st r.decl p).isSome then .outside "a closure that changes a variable that it captures by `var`"
+    else .rejected r
+  | _ => .rejected r
+
+/-- The program `terms` where the body of the closure `c` may move away what the
+closure holds, as a method may move a part of a receiver that it changes, and
+is then left without it. The body stands there as the function `c.body`. -/
+def withMovable (st : State) (terms : Program) (c : Name) : State × Program :=
+  let body := c ++ ".body"
+  ({ st with headCopies := st.headCopies.erase body, made := st.made.map fun d => if d == c then body else d },
+    { terms with
+      funs := terms.funs.map fun fd => if fd.name != body then fd else
+        { fd with params := fd.params.map fun p => if p.name == "self" then { p with conv := .mutable } else p }
+      structs := terms.structs.map fun sd => if sd.name != c then sd else
+        { sd with methods := sd.methods.map ({ · with body := stubBody }) } })
+
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
 path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
@@ -237,11 +281,23 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
-  let checks : Except Rejection Unit := do
+  let checks (st : State) (terms : Program) : Except Rejection Unit := do
     let missing ← checkDecls terms false st.checks
-    let (reached, kept) := flowPart terms st.unchosen
+    if let some e := st.moves.head? then throw e
+    let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
-  checks.mapError fun r => .rejected (unmarked st r)
+  let checked : Except Rejection Unit := match checks st terms with
+    | .error r => match r.error with
+      | .transferFromBorrowed p => match closureOf? st r.decl p with
+        | some c =>
+          let (st, terms) := withMovable st terms c
+          match checks st terms with
+          | .ok () => .error { r with error := .immutablePlace p }
+          | e => e
+        | none => .error r
+      | _ => .error r
+    | .ok () => .ok ()
+  checked.mapError fun r => closureError st (unmarked st r)
   pure st
 
 /-- The program without compile-time code that runs as `source` does, where

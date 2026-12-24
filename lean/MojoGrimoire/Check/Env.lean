@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Chain
-import MojoGrimoire.Check.CaseFaults
+import MojoGrimoire.Check.Builtins
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
@@ -133,10 +133,11 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
+  if f == fromAddress then pure fromAddressSig else
   if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
@@ -234,12 +235,15 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
+  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
+        throw (.noMatchingMethod m)
+      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with
@@ -266,46 +270,6 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     if fd.params.isEmpty then throw (.invalidSelf m)
     pure (funSig fd true)
   | _ => noMethod
-
-/-- Whether the name `x` is one of the standard library's prelude
-(`preludeNames`) that the program does not hide with a struct or a function
-of its own. Such a struct or function is the declaration that the name
-finds instead, and `declarationTarget` (`MojoGrimoire.Check.Target`)
-reports an assignment to it as `immutablePlace` too (#431). The checker
-also needs that no variable in scope has that name. -/
-def builtinName (prog : Program) (x : Name) : Bool :=
-  preludeNames.contains x && (findStruct prog x).isNone && (findFun prog x).isNone
-
-/-- Whether a call of `f` is one of the standard library's `range`: `f` is
-`range`, and the program declares no struct and no function of that name
-(#121). The checker also needs that no variable in scope has that name. -/
-def builtinRange (prog : Program) (f : Name) : Bool :=
-  f == "range" && builtinName prog f
-
-/-- A standard iterator function that the program does not declare.
-As with `range`, a local binding can still hide it. -/
-def builtinIteration (prog : Program) (f : Name) : Bool :=
-  (f == "iter" || f == "next") && builtinName prog f
-
-/-- The result of a standard iterator function applied to a range.
-`iter` keeps its type. `next` gives one element. -/
-def iterationResult (f : Name) (t : Ty) : Option Ty := do
-  let r ← rangeType? t
-  let method := if f == "next" then "__next__" else "__iter__"
-  return (← rangeMethod r method 0).result
-
-/-- A scalar or `None` is never an iterator. Other iterables have
-their own rules, such as a list's (#1214). -/
-def iterationMisfit : Ty → Bool
-  | .num _ | .bool | .noneType => true
-  | _ => false
-
-/-- Whether the program declares no struct and no function named `print`,
-so that a call of `print` on a line of its own is the `print` statement,
-unless a variable in scope has that name. A struct or a function of that
-name hides the standard library's `print`, as for `range` (#244). -/
-def builtinPrint (prog : Program) : Bool :=
-  builtinName prog "print"
 
 /-- The type of the field `f` of a value of type `t`. A list exposes its
 integer length. Struct fields have their declared types. A view of a text

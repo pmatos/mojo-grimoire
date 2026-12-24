@@ -62,6 +62,12 @@ promises read-only access, so it passes on no such reference. The rule
 is a function of the variables in scope (`canChangeIn`).
 :::
 
+:::readable MojoGrimoire.Check.receiverPassesOn
+*Definition: the receiver of a shared owner.* The value of a shared owner may be
+changed through every owner. For any other receiver the convention of the
+parameter decides (`passOn`).
+:::
+
 :::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf MojoGrimoire.Check.calledOn
 *Rule: located operands.* A located operand names a location. A place is
 one: its origins are the place, or the same place in each origin of the
@@ -99,7 +105,8 @@ A reference that a method of an optional value returns points into what the
 value holds, as a reference to an element of a list does.
 The target of a pointer, `p[]`, is a located operand. Its origins are the places
 that the type of the pointer names, and it may be changed when the pointer may
-change it.
+change it. A call with an untracked origin is one too. It has no origins, and may be
+changed unless the origin is `ImmUntrackedOrigin`.
 :::
 
 :::readable MojoGrimoire.Check.calleeOf MojoGrimoire.Check.throughTemp MojoGrimoire.Check.tempOrigin MojoGrimoire.Check.tempArgs (pin := MojoGrimoire.Check.intElemBool) (pin := MojoGrimoire.Check.rangeIndexed) (pin := MojoGrimoire.Check.rangeIndexBase) (pin := MojoGrimoire.Check.rangeIndexBase.indexed)
@@ -126,6 +133,8 @@ Even when a receiver is itself a reference to a temporary, a copy
 passed to `var self` is separate from the borrowed value.
 The rules for a returned reference into that argument are in the
 section on a `var` parameter in an origin.
+A pointer in a temporary may lead to a value that stays: `p.unsafe_offset(1)[]`
+is no reference into a temporary.
 :::
 
 :::readable MojoGrimoire.Check.placeShapesOr MojoGrimoire.Check.originPlaces MojoGrimoire.Check.argPlaces MojoGrimoire.Check.refShapes (pin := MojoGrimoire.Check.computedElement) (pin := MojoGrimoire.Check.intElemBool)
@@ -162,6 +171,8 @@ changes one, as the rule of argument exclusivity says.
 :::
 
 ```pins
+MojoGrimoire.Check.receiverPassesOn 8149765335569468080
+
 MojoGrimoire.Check.Access.canEnd 15013854624204019060
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
@@ -176,11 +187,11 @@ MojoGrimoire.Check.lateCall 18377012750233574639
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
 
-MojoGrimoire.Check.locOfAs 10543856790717765117
+MojoGrimoire.Check.locOfAs 501754066550895103
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 10358842205959849520
+MojoGrimoire.Check.originsOf 12708194457256598692
 
 MojoGrimoire.Check.locOf 18007300832153335549
 
@@ -188,7 +199,7 @@ MojoGrimoire.Check.calleeOf 5228546419338785958
 
 MojoGrimoire.Check.throughTemp 8761477873838695882
 
-MojoGrimoire.Check.tempOrigin 5977305183324937535
+MojoGrimoire.Check.tempOrigin 14264385043152213748
 
 MojoGrimoire.Check.tempArgs 6150110935341984626
 
@@ -203,7 +214,6 @@ MojoGrimoire.Check.intElemBool_field 12219460587641980162
 MojoGrimoire.Check.locationArgs 15116316941432626879
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
-
 
 MojoGrimoire.Check.refShapes 289506485003089563
 

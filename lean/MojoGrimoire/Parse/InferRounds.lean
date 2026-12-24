@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
@@ -41,7 +42,8 @@ def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
     else appliedArguments prog (tupleName [inner])
-  FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f) else functionDecl f g ts
+  FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f)
+    else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 
 /-- The program `prog` with the function named `f` declared after its other
 declarations, if it returns a reference to one of two places (`pickDecl?`) or

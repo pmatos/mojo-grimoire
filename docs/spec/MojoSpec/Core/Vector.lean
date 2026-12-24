@@ -42,6 +42,13 @@ target of `cast`, an offset, the lanes that `shuffle` picks, or the number of
 lanes that a reduction leaves.
 :::
 
+:::readable MojoGrimoire.Core.laneMoves MojoGrimoire.Core.laneMoveName MojoGrimoire.Core.laneMove? MojoGrimoire.Core.takesLanes
+*Definition: vectors in memory.* A pointer to a number reads and writes a vector
+with `unsafe_load` and `unsafe_store`: its lanes are numbers one after the other
+in memory. The brackets after the name hold the number of lanes, one unless
+they say more.
+:::
+
 :::readable MojoGrimoire.Core.pickLanes MojoGrimoire.Core.turnLanes MojoGrimoire.Core.moveLanes MojoGrimoire.Core.interleaveLanes MojoGrimoire.Core.deinterleaveLanes MojoGrimoire.Core.putLanes
 *Definition: moving lanes.* Let $`x` have the lanes $`x_0, \dots, x_{n-1}`.
 
@@ -79,6 +86,14 @@ set when the lane $`i` of a vector of boolean scalars is true.
 :::
 
 ```pins
+MojoGrimoire.Core.laneMoves 6741491516825519088
+
+MojoGrimoire.Core.laneMoveName 13768508245077618512
+
+MojoGrimoire.Core.laneMove? 10424861502691282308
+
+MojoGrimoire.Core.takesLanes 12419150643993993474
+
 
 MojoGrimoire.Core.VectorTy 17078541942651140933
 

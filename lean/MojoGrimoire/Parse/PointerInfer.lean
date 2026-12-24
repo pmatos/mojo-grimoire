@@ -46,7 +46,7 @@ def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr �
   let e := match r.1 with
     | .list t [e] =>
       let t := resolveOrigins prog env.located t
-      .list (if leavesOrigin t then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
+      .list (if leavesOrigin t || t matches .listIter .unknown _ then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
     | .list t es => .list (resolveOrigins prog env.located t) es
     | .listInit t es => .listInit (resolveOrigins prog env.located t) es
     | e => e
@@ -62,11 +62,20 @@ def pointerMade : Expr → Expr
   | .place p => .method p pointerMaker []
   | e => .method (.deref "$refPointer" e) pointerMaker []
 
+/-- The view that `args` make, `unsafe_ptr=p, length=n`: of the `n` values from
+the target of the pointer `p` on (#1903). -/
+def viewMade? (args : List Expr) : Option Expr :=
+  match args.map splitKeyword with
+  | [(some "unsafe_ptr", p), (some "length", n)] =>
+    some (.method (match p with | .place p => p | e => .deref "$refPointer" e) spanMethod [n])
+  | _ => none
+
 /-- The call of the name `f` with `args` when it makes a pointer: `f` is a
-pointer type of the library, which `hidden` tells that no declaration and no
+pointer type of the library, or `Span`, which `hidden` tells that no declaration and no
 variable hides, and the argument `to` gives the place. -/
 def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr := do
   guard (!hidden)
+  if f == "Span" then return ← viewMade? args
   let kind ← pointerNames.lookup f
   let made : Expr := match args.map splitKeyword with
     | [(some "to", e)] => pointerMade e
@@ -75,11 +84,18 @@ def pointerCreation? (f : Name) (hidden : Bool) (args : List Expr) : Option Expr
   return .list (.listIter .unknown (.pointer kind .open)) [made]
 
 /-- The arguments `args` of the type `t` before them, `t(…)`: those of a
-pointer type are the pointer that they make. -/
+pointer type are the pointer that they make, of a place or of an address. An
+address does not tell the origin, so `t` must. -/
 def typedArguments (t : Ty) (args : List Expr) : List Expr :=
-  if !isPointer t then args else
+  let made := match args with
+    | [.call f _] => f == fromAddress
+    | [.method _ m []] => castMethods.contains m
+    | _ => false
+  if !isPointer t || made then args else
   match args.map splitKeyword with
   | [(some "to", e)] => [pointerMade e]
+  | [(some "unsafe_from_address", e)] =>
+    [.call (if leavesOrigin t then noMatchName "Pointer" else fromAddress) [e]]
   | es => [.call (noMatchName "Pointer") (es.map (·.2))]
 
 /-- The place `p[i]` of the pointer `p` to a value of type `t`. -/

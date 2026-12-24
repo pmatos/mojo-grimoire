@@ -18,14 +18,16 @@ implicitly is made so. For any other type, such as a list, the use is
 time, `comptime (len(N))`. In compile-time code a constant is used without being
 made. A variable of the running program has no value there. A constant that
 holds a type gives the running program the value that the name of the type is.
-A number of lanes of the type `SIMDLength` and a `DType` make no values of the
-running program here.
+A number of lanes of the type `SIMDLength` makes no value of the running program
+here, and a `DType` makes one of the struct `DType`.
 :::
 
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.callOf
 *Rule: calling a constant.* A constant that holds a type creates a value where
 it is called. The arguments of an array's type are its elements, unless one is
-given by name. A constant that holds a function calls it. Any other value is
+given by name. A pointer's type takes an address, given by name. A constant that
+holds a function calls it. A call passes the variables that the closures among
+its arguments refer to. Any other value is
 called as a value of the running program is: a type with no `__call__` is
 `missingMethod`, after the errors of the arguments. Such a value is not made for
 the call, so a list is no `notMaterializable` here.
@@ -62,27 +64,27 @@ expected stays that name.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 12459694807020074393
+MojoGrimoire.Comptime.use 17968054787656253328
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 3440478470858900245
 
-MojoGrimoire.Comptime.callOf 15738011124465206802
+MojoGrimoire.Comptime.callOf 11930202464641081271
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 11051368017949026983
+MojoGrimoire.Comptime.constructOpen 14041868838741710903
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.callOpen 4061735973315426428
+MojoGrimoire.Comptime.callOpen 18223790141023637014
 
-MojoGrimoire.Comptime.methodOpen 6422860911638667383
+MojoGrimoire.Comptime.methodOpen 7577290158931923933
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 12644525520336857891
+MojoGrimoire.Comptime.placeStep 6813398990206154439
 ```

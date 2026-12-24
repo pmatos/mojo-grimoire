@@ -123,7 +123,9 @@ to.
      (`cc_imm_copy`, `cc_mut_copy`, `cc_ref_copy`).
    - It can be copied implicitly when each of its `var` fields can, else
      a copy is `implicitCopy` (`cc_nocopy*`, `dt_copy_f_M`). It has no
-     `copy` method, `notCopyable` (`cc_dot_copy*`).
+     `copy` method, `notCopyable` (`cc_dot_copy*`, `cy_no_method`). When each
+     field is `Copyable`, a function that takes it with that bound can copy it
+     all the same, and so can a list of it (`cy_*`).
    - It can be put in a list, a tuple, an `Optional`, a struct
      (`st_*`), and captured, by any convention, by another closure
      (`ne_*`). A closure of references that is copied into another still
@@ -214,17 +216,62 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
   `f` captures `x` as `X` says.
 - `cc_*`, `dt_*`, `st_*`: the closure copied, moved, discarded, stored;
   `rr_*`: a reference as the result; `rai_*`: raising.
+- `cy_*`: a closure that a function with the bound `Copyable` copies.
+- `wi_*`: closures with `with` blocks and dictionaries.
+- `lc_*`: closures with list comprehensions and views of a text. A name that a
+  comprehension binds is its own, in the body of a closure too, and a `lambda`
+  in a comprehension may capture it.
+- `pm_*`: closures with `match`, `if case` and `while case`, templates and
+  vectors. A name that a pattern gives to a part is captured like a variable,
+  and in a body it hides a variable of the same name outside.
 - `r_*`: the random functions.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: all 980 probes of the two folders are
-recorded, at both of the suite's compiler settings, and the rule explains
-each result. The model has no capture lists and no `def` types without
-`thin`, and reads 976 of them as syntax errors. They are in the
-`behind.json` of their folder. The four that agree use no closure:
-`dt_disc_*` on a variable, and `th_arg_name`.
+Steps 1 to 4 of the loop are done. The model agrees with 1,074 of the 1,093
+probes of the two folders. `Comptime/Closures` and the modules beside it
+replace each closure by a struct whose method takes the variables that it
+refers to ([the design](../../../docs/decisions/semantics-closures.md)).
+The other 19 are in the `behind.json` of their folder:
 
-Step 4 is the model's change. It needs a class, or a ruling, for each
-error listed in [closures-types](../closures-types/README.md), and leaves
-out a body that changes a `var` capture, as ruled above.
+- 6 use a form that the model reads as a syntax error. The compiler gives
+  another error for five of them: a convention or a type in a capture list
+  (`cl_deinit`, `cl_out`, `cl_typed`, `de_q15`) and a struct inside a function
+  (`de_struct_inside`). It accepts a function type with parameters of its own
+  in brackets, `def[N: Int](Int) -> None` (`fk_brackets`).
+- 7 differ in the settled rules, and most of them without a closure too:
+  when a value that is given to an owner at its last use runs its move
+  initializer (`cc_copy_last_use`, `cc_copy_later`, `mk_copy_beside_outer`,
+  `st_opt`, `st_tuple`), what a discarded closure keeps alive in a loop
+  (`dt_loop_discard`), and a list of two functions (`th_list`).
+- 6 are outside the subset or lack a member: a reference as the result to a
+  variable that is used by value (`rr_mut_x_ret_x`, `rr_ref_x_ret_x`), a
+  closure that changes a variable that another captured by `var`, as ruled above
+  (`sc_nested_mut_in_var`), an `Error` captured by `var`
+  (`sc_except_default`), a decorator on a nested function (`fk_decorated`), and
+  `ty_t23`.
+
+Step 5 ran fresh programs of the generator above on the compiler and the
+model: 3,000 functions in 96 programs, and 200 programs that break the rule
+once. Of the valid functions four differ, for three reasons: that of
+`cc_copy_last_use`, and two that the rule does not explain either and that
+are recorded now:
+
+- `mk_copy_beside_outer`: what is passed for `var y` at the last use of `y`
+  runs its move initializer when the closure also refers to a variable
+  through a reference. A call does the same with a `ref` name among its
+  arguments (`pass_beside_ref` in [transfers](../transfers/README.md)).
+- `dt_loop_discard`: a closure whose last use is `_ = f^` in a loop does not
+  keep alive what it refers to, though it does with no loop around.
+
+Of the 200, both accept two, which are valid by the rule. Of the other 198
+the model gives 194 the same error. One moved a capture away in the body and
+used it again, which is fixed (`bo_var_moved_used`), and one is outside the
+subset by the ruling above. In the other two a closure captures `x` by `imm`
+beside another closure that changes `x`, and changes `x` itself. That is fixed
+too (`bo_imm_changed_by_inner`).
+
+120 more programs that break the rule once found two errors reported in the
+wrong order (`bo_bad_capture_first`, `bo_ref_moved_in_other_error`), which are
+fixed. The model gives 117 the same error, and three are outside the subset by
+the ruling above.

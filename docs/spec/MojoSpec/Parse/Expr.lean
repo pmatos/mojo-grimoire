@@ -42,7 +42,7 @@ named `List` follows the ordinary rules for variables.
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
-:::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
+:::readable MojoGrimoire.Parse.writtenIndex
 *Definition: the index in an annotation.* An index that stands where a type
 argument is expected is read as an expression from the text that the
 annotation keeps. Within a struct, `Self` there designates that struct.
@@ -134,6 +134,13 @@ name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
 The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
+`Pointer[Int, o].unsafe_dangling()` (`pointerFrom`) and the casts of a pointer
+(`pointerCast`) are read here too. `size_of[T]()` and `align_of[T]()` are the
+sizes of the type $`T` when the program imports them and no local variable has
+the name (`layoutQuestion`).
+`Layout[T](length=n)` asks for memory (`layoutLength?`).
+`Atomic[T](e)` makes an `Atomic`, and `Atomic[T].m(…)` calls one of its
+operations by the name of the type (`appliedCall`).
 :::
 
 ```pins
@@ -151,17 +158,15 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 15722143107952898222
+MojoGrimoire.Parse.trailers 14077938536195318039
 
-MojoGrimoire.Parse.primary 4456689208518978434
+MojoGrimoire.Parse.primary 13103982989484403717
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 11639812638988729287
 
 MojoGrimoire.Parse.annotation 1230914507192336700
-
-MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
 
@@ -177,7 +182,7 @@ MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 
-MojoGrimoire.Parse.braces 12097394935735203308
+MojoGrimoire.Parse.braces 8247059922310483049
 
 MojoGrimoire.Parse.assignRest 11619950056637455950
 

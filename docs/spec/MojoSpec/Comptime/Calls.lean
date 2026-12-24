@@ -17,9 +17,25 @@ arguments. A member of a type that is itself a type constructs a value when it
 is called, as in `Self.T()`. The numbers in the brackets of a method of vectors
 may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
+A closure has no method that the program can name, and a member of one is a variable that it
+captures by `var`.
 :::
 
-:::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
+:::readable MojoGrimoire.Comptime.rebound?
+*Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
+declaration use what is known of a parameter: below
+`comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
+`rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
+reach it. `rebind` of a value that is no number is outside the subset.
+:::
+
+:::readable MojoGrimoire.Comptime.clauseStep
+*Rule: comprehensions.* A name that a comprehension binds hides a constant or a
+parameter of the same name within it. A comprehension in compile-time code is
+outside this semantics.
+:::
+
+:::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
@@ -34,11 +50,19 @@ MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 15332781703309418153
+MojoGrimoire.Comptime.methodCall 11130404395359908917
 
-MojoGrimoire.Comptime.methodStep 3402972861620306480
+MojoGrimoire.Comptime.methodStep 1199522886708483303
 
-MojoGrimoire.Comptime.callStep 1083564541763531329
+MojoGrimoire.Comptime.callStep 2577619459290024876
 
-MojoGrimoire.Comptime.exprStep 4256371278628874934
+MojoGrimoire.Comptime.exprStep 2117914671292993344
+
+MojoGrimoire.Comptime.rebound? 5396950023555855006
+
+MojoGrimoire.Comptime.clauseStep 10593170892653091623
+
+MojoGrimoire.Comptime.calleesOf 3130030537423448151
+
+MojoGrimoire.Comptime.methodsOf 7106894086152585599
 ```

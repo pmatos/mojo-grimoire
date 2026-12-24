@@ -179,6 +179,11 @@ without parentheses, at the top level and with no cycle. `docs_lojok` has that
 shape. It needs the points 1, 3, 5 and 9, and of modules-order the points 1
 and 2.
 
+A struct of an imported file keeps the docstrings of its fields and constants,
+those that the program uses and the others (`ds_*`), and the constants that
+its traits require (`ds_trait`). Public programs do both, and the model did
+neither.
+
 ## Errors with no class yet
 
 The model gives a module as a value the class `missingMethod`, the class of
@@ -213,13 +218,13 @@ No probe showed a likely compiler bug.
 
 ## Status
 
-Steps 1 to 4 of the loop are done: all 998 probes of the three folders, 480
+Steps 1 to 4 of the loop are done: all 1,011 probes of the three folders, 493
 of them here, are recorded, at both of the suite's compiler settings, and the
 rule explains each result. The model joins the declarations that a program
 needs, from all its files, into one program
-(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 939 probes, those with
+(`lean/MojoGrimoire/Parse/JoinedFiles.lean`) and agrees on 959 probes, those with
 compile-time code (#1814) such as `docs_lojok` included. The three
-`behind.json` list the other 59:
+`behind.json` list the other 52:
 
 - Most hold a syntax error, which the model rejects without a class of
   its own, or need something the model lacks in one file too: nested

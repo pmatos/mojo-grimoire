@@ -148,7 +148,7 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 1798338354225325586
+MojoGrimoire.Check.prepareRefs 9610514573468545947
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
 

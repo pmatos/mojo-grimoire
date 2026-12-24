@@ -160,6 +160,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
       if let some r := (if hidden then none else env.conversion prog f typed) then r else
+      if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -172,7 +173,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (inferredCallee prog f).isNone then none
-          else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          else env.genericCall prog f typed.get pad with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
@@ -189,7 +190,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         else sig.elim (unsignedResult prog f) (some ·.result))
   | .method p m args =>
     have := sizeOf_args_pos args
-    if let some g := boundName? m then boundMethod prog (inferExpr prog env .unknown (.place p)) g
+    if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
       (inferList prog env [] args) (inferArgs prog env · args) else
     let typed := Thunk.mk fun _ => inferList prog env [] args
     let element := match hp : p with
@@ -211,7 +212,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (p' matches .transferred _) then "$intoIter" else m
     let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
     let getter := env.stringGetter prog p'
-    if m != pointerMaker && (textMethod pt m || getter.isSome) then
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    if !pointer && (textMethod pt m || getter.isSome) then
       let m := textWriterName prog m args (typed.get.map (·.2))
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
@@ -229,7 +231,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)
         | _ => []
       match (genericMethod prog pt m).bind fun g =>
-          genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          env.genericCall prog g typed.get pad with
       | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       match env.overloadCall prog (pt.elim [] (valueCandidates prog · m)) m

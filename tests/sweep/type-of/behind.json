@@ -114,7 +114,6 @@
     "type-of/ty_fn2": 1946,
     "type-of/ty_fn_other": 1946,
     "type-of/ty_int": 1946,
-    "type-of/ty_int_as_arg": 1946,
     "type-of/ty_iter": 1946,
     "type-of/ty_method": 1946,
     "type-of/ty_method_bound": 1946,

@@ -44,8 +44,8 @@ fits. Every class of the file is reached:
   whose type parameter's bound is only `Writable`, that returns its `var`
   parameter with `^` or leaves it;
 - `consumingManager` by a `with` on a struct of its own;
-- the classes of compile-time code and `conflictingSignature` by code of its
-  own (`MojoGrimoireGen.Mutations`);
+- the classes of compile-time code and of closures, and
+  `conflictingSignature`, by code of its own (`MojoGrimoireGen.Mutations`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
   (`decorated`).
 
