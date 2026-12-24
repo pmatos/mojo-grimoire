@@ -132,11 +132,6 @@ def foreignPointer? (s : Name) (fuel : Nat) : P (Option Ty) := do
     else pure (PointerKind.inferred, PointerOrigin.open)
   return some (.listIter t (.pointer (if written == .inferred then kind else written) o))
 
-/-- Reads the brackets `()` of a call with no arguments. -/
-def noArguments : P Unit := do
-  expectSym "("
-  expectSym ")"
-
 /-- Whether the name `x` where the parser stands begins one of these types with
 an origin in brackets. -/
 def foreignHere (x : Name) : P Bool := do

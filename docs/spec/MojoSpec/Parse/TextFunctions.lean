@@ -24,6 +24,12 @@ spell in UTF-8. `String(from_utf8=b)` checks them, and raises an error that name
 first byte that is not part of a character.
 :::
 
+:::readable MojoGrimoire.Parse.codepointConversion
+*Rule: `Codepoint`.* `Codepoint(t)` is the codepoint of a text that holds one, and raises as
+`ord` does when it holds another number of them. `Codepoint(n)` takes a `UInt8`.
+`Codepoint.ord(t)` is `Codepoint(t)`.
+:::
+
 :::readable MojoGrimoire.Parse.textConstant? MojoGrimoire.Parse.TyEnv.textMember
 *Rule: the constants of `String`.* `String.digits` is a literal, and so is `s.digits`
 for a variable `s` that holds a `String`. Each constant has a second
@@ -33,7 +39,7 @@ name in capitals, such as `String.DIGITS`.
 ```pins
 MojoGrimoire.Parse.textFunction 13618406091226142628
 
-MojoGrimoire.Parse.stringCall 1997994303100815553
+MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.textConstant? 18413780715957739635
 
@@ -42,4 +48,6 @@ MojoGrimoire.Parse.TyEnv.textMember 17987349889912885986
 MojoGrimoire.Parse.textConversion 4709946641198376401
 
 MojoGrimoire.Parse.decodedText 11856721549155869702
+
+MojoGrimoire.Parse.codepointConversion 8828193432444412848
 ```

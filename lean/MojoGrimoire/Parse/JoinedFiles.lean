@@ -147,7 +147,7 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
               o := { held := o.held.push h, names := (k, x) :: o.names, used := o.used.insertMany (usedMembers h.tokens) }
               new := true
       k := k + 1
-    let required := libraryRequired ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMethods r.items
+    let required := libraryRequired ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMembers r.items
     let mut held := #[]
     for h in o.held do
       let mut members := #[]

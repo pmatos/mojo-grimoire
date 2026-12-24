@@ -48,7 +48,7 @@ included. An augmented operator there applies to the tuple, which has none.
 ```pins
 MojoGrimoire.Parse.exprStmt 6053811045838364170
 
-MojoGrimoire.Parse.compoundKeywords 2628919264049023271
+MojoGrimoire.Parse.compoundKeywords 13057723694664159816
 
 MojoGrimoire.Parse.ownLine 7586372047551696283
 

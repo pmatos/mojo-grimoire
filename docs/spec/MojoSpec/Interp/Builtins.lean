@@ -40,7 +40,8 @@ available. A `for` loop saves the range as its cursor. Its test and
 its next element both use that copy. The call `iter(r)` reads
 the current range into an independent value. The call `next(r)`
 takes an element from the place supplied by its argument, raising
-`StopIteration` if no element remains.
+`StopIteration` if no element remains. The functions that turn a text into bytes in
+memory or back (`foreignTextResult`) read their arguments together too.
 :::
 
 :::readable MojoGrimoire.Interp.numInPlaceResult
@@ -51,11 +52,12 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
-:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult MojoGrimoire.Interp.numberValue
 *The operations on a hasher, on a table, on vectors and on the surroundings.*
 Each reads its arguments, and does its work, before it releases
 the values last used there. The one that takes a value into a hasher then
-changes the hasher in its place.
+changes the hasher in its place. The call that ends the program ends it once
+its argument is read, and releases nothing.
 :::
 
 :::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
@@ -81,7 +83,7 @@ MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 5073838702161722891
+MojoGrimoire.Interp.builtinResult 3385141492054829296
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -90,6 +92,8 @@ MojoGrimoire.Interp.hashIntoResult 2416932260659689415
 MojoGrimoire.Interp.readingResult 8337430720738119578
 
 MojoGrimoire.Interp.computedResult 1067385663069257696
+
+MojoGrimoire.Interp.numberValue 3097071564593211194
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 

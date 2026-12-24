@@ -154,7 +154,7 @@ misfits give `noMatchingMethod`, naming `__getitem__` for a slice.
 An index of an `Int` or of a range reports its misfit as an ordinary
 call does.
 A view overloads `__getitem__` too.
-So does a pointer every method but `__add__` and `__sub__`.
+So does a pointer every method but `__add__`, `__sub__` and `ptr`.
 :::
 
 :::readable MojoGrimoire.Check.copySig

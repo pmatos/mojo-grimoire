@@ -161,6 +161,12 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     if t == .noneType then return (.str "None", some .string)
     if representable prog (prog.structs.length + 64) t then callFor prog env f [t] rs .string
     else pure (.call unnamedRepr (rs.map (borrowedTransfer ·.1)), some .string)
+  | "exit", 1 =>
+    if number || t == .bool || conformsTo prog t "Intable" then callFor prog env f [t] rs (.struct neverName) else none
+  | "prefetch", 1 => match t with
+    | .listIter (.num u) (.pointer ..) =>
+      some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+    | _ => none
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
   | "alloc", 1 | "dealloc", 1 => rs.head?.bind (memoryCall prog f t)
   | "hex", 2 | "bin", 2 | "oct", 2 => do
@@ -170,6 +176,20 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | _, _ => none
     callFor prog env f [t, .string] rs .string
   | _, _ => env.mathCall prog f t rs <|> env.assertCall prog f t rs
+
+/-- The call of the function `f` of `std.os` or `std.time` on the inferred
+arguments `rs`, when a declaration takes them (#1906). A parameter that owns
+its value takes what a transfer gives. -/
+def TyEnv.systemCall (prog : Program) (env : TyEnv) (f : Name) (rs : List TypedArg) :
+    Option (Expr × Option Ty) := do
+  let f := if f == "sleep" && rs.any fun r => materialized r.1 r.2 == some .int then wholeSleep else f
+  let sig ← systemFunctionSig f
+  guard (sig.params.length == rs.length)
+  let es ← (sig.params.zip rs).mapM fun (p, r) => do
+    match p.conv, ← argumentFor prog env p.ty r with
+    | .owned, .place (.transferred q) => some (.transfer q)
+    | _, e => some e
+  pure (.call (systemCallee f) es, some sig.result)
 
 /-- Whether `f` names a function of the library that `TyEnv.functionCall`
 reads: one of the prelude, or one of `importedFunctions` that the program
@@ -209,7 +229,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)

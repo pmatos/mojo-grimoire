@@ -16,6 +16,7 @@ import MojoSpec.Interp.ForeignMemory
 import MojoSpec.Core.ForeignNumbers
 import MojoSpec.Core.ForeignState
 import MojoSpec.Interp.ForeignResult
+import MojoSpec.Parse.ForeignSource
 import MojoSpec.Interp.ForeignHeap
 import MojoSpec.Core.ForeignText
 import MojoSpec.Interp.ForeignText
@@ -33,6 +34,7 @@ import MojoSpec.Interp.NumberCalls
 import MojoSpec.Interp.InputCalls
 import MojoSpec.Interp.VectorCalls
 import MojoSpec.Interp.TableCalls
+import MojoSpec.Interp.SystemCalls
 import MojoSpec.Interp.Unwind
 import MojoSpec.Interp.String
 import MojoSpec.Interp.TextViews
@@ -106,6 +108,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.ForeignResult "Results and errors of C functions" MojoSpec.Interp.ForeignResult (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.ForeignSource "Numbers of errors" MojoSpec.Parse.ForeignSource (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.ForeignHeap "Memory of C" MojoSpec.Interp.ForeignHeap (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ForeignText "What functions of C on texts compute" MojoSpec.Core.ForeignText (level := 1)}
@@ -140,6 +144,7 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.TableCalls "The table operations" MojoSpec.Interp.TableCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.SystemCalls "The environment and the clock" MojoSpec.Interp.SystemCalls (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.String "String operations" MojoSpec.Interp.String (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.TextViews "Views of a text" MojoSpec.Interp.TextViews (level := 1)}

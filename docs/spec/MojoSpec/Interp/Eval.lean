@@ -50,10 +50,12 @@ made first, by their numbers. When values are destroyed is in `MojoGrimoire.Inte
 unit at each step; with none left, the run stops with `outOfFuel`.
 
 - *Destruction.* Destroying a value requires it to be initialized.
-  Attempting to destroy an empty place again is stuck. Destruction of a
+  Attempting to destroy an empty place again is stuck, except in memory of the
+  program's own (`nothingAt`). Destruction of a
   partly built struct is also stuck (Appendix A). Destroying a struct
   with a `__deinit__` runs it on the value, and its explicit body destroys the fields. A struct
-  without one has its fields destroyed in order, and a list its elements;
+  without one has its fields destroyed in order, and a list its elements
+  (`endElements`);
   other values need nothing.
 - *Bodies.* A body runs from its parameters until it returns or ends.
   Either way, every value the function still owns is destroyed, in order
@@ -256,9 +258,9 @@ MojoGrimoire.Interp.advanceRange 3441793750697807845
 
 MojoGrimoire.Interp.rangeCall 12946095687513579011
 
-MojoGrimoire.Interp.builtinResult 5073838702161722891
+MojoGrimoire.Interp.builtinResult 3385141492054829296
 
-MojoGrimoire.Interp.destroy 5936885956898966673
+MojoGrimoire.Interp.destroy 18140888596386349364
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 
@@ -270,7 +272,7 @@ MojoGrimoire.Interp.evalExpr 5008488807956841683
 
 MojoGrimoire.Interp.evalResult 10726825941442623725
 
-MojoGrimoire.Interp.dropAll 16752744778500336045
+MojoGrimoire.Interp.dropAll 14429407888186397248
 
 MojoGrimoire.Interp.evalOperand 17243003252432550090
 
@@ -294,7 +296,7 @@ MojoGrimoire.Interp.evalListArg 16010487382337151689
 
 MojoGrimoire.Interp.evalRef 6228574430758133362
 
-MojoGrimoire.Interp.execStmt 13182472152605248838
+MojoGrimoire.Interp.execStmt 16134699450413393962
 
 MojoGrimoire.Interp.evalReturn 15292984062511642417
 

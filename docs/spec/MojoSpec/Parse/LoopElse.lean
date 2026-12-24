@@ -10,15 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.Stmt.ownBreak MojoGrimoire.Parse.blockOwnBreak MojoGrimoire.Parse.jumpCode MojoGrimoire.Parse.Stmt.recordJumps MojoGrimoire.Parse.blockRecordJumps
+:::readable MojoGrimoire.Parse.Stmt.ownJump MojoGrimoire.Parse.blockOwnJump MojoGrimoire.Parse.jumpCode MojoGrimoire.Parse.Stmt.recordJumps MojoGrimoire.Parse.blockRecordJumps
 *Definition: jumps out of a block.* A `break` or a `continue` belongs to the
 innermost loop around it, so one inside a loop of the block is not one of the
 block. A jump of an `else` block belongs to the loop around the whole
 statement. It is recorded in a hidden variable, which holds 1 for a `break`
-and 2 for a `continue`, and a `break` stands in its place.
+and 2 for a `continue`, and a `break` stands in its place. The failure of a case
+of a `match` in the block is no jump of a loop.
 :::
 
-:::readable MojoGrimoire.Parse.loopParts MojoGrimoire.Parse.leaves MojoGrimoire.Parse.ownNames MojoGrimoire.Parse.joinElse
+:::readable MojoGrimoire.Parse.caseElse MojoGrimoire.Parse.loopParts MojoGrimoire.Parse.leaves MojoGrimoire.Parse.ownNames MojoGrimoire.Parse.joinElse
 *Rule: the `else` of a loop.* The block after `else` runs once, when the
 condition of a `while` is false or the iterator of a `for` has nothing left,
 and not after a `break`. So
@@ -56,6 +57,9 @@ The statements that a `for` needs before its first value, such as the one
 that makes its iterator, stand before the loop, and those that the condition of
 a `while` needs stand in it. Their variables get names of their own, since
 what `e` needs may have the same ones.
+
+The condition of `while case p = x` is false when $`p` does not match $`x`. When
+$`p` matches every value, only a `break` ends the loop, and `e` never runs.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.joinElses MojoGrimoire.Parse.blockJoinElses MojoGrimoire.Parse.joinLoopElses
@@ -66,27 +70,29 @@ The hidden variables are numbered in each body.
 
 ```pins
 
-MojoGrimoire.Parse.Stmt.ownBreak 11059786932934980267
-
-MojoGrimoire.Parse.blockOwnBreak 757201738345252696
-
 MojoGrimoire.Parse.jumpCode 10137918867060428708
 
-MojoGrimoire.Parse.Stmt.recordJumps 2609680879012226501
+MojoGrimoire.Parse.Stmt.recordJumps 9100815832856406871
 
 MojoGrimoire.Parse.blockRecordJumps 16168989183724490757
 
-MojoGrimoire.Parse.loopParts 6745480045505592616
+MojoGrimoire.Parse.loopParts 15730893808491173546
 
 MojoGrimoire.Parse.leaves 12441046680588906289
 
-MojoGrimoire.Parse.joinElse 4033599117638800607
+MojoGrimoire.Parse.joinElse 1981590904130363795
 
-MojoGrimoire.Parse.Stmt.joinElses 8992724331511116827
+MojoGrimoire.Parse.Stmt.joinElses 7570602832926750491
 
 MojoGrimoire.Parse.blockJoinElses 1912438602878849054
 
 MojoGrimoire.Parse.joinLoopElses 6267525978716403
 
 MojoGrimoire.Parse.ownNames 16265787924217533303
+
+MojoGrimoire.Parse.Stmt.ownJump 13933084707967810324
+
+MojoGrimoire.Parse.blockOwnJump 6930925781147319094
+
+MojoGrimoire.Parse.caseElse 2989949136961908549
 ```

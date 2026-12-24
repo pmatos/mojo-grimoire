@@ -19,11 +19,14 @@ variable occurs anywhere in it, as the root of a place, as what is called or
 as what is declared.
 :::
 
-:::readable MojoGrimoire.Parse.readsPlace MojoGrimoire.Parse.placesOnly MojoGrimoire.Parse.placeOrPlaces
+:::readable MojoGrimoire.Parse.readsPlace MojoGrimoire.Parse.placesOnly MojoGrimoire.Parse.placeOrPlaces MojoGrimoire.Parse.TyEnv.gotten
 *Definition: a value read as a place.* A place is read where it is, except a
 subscript of a struct that has a getter by value and no setter, which makes
 a value. A tuple literal holds only places when each of its elements is a
-place, or such a literal.
+place, or such a literal. When the struct has a setter too, `s[i]` is a value
+in the literal of an assignment `a, b = s[i], x` and a place in that of
+`var a, b = s[i], x`; an element of a list in it, `s[i].xs[0]`, is a value in
+both, and a field `s[i].f` is a place in both.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.reads MojoGrimoire.Parse.Expr.reads MojoGrimoire.Parse.Expr.listReads MojoGrimoire.Parse.Place.reads
@@ -52,12 +55,13 @@ element the way the pattern around it takes its own.
 tuple, it looks at its names in order. An element whose variable no later
 statement of the block reads itself moves into it, a second move, and dies
 there when the program never names it again. An element
-for `_` dies where it is. An element with a pattern of its own is taken apart
+for `_` dies where it is. An element that a setter takes dies once the setter
+returns. An element with a pattern of its own is taken apart
 at its turn, by the same rule, so its parts move once more. In a pattern
 that assigns to places, what no place takes dies with the tuple.
 :::
 
-:::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.keptName MojoGrimoire.Parse.keptTarget MojoGrimoire.Parse.keptTargets
+:::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy
 *Rule: assigning to places.* `a, b = e` expects $`e` to have the type of the
 tuple of its places. The indices of the places are evaluated first, in the
 order of the text, and a place inside an element of a list or an array, or
@@ -107,27 +111,21 @@ MojoGrimoire.Parse.Stmt.names 8221717148056970821
 
 MojoGrimoire.Parse.Stmt.blockNames 2664953716897968439
 
-MojoGrimoire.Parse.readsPlace 16992686624443690482
+MojoGrimoire.Parse.readsPlace 12192955052569965860
 
-MojoGrimoire.Parse.placesOnly 8304965945159313670
+MojoGrimoire.Parse.placesOnly 4112385039885040919
 
-MojoGrimoire.Parse.placeOrPlaces 17556754393362087290
+MojoGrimoire.Parse.placeOrPlaces 10331989850612181277
 
 MojoGrimoire.Parse.takenPart 11291623690626473498
 
-MojoGrimoire.Parse.holdTuple 5162983342432442963
+MojoGrimoire.Parse.holdTuple 18232197378183436417
 
-MojoGrimoire.Parse.unpackStmt 5134927042357367932
+MojoGrimoire.Parse.unpackStmt 13326944048719257309
 
-MojoGrimoire.Parse.inferUnpack 4969137229103464582
+MojoGrimoire.Parse.inferUnpack 16424742985769047215
 
 MojoGrimoire.Parse.targetTy 8063482520964685925
-
-MojoGrimoire.Parse.keptName 14042153879580933560
-
-MojoGrimoire.Parse.keptTarget 10405928655693888597
-
-MojoGrimoire.Parse.keptTargets 12534694093386959072
 
 MojoGrimoire.Parse.starred 12326027838716449392
 
@@ -136,4 +134,8 @@ MojoGrimoire.Parse.unpackError 8742041389806357423
 MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
 MojoGrimoire.Parse.TyEnv.loopTuple 17203268273216930335
+
+MojoGrimoire.Parse.TyEnv.gotten 570680178991439409
+
+MojoGrimoire.Parse.unpackedTy 15867013448707627636
 ```

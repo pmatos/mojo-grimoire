@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "r_const", "statements": ["from std.benchmark import run, Report\n\n\ndef f():\n    pass\n\n\ndef main() raises:\n    comptime r = run(f, max_iters=1, min_runtime_secs=0)\n    print(\"no\")"], "outcome": "rejected", "class": "raisingCall", "diagnostic": "cannot call raising function in comptime initializer"},
+{"name": "f_drop", "statements": ["from std.benchmark import run\n\n\ndef main() raises:\n    def f():\n        print(\"f\")\n\n    run(f, max_iters=1, min_runtime_secs=0)"], "outcome": "finished", "stdout": ["f", "f"]}
+]}

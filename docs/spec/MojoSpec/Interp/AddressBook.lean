@@ -26,7 +26,8 @@ value that is gone never leads to another value. After each entry some addresses
 unused. An entry starts at a multiple of its type's alignment.
 
 Memory that the program asked the system for has an entry too. It can be given
-back in parts, and the entry names the ranges that are gone.
+back in parts, and the entry names the ranges that are gone. Memory of C's `malloc`
+holds no values at first.
 
 Each entry starts at an address that is a multiple of 64, which suits every type.
 :::
@@ -57,6 +58,11 @@ Both types must consist of numbers and `Bool` values, alone or in structs and
 arrays. Bytes of a list, a text, a pointer or an `Optional` are outside the subset.
 :::
 
+:::readable MojoGrimoire.Interp.Value.apart
+*Definition: the memory of a copy.* A copy of a list, or of a value that holds
+one, has memory of its own.
+:::
+
 :::readable MojoGrimoire.Interp.Value.mayHoldList MojoGrimoire.Interp.Value.bufferPath
 *Definition: finding a list's memory.* The elements of a list keep their
 addresses when the list moves to another variable, another list or a field. The
@@ -65,6 +71,8 @@ list is then found by the number that its memory has in the book.
 
 ```pins
 MojoGrimoire.Interp.AddressEntry 661585860490872491
+
+MojoGrimoire.Interp.Value.apart 15165828571731078140
 
 MojoGrimoire.Interp.AddressBook 11333694944348047318
 

@@ -70,6 +70,7 @@ the reason and evaluation stops with the output so far.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
 A program that uses an address where there is no value stops with `noValueAt`.
+`exit(c)` stops the run with its code $`c`, which no handler catches.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
@@ -143,8 +144,8 @@ stops the program too.
 :::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none
 *Definition: the result of an `out` parameter.* A call of a function or
 of a method with an `out` parameter other than `self` returns the value
-that the binding of that parameter holds once the body is done: the
-location the caller passed. A function without one returns what its body
+that the binding of that parameter holds once the body is done, which moves
+out of it. A function without one returns what its body
 returns.
 :::
 
@@ -206,7 +207,7 @@ MojoGrimoire.Interp.Binding 7813640023825317684
 
 MojoGrimoire.Interp.Env 1085648136421704798
 
-MojoGrimoire.Interp.RunError 5846064984600733249
+MojoGrimoire.Interp.RunError 5334069288022902668
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
@@ -240,7 +241,7 @@ MojoGrimoire.Interp.writeRef 2635318375422508548
 
 MojoGrimoire.Interp.emit 11346800339520605651
 
-MojoGrimoire.Interp.outResult 3287347006172167795
+MojoGrimoire.Interp.outResult 13052373445854499619
 
 MojoGrimoire.Interp.outResult_none 11501713605856227014
 

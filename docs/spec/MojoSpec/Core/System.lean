@@ -32,7 +32,8 @@ what the program may do with it and a position, the index of the next byte to
 read or write. Two descriptors of one file have a position each. The number 0
 stands for standard input from the start. The number 1 stands for what the
 program prints, which is no part of its surroundings. The number 2 stands for
-the standard error output, whose texts are kept with them.
+the standard error output, whose texts are kept with them. What the C library
+keeps, such as the number of its last error, stands with them too.
 :::
 
 :::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number

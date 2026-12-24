@@ -17,6 +17,10 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The call that inference writes where a variable, whose name is its
+argument, would die without one of its parts (#1906). No program can name it. -/
+def endsBroken : Name := "$broken"
+
 /-- The type of a call of `f` with the arguments `args`, a name that the
 program does not declare, whose lookup failed with `err`: the current
 error `$caught`, a new `Error` or a `raise` with its message, `iter` and
@@ -33,6 +37,9 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
     (indices : Below Place Unit args) (typeArg expr : Below Expr Ty args) : CheckM Ty :=
   match f, args, err with
   | "$caught", [], .unknownVariable _ => pure (errorTy prog)
+  | "$broken", [.str x], .unknownVariable _ => do
+    flowThrowAt .ends (.partiallyDestroyed x)
+    pure .noneType
   | "Error", _, .unknownVariable _ | "$raise", _, .unknownVariable _ =>
     checkErrorCall prog f args (operation printing (finishPrint prog args))
   | "iter", _, .unknownVariable _ | "next", _, .unknownVariable _ =>

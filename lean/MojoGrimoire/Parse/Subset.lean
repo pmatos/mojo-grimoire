@@ -9,6 +9,7 @@ import MojoGrimoire.Check.Ref
 import MojoGrimoire.Parse.DefaultValues
 import MojoGrimoire.Parse.BuildSource
 import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Parse.CaseErrors
 
 /-!
 The constructs outside the subset that the model covers (#180).
@@ -145,6 +146,7 @@ def Expr.outside (prog : Program) (vs : List Name) : Expr → Option String
   | .place (.var x) =>
     if funValue prog vs x && !thinValue prog x then some (outsideFunValue x) else none
   | .place p | .transfer p | .copy p => Place.outside prog vs p
+  | .call "$star" [p] => if p matches .call "$any" [] || (patternName? p).isSome then none else some outsideRest
   | .call _ args => Expr.listOutside prog vs args
   | .method p _ args => Place.outside prog vs p <|> Expr.listOutside prog vs args
   | .unary _ a => Expr.outside prog vs a
@@ -284,11 +286,23 @@ def declaredOn (line : Nat) (prog : Program) : List Declared :=
   prog.funs.map (one none) ++ prog.structs.flatMap fun sd =>
     (sd.replacedInits ++ sd.init.toList ++ sd.methods).map (one (some sd.name))
 
+/-- The line of the first vector type among the tokens whose parameters are not
+written out (`simdArguments`). -/
+def openVectorLine : List Token → Option Nat
+  | [] => none
+  | t :: ts =>
+    let written (x : Name) : Bool := (simdArguments x).run { toks := ts, lines := [], bodies := [] } matches .ok _
+    match t.tok with
+    | .ident x => if isSimdName x && ts.head?.any (·.tok == .sym "[") && (closedBrackets 0 ts).isSome && !written x then
+        some t.line else openVectorLine ts
+    | _ => openVectorLine ts
+
 /-- The line of the first code of compile time, whose tokens are `toks`: a
 word `comptime` that names no method, a call of `materialize` or of
 `conforms_to`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
-are such code (#1814). -/
+are such code (#1814), or that of a vector type with such code in its
+brackets. -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := t == .sym "(" || t == .sym "["
@@ -296,7 +310,8 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> computedDefaultLine prog ds <|> if Comptime.usesComptime prog then some 1 else none
+  first.map (·.1.line) <|> computedDefaultLine prog ds <|> openVectorLine toks <|>
+    if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), and with the declarations of the
@@ -309,11 +324,13 @@ reported where such code first stands. A function inside a function is outside
 the subset wherever it stands (`nestedLine`). -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  if let some line := nestedLine 0 false .newline toks then throw (.outside ⟨line, outsideNested⟩)
+  let nested := (nestedLine 0 false .newline toks).map fun line => (⟨line, outsideNested⟩ : Outside)
+  if let some o := Outside.first nested (outsideCases toks) then throw (.outside o)
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let own := names raw
   let (raw, bodies) := withInput toks raw bodies
   let library := (names raw).filter (!own.contains ·)
+  let raw ← (withCases raw).mapError ReadError.rejected
   if let some line := comptimeLine raw declared toks then
     let outside (p : Program) : Option String :=
       let ds := (declaredOn line p).filter fun d => !library.contains (d.owner.getD d.decl.name)

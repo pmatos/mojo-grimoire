@@ -22,7 +22,7 @@ construction or $`p \mathrel{+}= e` calls.
 *Excluded members.* A compile-time member of any value is outside
 the subset, whether read, assigned or called. So are the listed
 members of a list, an array or a range, and the members of a String
-or of a quoted literal that are not specified yet, such as `split` or `splitlines`, when called, or when they are not methods, such as
+or of a quoted literal that are not specified yet, such as `append` or `reserve_bytes`, when called, or when they are not methods, such as
 `ASCII_LETTERS`. Such a method named without a call is rejected. The listed members of a
 number are outside the subset in any use (`unmodelledNumberMembers`), and so are those of a file or a path
 (`unmodelledFileMember`). A bare `__init__` or `__deinit__` on a list
@@ -70,6 +70,20 @@ outside the subset. So is a pointer with an origin of any value, such as
 use of such a pointer keeps every variable in scope alive.
 :::
 
+:::readable MojoGrimoire.Parse.viewListOutside MojoGrimoire.Parse.holdsViews MojoGrimoire.Parse.outsideViewList MojoGrimoire.Parse.outsideViewListCopy
+*Excluded lists of views.* A list of views comes from `split` or `splitlines`. A list literal
+of views, a copy or a transfer of a list of views, and its methods, such as `append` and
+`pop`, are outside the subset.
+:::
+
+:::readable MojoGrimoire.Parse.outsideTemplate MojoGrimoire.Parse.TypedScope.heldTemplate
+A t-string refers to the variables in its holes. A list, a tuple or an
+Optional that holds a t-string with a hole other than a literal is outside the
+subset, since the variable can change or die while the t-string is held. As an
+argument of a call, only one whose hole holds a struct, or shares a
+variable with another argument, is outside.
+:::
+
 :::readable MojoGrimoire.Parse.Place.typedOutside MojoGrimoire.Parse.Expr.typedOutside MojoGrimoire.Parse.Expr.listTypedOutside (pin := MojoGrimoire.Parse.TyEnv.rangeArgOutside)
 *Definition: in an expression.* The first such construct
 in an inferred expression is found in the order of its text: in a field
@@ -107,7 +121,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 2172450340078814846
+MojoGrimoire.Parse.TypedScope.memberOutside 5366596365789274499
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -121,7 +135,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 16203446679733732982
+MojoGrimoire.Parse.primary 14426924412422129606
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -131,7 +145,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 13302937576502500373
+MojoGrimoire.Parse.Expr.typedOutside 9297038263664598441
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
@@ -149,9 +163,9 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
-MojoGrimoire.Parse.TypedScope.methodOutside 11672670621312987379
+MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
+MojoGrimoire.Parse.inferSimpleStmt 17411029542932039759
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
@@ -174,4 +188,16 @@ MojoGrimoire.Parse.outsideForeignText 1066798363809315425
 MojoGrimoire.Parse.foreignTaken 2209396998078946760
 
 MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
+
+MojoGrimoire.Parse.viewListOutside 4985706770234207561
+
+MojoGrimoire.Parse.holdsViews 7002583954608872122
+
+MojoGrimoire.Parse.outsideViewList 1239325242473434725
+
+MojoGrimoire.Parse.outsideViewListCopy 331845555367959175
+
+MojoGrimoire.Parse.outsideTemplate 3814240925946094434
+
+MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 ```
