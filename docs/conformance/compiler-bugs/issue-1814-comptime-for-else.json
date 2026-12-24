@@ -1,0 +1,38 @@
+{
+  "issue": 1814,
+  "title": "a value of which the `else` of a `comptime for` reads a field is destroyed once per iteration, before it is read",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Resource:\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n        print(\"make\", id)\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.id)\n\n\ndef main():\n    var r = Resource(5)\n    comptime for i in range(2):\n        print(\"step\", i)\n    else:\n        print(\"use\", r.id)\n",
+  "compiler": "prints `make 5`, `destroy 5`, `step 0`, `destroy 5`, `step 1`, `use 5`, `destroy 5` at the default level and with -O0: `r` is destroyed at the start of each iteration, read, and destroyed again",
+  "fixed": "prints `make 5`, `step 0`, `step 1`, `use 5`, `destroy 5`, as the same program with a run-time `for` does",
+  "model": "does not read `else` on a `comptime for` yet (`comptime-if/for_else`, #1814), so it rejects the program as a syntax error",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `comptime for` with an `else` that reads a field destroys the value once per iteration, before it is read\n\n### Bug description\n\nA value is declared before a `comptime for`, and only a field of it is read, in the loop's `else`. The compiler destroys the value at the start of every iteration, reads the field of the destroyed value in the `else`, and destroys it once more. A loop of `n` iterations runs the destructor `n + 1` times, so a value that owns memory is freed more than once.\n\n### Steps to reproduce\n\n```mojo\nstruct Resource:\n    var id: Int\n\n    def __init__(out self, id: Int):\n        self.id = id\n        print(\"make\", id)\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.id)\n\n\ndef main():\n    var r = Resource(5)\n    comptime for i in range(2):\n        print(\"step\", i)\n    else:\n        print(\"use\", r.id)\n```\n\n### Expected behavior\n\n`make 5`, `step 0`, `step 1`, `use 5`, `destroy 5`. A run-time `for` in place of `comptime for` prints this.\n\n### Actual behavior\n\n```\nmake 5\ndestroy 5\nstep 0\ndestroy 5\nstep 1\nuse 5\ndestroy 5\n```\n\nThe same at the default level, with `-O0`, `-O1` and `-O2`, and with `mojo run`. There is no error or warning.\n\nWith a field that owns memory it is a memory error. Built with `-O0 --sanitize address`, this program stops with `heap-use-after-free` in the destructor of `List`:\n\n```mojo\n@fieldwise_init\nstruct Config(Movable):\n    var names: List[String]\n    var size: Int\n\n\ndef main():\n    var c = Config([String(\"a name that is too long to be stored inline\")], 7)\n    comptime for i in range(2):\n        print(\"step\", i)\n    else:\n        print(\"size\", c.size)\n    print(\"end\")\n```\n\nWhen the `else` reads the list instead, with `print(\"name\", c.names[0])`, the program is rejected: `field 'c.names._storage._alloc' destroyed out of the middle of a value, preventing the overall value from being destroyed`. With a run-time `for` it builds and prints the name. The same error comes when the `else` calls a method on a field, as in `p.a.bump()`.\n\nIt also happens:\n\n- when the `else` stores the field in a variable, passes it to a function or changes it, as `r.id += 1` does;\n- when the body of the loop reads the field too, or has a `continue`;\n- over a list, `comptime for i in [\"a\", \"b\"]`, and with a single iteration;\n- with a value that is a `var` argument, and in a generic function.\n\nIt does not happen:\n\n- when the `else` uses the whole value, as an argument or by calling a method on it;\n- when the value or its field is also used after the loop;\n- when the body has a `break` under a run-time condition, or the read in the `else` stands under one;\n- when the loop has no iterations.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: four searches of the issues of modular/modular, for `comptime for` with `else`, for values destroyed in one, and for the text of the error, found no report of this."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found on 2026-12-23 by turning the run-time loops over constant ranges of recorded programs into `comptime for`, which must not change what they do.",
+    "2026-12-23: every variant in the draft was run on the pin. Related: D-0015, D-0018 and D-0022, which are about run-time loops and fields. A run-time `for` is right here."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: no value may be destroyed twice, or read once destroyed"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "on the pin: as above, at every level. Not run on a later nightly yet"
+  }
+}
