@@ -9,8 +9,11 @@ files, `input()` and arguments. Rejected: asking the real system during a run,
 which would make a result depend on the machine.
 
 - **What it holds:** the arguments, the variables of the environment, the bytes
-  of standard input, and the files and directories below the directory where the
+  of standard input, a clock, and the files and directories below the directory where the
   program runs. By default there is none of it but the program's own name.
+- **The clock** starts at a fixed time and moves only when the program reads it,
+  by a fixed step, or sleeps (#1906). So two runs print the same, and a loop
+  that waits for some time to pass ends. The step is a choice, not a rule.
 - **The operations** follow Linux: a descriptor is the lowest free number, each
   has a position of its own, and an error has the number that `errno` would
   have. On 1,500 random sequences, 56,280 operations, the results and the files

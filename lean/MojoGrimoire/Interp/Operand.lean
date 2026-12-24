@@ -320,7 +320,7 @@ once the body returns. -/
 def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM Env
   | prm :: prms, args => do
     if prm.conv == .out && prm.name != "self" then
-      let cell ← alloc (← blankOf prog fuel prm.ty)
+      let cell ← allocAs prm.ty (← blankOf prog fuel prm.ty)
       let rest ← bindParams prog fuel prms args
       pure ((prm.name, ⟨cell, false, prm.ty, false, prm.conv⟩) :: rest)
     else match args with
@@ -331,8 +331,10 @@ def bindParams (prog : Program) (fuel : Nat) : List Param → List Arg → EvalM
           | .place r => do
             unless prm.conv == .out do discard (readRef r (elements := false))
             pure ⟨r, prm.conv == .owned, prm.ty, false, prm.conv⟩
-          | .value v => do pure ⟨← alloc v.narrow, prm.conv == .owned, prm.ty, false, prm.conv⟩
-          | .temp r | .tempWith r _ _ => pure ⟨r, false, prm.ty, false, prm.conv⟩
+          | .value v => do pure ⟨← allocAs prm.ty v.narrow, prm.conv == .owned, prm.ty, false, prm.conv⟩
+          | .temp r | .tempWith r _ _ => do
+            noteArray r.loc prm.ty
+            pure ⟨r, false, prm.ty, false, prm.conv⟩
         pure ((prm.name, b) :: bound)
   | [], _ => pure []
 

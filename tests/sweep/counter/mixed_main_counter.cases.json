@@ -1,0 +1,3 @@
+{"template": "mixed_main_counter.template", "cases": [
+{"name": "co_unkey", "statements": ["var c = Counter[MV]()"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Counter' parameter 'V' has 'Equatable & Hashable & Copyable & Deinitable' type, but value has type 'AnyStruct[MV]'"}
+]}

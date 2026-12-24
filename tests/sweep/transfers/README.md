@@ -111,7 +111,9 @@ getter's result. A *transfer* is a place followed by `^`.
    A field that is assigned again before anything uses it is like a
    variable, and gets no copy (`cf_store_replaced*`,
    `cf_store_member_replaced`); an element gets one (`cf_elem_replaced`).
-   `x = x` and `h.t = h.t` do nothing (`cf_set_self`, `cf_store_self*`).
+   `x = x` and `h.t = h.t` copy nothing (`cf_set_self`, `cf_store_self*`).
+   Whether a value is built in its target or moves there is in
+   [assigned-values](../assigned-values/README.md).
 4. A transfer `p^` given to an owning destination takes the value out of
    `p` with no copy, and leaves `p` uninitialized: reading it later is
    `uninitializedUse` (`ic_va_xT_u`) until it is assigned again
@@ -260,8 +262,8 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,270 of the 1,306 recorded probes here. The other
-36 are listed in `../behind.json` under #1594. Rule 3's moves at a last
+The model agrees with 1,282 of the 1,306 recorded probes here. The other
+24 are listed in `../behind.json` under #1594. Rule 3's moves at a last
 use, rule 5's transfers to a read or `ref` parameter and `@fieldwise_init`
 borrowing a register-passable trivial field are modelled since the first
 step-4 PR of this feature, rule 1's `ref` bindings to values since
@@ -278,7 +280,7 @@ use since the one after it. The rest, by cause:
   call may raise or the reference may point into the same list: the model
   ends it when the new one is stored (`cr_raises`, `cr_elem_overlap`).
 - A field or element that is replaced later, which the model copies as if
-  its old value were still needed (rule 3, 10 of the `cf_*` and 5 of the
+  its old value were still needed (rule 3, 7 of the `cf_*` and 4 of the
   `fr_*` probes).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),
   and `Int(5)` is not read as a value (`rv_intctor`).
@@ -287,6 +289,9 @@ use since the one after it. The rest, by cause:
   keyword `T(copy=x)` (`rp_rb_copykw`, `rv_ccopyT`).
 - `deinit` arguments: `dn_*_take_self`, which the model runs into an
   uninitialized value instead of rejecting (#658).
+- A variable passed by its bare name at its last use, with a `ref` name
+  among the other arguments, runs its move initializer (`pass_beside_ref`,
+  found by the closures' random programs).
 - The folded issues' probes still listed before this family: i1187,
   i1204, i1303, i1525, i758_2.
 

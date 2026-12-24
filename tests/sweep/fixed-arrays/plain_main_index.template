@@ -1,0 +1,7 @@
+from std.utils import Index
+
+
+def main() raises:
+#each
+    $body
+#end

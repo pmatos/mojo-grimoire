@@ -1,12 +1,10 @@
 {
   "note": "Probes of tests/sweep/with/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "with/as_typed": 1821,
     "with/ent_static": 1821,
     "with/gen_trait_err": 1821,
     "with/to_index_optional": 1821,
     "with/to_index_tuple": 1821,
-    "with/to_sum": 1821,
     "with/ty_fn_raisesO": 1821,
     "with/typed_enter": 1821,
     "with/x_Bool2_boom": 1821,

@@ -15,9 +15,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- What stands for the comprehension `e`: a variable of the type that it has
 where nothing expects one, added to the types in scope. -/
 def BodyScope.typedStandIn (sc : BodyScope) : Expr → Option (StateM TyEnv Expr)
-  | .call "$listcomp" es => some do
+  | .call "$comp" es => some do
     let env ← get
-    let (_, st) := (sc.lower .unknown (.call listCompCall es)).run { env }
+    let (_, st) := (sc.lower .unknown (.call compCall es)).run { env }
     let x := condMark ++ toString env.vars.length
     let t := (st.env.lookup x).getD .unknown
     set { env with vars := (x, t) :: env.vars }
@@ -28,7 +28,7 @@ def BodyScope.typedStandIn (sc : BodyScope) : Expr → Option (StateM TyEnv Expr
 clauses that it holds, the first in the text first. -/
 def Stmt.comprehensions (s : Stmt) : List Expr :=
   (((Stmt.visit (m := StateM (List Expr)) fun
-    | .call "$listcomp" [e] => some do
+    | .call "$comp" [e] => some do
       modify (e :: ·)
       pure (.call noneCall [])
     | _ => none) s).run []).2.reverse

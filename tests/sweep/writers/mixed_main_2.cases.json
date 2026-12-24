@@ -1,0 +1,7 @@
+{"template": "mixed_main.template", "cases": [
+{"name": "xa_arg_transfer", "statements": ["var b = Buf()\nvar t = T(1)\nb.write(t^, T(2))\nprint(b.s)"], "outcome": "finished", "stdout": ["new 1", "new 2", "write 1", "write 2", "del 2", "del 1", "[T][][1][T][][2]"]},
+{"name": "xa_list_of_writers", "statements": ["var bs = List[Buf]()\nbs.append(Buf())\nbs[0].write(\"a\", Q(1))\nQ(2).write_to(bs[0])\nprint(bs[0].s)"], "outcome": "finished", "stdout": ["[a][<][][1][>][<][][2][>]"]},
+{"name": "xa_order_receiver", "statements": ["var s = String(\"a\")\ns.write(e(1), e(2), Q(e(3)))\nprint(s)"], "outcome": "finished", "stdout": ["e 1", "e 2", "e 3", "a12<3>"]},
+{"name": "xa_temp_writer", "statements": ["Q(1).write_to(Buf())"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'write_to': value passed to mutable argument 'w' must be mutable"},
+{"name": "xa_temp_writer_write", "statements": ["Buf().write(\"a\")"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'write': invalid use of mutating method on rvalue of type 'Buf'"}
+]}

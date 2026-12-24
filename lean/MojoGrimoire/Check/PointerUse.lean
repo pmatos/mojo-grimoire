@@ -77,8 +77,11 @@ def pointees (prog : Program) (p : Place) (m : Name) : CheckM (Option (List Plac
   tryCatch (do pure (pointeesOf m (← placeTy prog p))) fun _ => pure none
 
 /-- The type `t` written before the pointer `e`, which has the type `u`, when
-`e` can be made one of that type (`pointerGiven`). -/
-def givenPointer (t u : Ty) : CheckM Ty := do
+`e` can be made one of that type (`pointerGiven`). A cast of the origin
+leaves as it was whether the pointer may change its target. -/
+def givenPointer (t u : Ty) (e : Expr) : CheckM Ty := do
+  if e matches .method _ "unsafe_origin_cast" _ && (pointerTy? t).map (·.2.1) != (pointerTy? u).map (·.2.1) then
+    throw (.typeMismatch t u)
   unless pointerGiven t u do throw (.noMatchingInit t)
   pure t
 

@@ -1,0 +1,37 @@
+{
+  "issue": 1820,
+  "title": "A t-string inside another t-string prints garbage when a variable it refers to is assigned later",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def main():\n    var y = 2\n    var t = t\"{y}\"\n    print(t\"[{t}]\")\n    y = 9\n    print(t)\n",
+  "compiler": "accepts the program, which prints `[` and a number that differs in each run, `]` and `9` at the default level and with -O1; with -O0 it prints `[2]` and `9`",
+  "fixed": "proposed, not ruled: prints `[2]` and `9`",
+  "model": "prints `[2]` and `9`. The probes of #1820 left the program out",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A t-string inside another t-string prints garbage when a variable it refers to is assigned later\n\n### Bug description\n\n`print(t\"[{t}]\")`, where `t` is a t-string held in a variable, prints a wrong value for a variable that `t` interpolates when that variable is assigned after the `print`. It looks as if the optimizer takes the first value for dead at that `print`, though the inner t-string still refers to it.\n\n### Steps to reproduce\n\n```mojo\ndef main():\n    var y = 2\n    var t = t\"{y}\"\n    print(t\"[{t}]\")\n    y = 9\n    print(t)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n[2]\n9\n```\n\nThis is what the program prints with `-O0`, and `print(\"[\", t, \"]\")` in place of the nested t-string prints `[ 2 ]`.\n\n### Actual behavior\n\nAt the default level and with `-O1` the first line holds another number, a different one in each run:\n\n```\n[140720654272288]\n9\n```\n\n`String(t\"[{t}]\")` is wrong too, and so is a `Float64`. With a `String` the text is missing:\n\n```mojo\ndef main():\n    var s: String = \"a text\"\n    var t = t\"{s}\"\n    print(t\"[{t}]\")\n    s = \"d\"\n    print(t)\n```\n\nprints `[]` and `d` instead of `[a text]` and `d`. Without the later assignment and the later `print(t)`, the output is right.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: found with random programs that write t-strings. The draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for it yet."
+  },
+  "notes": [
+    "2026-12-23: found by random programs with t-strings, compared with the model (#1820). The programs of the draft ran on the pin, at the default level, with -O1 and with -O0."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at -O3 and with -O1; with -O0 the output is right; no newer nightly was run"
+  }
+}

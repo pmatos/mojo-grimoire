@@ -1,0 +1,14 @@
+{"template": "set21.template", "cases": [
+{"name": "am_noinit", "statements": ["def main():\n    var a: ArcPointer[Int]\n    print(a[])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "am_movedout", "statements": ["def main():\n    var a = ArcPointer(1)\n    var b = a^\n    print(a[])"], "outcome": "rejected", "class": "uninitializedUse", "diagnostic": "use of uninitialized value 'a'"},
+{"name": "am_wrongtype", "statements": ["def main():\n    var a: ArcPointer[Int] = ArcPointer(String(\"x\"))\n    print(a[])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'ArcPointer[String]' value to 'ArcPointer[Int]'"},
+{"name": "am_value", "statements": ["def main():\n    var a: ArcPointer[Int] = 3\n    print(a[])"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'ArcPointer[Int]'"},
+{"name": "am_assign_type", "statements": ["def main():\n    var a = ArcPointer(1)\n    a[] = String(\"x\")"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'String' value to 'Int'"},
+{"name": "am_float", "statements": ["def main():\n    var a = ArcPointer[Float64](3)\n    a[] += 1\n    print(a[])"], "outcome": "finished", "stdout": ["4.0"]},
+{"name": "am_name", "statements": ["struct ArcPointer:\n    var x: Int\n\n    def __init__(out self):\n        self.x = 1\n\n\ndef main():\n    print(ArcPointer().x)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "cannot define a struct here with name 'ArcPointer'"},
+{"name": "am_var_name", "statements": ["def main():\n    var ArcPointer = 3\n    print(ArcPointer)"], "outcome": "finished", "stdout": ["3"]},
+{"name": "am_noarg", "statements": ["def f(a: ArcPointer):\n    print(a.count())\n\n\ndef main():\n    f(ArcPointer(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "am_attr", "statements": ["def main():\n    var a = ArcPointer(1)\n    print(a.value)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'ArcPointer[Int]' value has no attribute 'value'"},
+{"name": "am_eqtypes", "statements": ["def main():\n    print(ArcPointer(1) == ArcPointer(1.0))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__eq__': value passed to 'rhs' cannot be converted from 'ArcPointer[Float64]' to 'ArcPointer[Int]'"},
+{"name": "am_isnone", "statements": ["def main():\n    print(ArcPointer(1) is None)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__is__': value passed to 'rhs' cannot be converted from 'None' to 'ArcPointer[Int]'"}
+]}

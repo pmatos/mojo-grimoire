@@ -5,7 +5,6 @@
     "views/al_inner_ret3": 1225,
     "views/al_ternary": 1225,
     "views/al_ternary_conv": 1225,
-    "views/er_empty_list_slice": 1225,
     "views/er_excl_vs_imm": 1225,
     "views/er_ternary_origin": 1225,
     "views/er_ternary_same": 1225,

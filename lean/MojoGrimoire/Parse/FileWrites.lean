@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.TemplateParts
 
 /-!
 The calls that write values to an open file (#1821): `f.write(a, b)` and
@@ -24,8 +25,15 @@ def isFileHandle (prog : Program) (s : Name) : Bool :=
 def isLibraryPath (prog : Program) (s : Name) : Bool :=
   (s == "Path" || s == "Path[]") && (findStruct prog s).any (·.methods.any (·.name == "$open"))
 
+/-- The arguments of a call that writes `values` with the layout `l`, whose
+first one `mark` gives. The parts of a t-string are arguments of their own. -/
+def fileArgs (env : TyEnv) (mark : TextLayout → Expr) (values : List Expr) (l : TextLayout := {}) : List Expr :=
+  let (l', parts) := splitLayout (env.writtenArgs l values)
+  mark (l'.getD l) :: parts
+
 /-- The text that the values `values` write to a file with the layout `l`. -/
-def fileText (values : List Expr) (l : TextLayout := {}) : Expr := .call "String" (l.fileMark :: values)
+def fileText (env : TyEnv) (values : List Expr) (l : TextLayout := {}) : Expr :=
+  .call "String" (fileArgs env TextLayout.fileMark values l)
 
 /-- The call that stands for one that writes the values `values`, when one of
 them has no text: `print` reports it. -/
@@ -33,18 +41,18 @@ def unwritten (prog : Program) (env : TyEnv) (values : List Expr) : Option Expr 
   let textless := values.any fun e => (inferExpr prog env .unknown e).2.any fun t => !printable prog t
   if textless then some (.call "print" values) else none
 
-/-- The call that writes `values` with the first argument `mark` to the output of the
+/-- The call that writes with the arguments `args` (`fileArgs`) to the output of the
 program that the place `p` holds. -/
-def printToOutput (p : Place) (values : List Expr) (mark : Expr) : Expr :=
-  .call "print" (mark :: values ++ [.place (.field p "$file")])
+def printToOutput (p : Place) (args : List Expr) : Expr :=
+  .call "print" (args ++ [.place (.field p "$file")])
 
 /-- The call `p.write(values)` on an open file of the type `s`. What the
 program writes to one of its outputs stands there before the values die. -/
 def writeToFile (prog : Program) (env : TyEnv) (s : Name) (p : Place) (values : List Expr) : Expr :=
   (unwritten prog env values).getD <|
     if s == outputType && !p matches .deref .. then
-      printToOutput p values directMark
-    else .method p (boundCallee "write") [fileText values]
+      printToOutput p (fileArgs env TextLayout.directMark values)
+    else .method p (boundCallee "write") [fileText env values]
 
 /-- The method `m` of the library's type `s` of a file or of a path, called on
 `p` with `values` given by the names `names`, if it writes the text of its
@@ -56,7 +64,7 @@ def writeText? (prog : Program) (env : TyEnv) (s : Name) (p : Place) (m : Name) 
     if isFileHandle prog s && names.all (·.isNone) then some (writeToFile prog env s p values) else none
   | "write_text", [none], [e] | "write_text", [some "value"], [e] =>
     if isLibraryPath prog s && (unwritten prog env [e]).isNone then
-      some (.method p (boundCallee "write_text") [fileText [e]]) else none
+      some (.method p (boundCallee "write_text") [fileText env [e]]) else none
   | _, _, _ => none
 
 /-- The call of `print` with the arguments `values`, given by the names
@@ -83,9 +91,9 @@ def printToFile (prog : Program) (env : TyEnv) (names : List (Option Name)) (val
     | _ => none
   let (sep, stop) := (← layout "sep" " ", ← layout "end" "\n")
   guard (given.all fun (n, e) => n.all (["file", "sep", "end"].contains ·) || (n == some "flush" && e matches .bool _))
-  let layout : TextLayout := ⟨some plain.length, some (plain.length + 1)⟩
+  let layout : TextLayout := { sep := some plain.length, stop := some (plain.length + 1) }
   (unwritten prog env plain).getD <|
-    if s == outputType then printToOutput p (plain ++ [sep, stop]) layout.outputMark
-    else .method p "$print" [fileText (plain ++ [sep, stop]) layout]
+    if s == outputType then printToOutput p (fileArgs env TextLayout.outputMark (plain ++ [sep, stop]) layout)
+    else .method p "$print" [fileText env (plain ++ [sep, stop]) layout]
 
 end MojoGrimoire.Parse

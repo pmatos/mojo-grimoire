@@ -19,17 +19,22 @@ $$`\begin{array}{lcl}
 \mathit{names} & ::= & x~(,~x)^* \mid (x~(,~x)^*~,^?)
 \end{array}`
 
-An import stands among the declarations of a file. It may name `Hasher`,
-`Hashable` and `hash` of the module `std.hash`, `Dict`, `List`, `Optional` and `Set` of
+An import stands among the declarations of a file. It may name `Atomic` of the
+module `std.atomic`, `Hasher`,
+`Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
 `std.collections`, and `DictEntry` of `std.collections.dict`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. It may also name the functions of `std.math`, `std.testing` and
-`std.bit` that the section on types of the library lists, the constants `pi`,
-`tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the
-names of `std.ffi` that the section on C functions lists, and the questions
-about the build of `std.sys`, which the chapter on compile-time code describes.
-Those stand in inner modules of `std.sys` too. For files and input it may name
+for them. It may also name the functions of `std.math`, `std.testing`,
+`std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
+library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
+`pack_bits`, `ArcPointer`, `Allocation`, `Layout`, `alloc` and `dealloc` of
+`std.memory`, the names of `std.ffi` that the section on C
+functions lists, and the questions about the build of `std.sys`, which the
+chapter on compile-time code describes. Those stand in inner modules of
+`std.sys` too, `exit` in `std.sys.terminate`, `prefetch` in
+`std.sys.intrinsics`, and `size_of` and `align_of` in `std.sys.info`. For files
+and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
 changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
@@ -39,10 +44,10 @@ forms and rules of their own.
 
 :::readable MojoGrimoire.Parse.importsOf MojoGrimoire.Parse.setCalls
 *Rule: the scope of an import.* An imported name is known in the whole file,
-also before the line that imports it. `Hasher`, `DictEntry`, `Set` and the names of
-`std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
-`std.sys`, `std.os` and `std.os.path` are known only in a file that imports
-them. The other names above are known in every file. A set literal
+also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and the
+names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`,
+`std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
+a file that imports them. The other names above are known in every file. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
@@ -64,14 +69,13 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 17956304395595003713
+MojoGrimoire.Parse.importable 4046057740352710284
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

@@ -14,11 +14,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 /-- What a run of a program of several files gives: its lines, the kind,
 the file and the line of an error of an import, the class of another
-rejection, or another way to end. -/
+rejection, the file and the line of a syntax error, or another way to end. -/
 private inductive Result where
   | prints (lines : List String)
   | linkError (kind : LinkErrorKind) (file : String) (line : Nat)
   | rejected (className : String)
+  | syntaxError (file : String) (line : Nat)
   | other
   deriving BEq
 
@@ -39,6 +40,7 @@ private def runFiles (fs : List (String × List String)) : Result :=
       | none => .rejected (CheckError.className r.error)
     match j.parse with
     | .error (.rejected r) => rejected r
+    | .error (.syntax e) => let (file, line) := j.place e.line; .syntaxError (showFile file) line
     | .error _ => .other
     | .ok prog => match run prog 100000 with
       | .finished out => .prints out
@@ -53,6 +55,19 @@ private def main (body : List String) : List String := "def main():" :: body.map
 #guard runFiles [("main", ["from p.m import (", "    f, S as T,", ")"] ++ main ["print(f(), T(3).n)"]),
     ("p/__init__", []),
     ("p/m", f 1 ++ ["@fieldwise_init", "struct S:", "    var n: Int"])] == .prints ["1 3"]
+
+-- A docstring goes with its constant, needed or not, and a constant that a
+-- trait asks for is needed (`ds_both`, `ds_none_used`, `ds_trait`).
+private def documented : List String :=
+  ["    comptime A = 1", "    \"\"\"First.\"\"\"", "    comptime B = 2", "    \"\"\"Second.\"\"\""]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]), ("a", "struct P:" :: documented)] ==
+  .prints ["1"]
+#guard runFiles [("main", "from a import P" :: main ["print(P(3).x)"]),
+    ("a", ["@fieldwise_init", "struct P:", "    var x: Int"] ++ documented)] == .prints ["3"]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
+    ("a", ["trait T:", "    comptime A: Int", "    comptime B: Int", "struct P(T):"] ++ documented)] == .prints ["1"]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
+    ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .other
 
 -- `import`, `import … as` and `import *` (`imp`, `imp_as`, `star`).
 #guard runFiles [("main", ["import a", "import p.m", "import p.m as x", "from b import *"] ++
@@ -194,5 +209,20 @@ private def noValue : List String := ["def g() -> Int:", "    var x: Int", "    
 #guard !importsFiles "from std.hash import Hasher\ndef main():\n    pass"
 #guard importsFiles "from std.hash import Hasher as H\ndef main():\n    pass"
 #guard importsFiles "def main():\n    import a"
+
+-- A syntax error in another file comes after those of the main file, where the
+-- declaration that has it is needed (`random_syntax_*`).
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)", "print(nosuch)"]), ("a", ["def f(x: Int):", "    print(1 +)"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)"]), ("a", ["def f(x: Int):", "    print(nosuch)", "    print(1 +)"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)"]), ("a", ["def f(x: Int):", "    print(1 +)", "    print(nosuch)"])] ==
+  .syntaxError "a.mojo" 2
+#guard runFiles [("main", ["from a import f"] ++ main ["print(1 +)"]), ("a", ["def f(x: Nope):", "    pass"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", ["from a import f", "struct S:", "    def m(self):", "        print(1 +)"] ++ main ["f(1)"]),
+    ("a", ["def f(x: Int):", "    print(nosuch)"])] == .syntaxError "main.mojo" 4
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)"]), ("a", ["def f(x: Int):", "    pass", "def g():", "    print(1 +)"])] ==
+  .prints []
 
 end MojoGrimoireTest.Driver.Files

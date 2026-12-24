@@ -23,7 +23,7 @@ decide what it means for the model to agree with the compiler.
 - `scripts/conformance.py` (runs the suite and compares results)
 - `tests/conformance/known.json` (accepted disagreements)
 - `tests/conformance/behind.json` and `scripts/conformance_lists.py` (the programs that may disagree since the pin moved, and who may list one; added on 2026-12-16 for #1427)
-- `tests/conformance/diagnostics.json` (maps compiler messages to error classes)
+- `tests/conformance/diagnostics.json` and `tests/conformance/diagnostics-*.json` (map compiler messages to error classes)
 - `lean/MojoGrimoireCheck.lean` (the trusted-declaration check)
 - `lean/MojoGrimoireTest/Axioms.lean` (the axiom check)
 - `lean/MojoGrimoireTest/AxiomsGuard.lean` (the guard tests that pin what the axiom check excuses)
