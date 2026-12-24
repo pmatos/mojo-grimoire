@@ -1,8 +1,10 @@
 import MojoGrimoire.Check.LoopReplay
 import MojoGrimoire.Check.Declarations
+import MojoGrimoire.Check.Evaluated
 import MojoGrimoire.Check.Params
 import MojoGrimoire.Check.Resolve
 import MojoGrimoire.Check.Traits
+import MojoGrimoire.Core.StaticMethods
 
 /-!
 The checking of whole programs: their declarations, and the body of every
@@ -50,7 +52,7 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
       sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do
-      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
+      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
       checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
@@ -71,15 +73,18 @@ When the body has a
 `break` or a `continue` outside any loop that can be reached, it gives
 that error (`notInLoop`, #276); otherwise, when it can reach its end and
 the function returns a result, it gives the missing return. The flow phase
-reports either before its other errors (`checkFlow`). Otherwise the state
+reports either before its other errors (`checkFlow`). The type phase then checks the
+body at `place` of a function that the compiler evaluates itself (`checkEvaluated`).
+An `@unavailable` function has no body to check. Otherwise the state
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
     (owner : Option (Option Name) := none)
-    (resolved : List Name := resolvedInOrder prog) :
+    (resolved : List Name := resolvedInOrder prog) (place : Name := fd.name) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
     (owner.join.elim fd.name (· ++ "." ++ fd.name))
+  if isUnavailable prog place then return (none, [])
   let start : State :=
     { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase,
       stage, resolved, raises := fd.raises.written }
@@ -90,6 +95,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
       if fd.result != Ty.noneType || fd.origin.isSome then return some (CheckError.missingReturn fd.name)
       checkExit prog
       return none).run start
+  if phase == .type then checkEvaluated prog place fd missing.isSome
   pure (missing, s.events)
 
 /-- Checks a function. An instance of a generic function is not checked
@@ -116,6 +122,7 @@ def checkMethod (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage)
     Except CheckError BodyResult := do
   methodSignature prog s fd (Thunk.mk fun _ => resolvesBefore prog (some s, fd.name))
   checkBody prog strict phase stage fd (owner := some (some s)) (resolved := resolved)
+    (place := methodCallee s fd.name)
 
 /-- Checks the initializer of the struct `s`: its first parameter is
 `out self`, and it returns nothing. -/
@@ -123,7 +130,7 @@ def checkInit (prog : Program) (strict : Bool) (phase : Phase) (stage : Stage) (
     (fd : FunDecl) (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkInitShape s fd
-  checkBody prog strict phase stage fd (resolved := resolved)
+  checkBody prog strict phase stage fd (resolved := resolved) (place := methodCallee s fd.name)
 
 /-- The member `m` of the struct `sd` that has a body, with where it is
 and its check in a phase, up to a stage: its initializer, its destructor,
@@ -216,7 +223,7 @@ def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Na
   match m with
   | .field _ | .init | .deinit => none
   | .method j =>
-    if sd.methods[j]?.any (repeatMisfit sd.name) then none else
+    if sd.methods[j]?.any (repeatMisfit sd.name · (sd.staticAt j)) then none else
     match memberName sd m with
     | none => none
     | some n =>

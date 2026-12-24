@@ -102,8 +102,9 @@ with `archetype` set: its `conformances` are the parameter's bounds and
 its methods all those its bounds require, inherit or default, every one
 `required`, so that it stands for any type that meets the bounds and has
 only what they promise. `statics` names the methods declared
-`@staticmethod`, which take no receiver: a call names them through the
-struct, `S.m(...)`, or through a type parameter. `implicitInits` gives the
+`@staticmethod`, which take no receiver, the later ones of a name by their
+`overloadName`: a call names them through the
+struct, `S.m(...)`, a type parameter, or a value. `implicitInits` gives the
 initializers declared `@implicit`, which a conversion calls, by their
 positions among the written ones, and the position after them for the one
 that `@fieldwise_init("implicit")` synthesizes. -/

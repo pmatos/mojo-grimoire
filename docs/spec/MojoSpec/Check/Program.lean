@@ -51,7 +51,9 @@ to the stage it is given. A body that holds a `break` or a `continue`
 outside any loop, at a point that can be reached, gives the first such
 statement, `notInLoop` (`exitOutside`); otherwise a body that can reach its end where it
 must return a result gives its missing return instead of the check at a
-return. The flow phase reports either first. The body also gives what the
+return. The flow phase reports either first. The type phase then checks a function that
+Mojo evaluates itself (`checkEvaluated`). An `@unavailable` function has no body to
+check. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 The targets that the pointers among the parameters leave open are places of the
 body that hold a value (`openStates`).
@@ -176,14 +178,13 @@ MojoGrimoire.Check.checkBody 11125398701417692754
 
 MojoGrimoire.Check.resolvesBefore 16836771946665770109
 
-
 MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
 MojoGrimoire.Check.checkFun 15732687240950351195
 
-MojoGrimoire.Check.checkMethod 5527659957031506408
+MojoGrimoire.Check.checkMethod 2799704714088807232
 
-MojoGrimoire.Check.checkInit 5030637983216243067
+MojoGrimoire.Check.checkInit 12304796877950364728
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 
@@ -207,5 +208,5 @@ MojoGrimoire.Check.addGroup 7937699955569334868
 
 MojoGrimoire.Check.orderedMembers 2681722733459363892
 
-MojoGrimoire.Check.repeatedBefore 6751916385541780018
+MojoGrimoire.Check.repeatedBefore 706998444008928138
 ```

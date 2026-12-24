@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferHandlers MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.testedLoop
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferHandlers MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.testedLoop MojoGrimoire.Parse.BodyScope.inferStmt
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that
@@ -55,6 +55,12 @@ not hold. The body of a `try` is inferred before its handlers, since the types o
 errors that it raises give each handler's variable its type (`handledTry`). A
 `with` is replaced by what it stands for once its manager is inferred, and its
 body once the target has its type.
+:::
+
+:::readable MojoGrimoire.Parse.loopKept
+*Rule: places in the pattern of a loop.* In `for xs[f()], b in ps`, each round finds the
+places before any part of the element is assigned, as `xs[f()], b = e` does before
+`e`.
 :::
 
 :::readable MojoGrimoire.Parse.borrowReturned MojoGrimoire.Parse.borrowReturnedIn
@@ -109,6 +115,7 @@ are found apart, by `parseSubset`.
 MojoGrimoire.Parse.FunDecl.inferStart 13840157502979250910
 
 MojoGrimoire.Parse.inferBlock 16279480433419292020
+
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
@@ -140,4 +147,8 @@ MojoGrimoire.Parse.testedLoop 6407391156893366924
 MojoGrimoire.Parse.inferHandlers 3847062977018956429
 
 MojoGrimoire.Parse.inferCases 9207745486848029040
+
+MojoGrimoire.Parse.BodyScope.inferStmt 5361053067310759708
+
+MojoGrimoire.Parse.loopKept 16753278150689624895
 ```

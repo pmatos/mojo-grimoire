@@ -62,9 +62,8 @@ def foreignTextMembers : List Name := ["__len__", "__eq__", "__ne__", "as_bytes"
 def outsideForeignText := "this use of a `CStringSpan`"
 
 /-- A member outside the subset. This includes compile-time members,
-uses of a range that depend on another feature, members
-of a list or array whose types the model lacks, and a struct's static
-method called through a value. -/
+uses of a range that depend on another feature, and members
+of a list or array whose types the model lacks. -/
 def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name) (call : Bool) :
     Option String := do
   let t ← receiver
@@ -98,9 +97,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
     if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
-      some s!"the member `{m}` of a variant" else
-    if (findStruct sc.prog s).any (·.statics.contains (baseName m)) then
-      some "a static method called through a value" else vectorMemberOutside s m
+      some s!"the member `{m}` of a variant" else vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value

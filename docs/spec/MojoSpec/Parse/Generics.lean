@@ -65,7 +65,8 @@ body, whichever type an instance gives it.
 arguments that meet its bounds is the function with each archetype
 replaced by its type argument, in its types and in the calls it holds.
 A keyword in a call through the type parameter still names a parameter of
-the bound's method.
+the bound's method. When a type argument has a static method and an ordinary one of the
+name, the call runs the one of the kind that the bound requires.
 :::
 
 :::readable MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.Program.adding MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds
@@ -126,7 +127,7 @@ MojoGrimoire.Parse.instanceRounds 590891863419091774
 
 MojoGrimoire.Parse.boundMarkers 9547228752930563086
 
-MojoGrimoire.Parse.markVia 15176819777345817630
+MojoGrimoire.Parse.markVia 4879615571725788181
 
 MojoGrimoire.Parse.Program.adding 11717016425435840309
 ```

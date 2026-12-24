@@ -70,11 +70,13 @@ function is instantiated. -/
 def otherType (t : Ty) : Expr := .call (functionName "otherType" [Print.tyText t]) []
 
 /-- The struct that the first of `parts` declares, with the methods of the
-other parts too. -/
+other parts after its own, each static when it is in its part. -/
 def joined : List StructDecl → Option StructDecl
   | [] => none
-  | sd :: parts => some { sd with
-      methods := sd.methods ++ parts.flatMap (·.methods)
-      statics := sd.statics ++ parts.flatMap (·.statics) }
+  | sd :: parts =>
+    let methods := parts.flatMap fun part => part.methods.zipIdx.map fun (fd, i) => (fd, part.staticAt i)
+    some (methods.foldl (init := sd) fun sd (fd, static) => { sd with
+      methods := sd.methods ++ [fd]
+      statics := if static then sd.statics ++ [sd.nextName fd.name] else sd.statics })
 
 end MojoGrimoire.Parse

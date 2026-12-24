@@ -62,16 +62,45 @@ which 25 are recorded (`r_*`).
   it is written `var x` or `ref x` (`t_var`, `t_ref_decl`,
   `t_ref_range_mut`). `(x)` is the same as `x`, and `_` takes any value.
 - Any other target must be a place that may change: a field, an element, or a
-  call that returns a mutable reference. Each iteration assigns the next value
-  to it, and evaluates the calls in it again, once more than there are
-  iterations: before the loop finds that nothing is left (`t_elem`,
-  `t_field`, `t_elem_idx`, `t_call_ref`). The value stays after the loop
-  (`t_break_elem`), and an empty loop assigns nothing (`t_empty`).
+  call that returns a mutable reference (`t_elem`, `t_field`, `t_call_ref`).
+  A target that is none is `immutablePlace`: a literal, a sum, a call that
+  returns a value, a conditional (`tf_lit*`, `tf_val_*`, `tf_tern`).
+- **How often the place is found.** Each iteration finds the place, with the
+  calls in it and the check of its index, and then assigns the next value to it.
+  When the place is found depends on the iterator:
+  - One that gives values is asked after it: a range, a list, array or
+    comprehension that the loop owns, `enumerate`, `zip`, or a struct with a
+    `__next__` (`ti_list_lit`, `ti_list_call`, `ti_list_move`, `ti_comp`,
+    `ti_enum`, `ti_zip`, `ti_own`). So the place is found once more than there are
+    values, before the loop finds that nothing is left, and before the `else`
+    (`t_call_ref`, `tf_call_else`). An index that is out of bounds only then still
+    ends the program, also when there is no value at all (`tf_oob_end`,
+    `tf_oob_empty`).
+  - One that gives references is asked first: a list or an array in a place, the
+    keys and values of a dictionary, a `Set`, a view, `reversed` of a list
+    (`ti_list`, `ti_dict_keys`, `ti_set`, `ti_span`, `ti_rev_list`). The place is
+    then found once for each element.
+
+  A field of a subscript that a setter stores back, as in `for q[f()].n in xs`, is no
+  place to find: only the calls in its index run at that time, and getter,
+  assignment and setter all run when the value is assigned (`ts_range`,
+  `ts_nested`, `ts_elem`, `ts_own`). So at the end of a range the index is
+  computed once more, but the getter is not called (`ts_empty`, `ts_const_empty`),
+  and a variable in the index is read when the value is assigned (`ts_var`).
+
+  Several targets, as in `for xs[f()], k in pairs`, are all found at that time, in the
+  order of the text (`ti_tups*`, `tp_*`). So `for xs[i], k in [(1, 2)]` also looks at
+  `xs[i]` after the last round (`tp_oob_end`).
+
+  `break` skips the last time (`tf_oob_break`, `tf_call_break_else`), and `continue` does not
+  (`tf_call_continue`). A field of a variable needs nothing found.
+- The value stays after the loop (`t_break_elem`), and an empty loop assigns
+  nothing (`t_empty`).
 - The value is copied or moved as an assignment does (`t_elem_T`), but it is
   not converted: an `Int` for a `Float64` element is `typeMismatch`
   (`t_conv`).
 - A subscript with a setter is not such a place (`immutablePlace`,
-  `t_getter`), nor is a value (`t_lit`, `t_call`) or a borrowed one
+  `t_getter`, `ts_whole`), nor is a value (`t_lit`, `t_call`) or a borrowed one
   (`t_readonly`).
 
 ## Where the compiler is likely wrong
@@ -101,23 +130,39 @@ did. No probe records such a program where it matters. It has a draft report
 A field as the target of a loop, whose struct is not used after it, dies twice
 in each iteration (D-0018), so no probe records that either.
 
+A target whose call can raise is rejected as `uninitializedUse` of an
+"(expression temporary)", also in a `try` or a function that `raises`
+(`tf_raise`, `tf_raise_2`), though the same call as the target of an assignment
+is accepted. It has a draft report (#177).
+
 ## Probes
 
 `T` prints when it is made, copied and destroyed. `w_*` and `f_*` are `while`
 and `for` with an `else`, `x_*` where values die and what is initialized
-around it, and `t_*` the targets.
+around it, and `t_*` the targets. `tf_*` are more forms
+of targets, over a range or a list, `ti_*` the kinds of iterators, `ts_*`
+subscripts with a setter, and `tp_*` several targets. In these `e`
+prints its argument and returns it, so it shows when the target is evaluated.
 
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 8
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 20
 probes on which it is behind:
 
-- targets that are values or that a call finds, such as `for e(1) in …`,
-  `for xs[e(1)] in …` and `for idi(n) in …`, which the model does not read
-  (`t_call`, `t_call_ref`, `t_elem_idx`, `t_getter_idx`, `t_lit`, `t_true`);
-- a target with a setter, which the model calls (`t_getter`);
-- a dictionary (`x_else_dict`), which is a feature of its own.
+- a call in parentheses or among several targets, and targets that start with an
+  operator, which it does not read (`tf_*_paren`, `tp_call_value`, `tf_lit_neg`,
+  `tf_tern`, `tf_val_add`, `tf_val_elem`);
+- several places that take the values of a new tuple, which it copies instead of
+  moving them (`tp_T`), a tuple of another length, for which it gives another error
+  (`tp_wrong_len`), and a place that `enumerate` reads (`tp_enum_place`, #1822);
+- a field of a value, which it assigns to (`tf_val_call_field`);
+- a target whose call can raise (`tf_raise*`, see above);
+- a source of which it does not know the type (`tf_ty_src_first`), and iterators
+  that the program declares (`ti_own*`, #2047);
+- moves into an array literal, which are missing without a target too
+  (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself
+  (`tf_call_T_same`).
 
 Three syntax errors (`f_elif`, `f_else_else`, `t_type_ann`) are in
 `tests/parse/small_forms.cases.json`, with the line that the compiler reports.

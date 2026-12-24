@@ -174,6 +174,25 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
       (list.any (env.freePlace prog))
   | _, _ => env.cursorLoop x source t b
 
+/-- Whether the statement `s` binds the place that a loop assigns to (`placeName`), or
+an index of it. -/
+def bindsPlace : Stmt → Bool
+  | .refDecl x _ | .decl x _ _ => x.startsWith placeName
+  | _ => false
+
+/-- The loop `loop` with the body `body`. A body that first finds the place that each
+element is assigned to (#1819) does so before the iterator is asked for an element,
+and so once more than there are elements, when the iterator gives values. One that
+gives references to them is asked first. `kept` finds the places of a target that is a
+pattern (`keptTargets`). -/
+def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : Stmt :=
+  let (before, rest) := if kept.isEmpty then body.span (!bindsPlace ·) else ([], body)
+  let (found, rest) := if kept.isEmpty then rest.span bindsPlace else (kept, rest)
+  if found.isEmpty || (loop.next.getLast? matches some (.refDecl ..)) then
+    .whileLoop loop.more (loop.next ++ kept ++ body) else
+  .whileLoop (.bool true)
+    (before ++ found ++ .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
+
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/
 def ForLoop.located (prog : Program) (loop : ForLoop) : ForLoop :=

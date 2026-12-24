@@ -262,7 +262,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .refDecl x e => do
     if (← get).vars.any (·.name == x) then
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
-    let (t, origins, m) ← refTarget prog sig.name e
+    -- A value is no place that a loop can assign to.
+    let (t, origins, m) ← if x.startsWith placeName then
+      try refTarget prog sig.name e catch
+        | .escapingReference _ | .notAReference | .notAList (.struct _) => throw (.immutablePlace (.var x))
+        | error => throw error
+      else refTarget prog sig.name e
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
     if let .method q g [] := e then
       if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q

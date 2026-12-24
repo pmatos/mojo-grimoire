@@ -127,10 +127,12 @@ def TyEnv.operandCall (prog : Program) (env : TyEnv) (s m : Name) (a b : Expr ×
 /-- The operator that the callee `f` stands for on the operands that `args`
 gives, if it is `is` or `is not`: the method of the left one's struct (#2047),
 or the test of an optional value (`identity`). A chain of comparisons gives
-what the first of them does (`chainCall`). -/
+what the first of them does (`chainCall`), or a static method called through a value,
+which gives what the method does (`throughValueCall`). -/
 def TyEnv.identity (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
   if f == chainCall then some (.call chainCall (args.get.map (·.1)), args.get.head?.bind (·.2)) else
+  if f == throughValueCall then some (.call throughValueCall (args.get.map (·.1)), args.get.getLast?.bind (·.2)) else
   if f != isCall && f != isNotCall then none else
   match args.get with
   | [a, b] =>

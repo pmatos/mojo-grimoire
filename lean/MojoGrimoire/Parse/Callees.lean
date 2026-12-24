@@ -55,7 +55,7 @@ def Callee.spreadPack (c : Callee) (names : List (Option Name)) : Callee :=
     let params := spreadFormals names c.params
     let all := c.cand.fd.params.flatMap fun p =>
       if isPack p.name then ((params.drop i).take n).map (·.1) else [p]
-    { c with cand := ⟨c.copy c.cand.name n, { c.cand.fd with params := all }⟩, params, size := some n }
+    { c with cand := { c.cand with name := c.copy c.cand.name n, fd := { c.cand.fd with params := all } }, params, size := some n }
 
 /-- The declaration that a call whose arguments have the names `names` runs, if
 it runs `c`: the copy for the arguments that its `**k` takes, or, for `**e`, the one that
@@ -70,7 +70,8 @@ def Callee.spread (c : Callee) (names : List (Option Name)) : Callee :=
     else
       let params := spreadKeywords names c.params
       let slots := (params.drop (c.params.length - 1)).map (·.1)
-      let cand : Candidate := ⟨c.keyed c.cand.name spare, { c.cand.fd with params := c.cand.fd.params.dropLast ++ slots }⟩
+      let cand := { c.cand with
+        name := c.keyed c.cand.name spare, fd := { c.cand.fd with params := c.cand.fd.params.dropLast ++ slots } }
       { c with cand, params, keywords := some spare.length }.spreadPack names
   | _, _ => c.spreadPack names
 
@@ -109,7 +110,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   let cands : List Candidate := match funCandidates prog f with
     | [] =>
       let g := (decodeInstance f).elim f (·.1)
-      ((findFun prog g).map fun fd => ⟨f, fd⟩).toList
+      ((findFun prog g).map fun fd => { name := f, fd }).toList
     | cs => cs
   cands.map fun c =>
     let key := (decodeInstance c.name).elim c.name (·.1)
@@ -120,13 +121,13 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
 run, the receiver among their parameters. -/
 def methodCallees (prog : Program) (s m : Name) : List Callee :=
   let cands : List Candidate := match methodCandidates prog (.struct s) m with
-    | [] => (((findStruct prog s).bind (findMethod · m)).map fun fd => ⟨m, fd⟩).toList
+    | [] => ((findStruct prog s).bind fun sd =>
+        (findMethod sd m).map fun fd => { name := m, fd, static := sd.statics.contains m }).toList
     | cs => cs
   let key (n : Name) := heldStruct s ++ "." ++ n
-  let static := (findStruct prog s).any (·.statics.contains m)
   cands.map fun c =>
     let pack := (prog.markers.lookup (key c.name)).bind (·.pack)
-    { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !static, size := pack.map (·.2) }
+    { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !c.static, size := pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, where `views` gives the archetype that `s` stands for, if any: the
@@ -136,10 +137,22 @@ def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : Li
   let cs := methodCallees prog s m
   match (views.lookup s).map fun a => (a, methodCallees prog a m) with
   | some (a, [r]) =>
-    match cs.find? fun c => fitsRequirement prog a s r.cand.fd c.cand.fd with
+    match cs.find? fun c => c.cand.static == r.cand.static && fitsRequirement prog a s r.cand.fd c.cand.fd with
     | some c => [{ c with params := (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f) }]
     | none => cs
   | _ => cs
+
+/-- The declarations `cs` of a method as a call through a value sees them: the
+receiver is no argument, but a static method has none (#1819). -/
+def throughValue (cs : List Callee) : List Callee :=
+  cs.map fun c => if c.cand.static then c else { c with params := c.params.drop 1, receiver := false }
+
+/-- Whether finding the place `p` runs nothing: it holds no subscript and no
+call. -/
+def foundFreely : Place → Bool
+  | .var _ => true
+  | .field p _ | .transferred p => foundFreely p
+  | .index .. | .deref .. => false
 
 /-- The initializers that a construction of the struct `sd` may run
 (`initCandidates`): its own, and the one that `@fieldwise_init` synthesizes,

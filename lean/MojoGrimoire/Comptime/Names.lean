@@ -4,6 +4,7 @@ import MojoGrimoire.Comptime.Turns
 import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.TraitDecls
+import MojoGrimoire.Core.StaticMethods
 
 /-!
 What a name stands for: a variable of the running program, a constant, a

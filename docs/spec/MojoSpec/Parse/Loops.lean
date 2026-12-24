@@ -36,6 +36,29 @@ A loop over the codepoints or the bytes of a text binds each as a value that may
 change. A loop over a list of views binds each view, also with `for var`.
 :::
 
+:::readable MojoGrimoire.Parse.bindsPlace MojoGrimoire.Parse.ForLoop.run
+*Rule: when a loop finds the place that it assigns to.* In `for f(i) in range(2)`
+the iterator gives values: a range, or what a traversal takes out of a list of its
+own. The round finds the place before it asks the iterator for a value, so `f`
+is called three times, the last time before the loop finds that nothing is left:
+
+```
+while True:
+    ref r = f(i)
+    if not more:
+        break
+    r = next
+    b
+```
+
+That last call can fail, as an index out of bounds does, and it runs before the
+`else` of the loop. A `break` in the body skips it. An iterator that gives
+references, such as one over a list in a place, is asked first, so the place is
+found once for each element. When the target is a pattern, as in
+`for xs[f(i)], k in pairs`, all of its places are found there, in the order of the
+text.
+:::
+
 :::readable MojoGrimoire.Parse.unusedName MojoGrimoire.Parse.lateName MojoGrimoire.Parse.ownElement MojoGrimoire.Parse.TyEnv.elementName MojoGrimoire.Parse.ForLoop.renamed
 *Rule: an element that the body does not read itself.* An element that the loop
 owns, whose name no statement of the body reads itself, first exists without
@@ -71,4 +94,8 @@ MojoGrimoire.Parse.ForLoop.located 18032764039092826848
 MojoGrimoire.Parse.TyEnv.cursorLoop 17291338314297586150
 
 MojoGrimoire.Parse.valuePieces 5485697036414942653
+
+MojoGrimoire.Parse.bindsPlace 2534968827495801431
+
+MojoGrimoire.Parse.ForLoop.run 15368473838125193212
 ```

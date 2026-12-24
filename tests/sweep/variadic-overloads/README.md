@@ -16,7 +16,8 @@ differs decides, the lower one wins, and candidates equal in all of them make
 the call `ambiguousCall`.
 
 1. The number of implicit conversions, where that of a literal counts once and
-   that of any other value twice ([overload-costs](../overload-costs/README.md)).
+   that of any other value twice ([overload-costs](../overload-costs/README.md),
+   [overload-conversions](../overload-conversions/README.md)).
    A candidate whose `*xs` and `**k` all stay empty has one more for each of them,
    as much as the conversion of a literal (`hv_*`).
 2. A candidate none of whose `*xs` and `**k` receives an argument comes before one
@@ -34,8 +35,8 @@ the call `ambiguousCall`.
 | an owned value of such a type | 1 | 0 | 1 | 1 | 1 |
 | a place of type `Int` | 0 | 3 | 1 | 1 | 1 |
 | the `Int` that a call returns | 0 | 0 | 1 | 1 | 1 |
-| a literal or constant | 0 | 1 | 1 | 1 | 1 |
-| a constant of type `Bool` | 0 | 3 | 1 | 1 | 1 |
+| a literal of a number | 0 | 1 | 1 | 1 | 1 |
+| another constant, such as `True` or `Int(3)` | 0 | 3 | 1 | 1 | 1 |
 
 A generic, variadic or pack parameter that is `var` costs what `var` costs. A
 default that the call uses costs what a variable passed there would, so

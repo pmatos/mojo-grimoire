@@ -86,6 +86,6 @@ def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
     ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
       let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
       let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
-      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
+      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains (overloadName m k) then fd.params else fd.params.drop 1, all))
 
 end MojoGrimoire.Comptime

@@ -4,6 +4,7 @@ import MojoSpec.Parse.DefaultValues
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.GenericArgs
 import MojoSpec.Parse.BoundCalls
+import MojoSpec.Core.StaticMethods
 import MojoSpec.Parse.Callees
 import MojoSpec.Parse.CallShapes
 import MojoSpec.Parse.KeywordPacks
@@ -41,6 +42,8 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.GenericArgs "The arguments of a generic call" MojoSpec.Parse.GenericArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BoundCalls "The types of bound calls" MojoSpec.Parse.BoundCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.StaticMethods "Static methods of a struct" MojoSpec.Core.StaticMethods (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Callees "Declarations a call may run" MojoSpec.Parse.Callees (level := 1)}
 

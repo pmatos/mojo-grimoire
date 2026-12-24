@@ -46,42 +46,6 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Whether evaluating the place `p` makes the value of a conditional. -/
-def Place.splits (prog : Program) (env : TyEnv) : Place → Bool
-  | .var _ => false
-  | .field p _ | .transferred p => Place.splits prog env p
-  | .index p i => Place.splits prog env p || Expr.splits prog env i || env.indexFirst prog p i || env.indicesWait prog p i
-  | .deref _ e => Expr.splits prog env e
-
-/-- Whether evaluating the expression `e` makes the value of a conditional,
-one that is no reference to two places, or runs a call whose conversions
-wait for its arguments (`TyEnv.waits`). -/
-def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
-  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
-  | .place p | .transfer p | .copy p => Place.splits prog env p
-  | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ | .call "$turned" _ => true
-  | .call "List" [e] => env.gathers prog .unknown e || Expr.splits prog env e || env.waits prog (.call "List" [e]) ||
-      env.writesPart prog (.call "List" [e]) || env.pointsToValue prog (.call "List" [e])
-  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
-      env.pointsToValue prog (.call f es) || f == tupleCall && seesTurns prog && env.elementsTurn prog es true
-  | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es ||
-      seesTurns prog && env.elementsTurn prog es true
-  | .listInit t es => es.any (env.gathers prog t) || Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es
-  | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
-      env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es)
-  | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
-  | .unary _ a | .temp _ a | .withDrops a .. => Expr.splits prog env a
-  | .binary op a b => Expr.splits prog env a || Expr.splits prog env b || env.waits prog (.binary op a b) ||
-      op != .and && op != .or && env.gettersWait prog [a, b]
-
-/-- Whether one of the expressions `es` makes the value of a conditional. -/
-def Expr.listSplits (prog : Program) (env : TyEnv) : List Expr → Bool
-  | [] => false
-  | e :: es => Expr.splits prog env e || Expr.listSplits prog env es
-end
-
-mutual
 /-- The place `p`, with the values of the conditionals in it made. A member
 of such a value is one of the hidden variable's, which does not change. -/
 def BodyScope.lowerPlace (sc : BodyScope) : Place → LowerM Place
@@ -202,6 +166,9 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | .call "List" [e] => do
     let e ← sc.lower .unknown e
     if (← get).env.gathers sc.prog .unknown e then sc.gather e else sc.lowerCall "List" [e]
+  | .call "$static" [.place p, e] => do
+    sc.findReceiver false p
+    sc.lower exp e
   | .call f es => do
     let ts := if f == tupleCall then elementsOf sc.prog exp es.length else []
     let es ← sc.lowerAll ts es
@@ -229,8 +196,17 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     if !(← get).env.madePlace sc.prog q then return .method q pointerMaker es
     pure (keptPointer (← sc.keepPlace q))
   | .method p m es => do
+    if (← get).env.findsForStatic sc.prog p m es then
+      have := sizeOf_args_pos es
+      sc.findReceiver false p
+      let es ← sc.lowerAll [] es
+      return staticFound (bindMethod sc.prog (← get).env p m es)
     let q ← sc.lowerPlace p
     let env := (← get).env
+    if sc.prog.structs.any (·.statics.contains m) && (bindMethod sc.prog env q m es) matches .call .. then
+      sc.find q
+      let es ← sc.lowerAll [] es
+      return staticFound (bindMethod sc.prog (← get).env q m es)
     if env.writesPart sc.prog (.method q m es) then
       let q ← sc.hoistPlace q
       return ← sc.callChanging (.method q m (← sc.hoistAll (← sc.lowerAll [] es)))
@@ -267,6 +243,47 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
   | e => pure e
   termination_by e => sizeOf e
 
+/-- Runs what finding the receiver `p` of a static method runs
+(`BodyScope.find`), and reads `p` when `read` holds. -/
+def BodyScope.findReceiver (sc : BodyScope) (read : Bool) : Place → LowerM Unit
+  | .deref _ (.call "$if" [c, a, b]) => sc.findChosen read c a b
+  | p => do
+    if !foundFreely p then sc.find (← sc.lowerPlace p)
+    else if read then sc.emit (.discard (.place p))
+  termination_by p => sizeOf p + 1
+
+/-- Runs what finding the conditional receiver `a if c else b` runs: the
+condition, and the arm that it chooses, whose value is made as that of any
+conditional. An arm that is a place is read, unless both are found freely or
+`read` holds. -/
+def BodyScope.findChosen (sc : BodyScope) (read : Bool) (c a b : Expr) : LowerM Unit := do
+  let read := read || !match a, b with
+    | .place p, .place q => foundFreely p && foundFreely q
+    | _, _ => false
+  let value := ((← get).env.picked sc.prog a b).isNone
+  let c ← sc.lower .unknown c
+  let test := inferCond sc.prog (← get).env c
+  let yes ← asBlock (sc.findArm read (value && !(b matches .place _)) a)
+  let no ← asBlock (sc.findArm read (value && !(a matches .place _)) b)
+  modify fun st => { st with done := .ifElse test yes no :: st.done }
+  termination_by sizeOf c + sizeOf a + sizeOf b + 2
+
+/-- Runs what the arm `e` of a conditional receiver runs (`findChosen`). A
+transfer is a place unless the other arm is a value, `owned`. -/
+def BodyScope.findArm (sc : BodyScope) (read owned : Bool) (e : Expr) : LowerM Unit := do
+  let env := (← get).env
+  match _h : e with
+  | .place p =>
+    let (e', _) := inferExpr sc.prog env .unknown (.place p)
+    if e' matches .place _ || env.refResult sc.prog e' then return ← sc.findReceiver read p
+  | .transfer p => if !owned then return ← sc.findReceiver read p
+  | .call "$if" [c, a, b] => if (env.picked sc.prog a b).isSome then return ← sc.findChosen read c a b
+  | _ => pure ()
+  let e' ← sc.lower .unknown e
+  let t := (sc.typeOf (← get).env .unknown e').getD .unknown
+  sc.giveArm (fun e => do sc.emit (.decl (← hiddenName) t (some e))) none t e'
+  termination_by sizeOf e + 1
+
 /-- The value of the chain that first compares `a` and `b` by `compare`, and
 then runs its other comparisons, `links` (`chainCall`), as long as each one
 before is true. One of literals alone has its value at once. -/
@@ -274,7 +291,7 @@ def BodyScope.lowerChain (sc : BodyScope) (compare : Expr → Expr → Expr) (a 
     LowerM Expr := do
   if let some v := sc.literalChain? (← get).env (compare a b) b links then return .bool v
   let x ← sc.hoist (← sc.lower .unknown a)
-  let (first, last) ← sc.twoUses (← sc.lower .unknown b)
+  let (first, last) ← sc.twoUses true (compare x) (← sc.lower .unknown b)
   let h ← hiddenName
   sc.emit (.decl h .unknown (some (compare x first)))
   let middle ← sc.keepSecond last
@@ -305,7 +322,7 @@ def BodyScope.lowerLink (sc : BodyScope) (h : Name) (t : Ty) (compare : Expr →
   let test := inferCond sc.prog outer.env (.place (.var h))
   set { outer with done := [] }
   let y ← sc.lower .unknown b
-  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses y
+  let (first, last) ← if links.isEmpty then pure (y, y) else sc.twoUses false (compare middle) y
   let e := compare middle first
   let same := (sc.typeOf (← get).env .unknown e).all (· == t)
   sc.emit (if same then .assign (.var h) e else .discard e)

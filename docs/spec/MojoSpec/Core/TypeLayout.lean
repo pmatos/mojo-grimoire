@@ -58,7 +58,8 @@ MojoGrimoire.Core.numberLayout 17354332555766535228
 
 MojoGrimoire.Core.typeLayout 16802310788016669530
 
-MojoGrimoire.Core.structLayout 17311116165607087720
+MojoGrimoire.Core.structLayout 1461441309027545820
+
 
 MojoGrimoire.Core.structLayouts 9337408943932942137
 

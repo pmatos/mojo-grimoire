@@ -26,6 +26,17 @@ own arguments are given in another order than that of the parameters (#1740): it
 second argument lists the place of each in the text, in which order they run. -/
 def turnedLibrary : Name := "$turned"
 
+/-- The callee of a static method called through a value, `p.f(…)` (#1819): its
+arguments are the place `p`, which the method does not use but which must be
+found first, and the call `S.f(…)`. -/
+def throughValueCall : Name := "$static"
+
+/-- The call that a `throughValueCall` runs once its value is found, and any other
+expression as it is (#1819). -/
+def staticFound : Expr → Expr
+  | .call "$static" [_, e] => e
+  | e => e
+
 /-- The callee that stands for the type written in `ref x: T = e` (#1819): the
 value of the `ref` is a call of it with an empty list of `T`s and `e`. -/
 def typedRefCall : Name := "$typed"

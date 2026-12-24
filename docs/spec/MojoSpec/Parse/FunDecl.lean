@@ -37,6 +37,7 @@ parameters named, or of parts of them, such as `ref [a.x]`; it names at least on
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
+The decorators of a function say what its body may be (`markUnfit`).
 A free function or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
 parameters, the result and the body, `*xs` as `xs`. For example, in
@@ -110,6 +111,11 @@ that a call with one positional argument can run: it has a parameter after
 `out self`, and any others have default values.
 :::
 
+:::readable MojoGrimoire.Parse.markStatic
+*Definition: static methods.* The decorator `@staticmethod` is read before the
+method, and recorded with it once the method is read.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.funDecl 16097128813885834417
@@ -133,4 +139,6 @@ MojoGrimoire.Parse.withPlaces 11261994065177769789
 MojoGrimoire.Parse.writtenParts 5453074168051194079
 
 MojoGrimoire.Parse.FnParams.writtenParts 7073588397371922396
+
+MojoGrimoire.Parse.markStatic 16182648551522817378
 ```

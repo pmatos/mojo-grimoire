@@ -204,7 +204,7 @@ element and, if there is one, takes it. The cursor and its operations
 have names that cannot occur in a program.
 :::
 
-:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.targetName MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
+:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.targetName MojoGrimoire.Core.placeName MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
 *Definition: how a loop binds its elements.* A `for` binds each element
 by its name alone, as a variable of its own (`for var`) or as a reference
 (`for ref`), and its header says which. A name bound alone to the next
@@ -291,4 +291,6 @@ MojoGrimoire.Core.resultName 12468819188964678822
 MojoGrimoire.Core.targetName 8886875244119611344
 
 MojoGrimoire.Core.casesHead 7071879866385156014
+
+MojoGrimoire.Core.placeName 2041678540481360490
 ```

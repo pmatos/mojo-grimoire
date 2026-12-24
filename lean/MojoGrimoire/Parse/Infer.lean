@@ -40,6 +40,24 @@ def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
   if first.isEmpty then .whileLoop test body
   else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
+/-- Infers the statement `s`, which is no loop and no `if`, before the statements `rest`
+of its block, once the calls in it are bound (`bindCalls`, #1740). -/
+def BodyScope.inferStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+    List Stmt × TyEnv :=
+  (sc.caseStmt env s rest).getD
+    (sc.inferSimple env (env.takeElement sc.prog (bindCalls sc.prog env (env.entering sc.prog s))) rest)
+
+/-- The statements that find the places in the target of a `for`, whose statements start
+its `body`, when it takes the tuple `x` apart (`keptTargets`, #1819), and what is in
+scope after them. The first one marks them (`placeName`). -/
+def loopKept (prog : Program) (result : Ty) (env : TyEnv) (x : Name) (body : List Stmt) : List Stmt × TyEnv :=
+  let kept := if isUnpacked x then keptTargets prog env (patternSplit body).1 else []
+  if kept.isEmpty then ([], env) else
+  let mark := Stmt.decl (placeName ++ toString env.vars.length) .bool (some (.bool true))
+  (mark :: kept).foldl (init := ([], env)) fun (ss, env) s =>
+    let (s, env) := inferSimpleStmt prog result env s
+    (ss ++ [s], env)
+
 mutual
 /-- Infers inside the statements of a block, in order, each simple one as
 `BodyScope.inferSimple` says, once the calls in it are bound (`bindCalls`,
@@ -70,15 +88,14 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       | some b =>
         let (first, env, source) := BodyScope.lowerHead { prog, result, out } env (bindExpr prog env source)
         if let some loop := env.dictLoop? prog (inferExpr prog env .unknown) x source b then
-          first ++ loop.setup ++ (.whileLoop loop.more
-            (loop.next ++ inferBlock prog result out loop.inner body') ::
+          first ++ loop.setup ++ (loop.run (inferBlock prog result out loop.inner body') ::
             inferBlock prog result out loop.outer rest)
         else
         let (x, loop) := env.loopOver prog x source b body'
         let loop := loop.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
-        first ++ loop.setup ++ (.whileLoop loop.more
-          (loop.next ++ wrong ++ inferBlock prog result out loop.inner body') ::
+        let (kept, inner) := loopKept prog result loop.inner x body'
+        first ++ loop.setup ++ (loop.run (wrong ++ inferBlock prog result out inner body') kept ::
           inferBlock prog result out loop.outer rest)
       | none => plain ()
     | _, _ => plain ()
@@ -120,9 +137,18 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
       let (more, env) := BodyScope.inferSimple { prog, result, out } env (bindCalls prog env s) rest
       (here ++ more, env)
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
+  | .refDecl x (.place p) :: .assign q e :: rest =>
+    match storedLate prog env x p e with
+    | some found =>
+      let (here, env') := found.foldl (init := (([] : List Stmt), env)) fun (ss, env) s =>
+        let (here, env) := BodyScope.inferStmt { prog, result, out } env s rest
+        (ss ++ here, env)
+      here ++ misraised prog env here ++ inferBlock prog result out env' rest
+    | none =>
+      let (here, env') := BodyScope.inferStmt { prog, result, out } env (.refDecl x (.place p)) (.assign q e :: rest)
+      here ++ misraised prog env here ++ inferBlock prog result out env' (.assign q e :: rest)
   | s :: rest =>
-    let (here, env') := (BodyScope.caseStmt { prog, result, out } env s rest).getD
-      (BodyScope.inferSimple { prog, result, out } env (env.takeElement prog (bindCalls prog env (env.entering prog s))) rest)
+    let (here, env') := BodyScope.inferStmt { prog, result, out } env s rest
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
 
 /-- The handlers of a `try` that the parser leaves in its second block, with

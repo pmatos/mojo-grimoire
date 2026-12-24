@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.rejectsLiteral
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -29,13 +29,13 @@ value    \mathsf{value}
 transfer \mathsf{transfer}
 ```
 
-
 ```grammar MojoGrimoire.Check.ResArg
 a
 ty       \mathsf{ty}
 form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
+copied   \mathsf{copied}
 number   \mathsf{number}
 writes   \mathsf{writes}
 wraps    \mathsf{wraps}
@@ -43,13 +43,12 @@ initializes \mathsf{initializes}
 inMemory \mathsf{inMemory}
 ```
 
-
 ```grammar MojoGrimoire.Check.Candidate
 c
 name     \mathsf{name}
 fd       \mathsf{fd}
+static   \mathsf{static}
 ```
-
 
 ```grammar MojoGrimoire.Check.Score
 s
@@ -58,8 +57,9 @@ pack         \mathsf{pack}
 mismatches   \mathsf{mismatches}
 star         \mathsf{star}
 bindings     \mathsf{bindings}
+static       \mathsf{static}
+fails        \mathsf{fails}
 ```
-
 
 ```grammar MojoGrimoire.Check.Given
 g
@@ -67,14 +67,12 @@ xs        \mathsf{xs}
 keywords  \mathsf{keywords}
 ```
 
-
 ```grammar MojoGrimoire.Check.Pick
 p
 one        \mathsf{one}
 noneFit    \mathsf{noneFit}
 ambiguous  \mathsf{ambiguous}
 ```
-
 
 *Definition: how a call fits a candidate.* An argument is a place that
 may or may not change, a value, or a transfer, which passes as a value;
@@ -93,8 +91,9 @@ is a `String` for free, and a `StaticString` or a `StringSpan` with one conversi
 `f("a", 1)` is ambiguous between `(StaticString, Int)` and `(String, Float64)`. A
 `StaticString` is a `StringSpan` at no cost. The conversion of any value but a literal
 counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
-`StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing but
-that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
+`StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing, but
+no `mut` parameter takes it, and a `ref` one only when the argument is no place and lies outside memory
+(`outsideMemory`): a literal, or a value used by value, such as `k + 1` (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
@@ -104,22 +103,33 @@ length only once it is picked, so `[1, 2]` fits both `List[Int]` and
 `Int`, and `[]` any list. An argument
 mismatches its parameter's convention by one when it is a value used by
 value, such as an $`\mathsf{Int}`, passed to a `mut`, `var` or `ref`
-parameter, which takes it in memory; by one more when it is a temporary
+parameter, which takes it in memory; by one more when it is a temporary, and no such constant,
 passed to a `ref` parameter; by two when it is a place passed to a `var`
 parameter, which copies it; and by one when it is a temporary passed to
 a `read` parameter, but a constant used by value, made of literals and
 operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. Such a constant
-mismatches a `ref` parameter by one only, and one of type `Bool` a `var` parameter
-as a place does. A list literal with no type of its
+mismatches a `ref` parameter by one only. A constant such as
+$`\mathsf{True}`, `1 < 2` or `Int(3)` is kept in a place, so to a `var` parameter it mismatches
+as a place does; one made of literals of numbers alone is not, nor is one with a `Float64(2.5)` or an
+`Int(Int8(3))` in it (`copiedConstant`). A list literal with no type of its
 own mismatches a `read` or `ref` parameter by one, and a `var` one by
 one when its type is used by value, such as $`\mathsf{Int}`, and
-otherwise not at all. A `mut`
+otherwise not at all. A `ref` parameter that is a view mismatches it by two, and when such
+a candidate fits best, the call has no matching function (`rejectsLiteral`). A `mut`
 parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
 parameters. Each `ref` one counts three times, since it binds an origin and whether
 that may change, and so does a view whose type leaves both open, such as
 `StringSpan`. One that takes any writer counts twice, since it binds a type. A view whose type says whether it may change counts twice. So `mut`
 fits a place better than `ref`, and `read` better than both.
+A declaration that may raise has one mismatch of its own, whether or not
+the caller may raise ($`\mathsf{ownMismatch}`), so of two that fit equally
+well the call runs the one that cannot raise. A static method that a value
+calls (`x.f(1)`) has no parameter for the value, which counts all the same as one
+more bound parameter, but as no mismatch. When it then ties with an
+ordinary method, the ordinary one runs. So with a static `f()` and an
+ordinary `f(self)`, a variable calls the ordinary one, and a temporary,
+which mismatches the `read` receiver by one, the static one.
 Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts
 as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then one
 where neither a `*xs` nor a `**k` takes an argument (`Given.rank`), then the fewest mismatches,
@@ -157,7 +167,7 @@ becomes a `StringSpan`, and a `StaticString` a `String`, at two. A `StaticString
 
 :::readable MojoGrimoire.Check.inRegister MojoGrimoire.Check.ResArg.wrapped MojoGrimoire.Check.holdsRegister
 *Definition: what a conversion makes.* A view and a `StaticString` are passed by register, as a value of type
-$`\mathsf{Int}` is. What the conversion of an argument makes counts as a constant if it is passed by
+$`\mathsf{Int}` is. What the conversion of an argument makes counts as a literal if it is passed by
 register, so it mismatches a `var` parameter by one and a read one not at all. A value that is kept in memory, such as
 an `Optional[String]`, mismatches neither, and an `Optional[Int]`, which holds a value passed by register,
 mismatches both by one.
@@ -168,9 +178,9 @@ MojoGrimoire.Check.ArgForm 4183105274622544309
 
 MojoGrimoire.Check.ResArg 7945711644427635085
 
-MojoGrimoire.Check.Candidate 762262179298920394
-
 MojoGrimoire.Check.Score 12790110220868604659
+
+MojoGrimoire.Check.Candidate 10374754656856043411
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
@@ -178,7 +188,7 @@ MojoGrimoire.Check.argConversions 12286348166212922161
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 15134956728905009261
+MojoGrimoire.Check.argMismatches 10219278838135045814
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
@@ -186,19 +196,19 @@ MojoGrimoire.Check.candidateScore 10576606499128670253
 
 MojoGrimoire.Check.Score.better 9770978769494367860
 
-MojoGrimoire.Check.pickOverload 16098608983132872711
+MojoGrimoire.Check.pickOverload 14734856778276408007
 
-MojoGrimoire.Check.candidatesIn 6681463918776989922
+MojoGrimoire.Check.candidatesIn 2898524308185117587
 
 MojoGrimoire.Check.funCandidates 7047399105977546629
 
 MojoGrimoire.Check.methodCandidates 2865778846487842382
 
-MojoGrimoire.Check.ResArg.madeTemporary 11599445837300636312
+MojoGrimoire.Check.ResArg.madeTemporary 3122842139801702111
 
-MojoGrimoire.Check.convertedMismatches 12439582743819070152
+MojoGrimoire.Check.convertedMismatches 13201703556818313764
 
-MojoGrimoire.Check.pickScored 1398022621155173497
+MojoGrimoire.Check.pickScored 10930904929023155116
 
 MojoGrimoire.Check.pickBound 10874308486390467197
 
@@ -231,4 +241,10 @@ MojoGrimoire.Check.inRegister 16642400130105516167
 MojoGrimoire.Check.ResArg.wrapped 17123579797101063575
 
 MojoGrimoire.Check.holdsRegister 9674254727845975027
+
+MojoGrimoire.Check.ownMismatch 5905166206812730765
+
+MojoGrimoire.Check.ResArg.outsideMemory 10411068817881421268
+
+MojoGrimoire.Check.rejectsLiteral 3665339746960635368
 ```

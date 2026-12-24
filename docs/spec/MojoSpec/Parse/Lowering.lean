@@ -49,6 +49,15 @@ A value that an operation made, and `b^`, stay as they are. A chain in which
 every comparison is one of literals is a constant, and makes no such value.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.findsForStatic MojoGrimoire.Parse.BodyScope.find
+*Rule: finding a receiver.* A static method called through a value, `p.f(e)`,
+does not use the value, but what finding $`p` runs does run, once, before the
+arguments: the check of an index, a getter, a call. A value that a call gives
+ends at once. A variable, and a field of one, run nothing: `x.f(e)` is
+`S.f(e)`, also when `x` has no value yet, or none any more, and `x^.f(e)` does
+not move $`x`.
+:::
+
 :::readable MojoGrimoire.Parse.elementsOf
 *Definition: the types of elements.* The elements of a literal expect the type
 of the elements of the list or the array that it is to be, or each the type at
@@ -68,7 +77,6 @@ A pointer in an arm takes the type of the conditional, which may point to more.
 *Rule: evaluating a comprehension.* A comprehension is a hidden variable and the
 statements that it abbreviates, which run before the statement that holds it.
 `[e for x in xs if c]` is
-
 ```
 var h = X()
 for x in xs:
@@ -127,4 +135,8 @@ MojoGrimoire.Parse.turnName 5501106500509250791
 MojoGrimoire.Parse.elementName 2875228915077958482
 
 MojoGrimoire.Parse.BodyScope.chooseView 332726546292241575
+
+MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
+
+MojoGrimoire.Parse.BodyScope.find 4698377265774001563
 ```

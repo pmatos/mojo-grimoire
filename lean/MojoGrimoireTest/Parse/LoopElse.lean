@@ -19,9 +19,13 @@ private def pre : List String :=
   ["struct T(ImplicitlyCopyable):", "    var n: Int",
    "    def __init__(out self, n: Int):", "        self.n = n",
    "    def __deinit__(deinit self):", "        print(\"del\", self.n)",
+   "def e(n: Int) -> Int:", "    print(\"e\", n)", "    return n",
    "def leave(b: Bool):", "    var t = T(1)", "    for i in range(2):", "        if b:",
    "            break", "    else:", "        print(\"e\")", "        print(t.n)", "        return",
-   "    print(\"after\")"]
+   "    print(\"after\")",
+   "struct Q:", "    var t: T", "    def __init__(out self):", "        self.t = T(5)",
+   "    def __getitem__(self, i: Int) -> T:", "        print(\"get\", i)", "        return self.t",
+   "    def __setitem__(mut self, i: Int, v: T):", "        print(\"set\", i, v.n)"]
 
 /-- The source of `pre` and a `main` whose body is `body`. -/
 private def source (body : List String) : String :=
@@ -79,12 +83,36 @@ private def printsBack (body : List String) : Bool :=
     "print(xs[0], xs[1])", "var t = T(9)", "for t.n in range(2):", "    pass", "else:",
     "    print(\"e\", t.n)"] == some (.finished ["0", "1", "2", "2 6", "e 1", "del 1"])
 
+-- A place that a call finds is found in each round: before a range is asked for a
+-- value, so once more at the end, and after a list in a place gives an element.
+#guard runMain ["var xs: List[Int] = [5, 6]", "for xs[e(1)] in range(2):", "    print(xs[1])", "else:",
+    "    print(\"else\")"] == some (.finished ["e 1", "0", "e 1", "1", "e 1", "else"])
+#guard runMain ["var xs: List[Int] = [5, 6]", "var ys: List[Int] = [7, 8]", "for xs[e(1)] in ys:", "    print(xs[1])"] ==
+  some (.finished ["e 1", "7", "e 1", "8"])
+#guard runMain ["var xs: List[Int] = [5, 6]", "for xs[e(1)] in range(5):", "    if xs[1] == 1:", "        break",
+    "    continue"] == some (.finished ["e 1", "e 1"])
+
+-- Of a place that a setter stores back, only the index runs before the loop goes on.
+#guard runMain ["var q = Q()", "for q[e(1)].n in range(1):", "    pass", "print(\"x\")"] ==
+  some (.finished ["e 1", "get 1", "set 1 0", "del 0", "e 1", "del 5", "x"])
+
+-- The places of several targets are all found first, once more than there are values.
+#guard runMain ["var xs: List[Int] = [5, 6]", "for xs[e(1)], k in [(1, 2)]:", "    print(xs[1], k)"] ==
+  some (.finished ["e 1", "1 2", "e 1"])
+#guard runMain ["var xs: List[Int] = [5, 6]", "var ys = [(1, 2)]", "for xs[e(1)], xs[e(0)] in ys:", "    print(xs[1])"] ==
+  some (.finished ["e 1", "e 0", "1"])
+
+-- A value is no place that a loop can assign to.
+#guard rejected ["for e(1) in range(2):", "    pass"] matches some (.immutablePlace _)
+#guard rejected ["for 3 in range(2):", "    pass"] matches some (.immutablePlace _)
+#guard rejected ["for True in range(2):", "    pass"] matches some (.immutablePlace _)
+
 -- A `break` alone leaves `while True`, so an old value that it replaces dies before.
 #guard runMain ["var t = T(1)", "print(\"a\")", "while True:", "    t = T(2)", "    break", "print(t.n)"] ==
   some (.finished ["del 1", "a", "2", "del 2"])
 
 -- An `else` block is printed after its loop, also where it stands alone in another one.
 #guard printsBack ["var i = 0", "while i < 2:", "    i += 1", "else:", "    for j in range(1):",
-    "        pass", "    else:", "        print(i)", "var xs = [1]", "for xs[0] in range(2):", "    pass"]
+    "        pass", "    else:", "        print(i)", "var xs = [1]", "for xs[0] in range(2):", "    pass", "for xs[e(0)] in range(2):", "    pass"]
 
 end MojoGrimoireTest.Parse.LoopElse

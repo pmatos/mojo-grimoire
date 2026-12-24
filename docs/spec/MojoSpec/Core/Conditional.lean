@@ -32,6 +32,12 @@ standard library whose arguments stand in another order than its parameters is
 `$turned(c, …)`, which also lists the place of each argument in the text.
 :::
 
+:::readable MojoGrimoire.Core.throughValueCall MojoGrimoire.Core.staticFound
+*Definition: a static method called through a value.* `p.f(e)`, with $`f` static,
+is the call `$static(p, S.f(e))` until what finds $`p` stands before the
+statement. The place holds no operand of the call.
+:::
+
 :::readable MojoGrimoire.Core.condMark MojoGrimoire.Core.isCondValue
 *Definition: the value of a conditional.* A conditional that makes a value
 makes it in a hidden variable, and the statement that holds the conditional
@@ -89,4 +95,8 @@ MojoGrimoire.Core.turnMark 10442770055702840891
 MojoGrimoire.Core.elementMark 3392550620427391530
 
 MojoGrimoire.Core.turnedLibrary 11507309167135037221
+
+MojoGrimoire.Core.throughValueCall 1797070700133623018
+
+MojoGrimoire.Core.staticFound 10081275525095294392
 ```

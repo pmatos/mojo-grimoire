@@ -1,7 +1,9 @@
+import MojoGrimoire.Parse.UnfitBody
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
 import MojoGrimoire.Parse.Shadows
+import MojoGrimoire.Core.StaticMethods
 
 /-!
 The parsing of a function's declaration: its name, its type parameters
@@ -189,10 +191,15 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
+  -- Outside a trait, whether the body is `...` matters only here.
+  let dots := (← get).ellipsis
+  if dots.isNone then modify fun s => { s with ellipsis := some false }
   let body := inBody (← withLocals names (block true fuel))
+  let ds := markUnfit ds body ((← get).ellipsis == some true)
+  if dots.isNone then modify fun s => { s with ellipsis := none }
   modify fun s => { s with sharedParams := [] }
   let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), raises⟩
-  let d : Declared := ⟨owner, line, fd, raises, m⟩
+  let d : Declared := { owner, line, decl := fd, raises, markers := m }
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }
@@ -204,6 +211,12 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   unless m == {} || f == copyInitName || f == moveInitName do
     modify fun s => { s with markers := s.markers ++ [(key, m)] }
   pure fd
+
+/-- Records that the method just read is static. -/
+def markStatic : P Unit :=
+  modify fun s => { s with
+    declared := s.declared.modifyHead ({ · with static := true })
+    bodies := s.bodies.modifyHead fun (d, ls) => ({ d with static := true }, ls) }
 
 /-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
 holds, where the method is no `__init__` that one positional argument can

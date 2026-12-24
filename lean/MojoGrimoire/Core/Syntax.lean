@@ -215,6 +215,9 @@ inductive LoopBinding where
 place. -/
 @[match_pattern] def targetName : Name := "$target"
 
+/-- The hidden reference to that place, when an index or a call finds it. -/
+def placeName : Name := "$place"
+
 /-- The raw `for` head of a loop that binds each element as `b` does. -/
 def LoopBinding.header : LoopBinding → Name
   | .plain => forHeader

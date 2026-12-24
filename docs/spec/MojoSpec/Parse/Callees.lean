@@ -37,6 +37,12 @@ parameter; and of the function type, for a function value. The receiver of a
 method that is not static comes before every other argument.
 :::
 
+:::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
+*Definition: methods called through a value.* The receiver fills the first
+parameter of a method, and none of a static one. A place is found freely when
+it is a variable or a field of one, for then finding it runs nothing.
+:::
+
 ```pins
 MojoGrimoire.Parse.Callee 7445134333403788140
 
@@ -48,7 +54,7 @@ MojoGrimoire.Parse.funCallees 3095134327148630867
 
 MojoGrimoire.Parse.methodCallees 2674387695801276528
 
-MojoGrimoire.Parse.viewCallees 4279885200588883929
+MojoGrimoire.Parse.viewCallees 11700231691068077770
 
 MojoGrimoire.Parse.initCallees 16540439676453424418
 
@@ -61,4 +67,8 @@ MojoGrimoire.Parse.Callee.packFirst 6874174503541211217
 MojoGrimoire.Parse.onDeclared 8193509183163086013
 
 MojoGrimoire.Parse.Callee.spreadPack 18121293286068735540
+
+MojoGrimoire.Parse.throughValue 12032849623448828833
+
+MojoGrimoire.Parse.foundFreely 12497585955435726106
 ```

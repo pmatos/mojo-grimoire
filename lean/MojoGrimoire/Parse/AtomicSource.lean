@@ -236,8 +236,8 @@ def atomicDecl (s : Name) (t : Ty) : Option StructDecl := do
   let numbers := t matches .num (.int _) | .num (.float _)
   let parts := (if numbers then [atomicNumberSource, atomicPointedSource] else [atomicOtherSource]).filterMap (read "4")
   let ordered := ((read "ORDER" atomicNumberSource).map (·.methods.filterMap withOrdering)).getD []
-  let methods := parts.flatMap (·.methods) ++ if numbers then ordered else []
-  let methods := methods.map (FunDecl.origins { structs := [], funs := [] })
-  pure { sd with copying := .none, methods, statics := parts.flatMap (·.statics), conformances := ["Movable", "Deinitable"] }
+  let sd ← joined ({ sd with methods := [], statics := [] } :: parts)
+  let methods := (sd.methods ++ if numbers then ordered else []).map (FunDecl.origins { structs := [], funs := [] })
+  pure { sd with copying := .none, methods, conformances := ["Movable", "Deinitable"] }
 
 end MojoGrimoire.Parse

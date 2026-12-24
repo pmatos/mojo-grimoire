@@ -124,13 +124,31 @@ def withOriginParams (prog : Program) : Program :=
       some (sd.name, { sig with params := inferred ++ os ++ rest })
   { prog with signatures := named none prog.funs ++ methods ++ structs ++ prog.signatures }
 
+/-- The text of an argument of a decorator. -/
+def decoratorArgText : DecoratorArg → String
+  | .text s => stringText s
+  | .number n => toString n
+  | .level x => "." ++ x
+  | .value e => exprText 0 e
+  | .keyText k s => k ++ "=" ++ stringText s
+  | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
+  | .keyName k x => k ++ "=" ++ x
+  | .other [] => "0.5"
+  | .other xs => " + ".intercalate xs
+  | .keyOther k => k ++ "=0"
+
+/-- The text of a decorator. -/
+def decoratorText (d : Decorator) : String :=
+  "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
+
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all
-of them. One that an import declares stands in the import (`importLines`). -/
-def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List String :=
+of them: the lines of each, its decorators first. One that an import declares stands in the import (`importLines`). -/
+def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (List String) :=
   (prog.constants.filter fun c =>
       c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
-    fun c => constText c.name c.sig c.ty c.value
+    fun c => ((prog.decorators.lookup (constantKey c.owner c.name)).getD []).map decoratorText ++
+      [constText c.name c.sig c.ty c.value]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
 its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions and types that it

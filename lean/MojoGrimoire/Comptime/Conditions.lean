@@ -116,7 +116,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   let present := (sd.methods.zipIdx.filter fun (_, k) => !dropped.contains k).map (·.1)
   let (taken, _) := takenMethods { done with name := "Self", methods := present } (conformedTraits source done)
   let ts := conformedTraits source done
-  let statics := (taken.map (·.name)).filter fun m => ts.any (·.statics.contains m)
+  let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
   let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }
   modify fun st => { st with decls := (x, done) :: st.decls }
   pure done

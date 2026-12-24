@@ -58,14 +58,15 @@ keeps the bare name, and any other takes an overload name
 one that takes its hidden fields (#1810). -/
 def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
   let written (name : Name) (fd : FunDecl) : Candidate :=
-    ⟨name, { fd with params := fd.params.tail, result := .struct sd.name }⟩
+    { name, fd := { fd with params := fd.params.tail, result := .struct sd.name } }
   let earlier := sd.earlierInits
   let last := if sd.init.isSome then earlier.length + 1 else 0
   let name := overloadName sd.name last
   let ps := sd.fields.map fun (x, t) => Param.mk (if byValueIn prog t then .read else .owned) x t
   earlier.mapIdx (fun i fd => written (overloadName sd.name (i + 1)) fd) ++
     sd.init.toList.map (written sd.name) ++
-    if synthesizesFieldwise sd && !sd.fields.any (·.1 == tagField) then [⟨name, ⟨name, ps, .struct sd.name, [], none, false⟩⟩] else []
+    if synthesizesFieldwise sd && !sd.fields.any (·.1 == tagField) then
+      [{ name, fd := ⟨name, ps, .struct sd.name, [], none, false⟩ }] else []
 
 /-- Whether the struct `sd` takes the initializer without arguments from
 `Defaultable` (#1333): the program declares it, it conforms to that trait and declares none such, nor has

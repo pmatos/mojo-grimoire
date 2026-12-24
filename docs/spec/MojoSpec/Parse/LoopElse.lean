@@ -85,7 +85,7 @@ MojoGrimoire.Parse.Stmt.recordJumps 9100815832856406871
 
 MojoGrimoire.Parse.blockRecordJumps 16168989183724490757
 
-MojoGrimoire.Parse.loopParts 15730893808491173546
+MojoGrimoire.Parse.loopParts 7461744228669483788
 
 MojoGrimoire.Parse.leaves 12441046680588906289
 

@@ -11,8 +11,6 @@
     "traits/in_literal_empty_after": 1333,
     "traits/in_optional_or_else": 1332,
     "traits/in_unrelated_wrong": 1333,
-    "traits/r_static_through_value": 781,
-    "traits/r_static_through_variable": 781,
     "traits/sz_bound_range": 1814
   }
 }

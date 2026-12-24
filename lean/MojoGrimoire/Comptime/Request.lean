@@ -129,7 +129,9 @@ def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let sig ← signature r names (x ++ "." ++ own) { fd with name := own } (x ++ "." ++ fd.name)
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | return none
-  setStruct i { out with methods := out.methods ++ [sig] }
+  setStruct i { out with
+    methods := out.methods ++ [sig]
+    statics := if sd.staticAt k then out.statics ++ [out.nextName fd.name] else out.statics }
   pure (some { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs })
 
 /-- Records that the program calls the method `m` of the struct `x`, or of any
@@ -174,7 +176,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
-      [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [] }] } }
+      [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [], statics := [] }] } }
   if x != s then
     let kinds := (source.cases.filter (·.name == s)).map ({ · with name := x, origin := s })
     modify fun st => { st with out := { st.out with cases := st.out.cases ++ kinds } }
@@ -252,7 +254,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   let some out := (← get).out.structs[i]? | outside "a struct that is not there"
   setStruct i { out with
     methods := out.methods ++ [sig]
-    statics := if sd.statics.contains fd.name then out.statics ++ [m] else out.statics }
+    statics := if sd.staticAt k then out.statics ++ [out.nextName m] else out.statics }
   addTask { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs }
   copyDefaults r (s ++ "." ++ overloadName fd.name earlier) (x ++ "." ++ m) fd.params names
   pure m

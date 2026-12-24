@@ -55,6 +55,7 @@ import MojoSpec.Check.LiteralFit
 import MojoSpec.Check.Change
 import MojoSpec.Check.ConstantOperand
 import MojoSpec.Check.Transfer
+import MojoSpec.Check.InstCalls
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.OperandTy
@@ -77,6 +78,8 @@ import MojoSpec.Check.LibraryForeign
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
+import MojoSpec.Check.Evaluated
+import MojoSpec.Parse.UnfitBody
 import MojoSpec.Check.Inlining
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
@@ -256,6 +259,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.InstCalls "The bodies that a statement runs" MojoSpec.Check.InstCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
@@ -281,6 +286,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Decorators "Decorators" MojoSpec.Check.Decorators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnfitBody "Bodies that do not fit their decorators" MojoSpec.Parse.UnfitBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Evaluated "Functions that Mojo evaluates itself" MojoSpec.Check.Evaluated (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 

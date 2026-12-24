@@ -39,7 +39,7 @@ give different element types. Supplying the same list twice in an array
 literal of iterators violates argument exclusivity.
 :::
 
-:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.elementOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType
+:::readable MojoGrimoire.Check.elemOf MojoGrimoire.Check.indexedOf MojoGrimoire.Check.elementOf MojoGrimoire.Check.fixedLength MojoGrimoire.Check.memberTy MojoGrimoire.Check.placeTy MojoGrimoire.Check.placeTy.liftM MojoGrimoire.Check.rebase MojoGrimoire.Check.resolvePlace MojoGrimoire.Check.requireInit MojoGrimoire.Check.typedPrefix MojoGrimoire.Check.requireReadable MojoGrimoire.Check.readPlace MojoGrimoire.Check.subscriptType MojoGrimoire.Check.methodsNamed
 *Definition: reading a place.* The type of a place is the type of its
 variable, then of each field or element on the way. A list's `_len`
 is an `Int` place with the mutability of the list. Lists and arrays
@@ -80,7 +80,8 @@ Both rejections are checks of the flow phase, which the type phase skips
 (`flowCheck`): there every variable is whole and no reference is
 invalidated.
 A method of an optional value named without a call is
-`unsupportedBoundMethod`.
+`unsupportedBoundMethod`. So is a method of a struct, static or not, or
+`ambiguousCall` when the struct declares several of the name (`methodsNamed`).
 A view has element places too, which are places in what it shows. They may
 be changed when the view can change its elements.
 A value that holds a pointer may be read only while the pointer is valid, as the
@@ -197,7 +198,7 @@ MojoGrimoire.Check.requireInit 4401835159486752308
 
 MojoGrimoire.Check.readPlace 1457241651888432666
 
-MojoGrimoire.Check.memberTy 1152226667263336559
+MojoGrimoire.Check.memberTy 12392277368635125005
 
 MojoGrimoire.Check.rejectLackedMember 4033111727523030277
 
@@ -248,4 +249,6 @@ MojoGrimoire.Check.wholeOrigin 2433083551232660984
 MojoGrimoire.Check.wholeOrigin.go 10008751913471653495
 
 MojoGrimoire.Check.checkTupleIndex 9189077624081422990
+
+MojoGrimoire.Check.methodsNamed 15544853801873759458
 ```

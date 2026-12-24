@@ -83,7 +83,7 @@ def declared (r : Reader) : M Program := do
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported
-      cases := source.cases } }
+      cases := source.cases, decorators := source.decorators.filter (·.1.startsWith constantKeyStart) } }
   -- The structs with no parameters, which those of an earlier one may name.
   for sd in source.structs do
     if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
@@ -179,9 +179,10 @@ def declared (r : Reader) : M Program := do
       let facts ← structFacts sd i
       let inits ← withInits r sd ((← get).out.structs.getD i sd) (((owns[i]?).map (·.2.2)).getD []) facts
       let methods ← methodStubs sd i true facts
-      let statics := sd.statics ++ (ms.filter fun o => sd.statics.contains o.source.name).map (·.name)
+      let statics := (ms.zipIdx.filter (sd.staticAt ·.2)).map fun (o, k) =>
+        overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
-      setStruct i { done with init := inits.init, replacedInits := inits.replacedInits, methods, statics := statics.eraseDups }
+      setStruct i { done with init := inits.init, replacedInits := inits.replacedInits, methods, statics }
   setFun false
   -- The constants, the default values, the claims and the bodies.
   repeatedConstants

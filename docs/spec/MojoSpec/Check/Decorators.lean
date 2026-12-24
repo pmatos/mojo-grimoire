@@ -30,14 +30,24 @@ method    \mathsf{method}
 struct    \mathsf{struct}
 caseType  \mathsf{caseType}
 trait     \mathsf{trait}
+constant  \mathsf{constant}
 ```
 
 A function and a method know `@always_inline`, `@no_inline`, `@inline`,
-`@deprecated`, `@doc_hidden`, `@export`, `@staticmethod`, `@implicit` and
-`@parameter`. A struct knows `@deprecated`, `@doc_hidden`, `@fieldwise_init`,
-`@align` and `@register_passable`, and so does an `enum` or a `union`. A trait
-knows `@deprecated`. To know a decorator
-is not to accept it.
+`@doc_hidden`, `@export`, `@staticmethod`, `@implicit` and
+`@parameter`. A struct knows `@doc_hidden`, `@fieldwise_init`,
+`@align` and `@register_passable`, and so does an `enum` or a `union`. All of these,
+a trait and a constant know `@deprecated`, `@stable` and `@unavailable`. To know a
+decorator is not to accept it.
+:::
+
+:::readable MojoGrimoire.Check.versionText MojoGrimoire.Check.checkStable MojoGrimoire.Check.useDecorators MojoGrimoire.Check.checkUse
+*Rule: who may use a declaration.* `@deprecated`, `@stable` and `@unavailable` say who
+may use a declaration, and it has at most one of them (`checkDecorators`).
+`@stable` stands alone or as `@stable(since="v")`, where $`v` is a version: numbers with
+`.` between them, of which the last may be a pre-release, such as `2.0rc1`. It changes
+nothing. `@unavailable` stands on a function or a method, with the argument of
+`@deprecated`. Any use of such a function is an error (`instCall`).
 :::
 
 :::readable MojoGrimoire.Check.checkDeprecated MojoGrimoire.Check.checkLevel MojoGrimoire.Check.checkFunctionDecorator
@@ -54,47 +64,52 @@ function.
 
 :::readable MojoGrimoire.Check.checkStructDecorator
 *Rule: the decorators of structs.* `@fieldwise_init` a second time is `duplicate`.
-`@align(n)` takes a positive power of two, and a string there is `missingMethod`.
+`@align(n)` takes a power of two from 1 to $`2^{29}`; a string or a $`\mathsf{Bool}` there
+is `missingMethod`, and an undeclared name `unknownVariable`. An alignment that needs
+more than integers and constants to compute is taken as it stands.
 `@register_passable` is `invalidDecorator`: the trait of that name replaces it.
 The decorators of an `enum` or a `union` follow the same rule, but `@fieldwise_init`
 is `invalidDecorator` there.
 :::
 
-:::readable MojoGrimoire.Check.checkDecorators MojoGrimoire.Check.checkUnknownDecorators
+:::readable MojoGrimoire.Check.checkDecorators MojoGrimoire.Check.checkUnknownDecorators MojoGrimoire.Check.constantDecorators
 *Rule: the order of the errors.* Of the decorators that Mojo knows, the last
 written with an error gives the error of the declaration. Only when none has one
 is a decorator that Mojo does not know an error, again the last written: its
 name is `unknownVariable`, or `invalidDecorator` when the name declares something. Every decorator
-of a trait but `@deprecated` is `invalidDecorator`, an error of the first kind.
+of a trait or a constant but `@deprecated` and `@stable` is `invalidDecorator`, an error of the first kind.
+After the errors of single decorators come two of `@deprecated`, `@stable` and
+`@unavailable` on one declaration, and the body of an `@unavailable` function that is
+not `...` (`unfitBody`).
 :::
 
-:::readable MojoGrimoire.Check.dropBrackets MojoGrimoire.Check.decoratorsOf MojoGrimoire.Check.declaresName MojoGrimoire.Check.decoratorErrors MojoGrimoire.Check.unknownDecorators MojoGrimoire.Check.allDecorators
+:::readable MojoGrimoire.Check.dropBrackets MojoGrimoire.Check.decoratorsOf MojoGrimoire.Check.declaresName MojoGrimoire.Check.decoratorErrors MojoGrimoire.Check.unknownDecorators MojoGrimoire.Check.allDecorators MojoGrimoire.Check.bodyDecorators MojoGrimoire.Check.isUnavailable
 *Definition: the decorators of a declaration.* A program keeps the decorators of
 a function under its name, those of a method $`m` of $`S` as `S.m`, and those of a
 struct or a trait under its name. An instance of a generic function has the
-decorators of the function. A name declares something when a declaration of the
+decorators of the function, and the body of an initializer those written before it. A name declares something when a declaration of the
 program or of the prelude has it.
 :::
 
 ```pins
 
-MojoGrimoire.Check.Decorated 5198915194629576282
+MojoGrimoire.Check.Decorated 13283336215887437021
 
 MojoGrimoire.Check.argCount 810996435851972939
 
-MojoGrimoire.Check.knownDecorators 3367355892935644805
+MojoGrimoire.Check.knownDecorators 10240181129694227958
 
 MojoGrimoire.Check.checkDeprecated 17121643070000614716
 
-MojoGrimoire.Check.checkLevel 13949303861331319019
+MojoGrimoire.Check.checkLevel 15209398518269545915
 
-MojoGrimoire.Check.checkFunctionDecorator 1152779041886499387
+MojoGrimoire.Check.checkFunctionDecorator 6684400813210419746
 
-MojoGrimoire.Check.checkStructDecorator 15301439322960681983
+MojoGrimoire.Check.checkStructDecorator 9456885645109286898
 
-MojoGrimoire.Check.checkDecorators 11191615789065986708
+MojoGrimoire.Check.checkDecorators 446365770607488941
 
-MojoGrimoire.Check.checkUnknownDecorators 7016604834146267214
+MojoGrimoire.Check.checkUnknownDecorators 11775973683222836563
 
 MojoGrimoire.Check.dropBrackets 17245122336480503354
 
@@ -107,4 +122,18 @@ MojoGrimoire.Check.decoratorErrors 8587255236499080678
 MojoGrimoire.Check.unknownDecorators 4614688996249008021
 
 MojoGrimoire.Check.allDecorators 3953885764855365139
+
+MojoGrimoire.Check.versionText 6494666552917305082
+
+MojoGrimoire.Check.checkStable 12813273959613503916
+
+MojoGrimoire.Check.useDecorators 9299761002714523807
+
+MojoGrimoire.Check.checkUse 5972264552045869373
+
+MojoGrimoire.Check.constantDecorators 9257803450199877072
+
+MojoGrimoire.Check.bodyDecorators 14472742461488270538
+
+MojoGrimoire.Check.isUnavailable 1819231874130808933
 ```

@@ -76,9 +76,10 @@ MojoGrimoire.Comptime.requestStruct 15460633956016694349
 
 MojoGrimoire.Comptime.readTask 4296457894216797982
 
+MojoGrimoire.Comptime.requestMethod 339900817973824165
+
 MojoGrimoire.Comptime.callMethod 4180040303622043728
 
-MojoGrimoire.Comptime.requestMethod 14692595315165277764
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 

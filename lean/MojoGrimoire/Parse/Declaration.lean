@@ -43,10 +43,11 @@ def Declared.sameName (a b : Declared) : Bool :=
   a.owner == b.owner && a.decl.name == b.decl.name
 
 /-- Whether the declaration has the required receiver. A free function
-has none. An initializer still requires `out self`. The first input of an
+and a static method have none. An initializer still requires `out self`. The first input of an
 ordinary method has the struct's type even when a result precedes it,
 and the receiver's name does not distinguish overloads. -/
 def Declared.selfValid (d : Declared) : Bool :=
+  if d.static && !initName d.decl.name then true else
   match d.owner, d.decl.params.head? with
   | none, _ => true
   | some _, none => false
@@ -58,19 +59,13 @@ def Declared.selfValid (d : Declared) : Bool :=
         d.decl.params.tail.head?.any (fun q => d.ty q.ty == .struct s)
     else isOwn s (d.ty p.ty)
 
-/-- Whether `d` declares a static method, which has no receiver, or a method
-beside one of the same name. -/
-def Declared.static (prog : Program) (d : Declared) : Bool :=
-  (d.owner.bind (MojoGrimoire.Check.findStruct prog)).any (·.statics.contains d.decl.name)
-
 /-- Whether the compiler takes the declaration `d` of the program `prog`
 alone, before it compares it with another of its name: its parameters have
 distinct names; its parameters and its result have types of the program
 (`MojoGrimoire.Check.validTy`), which `Self` outside a struct, `List[None]`
 and a function are not; it has one `out` parameter at most, and none with
 a result; a `deinit` parameter only as a method, of its struct's type; a later
-`out self` only in `__init__`; a method's receiver (`selfValid`),
-unless the method is static; an origin
+`out self` only in `__init__`; a method's receiver (`selfValid`); an origin
 that names parameters passed as locations (`MojoGrimoire.Check.checkOrigin`);
 and an operator method's operand count and result requirement
 (`MojoGrimoire.Check.operatorMisfit`). Where the checker is stricter than
@@ -85,7 +80,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
     (r == .noneType || !ps.any (·.conv == .out)) &&
     ps.all (fun p => p.conv != .deinit || d.owner.any (d.ty p.ty == .struct ·)) &&
     (d.decl.name == "__init__" || !ps.tail.any fun p => p.conv == .out && p.name == "self") &&
-    (d.static prog || d.selfValid) &&
+    d.selfValid &&
     (MojoGrimoire.Check.checkOrigin prog d.decl (Thunk.pure false) matches .ok _) &&
     (d.owner.isNone || (MojoGrimoire.Check.operatorMisfit d.decl).isNone)
 

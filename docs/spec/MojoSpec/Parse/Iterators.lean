@@ -50,6 +50,14 @@ those it was made from.
 - The functions of `std.itertools` have the steps of the section before.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.coveredBinding
+*Definition: the loops a binding covers.* `for var` and `for ref` are in
+the subset over a range, `for var` over a list or an array, and `for ref`
+over a list or an array that the loop borrows, a place or a reference that a
+call returns.
+A view is one of these: `for ref` goes through the elements that it shows.
+:::
+
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* A loop over a value whose type has no
 `__iter__` (`lacksIter`), such as a number, a function or the name of a type, is
@@ -133,6 +141,9 @@ MojoGrimoire.Parse.TyEnv.sharedPlace? 17361598562592137377
 MojoGrimoire.Parse.TyEnv.walkable 2657024058965550292
 
 MojoGrimoire.Parse.TyEnv.bindable 8941681142615342199
+
+MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
+
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 

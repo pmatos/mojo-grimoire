@@ -10,17 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.coveredBinding
-*Definition: the loops a binding covers.* `for var` and `for ref` are in
-the subset over a range, `for var` over a list or an array, and `for ref`
-over a list or an array that the loop borrows, a place or a reference that a
-call returns.
-A view is one of these: `for ref` goes through the elements that it shows.
-:::
-
 :::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
-free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
+free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, as one of a variable that may does, and an
 $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
@@ -31,7 +23,7 @@ declares a setter being a place, which may change when its receiver may
 (`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
 `h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits,
-whether it is a constant (`constantArg`), as `None` is, and the types that it converts to:
+whether it is a constant (`constantArg`), as `None` is, and one that a `var` parameter copies, and the types that it converts to:
 those of optional values that hold it, structs with an `@implicit`
 initializer that takes it, and vectors that it fills. When each argument
 has a type, the call names the declaration that
@@ -83,7 +75,7 @@ MojoGrimoire.Parse.TyEnv.resArg 8685301890238596096
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
-MojoGrimoire.Parse.TyEnv.overloadCall 16826530918238271448
+MojoGrimoire.Parse.TyEnv.overloadCall 17530871182049428598
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 
@@ -91,11 +83,9 @@ MojoGrimoire.Parse.elementMethod 15040961937332812256
 
 MojoGrimoire.Parse.TyEnv.elementCall 10071980862215946999
 
-MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
-
 MojoGrimoire.Parse.vectorMark 9525331593954097670
 
-MojoGrimoire.Parse.valueCandidates 5309221699744878063
+MojoGrimoire.Parse.valueCandidates 6890989770498379648
 
 MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 ```
