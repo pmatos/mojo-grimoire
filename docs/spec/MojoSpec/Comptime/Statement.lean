@@ -63,7 +63,6 @@ constant that follows is.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.truth 11726049586092721566
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
@@ -78,7 +77,7 @@ MojoGrimoire.Comptime.Scope.partly 13946864816519379507
 
 MojoGrimoire.Comptime.partPlaces 12531494928138800113
 
-MojoGrimoire.Comptime.Scope.variables 6925579432094107546
+MojoGrimoire.Comptime.Scope.variables 4003548165596963384
 
 MojoGrimoire.Comptime.raises 10219438926750336224
 
@@ -94,9 +93,7 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.Read 8005683075298439364
-
-MojoGrimoire.Comptime.stmtStep 17378271261523317968
+MojoGrimoire.Comptime.stmtStep 2038364735052196068
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
