@@ -255,17 +255,20 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
 def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     List Stmt → Except (Nat × TypedExclusion) Nat
   | [] => pure k
-  | st@(.whileLoop (.call f [source]) (.decl x _ none :: body)) :: rest => do
+  | st@(.whileLoop (.call f [written]) (.decl x _ none :: body)) :: rest => do
     let some b := loopBinding? f | do
       let (k', env') ← Stmt.typedOutside sc env k st
       Stmt.blockTypedOutside sc env' k' rest
-    let (source, outer) ← sc.headOutside env k source
+    let (source, outer) ← sc.headOutside env k written
     let inner ← (sc.iterableOutside outer x b source).mapError (k, ·)
+    if let .list _ es := written then
+      if (inner.lookup x).any MojoGrimoire.Check.isView && env.usesShown es body then throw (k, .expression outsideViewList)
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
     Stmt.blockTypedOutside sc env k' rest
   | st :: rest => do
     let (k', env') ← Stmt.typedOutside sc env k st
     if env'.changedText sc.prog st rest then throw (k, .expression outsideShownBytes)
+    if env'.keepsViews st rest then throw (k, .expression outsideViewList)
     Stmt.blockTypedOutside sc env' k' rest
 end
 

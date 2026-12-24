@@ -31,12 +31,13 @@ given any of them, and may lack a parameter with a default value before them:
 `assert_almost_equal(a, b, atol=0.1)` has no message.
 :::
 
-:::readable MojoGrimoire.Parse.bindText
+:::readable MojoGrimoire.Parse.bindText MojoGrimoire.Parse.staticBytes
 *Rule: `print` and `String`.* Both take any number of values, `sep` and `end`, and
 `print` takes `flush`, which must be a literal here. The values and the keywords
 run in the order of the text. Any other keyword is unexpected for `print`, and
-no form of `String` matches it, but for `unsafe_from_utf8` and `from_utf8`, each
-of which alone gives the bytes of the new text.
+no form of `String` matches it, but for `unsafe_from_utf8`, `from_utf8` and
+`from_utf8_lossy`, each of which alone gives the bytes of the new text. `StringSpan` and
+`StaticString` take the first two.
 :::
 
 :::readable MojoGrimoire.Parse.bindSplit
@@ -49,9 +50,11 @@ MojoGrimoire.Parse.leading 1168414775373922641
 
 MojoGrimoire.Parse.bindLibrary 3936211888648143577
 
-MojoGrimoire.Parse.bindText 3091731079057393329
+MojoGrimoire.Parse.bindText 16465718710493877845
 
 MojoGrimoire.Parse.fillers 15408190604008401643
 
 MojoGrimoire.Parse.bindSplit 15850434848161964860
+
+MojoGrimoire.Parse.staticBytes 7298404620516485471
 ```

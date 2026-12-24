@@ -134,9 +134,9 @@ declares, so it is `missingMethod` (`missingInPlace`). A named call of
 :::
 
 ```pins
-MojoGrimoire.Check.StringOp 16405772368514639278
+MojoGrimoire.Check.StringOp 16293287722048121614
 
-MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
+MojoGrimoire.Check.StringOp.ofMethod 9925708154282908467
 
 MojoGrimoire.Core.BinOp.ofMethod 9679937071456842821
 
@@ -146,21 +146,21 @@ MojoGrimoire.Check.stringMethod 6520670438830774077
 
 MojoGrimoire.Check.stringOp 14455946402195214492
 
-MojoGrimoire.Check.StringOp.signature 1634616406187346239
+MojoGrimoire.Check.StringOp.signature 1891772864461860807
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 16392530047490123151
+MojoGrimoire.Check.unmodelledStringMembers 12910357291536789974
 
 MojoGrimoire.Check.stringHasMember 8766850790232919229
 
-MojoGrimoire.Check.unmodelledLiteralMembers 10244967834796722643
+MojoGrimoire.Check.unmodelledLiteralMembers 14367134208553746032
 
 MojoGrimoire.Check.literalHasMember 12072450954295628939
 
-MojoGrimoire.Check.literalModelled 4095326209103018755
+MojoGrimoire.Check.literalModelled 6615078908137002356
 
 MojoGrimoire.Check.StringOp.overloaded 18107611017957020586
 
@@ -204,7 +204,7 @@ MojoGrimoire.Check.textWriterBase 7328643720266627251
 
 MojoGrimoire.Check.materialized 6346968065090968292
 
-MojoGrimoire.Check.StringOp.raises 17114573043357768444
+MojoGrimoire.Check.StringOp.raises 320333974229737460
 
 MojoGrimoire.Check.textPointers 352193824543576991
 MojoGrimoire.Check.stringSig 7499543613815255578

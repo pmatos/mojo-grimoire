@@ -42,12 +42,12 @@ literals does not fit `join`, though a variable holding the same lists
 does: its elements have no type of their own yet.
 :::
 
-:::readable MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
+:::readable MojoGrimoire.Parse.iterMember? MojoGrimoire.Parse.ownText MojoGrimoire.Parse.textMethod MojoGrimoire.Parse.textIndex
 *Rule: a view as the receiver.* A view of a text takes the methods of a `String` that only
 read it, `isnewline` and `is_codepoint_boundary`. A method that gives a view gives a
 `StaticString` when the text is a literal or a `StaticString`. `format` writes a copy of
 each view among its arguments. A subscript must name its unit, so `v[0]` has no
-matching getter.
+matching getter. An iterator over a text has methods of its own.
 :::
 
 :::readable MojoGrimoire.Parse.splitForm MojoGrimoire.Parse.unkeptPieces
@@ -82,7 +82,7 @@ MojoGrimoire.Parse.stringCall 11573717096956884925
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Check.StringOp.signature 1634616406187346239
+MojoGrimoire.Check.StringOp.signature 1891772864461860807
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
@@ -102,7 +102,7 @@ MojoGrimoire.Check.printable 16385775086804750166
 
 MojoGrimoire.Parse.ownText 16354362893032578946
 
-MojoGrimoire.Parse.textMethod 17567133191349493601
+MojoGrimoire.Parse.textMethod 8922224582979393661
 
 MojoGrimoire.Parse.textIndex 374252786072820358
 
@@ -110,9 +110,11 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 10438098355316921998
+MojoGrimoire.Parse.receiverCall 1575707495541777381
 
 MojoGrimoire.Parse.splitForm 10232673772560209756
 
 MojoGrimoire.Parse.unkeptPieces 4896707316742348180
+
+MojoGrimoire.Parse.iterMember? 9743175927360161762
 ```

@@ -107,7 +107,7 @@ MojoGrimoire.Parse.Steps.held 9027145661718749877
 
 MojoGrimoire.Parse.Steps.moved 6505146438550247776
 
-MojoGrimoire.Parse.TyEnv.valueLoop 16678941700856676053
+MojoGrimoire.Parse.TyEnv.valueLoop 5679065238119333826
 
 MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 

@@ -30,20 +30,20 @@ text. A literal has `find` and `rfind`, but looks only for another literal, so a
 `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Check.decodeKeywords MojoGrimoire.Check.TextOp.operand MojoGrimoire.Check.TextOp.onlyView
+:::readable MojoGrimoire.Check.lossyKeyword MojoGrimoire.Check.TextOp.operand MojoGrimoire.Check.TextOp.onlyView
 *Operations with another operand.* The conversion of bytes to a text reads a view of
-bytes, not a text. Only a view has `isnewline` and `is_codepoint_boundary`, so a `String`
+bytes, not a text. `String(from_utf8_lossy=b)` takes any bytes. Only a view has `isnewline` and `is_codepoint_boundary`, so a `String`
 with such a call is `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Check.TextOp 2078278137988333826
+MojoGrimoire.Check.TextOp 14656509018146624773
 
 MojoGrimoire.Check.textFunctionName 15263644382834800349
 
-MojoGrimoire.Check.TextOp.ofMethod 17837717507513478832
+MojoGrimoire.Check.TextOp.ofMethod 9203240784673479481
 
-MojoGrimoire.Check.TextOp.params 13203648182507975788
+MojoGrimoire.Check.TextOp.params 10469470838160812209
 
 MojoGrimoire.Check.TextOp.raises 4518670104799982008
 
@@ -51,9 +51,9 @@ MojoGrimoire.Check.TextOp.onLiteral 11739981065087064134
 
 MojoGrimoire.Check.TextOp.ofLiteral 12657811065068241405
 
-MojoGrimoire.Check.decodeKeywords 17451478269364885852
+MojoGrimoire.Check.lossyKeyword 9081350843924954086
 
-MojoGrimoire.Check.TextOp.operand 15152119455989635205
+MojoGrimoire.Check.TextOp.operand 12011418191934432377
 
 MojoGrimoire.Check.TextOp.onlyView 3589435651446874684
 ```
