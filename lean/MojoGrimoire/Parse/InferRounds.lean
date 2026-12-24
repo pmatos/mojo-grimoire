@@ -26,7 +26,7 @@ which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` o
 function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let typed (s : String) : Option Ty := if prog.structs.any (·.name == s) then some (.struct s)
-    else (appliedArguments prog (tupleName [s])).bind (·.head?)
+    else (appliedArguments prog (tupleName [s])).bind (·.head?.map plainViews)
   if let some s := fixedArg? f then
     return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
       some [fixedParam], false⟩
