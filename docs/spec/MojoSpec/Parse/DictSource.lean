@@ -17,7 +17,9 @@ destroy the other.
 :::
 
 :::readable MojoGrimoire.Parse.dictSource
-*Rule: what every dictionary has.*
+*Rule: what every dictionary has.* A key and its value move into a pair, and the pair into the
+dictionary. A pair that is taken out moves once. When the
+table is built anew, every pair in it moves twice, in the order of the places.
 
 - `d[k] = v` stores a pair. Where $`k` is a key already, the new key and
   value replace the old ones, and otherwise the pair goes to the slot that
@@ -37,12 +39,18 @@ destroy the other.
 - `len(d)` is the number of pairs, and $`d` is true when it has one.
 :::
 
+:::readable MojoGrimoire.Parse.keywordDictSource MojoGrimoire.Parse.foundKeywordSource
+*Rule: the dictionary of `**k`.* A `StringDict[V]` hashes its keys in a way of its own. It
+has `find`, and no `get`.
+:::
+
 :::readable MojoGrimoire.Parse.lookedUpDictSource MojoGrimoire.Parse.copiedDictSource
 *Rule: what copies the pairs.* `d.get(k)` and `d.find(k)` give an optional
 copy of the value, and `d.get(k, x)` a copy or $`x`. `d.update(f)` and
 `d |= f` store a copy of each pair of $`f` in the order in which they were stored, and
 `d | f` does so in a copy of $`d`. A literal copies each key and value
-twice: into a pair that lasts until the next one, and into the dictionary.
+twice: into a pair, which moves three times and lasts until the next one, and into the
+dictionary.
 :::
 
 :::readable MojoGrimoire.Parse.equalDictSource MojoGrimoire.Parse.writtenDictSource
@@ -52,16 +60,19 @@ dictionary is written as `{k: v, …}`, in the order in which its keys were firs
 :::
 
 ```pins
-
 MojoGrimoire.Parse.entrySource 14389146055395154569
 
-MojoGrimoire.Parse.dictSource 12047294523266388732
+MojoGrimoire.Parse.dictSource 6224822643189845864
 
 MojoGrimoire.Parse.lookedUpDictSource 16379757800046545042
 
-MojoGrimoire.Parse.copiedDictSource 1512091871727420384
+MojoGrimoire.Parse.copiedDictSource 8832443305175000008
 
 MojoGrimoire.Parse.equalDictSource 14618251551728820555
 
 MojoGrimoire.Parse.writtenDictSource 10328565567012443319
+
+MojoGrimoire.Parse.keywordDictSource 13288030749277554300
+
+MojoGrimoire.Parse.foundKeywordSource 310301676681757874
 ```

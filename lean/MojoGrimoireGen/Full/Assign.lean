@@ -43,7 +43,7 @@ def declareFresh (pfx : String) (t : Ty) (init : Bool) (minLen : Nat := 0) : GC 
 /-- A `print` of a part of the variable `v`: a number or a `Bool`, or else a
 tuple of these, or the length of a list, or whether an `Optional` is empty. -/
 def printPart (env : Env) (v : Var) : List Stmt :=
-  if isList v.ty then [.print [.call "len" [.place (.var v.name)]]] else
+  if (rowTy? v.ty).isSome then [.print [.call "len" [.place (.var v.name)]]] else
   match (paths env v).find? (isScalar ·.2) <|> (paths env v).find? (printable ·.2) with
   | some (p, _) => [.print [.place p]]
   | none => if (heldTy? v.ty).isSome then [.print [isNone (.var v.name)]] else []
@@ -63,10 +63,12 @@ a `print` of a part of `x` when `e` is a call of a function. When such a
 value is never read, the model destroys it after the temporaries of the
 call (`u_call_temp` in `tests/sweep/destruction/`), and gets stuck when the
 call raises (`a_unread_result` in `tests/sweep/raising/`), as `o[]` does
-(`optionalStmt`). -/
+(`optionalStmt`). It also destroys too late the unread value of a comprehension
+(`ur_*` in `tests/sweep/comprehensions/`). -/
 def readResult (env : Env) (x : Name) (e : Expr) : GC (List Stmt) := do
   let some v := (← get).var? x | pure []
-  pure (if (wholeCall? env e).isSome then printPart env v else [])
+  let comprehension := showsEnd v.ty && e matches .call "$comp" _
+  pure (if comprehension || (wholeCall? env e).isSome then printPart env v else [])
 
 /-- `var x: T = e`, or `var x = e`, which inference types; a list is
 declared with a literal of a few elements, whose number it then has. -/
@@ -118,7 +120,7 @@ def optionalStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let u := (heldTy? t).getD .int
   if ← lift (chance 1 4) then
     let c ← get
-    let some v ← choose? (c.vars.filter fun v => v.ty == t && replaceable v && lockable c v && emptiable c v)
+    let some v ← choose? (c.vars.filter fun v => v.ty == t && replaceable v && unviewed c v && lockable c v && emptiable c v)
       | return none
     modifyVar v.name fun w => { w with init := true, minLen := 0, reset := true }
     return some [.assign (.var v.name) noneLit]
@@ -153,10 +155,11 @@ def valueFor (env : Env) (sh : Shape) (v : Var) (t : Ty) (typed : Bool := true) 
 first, with the list that it refers into, so that `e` does not read it. -/
 def assignVar (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
-  let targets := c.vars.filter fun v => replaceable v && lockable c v &&
-    (!isList v.ty || v.depth == c.depth)
+  let targets := c.vars.filter fun v => replaceable v && unviewed c v && lockable c v &&
+    (!isList v.ty || v.depth == c.depth && changeable c v)
   let some v ← choose? targets | pure none
   markPassed v
+  endViews v.name
   let (e, held) ← match heldTy? v.ty with
     | some u => if emptiable c v then optionalFor env v.ty sh.exprDepth else do
         pure (← genE env u sh.exprDepth, true)
@@ -178,21 +181,23 @@ value of a call that may raise, as for `readResult`. -/
 def assignPart (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let fields := c.vars.flatMap fun v =>
-    if v.mutable && !v.counter && !v.frozen && !gone c v && readable c v && lockable c v then
+    if alterable c v && !gone c v && readable c v && lockable c v then
       ((paths env v).drop 1).filterMap fun (p, t) =>
         if v.kept && hasParts t || crashes p t then none else some (p, t, v)
     else []
-  let elements := c.vars.filterMap fun v => match v.ty with
-    | .list u => if v.mutable && !v.frozen && !gone c v && readable c v && lockable c v && v.minLen > 0 &&
+  let elements := c.vars.filterMap fun v => match rowTy? v.ty with
+    | some u => if alterable c v && !gone c v && readable c v && lockable c v && v.minLen > 0 &&
         !(v.kept && hasParts u) then
         some (Place.index (.var v.name) (.int 0), u, v) else none
     | _ => none
   let some (p, t, v) ← choose? (fields ++ elements) | pure none
   let p ← match p with
     | .index b@(.var _) _ => do
-      if isList v.ty then pure (Place.index b (.int (← lift (below v.minLen)))) else pure p
+      if (rowTy? v.ty).isSome then pure (Place.index b (.int (← lift (below v.minLen)))) else pure p
     | p => pure p
   markLocked v.name
+  -- A `join` of the list whose element a view shows would be rejected.
+  for x in v.roots do if t == .string then markLocked x else markBusy x
   if !isList v.ty || p matches .field .. then modifyVar v.name fun w => { w with stored := true }
   let e ← valueFor env sh v t
   pure (if (wholeCall? env e).any (·.raises) then none else some [.assign p e])
@@ -216,10 +221,11 @@ def inPlaceStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
 def appendStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
   let c ← get
   let some v ← choose? (c.vars.filter fun v => isList v.ty && v.mutable && !v.frozen &&
-    readable c v && lockable c v) | pure none
+    readable c v && lockable c v && changeable c v) | pure none
   let .list u := v.ty | pure none
   markLocked v.name
   let e ← valueFor env sh v u (typed := false)
+  endViews v.name
   modifyVar v.name fun w => { w with minLen := w.minLen + 1 }
   pure (some [.expr (.method (.var v.name) "append" [e])])
 
@@ -237,7 +243,7 @@ def foldStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
 and that the statement may both replace. -/
 def swapStmt (env : Env) : GC (Option (List Stmt)) := do
   let c ← get
-  let vs := c.vars.filter fun v => readable c v && lockable c v && replaceable v &&
+  let vs := c.vars.filter fun v => readable c v && lockable c v && replaceable v && unviewed c v &&
     env.copying v.ty == .implicit && (heldTy? v.ty).isNone
   let some v ← choose? vs | pure none
   let some w ← choose? (vs.filter fun w => w.ty == v.ty && w.name != v.name) | pure none
@@ -265,7 +271,7 @@ def unpackStmt (env : Env) (sh : Shape) : GC (Option (List Stmt)) := do
     let mut names : List Name := []
     for et in ts do
       let c ← get
-      let some v ← choose? (c.vars.filter fun v => v.ty == et && replaceable v && lockable c v && emptiable c v) | return none
+      let some v ← choose? (c.vars.filter fun v => v.ty == et && replaceable v && unviewed c v && lockable c v && emptiable c v) | return none
       markLocked v.name
       names := names ++ [v.name]
     let e ← value

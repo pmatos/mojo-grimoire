@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.BareTypes
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.StandingLiterals
@@ -87,6 +88,12 @@ def inferPrint (prog : Program) (env : TyEnv) (args : List Expr) : Stmt :=
       let typed := inferList prog env [] args
       .print (if (env.lookup "print").isSome then typed.map (·.1) else typed.map (fun arg => borrowedTransfer (env.printArg prog arg)))
 
+/-- The statement that a change of the place `p` is when it is the name that a
+loop gives to a view (#1820): the name may not change, whatever the value is. -/
+def TyEnv.viewNameChange? (env : TyEnv) : Place → Option Stmt
+  | .var x => if env.loopViews.contains x then some (.decl x (indexErrorType (.immutablePlace (.var x))) none) else none
+  | _ => none
+
 /-- Infer a statement without a nested block, including statements
 created for a write destination. The result type of the function is
 `result`. Return the types in scope after the statement. A stand-alone call of an
@@ -99,7 +106,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.decl "_" t (init.map fun e =>
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
-    let (t, init) := bareDecl prog (inferExpr prog env .unknown) (resolveOrigins prog env.located (env.collectionType prog false t)) init
+    let written := resolveOrigins prog env.located (env.collectionType prog false t)
+    let (t, init) := bareDecl prog (inferExpr prog env .unknown) written init
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let t := match t with
       | .struct s => ((pointerNames.lookup s).filter fun _ => builtinName prog s).elim t
@@ -127,12 +135,12 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     if let some (t, e) := misfitRef prog (inferExpr prog env .unknown) written e then
       (.decl x t (some e), env.push x t) else
     -- A subscript of a struct binds what the getter gives, as a call of it
-    -- does: the reference that it returns, or a temporary (#1594, #1599).
+    -- does: the reference that it returns, or a value (#1594, #1599, #2047).
     -- A hidden name keeps the place, whose getter is called later.
     let e := match e with
       | .place (.index q i) =>
         if getsReference prog env q i || getterSubscript prog env (.index q i) && !x.startsWith "$" then
-          .method q "__getitem__" (indexValues i)
+          .method q (getterOf i) (indexValues i)
         else e
       | e => e
     let (e', t) := inferTarget prog env .unknown e
@@ -173,15 +181,19 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
-    match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with
+    let given := ((indices? i).getD (indexValues i)) ++ [e]
+    let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
+      env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)
+    if let some call := several then (.expr call, env) else
+    match declaredMethod prog qt (getterOf i), declaredMethod prog qt (setterOf i) with
     | some (_, gd), some (s, fd) =>
       let args := match i, inferArgs prog env fd.params.tail (indexValues i ++ [e]) with
         | .call "$bound" _, args =>
           args.dropLast ++ (args.getLast?.map fun e' =>
             eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')).toList
-        | _, [i', e'] => [indexArg (otherParam gd) i i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
+        | _, [i', e'] => [indexArg (otherParam gd) (indexValue i) i', eagerValue prog (standing prog (fd.params.getLast?.elim .unknown (·.ty)) e e')]
         | _, args => args
-      (.expr (.call (methodCallee s "__setitem__") (.place q' :: args)), env)
+      (.expr (.call (methodCallee s fd.name) (.place q' :: args)), env)
     | getter, _ =>
       let ⟨p', t, _⟩ := env.rangeRead prog q' qt fun exp => match i, getter with
         | .call "$bound" args, some (_, gd) => .call boundIndicesCall (inferArgs prog env gd.params.tail args)
@@ -189,6 +201,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       let value := standing prog (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e).1
       (.assign p' (if qt.any (·.isNum) then keptLiteral e value else value), env)
   | .assign p e =>
+    if let some s := env.viewNameChange? p then (s, env) else
     let ⟨p', t, _⟩ := inferPlace prog env p
     let (a, rhs) := boundLiteral (t.getD .unknown) e (inferExpr prog env (t.getD .unknown) e)
     let value := if t.any borrowedIterator && rhs == t then iteratorOrigin false a
@@ -197,6 +210,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
   | .expr (.call f [.place p, e]) =>
     match augOps.find? (·.1 == f) with
     | some (_, op) =>
+      if let some s := env.viewNameChange? p then (s, env) else
       let ⟨p', t, _⟩ := inferPlace prog env p
       let vectors := if (lanesOf (.place p', t)).isNone then none else
         let (a, b) := balanced op (.place p', t) (inferExpr prog env .unknown e)
@@ -214,9 +228,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
       else
       match t with
       | some (.struct s) =>
-        let m := inPlaceMethod op
-        let prms := ((declaredMethod prog t m).map (·.2.params.tail)).getD []
-        (.expr (.call (methodCallee s m) (.place p' :: inferArgs prog env prms [e])), env)
+        (.expr (inPlaceCall prog env s op (.place p') e), env)
       | _ =>
         let u := if t.any (·.isNum) && e matches .list .. then t.getD .unknown else .unknown
         let (_, rhs) := balanced op (.place p', t) (inferExpr prog env u e)

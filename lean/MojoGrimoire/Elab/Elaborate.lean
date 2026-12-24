@@ -8,6 +8,7 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveHeld
 import MojoGrimoire.Elab.Mark
 import MojoGrimoire.Elab.Arms
+import MojoGrimoire.Elab.KeepTemps
 import MojoGrimoire.Elab.RaiseEdges
 
 /-!
@@ -25,7 +26,7 @@ value in place ends the old value once its operands are read
 (`buildInPlace`, #309); an operation that reads the old value where it is
 destroys it with the values it last uses (`storeSplit`, #252). A temporary
 origin of a returned reference is a hidden local declared where it is made
-(`tempBlock`, #80, #199). A moved value is not destroyed. A reference's
+(`namedTemps`, #80, #199). A moved value is not destroyed. A reference's
 use is a use of every value it may point into; binding one is no use. The
 destruction order is the compiler's: parameters, then a call's temporaries
 the last made first, then locals the last declared first (#199, #407). A
@@ -294,6 +295,20 @@ theorem skipEntry_drops (r : Name) (ps : List Place) (b : List Stmt) :
     | transferred q => simp [skipEntry, ih]
     | deref x e => simp [skipEntry, ih]
 
+/-- The parameters of `fd` in the order of the text. A copy of a function for some number of arguments has
+those that stand for `*xs` first (`packFirst`), where the declaration, which the program keeps, has them in
+their place. -/
+def writtenParams (prog : Program) (fd : FunDecl) : List Param :=
+  if !fd.params.any (standsForPack ·.name) || !fd.name.contains '*' then fd.params else
+    let base := (fd.name.takeWhile (· != '*')).toString
+    let others (ps : List Param) := ps.filter fun p => !standsForPack p.name
+    let same (d : FunDecl) := d.name == base && d.params.any (standsForPack ·.name) &&
+      (others d.params).map (·.name) == (others fd.params).map (·.name) &&
+      ((d.params.head?.filter (·.name == "self")).all fun self => fd.params.head? == some self)
+    match (prog.funs ++ prog.structs.flatMap (·.methods)).find? same with
+    | some d => packWritten (·.name) (d.params.takeWhile fun p => !standsForPack p.name).length fd.params
+    | none => fd.params
+
 /-- Elaborates a function, method or initializer. An `out` result is the
 caller's, like a `mut` parameter. A `deinit` parameter of a method dies
 field by field, each field a slot of its own, and the fields of one such
@@ -303,7 +318,7 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
   let env := paramEnv fd.params
   let dying := dyingParams prog fd.params
   let parts := keptParts dying (assignedParts prog env fd.params fd.body)
-  let body := (tempBlock prog env 0 (markBlock prog env fd.body)).1
+  let body := namedTemps prog env (markBlock prog env fd.body)
   let base := slotsOf dying parts fd.params
   let slots := callSlots prog base env base body
   let body := wholeDrops prog slots env dying body
@@ -314,7 +329,7 @@ def elabFun (prog : Program) (fd : FunDecl) (init : Bool := false) : FunDecl :=
     if init then paramSlots [.out] fd.params ++ paramParts [.out] fd.params parts else []
   let elaborated := withEdges prog (fun body =>
     elabBody prog { slots with kept, returned, result, refResult := fd.origin.isSome }
-      (env ++ [(resultName, fd.result)]) (ownedSlots prog fd.params ++ out) body
+      (env ++ [(resultName, fd.result)]) (ownedSlots prog (writtenParams prog fd) ++ out) body
       (paramParts [.owned, .mutable, .deinit] fd.params parts)) body
   let ordered := if dying.isEmpty then elaborated else
     readBlock { dying := dying.map (·.1), prog, slots, env } [] elaborated

@@ -181,6 +181,7 @@ def flowPart (prog : Program) (unchosen : List (Name × List Stmt) := []) : Prog
         init := sd.init.map fun fd => cut (methodCallee sd.name "__init__") sd.name fd
         deinit := sd.deinit.map fun b => if kept (methodCallee sd.name "__deinit__") sd.name then b else endless
         methods := sd.methods.map fun fd => cut (methodCallee sd.name fd.name) sd.name fd }
-    ({ prog with funs := prog.funs.map fun fd => cut fd.name fd.name fd, structs }, fun w => !other w || found.contains w)
+    let reached : Program := { prog with funs := prog.funs.map fun fd => cut fd.name fd.name fd, structs }
+    (reached.indexed, fun w => !other w || found.contains w)
 
 end MojoGrimoire.Check

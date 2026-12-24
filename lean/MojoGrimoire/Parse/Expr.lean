@@ -8,6 +8,7 @@ import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.TextTemplate
 import MojoGrimoire.Parse.ArgNames
 import MojoGrimoire.Parse.LayoutArguments
+import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Parse.Comprehension
 
 /-!
@@ -24,13 +25,12 @@ place while it reads fields and indices; `x^`, `x.copy()`, a method call
 `x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. A call of another term, such as `xs[0](…)` or `g()(…)`, calls
 its value (`callValue`, #418). `x^` followed by `.`
 stays a place, `transferred x`, whose fields and methods the chain goes on
-to read: the compiler reads `x^.f` as the field `f` of `x`, which it
-borrows, and `x^.m(…)` as a call on `x` that takes it only for a method
-whose `self` is `var`. The type of a literal `[…]` is left for
+to read: `x^.f` borrows the field `f` of `x`, and `x^.m(…)` takes `x` only
+for a method whose `self` is `var`. The type of a literal `[…]` is left for
 inference, and `List[T]()` is an empty list of `T`, where `T` is a type
 argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e₁, …, eₙ)`
 is read as a call of `List`'s initializer, which the checker
-accepts only for one argument, a list or an array of `T` that it copies
+takes only with one argument, a list or an array of `T` that it copies
 (#103), or an integer range when `T` is `Int` (#121, #239).
 
 `List.a` without `[…]` is read as a field of the name `List` when the model
@@ -40,7 +40,7 @@ of the prelude type without `[…]` is a syntax error. A local variable named
 `List` follows the ordinary rules for variables (#232).
 
 `^` after a term is binary XOR when the next token of the logical line can
-start an expression and is not `.`, and a transfer otherwise.
+start an expression and is not `.`, else a transfer.
 -/
 
 namespace MojoGrimoire.Parse
@@ -182,7 +182,8 @@ def unaryExpr (fuel : Nat) : P Expr :=
   match fuel with
   | 0 => fail "an expression too deeply nested"
   | n + 1 => do
-    if ← acceptSym "-" then
+    if ← acceptKw "not" then .unary .not <$> notExpr n
+    else if ← acceptSym "-" then
       match ← unaryExpr n with
       | .int k => pure (.int (-k))
       | e => pure (.unary .neg e)
@@ -219,10 +220,9 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
+      if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
-        expectSym "("
-        expectSym ")"
+        noArguments
         return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if Check.castMethods.contains f && (← atSym "[") then
@@ -247,6 +247,8 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
+        if p matches .deref _ (.list _ (_ :: _)) then
+          fail "outside the subset: a view of a literal"
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start
@@ -259,15 +261,20 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       -- A binary XOR, whose level reads it.
       if (← peek2).any startsOperand then return t
       let _ ← next
+      if Check.constantOperand t.toExpr then return ← trailers n (.expr (.transfer (← callPlace t.toExpr)))
+      match t with
+      | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
+      | _ => pure ()
       let p ← t.asPlace "a transfer of a value that is not a place"
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
+      else if ← atSym "^" then trailers n (.expr (.transfer p))
       else pure (.expr (.transfer p))
     else if ← acceptSym "(" then
       let args ← argList n
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if takesLanes m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if takesBrackets m then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -299,6 +306,8 @@ def primary (fuel : Nat) : P Term :=
     | some (.ident "True") => let _ ← next; pure (.expr (.bool true))
     | some (.ident "False") => let _ ← next; pure (.expr (.bool false))
     | some (.ident "fn") => fnRemoved
+    | some (.ident "var") => declaredHere "var" (primary n)
+    | some (.ident "ref") => declaredHere "ref" (primary n)
     | some (.ident "comptime") =>
       let _ ← next
       unless ← acceptSym "(" do fail "expected '(' after 'comptime'"
@@ -306,6 +315,7 @@ def primary (fuel : Nat) : P Term :=
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
+      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
           return .place (.index (.var x) (.list t []))
@@ -314,23 +324,27 @@ def primary (fuel : Nat) : P Term :=
         if (← atListField) || (← atSym "(") then return .place (.var "List")
         expectSym "["
         let t := typeArgument (← heldType (annotation n))
+        let _ ← acceptSym ","
         expectSym "]"
+        if ← atVariantType then return .expr (typeValue (.list t))
         expectSym "("
         match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
-      if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
+      if (← appliesHere x) && (← bracketsFollow x) then
         let t ← annotation n
-        return .expr (← appliedCall t (exprList n ")") (argList n))
-      if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+        return ← appliedTerm x t (exprList n ")") (argList n)
+      if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
         return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
-      if let some m := Check.layoutMethods.lookup x then
-        if (← get).imports.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
-          return .expr (← layoutQuestion m (annotation n))
-      if x == "Span" && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
+      if let some m := Check.typedMethods.lookup x then
+        if (← get).imports.contains x && (← bracketsFollow x) then
+          return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
+      if x == "Span" && (← bracketsFollow x) then
         if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
-      if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
       pure (.place (.var (← name)))
@@ -376,16 +390,16 @@ def templateParts (fuel : Nat) (before : String) : P (List Expr) :=
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a
-subscript up to its `]` (#1740). -/
+subscript up to its `]` (#1740, `argument`). -/
 def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr) :=
   match fuel with
   | 0 => fail "a list too long"
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
-    let e := x?.elim e (keywordArg · e)
-    if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
+    let named := x?.toList.filter (· != valuesMark)
+    let e := argument x? (← if close == "]" && !(named.erase keywordsMark).isEmpty then keywordIndex n else expr n)
+    if ← acceptSym "," then pure (e :: (← argList n (named ++ seen) close))
     else
       expectSym close
       pure [e]
@@ -446,24 +460,5 @@ def annotation (fuel : Nat) : P Ty :=
     if let some v ← bareTextView [.newline, .sym ";"] then return .struct v
     ty (expr n) (collectionArgument (arith n [addOps, mulOps])) (n + 1)
 end
-
-/-- Read the saved subscript and recover the type denoted by `Self`
-if present. A bare `List` or `Array` in a scalar expression can only
-denote a local. -/
-def writtenIndex : Ty → Option (Expr × Option Name)
-  | .struct s => do
-    guard (!s.startsWith "$")
-    let (s, owner) ← if s.contains '$' then
-        match s.splitOn "$" with
-        | [body, owner] => if Core.Name.isStructName owner then some (body, some owner) else none
-        | _ => none
-      else some (s, none)
-    guard (indexSpelling s)
-    let toks ← (lex s).toOption
-    let (e, rest) ← ((arith (10 * toks.length + 100) [addOps, mulOps]).run
-      { toks, lines := [], bodies := [], locals := ["List", "Array"] }).toOption
-    guard (rest.toks.all (·.tok == .newline) && scalarIndex e)
-    pure (e, owner)
-  | _ => none
 
 end MojoGrimoire.Parse

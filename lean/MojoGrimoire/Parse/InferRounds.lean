@@ -1,9 +1,11 @@
 import MojoGrimoire.Parse.AllocationCalls
+import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Parse.FunctionSource
 import MojoGrimoire.Parse.Representation
+import MojoGrimoire.Core.TypeValue
 
 /-!
 The declarations that only inference finds a program to need.
@@ -40,20 +42,42 @@ library declares (`functionDecl`, #1824). -/
 def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
+    else if inner == Print.tyText textSpan then some [textSpan] -- No tuple holds a view.
     else appliedArguments prog (tupleName [inner])
   FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f)
     else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 
 /-- The program `prog` with the function named `f` declared after its other
 declarations, if it returns a reference to one of two places (`pickDecl?`) or
-is one of the prelude's (`functionDecl?`). -/
-def declarePick (prog : Program) (f : Name) : Program :=
+is one of the prelude's (`functionDecl?`). `q` is what inference made of the
+program, which also declares the types that stand for the type parameters of the
+copies of a function with a parameter `*xs`. -/
+def declarePick (q prog : Program) (f : Name) : Program :=
   if prog.funs.any (·.name == f) then prog else
-  match pickDecl? prog f <|> functionDecl? prog f with
+  if let some x := typeValue? f then
+    if (findStruct prog f).isSome then prog else
+    { prog with
+      structs := prog.structs ++ [typeValueDecl x]
+      order := if prog.order.isEmpty then [] else
+        prog.order ++ [.struct prog.structs.length (typeValueDecl x).defaultMembers] }
+  else
+  match pickDecl? prog f <|> functionDecl? prog f <|> functionDecl? q f with
   | none => prog
   | some fd => { prog with
       funs := prog.funs ++ [fd]
       order := if prog.order.isEmpty then [] else prog.order ++ [.func prog.funs.length] }
+
+/-- The program `prog` with the library's types and tuples `names`, which `q`, what inference
+made of it, uses, declared. These may name the archetypes of the copies of functions with `*xs` or
+`**k` (#1917), which only `q` has: then their overloaded methods take their internal names here,
+where these archetypes are known. -/
+def declareTypes (q prog : Program) (names : List Name) : Program :=
+  let beside := q.structs.filter fun sd => sd.archetype && !prog.structs.any (·.name == sd.name)
+  let next := names.foldl (declareTuple beside (q.structs.length + 64)) prog
+  if beside.isEmpty then next else
+    let n := prog.structs.length
+    let named := renameOverloads { next with structs := next.structs ++ beside }
+    { next with structs := next.structs.take n ++ (named.structs.drop n).take (next.structs.length - n) }
 
 /-- The rounds of inference that find the declarations that a program needs
 at most (`inferRounds`). -/
@@ -67,8 +91,8 @@ def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program
   | 0 => (prog, joinLoopElses (infer prog))
   | fuel + 1 =>
     let q := infer prog
-    let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
-    let next := (programCallNames q).foldl declarePick next
+    let next := declareTypes q prog (programTuples q)
+    let next := (programCallNames q).foldl (declarePick q) next
     if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel
 

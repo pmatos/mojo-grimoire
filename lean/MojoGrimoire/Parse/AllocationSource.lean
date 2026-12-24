@@ -9,7 +9,8 @@ Mojo's `Layout`, `Allocation`, `alloc` and `dealloc`.
 `alloc(Layout[T](length=n))` gives an `Allocation[T]`: `n` places for values of
 the type `T`, with no value in them. The program writes and destroys the values
 through pointers, and gives the memory back with `dealloc(a^)`, which destroys
-no value in it, or leaves it to a pointer, `a^.unsafe_leak()`.
+no value in it, or leaves it to a pointer, `a^.unsafe_leak()`. A
+`ThinAllocation[T]` is such memory without its size.
 -/
 
 namespace MojoGrimoire.Parse
@@ -21,6 +22,9 @@ def layoutTy (t : Ty) : Ty := .struct (appliedName layoutOwner [Print.tyText t])
 
 /-- The type of memory with places for values of the type `t`. -/
 def allocationTy (t : Ty) : Ty := .struct (appliedName allocationOwner [Print.tyText t])
+
+/-- The type of such memory that does not hold its size. -/
+def thinTy (t : Ty) : Ty := .struct (appliedName thinOwner [Print.tyText t])
 
 /-- A request for places: how many. -/
 def layoutSource : String := "
@@ -63,6 +67,27 @@ struct Memory:
 
     def unsafe_leak(deinit self) -> Pointer[T, MutUntrackedOrigin]:
         return self._start
+
+    def into_thin(deinit self) -> Thin:
+        return Thin(self._start)
+"
+
+/-- Memory of the program's own that does not know its size. -/
+def thinSource : String := "
+struct Thin:
+    var _start: Pointer[T, MutUntrackedOrigin]
+
+    def __init__(out self, start: Pointer[T, MutUntrackedOrigin]):
+        self._start = start
+
+    def unsafe_ptr(ref self) -> Pointer[T, origin_of(self)]:
+        return self._start._held()
+
+    def unsafe_leak(deinit self) -> Pointer[T, MutUntrackedOrigin]:
+        return self._start
+
+    def unsafe_with_layout(deinit self, layout: Layout) -> Memory:
+        return Memory(self._start, layout)
 "
 
 /-- `alloc`, which gives the memory that `layout` asks for. -/
@@ -79,7 +104,7 @@ def F(var allocation: Memory):
 
 /-- What the names in these texts stand for, for values of the type `t`. -/
 def memoryNames (t : Ty) : List (Name × Ty) :=
-  [("T", t), ("Layout", layoutTy t), ("Memory", allocationTy t)]
+  [("T", t), ("Layout", layoutTy t), ("Memory", allocationTy t), ("Thin", thinTy t)]
 
 /-- The struct `Layout[T]` for the type `t`. It can be written when `t` is no
 type with arguments of its own. -/
@@ -100,5 +125,13 @@ def allocationDecl (prog : Program) (t : Ty) : Option StructDecl := do
   pure { sd with
     methods := sd.methods.map (FunDecl.origins prog)
     conformances := ["Movable", "Sized"] }
+
+/-- The struct `ThinAllocation[T]` for the type `t`, whose values cannot be
+destroyed either. -/
+def thinDecl (prog : Program) (t : Ty) : Option StructDecl := do
+  let sd ← fromSource (memoryNames t) [] thinSource
+  pure { sd with
+    methods := sd.methods.map (FunDecl.origins prog)
+    conformances := ["Movable"] }
 
 end MojoGrimoire.Parse

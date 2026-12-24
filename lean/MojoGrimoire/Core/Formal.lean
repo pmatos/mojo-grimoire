@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Pack
 
 /-!
 A parameter as a call sees it (#1740): its name, how an argument may be
@@ -14,11 +14,15 @@ write.
 namespace MojoGrimoire.Core
 
 /-- How an argument may be given for a parameter: by position alone, by
-position or by its name, or by its name alone. -/
+position or by its name, or by its name alone. A `variadic` one, `*xs`, takes
+all the arguments given by position that are left, and `keywords`, `**k`, those
+given by name. -/
 inductive ParamKind where
   | positional
   | regular
   | keyword
+  | variadic
+  | keywords
   deriving DecidableEq, Repr
 
 /-- A parameter as a call sees it: its name, how an argument may be given
@@ -27,6 +31,9 @@ structure Formal where
   name : Name
   kind : ParamKind := .regular
   default : Option Expr := none
+
+/-- Whether the parameter takes any number of arguments. -/
+def Formal.takesMany (p : Formal) : Bool := p.kind == .variadic || p.kind == .keywords
 
 /-- The text of the default value `e` in a function type, if it is one that
 a type can hold: an integer literal, maybe negated, or a Boolean literal. -/
@@ -51,6 +58,8 @@ def Formal.encode (p : Formal) : Option Name :=
       | .positional => "/ "
       | .regular => ""
       | .keyword => "* "
+      | .variadic => "** "
+      | .keywords => "*** "
     some (kind ++ p.name ++ default)
 
 /-- The parameter for which a function type holds the name `x`
@@ -61,7 +70,9 @@ def typeFormal : Option Name → Formal
     let (x, default) := match x.splitOn " = " with
       | [x, d] => (x, textDefault? d)
       | _ => (x, none)
-    if x.startsWith "* " then ⟨(x.drop 2).toString, .keyword, default⟩
+    if x.startsWith "*** " then ⟨(x.drop 4).toString, .keywords, default⟩
+    else if x.startsWith "** " then ⟨(x.drop 3).toString, .variadic, default⟩
+    else if x.startsWith "* " then ⟨(x.drop 2).toString, .keyword, default⟩
     else if x.startsWith "/ " then ⟨(x.drop 2).toString, .positional, default⟩
     else ⟨x, .regular, default⟩
 
@@ -75,9 +86,10 @@ def FnParams.formals (ps : FnParams) : List Formal := ps.toList.map (typeFormal 
 
 /-- Whether the parameters for which two function types hold the names `x`
 and `y` agree: they have the same name when one of the two takes an argument
-by its name alone. -/
+by its name alone. One that takes any number of arguments agrees only with another such. -/
 def keywordsAgree (x y : Option Name) : Bool :=
   let (p, q) := (typeFormal x, typeFormal y)
-  p.name == q.name || p.kind != .keyword && q.kind != .keyword
+  if p.takesMany || q.takesMany then p.kind == q.kind else
+    p.name == q.name || p.kind != .keyword && q.kind != .keyword
 
 end MojoGrimoire.Core

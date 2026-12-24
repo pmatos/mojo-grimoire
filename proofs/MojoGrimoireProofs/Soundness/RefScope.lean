@@ -182,29 +182,35 @@ theorem find_kept_scope {vars : List VarState} {cut : Nat} {x : Name} {v : VarSt
         fresh ((named.trans eq.symm) ▸ List.mem_map_of_mem (List.mem_of_find?_eq_some kept))
       simpa [beq_eq_false_iff_ne.mpr different] using kept
 
+/-- The agreement on references depends only on how the variables are bound. -/
+theorem RefFrame.sameLookup {vars : List VarState} {env other : Env} (frame : RefFrame vars env)
+    (same : ∀ v ∈ vars, other.lookup v.name = env.lookup v.name) : RefFrame vars other := by
+  have kept {x : Name} {v : VarState} (found : vars.find? (·.name == x) = some v) :
+      other.lookup x = env.lookup x := by
+    have name : v.name = x := by simpa using List.find?_some found
+    exact name ▸ same v (List.mem_of_find?_eq_some found)
+  refine ⟨frame.rooted, fun x v os ss m found access => ?_⟩
+  obtain ⟨b, bound, o, member, here⟩ := frame.origins x v os ss m found access
+  obtain ⟨w, foundOrigin, _⟩ := frame.rooted x v os ss m false found access o member
+  exact ⟨b, (kept found).trans bound, o, member, here.congr (kept foundOrigin)⟩
+
 /-- Leaving a nested scope keeps the agreement on references. The outer
-variables, `vars.drop cut`, name the variables of the outer environment
+variables, `vars.drop cut`, are bound as they were in the outer environment
 `env`, and each reference among them is still bound at one of its
 origins. -/
 theorem RefFrame.exit_positional {vars : List VarState} {locals env : Env}
     (frame : RefFrame vars (locals ++ env)) (positional : PositionalRooted vars) (cut : Nat)
     (varsDistinct : (vars.map VarState.name).Nodup)
-    (envDistinct : ((locals ++ env).map Prod.fst).Nodup)
-    (surviving : ((vars.drop cut).map VarState.name).Perm (env.map Prod.fst)) :
+    (kept : ∀ v ∈ vars.drop cut, (locals ++ env).lookup v.name = env.lookup v.name) :
     RefFrame (vars.drop cut) env := by
   have keptDistinct : ((vars.drop cut).map VarState.name).Nodup := by
     rw [List.map_drop]
     exact varsDistinct.sublist (List.drop_sublist _ _)
   have rooted := (positional.drop cut).rooted keptDistinct
-  rw [List.map_append, List.nodup_append] at envDistinct
   have keptLookup {x : Name} {v : VarState} (found : (vars.drop cut).find? (·.name == x) = some v) :
       env.lookup x = (locals ++ env).lookup x := by
     have name : v.name = x := by simpa using List.find?_some found
-    have inEnv : x ∈ env.map Prod.fst :=
-      surviving.mem_iff.mp (name ▸ List.mem_map_of_mem (List.mem_of_find?_eq_some found))
-    have away : locals.lookup x = none := List.lookup_eq_none_iff.mpr fun b mem =>
-      bne_iff_ne.mpr fun eq => envDistinct.2.2 _ (List.mem_map_of_mem mem) _ inEnv eq.symm
-    rw [List.lookup_append, away, Option.none_or]
+    exact name ▸ (kept v (List.mem_of_find?_eq_some found)).symm
   refine ⟨rooted, fun x v os ss m found access => ?_⟩
   obtain ⟨b, bound, o, member, here⟩ :=
     frame.origins x v os ss m (find_kept_scope varsDistinct found) access

@@ -53,11 +53,11 @@ of the places.
 ```pins
 MojoGrimoire.Parse.Place.splits 11925069291733630814
 
-MojoGrimoire.Parse.Expr.splits 5726517792368427798
+MojoGrimoire.Parse.Expr.splits 5564194751984674058
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 18360639103416460824
+MojoGrimoire.Parse.BodyScope.lower 14593339475978916878
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
@@ -65,7 +65,7 @@ MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
 
 MojoGrimoire.Parse.BodyScope.lowerPlace 8948223273831149574
 
-MojoGrimoire.Parse.BodyScope.comprehend 11632319575116478418
+MojoGrimoire.Parse.BodyScope.comprehend 4608803185641857310
 
 MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
 

@@ -20,14 +20,15 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Parse.misboundIndices MojoGrimoire.Parse.oneIndex MojoGrimoire.Parse.indexCallees
 *Rule: the indices.* The indices of a subscript bind to the parameters of the
 getter, and in an assignment to those of the setter but the last, which takes the
-assigned value. An index of that last parameter's name is an unexpected
+assigned value, also where the others are `*xs`. An index of that last parameter's name is an unexpected
 keyword.
 :::
 
-:::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices
+:::readable MojoGrimoire.Parse.bindIndices MojoGrimoire.Parse.readIndices MojoGrimoire.Parse.readAttribute
 *Rule: reading.* A subscript that is read calls the getter with its indices, as
 a subscript with one index does. With a setter, it is read as late as that one is.
-A pointer names its index `unsafe_offset`.
+A pointer names its index `unsafe_offset`. An attribute that a method answers is
+read in the same way, with its name as the one index.
 :::
 
 :::readable MojoGrimoire.Parse.libraryIndex MojoGrimoire.Parse.misfitIndices
@@ -52,7 +53,8 @@ indices; else an error of `v`; and else that the setter does not take them.
 *Rule: a subscript as a place.* `s[i, j].f` is a place, as `s[i].f` is, and so are
 `s[i, j][k]` and, where there is a setter, `s[i, j]`: they are read, changed and
 stored by the same rules, and `s[i, j]^` is no transfer. This holds when
-the getter and the setter take the same indices, and when no index that has an
+the getter and the setter take the same indices, neither takes any number of them
+(`*i`), and no index that has an
 effect stands before one of an earlier parameter.
 :::
 
@@ -69,21 +71,21 @@ then to the setter. It evaluates the indices and then `v`, and follows the rules
 :::
 
 ```pins
-
-MojoGrimoire.Parse.misboundIndices 12701084299405703142
+MojoGrimoire.Parse.misboundIndices 18067181156709056525
 
 MojoGrimoire.Parse.oneIndex 10970714050377553163
 
-MojoGrimoire.Parse.indexCallees 14100021877966766741
+MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 13296072928017139637
+MojoGrimoire.Parse.bindIndices 2049902489021469174
 
+MojoGrimoire.Parse.readIndices 14318962075181354138
 
-MojoGrimoire.Parse.readIndices 6916326126957310185
+MojoGrimoire.Parse.storeIndices 3917910509649919849
 
-MojoGrimoire.Parse.storeIndices 5740416560047154533
+MojoGrimoire.Parse.augmentIndices 16735968325278603165
 
-MojoGrimoire.Parse.augmentIndices 10870652493168485110
+MojoGrimoire.Parse.readAttribute 1809149760689276699
 
 MojoGrimoire.Parse.libraryIndex 4482454889393829620
 
@@ -91,7 +93,7 @@ MojoGrimoire.Parse.misfitIndices 15801900129383743100
 
 MojoGrimoire.Parse.misfit? 14788257245804677979
 
-MojoGrimoire.Parse.textSubscript 4051639145674701341
+MojoGrimoire.Parse.textSubscript 10889922308319501249
 
-MojoGrimoire.Parse.memberBase 15281892292284404342
+MojoGrimoire.Parse.memberBase 2408073064577526898
 ```

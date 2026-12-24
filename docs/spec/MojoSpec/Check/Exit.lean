@@ -62,6 +62,7 @@ another owner, `y = x^`, a `var` argument or a `return`, hands the
 obligation on. The same holds for memory that must be given away
 (`givenAway`), and for the `self` of a `__deinit__` that has such memory in a
 field and does not give it away.
+An argument for `*xs` may be destroyed whatever its bound is.
 :::
 
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
@@ -202,19 +203,19 @@ MojoGrimoire.Check.joinUninit 9985997485344381992
 
 MojoGrimoire.Check.joinMay 2602750657888549283
 
-MojoGrimoire.Check.joinStates 16091040983803039803
+MojoGrimoire.Check.joinStates 10283930027099134827
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
 MojoGrimoire.Check.initialized_join 591734202313884487
 
-MojoGrimoire.Check.checkLoop 16815011808585100081
+MojoGrimoire.Check.checkLoop 11396507266711408788
 
 MojoGrimoire.Check.joinEdge 1412887956593120456
 
 MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 12964181081708358873
+MojoGrimoire.Check.checkLoopExit 18418765326926082934
 
 MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 
@@ -246,7 +247,7 @@ MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
 MojoGrimoire.Check.requireDeinitable 13083521147133275556
 
-MojoGrimoire.Check.checkAbandoned 2754488794683123898
+MojoGrimoire.Check.checkAbandoned 7238383299742644550
 
-MojoGrimoire.Check.checkJoinEnds 14391913817423670439
+MojoGrimoire.Check.checkJoinEnds 11395164994509622053
 ```

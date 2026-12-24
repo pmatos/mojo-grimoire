@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Release
 import MojoGrimoire.Interp.Pointer
@@ -95,7 +96,7 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 /-- Whether the program declares a copy initializer, or a move
 initializer: without one, a copy or a move is the value itself. -/
 def ownsInits (prog : Program) (copy : Bool) : Bool :=
-  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
+  declaresInit prog copy
 
 /-- `copyValue` as deep as the fuel, when the program has a copy initializer.
 Without one the copy differs only in its memory. -/
@@ -108,8 +109,10 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
 which it borrows: each element is copied, then moved three times on its way
-into the list. A value that `e` makes dies once the list is done. -/
-def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
+into the list. A value that `e` makes dies once the list is done, after a
+list to `discard`. -/
+def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr)
+    (discard := false) : EvalM Value := do
   let (source, made) ← match e with
     | .place _ => do pure (← ev.listArg e, none)
     | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
@@ -123,8 +126,9 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
         else pure es
       ownMemory (.list es cap)
     | v => pure v
+  if discard then ev.destroy v
   made.forM ev.destroy
-  pure v
+  pure (if discard then .none else v)
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
@@ -166,15 +170,17 @@ where
 /-- Stores the value `v` that the assignment `p = e` makes into its target
 `r`, and then destroys the value that `r` held, if any. The value is built in
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
-or is a call that may raise (`raisesAtTop`), or the target held its old value
+or is a call that may raise (`raisesAtTop`), but that of `__next__` in a loop
+(`isNextElement`), or the target held its old value
 until `e` was done, as in `a = f(a)` and `a = f(a^)` (`heldAtTop`): it then
 moves there last. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
     (v : Value) (r : Ref) : EvalM Unit := do
   let old ← inspectRef r
   writeRef r v.narrow
-  unless old.empty do ev.destroy old
-  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e || raisesAtTop prog (placeTy prog env) e) then
+  unless old.empty || (← keepsBytes r old) do ev.destroy old
+  if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p e ||
+      raisesAtTop prog (placeTy prog env) e && !isNextElement p) then
     writeRef r (← moved prog fuel ev (← take r))
 
 /-- Runs `p = p`, or `p = p^`, where `r` is the place `p`: nothing is copied
@@ -271,12 +277,13 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure res.owned) []
     pure res
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
-  if m == "unsafe_ptr" || m == "unsafe_ptr_mut" then
+  if let some made := ← shownPointer (placeTy prog env p) m r then return ← give (.value made)
+  if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with
     | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
     | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
     | _ => pure ()
-  if seqMethodCall prog env p m then do
+  if seqMethodCall prog env p m && !(placeTy prog env p).any holdsCompared then do
     return ← give (← seqMethodValue r ev.placeRef ev.expr m args)
   let equal := elementsEqual prog (ev.call · · (fun _ _ => pure ()) fun _ => pure ()) fuel
   match ← readRef r (elements := false) with
@@ -286,14 +293,14 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
       dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do
     give (← pointerCall (placeTy prog env p) target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev, blank := blankOf prog fuel })
+      { destroy := ev.destroy, move := moved prog fuel ev, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
     else
     let some fd := (findStruct prog s).bind (findMethod · m) | stuck s!"unknown method {m}"
     let some (self, ps) := methodParams fd args | stuck "a method with no self"
-    let rest ← ev.args ps args
+    let rest ← ev.args (if s.startsWith typeMark then ps.map standing else ps) args
     let args ← ev.loadArgs (receiverPending prog fd self p r :: rest)
     dropPre
     ev.call fd args (fun r as => fin 1 rest (pure r.owned) as) (raised 1 rest)

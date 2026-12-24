@@ -30,6 +30,7 @@ One entry per line, in the order of the alphabet, so that two pull requests
 that each add one seldom change the same place.
 -/
 def implementationModules : Array String := #[
+  "MojoGrimoire.Check.Quick",
   "MojoGrimoire.Core.Quick",
   "MojoGrimoire.Driver",
   "MojoGrimoire.Interp.BlockTree",

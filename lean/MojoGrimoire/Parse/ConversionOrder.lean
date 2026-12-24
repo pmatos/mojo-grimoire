@@ -40,12 +40,12 @@ def constantTurns (turns : List Nat) (es : List Expr) : List Nat :=
   let sorted (made : Bool) := ((given.filter (·.2 == made)).map (·.1)).mergeSort
   sorted false ++ sorted true
 
-/-- Whether the call `e` converts an argument that stands before one that
-does something: the conversion waits for it. One of a call whose arguments
-stand in another order than the parameters (`calleeTurns`), or whose constants
-do not stand last, waits for its turn. So does the getter of a field of a
-subscript read late (`gettersWait`, `mixedTuple`), the receiver of a method
-included. -/
+/-- Whether the call `e`, or the call that an operator makes, converts an
+argument that stands before one that does something: the conversion waits for
+it. One of a call whose arguments stand in another order than the parameters
+(`calleeTurns`), or whose constants do not stand last, waits for its turn. So
+does the getter of a field of a subscript read late (`gettersWait`,
+`mixedTuple`), the receiver of a method included. -/
 def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
   let late (es : List Expr) (turned : Bool := false) : Bool :=
     let args := match e, (inferExpr prog env .unknown e).1 with
@@ -67,6 +67,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
         let ts := (calleeTurns g).1
         !ts.isEmpty && ts != constantTurns ts es)
   | .method _ _ es => es.length ≥ 2 && late es
+  | .binary _ a b => late [a, b]
   | _ => false
 
 /-- Whether one of several indices `i` of the place `q` is converted only once

@@ -14,14 +14,16 @@ open MojoSpecSite
 *Definition: arguments in brackets.*
 $$`\begin{array}{lcl}
 \mathit{args} & ::= & [\,] \mid [\mathit{arg}~(,~\mathit{arg})^*~,^?] \\
-\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *)
+\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *) \mid *e \mid {\ldots}
 \end{array}`
 An argument is a value or a type. What reads as both is a value. `_` leaves
-out one argument, and `*` those that are left. An argument may follow the
+out one argument, `*` those that are left, and `...` all that no other argument
+gives. Every argument after `...` has a name. `*ns` passes on all that a
+parameter `*ns` stands for. An argument may follow the
 name of its parameter and `=`. No name may be given twice.
 :::
 
-:::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
+:::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.appliedArgumentLine MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
 *Definition: names with arguments.* A name with arguments in brackets, such
 as `Box[Int]` or `f[n + 1, b=True]`, is a name of its own, whose text has one
 spelling whatever spaces the file has. Two spellings of one argument are the
@@ -29,8 +31,10 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
-:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
-*Rule: types that need an import.* `Set[K]` is a type of sets, and
+:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
+*Rule: types that need an import.* `Set[K]` is a type of sets,
+`Variant[A, B]` one of variants, `StaticTuple[T, 3]` and `IndexList[3]` one of static tuples,
+`Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and `BitSet[n]` are collections, and
 `DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
 imports the name. So are `ArcPointer[T]`, `Allocation[T]` and `Layout[T]` the
 types of memory, and `Atomic[T]` a type of atomic values. In any other file it is a type of that name that the
@@ -40,13 +44,26 @@ Where the text of a name is read again, what it applies tells which of these
 names its file imports.
 :::
 
+:::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut
+*Rule: library types with named arguments.* The arguments of a generic type of the
+library may follow the names of its parameters, and `...` leaves the others open:
+`Array[length=3, T=Int]`, `Dict[V=Int, ...]`. `List` takes its argument by position
+alone.
+:::
+
+:::readable MojoGrimoire.Parse.typeOfWord MojoGrimoire.Parse.isTypeOf MojoGrimoire.Parse.typeOfArgs MojoGrimoire.Parse.typeOfText MojoGrimoire.Parse.atTypeOf
+*Definition: `type_of(e)`.* The word `type_of` with an expression or a type in
+parentheses is a type, which may have members and arguments in brackets after
+it, as in `type_of(p).n`. It too is a name with one spelling.
+:::
+
 :::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
 no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
 single value after the name of a method of vectors that is called,
-`v.slice[4]()`. Any other single value, or a slice, reads as an index, and is an argument
+`v.slice[4]()`, or of a method of a variant. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 
@@ -60,9 +77,9 @@ MojoGrimoire.Parse.BracketArg 12919917359110622083
 
 MojoGrimoire.Parse.wholeArg 18066781991054506675
 
-MojoGrimoire.Parse.bracketArg 6113737772778120069
+MojoGrimoire.Parse.bracketArg 17560503366759122049
 
-MojoGrimoire.Parse.bracketArgs 9645783215740791762
+MojoGrimoire.Parse.bracketArgs 11380890855474006445
 
 MojoGrimoire.Parse.spellToken 13374410079166916822
 
@@ -76,21 +93,41 @@ MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
 MojoGrimoire.Parse.bracketText 4286239752796132433
 
-MojoGrimoire.Parse.typeSuffix 17172943196781717624
+MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
-MojoGrimoire.Parse.appliedPlace 2024586159931282788
+MojoGrimoire.Parse.appliedPlace 14187326533616618271
 
 MojoGrimoire.Parse.called 11689167315280487961
 
-MojoGrimoire.Parse.importedGenerics 992939974340151881
+MojoGrimoire.Parse.importedGenerics 14117222840638579362
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 
 MojoGrimoire.Parse.appliesIn 15329167045907834686
 
-MojoGrimoire.Parse.textState 90807930533321451
+MojoGrimoire.Parse.textState 11208697086007342065
 
 MojoGrimoire.Parse.ownName 10680956091985693565
 
 MojoGrimoire.Parse.atUnitIndex 1113511919057784990
+
+MojoGrimoire.Parse.typeOfWord 10437693099613494332
+
+MojoGrimoire.Parse.isTypeOf 16098360009309501676
+
+MojoGrimoire.Parse.typeOfArgs 10474445904002923936
+
+MojoGrimoire.Parse.typeOfText 1953445195417491040
+
+MojoGrimoire.Parse.atTypeOf 4200528328911365128
+
+MojoGrimoire.Parse.appliedGenerics 9236024867036075726
+
+MojoGrimoire.Parse.appliesHere 11055070640883273546
+
+MojoGrimoire.Parse.appliedArgumentLine 6450200167069116119
+
+MojoGrimoire.Parse.spelledGenerics 5717085764547358798
+
+MojoGrimoire.Parse.spelledOut 2426861626165185533
 ```

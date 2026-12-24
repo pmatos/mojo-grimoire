@@ -1,6 +1,6 @@
 import MojoGrimoireProofs.Check.ArgCases
 import MojoGrimoireProofs.Check.ArgOrderFacts
-import MojoGrimoireProofs.Check.ElaborationCallState
+import MojoGrimoireProofs.Check.StateReads
 
 /-!
 A reachable successful pass of a named, non-alias argument reads a whole
@@ -39,16 +39,6 @@ theorem called_named_arg (p : Program) (s out : State) (x : Name) (prm : Param) 
     obtain ⟨u,inner,read,_⟩ := bind_success copy
     exact (read_success p s inner x v u seen plain phase reachable read).2
   all_goals contradiction
-
-theorem readonly_expect (fit : Fit) (t u : Ty) : ReadOnly (expectArg fit t u) := by
-  unfold expectArg
-  split <;> first | apply Preserves.pure | apply Preserves.throw
-
-theorem readonly_implicit (p : Program) (t : Ty) : ReadOnly (requireImplicitCopy p t) := by
-  unfold requireImplicitCopy
-  apply Preserves.get.bind
-  intro s
-  split <;> first | apply Preserves.pure | apply Preserves.throw
 
 /-- Every successful pass of a directly named non-alias variable reads its whole value and preserves its starting state. -/
 theorem pass_state (p : Program) (s out : State) (x : Name) (prm : Param) (fit : Fit) (f : Name)

@@ -70,9 +70,10 @@ def compareFields (prog : Program) (equal : Ty → Side → Side → EvalM Bool)
   pure (.value (.bool b))
 
 /-- Whether the list method `m` takes its arguments `read`, in the place
-they are in: `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span, and
+they are in: `__eq__`, `resize`, `_unchecked_grow`, `index`, `count`, `__contains__`, and `extend` by a span, and
 the methods of a `view` that read an element or other elements. -/
 def readsInPlace (view : Bool) (m : Name) : Bool :=
+  (listEquality? m).isSome ||
   m == "resize" || m == "_unchecked_grow" || listMethodName m == "index" ||
     m == "count" || m == "__contains__" || extendsBySpan m || view &&
       (searchesView m || m == "fill" || viewMethodName m == "copy_from")
@@ -222,6 +223,11 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     let i ← position (es.length + 1) (← asInt k)
     writeRef r (.refilled es cap (.ofList (es.toList.insertIdx i v)) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
+  | "$put", [k, v] => do
+    let i ← position (es.length + 1) (← asInt k)
+    let es' := if i == es.length then es.push v else .ofList (es.toList.insertIdx i v)
+    writeRef r (.list es' (grownCapacity cap (es.length + 1)))
+    pure (.value .none)
   | "clear", [] | "__deinit__", [] => do
     writeRef r (.refilled es cap .empty (if m == "clear" then cap else 0))
     es.forM drop
@@ -248,7 +254,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     for i in [start:stop] do
       let some e := es[i]? | break
       if ← found (i, e) then return .value (.int i)
-    throw (.raised "ValueError: Given element is not in list")
+    throw (raiseText "ValueError: Given element is not in list")
   | "count", [_] => do
     let same ← es.toList.zipIdx.filterM fun (e, i) => found (i, e)
     pure (.value (.int same.length))
@@ -287,7 +293,8 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     writeRef r (.list (es.set i v) cap)
     drop old
     pure (.value .none)
-  | "extend$int", [v] => listMethodOn r es cap "append" [v]
+  | "$build", [v] | "extend$int", [v] => listMethodOn r es cap "append" [v]
+  | "$take", [k] => listMethodOn r es cap "pop" [k]
   | m, [k] =>
     if m == "extend" || extendsBySpan m then do
       let .list other _ := k | stuck "extend needs a list or an array"
@@ -326,7 +333,7 @@ def builtinMethod (prog : Program) (env : Env) (locate : Place → EvalM Ref)
     (load : List Param → List Expr → EvalM (List Arg)) (source : Expr → EvalM Value)
     (p : Place) (m : Name) (args : List Expr) : EvalM (Option Value) := do
   let range := if boundRangeMethod m then (placeTy prog env p).bind rangeType? else none
-  if let some t := range then return some (← rangeCall t (← locate p) m args load)
+  if let some t := range then return some (← rangeCall prog t (← locate p) m args load)
   if m == "__init__" then return some (← listInit locate source p args)
   pure none
 
@@ -347,7 +354,10 @@ def listCall (equal : Bool → Ty → Side → Side → EvalM Bool) (t : Option 
   let (ss, ts) ← listArgs operand load drop copy (t.any isView) m args
   before
   let elem := seqElem (t.getD .unknown)
-  let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <| withMoves move r m (ss.map (·.2)) do
+  let res ← dropOnRaise drop (Thunk.mk fun _ => ts) <|
+    if let (some t, some e, [s]) := (t.filter holdsCompared, listEquality? m, ss) then do
+      pure (.value (.bool ((← equal true t (some r, ← readRef r) s) == e)))
+    else withMoves move r m (ss.map (·.2)) do
     let ss ← if extendsBySpan m then ss.mapM fun (o, v) => do pure (o, ← copy (← shownList v)) else pure ss
     listMethodRun equal drop copy fuel elem r m (ss.map (·.2)) ss
   let res ← match res with

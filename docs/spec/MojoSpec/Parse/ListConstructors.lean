@@ -26,9 +26,11 @@ The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.
 :::
 
-:::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.filledArray
-*Rule: `Array[T, n](fill=v)`.* `T` must be copyable, and `v` a $`T` or a
-value that converts to it. The type is always written. A name that no
+:::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.hasDefault MojoGrimoire.Parse.filledArray
+*Rule: the constructors of an array.* In `Array[T, n](fill=v)`, `T` must be copyable, and `v` a $`T` or a
+value that converts to it. `Array[T, n]()` needs a `T` that `T()` makes, and
+`Array[T, n](fill_with=f)` a function from `Int` to `T`. The elements stand in no
+call of their own, so `Array[Int, 2](1, 2)` is `noMatchingInit`. The type is always written. A name that no
 constructor of an array has is `noMatchingInit`, and the names of its other
 constructors are outside the subset.
 :::
@@ -36,15 +38,18 @@ constructors are outside the subset.
 :::readable MojoGrimoire.Parse.bindNewList
 *Definition: which calls these are.* A call of `List`, with its type written
 or not, is one of these unless the program gives the name `List` to
-something of its own.
+something of its own. A call of `List` with no written type on numbers, truth values or texts
+only is `noMatchingInit`: `List("abc")` is no list of characters.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.newList 7559205915374101081
+MojoGrimoire.Parse.TyEnv.newList 8953598470445783671
 
 MojoGrimoire.Parse.arrayKeywords 14005794219305241800
 
-MojoGrimoire.Parse.filledArray 6871186959411384367
+MojoGrimoire.Parse.filledArray 16452021696528793040
 
-MojoGrimoire.Parse.bindNewList 16573575179141668755
+MojoGrimoire.Parse.bindNewList 9283894554059678816
+
+MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

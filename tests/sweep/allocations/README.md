@@ -93,7 +93,8 @@ itself, and the two owning pointers.
 - A negative `length` ends the program: "`length` must be >= 0". An address
   written as `0` is rejected with "function instantiation failed", with no
   class.
-- `WeakPointer` and `unsafe_alloc` are not in `std.memory` of this nightly.
+- `WeakPointer` is not in `std.memory` of this nightly. `unsafe_alloc` is in
+  `std.memory.alloc`: [memory-library](../memory-library/README.md) has its rule.
 
 ## Probes
 

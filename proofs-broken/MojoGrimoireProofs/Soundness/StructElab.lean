@@ -20,38 +20,13 @@ theorem elabPlace_fields (ctx : Ctx) (after : List Place) (defer : Bool) {x : Na
     ∀ {p : Place} {steps : List Interp.Step}, fieldSteps p = some (x, steps) → elabPlace ctx p after defer = (p, [])
   | .var _, _, _ => rfl
   | .field q f, _, path => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at path
+    have named := fieldSteps_named path
+    replace path := fieldSteps_field path
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := path
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, -⟩ := eq
-    simp [elabPlace, elabPlace_fields ctx after false hq]
+    simp [elabPlace, elabPlace_fields ctx after false hq, named]
   | .index .., _, path | .transferred _, _, path => by simp [fieldSteps] at path
-
-/-- No argument of the fragment is read late. -/
-theorem opArg_not_late {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
-    lateValue prog e = false ∧ isGetter prog e = false := by
-  cases e with
-  | call f args => simp [lateValue, isGetter, lateGetter_field (opArg_call h).1]
-  | _ => exact ⟨rfl, rfl⟩
-
-/-- A place of the fragment is a variable, a field of a struct parameter,
-or an element of a list variable at an index of the fragment. -/
-theorem opArg_place {prog : Program} {P : List (Name × Ty)} {p : Place}
-    (h : opArg prog P (.place p) = true) :
-    (∃ x steps, fieldSteps p = some (x, steps)) ∨
-    (∃ x i, p = .index (.var x) i ∧ opExpr prog P i = true) := by
-  cases p with
-  | var x => exact .inl ⟨x, [], rfl⟩
-  | field q f =>
-    obtain ⟨x, -, -, steps, -, hs, -⟩ := fieldRead_parts (by simpa [opArg, opExpr] using h)
-    exact .inl ⟨x, steps, hs⟩
-  | index q i =>
-    cases q with
-    | var x =>
-      simp only [opArg, opExpr, Bool.and_eq_true] at h
-      exact .inr ⟨x, i, rfl, h.2⟩
-    | _ => simp [opArg, opExpr, fieldRead] at h
-  | transferred q => simp [opArg, opExpr, fieldRead] at h
 
 mutual
 /-- An expression of the fragment contains no named temporary. -/
@@ -59,7 +34,7 @@ theorem opArg_noTemps {prog : Program} {P : List (Name × Ty)} : ∀ {e : Expr},
   | .int _, _ | .bool _, _ | .place _, _ => rfl
   | .call _ _, h => opArgs_noTemps (opArg_call h).2.1
   | .unary _ a, h => by
-    have ha : opExpr prog P a = true := by simpa [opArg, opExpr] using h
+    have ha : opExpr prog P a = true := by simp only [opArg, opExpr, Bool.and_eq_true] at h; exact h.2
     change tempsIn a = []
     exact opArg_noTemps (opArg_of_expr ha)
   | .binary _ a b, h => by
@@ -89,7 +64,7 @@ theorem tempExpr_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoO
     cases hc : Check.callSig prog f with
     | error => simp [tempExpr, refCallee, hc, Except.toOption, ht, wrapLateGetters_nil]
     | ok sig =>
-      have o := noOrigins f sig callee hc
+      have o := noOrigins f sig (opArg_ordinary h) (opArg_named h) hc
       obtain ⟨self, params, result, origin, generic⟩ := sig
       simp only at o
       subst o
@@ -100,7 +75,7 @@ theorem tempExpr_field {prog : Program} {P : List (Name × Ty)} (noOrigins : NoO
     · have index := tempExpr_field noOrigins env acc i (opArg_of_expr hi)
       simp [tempExpr, tempPlace_index (p := .var x) rfl index]
   | .unary op a, h => by
-    have ha : opArg prog P a = true := opArg_of_expr (by simpa [opArg, opExpr] using h)
+    have ha : opArg prog P a = true := opArg_of_expr (by simp only [opArg, opExpr, Bool.and_eq_true] at h; exact h.2)
     simp [tempExpr, tempExpr_field noOrigins env acc a ha]
   | .binary op a b, h => by
     simp only [opArg, opExpr, Bool.and_eq_true] at h
@@ -142,7 +117,7 @@ theorem elabExpr_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = 
       simp [elabExpr, elabPlace_index ctx owned (p := .var x) (by intro; rfl) (opArg_noTemps index)
         (fun a => elabExpr_field { ctx with owned := [], indexOwned := true } rfl true i a index) after false]
   | .unary op a, after, h => by
-    have ha : opArg ctx.prog P a = true := opArg_of_expr (by simpa [opArg, opExpr] using h)
+    have ha : opArg ctx.prog P a = true := opArg_of_expr (by simp only [opArg, opExpr, Bool.and_eq_true] at h; exact h.2)
     simp only [elabExpr, owned, (opDrops_no_owned ..).1, (opDrops_no_owned ..).2,
       out_no_drops, elabExpr_field ctx owned false a _ ha]
   | .binary op a b, after, h => by
@@ -181,17 +156,6 @@ theorem elabOps_field (ctx : Ctx) {P : List (Name × Ty)} (owned : ctx.owned = [
       MojoGrimoire.Check.union, elabExpr_field ctx owned false e _ he,
       elabOps_field ctx owned rest after held tail]
 end
-
-/-- In a program of the fragment, every call it admits returns a value:
-a function of the fragment has no origin, nor has a construction. -/
-theorem OpFunctions.noOrigins {prog : Program} (fragment : OpFunctions prog) : NoOrigins prog := by
-  intro f sig callee ok
-  rcases callee with free | cons
-  · obtain ⟨fd, c, rfl⟩ := fragment.signature free ok
-    rw [Check.funSig_origin, Check.resultOut_none c.noOut]
-    exact c.origin
-  · obtain ⟨_, _, ⟨_, sig⟩ | ⟨_, _, _, sig⟩⟩ := constructSig cons <;>
-      rw [sig] at ok <;> cases ok <;> rfl
 
 /-- An expression of the fragment builds nothing in place: a call it
 admits returns a value that needs no destruction, and its other

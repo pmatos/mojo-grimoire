@@ -235,7 +235,7 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 922 of the 956 probes. This folder's own `behind.json`
+The model agrees with 928 of the 956 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 

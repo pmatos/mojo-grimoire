@@ -24,7 +24,8 @@ points below are what the written-out form does not show.
    destroyed (`no_deinit`), and a type written without its parameters is no
    type of a field or of a result (`ann_unbound_in_field`,
    `ann_result_unbound`, `self_bare`); inside the struct, `Self` is the type
-   with its own parameters.
+   with its own parameters. The type of a value parameter, and what its
+   default names, may be declared further down in the file (`lt_*`).
 2. **The struct is checked once**, used or not, with the parameters
    standing for unknown values, by the rule of a generic function: only what
    the bounds promise is allowed (`body_err`, `body_plus`, `T_nocopy`).

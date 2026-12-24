@@ -17,7 +17,8 @@ The other exclusions need only the syntax and names in scope. The model
 checks those on the parsed program before inference rewrites `p += e`
 and a `print` statement that is a call into other forms. The program is
 outside the subset wherever the construct stands, whatever other error
-it has. A syntax error anywhere comes first.
+it has. A syntax error anywhere comes first, unless an error of types stands
+before it ([order](conformance-parse-order.md)).
 
 For those exclusions the driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that
@@ -62,7 +63,9 @@ The excluded constructs, each temporary:
 
 - A `for` loop over anything but a range value, stored or direct
   ([range loops](semantics-loop-exits.md#range-loops), #1029),
-  a list, an array or a [list iterator](semantics-loop-exits.md#list-loops) (#1214).
+  a list, an array or a [list iterator](semantics-loop-exits.md#list-loops) (#1214),
+  or a struct of the program with
+  [an iterator of its own](semantics-own-iterators.md) (#2047).
 - An explicit [remaining length](semantics-list-ranges.md#remaining-length)
   above `Int.MAX` is [unresolved](https://github.com/pmatos/mojo-grimoire/issues/239#issuecomment-7764701447)
   (#239). This depends on the live value. Only a call that reaches

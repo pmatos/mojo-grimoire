@@ -101,9 +101,9 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
   (.violatedConstraint (.array (.list .int) 1) "__lt__")
 #guard rejects ["print([f()] == [1])"] (.typeMismatch (.array .noneType 1) (.array .int 1))
 
--- Not yet: a struct element (part 3 of #166), which keeps its
--- result.
-#guard rejects ["print([P(1)] == [P(1)])"] (.typeMismatch .int (.array (.struct "P") 1))
+-- A struct element that is not `Equatable`.
+#guard rejects ["print([P(1)] == [P(1)])"] (.violatedConstraint (.array (.struct "P") 1) "__eq__")
+-- Not yet: the order of structs (part 3 of #166), which keeps its result.
 #guard rejects ["var a = [P(1)]", "print(a < a)"] (.implicitCopy (.array (.struct "P") 1))
 -- A literal that the compiler converts, element by element, is tested in
 -- `MojoGrimoireTest.Parse.LiteralCompare` (part 2).

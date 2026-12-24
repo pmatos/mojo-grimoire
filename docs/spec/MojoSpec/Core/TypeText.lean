@@ -14,7 +14,7 @@ open MojoSpecSite
 *Rule: the name of a type in a representation.* An `Int` is
 `SIMD[DType.int, 1]`, and every other number likewise. `Bool` and `String` are
 themselves. A list is `List[T]`, with the name of the type of its elements,
-and an array is `Array[T, 2]`.
+and an array is `Array[T, 2]`. A view of a text is `StringSpan[{}, {}]`.
 
 Inside the name of another type, an array gives the type of its length too:
 `List[Array[Bool, 3 : SIMD[DType.int, 1]]]`. Two types deep or more, the name
@@ -26,5 +26,5 @@ of a generic type other than `List` starts with its module:
 
 MojoGrimoire.Core.namedInModule 16652918576840486592
 
-MojoGrimoire.Core.typeText 14547928832244254167
+MojoGrimoire.Core.typeText 12113547951515053947
 ```

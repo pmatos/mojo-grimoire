@@ -10,12 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.sameType
+:::readable MojoGrimoire.Comptime.conforms MojoGrimoire.Comptime.State.isOpenType MojoGrimoire.Comptime.sameType
 *Rule: questions about types.* `conforms_to(T, K & L)` holds when the type
 `T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
 parameter the first is known only when its bounds give the trait, and the
 second only when both sides are the same. Otherwise the answer is a condition
-that a claim or a `comptime if` may decide.
+that a claim or a `comptime if` may decide. For a struct with a condition the
+first is the condition, and for a type that holds values it is that of their types
+(`traitParts`).
 :::
 
 :::readable MojoGrimoire.Comptime.sameDType?
@@ -25,11 +27,28 @@ as for a type parameter. One side must say more than `.uint32`, which has no
 type of its own.
 :::
 
+:::readable MojoGrimoire.Comptime.askedDType?
+*Rule: questions about a parameter of the type `DType`.* `dt.is_integral()` and
+the other questions (`dtypeAnswer?`) have their answers at compile time, so a
+claim after `where` or a `comptime if` may ask them. In a declaration the answer
+is a condition that is not known.
+:::
+
+:::readable MojoGrimoire.Comptime.laneMember?
+*Definition: the type and the number of lanes.* `x.dtype` and `x.length` belong
+to the type of `x`.
+:::
+
 ```pins
+MojoGrimoire.Comptime.conforms 9873553976508323624
 
-MojoGrimoire.Comptime.conforms 17970536078396594006
+MojoGrimoire.Comptime.sameType 1707496714607045528
 
-MojoGrimoire.Comptime.sameType 11876443661277083607
+MojoGrimoire.Comptime.sameDType? 14035291346941999724
 
-MojoGrimoire.Comptime.sameDType? 13574545489515554208
+MojoGrimoire.Comptime.State.isOpenType 6016026553295353337
+
+MojoGrimoire.Comptime.askedDType? 1185683134005303539
+
+MojoGrimoire.Comptime.laneMember? 12503673959923911647
 ```

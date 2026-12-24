@@ -17,6 +17,15 @@ def checkDistinct : List Name → Except CheckError Unit
   | [] => pure ()
   | x :: xs => if xs.contains x then throw (.duplicate x) else checkDistinct xs
 
+/-- Checks that no struct of the program `prog` has the name of another one or
+of a function, and that no declaration is named `std`, the name of the
+standard library in every file (#1597). -/
+def checkFileNames (prog : Program) : Except CheckError Unit := do
+  let structs := prog.structs.map (·.name)
+  checkDistinct structs
+  if let some s := structs.find? fun s => (findFun prog s).isSome then throw (.duplicate s)
+  if structs.contains "std" || (findFun prog "std").isSome then throw (.duplicate "std")
+
 /-- Rejects a struct `sd` with two fields of one name, or with a method
 named as one of its fields, `duplicate`, the first of the fields and
 then of the methods in their order. -/
@@ -32,6 +41,7 @@ def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := d
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
     unless validTy prog prm.ty do throw (typeError prog prm.ty)
+  if let some t := invalidError? prog fd then throw (typeError prog t)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
   if let some e := signatureOriginError fd then throw e
 
@@ -46,13 +56,13 @@ def overloadKind : Conv → Conv
 /-- What tells the initializer `fd` of the struct `s`, which `n` others
 precede, from another of its struct: the type and the kind of the
 convention of each of its parameters but the `out` ones, which are its
-result, and the name of each that only its name gives an argument
-(#1740). -/
+result, the name of each that only its name gives an argument
+(#1740), and which takes any number of them (#1917). -/
 def initSignature (prog : Program) (s : Name) (n : Nat) (fd : FunDecl) :
     List (Ty × Conv × Option Name) :=
   let m := methodMarkers prog s (overloadName "__init__" n)
   (fd.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
-    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else none)
+    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else if isPack p.name then some "*" else (keywordsOf? p.name).map fun _ => keywordsMark)
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program
@@ -67,6 +77,8 @@ archetype's conformances: a type there is a value where a trait is
 expected, `valueAsType`. -/
 def checkConformances (prog : Program) (sd : StructDecl) : Except CheckError Unit :=
   for c in sd.conformances do
+    -- `not K`: the struct lacks the trait `K`.
+    if c.startsWith "not " then continue
     match nameKind prog c with
     | .trait => pure ()
     | .type | .generic => throw (if sd.archetype then .valueAsType c else .traitConformance sd.name c)

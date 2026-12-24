@@ -136,6 +136,8 @@ replaces. `byte_length()`, named with the size $`k` of an element, gives
 the number of elements times $`k`, wrapped to an $`\mathsf{Int}`. An index out of the list, or a length out of range, stops the
 program with an index out of bounds. A slice runs as a strided slice (`stridedSlice`). Any other method runs as for
 `append` and `pop`.
+The hidden `$take(i)` and `$put(i, v)` do what `pop(i)` and `insert(i, v)` do, without
+running the move initializer of an element.
 A copy that a method adds to the list is made by the copy initializer of the
 element. A change of the capacity moves the elements to new memory
 (`Value.refilled`), so an address of one from before leads to nothing.
@@ -162,23 +164,24 @@ source. Any other method is none of these.
 its arguments, ends the places the call ends, runs the method with the moves
 of the elements around it (`withMoves`), releases
 what the call made, and last destroys the values that its arguments
-made. A span that extends the list is copied once the list has room.
+made. The equality of two lists or arrays of structs, tuples or optional values compares
+their elements in order, up to the first difference. A span that extends the list is copied once the list has room.
 :::
 
 ```pins
 MojoGrimoire.Interp.listSource 4284698888772420725
 
-MojoGrimoire.Interp.listCall 15539888079493390536
+MojoGrimoire.Interp.listCall 17592268172547063578
 
 MojoGrimoire.Interp.elementsEqual 9391821137548418686
 
 MojoGrimoire.Interp.listArgs 4914360506276527144
 
-MojoGrimoire.Interp.listMethodRun 13668141087035047663
+MojoGrimoire.Interp.listMethodRun 3393439934795405844
 
 MojoGrimoire.Interp.newLength 8366484751166757212
 
-MojoGrimoire.Interp.readsInPlace 11829860188250920923
+MojoGrimoire.Interp.readsInPlace 4130973532077343242
 
 MojoGrimoire.Interp.listOperand 2798658752354271872
 
@@ -196,5 +199,5 @@ MojoGrimoire.Interp.sideOf 7326291352441085577
 
 MojoGrimoire.Interp.seqElem 1287509899453021822
 
-MojoGrimoire.Interp.builtinMethod 16184990635302645746
+MojoGrimoire.Interp.builtinMethod 6191851971916492226
 ```

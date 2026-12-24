@@ -83,22 +83,19 @@ function used as a value wherever it is the root of a place. A call of the
 function is no such use, nor is the target of an assignment, where the
 name denotes a declaration that may not change: validation rejects it as
 an immutable place. The subset covers the value of a function that has no
-overload, no `ref` parameter and no reference result (`thinValue`): such
+`ref` parameter and no reference result (`thinValue`): such
 a function's bare name is a value of its function type.
 :::
 
 :::readable MojoGrimoire.Parse.Place.outside MojoGrimoire.Parse.Place.outsideTarget MojoGrimoire.Parse.Expr.outside MojoGrimoire.Parse.Expr.listOutside
 *Definition: constructs in an expression.* The first construct outside
-the subset in an expression, in the order of its text, is a function of
-the program used as the root
-of a place, at any depth, also in the index of a place, but not one
-called with type arguments, or the bare name
-of a function whose value the subset does not cover. The bare name of
+the subset in an expression, in the order of its text, is the bare name
+of a function whose value the subset does not cover, also in the index of a place. The bare name of
 any other function is its value, which the subset covers, and so are the
 callee and the arguments of a call of a value, which are walked in turn. The target of an
 assignment is no such construct, since a name may be a function there and
-the assignment is rejected as an immutable place; a field, a subscript or a
-transfer of one is still walked. A quoted literal is no
+the assignment is rejected as an immutable place; the indices in it are
+still walked. A quoted literal is no
 such construct. A call of `range` is walked like any
 other call, also inside a list construction. After the `*` of a list pattern
 only a name or `_` is in the subset. $`\mathsf{List}[T](\ldots)`
@@ -133,11 +130,14 @@ is an element, unless `e` names a generic function, whose instance it calls.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.comptimeLine
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
 constant, takes a parameter in brackets other than a type bounded by traits, or
-names a vector type whose parameters are not written out, or
+names a vector type whose parameters are not written out, or a type that leaves a
+parameter open, gives a generic
+function a type with arguments of its own, `f[Optional[Int]]`, other than a list
+or an array (`appliedArgumentLine`), or
 has a default value that must be computed (`computedDefault`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
@@ -146,7 +146,7 @@ that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.withLibrary MojoGrimoire.Parse.comptimeOutside MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -163,13 +163,12 @@ in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
 are added first. Those of the library that read the surroundings are part of the
-program from the start too (`withInput`), and no construct in them is outside
+program from the start too (`withLibrary`), and no construct in them is outside
 the subset.
 In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::
-
 ```pins
 MojoGrimoire.Parse.Outside.first 7009154487788037521
 
@@ -177,7 +176,7 @@ MojoGrimoire.Parse.outSelfOutside 7351217048723747789
 
 MojoGrimoire.Parse.funValue 3356226731364401643
 
-MojoGrimoire.Parse.Place.outside 12526623711203984748
+MojoGrimoire.Parse.Place.outside 6966618422785731634
 
 MojoGrimoire.Parse.Place.outsideTarget 78009830472487898
 
@@ -199,17 +198,19 @@ MojoGrimoire.Parse.outsideSubset 18421431253193000231
 
 MojoGrimoire.Parse.parseSubset 12422654080193206142
 
-MojoGrimoire.Parse.thinValue 15585397910767671890
+MojoGrimoire.Parse.thinValue 12787582704707248331
 
-MojoGrimoire.Parse.subsetProgram 12416417691267767160
+MojoGrimoire.Parse.subsetProgram 16161431433735618040
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 17100732457087531787
+MojoGrimoire.Parse.comptimeLine 2080856475346465118
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
 
-MojoGrimoire.Parse.openVectorLine 14682276602277821403
+MojoGrimoire.Parse.comptimeOutside 13861553538426913615
+
+MojoGrimoire.Parse.withLibrary 14273095416849669860
 ```

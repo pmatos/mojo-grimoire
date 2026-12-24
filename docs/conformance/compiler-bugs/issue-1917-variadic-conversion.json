@@ -1,0 +1,37 @@
+{
+  "issue": 1917,
+  "title": "a function with `*xs: X` can't be converted to a function type that differs only in `raises`; the error is about code that the compiler wrote",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def count(*xs: Int):\n    print(len(xs))\n\n\ndef main() raises:\n    var f: def(*Int) raises thin -> None = count\n    f(1, 2, 3)\n",
+  "compiler": "rejects the program with `invalid indirect call: value passed to 'xs' cannot be converted from 'VariadicList[Int, False]' to 'Int'`, which points at `count` in the declaration of `f`",
+  "fixed": "prints 3: a function that does not raise converts to the same type with `raises`, as it does for `def total(x: Int) -> Int` and `def(Int) raises thin -> Int`",
+  "model": "rejects the program with the class of that message, `typeMismatch`, since it allows no conversion of such a function but one that only leaves out names and default values",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A function with `*args: T` cannot be converted to the same function type with `raises`\n\n### Bug description\n\nA function that does not raise converts to a function type that may raise: `def total(x: Int) -> Int` is accepted for `def(Int) raises thin -> Int`. With a variadic parameter the same conversion is rejected. The message is about a call that is not in the program: it seems that the wrapper made for the conversion passes the whole `VariadicList` as one argument, where it should unpack it.\n\n### Steps to reproduce\n\n```mojo\ndef count(*xs: Int):\n    print(len(xs))\n\n\ndef main() raises:\n    var f: def(*Int) raises thin -> None = count\n    f(1, 2, 3)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nThe program prints `3`. Without `raises` in the type of `f` it does.\n\n### Actual behavior\n\n```text\nrepro.mojo:6:44: error: invalid indirect call: value passed to 'xs' cannot be converted from 'VariadicList[Int, False]' to 'Int'\n    var f: def(*Int) raises thin -> None = count\n                                           ^~~~~\n```\n\nThe same happens\n\n- when the function is passed as an argument: `call(count)` with `def call(f: def(*Int) raises thin -> None) raises`,\n- when it is bound to a parameter: `call(count)` with `def call[F: def(*Int) raises -> None](f: F) raises`,\n- when only the name of `**kwargs` differs: `def count(*xs: Int, var **k: Int)` for `def(*xs: Int, var **kwargs: Int) thin -> None`.\n\nA function with `var **kwargs` and no `*args` converts in all these cases.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-24, checked read-only: searches of modular/modular's issues for a variadic function type with a conversion (7 results) and for `VariadicList` with `cannot be converted` (4 results) find no report of it. The nearest is #7626, the conversion of a function with `mut` parameters to a type with a `mut *args` pack, fixed on 2026-12-16, after the pinned compiler: run the newest nightly before filing, since that fix may cover this."
+  },
+  "notes": [
+    "2026-12-24: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of function values with `*xs` for the model of #1917, `variadics/vl_j17`, `vl_j18` and `vl_j19`, which record the rejection."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "the message names a call that the program does not have, and the same conversion works without `*xs`; only Modular can confirm the cause"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "rejects the program; no newer nightly was run"
+  }
+}

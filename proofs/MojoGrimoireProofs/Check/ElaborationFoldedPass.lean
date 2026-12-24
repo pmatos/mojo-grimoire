@@ -1,21 +1,17 @@
 import MojoGrimoireProofs.Check.ElaborationValidation
 import MojoGrimoireProofs.Check.ElaborationPassBody
 import MojoGrimoireProofs.Check.ElaborationSwapBase
-import MojoGrimoireProofs.Check.ElaborationFold
 import MojoGrimoireProofs.Check.EnvCases
 
 /-!
 Every body check is a signature check, an origin check and one core action
 (`bodyCore`) from a start state of its phase and flags. The type and flow
 passes run it, behind the convention and shape checks, with an owner for
-free functions and methods. The folded-condition pass runs the bare body
-check with the folding flag set and no owner, and the strict index pass
-reruns the type and flow passes with the strict flag set. The signature and
-the origin checks agree on every lowered body, the origin check once
-resolution before it is kept (`ResolutionKept`). So the recheck of an
-accepted source reduces to one obligation per body core and mode, and the
-folded and strict tiers are those obligations at other flags
-(`checkElaborated_of_cores`).
+free functions and methods, and the strict index pass reruns them with the
+strict flag set. The signature and the origin checks agree on every lowered
+body, the origin check once resolution before it is kept
+(`ResolutionKept`). So the recheck of an accepted source reduces to one
+obligation per body core and mode.
 -/
 
 namespace MojoGrimoire.Check.ValidationPreservation
@@ -119,7 +115,7 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
         | ok rs => simp_all
   unfold checkOrigin at ok ⊢
   dsimp only at ok ⊢
-  generalize (if List.isEmpty _ = true then fd.origin else _) = names at ok ⊢
+  generalize (if List.isEmpty _ = true then _ else _) = names at ok ⊢
   cases names with
   | none => rfl
   | some os =>
@@ -145,6 +141,10 @@ theorem originNames_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
   | [], _ => rfl
   | o :: os, ok => by
     unfold originNames at ok ⊢
+    by_cases untracked : untrackedResults.contains o = true
+    · simp only [untracked, ite_true] at ok ⊢
+      exact originNames_weaker prog fd t u le os ok
+    simp only [untracked] at ok ⊢
     cases hf : fd.params.find? (·.name == o) with
     | none => simp [hf] at ok
     | some q =>

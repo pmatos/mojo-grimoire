@@ -16,6 +16,7 @@ open MojoGrimoire.Core
 
 /-- Element constraints on search and growth after argument matching. -/
 def elementMisfit (prog : Program) (t : Ty) (m : Name) : Bool :=
+  (listEquality? m).isSome && holdsCompared t && !equatable prog t ||
   match t with
   | .list u =>
     if m == "_unchecked_grow" || m == "__reversed__" then copyingOf prog u == .none

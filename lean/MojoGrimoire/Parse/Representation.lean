@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Core.TypeText
 import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.Library
@@ -18,50 +19,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The function that hashes the keys of a dictionary or the elements of a set,
-as the name of their type inside another gives it. -/
-def hashBuilderText : String :=
-  "DefaultHashBuilder[std.hash._ahash.AHasher[[0, 0, 0, 0] : SIMD[DType.uint64, 4]]]"
-
-/-- The name of the dictionaries or the sets `g`, declared in the module `m`,
-of the types named `args`, `depth` types deep. Inside another type it says
-where it is declared, from two types deep on, and how it hashes. The
-name of a set always says the latter. -/
-def tableText (depth : Nat) (m g : String) (args : List String) : String :=
-  let hash := if depth ≥ 1 then ["std.hash.hasher." ++ hashBuilderText]
-    else if g == "Set" then ["Hasher=" ++ hashBuilderText] else []
-  s!"{namedInModule depth m g}[{", ".intercalate (args ++ hash)}]"
-
-/-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
-applied types deep at most: that of an optional value names what it can hold,
-and that of a tuple the types of its elements, which it does not say inside
-another type. A `StaticString` is named as the view that it is. A struct with
-parameters has the name that says them (`Program.shownName`), and deep in
-another type a struct of the program names its file. -/
-def structText (prog : Program) : Nat → Nat → Name → Option String
-  | 0, _, _ => none
-  | fuel + 1, depth, s =>
-    if isVectorName s then some s else
-    if isTupleName s && depth ≥ 1 then
-      some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
-      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple"
-        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
-        else namedInModule depth "std.memory.arc_pointer" sharedOwner
-      pure s!"{g}[{", ".intercalate args}]"
-    else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
-      let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let (m, g) := if genericOf? s == some "Set" then ("std.collections.set", "Set") else ("std.collections.dict", "Dict")
-      pure (tableText depth m g args)
-    else if s == staticName then
-      some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
-    else do
-      guard (depth ≤ 1 || (findStruct prog s).isSome)
-      let name := prog.shownName s
-      guard (name != "")
-      pure (namedInModule depth (prog.moduleOf s) name)
-
 /-- The name of the type of a value in its representation. -/
 def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText prog 64) 0 t
 
@@ -69,13 +26,31 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 (`structText`). -/
 def unnamedRepr : Name := "$repr"
 
+/-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
+the type that the argument of `packHeadCall` tells, or of `*a: *Ts`, whose name
+and types its arguments tell (#1917). -/
+def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (f == packHeadCall)
+  if let some (.str name, _) := args.get.head? then
+    let texts := args.get.tail.map fun (_, t) => match t with
+      | some (.array t _) => reprHead prog t
+      | _ => none
+    return if texts.all (·.isSome) then
+        let s := s!"{name}[{", ".intercalate (texts.map (·.getD ""))}]"
+        (.str s, some (.str s))
+      else (.call unnamedRepr [], some .string)
+  let some (.array t _) := args.get.head?.bind (·.2) | none
+  match reprHead prog t with
+  | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
+  | none => pure (.call unnamedRepr [], some .string)
+
 /-- `repr` of a number, a `Bool` or a text. -/
 def reprPlainSource : String := "
 def F(x: T) -> String:
     return \"{!r}\".format(x)
 "
 
-/-- `repr` of a `StaticString`, by that of its text. -/
+/-- `repr` of a `StaticString` or a view of a text, by that of its text. -/
 def reprStaticSource : String := "
 def F(x: T) -> String:
     return R0(String(x))
@@ -154,6 +129,31 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a variant of `n` types, written as `head`: that of the value that
+it holds, in parentheses. -/
+def reprVariantSource (head : String) (n : Nat) : String :=
+  s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+{String.join ((List.range n).map fun k =>
+    s!"    if len(x._held{k}) != 0:\n        w.write(R{k}(x._held{k}[0]))\n")}    w.write(\")\")
+    return w
+"
+
+/-- `repr` of a counter whose type is named `head`: its pairs, the greatest
+count first. -/
+def reprCounterSource (head : String) : String := s!"
+def F(x: T) -> String:
+    var ranks = x._ranked()
+    var w = String(\"{head}(\" + \"{'{'}\")
+    for i in range(len(ranks)):
+        if i != 0:
+            w.write(\", \")
+        w.write(R0(x._entries[ranks[i]].key), \": Int(\", x._entries[ranks[i]].value, \")\")
+    w.write(\"{'}'})\")
+    return w
+"
+
 /-- `repr` of a value of the type with cases `t`, whose struct is `sd`: the
 name of its case, and for a `union` the representations of what it holds in
 parentheses (#1810). `R1` is that of the value in the field `A1`. -/
@@ -178,16 +178,32 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     (s!"R{k}", Ty.struct (functionName "repr" [Print.tyText u]))
   match t with
   | .list u | .array u _ => pure (reprListSource head, parts [u])
+  | .listIter (.struct "$text") (.view _) => pure (reprStaticSource, parts [.string])
   | .struct s =>
     if let some v := VectorTy.ofName? s then return (reprVectorSource v.name v.length, [])
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
-    else if genericOf? s == some "Dict" then
-      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
+    else if let some ts := variantTypes? prog t then
+      pure (reprVariantSource head ts.length, parts ts)
+    else if isSequenceTy t then
+      pure ((reprListSource head).replace "x[" "x._entries[", parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isIndexListName s || isBitSetTy t then pure (s!"
+def F(x: T) -> String:
+    return \"{head}(\" + String(x) + \")\"
+", [])
+    else if isStaticTupleName s then
+      let [t, n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
+    else if isDictTy t then
+      let args ← appliedArguments prog s
+      pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)",
+        parts (if isKeywordDictTy t then .string :: args else args))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
-    else if genericOf? s == some sharedOwner then
+    else if ownsValue s then
       pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s
@@ -216,7 +232,7 @@ def representable (prog : Program) : Nat → Ty → Bool
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
-      else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
+      else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u
       else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true
 

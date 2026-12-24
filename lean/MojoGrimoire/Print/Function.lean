@@ -16,6 +16,7 @@ def decoratorArgText : DecoratorArg → String
   | .text s => stringText s
   | .number n => toString n
   | .level x => "." ++ x
+  | .value e => exprText 0 e
   | .keyText k s => k ++ "=" ++ stringText s
   | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
   | .keyName k x => k ++ "=" ++ x
@@ -41,8 +42,8 @@ def nestedText (h : NestedHead) : String :=
 (`bindEntered`), after its manager: nothing when the program names none. -/
 def targetText : List Stmt → String
   | .decl "$unpack" _ _ :: ms =>
-    " as " ++ (if ms.any (· matches .decl ..) then "var " else if ms.any (· matches .refDecl ..) then "ref " else "") ++
-      "(" ++ patternText (patternSplit ms).1 unpackDepth unpackName ++ ")"
+    let (word, kind) := patternWord ms
+    " as " ++ word ++ "(" ++ patternText kind (patternSplit ms).1 unpackDepth unpackName ++ ")"
   | .decl "$stored" _ _ :: .assign p _ :: _ => " as " ++ placeText p
   | .decl x _ _ :: _ => if x == enteredName then "" else " as " ++ x
   | .refDecl x _ :: _ => " as ref " ++ x
@@ -64,10 +65,7 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse (.call "$finally" []) a b =>
     line d "try:" ++ blockLines (d + 1) a ++ line d "finally:" ++ blockLines (d + 1) b
   | .ifElse (.call "$try" []) a b =>
-    let handler := match b with
-      | .decl x _ (some (.call "$caught" [])) :: rest =>
-        line d ("except " ++ x ++ ":") ++ blockLines (d + 1) rest
-      | b => line d "except:" ++ blockLines (d + 1) b
+    let handler := handlerLines d b
     match a with
     | [.ifElse (.call "$success" []) body success] =>
       line d "try:" ++ blockLines (d + 1) body ++ handler ++
@@ -88,15 +86,15 @@ def stmtLines (d : Nat) : Stmt → List String
   | .ifElse c a b => line d ("if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines false d b
   | .whileLoop (.call "$ctfor" [source]) (.decl x _ none :: body) =>
     line d ("comptime for " ++ x ++ " in " ++ exprText 0 source ++ ":") ++ blockLines (d + 1) body
-  | .whileLoop (.call "$for" [source]) (.decl "$target" _ none :: .assign p _ :: body) =>
-    line d ("for " ++ placeText p ++ " in " ++ exprText 0 source ++ ":") ++
-      (if body.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
   | .whileLoop c@(.call f [source]) (s@(.decl x _ none) :: body) =>
     match loopBinding? f with
     | some b =>
       -- A suite of skipped string literals has no statements, unlike `pass`.
-      let (ms, own) := if isUnpacked x then patternSplit body else ([], body)
-      let x := if isUnpacked x then patternText ms unpackDepth x else x
+      let (ms, own) := if isUnpacked x then patternSplit body
+        else if x == targetName then (body.take 1, body.drop 1) else ([], body)
+      let kind : PatternKind := if b == .var then .var else .ref
+      let x := if isUnpacked x then wholePattern (patternText kind ms unpackDepth x)
+        else if x == targetName then ", ".intercalate (ms.map fun | .assign p _ => placeText p | _ => "") else x
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
         (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
     | none => line d ("while " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) (s :: body)
@@ -113,6 +111,22 @@ def withLines (d : Nat) : List Stmt → List String
     | .ifElse _ inner _ => withLines d inner
     | _ => []) ++ withLines d rest
 termination_by ss => (sizeOf ss, 0)
+
+/-- The lines of the handlers `b` of a `try` at the depth `d`: those that name a type and those that others follow stand
+each in the first branch of its own head. -/
+def handlerLines (d : Nat) (b : List Stmt) : List String :=
+  match b with
+  | [.ifElse (.call "$except" ts) a rest] =>
+    let head := "except" ++ String.join ((operandTypes ts).map fun t => " " ++ tyText t)
+    (match a with
+      | .decl x _ (some (.call "$caught" [])) :: body =>
+        line d (head ++ " as " ++ x ++ ":") ++ blockLines (d + 1) body
+      | a => line d (head ++ ":") ++ blockLines (d + 1) a) ++
+      if rest.isEmpty then [] else handlerLines d rest
+  | .decl x _ (some (.call "$caught" [])) :: body =>
+    line d ("except " ++ x ++ ":") ++ blockLines (d + 1) body
+  | b => line d "except:" ++ blockLines (d + 1) b
+termination_by (sizeOf b, 2)
 
 /-- The lines of the `else` block `b` of an `if` at the depth `d`: none
 when it is empty, and an `elif` when it holds one `if` alone, a `comptime
@@ -159,6 +173,12 @@ stays absent so that it remains an invalid type. -/
 def paramText (p : Param) : String :=
   paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
+/-- What a function says of its calls, with the type of its errors, if it is
+written. -/
+def raisingText : Raising → String
+  | .error t => " raises " ++ tyText t
+  | r => effectText r.effect
+
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
 view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
@@ -185,13 +205,13 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
   let (ds, m) := extras
   let special := fd.name == copyInitName || fd.name == moveInitName
   let name := if special then "__init__" else fd.name
-  let star := if special then some 1 else m.star
+  let star := if special then some 1 else (m.written fd.params).star
   let ps := fd.params.zipIdx.flatMap fun (p, i) =>
     (if star == some i then ["*"] else []) ++
       [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    effectText fd.effect ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    raisingText fd.raises ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

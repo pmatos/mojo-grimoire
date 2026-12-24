@@ -63,6 +63,19 @@ and results are the same (`i_plain`, `i_owner`, `i_ref`, `i_raises`,
    (`z_both`, `dc_c_level_never_no`, `dc_c_auto_always`). They stand on any
    function, `main` and a nested one too, in any order with the others
    (`i_main`, `i_nested`, `z_order_static`).
+   - `@inline(e)` takes any `e` that has a value of the type `InlineLevel` at
+     compile time: a constant, also one declared later, a member of a struct,
+     a parameter in brackets, a conditional or a call (`inl_const`,
+     `inl_later`, `inl_param`, `inl_ifconst`, `inl_call`). `InlineLevel` needs
+     no import, and has `==` and `!=` but no text (`inl_print*`, `inl_ne`).
+   - The value counts, not how it is written: it conflicts with another level
+     (`inl_two*`), and rule 5 sees it for each value of the parameters
+     (`inl_param_rec*`).
+   - `@inline(3)` and `@inline(True)` are `typeMismatch`. A string, no argument
+     and two arguments are `invalidDecorator` (`inl_str`, `inl_none`,
+     `inl_twoargs`). An unknown name in `e` is an error of the function,
+     called or not, after its own signature and after the bodies of earlier
+     functions (`inl_unused_bad`, `inl_bad_order*`).
 2. **Where the others stand.** On functions and methods `@deprecated`,
    `@doc_hidden` and `@export`; on structs `@deprecated`, `@doc_hidden`,
    `@align(n)` with a power of two, and `@fieldwise_init`, in any order
@@ -180,6 +193,9 @@ syntax error (`doc_*`) are in `tests/parse/small_forms.cases.json`.
 | '@always_inline("builtin")' does not support MLIR operation … | `i_builtin_print` |
 | decorators not supported on this statement | `dc_h_field_no` |
 
+Two programs on `@inline(e)` have such an error too and are not recorded: a level
+that is a run-time variable, and one whose condition is.
+
 ## Status
 
 `behind.json` lists the probes on which the model is behind. One of them is a
@@ -204,6 +220,8 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 
 On decorators it is behind on purpose:
 
+- `.x` for a level outside a decorator and the value of a constant, as in
+  `f[.always]()`, which is a form of its own (`inl_param`, `inl_nested`);
 - `@always_inline("builtin")`, `@explicit_destroy`, `@unavailable`, `@stable`,
   and nested functions, which are outside it;
 - a decorator where the text allows none, before a field, `var` or `if`, dotted,

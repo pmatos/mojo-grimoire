@@ -207,6 +207,8 @@ that a call returns may change it, though the value itself may not be
 changed where it is made (`valueRooted`, #1599). -/
 def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := none) :
     CheckM (Ty × List Place × Bool) := do
+  if let .call f [] := e then
+    if (typeValue? f).isSome then throw (.escapingReference fn)
   match e with
   | .place p =>
     if (← intIndexed prog p) || (← rangeIndexed prog p) then
@@ -248,6 +250,11 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     let t ← typeArg prog e (atOnce := true)
     if registerValue prog t then throw (CheckError.escapingReference fn)
     throw CheckError.notAReference
+
+/-- Whether `e` is an element that a pattern takes out of its tuple. -/
+def patternPart : Expr → Bool
+  | .place (.field (.var h) _) => isUnpacked h
+  | _ => false
 
 /-- The type of the reference that the returned expression `e` gives, in
 the function `fn`, and the location it names once the result type is

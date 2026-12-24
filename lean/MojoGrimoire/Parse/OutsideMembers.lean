@@ -59,7 +59,7 @@ vectors with a result that the model does not have (#1813), and of a member
 whose type only the place it stands in tells. -/
 def numberCallOutside (prog : Program) (f : Name) (args : List Expr) : Option String :=
   if f == vectorOutside then some "a vector with values missing, or an operation with arguments not written out" else
-  if f == expectedMember then some "a member of the type that is expected" else
+  if f == expectedMember && !prog.structs.any (·.name == "DType") then some "a member of the type that is expected" else
   if args.length > 1 && (numberCallee? prog f).isSome then
     some "a number made of several values" else none
 
@@ -86,5 +86,15 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
       (!copy || sd.copying != .none) && (MojoGrimoire.Check.fieldTy sd m).isNone &&
         (MojoGrimoire.Check.findMethod sd m).isNone
   | _ => false
+
+/-- What the call `f` is when it gives views that the model does not follow: an
+operator on a list of them, or a generic function whose result has the type of one
+of its type parameters, where `views` says whether an argument is a view. -/
+def viewCallOutside (prog : Program) (f : Name) (views : Thunk Bool) : Option String :=
+  if (libraryFunction? f).any fun (g, u) => g.startsWith "list" && u == Print.tyText textSpan then
+    some "an operator on a list of views"
+  else if (MojoGrimoire.Check.decodeInstance f).any (fun (g, _) => ((prog.generics.lookup g).getD []).any fun (x, _) =>
+    prog.funs.any fun fd => fd.name == g && fd.result == .struct x) && views.get then some "a generic function that gives a view"
+  else none
 
 end MojoGrimoire.Parse

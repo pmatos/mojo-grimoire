@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Lines
+import MojoGrimoire.Check.PreludeNames
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -45,21 +46,29 @@ where
       let k ← boundName n
       if ← acceptSym "&" then pure (k :: (← names n)) else pure [k]
 
+/-- The error of a second `*` among parameters in brackets. -/
+def twoStars : String := "cannot have two '*' markers in the same parameter list"
+
 /-- Reads parameters in brackets after their `[`, up to their `]`. After `*`
 they take their arguments by name only, and the ones before `//` only from
 the arguments of the call. -/
-def ctParams : Nat → CtKind → P (List CtParam)
-  | 0, _ => fail "a parameter list too long"
-  | n + 1, kind => do
+def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P (List CtParam) :=
+  match n with
+  | 0 => fail "a parameter list too long"
+  | n + 1 => do
     if ← acceptSym "]" then return []
     if ← acceptSym "//" then
+      if before == 0 then fail "`//` must follow at least one parameter"
+      if slash then fail "only one `//` in a parameter list"
       unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
-      return ← ctParams n kind
+      return ← ctParams n kind before true
     if (← atSym "*") && (← peek2) == some (.sym ",") then
       let _ ← next
       let _ ← next
-      return ← ctParams n .keyword
+      if kind == .keyword then fail twoStars
+      return ← ctParams n .keyword before slash
     let variadic ← acceptSym "*"
+    if variadic && kind == .keyword then fail twoStars
     let x ← name
     let (bounds, ty) ← if ← acceptSym ":" then paramBound n else pure ([], .unknown)
     let default ← if ← acceptSym "=" then
@@ -69,11 +78,12 @@ def ctParams : Nat → CtKind → P (List CtParam)
           | .ok t => pure (some (typeValue t))
           | .error _ => throw e
       else pure none
+    if variadic && default.isSome then fail "variadic arguments must not have defaults"
     let p : CtParam := { kind := if variadic then .variadic else kind, name := x, bounds, ty, default }
     let more ← acceptSym ","
     unless more || (← atSym "]") do fail "expected `]`"
     let inferred := more && (← atSym "//")
-    let rest ← ctParams n (if variadic then .keyword else kind)
+    let rest ← ctParams n (if variadic then .keyword else kind) (before + 1) slash
     return (if inferred then { p with kind := .inferred } else p) :: rest
 
 /-- The parameters `ps` with those before the last one that is `inferred`
@@ -91,9 +101,19 @@ def plainTypeParams? (ps : List CtParam) : Option (List (Name × List Name)) :=
     some (ps.map fun p => (p.name, p.bounds))
   else none
 
-/-- Reads the claims after `where`, if it is next. -/
-def ctClaims (fuel : Nat) : P (List Expr) := do
-  if ← acceptKw "where" then return [← expr fuel] else return []
+/-- Reads the claims after each `where` that is next. A claim may stand in
+parentheses with a message, a string literal, and a text may stand after `else`:
+only the message of an error shows them. -/
+def ctClaims : Nat → P (List Expr)
+  | 0 => fail "too many claims"
+  | n + 1 => do
+    unless ← acceptKw "where" do return []
+    let c ← match ← expr n with
+      | .call "$tuple" [c, .str _] => pure c
+      | .call "$tuple" _ => fail "the message in a 'where' clause must be a string literal"
+      | c => pure c
+    if ← acceptKw "else" then let _ ← expr n
+    return c :: (← ctClaims n)
 
 /-- Records the signature `sig` of the declaration `key`, if it has one. -/
 def addSignature (key : Name) (sig : CtSig) : P Unit := do
@@ -105,11 +125,24 @@ def constValue (fuel : Nat) : P Expr := do
   let st ← get
   let whole (s : PState) : Bool := s.toks.head?.all fun t => t.tok == .newline || t.tok == .sym ";"
   match (exprs fuel).run st with
-  | .ok (e, st') => if whole st' then set st' else fail "expected the end of the line"
+  | .ok (e, st') => if whole st' then set st' else fail notAtEnd
                     return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
     | .error _ => throw e
+
+/-- Reads a value of the type `t` with `value`, or in a form that leaves `t`
+out: `.x` for its member `t.x`, also as the first value of `.x if c else e`. -/
+def memberValue (t : Ty) (value : P Expr) : Nat → P Expr
+  | 0 => value
+  | n + 1 => do
+    let .struct s := t | value
+    unless ← acceptSym "." do return ← value
+    let e := Expr.place (.field (.var s) (← memberName))
+    unless ← acceptKw "if" do return e
+    let c ← expr n
+    unless ← acceptKw "else" do fail "expected `else`"
+    return .call condCall [c, e, ← memberValue t value n]
 
 /-- Reads the names of `comptime a, b = e` after the first, `x`, and gives
 them all as one name. -/
@@ -117,6 +150,24 @@ def constNames : Nat → Name → P Name
   | 0, _ => fail "too many constants"
   | n + 1, x => do
     if ← acceptSym "," then constNames n (x ++ ", " ++ (← nonDiscardName)) else pure x
+
+/-- Skips the docstring of a constant on the line where it ends, as in
+`comptime N = 1 "a"`. -/
+def lineDocstring : P Unit := do
+  if (← peek) matches some (.str _) then
+    let _ ← next
+
+/-- Reads what follows the bound `t` of a type that a trait promises: the other
+bounds, joined by `&`. They stay one name, `Copyable & Deinitable`. Those that
+are no traits of the prelude are outside the subset. -/
+def joinedBounds : Nat → Ty → P Ty
+  | n + 1, .struct k => do
+    unless (k.splitOn " & ").all Check.preludeTraits.contains && (← atSym "&") do return .struct k
+    let _ ← next
+    let l ← declName
+    unless Check.preludeTraits.contains l do fail s!"outside the subset: `& {l}` in the bounds of a member"
+    joinedBounds n (.struct s!"{k} & {l}")
+  | _, t => pure t
 
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
@@ -128,14 +179,17 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let line ← curLine
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
-  let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
+  let ty ← if required then pure ty else joinedBounds fuel ty
+  let claims ← ctClaims fuel
+  let value ← if ← acceptSym "=" then some <$> memberValue ty (constValue fuel) fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
-  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
+  let c : CtConst := { owner, name := x, sig := { params, claims }, ty, value, before }
   unless ((← get).originNames.lookup x).isSome do
     modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
     let _ ← next
     let _ ← next
+  else lineDocstring
 
 /-- Reads a constant in a block after its `comptime`. -/
 def ctConstant (fuel : Nat) : P Stmt := do
@@ -143,7 +197,9 @@ def ctConstant (fuel : Nat) : P Stmt := do
   if ← atSym "[" then fail "outside the subset: a constant with parameters in a block"
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   expectSym "="
-  return .decl (constMark ++ x) ty (some (← constValue fuel))
+  let value ← memberValue ty (constValue fuel) fuel
+  lineDocstring
+  return .decl (constMark ++ x) ty (some value)
 
 /-- Reads the claim, and the message, of a `comptime assert` after its
 keywords. -/
@@ -151,5 +207,71 @@ def ctAssert (fuel : Nat) : P Stmt := do
   let c ← expr fuel
   let m ← if ← acceptSym "," then do pure [← expr fuel] else pure []
   return .expr (.call ctAssertCall (c :: m))
+
+/-- Reads a type that may stand in parentheses. A tuple is left to
+`annotation`. -/
+def bracketedType : Nat → P Ty
+  | 0 => fail "a type too deeply nested"
+  | n + 1 => do
+    let start ← get
+    if ← acceptSym "(" then
+      unless ← atSym ")" do
+        let t ← bracketedType n
+        if ← acceptSym ")" then return t
+      set start
+    annotation n
+
+/-- Reads what a handler catches, after `except`: a type, if it names one, and
+the name that the error gets, if any. Before `:`, the type is the name of a
+struct, in parentheses or not. Any other name is what the handler calls the
+error, and then it has no parentheses. A type of another form needs `as`. -/
+def handlerHead (fuel : Nat) : P (Option Ty × Option Name) := do
+  let toks := (← get).toks
+  let opened := (toks.takeWhile (·.tok == .sym "(")).length
+  let ahead : List Tok := ((toks.drop opened).take (opened + 2)).map (·.tok)
+  match ahead with
+  | .sym ":" :: _ => if opened == 0 then return (none, none)
+  | .ident "as" :: _ => if opened == 0 then let _ ← next; return (none, some (← declName))
+  | .ident x :: rest =>
+    if rest == List.replicate opened (.sym ")") ++ [.sym ":"] then
+      unless opened == 0 || (← get).structs.contains x do fail "expected a name without parentheses"
+      if (← get).structs.contains x then
+        for _ in List.range opened do let _ ← next
+        -- A generic type of the library stands here without its parameters.
+        let t ← if ["Array", "List", "SIMD", "Span", "Tuple"].contains x then .struct <$> declName
+          else annotation fuel
+        for _ in List.range opened do let _ ← next
+        return (some t, none)
+      return (none, some (← declName))
+  | _ => pure ()
+  let t ← bracketedType fuel
+  unless ← acceptKw "as" do fail "expected a name, or a type and `as`"
+  return (some t, some (← declName))
+
+/-- Reads the handlers of a `try`, whose bodies `block` reads. Each stands in the
+second block of the one before. -/
+def handlers (fuel : Nat) (block : P (List Stmt)) : P (List Stmt) := do
+  let mut read : List (Option (Option Ty) × List Stmt) := []
+  for _ in (← get).toks do
+    unless ← acceptKw "except" do break
+    let handled := (← get).lines
+    let line ← curLine
+    let (type, x) ← handlerHead fuel
+    if type.isSome then markStmt
+    let body ← match x with
+      | some x => do
+        markStmt
+        let rest ← withLocals [x] block
+        pure (.decl x .unknown (some (.call caughtCall [])) :: rest)
+      | none => block
+    -- A handler for the rest stands under a head of its own before others.
+    let more ← atKw "except"
+    if type.isNone && more then
+      modify fun st => { st with
+        lines := st.lines.take (st.lines.length - handled.length) ++ line :: handled }
+    read := (if type.isSome || more then some type else none, body) :: read
+  return read.foldl (init := []) fun later (head, body) => match head with
+    | some type => [.ifElse (.call exceptCall ((type.map typeOperand).toList)) body later]
+    | none => body
 
 end MojoGrimoire.Parse

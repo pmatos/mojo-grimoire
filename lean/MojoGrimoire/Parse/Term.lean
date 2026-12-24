@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Parser
@@ -27,19 +28,72 @@ def Term.toExpr : Term → Expr
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
 the location that a call names, at the point of use. The result of an
-operator is such a value only before a `member` or an index (#238, #1813). Any other value
-is `message`. A call `f[a](…)` is one of a value only when `f` is no
+operator or of a value called is such a value only before a `member` or an index
+(#238, #1813). Any other value is `message`. A call `f[a](…)` is one of a value only when `f` is no
 function with parameters in brackets, and is then outside the subset
 (`outsideValueCall`). -/
 def Term.asPlace (message : String) (member := false) : Term → P Place
   | .place p => pure p
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.unary ..) => if member then callPlace e else fail message
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.list (.listIter _ (.pointer ..)) _) => callPlace e
-  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
-  | .expr e@(.binary ..) => if member then callPlace e else fail message
+  | .expr e@(.callValue _ (.place (.index (.var _) _)) _)
+  | .expr e@(.callValue _ (.place (.index (.field _ _) _)) _) => callPlace e
+  | .expr e@(.unary ..) | .expr e@(.binary ..) | .expr e@(.callValue ..) => if member then callPlace e else fail message
+  -- Parentheses around a place keep it a place.
+  | .expr (.place p) => pure p
+  | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
   | .expr _ => fail message
+
+/-- Whether the applied type just read ends an index in brackets, where the
+file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
+for (#2059). -/
+def atVariantType : P Bool := do
+  pure ((← get).imports.contains "Variant" && ((← atSym "]") || (← atSym ",")))
+
+/-- The arguments `args` of the construction of a variant, whose value may be
+given by its name, `value` (#2059). A name that no initializer has makes one
+argument too many. -/
+def variantValues (args : List Expr) : P (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  if names.all (·.isNone) || names == [some "value"] then return values
+  if names.any fun x => [some "copy", some "move", some "init_with"].contains x then
+    fail "a variant made from another variant or by a function"
+  pure (values ++ [.int 0])
+
+/-- The arguments `args` of the construction of a static tuple (#2060), whose
+one value may be given by its name, `fill`. No initializer has another name. -/
+def staticValues (args : List Expr) : P (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
+
+/-- The generic types that `collectionValue` makes. -/
+def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
+
+/-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
+def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter"] ++ collectionNames
+
+/-- What the arguments `args` make of the type `t`, an application of the
+generic type `g` of deques, linked lists, heaps or sets of small numbers, or
+of the type of `g` that they give: a value of these elements, or one by the
+keywords of `makerNames` (#2061). The list of `elements` is no literal, whose
+type nothing would give. -/
+def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
+  let (names, values) := (args.map splitKeyword).unzip
+  let other := Expr.call (noMatchName g) values
+  let made (m : Name) := (t.map fun t => methodCallee (Print.tyText t) m).getD heldDequeCall
+  if names.all (·.isNone) then
+    return match t with
+      | some t => if args.isEmpty || g == "Deque" || g == "LinkedList" then .list t values else other
+      | none => if args.isEmpty then other else
+          if g == "Deque" then .call dequeCall values else if g == "LinkedList" then .call linkedListCall values else other
+  let given := (names.map (·.getD "")).zip values
+  if let ("BitSet", some _, [("resized_from", .place p)]) := (g, t, given) then
+    return .call (made "$from") [.place p]
+  let sizes := sizeKeywords g
+  let elements := given.lookup "elements"
+  let known := given.all fun (x, _) => (g == "Deque" && x == "elements") || (sizes.lookup x).isSome
+  if !known || elements.any (· matches .list ..) || t.isNone && elements.isNone then return other
+  let sizes := sizes.map fun (x, e) => (given.lookup x).getD e
+  pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
@@ -76,6 +130,14 @@ def indexWithSelf (owner s : Name) : Name :=
     s ++ "$" ++ owner
   else s
 
+/-- Reads a name declared where a value stands, `var x` or `ref x`, which the
+checker rejects, or a tuple after `var`. `target` reads what follows `word`. -/
+def declaredHere (word : String) (target : P Term) : P Term := do
+  let _ ← next
+  match word, ← target with
+  | _, e@(.place (.var _)) | "var", e@(.expr (.call "$tuple" _)) => pure (.expr (.call ("$" ++ word) [e.toExpr]))
+  | _, _ => fail s!"'{word}' patterns are only valid on the left side of an assignment"
+
 /-- Reads `()`. -/
 def noArguments : P Unit := do
   expectSym "("
@@ -92,15 +154,63 @@ def pointerFrom (t : Ty) (args : P (List Expr)) : P Expr := do
   expectSym "("
   return .list t (← args)
 
-/-- Reads `size_of[T]()` or `align_of[T]()`, whose method is `m`, where `type`
-reads `T`. -/
-def layoutQuestion (m : Name) (type : P Ty) : P Expr := do
-  let _ ← next
-  let _ ← next
-  let t ← type
-  expectSym "]"
-  noArguments
-  return .method (← callPlace (Check.danglingPointer (.listIter t (.pointer .changing .untracked)))) m []
+/-- The arguments of a call for new memory (`MojoGrimoire.Check.newMethod`): how
+many values, and the alignment, which has a name. Others leave the call with
+more arguments than it takes. -/
+def memoryArguments (args : List Expr) : List Expr :=
+  match args.map splitKeyword with
+  | [(none, n)] | [(some "count", n)] => [n]
+  | [(none, n), (some "alignment", a)] | [(some "count", n), (some "alignment", a)] |
+    [(some "alignment", a), (some "count", n)] => [n, a]
+  | es => if es.isEmpty || es.length > 2 then es.map (·.2) else es.map (·.2) ++ [.int 1, .int 1]
+
+/-- Reads the type of the values of `unsafe_stack_allocation[n, T]`: `type`, or
+the `DType` of numbers. -/
+def stackedType (type : P Ty) : P Ty := do
+  if (← peek) == some (.ident "DType") && (← peek2) == some (.sym ".") then
+    let _ ← next
+    let _ ← next
+    let some t := NumTy.ofDType? (← memberName) | fail "outside the subset: memory for values of this type"
+    return .num t
+  type
+
+/-- Reads the call of a function with arguments in brackets, whose method is `m`
+(`MojoGrimoire.Check.typedMethods`): `size_of[T]()`, `unsafe_alloc[T](n)`,
+`unsafe_stack_allocation[n, T]()` or `unsafe_memset_zero[count=n](p)`. Here `type` reads `T`, `value` an expression
+and `args` the arguments. -/
+def typedQuestion (m : Name) (type : P Ty) (value : P Expr) (args : P (List Expr)) : P Expr := do
+  let f ← name
+  expectSym "["
+  if m == Check.bracketMark then
+    let x ← name
+    expectSym "="
+    let v ← value
+    expectSym "]"
+    expectSym "("
+    return .call f ((← args) ++ [keywordArg (if fillingFunctions.contains f then inBrackets x else x) v])
+  let ask (t : Ty) (es : List Expr) : P Expr := do
+    return .method (← callPlace (Check.danglingPointer (.listIter t (.pointer .changing .untracked)))) m es
+  if m == Check.stackMethod then
+    let n ← value
+    expectSym ","
+    let t ← stackedType type
+    let alignment ← if ← acceptSym "," then
+        expectKw "alignment"
+        expectSym "="
+        pure [← value]
+      else pure []
+    expectSym "]"
+    noArguments
+    ask t (n :: alignment)
+  else
+    let t ← type
+    expectSym "]"
+    if m == Check.newMethod then
+      expectSym "("
+      ask t (memoryArguments (← args))
+    else
+      noArguments
+      ask t []
 
 /-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, where `type` reads the type and
 `args` the arguments, when that is what comes next. -/
@@ -115,7 +225,8 @@ def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
 /-- Reads what follows the applied type `t` in an expression: the arguments
 that make a value of it, which `values` reads, or, after an `Atomic[T]`, the
 call of an operation, `.m(…)`, whose arguments `args` reads (#1906). A `Layout`
-takes named arguments, and `.single()` makes one of a single place (#1822). -/
+takes named arguments, and `.single()` makes one of a single place (#1822). The
+arguments of an owner may have names too. -/
 def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
   let generic := match t with
     | .fn _ r _ => appliedGeneric? r
@@ -132,7 +243,47 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
-  return .list t (← values)
+  return .list t (← if [allocationOwner, thinOwner, singleOwner].any (generic == some ·) then args else values)
+
+/-- The value that a call of the type `x` of the library makes where the
+program gives it no arguments in brackets, if such a call is next: `args` reads
+the arguments of a call, and `values` those that no keyword gives. -/
+def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) := do
+  unless (← peek2) == some (.sym "(") do return none
+  let read (p : P (List Expr)) : P (List Expr) := do
+    let _ ← next
+    expectSym "("
+    p
+  if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
+    let es ← read values
+    return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
+  unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
+  unless ← appliesHere x do return none
+  if x == "Variant" then fail "a variant without its types"
+  if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
+  if x == "Counter" then return some (.call counterCall (← read values))
+  some <$> (do collectionValue x none (← read args))
+
+/-- Whether `m` names a method of a type of the library with arguments in
+brackets, as in `v.slice[4]()` or `v.isa[Int]()`. -/
+def takesBrackets (m : Name) : Bool :=
+  (takesLanes m || isVariantMethod m || isStaticMethod m) && m.endsWith "]"
+
+/-- What an expression that starts with the applied type `t` of the generic type
+`x` reads as: the type, where it ends an index of a variant; the type before a
+member of it; or the value that the arguments after it make. `args` and
+`values` are as for `appliedCall`. -/
+def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
+  -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+  if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
+  if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
+  let given : P (List Expr) := do
+    expectSym "("
+    args
+  if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
+  if x == "Variant" then return .expr (.list t (← variantValues (← given)))
+  if collectionNames.contains x then return .expr (← collectionValue x t (← given))
+  .expr <$> appliedCall t values args
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is
 expected where it stands (#1810, #1813). `args` reads the arguments. -/

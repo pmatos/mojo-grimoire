@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.ReadOnly
+import MojoGrimoireProofs.Soundness.Execution
 
 /-!
 Reading the operands of an operation, or the arguments of a call, once
@@ -97,6 +97,36 @@ theorem fillPass_get {α β : Type} (rank : α → Nat) (g : α → β) (r : Nat
         have ne : k ≠ i := Ne.symm here
         by_cases hr : rank x = r <;> simp [ge, ge', hr, ne]
 
+/-- After the three passes, the array holds the value of every element, when
+the rank of each is one of the passes. -/
+theorem passes_fill {α β : Type} (rank : α → Nat) (g : α → β) (xs : List α)
+    (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) :
+    List.filterMap id (List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
+      (xs.toArray.map fun _ => none) [1, 2, 3]).toList = xs.map g := by
+    have each : ∀ i : Nat, (List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
+        (xs.toArray.map fun _ => none) [1, 2, 3]).toList[i]? = (xs.map fun x => some (g x))[i]? := by
+      intro i
+      simp only [List.foldl_cons, List.foldl_nil, Array.getElem?_toList, fillPass_get,
+        fillPass_size, Array.size_map, List.size_toArray, Nat.zero_le, ite_true, Nat.sub_zero,
+        List.getElem?_map]
+      cases hi : xs[i]? with
+      | none => simp [hi]
+      | some x =>
+        have mem : x ∈ xs := List.mem_of_getElem? hi
+        have lt : i < xs.length := (List.getElem?_eq_some_iff.mp hi).1
+        obtain ⟨low, high⟩ := ranks x mem
+        rcases (by omega : rank x = 1 ∨ rank x = 2 ∨ rank x = 3) with h | h | h <;> simp [h, lt]
+    rw [List.ext_getElem? each]
+    simp [List.filterMap_map]
+
+/-- A fold whose steps give the first part of their state from the first
+part alone folds the first part. -/
+theorem foldl_first {α σ τ : Type} (f : σ → α → σ) (step : σ × τ → α → σ × τ)
+    (first : ∀ s x, (step s x).1 = f s.1 x) : ∀ (xs : List α) (s : σ × τ), (xs.foldl step s).1 = xs.foldl f s.1
+  | [], _ => rfl
+  | x :: xs, s => by
+    rw [List.foldl_cons, List.foldl_cons, foldl_first f step first xs, first]
+
 /-- A fold that keeps the second part of its state folds the first. -/
 theorem foldl_fst {α σ τ : Type} (f : σ → α → σ) (t : τ) : ∀ (xs : List α) (s : σ),
     xs.foldl (fun (s : σ × τ) x => (f s.1 x, s.2)) (s, t) = (xs.foldl f s, t)
@@ -112,23 +142,7 @@ theorem loadFirst_staged {α β : Type} (rank : α → Nat) (load : α → EvalM
   unfold loadFirst
   split
   · exact ReadOnly.mapM load g m xs each
-  · have final : List.filterMap id (List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
-        (xs.toArray.map fun _ => none) [1, 2, 3]).toList = xs.map g := by
-      have each : ∀ i : Nat, (List.foldl (fun s r => fillPass rank g r s xs.zipIdx)
-          (xs.toArray.map fun _ => none) [1, 2, 3]).toList[i]? = (xs.map fun x => some (g x))[i]? := by
-        intro i
-        simp only [List.foldl_cons, List.foldl_nil, Array.getElem?_toList, fillPass_get,
-          fillPass_size, Array.size_map, List.size_toArray, Nat.zero_le, ite_true, Nat.sub_zero,
-          List.getElem?_map]
-        cases hi : xs[i]? with
-        | none => simp [hi]
-        | some x =>
-          have mem : x ∈ xs := List.mem_of_getElem? hi
-          have lt : i < xs.length := (List.getElem?_eq_some_iff.mp hi).1
-          obtain ⟨low, high⟩ := ranks x mem
-          rcases (by omega : rank x = 1 ∨ rank x = 2 ∨ rank x = 3) with h | h | h <;> simp [h, lt]
-      rw [List.ext_getElem? each]
-      simp [List.filterMap_map]
+  · have final := passes_fill rank g xs ranks
     have order : inTurn [] xs.zipIdx = xs.zipIdx := rfl
     simp only [order]
     let waits (s : Array (Option β) × Array (Option α)) : Prop := s.2 = xs.toArray.map fun _ => none
@@ -177,5 +191,88 @@ theorem loadFirst_read {α β : Type} (rank : α → Nat) (load : α → EvalM �
     (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) :
     ReadOnly (loadFirst rank load xs) m (xs.map g) :=
   loadFirst_staged rank load g xs m _ each ranks fun _ _ => rfl
+
+/-- Releasing temporaries when a read raises changes nothing in a read that
+raises no error. -/
+theorem ReadOnly.releasing {α : Type} {x : EvalM α} {release : EvalM Unit} {m : Machine} {a : α}
+    (read : ReadOnly x m a) : ReadOnly (Interp.releasing release x) m a := by
+  intro depth
+  unfold Interp.releasing ReadsAs
+  rw [runReadBind]
+  change ((tryCatch x _ : EvalM α).run {m with depth, deferred := []}) = _ ∨
+    ((tryCatch x _ : EvalM α).run {m with depth, deferred := []}).1 = _
+  rw [runTryCatch]
+  have prior := read depth
+  unfold ReadsAs at prior
+  generalize x.run {m with depth, deferred := []} = res at prior ⊢
+  obtain ⟨r, s⟩ := res
+  rcases prior with ok | out
+  · cases ok; exact .inl rfl
+  · change r = _ at out
+    subst out
+    exact .inr rfl
+
+/-- Reads that raise nothing destroy nothing: reading each element once,
+with what to destroy if a read raises, gives the values that the reads give,
+when no read of the first pass is put off. -/
+theorem loadOrRelease_read {α β : Type} (rank : α → Nat) (load : α → EvalM β) (g : α → β)
+    (dropLoaded : α → β → EvalM Unit) (dropPending : α → EvalM Unit)
+    (xs : List α) (m : Machine) (stage : α → EvalM (Option α)) (each : ∀ x ∈ xs, ReadOnly (load x) m (g x))
+    (ranks : ∀ x ∈ xs, 1 ≤ rank x ∧ rank x ≤ 3) (now : ∀ x ∈ xs, stage x = pure none) :
+    ReadOnly (loadOrRelease rank load dropLoaded dropPending xs (stage := stage)) m (xs.map g) := by
+  unfold loadOrRelease
+  have order : inTurn [] xs.zipIdx = xs.zipIdx := rfl
+  simp only [order]
+  -- One step of a pass: it writes the value of an element of the pass's rank
+  -- and records that it was read.
+  let step (r : Nat) (p : α × Nat) (s : Array (Option β) × Array (Option α) × List (α × β)) :=
+    (if (rank p.1 == r) = true then s.1.set! p.2 (some (g p.1)) else s.1, s.2.1,
+      if (rank p.1 == r) = true then (p.1, g p.1) :: s.2.2 else s.2.2)
+  let pass (r : Nat) (s : Array (Option β) × Array (Option α) × List (α × β)) :=
+    xs.zipIdx.foldl (fun s p => step r p s) s
+  let start : Array (Option β) × Array (Option α) × List (α × β) :=
+    (xs.toArray.map fun _ => none, xs.toArray.map fun _ => none, [])
+  let waits (s : Array (Option β) × Array (Option α) × List (α × β)) : Prop := s.2.1 = xs.toArray.map fun _ => none
+  have kept : ∀ (r : Nat) (ps : List (α × Nat)) s, waits s → waits (ps.foldl (fun s p => step r p s) s) := by
+    intro r ps
+    induction ps with
+    | nil => exact fun _ h => h
+    | cons p ps ih => exact fun s h => ih _ h
+  refine ReadOnly.bind (a := [1, 2, 3].foldl (fun s r => pass r s) start) ?_ ?_
+  · refine ReadOnly.forInKeeping waits [1, 2, 3] _ _ pass m rfl fun r _ s wait => ⟨?_, kept r _ s wait⟩
+    refine ReadOnly.bind (a := pass r s) ?_ (ReadOnly.pure _ m)
+    refine ReadOnly.forInKeeping waits xs.zipIdx _ _ (step r) m wait fun p mem s wait => ⟨?_, wait⟩
+    obtain ⟨x, i⟩ := p
+    have hx : x ∈ xs := List.fst_mem_of_mem_zipIdx mem
+    have load := each x hx
+    dsimp only [step]
+    by_cases turn : (rank x == r) = true
+    · by_cases first : (r == 1) = true
+      · simp only [turn, first, Bool.and_self, ite_true, now x hx]
+        exact (ReadOnly.pure none m).releasing.bind (load.releasing.bind (ReadOnly.pure _ m))
+      · simp only [turn, first, Bool.and_false, Bool.false_eq_true, ite_false, ite_true]
+        exact load.releasing.bind (ReadOnly.pure _ m)
+    · simp only [turn, Bool.false_and, Bool.false_eq_true, ite_false]
+      by_cases second : (r == 2) = true
+      · simp only [second, ite_true]
+        split
+        · next y held =>
+          rw [wait] at held
+          cases at_ : (xs.toArray.map fun _ => (none : Option α))[i]? with
+          | none => rw [at_] at held; cases held
+          | some o =>
+            rw [at_] at held
+            simp only [Array.getElem?_map, Option.map_eq_some_iff] at at_
+            obtain ⟨_, _, same⟩ := at_
+            subst same
+            cases held
+        · exact ReadOnly.pure _ m
+      · simp only [second, Bool.false_eq_true, ite_false]
+        exact ReadOnly.pure _ m
+  · have final : ([1, 2, 3].foldl (fun s r => pass r s) start).1 =
+        [1, 2, 3].foldl (fun s r => fillPass rank g r s xs.zipIdx) (xs.toArray.map fun _ => none) :=
+      foldl_first _ (fun s r => pass r s) (fun s r => foldl_first _ (fun s p => step r p s) (fun _ _ => rfl) _ s) _ start
+    rw [final, passes_fill rank g xs ranks]
+    exact ReadOnly.pure _ m
 
 end MojoGrimoire.Soundness

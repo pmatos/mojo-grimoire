@@ -169,7 +169,8 @@ Names start with their family: `ty_` types and expressions, `rb_` and `rs_`
 `ref` parameters, `de_` when a default lives and dies, `ex_` special methods,
 `tr_` and `sc_` traits, `ge_` and `mi_` generic parameters and mixed cases,
 `nf_` nested functions, `fv_` function values, `dd_` calls that are not
-reached, `er_` errors and their order, `ov_` overloads, `random_` generated
+reached, `ow_later*` calls that stand before the declaration in the file,
+`er_` errors and their order, `ov_` overloads, `random_` generated
 calls.
 
 ## Status
@@ -181,8 +182,7 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- forms and types that it lacks: nested functions and lambdas (`nf_*`,
-  `ty_lambda`, `mi_nf_fn`), `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
+- forms and types that it lacks: a `lambda` as the value (`ty_lambda`), `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
   `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
   `Some[...]` (`ge_some*`, `fv_some`), `ex_iter`, `mi_ct_in_type`;
 - `X()` for a bound that promises an initializer, and the initializer that

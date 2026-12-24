@@ -195,6 +195,65 @@ def F(addr: Pointer[T, _]):
     pass
 "
 
+/-- The text of the function `g` of `blockFunctions` (#1822), for pointers to
+values of the type `T`. What copies memory does not run what copies or moves a
+value. -/
+def blockSource? : Name → Option String
+  | "unsafe_memcpy" => some "
+def F(dest: MutPointer[T, _], src: Pointer[T, _], count: Int):
+    dest._copy(src, count)
+"
+  | "unsafe_memmove" => some "
+def F(dest: MutPointer[T, _], src: ImmPointer[T, _], count: Int):
+    dest._copy(src, count)
+"
+  | "unsafe_memset" => some "
+def F(ptr: MutPointer[T, _], value: UInt8, count: Int):
+    ptr._fill(value, count)
+"
+  | "unsafe_memset_zero" => some "
+def F(ptr: MutPointer[T, _], count: Int):
+    ptr._fill(0, count)
+"
+  | "unsafe_memcmp" => some "
+def F(s1: ImmPointer[T, _], s2: ImmPointer[T, _], count: Int) -> Int:
+    return s1._compare(s2, count)
+"
+  | "unsafe_destroy_n" => some "
+def F(pointer: MutPointer[T, _], count: Int):
+    for i in range(count):
+        pointer.unsafe_offset(i).unsafe_deinit_pointee()
+"
+  | "unsafe_uninit_move_n" => some "
+def F(dest: MutPointer[T, _], src: MutPointer[T, _], count: Int, overlapping: Bool):
+    var back = overlapping and dest._address() > src._address()
+    for i in range(count):
+        var k = count - 1 - i if back else i
+        dest.unsafe_offset(k)._write(src.unsafe_offset(k).unsafe_take_pointee())
+"
+  | "unsafe_uninit_copy_n" => some "
+def F(dest: MutPointer[T, _], src: ImmPointer[T, _], count: Int, overlapping: Bool):
+    var back = overlapping and dest._address() > src._address()
+    for i in range(count):
+        var k = count - 1 - i if back else i
+        dest.unsafe_offset(k)._write(src.unsafe_offset(k)[].copy())
+"
+  | "swap_pointees" => some "
+def F(a: MutPointer[T, _], b: MutPointer[T, _]):
+    var held = a.unsafe_take_pointee()
+    a._write(b.unsafe_take_pointee())
+    b.unsafe_write(held^)
+"
+  | "unsafe_write_move_from" => some "
+def F(dest: MutPointer[T, _], src: MutPointer[T, _]):
+    dest._write(src.unsafe_take_pointee())
+"
+  | "forget_deinit" => some "
+def F(var value: T):
+    Pointer[T, MutUntrackedOrigin].unsafe_dangling()._new(1)._write(value^)
+"
+  | _ => none
+
 /-- The text of the function `g` of the prelude for arguments of the types
 `ts`, if it takes them. -/
 def functionSource (g : Name) (ts : List Ty) : Option String :=
@@ -218,8 +277,11 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
+  | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
+  | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
+  | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"
   | _, _ => listSource g (ts.length - 1) <|> (digitBase? g).map (fun (b, _) => digitsSource b) <|>
-      sortFunction? g (ts.length == 2) <|> mathSource g ts <|> assertSource g ts <|> bitSource g
+      sortFunction? g (ts.length == 2) <|> blockSource? g <|> mathSource g ts <|> assertSource g ts <|> bitSource g
 
 /-- What the names in the texts of functions stand for beside `F` and `T`:
 the type of the pairs of `T`, that of the message of an `assert`, the functions

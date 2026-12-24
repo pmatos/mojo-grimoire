@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Declarations
+import MojoGrimoire.Core.StaticTuple
 
 /-!
 The rules that the traits a struct declares set on its declaration, past
@@ -38,9 +39,10 @@ def registerPassableStruct (prog : Program) (v : Name) : Bool :=
 /-- A field must meet the register trait its struct declares. The trivial
 trait requires a type used by value (`byValueIn`). The weaker trait also
 accepts a struct that declares only `RegisterPassable` (#1402). The lanes of
-a vector are used by value though an array holds them (#1813). -/
+a vector, or the elements of a static tuple, are used by value though an array
+holds them (#1813, #2060). -/
 def checkRegisterField (prog : Program) (sd : StructDecl) (t : Ty) : Except CheckError Unit := do
-  if isVectorName sd.name then return
+  if isVectorName sd.name || isStaticTupleName sd.name then return
   if sd.registerPassable then
     unless byValueIn prog t do throw (.traitConformance sd.name trivialTrait)
   else if sd.conformances.contains "RegisterPassable" then
@@ -85,7 +87,7 @@ def traitComparison (s : Name) (fd : FunDecl) : Bool :=
 the wrong operand count has its own error at signature resolution. -/
 def checkComparable (sd : StructDecl) : Except CheckError Unit := do
   unless sd.conformances.contains "Comparable" do return
-  unless (findMethod sd "__lt__").any (traitComparison sd.name) do
+  unless sd.methods.any (fun fd => baseName fd.name == "__lt__" && traitComparison sd.name fd) do
     throw (.traitConformance sd.name "Comparable")
 
 /-- The synthesized methods follow all source members. Their bodies use
@@ -109,8 +111,11 @@ def equalityEvents (prog : Program) (m : Name) : Ty → List InstEvent
   | _ => []
 
 /-- Instantiating a search requires the element's equality and, for a
-list, iteration except for `index`. An array's search borrows even noncopyable elements. -/
-def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
+list, iteration except for `index`. An array's search borrows even noncopyable elements.
+The equality of two lists or arrays of structs requires that of their elements. -/
+def searchEvents (prog : Program) (m : Name) (t : Ty) : List InstEvent :=
+  if (listEquality? m).isSome && holdsCompared t then equalityEvents prog "__eq__" t else
+  match t with
   | .list u =>
     if m == "__iter__" then iterationErrors prog m u
     else if listMethodName m == "index" then equalityEvents prog "__eq__" u

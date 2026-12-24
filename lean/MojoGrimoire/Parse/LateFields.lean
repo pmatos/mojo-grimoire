@@ -23,18 +23,19 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Whether the program has a struct whose subscripts are read late. -/
 def hasLateSubscripts (prog : Program) : Bool :=
   prog.structs.any fun sd =>
-    (findMethod sd "__getitem__").isSome && (findMethod sd "__setitem__").isSome
+    ["__getitem__", "__getattr__"].any fun m => (findMethod sd m).isSome &&
+      (setterFor m).any fun n => (findMethod sd n).isSome
 
 /-- Whether the place `p` is a field, at any depth, of a subscript read late. -/
 def TyEnv.lateField (prog : Program) (env : TyEnv) : Place → Bool
-  | .field (.index q _) _ => lateBase prog env q
+  | .field (.index q i) _ => lateBase prog env q (getterOf i)
   | .field p _ => env.lateField prog p
   | _ => false
 
 /-- Whether the place `p` is a subscript read late or a field of one, so that a
 getter gives what holds the part of `p` that is read. -/
 def TyEnv.lateRead (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q _ => lateBase prog env q
+  | .index q i => lateBase prog env q (getterOf i)
   | p => env.lateField prog p
 
 /-- Whether the place `p` lies in the value that a call gives, which nothing
@@ -49,7 +50,7 @@ def TyEnv.ofValue (prog : Program) (env : TyEnv) : Place → Bool
 setter then stores: `p` is a subscript read late whose getter returns no
 reference, or a field of one, at any depth. -/
 def TyEnv.storedBack (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q i => lateBase prog env q && !(env.placeTy prog q).any (·.isNum) && !getsReference prog env q i &&
+  | .index q i => lateBase prog env q (getterOf i) && !(env.placeTy prog q).any (·.isNum) && !getsReference prog env q i &&
       !env.ofValue prog q
   | .field p _ => env.storedBack prog p
   | _ => false
@@ -58,7 +59,7 @@ def TyEnv.storedBack (prog : Program) (env : TyEnv) : Place → Bool
 in a copy (`storedBack`): a field, or a subscript that is itself read late. -/
 def TyEnv.partOfLate (prog : Program) (env : TyEnv) : Place → Bool
   | .field p _ => env.storedBack prog p
-  | .index q _ => env.storedBack prog q && lateBase prog env q
+  | .index q i => env.storedBack prog q && lateBase prog env q (getterOf i)
   | _ => false
 
 /-- Whether a value that is assigned to the place `p` is made before `p` is
@@ -79,7 +80,7 @@ def TyEnv.lateIndex (prog : Program) (env : TyEnv) : Place → Bool
 read late of what another gives, or a literal with one of these among its
 elements, at any depth. -/
 def TyEnv.latePart (prog : Program) (env : TyEnv) : Expr → Bool
-  | .place (.index q _) => lateBase prog env q && env.lateRead prog q
+  | .place (.index q i) => lateBase prog env q (getterOf i) && env.lateRead prog q
   | .place p => env.lateField prog p
   | .list .unknown es => es.attach.any fun ⟨e, _⟩ => env.latePart prog e
   | .call "$tuple" es => es.attach.any fun ⟨e, _⟩ => env.latePart prog e
@@ -90,9 +91,11 @@ of a subscript when `late` lets that wait. -/
 def TyEnv.settled (prog : Program) (env : TyEnv) (late : Bool := false) : Place → Bool
   | .var _ => true
   | .field p _ | .transferred p => env.settled prog late p
-  | .index p i => env.settled prog (late && lateBase prog env p) p &&
-      (indexValues i).all (fun i => (constInt i).isSome || i matches .place (.var _)) &&
-      (!getterSubscript prog env (.index p i) || late && lateBase prog env p)
+  | .index p i =>
+    let waits := late && lateBase prog env p (getterOf i)
+    env.settled prog waits p &&
+      (fixedIndex i || (indexValues i).all fun i => (constInt i).isSome || i matches .place (.var _)) &&
+      (!getterSubscript prog env (.index p i) || waits)
   | .deref .. => false
 
 /-- Whether the argument `e` does nothing before the call that takes it: it

@@ -111,7 +111,9 @@ def borrowFun (prog : Program) (fd : FunDecl) : FunDecl :=
 
 /-- The program `prog`, every body as `borrowFun` gives it. -/
 def borrowProgram (prog : Program) : Program :=
+  let prog := prog.indexed
   { prog with
+    index := .mk none
     structs := prog.structs.map fun sd =>
       { sd with init := sd.init.map (borrowFun prog), methods := sd.methods.map (borrowFun prog) }
     funs := prog.funs.map (borrowFun prog) }

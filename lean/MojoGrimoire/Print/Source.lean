@@ -53,10 +53,12 @@ def copyingText : Copying → String
   | .implicit => "(ImplicitlyCopyable)"
 
 /-- The conformances of the struct `sd`: the traits it declares, in their
-order, or, for a struct that records none, the one its copying and
+order, and then those that hold under a condition, `conditions`; or, for a
+struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
-def conformanceText (sd : StructDecl) : String :=
-  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
+  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The default values and the markers of the parameters of the declaration
@@ -103,7 +105,8 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++
+          funLines 1 fd (signatureOf prog (signatureKey sd.name "__deinit__" i))
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
@@ -121,21 +124,52 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` and `std.reflection` that `prog`
+imports, one text for each module that declares them, and of each of its names
+of `smallNames` but the two functions that every file has. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
+  ((used.map questionModule).eraseDups.map fun m =>
+    [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
+    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    small.map fun (x, m) => [s!"from {m} import {x}"]
+
+/-- The imports of the names that `prog` imports of `std.itertools`, of test
+suites and of the functions that hold a value back, each as one text. -/
+def helperImports (prog : Program) : List (List String) :=
+  [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
+    ("std.benchmark", heldBackFunctions ++ benchmarkNames)].filterMap fun (m, names) =>
+      let used := prog.imported.filter names.contains
+      if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
+
+/-- Whether the text `s` has the name of the generic type `g` with no brackets
+after it, which leaves its parameters open, and no call. A blank after such a name marks one
+that is not imported (`MojoGrimoire.Parse.withUnknownTypes`). -/
+def namedAlone (g : Name) (s : String) : Bool :=
+  let word (c : Char) := c.isAlphanum || c == '_'
+  let parts := s.splitOn g
+  (parts.zip (parts.drop 1)).any fun (before, after) =>
+    !(before.toList.getLast?.any fun c => word c || c == '.') && !(after.toList.head?.any fun c => word c || c == '[' || c == '(') &&
+      (!after.startsWith " " || after.startsWith " =")
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
-imports of the generic types of the library that they use: apply, or call as
-the callee beside its name. A type that the program declares needs none. -/
+imports of `helperImports` and of the generic types of the library that they
+use: apply, or call as the callee beside its name. A type that the program
+declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let decls := helperImports prog ++ decls
   let text := "\n".intercalate decls.flatten
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
     | e => e) != prog
-  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
-    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
+  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
+    ("StringDict", "$StringDict", "std.collections"),
+    ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
+    ("IndexList", "$IndexList", "std.utils"),
+    ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
+    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || namedAlone g text || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
   used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
@@ -149,7 +183,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
         | some t => if t.union then "union " else "enum "
         | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
-       else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
+       else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)

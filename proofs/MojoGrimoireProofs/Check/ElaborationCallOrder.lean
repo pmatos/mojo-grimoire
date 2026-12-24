@@ -41,10 +41,14 @@ theorem exclusive_state (locs seen : List PassedLoc) : ReadOnly (checkExclusive.
     · intro s t a bad; contradiction
     · exact ih _
 
-/-- Whether a place is reached through a reference reads the state. -/
-theorem throughTemp_readonly (q : Place) : ReadOnly (throughTemp q) := by
-  unfold throughTemp
-  exact Preserves.get.bind fun _ => Preserves.pure _
+/-- A place that may point into a temporary at its root reads the state. -/
+theorem tempOrigin_place (p : Program) (q : Place) : ReadOnly (tempOrigin p true (.place q)) := by
+  unfold tempOrigin
+  refine (throughTemp_readonly q).bind fun _ => ?_
+  split
+  · exact Preserves.pure _
+  · refine (intElemBool_preserves p q).bind fun _ => ?_
+    split <;> exact Preserves.pure _
 
 /-- Whether a place is reached through a reference reads the state, and
 gives an answer. -/
@@ -52,25 +56,9 @@ theorem throughTemp_run (q : Place) (s : State) :
     (throughTemp q).run s = .ok (((s.vars.find? (·.name == (splitPlace q).1)).any
       (·.access matches .alias _ _ _ true)), s) := rfl
 
-theorem readonly_try {α} {act : CheckM α} {handler : CheckError → CheckM α}
-    (body : ReadOnly act) (caught : ∀ e, ReadOnly (handler e)) : ReadOnly (tryCatch act handler) := by
-  intro s out a run
-  change Except.tryCatch (act.run s) (fun e => (handler e).run s) = _ at run
-  cases h : act.run s with
-  | ok pair =>
-    rw [h] at run
-    cases run
-    exact body s _ _ h
-  | error e =>
-    rw [h] at run
-    exact caught e s out a run
-
-theorem readonly_mapM {α β} (f : α → CheckM β) (each : ∀ a, ReadOnly (f a)) :
-    ∀ xs : List α, ReadOnly (xs.mapM f)
-  | [] => Preserves.pure _
-  | a :: as => by
-    rw [List.mapM_cons]
-    exact (each a).bind fun _ => (readonly_mapM f each as).bind fun _ => Preserves.pure _
+theorem shapes_readonly (p : Program) (qs : List Place) : ReadOnly (qs.mapM (placeShape p)) :=
+  readonly_mapM _ (fun q => readonly_try ((shape_readonly p q).bind fun _ => Preserves.pure _)
+    (fun _ => Preserves.pure _)) qs
 
 theorem reject_called_state (p : Program) (f : Name) (typing : CheckM Unit) :
     ReadOnly (rejectCalledVar p f typing) := by

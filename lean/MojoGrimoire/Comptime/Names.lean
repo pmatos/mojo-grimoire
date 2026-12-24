@@ -1,4 +1,6 @@
 import MojoGrimoire.Comptime.Bind
+import MojoGrimoire.Comptime.Turns
+import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.TraitDecls
 
@@ -59,23 +61,128 @@ def constantOf (owner : Option Name) (keys : Name) (names : List (Name × Meanin
   match cs.head? with
   | none => pure none
   | some c =>
-    if !c.sig.params.isEmpty then pure (some (.family (owner.elim x (· ++ "." ++ x)))) else
+    if !c.sig.params.isEmpty then pure (some (.family (owner.elim x (· ++ "." ++ x)) (if owner.isSome then names else []) [])) else
     let some e := c.value | pure none
     pure ((constMeanings keys names (declScope (owner.getD x)) id c.name c.ty e).lookup x)
 
-/-- Finds what `m` is: a constant is computed, once, from its own scope. A
-constant that needs its own value is `recursiveStruct`. -/
-def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
+/-- Whether the type `t` of a constant names no trait: such a constant is a
+value, and one of a trait a type. -/
+def isPlainType (source : Program) (t : Ty) : Bool :=
+  ((Ty.structNames t).flatMap (·.splitOn " & ")).all fun s =>
+    !(preludeTraits.contains s || source.structs.any fun sd => sd.trait && sd.name == s) && (nameParts s).isNone
+
+/-- Whether `t` is the type of a number, a truth value or a text. -/
+def isBasic (t : Ty) : Bool := t matches .num _ | .bool | .string
+
+/-- What the value `e` of a constant is, whose type was written as `t` and is
+`t'`, if it has one. -/
+def declaredMeaning (r : Reader) (sc : Scope) (t t' : Ty) (e : Expr) : M Meaning := do
+  let st ← get
+  let m ← r.meaning sc t' e
+  if t != .unknown && isPlainType st.source t && m matches .type _ | .traits _ then reject sc (.typeMismatch t' .unknown)
+  -- An unknown value, such as a parameter in brackets, converts to no other type.
+  if let .value (.call f []) u := m then
+    if ((← get).table f).isSome && u != t' && isBasic u && isBasic t' then reject sc (.typeMismatch t' u)
+  pure m
+
+/-- The value of the constant `m`, which is computed once, from its own scope. A
+constant that needs its own value is `recursiveStruct`, and so is one with
+parameters that needs itself with other arguments (`forceOf`). A value of
+another type than the declared one has its own errors first. -/
+def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key t e names within wrap := m | pure m
   let st ← get
   if let some m := st.computed.lookup key then return m
   if st.open_.contains key then reject sc (.recursiveStruct key)
   modify fun st => { st with open_ := key :: st.open_ }
-  let sc : Scope := { names, within, wrap, static := true }
-  let t ← if t == .unknown then pure t else r.ty sc t
-  let m ← r.meaning sc t e
+  let sc : Scope := { names, within, wrap, static := true, finding := sc.finding }
+  let t' ← if t == .unknown then pure t else r.ty sc t
+  let m ← caught (declaredMeaning r sc t t' e) fun err => do
+    let _ ← r.meaning sc .unknown e
+    let error := Expr.call (← marked err) []
+    addExtra (.expr error)
+    pure (.value error .unknown)
   modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
+
+/-- Declares the function that checks the constant `m`, if there is none yet,
+and gives its name. A type that names a struct of the program is checked as
+that of a variable, but for that of a literal, which nothing declares, and
+`type_of(e)`, which is checked where the variables of `e` are in scope. -/
+def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
+  let .later key _ _ _ within _ := m | pure ""
+  if let some f := (← get).checkers.lookup key then return f
+  let around ← takeExtra
+  let (f, i) ← declareCheck within.name .used []
+  modify fun st => { st with checkers := (key, f) :: st.checkers }
+  let wrong ← caught (do
+      match ← compute r sc m with
+      | .type t =>
+        let ss := Ty.structNames t
+        if !ss.isEmpty && !ss.any (fun s => isTypeOf s || isLiteralType (.struct s)) then addExtra (.decl "check__type" t none)
+      | .value e .unknown => if ← isCheck e then addExtra (.expr e)
+      | _ => pure ()
+      pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
+  let checks ← takeExtra
+  modify fun st => { st with
+    extra := around
+    out := setBody st.out (.func i) (if (checks ++ wrong).isEmpty then [.pass] else checks ++ wrong) }
+  pure f
+
+/-- Finds what `m` is. In the pass that checks every declaration, a use of a
+constant calls the function that checks it. Where a wrong constant is used,
+that call stands for its value, so that its error has the place of the use
+among the errors of the statement. -/
+def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
+  let .later key .. := m | pure m
+  unless (← get).checking do return ← compute r sc m
+  let check := Expr.call (← checkerOf r sc m) []
+  let inside := (← get).open_.contains key
+  let v ← caught (some <$> compute r sc m) fun e => do
+    -- The check meets the cycle itself, after what it needs before.
+    if inside then
+      addExtra (.expr check)
+      addExtra (.expr (.call (← marked e) []))
+    pure none
+  let wrong ← match v with
+    | some (.value e .unknown) => isCheck e
+    | v => pure v.isNone
+  if wrong then return .value check .unknown
+  addExtra (.expr check)
+  pure (v.getD m)
+
+/-- How many values of one constant may each need the next through a parameter,
+as that of `B[B[A]].C` needs that of `B[A].C` when `C` is `Self.X.C + 1`. -/
+def nestedLimit : Nat := 100
+
+/-- What `m` is, the constant that the declaration `c` gives: `force`, where
+no constant names its own declaration, whatever its arguments. A function that
+it calls may, as its body is read by itself, and so may a type that a parameter
+stands for (`passed`), which the declaration does not name. -/
+def forceOf (r : Reader) (sc : Scope) (c : Name) (m : Meaning) (passed : Bool := false) : M Meaning := do
+  unless m matches .later .. do return m
+  let around := sc.finding.count c
+  if around > (if passed then nestedLimit else 0) then reject sc (.recursiveStruct c)
+  force r { sc with finding := c :: sc.finding } m
+
+/-- Whether a parameter in brackets of the declaration around `sc`, or of its
+struct, stands for the type `t`. -/
+def isGiven (sc : Scope) (t : Ty) : M Bool := do
+  let holds (ms : List (Name × Meaning)) : Bool := ms.any fun
+    | ("Self", _) => false
+    | (_, .type u) => u == t
+    | _ => false
+  let own ← match sc.names.lookup "Self" with
+    | some (.type (.struct s)) => pure (((← get).structs.lookup s).elim [] (·.2))
+    | _ => pure []
+  pure (holds sc.names || holds own)
+
+/-- The mark of the error `e` of a use of the constant that is `v`, whose own
+errors come before it. -/
+def markedUse (sc : Scope) (v : Expr) (e : CheckError) : M Name := do
+  unless (← get).checking do reject sc e
+  if ← isCheck v then addExtra (.expr v)
+  marked e
 
 /-- What the constant `k` that a trait promises of the type parameter whose
 archetype is `a` is: an unknown value, or a type of which the bounds are
@@ -88,11 +195,12 @@ def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let key := s!"{a.name}.{k}"
   match c.ty with
   | .struct tr =>
-    if !(preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr) then
+    let bounds := tr.splitOn " & "
+    if !(bounds.length > 1 || preludeTraits.contains tr || st.source.structs.any fun sd => sd.trait && sd.name == tr) then
       return some (.value (← symbolFor (.other key) c.ty) c.ty)
     let b := archetypeName a.name k
     unless st.out.structs.any (·.name == b) do
-      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k [tr]] } }
+      set { st with out := { st.out with structs := st.out.structs ++ [boundedType st.out a.name k bounds] } }
     return some (.type (.struct b))
   | t => return some (.value (← symbolFor (unknownNorm t key) t) t)
 
@@ -110,7 +218,8 @@ def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let keys := i ++ "."
   if let some m ← constantOf (some s) keys names k then return some m
   let some sd ← sourceStruct? s | pure none
-  for tr in conformedTraits (← get).source sd do
+  let has := ((findStruct (← get).out i).elim [] (·.conformances)).filter (!sd.conformances.contains ·)
+  for tr in conformedTraits (← get).source { sd with conformances := sd.conformances ++ has } do
     if let some m ← constantOf (some tr.name) keys names k then return some m
   pure none
 
@@ -152,6 +261,10 @@ plain type parameters included. -/
 def signature? (p : Program) (key : Name) : Option CtSig :=
   p.signatures.lookup key <|>
     (p.generics.lookup key).map fun tps => { params := tps.map fun (t, bs) => { name := t, bounds := bs } }
+
+/-- The markers of the methods of the traits of the program `p`. -/
+def traitMethodMarkers (p : Program) : List (Name × Markers) :=
+  p.markers.filter fun (key, _) => p.structs.any fun sd => sd.trait && key.startsWith (sd.name ++ ".")
 
 /-- The error of a value that no constant may use. -/
 def dynamicError (x : Name) : CheckError := .valueAsType x

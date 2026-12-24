@@ -36,7 +36,7 @@ theorem elemPart {fields : List Ref} {prog : Program} {env : Env} {m : Machine} 
     (index : Executes (evalExpr prog n env i) m
       (fun v store => ValueOf .int v ∧ OverwritesAt fields env m.store store)) :
     Executes (placePart prog env (placeResult prog n env) (evalExpr prog n env) (evalResult prog n env) (.index (.var x) i)) m
-      (fun o store => ∃ r, o = .ref r ∧ (∃ c w, store[r.loc]? = some c ∧ c.get r.path = some w ∧ ScalarValue u w) ∧
+      (fun o store => ∃ r, o = .ref r ∧ (∃ c w, store[r.loc]? = some c ∧ c.part r.path = some w ∧ ScalarValue u w) ∧
         OverwritesAt fields env m.store store) := by
   simp only [placePart]
   refine (variableResult lookup prog n m).bindExec ?_
@@ -44,7 +44,7 @@ theorem elemPart {fields : List Ref} {prog : Program} {env : Env} {m : Machine} 
   rintro v s ⟨int, grown⟩
   have now := grown.list slot
   have at_ (k : Int) : Executes (indexedRef (.ref ⟨loc, []⟩) k) s
-      (fun o store => ∃ r, o = .ref r ∧ (∃ c w, store[r.loc]? = some c ∧ c.get r.path = some w ∧ ScalarValue u w) ∧
+      (fun o store => ∃ r, o = .ref r ∧ (∃ c w, store[r.loc]? = some c ∧ c.part r.path = some w ∧ ScalarValue u w) ∧
         OverwritesAt fields env m.store store) := by
     unfold indexedRef
     simp only [Result.read]
@@ -53,7 +53,7 @@ theorem elemPart {fields : List Ref} {prog : Program} {env : Env} {m : Machine} 
     rintro j s' ⟨lt, same⟩
     rw [← same] at now grown
     have elem : es[j]? = some (es.elem j) := by rw [getElem?_pos es j lt]; rfl
-    exact Executes.pure ⟨_, rfl, ⟨.list es cap, es.elem j, now, by simp [Value.get, elem], typed _ (mem_of_getElem? elem)⟩, grown⟩
+    exact Executes.pure ⟨_, rfl, ⟨.list es cap, es.elem j, now, by simp [Value.part, elem], typed _ (mem_of_getElem? elem)⟩, grown⟩
   obtain ⟨k, hk⟩ := (int.scalar (.inl rfl)).int_cases
   rcases hk with rfl | rfl
   · simp only [asInt, pure_bind, root]
@@ -69,7 +69,7 @@ theorem elemResult {fields : List Ref} {prog : Program} {env : Env} {m : Machine
     (index : ∀ n, n < fuel → Executes (evalExpr prog n env i) m
       (fun v store => ValueOf .int v ∧ OverwritesAt fields env m.store store)) :
     Executes (placeResult prog fuel env (.index (.var x) i)) m
-      (fun o store => ∃ r, o = .ref r ∧ (∃ c w, store[r.loc]? = some c ∧ c.get r.path = some w ∧ ScalarValue u w) ∧
+      (fun o store => ∃ r, o = .ref r ∧ (∃ c w, store[r.loc]? = some c ∧ c.part r.path = some w ∧ ScalarValue u w) ∧
         OverwritesAt fields env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -85,7 +85,7 @@ theorem elemRef {fields : List Ref} {prog : Program} {env : Env} {m : Machine} {
     (index : ∀ n, n < fuel → Executes (evalExpr prog n env i) m
       (fun v store => ValueOf .int v ∧ OverwritesAt fields env m.store store)) :
     Executes (placeRef prog fuel env (.index (.var x) i)) m
-      (fun r store => (∃ c w, store[r.loc]? = some c ∧ c.get r.path = some w ∧ ScalarValue u w) ∧
+      (fun r store => (∃ c w, store[r.loc]? = some c ∧ c.part r.path = some w ∧ ScalarValue u w) ∧
         OverwritesAt fields env m.store store) := by
   cases fuel with
   | zero => exact Executes.out _ _
@@ -103,8 +103,8 @@ theorem elemRuns {prog : Program} {ctx : EvalContext prog} {env : Env} {vars : L
     (init : initialized v.uninit [] = true) (index : ScalarRunsAt prog ctx vars env i .int) :
     ScalarRunsAt prog ctx vars env (.place (.index (.var x) i)) u := by
   intro building fuel m calls frame
-  obtain ⟨loc, es, cap, lookup, slot, -, typed⟩ := frame.lookupList found access list init
-  have ref (k) (le : k ≤ fuel) := elemResult lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed k
+  obtain ⟨loc, es, cap, ⟨_, lookup⟩, slot, -, typed⟩ := frame.lookupList found access list init
+  have ref (k) (le : k ≤ fuel) := elemResult lookup (show (varBinding loc v _).ref = ⟨loc, []⟩ from rfl) slot typed k
     (fun n lt => (index n m (ctx.mono calls (by omega)) frame).value)
   have eval (k) (le : k ≤ fuel) : Executes (evalExpr prog k env (.place (.index (.var x) i))) m
       (fun w store => ValueOf u w ∧ OverwritesAt ctx.fields env m.store store) := by

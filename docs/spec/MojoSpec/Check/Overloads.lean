@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundParams MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.viewBindings MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.Given MojoGrimoire.Check.Given.rank MojoGrimoire.Check.Given.empty MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -36,9 +36,10 @@ ty       \mathsf{ty}
 form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
-integer  \mathsf{integer}
+number   \mathsf{number}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
+inMemory \mathsf{inMemory}
 ```
 
 
@@ -52,8 +53,17 @@ fd       \mathsf{fd}
 ```grammar MojoGrimoire.Check.Score
 s
 conversions  \mathsf{conversions}
+pack         \mathsf{pack}
 mismatches   \mathsf{mismatches}
+star         \mathsf{star}
 bindings     \mathsf{bindings}
+```
+
+
+```grammar MojoGrimoire.Check.Given
+g
+xs        \mathsf{xs}
+keywords  \mathsf{keywords}
 ```
 
 
@@ -77,8 +87,12 @@ type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
 cost nothing. An integer literal is an $`\mathsf{Int}`, and fits a parameter of
 another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
-boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal fits a `String` parameter with one
-implicit conversion, as a temporary whose convention costs nothing but
+boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal
+is a `String` for free, and a `StaticString` or a `StringSpan` with one conversion, so
+`f("a", 1)` is ambiguous between `(StaticString, Int)` and `(String, Float64)`. A
+`StaticString` is a `StringSpan` at no cost. The conversion of any value but a literal
+counts twice (`valueConversion`), such as that of a `String` to a `StringSpan` or of a
+`StaticString` to a `String`. What a conversion makes is a temporary whose convention costs nothing but
 that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
@@ -93,16 +107,22 @@ parameter, which takes it in memory; by one more when it is a temporary
 passed to a `ref` parameter; by two when it is a place passed to a `var`
 parameter, which copies it; and by one when it is a temporary passed to
 a `read` parameter, but a constant used by value, made of literals and
-operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. A list literal with no type of its
+operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. Such a constant
+mismatches a `ref` parameter by one only, and one of type `Bool` a `var` parameter
+as a place does. A list literal with no type of its
 own mismatches a `read` or `ref` parameter by one, and a `var` one by
 one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `mut`
 parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
-parameters, each `ref` one twice, since it binds an origin of its own:
-so `mut` fits a place better than `ref`, and `read` better than both.
-The candidate with the fewest conversions, then the fewest mismatches,
-then the fewest bound parameters runs; none that fits is no matching
+parameters. Each `ref` one counts three times, since it binds an origin and whether
+that may change, and so does a view whose type leaves both open, such as
+`StringSpan`. A view whose type says whether it may change counts twice. So `mut`
+fits a place better than `ref`, and `read` better than both.
+Where a candidate has a `*xs` or a `**k` and none of them takes an argument, each counts
+as much as the conversion of a literal (`Given.empty`). The candidate with the fewest conversions, then one
+where neither a `*xs` nor a `**k` takes an argument (`Given.rank`), then the fewest mismatches,
+then one without `*xs`, then the fewest bound parameters runs; none that fits is no matching
 call, and a tie on the best score is ambiguous. A method's receiver is
 its first argument. The candidates of a call of a free function are its
 declarations (`funCandidates`), and those of a method its struct's
@@ -111,34 +131,57 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate.
-A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
-step, but not for a `mut` parameter.
+An argument for `*xs`, or for a parameter whose type is a parameter in brackets
+that may be any type, is taken in memory (`memoryMismatches`). It mismatches a
+`read` one by nothing when it is a place of a type that is not used by value, by
+two when it is a temporary used by value but no constant, and otherwise by one.
+When a call binds its arguments (`pickBound`), a default value that it uses
+mismatches as a variable of that type would (`defaultArg`). The last count is then
+the number of parameters in brackets, a variadic one counted twice, and two for
+each `ref` parameter and each view. The number of the other parameters does not count.
+A value of the type $`T` converts to an `Optional[T]`, but not for a `mut` parameter, and
+`None` does so for free.
+:::
+
+:::readable MojoGrimoire.Check.valueConversion MojoGrimoire.Check.textConversions? MojoGrimoire.Check.ResArg.conversion
+*Definition: what a conversion counts.* The conversion of a literal of a number, a text or a list counts
+once, and that of any other value twice, whether it is a variable, the result of a call or a constant such as
+`True`. So between `f(a: Optional[Int], b: Int)` and `f(a: Int, b: Float64)` the call `f(n, 1)` of a variable
+$`n` runs the second, since only the literal is converted there, while `f(2, 1)` converts one literal for
+either. A literal of a text is a `String` for free, and a `StaticString` or a `StringSpan` at one. A `String`
+becomes a `StringSpan`, and a `StaticString` a `String`, at two. A `StaticString` is a `StringSpan` for free.
+:::
+
+:::readable MojoGrimoire.Check.inRegister MojoGrimoire.Check.ResArg.wrapped MojoGrimoire.Check.holdsRegister
+*Definition: what a conversion makes.* A view and a `StaticString` are passed by register, as a value of type
+$`\mathsf{Int}` is. What the conversion of an argument makes counts as a constant if it is passed by
+register, so it mismatches a `var` parameter by one and a read one not at all. A value that is kept in memory, such as
+an `Optional[String]`, mismatches neither, and an `Optional[Int]`, which holds a value passed by register,
+mismatches both by one.
 :::
 
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 13563003286193197847
+MojoGrimoire.Check.ResArg 13021685655501329733
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
-MojoGrimoire.Check.Score 14156634775943543667
+MojoGrimoire.Check.Score 12790110220868604659
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 5650924214178559937
+MojoGrimoire.Check.argConversions 12269098248066461551
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 12446244493020532690
-
-MojoGrimoire.Check.boundCount 1707506541647821488
+MojoGrimoire.Check.argMismatches 15134956728905009261
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 4858267274476235963
+MojoGrimoire.Check.candidateScore 10576606499128670253
 
-MojoGrimoire.Check.Score.better 7717919698454973506
+MojoGrimoire.Check.Score.better 9770978769494367860
 
 MojoGrimoire.Check.pickOverload 16098608983132872711
 
@@ -148,13 +191,39 @@ MojoGrimoire.Check.funCandidates 7047399105977546629
 
 MojoGrimoire.Check.methodCandidates 2636779788388213453
 
-MojoGrimoire.Check.ResArg.madeTemporary 6316361028963181035
+MojoGrimoire.Check.ResArg.madeTemporary 11599445837300636312
 
-MojoGrimoire.Check.convertedMismatches 3725021511266973158
+MojoGrimoire.Check.convertedMismatches 12439582743819070152
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 13470600458520370322
+MojoGrimoire.Check.pickBound 10874308486390467197
 
-MojoGrimoire.Check.boundParams 10271204146341960447
+MojoGrimoire.Check.boundParams 1978717908002995374
+
+MojoGrimoire.Check.memoryMismatches 10619299175959420704
+
+MojoGrimoire.Check.defaultArg 17333043125230652461
+
+MojoGrimoire.Check.viewBindings 4754555457478777622
+
+MojoGrimoire.Check.originBindings 12604087276524479920
+
+MojoGrimoire.Check.Given 12188873787865234827
+
+MojoGrimoire.Check.Given.rank 5370710299120219713
+
+MojoGrimoire.Check.Given.empty 8815335980338592906
+
+MojoGrimoire.Check.valueConversion 7316913210544883560
+
+MojoGrimoire.Check.textConversions? 4151665190765768715
+
+MojoGrimoire.Check.ResArg.conversion 8588638293267957103
+
+MojoGrimoire.Check.inRegister 16642400130105516167
+
+MojoGrimoire.Check.ResArg.wrapped 17123579797101063575
+
+MojoGrimoire.Check.holdsRegister 9674254727845975027
 ```

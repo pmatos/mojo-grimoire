@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
+import MojoGrimoire.Parse.CounterSource
 import MojoGrimoire.Parse.DictSource
 import MojoGrimoire.Parse.SetSource
 import MojoGrimoire.Parse.HashTypes
@@ -34,13 +35,14 @@ def dictParts (k v : Ty) : List Name :=
   let entry := appliedName "DictEntry" [Print.tyText k, Print.tyText v]
   [hasherName, entry, optionalName (Print.tyText v), optionalName entry]
 
-/-- The struct of the dictionaries from `k` to `v`, named `s`. -/
-def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
+/-- The struct of the dictionaries from `k` to `v`, named `s`. The error of a
+missing key names the type of the keys `held`. -/
+def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option StructDecl := do
   let [_, entry, maybe, maybeEntry] := dictParts k v | none
   let σ := [("K", k), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry),
     ("Maybe", .struct maybe), ("MaybeEntry", .struct maybeEntry),
     ("Hasher", .struct hasherName)]
-  let read := fromSource σ [("KEY", errorTyText k)]
+  let read := fromSource σ [("KEY", held)]
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   let equal := copies && v != .noneType && equatable prog v
   let writes := printable prog k && printable prog v
@@ -53,11 +55,62 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
     conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
-/-- The struct of the sets of elements of the type `t`, named `s`. -/
-def setDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do
+/-- The name of the type of a key of the type `k` or its count. -/
+def heldCountName (k : Ty) : Name := appliedName "Variant" [Print.tyText k, "Int"]
+
+/-- The types that the declaration of a counter of keys of the type `k` names. -/
+def counterParts (k : Ty) : List Name := appliedName "CountTuple" [Print.tyText k] :: dictParts k .int
+
+/-- The struct of a key of the type `k` with its count, named `s`. -/
+def countedDecl (prog : Program) (s : Name) (k : Ty) : Option StructDecl := do
+  let sd ← fromSource [("K", k), ("Counted", .struct s), ("Held", .struct (heldCountName k))] [] countedSource
+  pure { sd with copying := if copyingOf prog k != .none then .explicit else .none
+                 conformances := ["Movable", "Deinitable"] }
+
+/-- The struct of the counters of keys of the type `k`, named `s`: that of the
+dictionaries to `Int`, whose methods those of a counter replace. The keys
+can always be copied. The error of a missing key names their type `held`. -/
+def counterDecl (prog : Program) (s : Name) (k : Ty) (held : String) : Option StructDecl := do
+  guard (copyingOf prog k != .none)
+  let dict ← dictDecl prog s k .int held
+  let σ := [("K", k), ("Pairs", .struct s), ("Entry", .struct (appliedName "DictEntry" [Print.tyText k, "Int"])), ("Counted", .struct (appliedName "CountTuple" [Print.tyText k])),
+    ("Maybe", .struct (optionalName "Int"))]
+  let read := fromSource σ [("KEY", held)]
+  let own ← joined ((read counterSource).toList ++ (if printable prog k then (read writtenCounterSource).toList else []))
+  let kept := dict.methods.filter fun fd => !own.methods.any (·.name == fd.name)
+  pure { dict with methods := kept ++ own.methods, statics := dict.statics ++ own.statics }
+
+/-- The struct, named `s`, whose static method makes the counter of `n` keys
+of the type `k`, which it copies. -/
+def counterLiteralDecl (s : Name) (k : Ty) (n : Nat) : Option StructDecl :=
+  let names := (List.range n).map fun i => s!"e{i}"
+  fromSource [("K", k), ("Pairs", .struct (appliedName "Counter" [Print.tyText k])), ("Literal", .struct s)]
+    [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
+     ("BODY", String.join (names.map fun x => s!"        result._raise({x}, 1)\n"))] counterLiteralSource
+
+/-- The methods of `Dict` that `StringDict` has too, beside those that no program
+can name. -/
+def keywordDictMethods : List Name :=
+  ["__init__", "__setitem__", "__getitem__", "__contains__", "__len__", "pop", "popitem", "insert", "write_to"]
+
+/-- The struct, named `s`, of the dictionaries that hold the arguments of the type
+`v` given to a function's `**k` (#1917). -/
+def keywordDictDecl (prog : Program) (s : Name) (v : Ty) : Option StructDecl := do
+  let sd ← dictDecl prog s .string v "String"
+  let [_, entry, maybe, _] := dictParts .string v | none
+  let read := fromSource [("K", .string), ("V", v), ("Pairs", .struct s), ("Entry", .struct entry), ("Maybe", .struct maybe)] []
+  let own ← joined ((read keywordDictSource).toList ++ if copyingOf prog v != .none then (read foundKeywordSource).toList else [])
+  let kept := sd.methods.filter fun fd => fd.name != "$hash" && fd.name != "$literal" &&
+    (fd.name.startsWith "$" || keywordDictMethods.contains fd.name)
+  pure { sd with methods := kept ++ own.methods, statics := []
+                 conformances := sd.conformances.filter fun k => k != "Boolable" && k != "Equatable" }
+
+/-- The struct of the sets of elements of the type `t`, named `s`. The error of
+a missing element names their type `held`. -/
+def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option StructDecl := do
   let σ := [("K", t), ("Elements", Ty.struct s), ("Maybe", .struct (optionalName (Print.tyText t))),
     ("Hasher", .struct hasherName)]
-  let read := fromSource σ [("KEY", errorTyText t)]
+  let read := fromSource σ [("KEY", held)]
   let copies := copyingOf prog t != .none
   let writes := printable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++

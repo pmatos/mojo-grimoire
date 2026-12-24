@@ -14,13 +14,14 @@ The type of a pointer names the place that it is made of. So the type of
 `Pointer(to=x)` depends on the variables in scope, and that of a call on its
 arguments.
 
-:::readable MojoGrimoire.Check.Located MojoGrimoire.Check.OriginEnv MojoGrimoire.Check.Located.below MojoGrimoire.Check.Located.element MojoGrimoire.Check.Located.held MojoGrimoire.Check.isIterator MojoGrimoire.Check.Located.join
+:::readable MojoGrimoire.Check.Located MojoGrimoire.Check.OriginEnv MojoGrimoire.Check.Located.below MojoGrimoire.Check.Located.element MojoGrimoire.Check.Located.shown MojoGrimoire.Check.Located.owned MojoGrimoire.Check.Located.held MojoGrimoire.Check.isIterator MojoGrimoire.Check.Located.join
 *Definition: a place and its parts.* A place has a type and an origin, and it
 can change or not. A field, and an element of a list, add a step to the origin.
 An element of an array has the origin of the array, and the target of a pointer
 has the origin of the pointer. An element that a view shows has the origin of
 the view, and one that a loop gives has the origin of the list. What an optional
-value holds is an element of it.
+value holds is an element of it, and so is what an `OwnedPointer` owns. A view of the
+bytes of a String shows elements of the String.
 :::
 
 :::readable MojoGrimoire.Check.placeAt MojoGrimoire.Check.exprAt MojoGrimoire.Check.exprTyAt MojoGrimoire.Check.elemTyAt MojoGrimoire.Check.passedArgs
@@ -30,7 +31,8 @@ reference gives the places that the arguments named by its origin have. A
 literal or another value that no variable holds is a place of its own, which a
 pointer can only read. A literal of several pointers has elements of one type,
 whose origin has the places of all. The arguments of a call are matched with its
-parameters in order, each with its origin.
+parameters in order, each with its origin. A view of a text shows its bytes, as one of a list
+shows its elements.
 :::
 
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
@@ -58,7 +60,7 @@ MojoGrimoire.Check.Located.below 14509759448455072853
 
 MojoGrimoire.Check.Located.element 7018652031977837166
 
-MojoGrimoire.Check.Located.held 8305290703680477088
+MojoGrimoire.Check.Located.held 8401701068392790915
 
 MojoGrimoire.Check.isIterator 678780413462419971
 
@@ -66,9 +68,9 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 5578149218713190068
 
-MojoGrimoire.Check.exprAt 6915946649688602220
+MojoGrimoire.Check.exprAt 9559172973757028214
 
-MojoGrimoire.Check.exprTyAt 5563009709775108027
+MojoGrimoire.Check.exprTyAt 658828880722284010
 
 MojoGrimoire.Check.elemTyAt 12184528933862307497
 
@@ -78,9 +80,13 @@ MojoGrimoire.Check.passedArgs 8782072872706991326
 
 MojoGrimoire.Check.referred 16200839672102269758
 
-MojoGrimoire.Check.Signature.settled 10011707921833589196
+MojoGrimoire.Check.Signature.settled 3354317245874675271
 
 MojoGrimoire.Core.OriginPart.resolve 8075644071648562804
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
+
+MojoGrimoire.Check.Located.shown 10758710648833049995
+
+MojoGrimoire.Check.Located.owned 8355683315601536628
 ```

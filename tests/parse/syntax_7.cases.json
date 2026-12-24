@@ -71,5 +71,12 @@
 {"name": "syntax_prose_deco_fieldwise_twice", "statements": ["@fieldwise_init(\"a\")\n@fieldwise_init(\"implicit\")\nstruct S:\n    var x: Int\ndef main():\n    print(1)"], "line": 1, "diagnostic": "@fieldwise_init only allows an \"implicit\" argument"},
 {"name": "syntax_prose_deco_arg_then_field", "statements": ["@fieldwise_init(\"a\")\nstruct S:\n    var x Int\ndef main():\n    print(1)"], "line": 3, "diagnostic": "struct field declaration must have a type"},
 {"name": "syntax_prose_deco_const_unknown", "statements": ["@doc_hidden\n@foo\ncomptime A = 1\ndef main():\n    print(1)"], "line": 2, "diagnostic": "decorator on this statement is unsupported; remove, replace, or correct the decorator"},
-{"name": "syntax_prose_deco_const_static", "statements": ["@staticmethod\ncomptime A = 1\ndef main():\n    print(1)"], "line": 1, "diagnostic": "decorator on this statement is unsupported; remove, replace, or correct the decorator"}
+{"name": "syntax_prose_deco_const_static", "statements": ["@staticmethod\ncomptime A = 1\ndef main():\n    print(1)"], "line": 1, "diagnostic": "decorator on this statement is unsupported; remove, replace, or correct the decorator"},
+{"name": "syntax_prose_pack_two_stars_values", "statements": ["def f[*ns: Int, *Ts: Writable]():\n    print(len(ns))\n\n\ndef main():\n    f[1, 2]()"], "line": 1, "diagnostic": "cannot have two '*' markers in the same parameter list"},
+{"name": "syntax_prose_pack_star_after_star", "statements": ["def f[*, a: Int, *ns: Int]():\n    print(a)\n\n\ndef main():\n    f[a=1]()"], "line": 1, "diagnostic": "cannot have two '*' markers in the same parameter list"},
+{"name": "syntax_prose_pack_star_twice", "statements": ["def f[*ns: Int, *, a: Int]():\n    print(a)\n\n\ndef main():\n    f[a=1]()"], "line": 1, "diagnostic": "cannot have two '*' markers in the same parameter list"},
+{"name": "syntax_prose_pack_default", "statements": ["def f[*Ts: Writable = Int](*a: *Ts):\n    print(*a)\n\n\ndef main():\n    f(1, \"x\")"], "line": 1, "diagnostic": "variadic arguments must not have defaults"},
+{"name": "syntax_prose_pack_no_list", "statements": ["def f(*a: *Int):\n    print(\"x\")\n\n\ndef main():\n    f(1)"], "line": 1, "diagnostic": "pack argument type list must reference a variadic list"},
+{"name": "syntax_prose_pack_fixed", "statements": ["def f[*Ts: Writable](a: *Ts):\n    print(\"x\")\n\n\ndef main():\n    f(1)"], "line": 1, "diagnostic": "variadic unpacking with '*' requires a variadic argument"},
+{"name": "syntax_prose_pack_ref", "statements": ["def f[*Ts: Writable](ref *a: *Ts):\n    print(\"x\")\n\n\ndef main():\n    f(1)"], "line": 1, "diagnostic": "TODO: variadic isn't supported with 'ref' convention yet"}
 ]}

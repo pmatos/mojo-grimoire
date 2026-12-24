@@ -2,11 +2,9 @@
   "note": "Probes of tests/sweep/system/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "system/en_deforder": 1906,
-    "system/en_modimp": 1906,
     "system/en_param": 1906,
     "system/pf_opts": 1906,
     "system/pf_writeimm": 1906,
-    "system/ti_modimp": 1906,
     "system/ti_tf": 1906,
     "system/ti_tfraise": 1906
   }

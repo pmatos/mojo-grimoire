@@ -48,7 +48,8 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
    (`al_kw_unknown*`, `al_kw_bound`, `al_under_dup`, `al_arg_dup_kw`). A value
    of another type is a `typeMismatch` (`al_wrong_type*`, `ar_err_value_type`,
    `pa_wrong_arg`), an unknown name an `unknownVariable`
-   (`al_bad_unused_deep`, `ar_err_unknown*`).
+   (`al_bad_unused_deep`, `ar_err_unknown*`). An error of the brackets comes
+   before one of the value (`va_err_brackets`).
 6. **A variadic parameter** `*ns` is opened by `...` or by the bare name. `_`
    and `*_` are errors there (`ar_star_params*`, `va_tuple_*`).
 
@@ -73,7 +74,7 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
    `Q[1][2]` (`pa_partial_under*`). It may use names around it and those
    declared later (`pa_local_param`, `pa_member*`, `pa_undecl_later`), is
    checked when nothing uses it (`pa_unused_*`, `pa_ann_bad`), is not
-   overloaded (`pa_overload`), and may not name itself.
+   overloaded (`pa_overload`), and may not name itself (`pa_rec`).
    A use of it equals its value, for unknown arguments too (`pa_same*`).
    Where a type is expected the bare name has its parameters inferred
    (`pa_default_all_bare`, `pa_infer`); as a value it needs brackets
@@ -100,10 +101,10 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     - Brackets of a call do not reach them (`ar_explicit*`).
     - An argument of another type converts when that determines all that is
       open: `3` to an `Optional`, or to a `Scalar` (`ar_opt_lit`, `ar_scalar`,
-      `ar_simd_int*`, `ar_open_convert*`, `ar_list_bare`).
+      `ar_simd_int*`, `ar_scalar_list`, `ar_open_convert*`, `ar_list_bare`).
     - It holds for every kind of function and argument: methods, `__init__`,
       operators, nested functions, `mut`, `var`, `ref`, `*xs`, by name
-      (`ar_method`, `ar_static`, `ar_init`, `ar_closure`, `ar_mut`,
+      (`ar_method`, `ar_static`, `ar_init`, `ar_op`, `ar_closure`, `ar_mut`,
       `ar_var*`, `ar_ref*`, `ar_variadic`, `ar_kwarg`). A method of a trait may
       write it in one form and the struct in another (`ar_trait_impl*`).
       `self` may not have such a type (`ar_self_typed*`), and in a struct `S`
@@ -116,7 +117,9 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     has one parameter and so wins over `f(x: P)` with its two
     (`ar_ov_open_vs_gen`). `f(x: P)`, `f(x: P[_, _])` and
     `f[k: Int, j: Int](x: P[k, j])` are the same signature, a `duplicate`
-    (`ar_overload_same`, `ar_overload_gen`).
+    (`ar_overload_same`, `ar_overload_gen`). A function that takes the argument
+    as it is wins over one that makes an `Optional` of it (`co_ov_set_optional`,
+    `co_ov_optional_convert`).
 13. **Inside another type** of an argument: `List[P[3, _]]`,
     `Optional[P[_, 4]]`, `Tuple[Int, P[_, 4]]`. There a bare name is not open:
     `List[P]` is a `typeMismatch` (`ar_nested_*`, `ar_list_nested*`,
@@ -130,6 +133,11 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     (`va_conv*`, `va_open_convert*`, `va_array_lit*`, `va_num_*`, `va_list_*`,
     `va_opt*`). Afterwards the variable has that one type (`va_then_assign`).
     `ref y: P = x` too (`va_ref_open`).
+    - A default value that names an open parameter is not compared with the
+      value: `var x: Z[_] = Z[3, 9](1)` gives `x` the type `Z[3, 9]`, although
+      `b` is `a + 1` by default. Any other default is, `D[_]` for a `D[3, 9]`,
+      and the type of an argument compares both (`va_dep_default*`,
+      `va_default_not_dep`, `ar_dep_default_bad`).
 16. **A call** infers what is open: `V[_, 2](3)`, `P[3, _]` never, since no
     argument tells `b` (`va_call_*`, `al_infer*`, `pa_infer`). What stays open
     is a `noMatchingInit`. A static method of a bare name works alike, but for
@@ -151,6 +159,51 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     from another value (`io_not_only*`). `//` stands once, and not first
     (`io_first`, `io_two_slashes`).
 
+### Generic types of the library
+
+19. **They follow the rule as structs do** (`co_*`): `List`, `Optional`, `Array`,
+    `Dict`, `Set`, `StaticTuple`, `IndexList`, `BitSet`, `Counter`, `Deque`,
+    `LinkedList` and `BinaryHeap`. Their parameters have names, which brackets and
+    members use: `Array[T=Int, length=2]`, `x.ElementType` for a `Deque`, `x.V`
+    for a `Counter` (`co_ar_kw_*`, `co_*_member*`). The name of the one of `List`
+    is only for members (`co_ov_list_kw`).
+20. **`Dict`, `Set`, `Counter` and `IndexList` have a parameter more**, with a
+    default value. A bare `Set` leaves it open and `Set[_]` does not, so both
+    may be declared, and `Set[_]` wins (`co_tw_*`, `co_ov_set_*`,
+    `co_ov_dict_dots`).
+21. **Literals** convert to an open type of their kind: that of a list to a
+    `List`, an `Array`, a `Deque` or a `LinkedList`, that of a dictionary to a
+    `Dict`, and `{1}` to a `Set`, a `Counter`, a `Deque` or a `LinkedList`
+    (`co_ov_literal_*`, `co_*_set_literal`, `co_se_list_literal`).
+22. **The body knows only the bounds** of the library's own parameter. They are
+    weak: with `d: Deque`, a value of the type `d.ElementType` has no `copy`, and
+    a `List` of such values, or of a `Dict`'s `d.K`, must be destroyed
+    explicitly (`co_de_member`, `co_me_deque`, `co_me_dict`, `co_me_set`).
+
+### With `reflect`, `type_of` and `where`
+
+23. **They see one type.** In `def f(x: P)`, `type_of(x)` is `P[x.a, x.b]`, which
+    only an argument of the same type is (`to_*`), and a `where` of `f` or of a
+    method may ask about `x.a` and `x.T`. The body proves the `where` of a method
+    that it calls from that of `f` and from what the type of `x` gives, `n = 3`
+    for a `W[_, 3]` (`wh_*`).
+24. **`reflect[P[3, _]]` is a `typeMismatch`**, as for any type parameter, and
+    `reflect[P[3, _][4]]` is none (`rf_*`).
+
+### With operators, subscripts and calls of a struct
+
+25. **Methods that the language calls** take open types too: `a + b`, `b + 1` by
+    `__radd__`, `a += b`, `a[b]` and `a(b)` find the parameters from their
+    arguments, and the closest declaration wins as for functions (`op_*`,
+    `call_*`, `it_open`).
+26. **An argument that does not tell a parameter that its type names** is the
+    `typeMismatch`, as `3` is for an `F[k]` (`unfit_*`). A parameter that no
+    argument's type names is an `arityMismatch`, unless an argument is wrong
+    (`missing_*`).
+27. **A setter that does not fit** leaves `f[i] = v` to the getter: without a
+    `__getitem__` that is the error, and with one `v` must have the type that it
+    gives (`setter_*`).
+
 `random_*` are 50 of 750 random programs that bind the parameters of a random
 struct in one to three steps. The rule told the result of all but one, which
 is the bug below.
@@ -166,12 +219,40 @@ has this form.
 ## Errors with no class
 
 `P[..., 3]` and `P[..., ...]` (`al_dots_first`, `al_dots_twice`), `_` and `*_`
-for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
+for a variadic parameter (`va_tuple_part`,
 `va_tuple_star`), and `//` at the start or twice (`io_first`,
 `io_two_slashes`) are errors of syntax for the model.
+
+## What the model does not do
+
+725 of the 759 probes agree with the model. The others, in
+[behind.json](behind.json), need:
+
+- `x[i].n` in brackets of a type (`ar_ref_result`);
+- parameters of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
+- the name of an attribute in brackets, `__getattr__[name: StringLiteral]`
+  (`attr_open`), and the class of the error when none of several setters fits
+  (`setter_several_getter`);
+- a struct with a variadic parameter as the type of an argument
+  (`ar_star_params*`);
+- a constant with parameters in a block (`pa_local*`), and an open `Tuple`
+  (`ar_tuple_bare`, `va_tuple_*`);
+- members of the type of an array (`co_me_array_type`), and the weak bounds of
+  rule 22, where the model lets an element be copied and destroyed;
+- a bound of the program that does not imply the library's own (`co_co_infer`);
+- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the
+  error for a dictionary as an `Optional` (`co_op_dict_literal`);
+- a list whose elements have an open type as a `mut` argument (`ar_open_mut_list`);
+- another class of the error (`ar_list_elem`, `ar_self_typed_open`,
+  `io_not_only_bad`, `pa_default_val_bare`), or a class at all where the model finds
+  an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
 
 ## Probes
 
 `al_*`: names for open types and functions; `pa_*`: constants with
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
-variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets.
+variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
+`ne_*`: functions inside functions, and constants of a block; `co_*`: generic
+types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
+`where`; `op_*`, `call_*`, `setter_*`, `unfit_*`, `missing_*`: methods that the
+language calls.

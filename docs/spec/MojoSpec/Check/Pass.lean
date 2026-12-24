@@ -83,7 +83,8 @@ that $`f` names. Destroying a value of a struct calls the destructor it
 declares, `__deinit__` or its older name `__del__`, or else the destructor
 that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
-(`MojoGrimoire.Check.checkInst`).
+(`MojoGrimoire.Check.checkInst`). A call of a function of the library records the
+calls of C functions in it (`libraryCalls`).
 :::
 
 :::readable MojoGrimoire.Check.refResult
@@ -206,7 +207,7 @@ MojoGrimoire.Check.CheckError.phase 10392051006755454586
 
 MojoGrimoire.Check.calleeBody 11644191655522312546
 
-MojoGrimoire.Check.instCall 188125971797689179
+MojoGrimoire.Check.instCall 14849607520286822388
 
 MojoGrimoire.Check.destructorOf 12049069016528788376
 
@@ -238,7 +239,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 8731769629705123049
 
-MojoGrimoire.Check.typeFirst 10940925193381157454
+MojoGrimoire.Check.typeFirst 10626031816269341135
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 
@@ -263,5 +264,4 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
 MojoGrimoire.Check.pointerMismatch 8764981985643965570
-
 ```

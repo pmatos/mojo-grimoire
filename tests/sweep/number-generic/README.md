@@ -97,6 +97,8 @@ them.
     expected (`dt_print`, `dt_var`, `dt_copy`, `dt_field`, `dt_arg`,
     `dt_return`, `dt_list`, `dt_opt`, `dt_hash`, `dt_repr*`, `dt_short`,
     `dt_cmp_short`, `dt_default*`, `dt_in_tuple`, `dt_from_str2`).
+    Its hash is that of a `UInt8` with a number of its own for each type, 135
+    for `int8` (`dt_hash_codes`).
 13. **It has** `==` and `!=`, but no `<`, no `DType()`, no conversion to `Int`
     or from a string (`dt_lt`, `dt_none`, `dt_int`, `dt_from_str`,
     `dt_unknown`). `is_signed`, `is_unsigned`, `is_integral`,
@@ -112,6 +114,23 @@ them.
 15. **Types compare as their `DType`s do**: `Scalar[a] == Scalar[b]`,
     `Scalar[dt] == Int` (`dt_struct_eq`, `dt_type_is`, `dt_eq_param`,
     `sc_dt_eq`, `bo_ctif_*`, `dt_match`).
+
+## What the model does not do
+
+256 of the 267 probes agree with the model. The others, in
+[behind.json](behind.json), need:
+
+- a number of lanes that is half or twice an unknown one (`ve_auto_dtype`,
+  `ve_len_other`), or a value (`ve_reduce_doc`);
+- overloads that differ in their brackets, #1917 (`bo_overload_dt`,
+  `bo_overload_int`);
+- a literal as an operand of an operator of the program's own struct
+  (`dt_mix_dunder`);
+- a trait's constant in the signature of its methods (`bo_trait`), and `match`
+  on types (`dt_match`);
+- the static methods of `DType`, `size_of`, three more types of numbers, and
+  `Scalar[dt](x, x)` (`dt_static`, `dt_from_str2`, `dt_size`,
+  `dt_all_f`, `bo_ctor_two`).
 
 ## Probes
 

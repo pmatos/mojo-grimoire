@@ -10,14 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeCase MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
-*Definition: values of structs.* A value of a struct at compile time is that
-of its fields. To make it, no initializer of the program runs. When it dies, its
-destructor runs as that of any other value. A value of an `enum` or a `union` is
-made by its case.
+:::readable MojoGrimoire.Comptime.shownField?
+*Definition: a field of a value.* A value of compile time that shows its fields
+gives each of them.
 :::
 
-:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
+:::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
 variable is. Where the values of parameters
@@ -25,57 +23,62 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.applied
-*Rule: declarations with arguments in brackets.* `P[3]` is a type, `f[3]` a
-function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
-Arguments in brackets after anything else are an error.
-:::
-
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.appliesKnown MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes? MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
-functions of the file. What follows it is read from the left. A field of a
+functions of the file. What follows it is read from the left. When several
+functions share a name, brackets after it name one that has parameters in
+brackets: `f[Int]`. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
-be copied.
+be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
+`IndexList[n]` and `BitSet[n]` is a constant.
+A number or a vector `x` has the constants `x.dtype`, a `DType`, and
+`x.length`, whatever value `x` has. A `DType` has no such members.
+The `length` of an array type is its size, and the members of `reflect[T]` are
+the questions of the next sections.
+
+An argument `x`
+of an open type has each parameter of it as `x.a`, also in the types after it. So
+has a value of a generic type of the library: `x.T` for a `List`, `x.size` for a
+`BitSet`. A member that the type does not have is `unknownAttribute`.
 :::
 
-:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
+:::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
 `SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
 of the type that is expected, a case of an `enum` included, or
 `unknownAttribute`. A
-struct with parameters needs them all in a type, but the type of an initialized
-variable, `var b: Box = Box(1)`, may leave them out.
+type that leaves a parameter open is `invalidType`, but for the types of
+arguments, of parameters and of variables with a first value. As the argument of
+another type, or where a type parameter needs a type, it is a `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.madeInit 7272636663410961749
-
-MojoGrimoire.Comptime.makeStruct 3160805115183034661
-
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
-MojoGrimoire.Comptime.valueOf 13681006184967221207
+MojoGrimoire.Comptime.valueOf 15489646729635910200
 
-MojoGrimoire.Comptime.functionValue 13921283171638293354
+MojoGrimoire.Comptime.headOf 11487119198390308102
 
-MojoGrimoire.Comptime.applied 10556872211691134640
+MojoGrimoire.Comptime.knownStep 11960399970301122670
 
-MojoGrimoire.Comptime.headOf 17682802552757261879
+MojoGrimoire.Comptime.memberMeaning 6200275018119354452
 
-MojoGrimoire.Comptime.memberMeaning 7566845523613508169
+MojoGrimoire.Comptime.meaningStep 3420674251849047363
 
-MojoGrimoire.Comptime.knownStep 13213219276497516834
+MojoGrimoire.Comptime.tyStep 8293617129217022097
 
-MojoGrimoire.Comptime.meaningStep 17075452198822148641
+MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 
-MojoGrimoire.Comptime.tyStep 13508982646462795538
+MojoGrimoire.Comptime.memberKey 13573109357443811778
 
-MojoGrimoire.Comptime.runsDestructor 5611597257370822122
+MojoGrimoire.Comptime.placeTy 9757456465056725437
 
-MojoGrimoire.Comptime.makeCase 6213704347016544331
+MojoGrimoire.Comptime.elementTy 6531360421520353872
+
+MojoGrimoire.Comptime.appliesKnown 825170669434358500
 ```

@@ -1,4 +1,6 @@
+import MojoGrimoire.Parse.PackSyntax
 import MojoGrimoire.Parse.PointerSyntax
+import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Core.Tuple
@@ -6,7 +8,7 @@ import MojoGrimoire.Core.Formal
 import MojoGrimoire.Core.TextView
 
 /-!
-The names, keywords and types of the concrete syntax.
+The types of the concrete syntax.
 
 Every recursive function of the parser takes fuel, which each call spends, so parsing is
 total; a run that spends it all reports a program too deeply nested to
@@ -21,67 +23,6 @@ as `None` (#131). Inference replaces it.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
-
-/-- The keywords of the statements `break` and `continue`, which the parser
-reads as the statement `loopExit` (#276). -/
-def loopExits : List String := Core.Name.loopExits
-
-/-- The keywords that start an expression or a pattern of their own,
-outside the subset, where a name or a type is read: a syntax error at the
-token after the keyword, which may stand on a later line, inside
-brackets. -/
-def expressionKeywords : List String := ["async", "await", "comptime", "not", "ref", "var"]
-
-/-- The names of the prelude's values that no declaration may bind,
-though an expression may use them, and `None` is also a type (#921). -/
-def unbindableNames : List String := ["None", "__is_run_in_comptime_interpreter"]
-
-/-- Reads a word as it stands, a keyword too. -/
-def word : P Name := do
-  let some (.ident x) ← peek | failMissing "expected a name"
-  let _ ← next
-  pure x
-
-/-- Reads a name where the compiler also takes every keyword, since it reads
-it with `allowKeyword`: a method's name in a struct, and the name of a field
-or a method after `.` (#268, #278). A reserved word there is the name that
-backticks give elsewhere (`quotedName`). -/
-def memberName : P Name := do
-  let x ← word
-  pure (if reservedNames.contains x then quotedName x else x)
-
-/-- Reads a name, or fails at a keyword: at the token after it for one
-that starts an expression, and at its own line otherwise. -/
-def name : P Name := do
-  if let some (.ident x) ← peek then
-    if expressionKeywords.contains x then
-      let _ ← next
-      fail s!"`{x}` is a keyword"
-    if keywords.contains x then fail s!"`{x}` is a keyword"
-  else fail "expected a name"
-  word
-
-/-- Reads the name that a declaration binds: of a variable, a parameter,
-a field, a function or a struct, or fails at the line of a keyword. -/
-def bindingName : P Name := do
-  if let some (.ident x) ← peek then
-    if unbindableNames.contains x then failMissing s!"`{x}` cannot be the name of a declaration"
-    if keywords.contains x then failMissing s!"`{x}` is a keyword"
-  word
-
-/-- Fails on `fn`, which the compiler removed and fails to parse (#434). -/
-def fnRemoved {α : Type} : P α := fail "`fn` has been removed; use `def` instead"
-
-/-- Reads the name of a `var` or `ref` declaration, which the compiler reads
-as an expression, where `fn` is removed. -/
-def declName : P Name := do
-  if ← atKw "fn" then fnRemoved else bindingName
-
-/-- Reads a name where a declaration cannot use the discard pattern.
-Local declarations may discard, and methods take any member name. -/
-def nonDiscardName : P Name := do
-  if ← atKw "_" then fail "expected a name"
-  bindingName
 
 /-- A type argument of `List` or `Array` as the parser reads it: `None`
 there is a value where Mojo expects a type, which the compiler rejects. It
@@ -113,28 +54,17 @@ def heldType (p : P Ty) (listed := false) : P Ty := do
   if t matches .listIter _ (.view _) && !(listed && isTextSpan t) then fail "a type whose values hold views"
   pure t
 
-/-- Reads the convention of a parameter of a function type, if one is
-next: `mut`, `var` or `imm`. As in a declaration, `read` is an error. The
-model reads no other convention there: `ref` makes the type parametric,
-and the compiler rejects `out` beside a result and `deinit` (#418). -/
-def fnConv : P (Option Conv) := do
-  match ← peek with
-  | some (.ident "read") => fail "`read` was removed; use `imm`"
-  | some (.ident "imm") => let _ ← next; pure (some .read)
-  | some (.ident "mut") => let _ ← next; pure (some .mutable)
-  | some (.ident "var") => let _ ← next; pure (some .owned)
-  | some (.ident k) =>
-    if ["ref", "out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
-    else pure none
-  | _ => pure none
-
-/-- Reads `abi("…")` if it is next, and gives its text (#1907). The text may be
-any constant, but the model reads a literal alone. -/
+/-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
+member of `CallingConvention`, which gives `.x`. It may be any constant, but the
+model reads these forms alone. -/
 def abiEffect : P (Option String) := do
   unless ← acceptKw "abi" do return none
   unless ← acceptSym "(" do fail "expected '(' after 'abi'"
-  let some (.str text) ← peek | fail "an `abi` whose text is not a literal"
-  let _ ← next
+  let text ← match ← next with
+    | .str text => if text.startsWith "." then fail "the text of an `abi`" else pure text
+    | .sym "." => pure ("." ++ (← memberName))
+    | .ident "CallingConvention" => do expectSym "."; pure ("." ++ (← memberName))
+    | _ => fail "an `abi` whose text is not a literal"
   expectSym ")"
   pure (some text)
 
@@ -142,9 +72,11 @@ def abiEffect : P (Option String) := do
 of a function type after its `)`: `raises` and `abi("…")`, and `thin` for a
 type, in any order, each at most once. What has the conventions of C cannot be
 marked `raises` (#1907). Gives whether a type is `thin` too: one that is not is
-a trait (`functionTrait`, #937). -/
-def effects (type : Bool) : P (Bool × Effect) := do
+a trait (`functionTrait`, #937), and the type of the errors, which `error`
+reads after `raises` (#1918). -/
+def effects (type : Bool) (error : P (Option Ty) := pure none) : P (Bool × Effect × Option Ty) := do
   let mut thin := false
+  let mut raised := none
   let mut raises := false
   let mut abi := none
   for _ in [0, 1, 2] do
@@ -155,15 +87,16 @@ def effects (type : Bool) : P (Bool × Effect) := do
     else if ← acceptKw "raises" then
       if raises then fail "function effect 'raises' was already specified"
       raises := true
+      raised ← error
     else if let some text ← abiEffect then
       if abi.isSome then fail "'abi()' effect was already specified"
       abi := some text
   match abi with
-  | none | some "Mojo" | some "mojo" => pure (thin, raises)
-  | some "C" | some "c" =>
+  | none | some "Mojo" | some "mojo" | some ".mojo" => pure (thin, raises, raised)
+  | some "C" | some "c" | some ".c" =>
     if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
-    pure (thin, .abiC)
-  | some text => pure (thin, .abi text)
+    pure (thin, .abiC, none)
+  | some text => pure (thin, .abi text, none)
 
 /-- The name of the trait of what a call takes as the function type `t` says,
 the text of the type (`isFunctionTrait`). -/
@@ -172,17 +105,6 @@ def functionTrait : Ty → Name
     "def(" ++ Print.fnParamsText none ps ++ ")" ++ Print.effectText effect ++
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
-
-/-- The generic types that the parser reads applied to type arguments
-(`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
-
-/-- Whether `s` is such a type where the parser stands: also one of
-`libraryGenerics` in the library's own text. -/
-def appliesHere (s : Name) : P Bool := do
-  let st ← get
-  pure (if importedGenerics.contains s then st.imports.contains s
-    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
 
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
@@ -215,17 +137,18 @@ def viewMut : P (Option ViewAccess) := do
   return some access
 
 /-- Reads the rest of a place in an origin, its fields and its elements at
-constant indices, which the origin of the whole stands for. -/
-def originPath : Nat → P Unit
+constant indices, which the origin of the whole stands for. The origin of a
+field that is a list or a text is not the one of its elements either. -/
+def originPath (inside : Bool) : Nat → P Unit
   | 0 => fail "an origin too long"
   | fuel + 1 => do
     if ← acceptSym "." then
-      let _ ← memberName
-      originPath fuel
+      originPath ((← memberName) == "origin") fuel
     else if ← acceptSym "[" then
       let .int _ ← next | fail "an origin with an index that is no constant"
       expectSym "]"
-      originPath fuel
+      originPath true fuel
+    else unless inside do fail "a view with the origin of a whole field"
 
 /-- Reads the places of `origin_of(…)`, after its `(` and up to its `)`,
 each as the name that it starts from. The origin of a whole variable is not
@@ -235,7 +158,7 @@ def originPlaces : Nat → P (List Name)
   | fuel + 1 => do
     let x ← name
     unless (← atSym ".") || (← atSym "[") do fail "a view with the origin of a whole variable"
-    originPath fuel
+    originPath false fuel
     if ← acceptSym "," then return x :: (← originPlaces fuel)
     expectSym ")"
     return [x]
@@ -256,18 +179,18 @@ def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
 
 /-- Reads the `[` that starts the parameters of a type, if it writes them. A
 type alone, or with `[_]` or `[...]`, has them from the value of its variable
-(`MojoGrimoire.Parse.bareDecl`, #1819). -/
-def writtenParams : P Bool := do
+(`MojoGrimoire.Parse.bareDecl`, #1819): these brackets are given, or none. -/
+def writtenParams : P (Option String) := do
   let next5 : List Tok := ((← get).toks.take 5).map (·.tok)
   match next5 with
-  | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip 3
-  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip 3
-  | .sym "[" :: _ => let _ ← next; pure true
-  | _ => pure false
+  | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip "[_]"
+  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip "[...]"
+  | .sym "[" :: _ => let _ ← next; pure none
+  | _ => pure (some "")
 where
-  skip (n : Nat) : P Bool := do
-    modify fun st => { st with toks := st.toks.drop n }
-    pure false
+  skip (s : String) : P (Option String) := do
+    modify fun st => { st with toks := st.toks.drop 3 }
+    pure (some s)
 
 /-- Reads the default value of a parameter of the type `t` in a function
 type, one that a type can hold (`defaultText?`). -/
@@ -319,7 +242,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if ← acceptKw "def" then
       unless ← acceptSym "(" do throw ⟨line, "expected '(' for argument list"⟩
       let (ps, _) ← fnParams value argument false none fuel
-      let (thin, effect) ← effects true
+      let (thin, effect, _) ← effects true
       let r ← if ← acceptSym "->" then
           withLocals (ps.toList.filterMap (typeParamName? ·.1)) (ty value argument fuel)
         else pure .noneType
@@ -328,16 +251,29 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     if let some (.int n) ← peek then
       let _ ← next
       return literalTy n
-    if ← acceptSym "(" then return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← acceptSym "(" then
+      -- Parentheses around one type group it; those with a comma hold a tuple.
+      let st ← get
+      if let some t ← (do
+          if ← atSym ")" then return none
+          let t ← ty value argument fuel
+          if ← acceptSym ")" then return some t else return none) then return t
+      set st
+      return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← atTypeOf then
+      let x ← typeOfText value (ty value argument fuel) fuel
+      return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do
-      unless ← writtenParams do return .struct "List"
+      if let some s ← writtenParams then return .struct ("List" ++ s)
       let t ← argument "List" (heldType (ty value argument fuel) true)
+      let _ ← acceptSym ","
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       let st ← get
-      unless ← writtenParams do return .struct "Array"
+      if spelledOut 0 st.toks then return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
+      if let some s ← writtenParams then return .struct ("Array" ++ s)
       let t ← argument "Array" (heldType (ty value argument fuel))
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
@@ -372,8 +308,18 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
             | none => kind
           let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
           return p.getD (appliedTy "Pointer" [t])
+      if let some t ← foreignPointer? s fuel then return t
       if ← appliesHere s then
+        if spelledGenerics.contains s && (← atSym "[") && spelledOut 0 (← get).toks then
+          return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
+        if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
+          -- A size that is no literal is an expression.
+          match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
+          | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
+          | _ => pure ()
+          return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
+        if s == "Variant" then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty
@@ -404,20 +350,25 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     if ← acceptSym ")" then return (.nil, false)
-    if ← acceptSym "*" then
+    if (← atSym "*") && (← peek2).any fun t => t == .sym "," || t == .sym ")" then
+      let _ ← next
       if star then fail "a second `*` in a parameter list"
       expectSym ","
       if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
+      unless ← atNamed do fail "unnamed argument cannot follow '/' or '*'"
       return ← fnParams value argument true none fuel
     if ← acceptSym "/" then
       if star || before.isNone then fail "a `/` out of place in a parameter list"
       unless ← acceptSym "," do
         expectSym ")"
         return (.nil, true)
+      if before.any (·.name == "") && (← atPack false) then fail "unnamed argument cannot follow '/' or '*'"
       let (ps, slash) ← fnParams value argument false before fuel
       if slash then fail "a second `/` in a parameter list"
       return (ps, true)
-    let c := (← fnConv).getD .read
+    let c? ← fnConv
+    let c := c?.getD .read
+    let pack ← fnPack
     let x ← match ← peek, ← peek2 with
       | some (.sym ":"), _ => do let _ ← next; pure none
       | some (.ident x), some (.sym ":") => do let _ ← next; let _ ← next; pure (some x)
@@ -426,6 +377,20 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
       if keywords.contains x || unbindableNames.contains x || x == "_" then
         fail "expected ')' in argument list"
     let t ← ty value argument fuel
+    if let some k := pack then
+      -- `*xs` and `**k`: only parameters that a name gives follow the first, and none the second.
+      if k == .keywords && c? != some .owned then fail "variadic keyword arguments only support the 'var' convention"
+      if k == .variadic && star && (x.isSome || before.isNone) then fail "cannot have two '*' markers in the same argument list"
+      if ← acceptSym "=" then fail "variadic arguments must not have defaults"
+      let p : Formal := ⟨x.getD "", k, none⟩
+      let more ← acceptSym ","
+      if !more || (← atSym ")") then
+        expectSym ")"
+        return (.cons p.encode c t .nil, false)
+      if k == .keywords then fail "'**' marker must be at end of argument list"
+      unless x.isSome || (← atNamed) || (← atPack true) do fail "unnamed argument cannot follow '/' or '*'"
+      let (ps, slash) ← withLocals x.toList (fnParams value argument true (some p) fuel)
+      return (.cons p.encode c t ps, slash)
     let default ← if ← acceptSym "=" then some <$> fnDefault t else pure none
     if default.isNone && !star && before.any (·.default.isSome) then
       fail "a parameter without a default value after one with it"
@@ -436,7 +401,7 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
         expectSym ")"
         pure (.nil, false)
     -- One with no name takes its argument by position, if no other follows.
-    let positional := slash || x.isNone && ps.formals.all (·.kind == .positional)
+    let positional := slash || x.isNone && ps.formals.all fun q => q.kind == .positional || q.kind == .keywords && q.name == ""
     let p := if positional && !star then { p with kind := .positional } else p
     pure (.cons p.encode c t ps, slash)
 end
