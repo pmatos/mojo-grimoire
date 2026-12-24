@@ -303,13 +303,13 @@ MojoGrimoire.Check.ownArgs 16941233141581306220
 
 MojoGrimoire.Check.literalElems 16158283624695979215
 
-MojoGrimoire.Check.lenLiteral 13089798179362633447
+MojoGrimoire.Check.lenLiteral 5999594099316481467
 
 MojoGrimoire.Check.lenFirst 14104811645905632594
 
 MojoGrimoire.Check.checkArgs 11395804432002306688
 
-MojoGrimoire.Check.checkArg 4156847069775887424
+MojoGrimoire.Check.checkArg 8111816379890057971
 
 MojoGrimoire.Check.checkIndices 5897444827527414124
 
@@ -331,5 +331,5 @@ MojoGrimoire.Check.listIndexOrder 9184315583228339266
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.checkDeref 13638136295321800970
+MojoGrimoire.Check.checkDeref 4598489785430739642
 ```

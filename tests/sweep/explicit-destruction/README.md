@@ -58,7 +58,8 @@ the value, by the rule of [destruction](../destruction/README.md).
    `if True:` (`b_if_const`), and a `while True:` whose body uses the value
    (`q_loop_infinite_used`, `q_loop_infinite_partly`). One whose body does
    not use it loses it, where the loop starts (`q_loop_infinite_after`,
-   `n_while_true`). A variable that never gets a value has none to lose
+   `n_while_true`), even a value that the function only borrows
+   (`q_loop_infinite_borrowed`, `q_loop_infinite_borrowed_used`). A variable that never gets a value has none to lose
    (`a_decl_never`), nor has one that gets it on a path that also consumes
    it (`b_decl_one_path`).
 
@@ -89,7 +90,10 @@ the value, by the rule of [destruction](../destruction/README.md).
    be consumed, and the function is checked once, called or not
    (`g_anytype_var_lost_uncalled`, `g_movable_lost`, `g_movable_pass`,
    `q_trait_default_lost`), also where a `comptime if` proves more for one
-   branch (`g_comptime_if`). A type that opts out of a trait does not
+   branch (`g_comptime_if`). The same holds of the default methods of a trait
+   in a program with compile-time code (`k_comptime_default_lost`,
+   `k_comptime_default_own`, `k_comptime_default_mut`), while the branch that a
+   `comptime if` drops loses nothing (`k_comptime_if_return`). A type that opts out of a trait does not
    fit a bound that needs it (`struct-lifecycle/g_deinitable`: `typeMismatch`). `B[X](K where
    c)` is `Deinitable` for the parameters for which `c` holds
    (`g_struct_cond`, `g_struct_cond_lost`), by the rule of

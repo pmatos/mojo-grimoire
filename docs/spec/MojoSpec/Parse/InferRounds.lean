@@ -33,7 +33,8 @@ stands for a method that is used as a value.
 the choices of places that a program uses follow from the types of its
 expressions, and the type of an expression can depend on such a declaration,
 through a variable or the result of a function. So they are found in rounds,
-until no new one appears. A program that needs more than 64 rounds is
+until no new one appears. Then each loop with an `else` block takes the form of a
+loop that ends by `break` alone. A program that needs more than 64 rounds is
 outside this definition.
 :::
 
@@ -43,7 +44,7 @@ MojoGrimoire.Parse.pickDecl? 2623384167642624063
 
 MojoGrimoire.Parse.declarePick 18215386572753830932
 
-MojoGrimoire.Parse.inferRounds 15948548106814602708
+MojoGrimoire.Parse.inferRounds 17401497815837841104
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 

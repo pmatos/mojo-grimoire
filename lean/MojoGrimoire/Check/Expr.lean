@@ -218,6 +218,7 @@ def lenLiteral (prog : Program) (late : Bool) : List Expr → CheckM Ty
   | [] => throw (CheckError.noMatchingInit .unknown)
   | e :: es => typedFirst (ownArgs prog (e :: es)) <| tierLast do
     let u := textual (← lenFirst prog e)
+    if (← sharedPointer prog u (e :: es)) == u then checkSharedAccess u (e :: es)
     checkArrayLiteral prog late e es u fun t =>
       checkArgs prog (.init t) literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
         es.length es.length
@@ -370,6 +371,7 @@ def checkArg (prog : Program) (fit : Fit) (callee : Name) (prm : Param) (load : 
       else do
         let elemFit := if fit matches .overload "extend" then fit else Fit.call
         let u ← literalElem prog elemFit t es.length
+        checkSharedAccess u es
         withStanding stands do
           buildArg prog es t (← checkArgs prog elemFit (typeName t) .operand
             (es.map fun _ => ⟨.owned, "value", u⟩) es es.length es.length)

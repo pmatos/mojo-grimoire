@@ -9,6 +9,8 @@
     "explicit-containers/k_tuple_with": 2051,
     "explicit-containers/k_variant": 2051,
     "explicit-containers/kc_opt_or_else": 2051,
-    "explicit-containers/kl_with_lambda": 2051
+    "explicit-containers/kl_with_lambda": 2051,
+    "explicit-containers/ks_set_add": 2051,
+    "explicit-containers/ks_set_clear": 2051
   }
 }

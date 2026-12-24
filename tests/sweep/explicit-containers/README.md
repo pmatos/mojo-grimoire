@@ -42,7 +42,9 @@ This rule explains the recorded result of every probe in this folder.
    `kl_shrink`, `kl_copy`, `kc_opt_or_else`), and so is a `for` over the
    list or the array (`kl_for`, `kl_for_ref`, `kc_array_for`). Storing over
    an element loses the old one (`kl_set`, `kc_array_set`); a field of it
-   may be stored (`kl_field_set`). An element cannot be moved out by `^`
+   may be stored (`kl_field_set`). A `Set` of such elements has neither `add`
+   nor `clear`, and needs its end like a list (`ks_set_add`, `ks_set_clear`,
+   `ks_set_lost`, `ks_set_borrowed`). An element cannot be moved out by `^`
    (`kl_elem_move`, `kl_elem_close`, `kc_tuple_elem`:
    `transferFromElement`).
 

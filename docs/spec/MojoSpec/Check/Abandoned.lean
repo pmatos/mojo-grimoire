@@ -25,12 +25,13 @@ it is no place and no call that returns a reference. A value that no variable
 holds is named `(expression temporary)`.
 :::
 
-:::readable MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
+:::readable MojoGrimoire.Check.endsUnread MojoGrimoire.Check.spareDrops MojoGrimoire.Check.wayOut MojoGrimoire.Check.openEdges MojoGrimoire.Check.openBlock MojoGrimoire.Check.edgedProgram
 *Definition: the ways out of a body.* Each statement that may raise has a way
 out of its own, on which every value that a variable still holds dies. The value
 that the statement stores is not there on that way, and what its operands have
 taken is gone. In a `try` that way leads to the handler, and otherwise out of the
-function, where the `out` parameter dies too.
+function, where the `out` parameter dies too. Code that is not read, such as the
+branch that a `comptime if` drops, destroys nothing.
 :::
 
 :::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock

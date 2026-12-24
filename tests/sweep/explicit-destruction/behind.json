@@ -8,6 +8,7 @@
     "explicit-destruction/g_struct_cond_else": 2051,
     "explicit-destruction/g_struct_cond_lost": 2051,
     "explicit-destruction/g_struct_cond_owndeinit": 2051,
+    "explicit-destruction/k_comptime_default_lost": 2051,
     "explicit-destruction/n_abort": 2051,
     "explicit-destruction/n_closure": 2051,
     "explicit-destruction/n_closure_owned": 2051,
@@ -19,6 +20,6 @@
     "explicit-destruction/p_deinit_where_true": 2051,
     "explicit-destruction/p_deinit_where_true_field": 2051,
     "explicit-destruction/q_box_with": 2051,
-    "explicit-destruction/q_loop_infinite_inner": 2051
+    "explicit-destruction/q_loop_infinite_borrowed": 2051
   }
 }

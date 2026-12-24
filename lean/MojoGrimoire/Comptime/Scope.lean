@@ -135,6 +135,12 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
+  /-- What tells the body being read from others in both passes. -/
+  current : String := ""
+  /-- The method calls on a value of a type parameter, by the bodies that they
+  stand in and their texts, each with the trait whose default values it
+  takes. -/
+  viaTrait : List (String × Name) := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
@@ -243,8 +249,9 @@ def addExtra (s : Stmt) : M Unit := modify fun st => { st with extra := st.extra
 def takeExtra : M (List Stmt) := modifyGet fun st => (st.extra, { st with extra := [] })
 
 /-- The body of a function that is not read yet: it never ends, so that it
-misses no `return`. -/
-def stubBody : List Stmt := [.whileLoop (.bool true) [.pass]]
+misses no `return`. No loop that a program writes has an empty body, which
+tells it from them (`MojoGrimoire.Check.endsUnread`). -/
+def stubBody : List Stmt := [.whileLoop (.bool true) []]
 
 /-- The function or the struct of the program that the body at `slot` belongs
 to. -/

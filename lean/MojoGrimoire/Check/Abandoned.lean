@@ -49,6 +49,11 @@ def wayOut (s : Stmt) (after : Bool) (ds : List Stmt) : Stmt :=
     (spareDrops (fun p => stored p == after) (ds.filter (dropOf · |>.isSome)) ++
       [.expr (.call "$raise" [.call "Error" [.str ""]])]) []
 
+/-- Whether the block `b` stands for code that is not read
+(`MojoGrimoire.Comptime.stubBody`): what dies in it says nothing about the
+values of the program. -/
+def endsUnread (b : List Stmt) : Bool := b.any (· matches .whileLoop (.bool true) [])
+
 mutual
 /-- The statement `s` with the ways out in its blocks as the checks of the
 language accept them (`openBlock`). -/
@@ -64,7 +69,8 @@ def openEdges (prog : Program) (env : TyEnv) (dying : List Stmt) (s : Stmt) : St
 that raises (`stmtRaisesIn`) as a branch that the checks of the language
 accept (`wayOut`), and with no branch after one that only looks as if it did.
 The drops `dying` are those of the function's `out` parameter, which an error
-that leaves the function destroys. -/
+that leaves the function destroys. The drops of a block that is not read
+(`endsUnread`) are left out. -/
 def openBlock (prog : Program) (env : TyEnv) (dying : List Stmt) (last : Stmt) (b : List Stmt) : List Stmt :=
   match b with
   | [] => []
@@ -76,6 +82,7 @@ def openBlock (prog : Program) (env : TyEnv) (dying : List Stmt) (last : Stmt) (
         b ++ openBlock prog env dying last rest
     | none => openEdges prog env dying (.ifElse c a b) :: openBlock prog env dying .pass rest
   | s :: rest =>
+    if (dropOf s).isSome && endsUnread rest then openBlock prog env dying last rest else
     (if s matches .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..) then dying else []) ++
       openEdges prog env dying s :: openBlock prog (scopeAfter prog (slotsOf [] [] []) env s).2 dying
         (if (dropOf s).isSome then last else s) rest
