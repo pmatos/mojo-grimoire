@@ -116,7 +116,7 @@ MojoGrimoire.Parse.readsPlace 12192955052569965860
 
 MojoGrimoire.Parse.placesOnly 4112385039885040919
 
-MojoGrimoire.Parse.placeOrPlaces 10331989850612181277
+MojoGrimoire.Parse.placeOrPlaces 8949342649543201570
 
 MojoGrimoire.Parse.takenPart 11291623690626473498
 

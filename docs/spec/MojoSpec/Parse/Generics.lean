@@ -75,7 +75,7 @@ so does the type before a method, as in `Atomic[Int].load(p)`.
 :::
 
 ```pins
-MojoGrimoire.Parse.construct 1803431701210428111
+MojoGrimoire.Parse.construct 2312085038076855126
 
 MojoGrimoire.Parse.instanceOf 3533211490298559241
 
@@ -99,7 +99,7 @@ MojoGrimoire.Parse.renameCall 15756873338643177449
 
 MojoGrimoire.Parse.boundMethods 3215310281064131877
 
-MojoGrimoire.Parse.archetype 9614166418901566929
+MojoGrimoire.Parse.archetype 8484776984288328249
 
 MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 

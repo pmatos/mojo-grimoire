@@ -55,14 +55,12 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 3590265661426759584
 
-MojoGrimoire.Comptime.construct 3440478470858900245
-
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 14041868838741710903
+MojoGrimoire.Comptime.constructOpen 2521983903884883815
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 

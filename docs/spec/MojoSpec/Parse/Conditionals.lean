@@ -18,6 +18,8 @@ What it does is written here with the statement `if`.
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places. What evaluates its operands
 before it, because a conversion or a getter waits for them, is treated alike,
+and so is a literal or a tuple whose elements are made in turns, in a program
+that can see the order of its copies and moves,
 and so is a call that gives a pointer to a value that no variable holds, or that
 changes a part of a subscript. A chain of comparisons makes its value in the same way.
 :::
@@ -53,15 +55,15 @@ of the places.
 ```pins
 MojoGrimoire.Parse.Place.splits 11138560268885112235
 
-MojoGrimoire.Parse.Expr.splits 5726517792368427798
+MojoGrimoire.Parse.Expr.splits 3933361917239956241
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 18360639103416460824
+MojoGrimoire.Parse.BodyScope.lower 640651168601128852
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
-MojoGrimoire.Parse.BodyScope.lowerAll 6652001902100048789
+MojoGrimoire.Parse.BodyScope.lowerAll 888335058262215722
 
 MojoGrimoire.Parse.BodyScope.lowerPlace 13564367771405892171
 

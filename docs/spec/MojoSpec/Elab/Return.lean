@@ -121,7 +121,7 @@ MojoGrimoire.Elab.elabPrintArgs 15955850829101804831
 
 MojoGrimoire.Elab.refOperands 4963611756762969320
 
-MojoGrimoire.Elab.elabReturn 16193678723836748175
+MojoGrimoire.Elab.elabReturn 11632533025642592955
 
 MojoGrimoire.Elab.bitCopied 17208664444227872007
 
@@ -131,11 +131,13 @@ MojoGrimoire.Elab.bitCopyType 5359255004501245550
 
 MojoGrimoire.Elab.bitCopyStructs 1994276349281940360
 
-MojoGrimoire.Elab.copiesFrom 16080782393005570077
+MojoGrimoire.Elab.copiesFrom 17910482026165641700
 
 MojoGrimoire.Elab.resultUnread 17921839544706773126
 
 MojoGrimoire.Elab.copyUnread 17200625963209784350
 
 MojoGrimoire.Elab.dyingLast 1645208324149406385
+
+MojoGrimoire.Elab.movable 7811320009035707670
 ```

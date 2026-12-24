@@ -106,4 +106,48 @@ branch, which no program as written has, is left without more of them.
 :::
 
 ```pins
+
+MojoGrimoire.Elab.Standing 7603217595984335882
+
+MojoGrimoire.Elab.apartFrom 12223154722469182180
+
+MojoGrimoire.Elab.reachUses 10242481363483957888
+
+MojoGrimoire.Elab.endAt 9077586050526840044
+
+MojoGrimoire.Elab.valueRaises 17513061575135285864
+
+MojoGrimoire.Elab.skipsRaise 13792802109255780953
+
+MojoGrimoire.Elab.raisesAtOp 10023718091887483578
+
+MojoGrimoire.Elab.raisesLast 16948797541085423933
+
+MojoGrimoire.Elab.endIn 1350907160863745593
+
+MojoGrimoire.Elab.endInArgs 1586448970666643096
+
+MojoGrimoire.Elab.endInPlace 17140859312366636359
+
+MojoGrimoire.Elab.ownTarget 12085248384735367289
+
+MojoGrimoire.Elab.amongEnds 483926797968569913
+
+MojoGrimoire.Elab.keepingOld 16543619515669672935
+
+MojoGrimoire.Elab.endBeforeStore 9737433848114986179
+
+MojoGrimoire.Elab.endStmt 1462402627177344368
+
+MojoGrimoire.Elab.wayAfter 15609349460763438007
+
+MojoGrimoire.Elab.onlyRaised 5566960461557802301
+
+MojoGrimoire.Elab.endsArgsAfter 8042180737362745034
+
+MojoGrimoire.Elab.replacesNeeded 3960244768340940520
+
+MojoGrimoire.Elab.endBlock 18181852921801930309
+
+MojoGrimoire.Elab.withEdges 9107498966313815812
 ```

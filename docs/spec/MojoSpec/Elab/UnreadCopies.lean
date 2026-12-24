@@ -45,13 +45,13 @@ written.
 
 ```pins
 
-MojoGrimoire.Elab.withoutDrop 5124192080700293996
+MojoGrimoire.Elab.withoutDrop 10414209607099599298
 
-MojoGrimoire.Elab.unmadeCopy 17656884225367980286
+MojoGrimoire.Elab.unmadeCopy 15312474502327580528
 
 MojoGrimoire.Elab.buildsResult 14913858742215203027
 
-MojoGrimoire.Elab.stripBlock_withoutDrop 4111776020477505999
+MojoGrimoire.Elab.stripBlock_withoutDrop 10482088379847646443
 
 MojoGrimoire.Elab.stripBlock_unmadeCopy 13988976940392890788
 

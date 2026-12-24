@@ -104,7 +104,7 @@ MojoGrimoire.Interp.returnStmt 9961088903266673563
 
 MojoGrimoire.Interp.leadingDrops 16519393379777648078
 
-MojoGrimoire.Interp.topCall 7544131187031860338
+MojoGrimoire.Interp.topCall 5253136287851344096
 
 MojoGrimoire.Interp.unwindOrder 9458046489326294822
 
@@ -167,4 +167,6 @@ MojoGrimoire.Interp.completion 1116431021177563688
 MojoGrimoire.Interp.runCleanup 3027225114796857302
 
 MojoGrimoire.Interp.runCases 15874745916410871483
+
+MojoGrimoire.Interp.innermost 13802423614057213556
 ```

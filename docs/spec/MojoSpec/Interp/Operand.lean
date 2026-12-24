@@ -188,7 +188,7 @@ MojoGrimoire.Interp.Arg 6246624517509629269
 
 MojoGrimoire.Interp.bindParams 5779373619449254511
 
-MojoGrimoire.Interp.Operand 843549931259546344
+MojoGrimoire.Interp.Operand 7220914961636652429
 
 MojoGrimoire.Interp.Pending 10586452866549952258
 
@@ -200,7 +200,7 @@ MojoGrimoire.Interp.Operand.rank 4078627100033154730
 
 MojoGrimoire.Interp.Pending.rank 8830270943397278284
 
-MojoGrimoire.Interp.fieldRank 12628336995969015616
+MojoGrimoire.Interp.fieldRank 12277360991147111377
 
 MojoGrimoire.Interp.loadFirst 5645646184288830864
 
@@ -218,7 +218,7 @@ MojoGrimoire.Interp.loadPair 17741373176376583754
 
 MojoGrimoire.Interp.assignedOperand 1720073646247544817
 
-MojoGrimoire.Interp.Operand.copyRank 9243741302055615280
+MojoGrimoire.Interp.Operand.copyRank 5739894401559734254
 
 MojoGrimoire.Interp.GetterCall 2968628103046119367
 
@@ -226,9 +226,9 @@ MojoGrimoire.Interp.stageWith 13543286844493631451
 
 MojoGrimoire.Interp.lateElem 13799822972210058925
 
-MojoGrimoire.Interp.lateOperand 16023301684207347748
+MojoGrimoire.Interp.lateOperand 3105825158230254110
 
-MojoGrimoire.Interp.Operand.undropped 14095798588713684304
+MojoGrimoire.Interp.Operand.undropped 14097802032006310437
 
 MojoGrimoire.Interp.Operand.undroppedAll 4280818636541037679
 
@@ -243,4 +243,6 @@ MojoGrimoire.Interp.Operand.temps 7576016641820500657
 MojoGrimoire.Interp.Pending.tempsAll 18343211726505544120
 
 MojoGrimoire.Interp.lastCopy 16541210224732760579
+
+MojoGrimoire.Interp.Operand.held 4988903688235939211
 ```

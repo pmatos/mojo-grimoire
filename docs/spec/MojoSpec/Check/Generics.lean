@@ -153,8 +153,6 @@ MojoGrimoire.Check.tyKey 7031344349770645019
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
-MojoGrimoire.Check.typeArgTy.preludeTy 2916100994385751074
-
 
 MojoGrimoire.Check.instanceError 4875773830584275619
 
@@ -194,5 +192,7 @@ MojoGrimoire.Check.lacksWithin 4221163602228432521
 
 MojoGrimoire.Check.typeTextTy 14800537991817139521
 
-MojoGrimoire.Check.typeNameTy 342476938732280691
+MojoGrimoire.Check.typeNameTy 6725672960068211749
+
+MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
 ```

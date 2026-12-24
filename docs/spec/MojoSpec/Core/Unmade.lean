@@ -30,11 +30,11 @@ $`y` is left with no value.
 :::
 
 ```pins
-MojoGrimoire.Core.unmadeOf 3331402479040854487
+MojoGrimoire.Core.unmadeOf 3816214148590925959
 
-MojoGrimoire.Core.unreadOf 15363150987015618820
+MojoGrimoire.Core.unreadOf 15446335122249885443
 
-MojoGrimoire.Core.Expr.unmade? 3387164226220976371
+MojoGrimoire.Core.Expr.unmade? 1001384139353666514
 
-MojoGrimoire.Core.Stmt.unmade? 8122224204665548306
+MojoGrimoire.Core.Stmt.unmade? 16334720044097869362
 ```

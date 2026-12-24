@@ -71,7 +71,7 @@ MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
 MojoGrimoire.Comptime.constantOf 15713614287339604202
 
-MojoGrimoire.Comptime.promised 12231161122837599063
+MojoGrimoire.Comptime.promised 6976612658228439081
 
 MojoGrimoire.Comptime.force 11277846040361409525
 

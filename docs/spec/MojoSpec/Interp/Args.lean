@@ -189,7 +189,7 @@ MojoGrimoire.Interp.copiedTest 12183279112445709472
 
 MojoGrimoire.Interp.listMethodOn 10411014356890562563
 
-MojoGrimoire.Interp.logicWith 15387509106058995343
+MojoGrimoire.Interp.logicWith 6345511243982178346
 
 MojoGrimoire.Interp.tempNumber 17033952621650161466
 

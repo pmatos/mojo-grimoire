@@ -84,7 +84,7 @@ $`\mathsf{Int}`, `v` must be one, and is converted to `C` after `i`:
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.waits 14150534078445043293
+MojoGrimoire.Parse.TyEnv.waits 8048616436210318504
 
 MojoGrimoire.Parse.TyEnv.convertsArg 8715278270191249173
 
@@ -93,4 +93,34 @@ MojoGrimoire.Parse.hasConversions 408383929183260023
 MojoGrimoire.Parse.TyEnv.storedAs 148599141326192887
 
 MojoGrimoire.Parse.constantTurns 5316265460817126126
+
+MojoGrimoire.Parse.seesTurns 14898102272131755982
+
+MojoGrimoire.Parse.OperandStep 5142100742891285317
+
+MojoGrimoire.Parse.TyEnv.madeArg 18044524300288737545
+
+MojoGrimoire.Parse.TyEnv.inferredArgs 3492223441750184631
+
+MojoGrimoire.Parse.TyEnv.argumentSteps 8889210102687682182
+
+MojoGrimoire.Parse.TyEnv.listSteps 18243938227454578616
+
+MojoGrimoire.Parse.TyEnv.tupleOfPlaces 18283724578285732453
+
+MojoGrimoire.Parse.TyEnv.elementSteps 3782296170113427236
+
+MojoGrimoire.Parse.TyEnv.elementsTurn 15658058172502897127
+
+MojoGrimoire.Parse.TyEnv.elementsWait 14892097311186469934
+
+MojoGrimoire.Parse.TyEnv.acts 1791278649966371036
+
+MojoGrimoire.Parse.TyEnv.madeEarly 14124981665078726940
+
+MojoGrimoire.Parse.comesFirst 8630735810498477449
+
+MojoGrimoire.Parse.TyEnv.takesTurns 2041410126780844885
+
+MojoGrimoire.Parse.turnsBefore 10864709380014259511
 ```

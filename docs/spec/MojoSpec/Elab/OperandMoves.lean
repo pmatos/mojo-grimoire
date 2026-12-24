@@ -75,33 +75,31 @@ MojoGrimoire.Elab.stripPlace_movePlace 203318416123900622
 
 MojoGrimoire.Elab.movePlace 16741851590179862772
 
-MojoGrimoire.Elab.movable 10630556355784252432
+MojoGrimoire.Elab.copiedOnly 11562719444233830677
 
-MojoGrimoire.Elab.copiedOnly 13313035536184125305
+MojoGrimoire.Elab.movesTo 13290505652267389533
 
-MojoGrimoire.Elab.movesTo 250347435604934894
+MojoGrimoire.Elab.moveArg 1374335314276971214
 
-MojoGrimoire.Elab.moveArg 11629257677194724064
+MojoGrimoire.Elab.movedArg 18015057105570347249
 
-MojoGrimoire.Elab.movedArg 15800576356816179865
+MojoGrimoire.Elab.moveArgs 1147933162700763720
 
-MojoGrimoire.Elab.moveArgs 14262926264539669728
-
-MojoGrimoire.Elab.movedArgs 16093007273581368848
+MojoGrimoire.Elab.movedArgs 7894549130520125203
 
 MojoGrimoire.Elab.Deaths 10812144182719452807
 
-MojoGrimoire.Elab.Passing 14509934628403515166
+MojoGrimoire.Elab.Passing 10753855840304485478
 
 MojoGrimoire.Elab.Passing.deaths 11652805081524459936
 
-MojoGrimoire.Elab.Passing.settle 12368041654283782449
+MojoGrimoire.Elab.Passing.settle 8144154195002402178
 
 MojoGrimoire.Elab.paramsInTurn 13075427837390522147
 
-MojoGrimoire.Elab.passing 4563226712963819345
+MojoGrimoire.Elab.passing 6803767733200555831
 
-MojoGrimoire.Elab.moveOp 943695911689260144
+MojoGrimoire.Elab.moveOp 7852340533083691540
 
 MojoGrimoire.Elab.moveOps 3300850244875311578
 
@@ -109,9 +107,9 @@ MojoGrimoire.Elab.moveExpr 14750369231740954870
 
 MojoGrimoire.Elab.moveExprs 8178381700173918108
 
-MojoGrimoire.Elab.stripExpr_moveArg 11785769769899515611
+MojoGrimoire.Elab.stripExpr_moveArg 6677230837454073751
 
-MojoGrimoire.Elab.stripExprs_moveArgs 522846373883651173
+MojoGrimoire.Elab.stripExprs_moveArgs 14922736661557954015
 
 MojoGrimoire.Elab.stripExprs_settle 7806753451177650512
 
@@ -123,5 +121,13 @@ MojoGrimoire.Elab.stripExpr_moveExpr 6829063915364837886
 
 MojoGrimoire.Elab.stripExprs_moveExprs 17158287676302487833
 
-MojoGrimoire.Elab.takesReceiver 17976293956955820996
+MojoGrimoire.Elab.takesReceiver 4336082101135456186
+
+MojoGrimoire.Elab.placeMeets 17996192156121790528
+
+MojoGrimoire.Elab.exprMeets 1446073868796227224
+
+MojoGrimoire.Elab.exprsMeet 6453128672087910613
+
+MojoGrimoire.Elab.readsBeside 3554192325049031038
 ```

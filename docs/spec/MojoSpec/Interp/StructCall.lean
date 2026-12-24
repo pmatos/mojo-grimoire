@@ -134,9 +134,9 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 :::
 
 ```pins
-MojoGrimoire.Interp.returnedValue 13161800933990519744
+MojoGrimoire.Interp.returnedValue 6400059855666482293
 
-MojoGrimoire.Interp.constructWith 7053381364737498996
+MojoGrimoire.Interp.constructWith 15199109896115788149
 
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 
@@ -146,30 +146,40 @@ MojoGrimoire.Interp.runInit 11149306946885941843
 
 MojoGrimoire.Interp.copyValue 5999401902853916537
 
-MojoGrimoire.Interp.moveValue 14976493914889382762
+MojoGrimoire.Interp.moveValue 13168633190810084479
 
 MojoGrimoire.Interp.ownsInits 12209250645464173319
 
 MojoGrimoire.Interp.copied 9297705843824337253
 
-MojoGrimoire.Interp.moved 8318165709871160556
+MojoGrimoire.Interp.moved 10185995154757997881
 
 MojoGrimoire.Interp.takesValue 13612540029528511093
 
-MojoGrimoire.Interp.movedFrom 3375919770168247085
+MojoGrimoire.Interp.movedFrom 7547423013609794865
 
-MojoGrimoire.Interp.fieldsMoved 10649689848483075032
+MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 7928861572224844792
+MojoGrimoire.Interp.methodCallWith 5731570110739270905
 
-MojoGrimoire.Interp.heldAtTop 10647843968818232493
+MojoGrimoire.Interp.heldAtTop 16026019759944357493
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 842547079569826183
+MojoGrimoire.Interp.storeMoved 7585826617577521343
 
-MojoGrimoire.Interp.storeSelf 11444926723967677388
+MojoGrimoire.Interp.storeSelf 6033724966122723984
 
-MojoGrimoire.Interp.listFrom 16965320703795673725
+MojoGrimoire.Interp.listFrom 219676791120516256
 
+
+MojoGrimoire.Interp.movedElement 13628736097365009839
+
+MojoGrimoire.Interp.literalTy 1348491207388983378
+
+MojoGrimoire.Interp.literalOf 12492027251311778131
+
+MojoGrimoire.Interp.bound 11634590901432452502
+
+MojoGrimoire.Interp.endHeld 12911813657951304750
 ```

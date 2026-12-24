@@ -61,4 +61,6 @@ MojoGrimoire.Core.isCall 4082286309660937074
 MojoGrimoire.Core.isNotCall 2684563533547806482
 
 MojoGrimoire.Core.insideHidden 7010653660418664095
+
+MojoGrimoire.Core.heldInside 3310943329802650361
 ```

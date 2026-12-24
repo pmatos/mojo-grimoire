@@ -47,33 +47,33 @@ reference that the call $`e` returns points to, right after which the places
 :::
 
 ```pins
-MojoGrimoire.Core.Place.isPath 0
+MojoGrimoire.Core.Place.isPath 18086110437438053766
 
-MojoGrimoire.Core.Place.samePath 0
+MojoGrimoire.Core.Place.samePath 9725021907771501673
 
-MojoGrimoire.Core.samePath_self 0
+MojoGrimoire.Core.samePath_self 13243128368367819266
 
-MojoGrimoire.Core.movedOf 0
+MojoGrimoire.Core.movedOf 9494770149187863670
 
-MojoGrimoire.Core.Expr.moved? 0
+MojoGrimoire.Core.Expr.moved? 15868548777184569129
 
-MojoGrimoire.Core.movedApart 0
+MojoGrimoire.Core.movedApart 1976626643844816483
 
-MojoGrimoire.Core.Expr.movedApart? 0
+MojoGrimoire.Core.Expr.movedApart? 14382359550480701243
 
-MojoGrimoire.Core.moved?_movedOf 0
+MojoGrimoire.Core.moved?_movedOf 7388380032412353131
 
-MojoGrimoire.Core.dyingAfter 0
+MojoGrimoire.Core.dyingAfter 13671543161485451750
 
-MojoGrimoire.Core.Expr.dyingAfter? 0
+MojoGrimoire.Core.Expr.dyingAfter? 7780444565312237995
 
-MojoGrimoire.Core.takenReceiver 0
+MojoGrimoire.Core.takenReceiver 5209145512608529700
 
-MojoGrimoire.Core.Place.taken 0
+MojoGrimoire.Core.Place.taken 3864432508719361729
 
-MojoGrimoire.Core.Place.heldIn 0
+MojoGrimoire.Core.Place.heldIn 12439496336017151951
 
-MojoGrimoire.Core.Expr.takenReceiver? 0
+MojoGrimoire.Core.Expr.takenReceiver? 851296771681267570
 
-MojoGrimoire.Core.Expr.asTransfer 0
+MojoGrimoire.Core.Expr.asTransfer 5754470717353671587
 ```

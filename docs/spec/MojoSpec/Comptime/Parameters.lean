@@ -42,11 +42,11 @@ are. It does not matter that they stand in separate blocks.
 
 MojoGrimoire.Comptime.onlyOnce 8203426722464964622
 
-MojoGrimoire.Comptime.unknownParams 7130716652801675377
+MojoGrimoire.Comptime.unknownParams 10536539226549276336
 
 MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
-MojoGrimoire.Comptime.widen 8705453441604879001
+MojoGrimoire.Comptime.widen 13119092300795149524
 
 MojoGrimoire.Comptime.withFacts 16323363837926962858
 

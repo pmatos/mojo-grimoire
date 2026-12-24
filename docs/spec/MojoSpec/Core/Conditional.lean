@@ -77,4 +77,8 @@ MojoGrimoire.Core.fixedName 6292423961786412256
 MojoGrimoire.Core.fixedParam 11028255852856109423
 
 MojoGrimoire.Core.fixedArg? 2199096708677829483
+
+MojoGrimoire.Core.turnMark 10442770055702840891
+
+MojoGrimoire.Core.elementMark 3392550620427391530
 ```

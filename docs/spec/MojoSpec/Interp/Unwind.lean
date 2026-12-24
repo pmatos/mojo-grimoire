@@ -75,7 +75,7 @@ MojoGrimoire.Interp.operandsReleasing.go 15269864062941140948
 
 MojoGrimoire.Interp.operandsReleasing 729799413357057851
 
-MojoGrimoire.Interp.searchTemps 9322945005235262982
+MojoGrimoire.Interp.searchTemps 15504678078409695365
 
 MojoGrimoire.Interp.loadOrRelease 6367564837237220902
 
@@ -85,7 +85,7 @@ MojoGrimoire.Interp.dropPendingArg 959844728522638284
 
 MojoGrimoire.Interp.loadPending 15976027425466305675
 
-MojoGrimoire.Interp.fieldwiseValue 10376580771290472710
+MojoGrimoire.Interp.fieldwiseValue 13067183610455053340
 
 MojoGrimoire.Interp.dropOnRaise 10060379186764213230
 

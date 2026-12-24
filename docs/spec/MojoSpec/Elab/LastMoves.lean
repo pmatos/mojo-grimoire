@@ -93,13 +93,13 @@ MojoGrimoire.Elab.stripBlock_moveBlock 12188430661705104210
 
 MojoGrimoire.Elab.unmovePlace 5859435510218321384
 
-MojoGrimoire.Elab.unmoveExpr 11721821309370468742
+MojoGrimoire.Elab.unmoveExpr 13169821789829601352
 
 MojoGrimoire.Elab.unmoveExprs 17533104816173909996
 
 MojoGrimoire.Elab.unmoveStmt 7067882128635549472
 
-MojoGrimoire.Elab.unmoveBlock 12858071288883933511
+MojoGrimoire.Elab.unmoveBlock 1592242221000242018
 
 MojoGrimoire.Elab.unmoveFun 6619197160153503547
 
@@ -107,9 +107,9 @@ MojoGrimoire.Elab.unmoveStruct 17161035099156918548
 
 MojoGrimoire.Elab.unmoveProgram 13844987140854143937
 
-MojoGrimoire.Elab.movedCopy? 3965384761094548833
+MojoGrimoire.Elab.movedCopy? 6647421179677732062
 
-MojoGrimoire.Elab.stripStmt_movedCopy 2024223649876337417
+MojoGrimoire.Elab.stripStmt_movedCopy 17463857754111082226
 
 MojoGrimoire.Elab.deathsAmong 16895858474054832959
 

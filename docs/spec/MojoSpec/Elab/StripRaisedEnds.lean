@@ -34,4 +34,26 @@ moved to the last operation that may raise, erases to the body.
 :::
 
 ```pins
+
+MojoGrimoire.Elab.stripExpr_endAt 14080192771261116031
+
+MojoGrimoire.Elab.stripExpr_endIn 17005635571343899350
+
+MojoGrimoire.Elab.stripExprs_endInArgs 5349605389223206417
+
+MojoGrimoire.Elab.stripPlace_endInPlace 14719329926587290778
+
+MojoGrimoire.Elab.stripExpr_keepingOld 1633549199689885819
+
+MojoGrimoire.Elab.stripExpr_endBeforeStore 11759946411471272886
+
+MojoGrimoire.Elab.stripStmt_endStmt 14623094193999941114
+
+MojoGrimoire.Elab.eraseEdges_endStmt 7086453861035707368
+
+MojoGrimoire.Elab.head_endIn 13306886593484479352
+
+MojoGrimoire.Elab.eraseEdges_endBlock 17361566323250487867
+
+MojoGrimoire.Elab.stripBlock_withEdges 14813077726520492912
 ```
