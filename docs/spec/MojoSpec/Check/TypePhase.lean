@@ -40,7 +40,8 @@ is never reached.
 
 :::readable MojoGrimoire.Check.checkTypes
 *Rule: the type phase.* The type phase follows Mojo's first pass. First, no
-struct has the name of another struct or of a function. Then the type phase
+struct has the name of another struct or of a function, and the decorators of the
+constants are right (`constantDecorators`). Then the type phase
 visits the declarations by name (`typeOrder`). For each free function
 it checks the name, then that the function has at most one `out`
 parameter, and then resolves the signature. After resolving the
@@ -63,5 +64,5 @@ MojoGrimoire.Check.laterDecl 10275664446479518551
 
 MojoGrimoire.Check.laterDecls 1011331883021611340
 
-MojoGrimoire.Check.checkTypes 2228727935381015315
+MojoGrimoire.Check.checkTypes 15614497945994328653
 ```

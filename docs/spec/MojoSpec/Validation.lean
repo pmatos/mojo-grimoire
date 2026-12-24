@@ -22,6 +22,7 @@ import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
+import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
 import MojoSpec.Check.PointerPlaces
@@ -45,6 +46,7 @@ import MojoSpec.Check.Fit
 import MojoSpec.Check.LiteralFit
 import MojoSpec.Check.Change
 import MojoSpec.Check.Transfer
+import MojoSpec.Check.InstCalls
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
 import MojoSpec.Check.OperandTy
@@ -65,6 +67,8 @@ import MojoSpec.Check.ForeignKinds
 import MojoSpec.Check.Params
 import MojoSpec.Check.Shape
 import MojoSpec.Check.Decorators
+import MojoSpec.Check.Evaluated
+import MojoSpec.Parse.UnfitBody
 import MojoSpec.Check.Inlining
 import MojoSpec.Check.Folded
 import MojoSpec.Check.Compare
@@ -170,6 +174,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.InputCalls "Signatures of the calls on files, input and arguments" MojoSpec.Check.InputCalls (level := 1)}
@@ -222,6 +228,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.InstCalls "The bodies that a statement runs" MojoSpec.Check.InstCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Pass "Passing arguments" MojoSpec.Check.Pass (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ArgOrder "The order of a call's errors" MojoSpec.Check.ArgOrder (level := 1)}
@@ -245,6 +253,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.FreeFunctions "Free functions in the type phase" MojoSpec.Check.FreeFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Decorators "Decorators" MojoSpec.Check.Decorators (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.UnfitBody "Bodies that do not fit their decorators" MojoSpec.Parse.UnfitBody (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Evaluated "Functions that Mojo evaluates itself" MojoSpec.Check.Evaluated (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.StructResolution "Struct declarations" MojoSpec.Check.StructResolution (level := 1)}
 

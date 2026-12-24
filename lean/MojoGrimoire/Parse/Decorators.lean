@@ -1,3 +1,5 @@
+import MojoGrimoire.Check.Operators
+import MojoGrimoire.Parse.Expr
 import MojoGrimoire.Parse.Parser
 
 /-!
@@ -14,25 +16,54 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- The names in the expression `e` of an argument, as far as its operators and
+calls lead. -/
+def argNames : Expr → List Name
+  | .place (.var x) => [x]
+  | .unary _ a => argNames a
+  | .binary _ a b => argNames a ++ argNames b
+  | .call f es => (if f.startsWith "$" then [] else [f]) ++ es.attach.flatMap fun ⟨e, _⟩ => argNames e
+  | _ => []
+
+/-- The integer that the expression `e` of an argument gives, if it is made of
+integers and of the constants `cs` that are such. -/
+def argInt (cs : List CtConst) : Expr → Option Int
+  | .place (.var x) => ((cs.find? (·.name == x)).bind (·.value)).bind Check.constInt
+  | .int n => some n
+  | .unary .neg a => (argInt cs a).map (- ·)
+  | .binary .pow a b => do pure ((← argInt cs a) ^ (← argInt cs b).toNat)
+  | .binary .shiftLeft a b => do pure ((← argInt cs a) * 2 ^ (← argInt cs b).toNat)
+  | .binary op a b => do pure ((← op.arith) (← argInt cs a) (← argInt cs b))
+  | _ => none
+
+/-- Whether the next token ends an argument of a decorator. -/
+def argEnds (t : Option Tok) : Bool := t == some (.sym ",") || t == some (.sym ")")
+
 /-- Reads one argument of a decorator. -/
-def decoratorArg : P DecoratorArg := do
+def decoratorArg (n : Nat) : P DecoratorArg := do
   if ← acceptSym "." then return .level (← memberName)
-  if ← acceptSym "-" then
-    let .int n ← next | fail "an argument of a decorator that is no literal"
-    return .number (-n)
-  match ← next with
-  | .str s => pure (.text s)
-  | .int n => pure (.number n)
-  | .ident "InlineLevel" => do expectSym "."; pure (.level (← memberName))
-  | .ident k => do
-    expectSym "="
-    match ← next with
-    | .str s => pure (.keyText k s)
-    | .ident "True" => pure (.keyBool k true)
-    | .ident "False" => pure (.keyBool k false)
-    | .ident x => pure (.keyName k x)
-    | _ => fail "an argument of a decorator that is no literal"
-  | _ => fail "an argument of a decorator that is no literal"
+  match ← peek, ← peek2 with
+  | some (.str s), some t => if argEnds (some t) then let _ ← next; return .text s
+  | some (.ident "InlineLevel"), some (.sym ".") =>
+    let _ ← next
+    let _ ← next
+    return .level (← memberName)
+  | some (.ident k), some (.sym "=") =>
+    let _ ← next
+    let _ ← next
+    if argEnds (← peek2) then
+      match ← peek with
+      | some (.str s) => let _ ← next; return .keyText k s
+      | some (.ident "True") => let _ ← next; return .keyBool k true
+      | some (.ident "False") => let _ ← next; return .keyBool k false
+      | some (.ident x) => let _ ← next; return .keyName k x
+      | _ => pure ()
+    let _ ← expr n
+    return .keyOther k
+  | _, _ => pure ()
+  let e ← expr n
+  if let .bool b := e then return .other [if b then "True" else "False"]
+  return ((argInt (← get).constants e).map .number).getD (.other (argNames e))
 
 /-- Reads the arguments of a decorator, after its `(` and up to its `)`. A
 comma may follow the last. -/
@@ -40,27 +71,28 @@ def decoratorArgs : Nat → P (List DecoratorArg)
   | 0 => fail "too many arguments of a decorator"
   | n + 1 => do
     if ← acceptSym ")" then return []
-    let a ← decoratorArg
+    let a ← decoratorArg n
     if ← acceptSym "," then return a :: (← decoratorArgs n)
     expectSym ")"
     return [a]
 
-/-- The decorators that change more than how a declaration is compiled: which
-values must be destroyed by a call, and which functions may be used. They are
-outside the model. -/
-def outsideDecorators : List Name := ["explicit_destroy", "unavailable", "stable"]
+/-- The decorator that says which values must be destroyed by a call. It is outside
+the model. -/
+def outsideDecorators : List Name := ["explicit_destroy"]
 
 /-- Reads the decorators before a declaration, each on a line of its own, and
-gives the line of each. The form of `@always_inline("builtin")`, which also limits the body to some
-operations that the compiler evaluates itself, is outside the model, as are
-`outsideDecorators`. -/
+gives the line of each. A name with a `.` in it, before arguments, stands for its
+first part, which nothing declares. `outsideDecorators` are outside the model. -/
 def decorators : Nat → P (List (Nat × Decorator))
   | 0 => fail "too many decorators"
   | n + 1 => do
     let line ← curLine
     unless ← acceptSym "@" do return []
-    let d : Decorator := { name := ← name, args := ← (do if ← acceptSym "(" then some <$> decoratorArgs n else pure none) }
-    if d == { name := "always_inline", args := some [.text "builtin"] } then fail "`@always_inline(\"builtin\")`"
+    let x ← name
+    if ← acceptSym "." then
+      let _ ← memberName
+      unless ← atSym "(" do fail "invalid expression in decorator"
+    let d : Decorator := { name := x, args := ← (do if ← acceptSym "(" then some <$> decoratorArgs n else pure none) }
     if outsideDecorators.contains d.name then fail s!"`@{d.name}`"
     unless (← peek) == some .newline do fail "a decorator must be on a line of its own"
     let _ ← next
@@ -95,19 +127,20 @@ def methodDecorators (fuel : Nat) : P MethodDecorators := do
          others := ds.filter fun d => d != { name := "staticmethod" } && !converts d
          all }
 
-/-- Fails unless the decorators `ds`, just read, each with its line, are right
-before the constant or the field that follows: `@doc_hidden`, and
-`@deprecated` with its reason before a constant. They say nothing that the
-program keeps. -/
-def valueDecorators (ds : List (Nat × Decorator)) : P Unit := do
+/-- Fails unless the decorators `ds`, just read, each with its line, may stand before
+the constant or the field that follows: `@doc_hidden`, and before a constant those
+that say who may use it, which the program keeps to check their arguments.
+`owner` is the struct or the trait around it. -/
+def valueDecorators (owner : Option Name) (ds : List (Nat × Decorator)) : P Unit := do
   let constant ← atKw "comptime"
   unless constant || (← atKw "var") do fail "expected a declaration after a decorator"
+  let uses (d : Decorator) := constant && ["deprecated", "stable", "unavailable"].contains d.name
   for (line, d) in ds do
-    let right := match d.name, d.args with
-      | "doc_hidden", none | "doc_hidden", some [] => true
-      | "deprecated", some [.text _] => constant
-      | _, _ => false
-    unless right do throw ⟨line, s!"`@{d.name}` before a constant or a field"⟩
+    unless uses d || d.name == "doc_hidden" && [none, some []].contains d.args do
+      throw ⟨line, s!"`@{d.name}` before a constant or a field"⟩
+  let kept := (ds.map (·.2)).filter uses
+  if let some (.ident x) := ← peek2 then
+    unless kept.isEmpty do modify fun s => { s with decorators := s.decorators ++ [(constantKey owner x, kept)] }
 
 /-- Fails at the first `@fieldwise_init` of the decorators `ds` of a struct,
 each with its line, unless it stands alone or with the argument `"implicit"`.

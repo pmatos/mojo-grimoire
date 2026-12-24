@@ -96,14 +96,14 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .init => (sd.earlierInits ++ sd.init.toList).zipIdx.flatMap fun (fd, i) =>
       (if sd.implicitInits.contains i then line 1 "@implicit" else []) ++
-        decoratorLines prog 1 (sd.name ++ ".__init__") i ++
-        funLines 1 fd (signatureOf prog (signatureKey sd.name "__init__" i))
-          (paramExtras prog (sd.name ++ ".__init__") i)
+        decoratedLines prog 1 (sd.name ++ ".__init__") i
+          (funLines 1 fd (signatureOf prog (signatureKey sd.name "__init__" i))
+            (paramExtras prog (sd.name ++ ".__init__") i))
   | .deinit => match sd.deinit with
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratedLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) (funLines 1 fd)
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
@@ -112,10 +112,10 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       (if sd.staticAt i && !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
-      decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
-      if sd.trait && sd.required.contains fd.name then
-        (funLines 1 fd sig ds).take 1 ++ line 2 "..."
-      else funLines 1 fd sig ds
+      decoratedLines prog 1 (sd.name ++ "." ++ fd.name) earlier
+        (if sd.trait && sd.required.contains fd.name then
+          (funLines 1 fd sig ds).take 1 ++ line 2 "..."
+        else funLines 1 fd sig ds)
     | none => []
 
 /-- The import of the names of `std.sys` that `prog` imports, as one text. -/
@@ -147,7 +147,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
         | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
-  let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
+  let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatten.flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
@@ -159,11 +159,12 @@ def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i
-      decoratorLines prog 0 fd.name earlier ++ funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier)
+      decoratedLines prog 0 fd.name earlier
+        (funLines 0 fd (signatureOf prog (signatureKey none fd.name earlier)) (paramExtras prog fd.name earlier))
     | .struct i ms => (prog.structs[i]?).toList.flatMap (structLines prog · ms)
   let order := prog.declOrder
-  let decls := withGenericImports prog <| buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (line 0) ++ [text d]) ++
-    (constTexts prog none order.length order.length).map (line 0)
+  let decls := withGenericImports prog <| buildImports prog ++ (order.zipIdx.flatMap fun (d, k) => (constTexts prog none k order.length).map (·.flatMap (line 0)) ++ [text d]) ++
+    (constTexts prog none order.length order.length).map (·.flatMap (line 0))
   "\n\n".intercalate (importLines prog ++ decls.map ("\n".intercalate ·)) ++ "\n"
 
 /-- A struct with a destructor body and no recorded declaration gets the

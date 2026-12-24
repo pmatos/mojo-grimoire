@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.UnfitBody
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
@@ -93,7 +94,12 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
+  -- Outside a trait, whether the body is `...` matters only here.
+  let dots := (← get).ellipsis
+  if dots.isNone then modify fun s => { s with ellipsis := some false }
   let body ← withLocals names (block true fuel)
+  let ds := markUnfit ds body ((← get).ellipsis == some true)
+  if dots.isNone then modify fun s => { s with ellipsis := none }
   writerMisused writers body
   let fd : FunDecl := ⟨f, ps, result, body, origin, effect⟩
   let d : Declared := { owner, line, decl := fd, raises := fd.raises, markers := m }

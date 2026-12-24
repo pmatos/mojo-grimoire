@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.InstCalls
 import MojoGrimoire.Check.SetterIndex
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
@@ -151,37 +152,6 @@ copy after its misfit, such as of a place or of a literal's element
 def misfitFirst (e : Expr) (fit : Fit) (t : Ty) (check : Bool → CheckM Ty) :
     CheckM Unit :=
   copyLast (resultCopyLast e fit t check)
-
-/-- The body that a call of `f` instantiates, if it has one: the function
-`f`, the `__init__` that a construction `f` calls, or the method that
-`f` names (`methodCallee`). -/
-def calleeBody (prog : Program) (f : Name) : Option Name :=
-  let f := calleeName f
-  if (findFun prog f).isSome then some f
-  else if let some sd := calleeStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
-  else (calleeMethod f).map fun (s, m, _) => methodCallee s m
-
-/-- Records the call of the body `f` instantiates (`calleeBody`), in the
-instantiation phase. -/
-def instCall (prog : Program) (f : Name) : CheckM Unit := do
-  unless (← get).phase == .inst do return
-  if let some b := calleeBody prog f then instRecord (.call b)
-
-/-- The destructor that destroying a value of type `t` calls: the
-`__deinit__` that its struct declares, or else the one that the compiler
-synthesizes, `__del__`, which destroys its fields; for a list or an array,
-its elements'. -/
-def destructorOf (prog : Program) : Ty → Option Name
-  | .struct s => some (methodCallee s
-      (if ((findStruct prog s).bind (·.deinit)).isSome then "__deinit__" else "__del__"))
-  | .list u | .listIter u .consuming | .array u _ => destructorOf prog u
-  | _ => none
-
-/-- Records the call of the destructor that destroying the value in `p`
-makes (`destructorOf`), in the instantiation phase. -/
-def dropCall (prog : Program) (p : Place) : CheckM Unit := do
-  unless (← get).phase == .inst do return
-  if let some d := destructorOf prog (← placeTy prog p) then instRecord (.call d)
 
 /-- Checks a range element or an integer lane `k[i]` passed to a `mut`
 or `ref` parameter (#222, #239). A range element cannot be passed `mut`.

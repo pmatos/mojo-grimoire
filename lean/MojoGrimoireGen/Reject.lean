@@ -46,8 +46,8 @@ fits. Every class of the file is reached:
 - `consumingManager` by a `with` on a struct of its own;
 - the classes of compile-time code and `conflictingSignature` by code of its
   own (`MojoGrimoireGen.Mutations`);
-- `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`).
+- `invalidDecorator`, `inlinedRecursion` and `unavailableFunction` by a function
+  with a decorator (`decorated`).
 
 The names a mutation adds start with `m`, which no generated name does.
 -/

@@ -62,6 +62,7 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else if steps.getLast? == some .origin then originPartText ⟨x, steps⟩
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
+
 /-- An effect as Mojo writes it, after a space. -/
 def effectText : Effect → String
   | .plain => ""
@@ -76,7 +77,8 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) the parameter's type `Some[Hasher]`. -/
+(`hasherName`) the parameter's type `Some[Hasher]`, and that of the calls that
+never return (`neverName`) `Never`. -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
@@ -85,6 +87,7 @@ def tyText : Ty → String
   | .noneType | .unknown => "None"
   | .struct "Hasher[]" => "Some[Hasher]"
   | .struct "Slice[]" => "Slice"
+  | .struct "Never[]" => "Never"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
   | .struct "Codepoint[]" => "Codepoint"

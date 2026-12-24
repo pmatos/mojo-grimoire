@@ -36,6 +36,7 @@ parameters named; it names at least one. In either kind of result,
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
+The decorators of a function say what its body may be (`markUnfit`).
 A free function or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
 parameters, the result and the body. For example, in
@@ -85,7 +86,7 @@ method, and recorded with it once the method is read.
 
 ```pins
 
-MojoGrimoire.Parse.funDecl 16202319992280972621
+MojoGrimoire.Parse.funDecl 10820529743672384436
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 

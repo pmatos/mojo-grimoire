@@ -49,6 +49,10 @@ private def errorLine (ls : List String) : Option Nat :=
   "    else:", "        print(3)", "    comptime for i in range(3):", "        print(i)",
   "    comptime assert N > 1, \"small\"", "    var x = comptime (f(3))", "    print(x)"]
 
+-- The decorators of a constant stand before it, in a struct too.
+#guard same ["@deprecated(\"old\")", "comptime N = 3", "struct S:", "    @stable", "    comptime N = 4",
+  "    var x: Int", "def main():", "    print(N, S.N)"]
+
 -- A constant needs its value, and brackets hold arguments alone.
 #guard errorLine ["def main():", "    comptime N", "    print(1)"] == some 2
 #guard errorLine ["def main():", "    print(1)", "    f[1, var](2)"] == some 3

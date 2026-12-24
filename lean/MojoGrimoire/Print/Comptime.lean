@@ -81,24 +81,45 @@ def withOriginParams (prog : Program) : Program :=
   let methods := prog.structs.flatMap fun sd => inits sd ++ named sd.name sd.methods
   { prog with signatures := named none prog.funs ++ methods ++ prog.signatures }
 
+/-- The text of an argument of a decorator. -/
+def decoratorArgText : DecoratorArg → String
+  | .text s => stringText s
+  | .number n => toString n
+  | .level x => "." ++ x
+  | .keyText k s => k ++ "=" ++ stringText s
+  | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
+  | .keyName k x => k ++ "=" ++ x
+  | .other [] => "0.5"
+  | .other xs => " + ".intercalate xs
+  | .keyOther k => k ++ "=0"
+
+/-- The text of a decorator. -/
+def decoratorText (d : Decorator) : String :=
+  "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
+
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all
-of them. One that an import declares stands in the import (`importLines`). -/
-def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List String :=
+of them: the lines of each, its decorators first. One that an import declares stands in the import (`importLines`). -/
+def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (List String) :=
   (prog.constants.filter fun c =>
       c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
-    fun c => constText c.name c.sig c.ty c.value
+    fun c => ((prog.decorators.lookup (constantKey c.owner c.name)).getD []).map decoratorText ++
+      [constText c.name c.sig c.ty c.value]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, and those of the functions that it
+its functions or methods takes a hasher, and those of the functions and types that it
 imports and of the names of `std.ffi` that it declares (#1907). -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
   let imports := [("std.bit", prog.imported.filter bitFunctions.contains),
     ("std.math", prog.imported.filter mathFunctions.contains),
-    ("std.memory", prog.imported.filter memoryFunctions.contains),
-    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign)]
+    ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions).contains),
+    ("std.os", prog.imported.filter environmentFunctions.contains),
+    ("std.sys", prog.imported.filter (layoutFunctions ++ exitFunctions ++ adviceFunctions).contains),
+    ("std.testing", prog.imported.filter assertFunctions.contains),
+    ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign),
+    ("std.atomic", prog.imported.filter (· == "Atomic"))]
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 

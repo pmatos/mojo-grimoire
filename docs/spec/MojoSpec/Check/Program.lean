@@ -53,7 +53,9 @@ to the stage it is given. A body that holds a `break` or a `continue`
 outside any loop, at a point that can be reached, gives the first such
 statement, `notInLoop` (`exitOutside`); otherwise a body that can reach its end where it
 must return a result gives its missing return instead of the check at a
-return. The flow phase reports either first. The body also gives what the
+return. The flow phase reports either first. The type phase then checks a function that
+Mojo evaluates itself (`checkEvaluated`). An `@unavailable` function has no body to
+check. The body also gives what the
 instantiation phase records in it (`InstEvent`).
 The targets that the pointers among the parameters leave open are places of the
 body that hold a value (`openStates`).
@@ -124,7 +126,8 @@ checked right after `__init__`: the struct's copyability holds, and no
 field that holds an $`\mathsf{ImplicitlyCopyable}` struct by value, taken
 in order, leads to a rejected cycle when it is copied. Otherwise no field
 leads to a rejected cycle when it is destroyed, checked after the last
-member; then the copyability of a struct that declares no `__init__`,
+member; then a struct with no `__deinit__` has no field with memory that
+must be given away, `recursiveStruct` otherwise; then the copyability of a struct that declares no `__init__`,
 with its fields' cycles when they are copied; then no field leads to a
 rejected cycle when it is moved. A field leads to a rejected cycle when the search from it
 enters a struct a second time, which is rejected there, whether or not
@@ -172,17 +175,17 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 1269852333243484404
+MojoGrimoire.Check.checkBody 17258855188923879982
 
-MojoGrimoire.Check.resolvesBefore 16711719203562134277
+MojoGrimoire.Check.resolvesBefore 2796272678983980305
 
 MojoGrimoire.Check.resolvedBefore 5076273053420428553
 
 MojoGrimoire.Check.checkFun 15732687240950351195
 
-MojoGrimoire.Check.checkMethod 5527659957031506408
+MojoGrimoire.Check.checkMethod 2799704714088807232
 
-MojoGrimoire.Check.checkInit 5030637983216243067
+MojoGrimoire.Check.checkInit 12304796877950364728
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
@@ -190,7 +193,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 2885649070074096289
 
-MojoGrimoire.Check.checkStruct 8329772097909926174
+MojoGrimoire.Check.checkStruct 2347771383392636901
 
 MojoGrimoire.Check.checkCopying 750290046770344924
 

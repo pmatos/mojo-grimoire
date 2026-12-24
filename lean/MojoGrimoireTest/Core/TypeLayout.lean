@@ -50,8 +50,9 @@ private def size (t : Ty) : Option Nat := (typeLayout table t).map (·.layout.si
 
 -- A struct that holds itself by value, or a type the model gives no
 -- layout, has none.
-#guard [.struct "Loop", .struct "Text", .struct "Missing", .array (.str "t") 2, .str "t", .noneType, .unknown].all
+#guard [.struct "Loop", .struct "Text", .struct "Missing", .array (.str "t") 2, .str "t", .unknown].all
   fun t => size t == none
+#guard size .noneType == some 0
 
 /-- The size and the alignment of a type among the structs `structs`. -/
 private def dimensions (structs : List StructDecl) (t : Ty) : Option (Nat × Nat) :=

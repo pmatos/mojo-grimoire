@@ -51,15 +51,15 @@ def requireFresh (v : VarState) (p : Place) : CheckM Unit := do
 
 /-- Rejects a use of a pointer of type `t` when a place that it may point to
 holds no value: as an uninitialized value when the use `reaches` the target
-or the target was an element of a list, and otherwise as one partly
-destroyed. -/
+or the target was an element of a list or memory that was given away
+(`givenAway`), and otherwise as one partly destroyed. -/
 def requireTargets (t : Ty) (reaches : Bool) : CheckM Unit := do
   for q in originParts t do
     if q.root == consumedRoot then flowThrow (.uninitializedUse q.place)
     if let some w := (← get).vars.find? (·.name == q.root) then
       let path := (splitPlace q.place).2
       unless initialized w.uninit path && !(w.moved ++ w.pieces).any (path.isPrefixOf ·) do
-        flowThrow (if reaches || q.steps.contains .element then .uninitializedUse q.place
+        flowThrow (if reaches || q.steps.contains .element || givenAway w.ty then .uninitializedUse q.place
           else .partiallyDestroyed q.root)
 
 /-- Rejects a use of a pointer of type `t` when a part of a place that it may

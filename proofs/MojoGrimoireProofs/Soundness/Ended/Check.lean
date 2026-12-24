@@ -95,7 +95,8 @@ def mayGive (c : Expr) (b : Bool) : Bool := match literal c with
 
 /-- A callee that is only a name of the program or `print`. -/
 def plainCallee (p : Program) (f : Name) : Bool :=
-  (calleeStruct p f).isNone && (calleeMethod f).isNone && (calleeTurns f).1.isEmpty && f != "$try" && f != "$finally"
+  (calleeStruct p f).isNone && (calleeMethod f).isNone && (calleeTurns f).1.isEmpty && f != "$try" &&
+    (f != "$finally" && f != "$cases")
 
 /-- An expression has a size, for the recursion of `logic`. -/
 theorem pos (e : Expr) : 0 < sizeOf e := by cases e <;> simp +arith

@@ -76,16 +76,6 @@ instantiation phase's, and a use of an uninitialized or invalidated
 value the flow phase's.
 :::
 
-:::readable MojoGrimoire.Check.calleeBody MojoGrimoire.Check.instCall MojoGrimoire.Check.destructorOf MojoGrimoire.Check.dropCall
-*Definition: calls that instantiate.* A call of $`f` instantiates the
-function $`f`, the `__init__` that the struct $`f` declares, or the method
-that $`f` names. Destroying a value of a struct calls the destructor it
-declares, `__deinit__` or its older name `__del__`, or else the destructor
-that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
-(`InstEvent`), and the order of the bodies follows them
-(`MojoGrimoire.Check.checkInst`).
-:::
-
 :::readable MojoGrimoire.Check.refResult
 *Definition: the result of a call.* A call or a method call that returns a
 reference, used as a value, gives the value it points to, which must be
@@ -204,14 +194,6 @@ MojoGrimoire.Check.Phase.rank 2765978436114575379
 
 MojoGrimoire.Check.CheckError.phase 10392051006755454586
 
-MojoGrimoire.Check.calleeBody 11644191655522312546
-
-MojoGrimoire.Check.instCall 188125971797689179
-
-MojoGrimoire.Check.destructorOf 12049069016528788376
-
-MojoGrimoire.Check.dropCall 7354439259909656252
-
 MojoGrimoire.Check.refResult 7784420140306524249
 
 MojoGrimoire.Check.resultCopyLast 2497291130462982488
@@ -263,5 +245,4 @@ MojoGrimoire.Check.requireMutableIndices 4161934715126474040
 MojoGrimoire.Check.misfitPointer 4802698388143636714
 
 MojoGrimoire.Check.pointerMismatch 8764981985643965570
-
 ```

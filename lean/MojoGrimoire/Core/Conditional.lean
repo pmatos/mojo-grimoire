@@ -24,9 +24,9 @@ def assignCall : Name := "$assign"
 /-- The callee of a static method called through a value, `p.f(…)` (#1819): its
 arguments are the place `p`, which the method does not use but which must be
 found first, and the call `S.f(…)`. -/
-def staticCall : Name := "$static"
+def throughValueCall : Name := "$static"
 
-/-- The call that a `staticCall` runs once its value is found, and any other
+/-- The call that a `throughValueCall` runs once its value is found, and any other
 expression as it is (#1819). -/
 def staticFound : Expr → Expr
   | .call "$static" [_, e] => e

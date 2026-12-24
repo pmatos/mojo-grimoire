@@ -86,7 +86,8 @@ one with no default value after one that has one.
 `invalidDecorator` is the decorator `name` on a declaration that cannot have
 it, with arguments that it does not take, or beside one that contradicts it,
 and `inlinedRecursion` is the function `callee`, which is always inlined and
-calls itself (#1819). -/
+calls itself. `unavailableFunction` is a use of the function `callee`, which is
+`@unavailable` (#1819). -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownStruct (name : Name)
@@ -150,6 +151,7 @@ inductive CheckError where
   | invalidParameter (name : Name)
   | invalidDecorator (name : Name)
   | inlinedRecursion (callee : Name)
+  | unavailableFunction (callee : Name)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,
