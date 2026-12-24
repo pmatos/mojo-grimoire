@@ -40,6 +40,19 @@ value is counted until it is replaced. -/
 #guard (((ints [1, 2]).set 0 .uninit).drop 1).holes == 0
 #guard (((ints [1, 2]).set 1 .uninit).drop 1).holes == 1
 
+/-! At the end of a list each element ends, but the first stands for all when
+the end of a value of its type does nothing. -/
+
+/-- The elements that end one by one at the end of `s`. -/
+private def ended (s : Storage Value) : Array String :=
+  ((endElements (fun v => emit v.show) s).run ⟨#[], #[], 0, .pure [], none, [], none, {}⟩).2.output
+
+#guard ended long == #["0"]
+#guard ended (ints []) == #[]
+#guard ended ((ints [1, 2, 3]).set 1 .uninit) == ended (.ofList [.int 1, .uninit, .int 3])
+#guard (ended ((ints [1, 2, 3]).set 1 .uninit)).size == 3
+#guard (ended (.ofList [.list (ints [1]) 1, .list (ints [2]) 1])).size == 2
+
 /-! The cost of an operation. The allocations of a run that repeats
 `step` 60 times, less those of a run that does not, which sets up and
 destroys the same list. -/

@@ -35,7 +35,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
         let r ← alloc v
         let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false, some .deinit⟩)] body
       | none => fs.forM fun (_, w) => unless w.empty do destroy prog n w
-    | .list es _ => es.forM (destroy prog n)
+    | .list es _ => endElements (destroy prog n) es
     | _ => pure ()
 
 /-- Runs a body from `env`; `refs` gives a reference, and a `return` its levels. -/

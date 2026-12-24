@@ -62,7 +62,19 @@ callee raised, so the statement it tops can release what dies right
 after it (`unwindStep`).
 :::
 
+:::readable MojoGrimoire.Interp.endElements MojoGrimoire.Interp.endsQuietly
+*Definition: the end of a list's elements.* The elements of a list end in
+order. They are of one type. Nothing happens at the end of a number, a
+$`\mathsf{Bool}`, a string or a function, so when every element holds
+a value and the first is one of these, its end stands for the end of them
+all.
+:::
+
 ```pins
+MojoGrimoire.Interp.endElements 15802224484741503430
+
+MojoGrimoire.Interp.endsQuietly 12723975380905412704
+
 MojoGrimoire.Interp.callEnds 6164521095780710753
 
 MojoGrimoire.Interp.finishRaised 5947175912652410346

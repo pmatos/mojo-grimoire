@@ -2,22 +2,24 @@ import MojoGrimoireProofs.Soundness.Execution
 
 /-!
 What two runs of the interpreter have in common, one of a program with its ends
-and one of the program without them (`Sim`): the first runs out of its budget,
-or the second is stuck, or both give the same, print the same and leave as many
-cells. The first takes more steps and more levels of depth for its ends, never
-fewer than an eighth of what the second needs.
+and one of the program without them (`Sim`), with whatever budget it needs: the
+first runs out of its budget, or the second is stuck, or both give the same,
+print the same and leave as many cells.
 -/
 
 namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp
 
-/-- A value that has no parts: a number, a truth value, or `None`. -/
+/-- A value that takes no function of the program to copy, move or destroy: a number, a truth value, `None`, or
+a list of such values, each of which can be read. -/
 def Flat : Value → Prop
   | .int _ | .intLit _ | .bool _ | .none => True
+  | .list es _ => es.Counted ∧ ∀ v : { v // v ∈ es.toList }, Flat v.1
   | _ => False
+decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem v.2; omega
 
-/-- What a cell of a scalar run holds: a value with no parts, or nothing. -/
+/-- What a cell holds: such a value, or nothing. -/
 def Plain (v : Value) : Prop := v = .uninit ∨ Flat v
 
 /-- What two runs compare of their machines. -/
@@ -48,265 +50,314 @@ abbrev Post (α β : Type) := α → β → St → St → Prop
 
 abbrev RetPost := Result → Result → St → St → Prop
 
-inductive SimEnd (t T : Thunk (List Name)) (d D : Nat) (Q : Post α β) (R : RetPost) :
-    Except Signal α × Machine → Except Signal β × Machine → Prop
-  | fuel {m r} : SimEnd t T d D Q R (.error (.error .outOfFuel), m) r
-  | stuck {l w M} : SimEnd t T d D Q R l (.error (.error (.stuck w)), M)
-  | ok {a b s S} : Good s S → Q a b s S → SimEnd t T d D Q R (.ok a, s.at t d) (.ok b, S.at T D)
-  | returned {r r' s S d' D'} : Good s S → R r r' s S →
-      SimEnd t T d D Q R (.error (.returned r), s.at t d') (.error (.returned r'), S.at T D')
-  | hard {e m M} : Hard e → m.output = M.output → m.system = M.system →
-      SimEnd t T d D Q R (.error e, m) (.error e, M)
+/-- How the explicit run, with the depth `d`, and the other end. The other run is a function of its fuel and
+of its depth: what it gives is the same for all that are at least `K`. -/
+inductive SimEnd (t T : Thunk (List Name)) (d : Nat) (Q : Post α β) (R : RetPost) (K : Nat) (y : Nat → EvalM β) (S₀ : St) :
+    Except Signal α × Machine → Prop
+  | fuel {m} : SimEnd t T d Q R K y S₀ (.error (.error .outOfFuel), m)
+  | stuck {l} : (∀ N D, K ≤ N → K ≤ D → ∃ w M, (y N).run (S₀.at T D) = (.error (.error (.stuck w)), M)) →
+      SimEnd t T d Q R K y S₀ l
+  | ok {a b s S} : Good s S → Q a b s S → (∀ N D, K ≤ N → K ≤ D → (y N).run (S₀.at T D) = (.ok b, S.at T D)) →
+      SimEnd t T d Q R K y S₀ (.ok a, s.at t d)
+  | returned {v w s S d'} : Good s S → R v w s S →
+      (∀ N D, K ≤ N → K ≤ D → ∃ D', (y N).run (S₀.at T D) = (.error (.returned w), S.at T D')) →
+      SimEnd t T d Q R K y S₀ (.error (.returned v), s.at t d')
+  | hard {e m} : Hard e → (∀ N D, K ≤ N → K ≤ D →
+      ∃ M, (y N).run (S₀.at T D) = (.error e, M) ∧ m.output = M.output ∧ m.system = M.system) → SimEnd t T d Q R K y S₀ (.error e, m)
 
-/-- `x` from `s` ends as `y` from `S` does, or runs out of its budget, or `y` is stuck. The depth that
-`y` has is at least eight times that of `x`, and `c` more. -/
-def Sim (t T : Thunk (List Name)) (c : Nat) (x : EvalM α) (y : EvalM β) (s S : St) (Q : Post α β)
+/-- `x` from `s` ends as `y` from `S` does once its fuel and its depth are large enough, or runs out of its
+budget, or `y` is stuck. -/
+def Sim (t T : Thunk (List Name)) (x : EvalM α) (y : Nat → EvalM β) (s S : St) (Q : Post α β)
     (R : RetPost := fun _ _ _ _ => False) : Prop :=
-  ∀ d D, 8 * d + c ≤ D → SimEnd t T d D Q R (x.run (s.at t d)) (y.run (S.at T D))
+  ∀ d, ∃ K, SimEnd t T d Q R K y S (x.run (s.at t d))
 
-variable {t T : Thunk (List Name)} {c : Nat} {s S : St} {Q : Post α β} {R : RetPost}
+variable {t T : Thunk (List Name)} {s S : St} {Q : Post α β} {R : RetPost}
 
-theorem Sim.more {c' : Nat} {x : EvalM α} {y : EvalM β} (h : Sim t T c x y s S Q R) (le : c ≤ c') :
-    Sim t T c' x y s S Q R := fun d D hd => h d D (by omega)
+theorem Sim.fuel {y : Nat → EvalM β} : Sim t T (fail .outOfFuel : EvalM α) y s S Q R := fun _ => ⟨0, .fuel⟩
 
-theorem Sim.fuel {y : EvalM β} : Sim t T c (fail .outOfFuel : EvalM α) y s S Q R := fun _ _ _ => .fuel
-
-theorem Sim.stuckRight {w : String} {x : EvalM α} : Sim t T c x (stuck w : EvalM β) s S Q R :=
-  fun _ _ _ => .stuck
+theorem Sim.stuckRight {w : String} {x : EvalM α} : Sim t T x (fun _ => (stuck w : EvalM β)) s S Q R :=
+  fun _ => ⟨0, .stuck fun _ _ _ _ => ⟨_, _, rfl⟩⟩
 
 theorem Sim.pure {a : α} {b : β} (g : Good s S) (h : Q a b s S) :
-    Sim t T c (pure a) (pure b) s S Q R := fun _ _ _ => .ok g h
+    Sim t T (pure a) (fun _ => pure b) s S Q R := fun _ => ⟨0, .ok g h fun _ _ _ _ => rfl⟩
 
-theorem Sim.throwReturned {r r' : Result} (g : Good s S) (h : R r r' s S) :
-    Sim t T c (throw (.returned r) : EvalM α) (throw (.returned r') : EvalM β) s S Q R :=
-  fun _ _ _ => .returned g h
+theorem Sim.throwReturned {v w : Result} (g : Good s S) (h : R v w s S) :
+    Sim t T (throw (.returned v) : EvalM α) (fun _ => (throw (.returned w) : EvalM β)) s S Q R :=
+  fun _ => ⟨0, .returned g h fun _ _ _ _ => ⟨_, rfl⟩⟩
 
 theorem Sim.throwHard {e : Signal} (g : Good s S) (h : Hard e) :
-    Sim t T c (throw e : EvalM α) (throw e : EvalM β) s S Q R := fun _ _ _ => .hard h g.output g.system
+    Sim t T (throw e : EvalM α) (fun _ => (throw e : EvalM β)) s S Q R :=
+  fun _ => ⟨0, .hard h fun _ _ _ _ => ⟨_, rfl, g.output, g.system⟩⟩
 
-theorem Sim.mono {x : EvalM α} {y : EvalM β} {Q' : Post α β} {R' : RetPost} (h : Sim t T c x y s S Q R)
-    (hq : ∀ a b s' S', Good s' S' → Q a b s' S' → Q' a b s' S')
-    (hr : ∀ a b s' S', Good s' S' → R a b s' S' → R' a b s' S') : Sim t T c x y s S Q' R' := by
-  intro d D hd
-  have := h d D hd
-  generalize x.run (s.at t d) = p at this ⊢
-  generalize y.run (S.at T D) = q at this ⊢
-  cases this with
+/-- Another computation that runs as `y` does. -/
+theorem SimEnd.via {d K K' : Nat} {y : Nat → EvalM β} {y' : Nat → EvalM β} {S' : St} {p : Except Signal α × Machine}
+    (h : SimEnd t T d Q R K y S p)
+    (run : ∀ N D, K' ≤ N → K' ≤ D → ∃ N', K ≤ N' ∧ K ≤ D ∧ (y' N).run (S'.at T D) = (y N').run (S.at T D)) :
+    SimEnd t T d Q R K' y' S' p := by
+  cases h with
   | fuel => exact .fuel
-  | stuck => exact .stuck
-  | ok g h => exact .ok g (hq _ _ _ _ g h)
-  | returned g h => exact .returned g (hr _ _ _ _ g h)
-  | hard h o y => exact .hard h o y
+  | stuck h => exact .stuck fun N D hN hD => by obtain ⟨N', l, l', e⟩ := run N D hN hD; rw [e]; exact h N' D l l'
+  | ok g q h => exact .ok g q fun N D hN hD => by obtain ⟨N', l, l', e⟩ := run N D hN hD; rw [e]; exact h N' D l l'
+  | returned g q h => exact .returned g q fun N D hN hD => by obtain ⟨N', l, l', e⟩ := run N D hN hD; rw [e]; exact h N' D l l'
+  | hard k h => exact .hard k fun N D hN hD => by obtain ⟨N', l, l', e⟩ := run N D hN hD; rw [e]; exact h N' D l l'
 
-theorem Sim.weaken {x : EvalM α} {y : EvalM β} {Q' : Post α β} (h : Sim t T c x y s S Q R)
-    (hq : ∀ a b s' S', Good s' S' → Q a b s' S' → Q' a b s' S') : Sim t T c x y s S Q' R :=
+/-- The other run may have a unit of fuel more. -/
+theorem Sim.succ {x : EvalM α} {y : Nat → EvalM β} (h : Sim t T x (fun N => y (N + 1)) s S Q R) : Sim t T x y s S Q R := by
+  intro d
+  obtain ⟨K, h⟩ := h d
+  refine ⟨K + 1, h.via fun N D hN hD => ⟨N - 1, by omega, by omega, ?_⟩⟩
+  rw [Nat.sub_add_cancel (by omega)]
+
+/-- What holds of large fuel holds with a unit more. -/
+theorem Sim.up {x : EvalM α} {y : Nat → EvalM β} (h : Sim t T x y s S Q R) : Sim t T x (fun N => y (N + 1)) s S Q R := by
+  intro d
+  obtain ⟨K, h⟩ := h d
+  exact ⟨K, h.via fun N D hN hD => ⟨N + 1, by omega, hD, rfl⟩⟩
+
+theorem Sim.mono {x : EvalM α} {y : Nat → EvalM β} {Q' : Post α β} {R' : RetPost} (h : Sim t T x y s S Q R)
+    (hq : ∀ a b s' S', Good s' S' → Q a b s' S' → Q' a b s' S')
+    (hr : ∀ a b s' S', Good s' S' → R a b s' S' → R' a b s' S') : Sim t T x y s S Q' R' := by
+  intro d
+  obtain ⟨K, h⟩ := h d
+  refine ⟨K, ?_⟩
+  generalize x.run (s.at t d) = p at h ⊢
+  cases h with
+  | fuel => exact .fuel
+  | stuck h => exact .stuck h
+  | ok g q h => exact .ok g (hq _ _ _ _ g q) h
+  | returned g q h => exact .returned g (hr _ _ _ _ g q) h
+  | hard e h => exact .hard e h
+
+theorem Sim.weaken {x : EvalM α} {y : Nat → EvalM β} {Q' : Post α β} (h : Sim t T x y s S Q R)
+    (hq : ∀ a b s' S', Good s' S' → Q a b s' S' → Q' a b s' S') : Sim t T x y s S Q' R :=
   h.mono hq fun _ _ _ _ _ h => h
 
-theorem Sim.noReturn {x : EvalM α} {y : EvalM β} (h : Sim t T c x y s S Q) : Sim t T c x y s S Q R :=
+theorem Sim.noReturn {x : EvalM α} {y : Nat → EvalM β} (h : Sim t T x y s S Q) : Sim t T x y s S Q R :=
   h.mono (fun _ _ _ _ _ h => h) fun _ _ _ _ _ h => h.elim
 
-theorem Sim.bind {x : EvalM α} {y : EvalM β} {f : α → EvalM γ} {g : β → EvalM δ} {Q' : Post γ δ}
-    (h : Sim t T c x y s S Q R)
-    (next : ∀ a b s' S', Good s' S' → Q a b s' S' → Sim t T c (f a) (g b) s' S' Q' R) :
-    Sim t T c (x >>= f) (y >>= g) s S Q' R := by
-  intro d D hd
-  have := h d D hd
-  rw [runReadBind, runReadBind]
-  generalize x.run (s.at t d) = p at this ⊢
-  generalize y.run (S.at T D) = q at this ⊢
-  cases this with
-  | fuel => exact .fuel
-  | stuck =>
-    split
-    · exact .stuck
-    · exact .stuck
-  | ok g h => exact next _ _ _ _ g h d D hd
-  | returned g h => exact .returned g h
-  | hard h o y => exact .hard h o y
+theorem Sim.bind {x : EvalM α} {y : Nat → EvalM β} {f : α → EvalM γ} {g : Nat → β → EvalM δ} {Q' : Post γ δ}
+    (h : Sim t T x y s S Q R)
+    (next : ∀ a b s' S', Good s' S' → Q a b s' S' → Sim t T (f a) (fun N => g N b) s' S' Q' R) :
+    Sim t T (x >>= f) (fun N => y N >>= g N) s S Q' R := by
+  intro d
+  obtain ⟨K, h⟩ := h d
+  rw [runReadBind]
+  generalize x.run (s.at t d) = p at h ⊢
+  cases h with
+  | fuel => exact ⟨K, .fuel⟩
+  | stuck h =>
+    refine ⟨K, .stuck fun N D hN hD => ?_⟩
+    obtain ⟨w, M, e⟩ := h N D hN hD
+    exact ⟨w, M, by rw [runReadBind, e]⟩
+  | ok good q h =>
+    obtain ⟨K', h'⟩ := next _ _ _ _ good q d
+    refine ⟨max K K', h'.via fun N D hN hD => ⟨N, by omega, by omega, ?_⟩⟩
+    rw [runReadBind, h N D (by omega) (by omega)]
+  | returned g q h =>
+    refine ⟨K, .returned g q fun N D hN hD => ?_⟩
+    obtain ⟨D', e⟩ := h N D hN hD
+    exact ⟨D', by rw [runReadBind, e]⟩
+  | hard e h =>
+    refine ⟨K, .hard e fun N D hN hD => ?_⟩
+    obtain ⟨M, e, rest⟩ := h N D hN hD
+    exact ⟨M, by rw [runReadBind, e], rest⟩
 
-/-- Levels that the explicit run takes leave the other more. -/
-theorem Sim.leftNested {x : EvalM α} {y : EvalM β} (k : Nat) (h : Sim t T (c + 8 * k) x y s S Q R) :
-    Sim t T c (nested k x) y s S Q R := by
-  intro d D hd
+theorem Sim.leftNested {x : EvalM α} {y : Nat → EvalM β} (k : Nat) (h : Sim t T x y s S Q R) :
+    Sim t T (nested k x) y s S Q R := by
+  intro d
   rw [runReadNested]
   split
-  · exact .fuel
+  · exact ⟨0, .fuel⟩
   · rename_i enough
     have enough : ¬ d < k := enough
-    have := h (d - k) D (by omega)
+    obtain ⟨K, h⟩ := h (d - k)
+    refine ⟨K, ?_⟩
     rw [runReadBind]
-    change SimEnd t T d D Q R (match x.run (s.at t (d - k)) with
+    change SimEnd t T d Q R K y S (match x.run (s.at t (d - k)) with
       | (.ok a, s) => (releaseRead k a).run s
-      | (.error e, s) => (.error e, s)) _
-    generalize x.run (s.at t (d - k)) = p at this ⊢
-    generalize y.run (S.at T D) = q at this ⊢
-    cases this with
+      | (.error e, s) => (.error e, s))
+    generalize x.run (s.at t (d - k)) = p at h ⊢
+    cases h with
     | fuel => exact .fuel
-    | stuck => exact .stuck
-    | @ok a b s' S' g h =>
+    | stuck h => exact .stuck h
+    | @ok a b s' S' g q h =>
       have e : (releaseRead k a).run (s'.at t (d - k)) = (.ok a, s'.at t d) := by
         have : d - k + k = d := by omega
         change (Except.ok a, s'.at t (d - k + k)) = _
         rw [this]
       simp only [e]
-      exact .ok g h
-    | returned g h => exact .returned g h
-    | hard h o y => exact .hard h o y
+      exact .ok g q h
+    | returned g q h => exact .returned g q h
+    | hard e h => exact .hard e h
 
-/-- The other run may take the levels that it has to spare. -/
-theorem Sim.rightNested {x : EvalM α} {y : EvalM β} (k : Nat) (h : Sim t T c x y s S Q R) :
-    Sim t T (c + k) x (nested k y) s S Q R := by
-  intro d D hd
-  rw [runReadNested]
-  have enough : ¬ (S.at T D).depth < k := by change ¬ D < k; omega
-  rw [ite_eq_right (by simpa using enough)]
-  have := h d (D - k) (by omega)
-  rw [runReadBind]
-  change SimEnd t T d D Q R _ (match y.run (S.at T (D - k)) with
+/-- What a computation does with `k` levels less. -/
+theorem run_nested {y : EvalM β} {k D : Nat} (enough : k ≤ D) : (nested k y).run (S.at T D) =
+    match y.run (S.at T (D - k)) with
+      | (.ok a, s) => (.ok a, { s with depth := s.depth + k })
+      | (.error e, s) => (.error e, s) := by
+  rw [runReadNested, ite_eq_right (by change ¬ D < k; omega), runReadBind]
+  change (match y.run (S.at T (D - k)) with
       | (.ok a, s) => (releaseRead k a).run s
-      | (.error e, s) => (.error e, s))
-  generalize x.run (s.at t d) = p at this ⊢
-  generalize y.run (S.at T (D - k)) = q at this ⊢
-  cases this with
+      | (.error e, s) => (.error e, s)) = _
+  generalize y.run (S.at T (D - k)) = p
+  obtain ⟨r, M⟩ := p
+  cases r <;> rfl
+
+theorem Sim.rightNested {x : EvalM α} {y : Nat → EvalM β} (k : Nat) (h : Sim t T x y s S Q R) :
+    Sim t T x (fun N => nested k (y N)) s S Q R := by
+  intro d
+  obtain ⟨K, h⟩ := h d
+  refine ⟨K + k, ?_⟩
+  generalize x.run (s.at t d) = p at h ⊢
+  cases h with
   | fuel => exact .fuel
-  | stuck => exact .stuck
-  | @ok a b s' S' g h =>
-    have e : (releaseRead k b).run (S'.at T (D - k)) = (.ok b, S'.at T D) := by
-      have : D - k + k = D := by omega
-      change (Except.ok b, S'.at T (D - k + k)) = _
-      rw [this]
-    simp only [e]
-    exact .ok g h
-  | returned g h => exact .returned g h
-  | hard h o y => exact .hard h o y
+  | stuck h =>
+    refine .stuck fun N D hN hD => ?_
+    obtain ⟨w, M, e⟩ := h N (D - k) (by omega) (by omega)
+    exact ⟨w, M, by rw [run_nested (by omega), e]⟩
+  | @ok a b s' S' g q h =>
+    refine .ok g q fun N D hN hD => ?_
+    rw [run_nested (by omega), h N (D - k) (by omega) (by omega)]
+    change (Except.ok b, S'.at T (D - k + k)) = _
+    rw [Nat.sub_add_cancel (by omega)]
+  | returned g q h =>
+    refine .returned g q fun N D hN hD => ?_
+    obtain ⟨D', e⟩ := h N (D - k) (by omega) (by omega)
+    exact ⟨D', by rw [run_nested (by omega), e]⟩
+  | hard e h =>
+    refine .hard e fun N D hN hD => ?_
+    obtain ⟨M, e, rest⟩ := h N (D - k) (by omega) (by omega)
+    exact ⟨M, by rw [run_nested (by omega), e], rest⟩
 
 /-- Both take levels. -/
-theorem Sim.nested {x : EvalM α} {y : EvalM β} (k k' : Nat) (le : k' ≤ 8 * k)
-    (h : Sim t T c x y s S Q R) : Sim t T c (nested k x) (nested k' y) s S Q R := by
-  refine .leftNested k (.more (.rightNested k' h) (by omega))
+theorem Sim.nested {x : EvalM α} {y : Nat → EvalM β} (k k' : Nat) (h : Sim t T x y s S Q R) :
+    Sim t T (nested k x) (fun N => nested k' (y N)) s S Q R := .leftNested k (.rightNested k' h)
 
 /-- What the explicit run does alone: `x` from `s` runs out of its budget, or gives a result and a store
-that meet `P`, having had at least `k` levels. -/
-def Own (t : Thunk (List Name)) (k : Nat) (x : EvalM α) (s : St) (P : α → St → Prop) : Prop :=
+that meet `P`. -/
+def Own (t : Thunk (List Name)) (x : EvalM α) (s : St) (P : α → St → Prop) : Prop :=
   ∀ d, (∃ m, x.run (s.at t d) = (.error (.error .outOfFuel), m)) ∨
-    ∃ a st, x.run (s.at t d) = (.ok a, ({ s with store := st } : St).at t d) ∧ k ≤ d ∧ P a { s with store := st }
+    ∃ a st, x.run (s.at t d) = (.ok a, ({ s with store := st } : St).at t d) ∧ P a { s with store := st }
 
-/-- What the other run does alone: `y` from `S` gives `b` and leaves `S'`, given at least `k` levels. -/
-def Det (T : Thunk (List Name)) (k : Nat) (y : EvalM β) (S : St) (b : β) (S' : St) : Prop :=
-  ∀ D, k ≤ D → y.run (S.at T D) = (.ok b, S'.at T D)
+/-- What a computation does with any depth: `x` from `s` gives `a` and leaves `s'`. -/
+def Sure (t : Thunk (List Name)) (x : EvalM α) (s : St) (a : α) (s' : St) : Prop :=
+  ∀ d, x.run (s.at t d) = (.ok a, s'.at t d)
 
-theorem Own.pure {a : α} {P : α → St → Prop} (h : P a s) : Own t 0 (pure a) s P :=
-  fun _ => .inr ⟨a, s.store, rfl, Nat.zero_le _, h⟩
+/-- What the other run does alone: `y` from `S` gives `b` and leaves `S'`, once its fuel and its depth are
+large enough. -/
+def Det (T : Thunk (List Name)) (y : Nat → EvalM β) (S : St) (b : β) (S' : St) : Prop :=
+  ∃ K, ∀ N D, K ≤ N → K ≤ D → (y N).run (S.at T D) = (.ok b, S'.at T D)
 
-theorem Own.fuel {k : Nat} {P : α → St → Prop} : Own t k (fail .outOfFuel) s P := fun _ => .inl ⟨_, rfl⟩
+theorem Own.pure {a : α} {P : α → St → Prop} (h : P a s) : Own t (pure a) s P := fun _ => .inr ⟨a, s.store, rfl, h⟩
 
-theorem Own.weaken {k k' : Nat} {x : EvalM α} {P P' : α → St → Prop} (h : Own t k x s P) (le : k' ≤ k)
-    (imp : ∀ a s', P a s' → P' a s') : Own t k' x s P' := by
+theorem Own.fuel {P : α → St → Prop} : Own t (fail .outOfFuel) s P := fun _ => .inl ⟨_, rfl⟩
+
+theorem Own.weaken {x : EvalM α} {P P' : α → St → Prop} (h : Own t x s P) (imp : ∀ a s', P a s' → P' a s') : Own t x s P' := by
   intro d
-  rcases h d with h | ⟨a, st, e, hk, h⟩
+  rcases h d with h | ⟨a, st, e, h⟩
   · exact .inl h
-  · exact .inr ⟨a, st, e, by omega, imp _ _ h⟩
+  · exact .inr ⟨a, st, e, imp _ _ h⟩
 
-theorem Own.bind {k k' : Nat} {x : EvalM α} {f : α → EvalM γ} {P : α → St → Prop} {P' : γ → St → Prop}
-    (h : Own t k x s P)
-    (next : ∀ a st, P a { s with store := st } → Own t k' (f a) { s with store := st } P') :
-    Own t (max k k') (x >>= f) s P' := by
+/-- One computation after another. -/
+theorem Own.and {x : EvalM α} {f : α → EvalM γ} {P : α → St → Prop} {P' : γ → St → Prop} (h : Own t x s P)
+    (next : ∀ a st, P a { s with store := st } → Own t (f a) { s with store := st } P') : Own t (x >>= f) s P' := by
   intro d
   rw [runReadBind]
-  rcases h d with ⟨m, e⟩ | ⟨a, st, e, hk, h⟩
+  rcases h d with ⟨m, e⟩ | ⟨a, st, e, h⟩
   · exact .inl ⟨m, by rw [e]⟩
-  · rw [e]
-    rcases next a st h d with ⟨m, e⟩ | ⟨a, st, e, hk, h⟩
-    · exact .inl ⟨m, e⟩
-    · exact .inr ⟨a, st, e, by omega, h⟩
+  · rw [e]; exact next a st h d
 
-theorem Own.nested {k : Nat} (l : Nat) {x : EvalM α} {P : α → St → Prop} (h : Own t k x s P) :
-    Own t (k + l) (nested l x) s P := by
+theorem Own.nested (l : Nat) {x : EvalM α} {P : α → St → Prop} (h : Own t x s P) : Own t (nested l x) s P := by
   intro d
-  rw [runReadNested]
-  split
-  · exact .inl ⟨_, rfl⟩
-  · rename_i enough
-    have enough : ¬ d < l := enough
-    rw [runReadBind]
-    change (∃ m, (match x.run (s.at t (d - l)) with
-      | (.ok a, s) => (releaseRead l a).run s
-      | (.error e, s) => (.error e, s)) = _) ∨ ∃ a st, (match x.run (s.at t (d - l)) with
-      | (.ok a, s) => (releaseRead l a).run s
-      | (.error e, s) => (.error e, s)) = _ ∧ _
-    rcases h (d - l) with ⟨m, e⟩ | ⟨a, st, e, hk, h⟩
+  by_cases enough : l ≤ d
+  · rw [run_nested enough]
+    rcases h (d - l) with ⟨m, e⟩ | ⟨a, st, e, h⟩
     · exact .inl ⟨m, by rw [e]⟩
     · rw [e]
-      refine .inr ⟨a, st, ?_, by omega, h⟩
-      have : d - l + l = d := by omega
+      refine .inr ⟨a, st, ?_, h⟩
       change (Except.ok a, ({ s with store := st } : St).at t (d - l + l)) = _
-      rw [this]
+      rw [Nat.sub_add_cancel enough]
+  · rw [runReadNested, ite_eq_left (by change d < l; omega)]
+    exact .inl ⟨_, rfl⟩
 
-theorem Det.pure {b : β} {k : Nat} : Det T k (pure b) S b S := fun _ _ => rfl
+theorem Sure.pure {a : α} : Sure t (pure a) s a s := fun _ => rfl
 
-theorem Det.more {k k' : Nat} {y : EvalM β} {b : β} {S' : St} (h : Det T k y S b S') (le : k ≤ k') :
-    Det T k' y S b S' := fun D hD => h D (by omega)
+theorem Sure.bind {x : EvalM α} {f : α → EvalM γ} {a : α} {b : γ} {s' s'' : St} (h : Sure t x s a s')
+    (next : Sure t (f a) s' b s'') : Sure t (x >>= f) s b s'' := fun d => by rw [runReadBind, h d]; exact next d
 
-theorem Det.bind {k : Nat} {y : EvalM β} {g : β → EvalM δ} {b : β} {e : δ} {S' S'' : St}
-    (h : Det T k y S b S') (next : Det T k (g b) S' e S'') : Det T k (y >>= g) S e S'' := by
-  intro D hD
-  rw [runReadBind, h D hD]
-  exact next D hD
+theorem Sure.own {x : EvalM α} {a : α} {st : Array Value} (h : Sure t x s a { s with store := st }) :
+    Own t x s fun b s' => b = a ∧ s' = { s with store := st } := fun d => .inr ⟨a, st, h d, rfl, rfl⟩
 
-theorem Det.nested {k : Nat} (l : Nat) {y : EvalM β} {b : β} {S' : St} (h : Det T k y S b S') :
-    Det T (k + l) (nested l y) S b S' := by
-  intro D hD
-  rw [runReadNested]
-  rw [ite_eq_right (by change ¬ D < l; omega), runReadBind]
-  change (match y.run (S.at T (D - l)) with
-      | (.ok a, s) => (releaseRead l a).run s
-      | (.error e, s) => (.error e, s)) = _
-  rw [h (D - l) (by omega)]
-  have : D - l + l = D := by omega
+theorem Sure.det {y : EvalM β} {b : β} {S' : St} (h : Sure T y S b S') : Det T (fun _ => y) S b S' := ⟨0, fun _ D _ _ => h D⟩
+
+theorem Det.pure {b : β} : Det T (fun _ => pure b) S b S := Sure.pure.det
+
+theorem Det.succ {y : Nat → EvalM β} {b : β} {S' : St} (h : Det T (fun N => y (N + 1)) S b S') : Det T y S b S' := by
+  obtain ⟨K, h⟩ := h
+  refine ⟨K + 1, fun N D hN hD => ?_⟩
+  rw [← h (N - 1) D (by omega) (by omega)]
+  simp only [Nat.sub_add_cancel (show 1 ≤ N by omega)]
+
+theorem Det.up {y : Nat → EvalM β} {b : β} {S' : St} (h : Det T y S b S') : Det T (fun N => y (N + 1)) S b S' := by
+  obtain ⟨K, h⟩ := h
+  exact ⟨K, fun N D hN hD => h (N + 1) D (by omega) hD⟩
+
+theorem Det.bind {y : Nat → EvalM β} {g : Nat → β → EvalM δ} {b : β} {e : δ} {S' S'' : St} (h : Det T y S b S')
+    (next : Det T (fun N => g N b) S' e S'') : Det T (fun N => y N >>= g N) S e S'' := by
+  obtain ⟨K, h⟩ := h
+  obtain ⟨K', h'⟩ := next
+  exact ⟨max K K', fun N D hN hD => by rw [runReadBind, h N D (by omega) (by omega)]; exact h' N D (by omega) (by omega)⟩
+
+theorem Det.nested (l : Nat) {y : Nat → EvalM β} {b : β} {S' : St} (h : Det T y S b S') :
+    Det T (fun N => nested l (y N)) S b S' := by
+  obtain ⟨K, h⟩ := h
+  refine ⟨K + l, fun N D hN hD => ?_⟩
+  rw [run_nested (by omega), h N (D - l) (by omega) (by omega)]
   change (Except.ok b, S'.at T (D - l + l)) = _
-  rw [this]
+  rw [Nat.sub_add_cancel (by omega)]
 
 /-- What each run does alone, together. -/
-theorem Sim.apart {k k' : Nat} {x : EvalM α} {y : EvalM β} {P : α → St → Prop} {b : β} {S' : St}
-    (h : Own t k x s P) (h' : Det T k' y S b S') (le : k' ≤ 8 * k + c)
+theorem Sim.apart {x : EvalM α} {y : Nat → EvalM β} {P : α → St → Prop} {b : β} {S' : St}
+    (h : Own t x s P) (h' : Det T y S b S')
     (next : ∀ a st, P a { s with store := st } → Good { s with store := st } S' ∧ Q a b { s with store := st } S') :
-    Sim t T c x y s S Q R := by
-  intro d D hd
-  rcases h d with ⟨m, e⟩ | ⟨a, st, e, hk, h⟩
+    Sim t T x y s S Q R := by
+  intro d
+  obtain ⟨K, h'⟩ := h'
+  refine ⟨K, ?_⟩
+  rcases h d with ⟨m, e⟩ | ⟨a, st, e, h⟩
   · rw [e]; exact .fuel
-  · rw [e, h' D (by omega)]
+  · rw [e]
     obtain ⟨g, q⟩ := next a st h
-    exact .ok g q
+    exact .ok g q h'
 
 /-- The explicit run first does something alone. -/
-theorem Sim.bindLeft {k : Nat} {x : EvalM α} {f : α → EvalM γ} {y : EvalM δ} {P : α → St → Prop}
-    {Q : Post γ δ} (h : Own t k x s P)
-    (next : ∀ a st, P a { s with store := st } → Sim t T c (f a) y { s with store := st } S Q R) :
-    Sim t T c (x >>= f) y s S Q R := by
-  intro d D hd
+theorem Sim.bindLeft {x : EvalM α} {f : α → EvalM γ} {y : Nat → EvalM δ} {P : α → St → Prop}
+    {Q : Post γ δ} (h : Own t x s P)
+    (next : ∀ a st, P a { s with store := st } → Sim t T (f a) y { s with store := st } S Q R) :
+    Sim t T (x >>= f) y s S Q R := by
+  intro d
   rw [runReadBind]
-  rcases h d with ⟨m, e⟩ | ⟨a, st, e, hk, h⟩
-  · rw [e]; exact .fuel
-  · rw [e]; exact next a st h d D hd
+  rcases h d with ⟨m, e⟩ | ⟨a, st, e, h⟩
+  · rw [e]; exact ⟨0, .fuel⟩
+  · rw [e]; exact next a st h d
 
 /-- The other run first does something alone. -/
-theorem Sim.bindRight {k : Nat} {x : EvalM γ} {y : EvalM β} {g : β → EvalM δ} {b : β} {S' : St}
-    {Q : Post γ δ} (h : Det T k y S b S') (le : k ≤ c) (next : Sim t T c x (g b) s S' Q R) :
-    Sim t T c x (y >>= g) s S Q R := by
-  intro d D hd
-  rw [runReadBind, h D (by omega)]
-  exact next d D hd
+theorem Sim.bindRight {x : EvalM γ} {y : Nat → EvalM β} {g : Nat → β → EvalM δ} {b : β} {S' : St}
+    {Q : Post γ δ} (h : Det T y S b S') (next : Sim t T x (fun N => g N b) s S' Q R) :
+    Sim t T x (fun N => y N >>= g N) s S Q R := by
+  intro d
+  obtain ⟨K, h⟩ := h
+  obtain ⟨K', h'⟩ := next d
+  refine ⟨max K K', h'.via fun N D hN hD => ⟨N, by omega, by omega, ?_⟩⟩
+  rw [runReadBind, h N D (by omega) (by omega)]
 
 /-- The explicit run then does something alone. -/
-theorem Sim.thenLeft {x : EvalM α} {f : α → EvalM γ} {y : EvalM β} {Q' : Post γ β}
-    (h : Sim t T c x y s S Q R)
-    (next : ∀ a b s' S', Good s' S' → Q a b s' S' →
-      ∃ k, Own t k (f a) s' fun e s'' => Good s'' S' ∧ Q' e b s'' S') :
-    Sim t T c (x >>= f) y s S Q' R := by
-  have : Sim t T c (x >>= f) (y >>= Pure.pure) s S Q' R := by
-    refine h.bind fun a b s' S' g q => ?_
-    obtain ⟨k, own⟩ := next a b s' S' g q
-    exact Sim.apart own (Det.pure (k := 0)) (by omega) fun _ _ h => h
+theorem Sim.thenLeft {x : EvalM α} {f : α → EvalM γ} {y : Nat → EvalM β} {Q' : Post γ β}
+    (h : Sim t T x y s S Q R)
+    (next : ∀ a b s' S', Good s' S' → Q a b s' S' → Own t (f a) s' fun e s'' => Good s'' S' ∧ Q' e b s'' S') :
+    Sim t T (x >>= f) y s S Q' R := by
+  have : Sim t T (x >>= f) (fun N => y N >>= Pure.pure) s S Q' R :=
+    h.bind fun a b s' S' g q => Sim.apart (next a b s' S' g q) Det.pure fun _ _ h => h
   simpa using this
 
 /-- A computation that reads and changes nothing of the machine: it gives a result that meets `P`, or an
@@ -335,12 +386,13 @@ theorem Still.bind {x : EvalM α} {f : α → EvalM β} {P : α → Prop} {Q : �
 
 /-- Both runs compute the same. -/
 theorem Sim.still {x : EvalM α} {P : α → Prop} {Q : Post α α} (g : Good s S) (h : Still x P)
-    (next : ∀ a, (∀ m, x.run m = (.ok a, m)) → P a → Q a a s S) : Sim t T c x x s S Q R := by
+    (next : ∀ a, (∀ m, x.run m = (.ok a, m)) → P a → Q a a s S) : Sim t T x (fun _ => x) s S Q R := by
   obtain ⟨r, run, hard, meets⟩ := h
-  intro d D hd
-  rw [run, run]
+  intro d
+  refine ⟨0, ?_⟩
+  rw [run]
   cases r with
-  | ok a => exact .ok g (next a run (meets a rfl))
-  | error e => exact .hard (hard e rfl) g.output g.system
+  | ok a => exact .ok g (next a run (meets a rfl)) fun _ _ _ _ => run _
+  | error e => exact .hard (hard e rfl) fun _ _ _ _ => ⟨_, run _, g.output, g.system⟩
 
 end MojoGrimoire.Soundness.Ended

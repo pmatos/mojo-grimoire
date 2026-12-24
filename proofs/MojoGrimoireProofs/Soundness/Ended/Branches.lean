@@ -8,7 +8,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat} {κ : Ctx}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog] {κ : Ctx}
   {α β γ δ : Type}
 
 /-! # Branches and loops -/
@@ -52,15 +52,15 @@ theorem Left.more {a : After} {k k' : Nat} {e E : Env} (b : Left κ a env k e E 
   exact ⟨g, e, e', u, sc, i, f, Nat.le_trans le le'⟩
 
 /-- The test of a branch or of a loop. -/
-theorem testCond {n N : Nat} (E : ExprOk q n) (hN : 8 * n ≤ N) {e : Expr} (k : expr q h e = some h') (g : Good s S)
+theorem testCond {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some h') (g : Good s S)
     (sc : Scope s.store S.store h env) :
-    Sim t T 0 (do asBool (← evalExpr q n env e)) (do asBool (← evalExpr (stripProgram q) N env (stripExpr e))) s S
+    Sim t T (do asBool (← evalExpr q n env e)) (fun N => do asBool (← evalExpr (stripProgram q) N env (stripExpr e))) s S
       fun b b' s' S' => b' = b ∧ mayGive e b = true ∧ Moves h h' env s.store S.store s'.store S'.store := by
   have got : Gets (evalExpr q n env e false) fun v => ∀ w, literal e = some w → v = w := by
     cases lit : literal e with
     | none => intro _ _ _ _ _ e; cases e
     | some w => intro m a m' r w' e; cases e; exact (literal_gets q env lit k).2 n false m a m' r
-  refine ((E hN false false k g sc).gets got).bind fun v w s' S' g' ⟨⟨e, fl, m⟩, lit⟩ => ?_
+  refine ((E false false k g sc).gets got).bind fun v w s' S' g' ⟨⟨e, fl, m⟩, lit⟩ => ?_
   subst e
   refine Sim.still g' (still_asBool v) fun b _ e => ⟨rfl, ?_, m⟩
   unfold mayGive
@@ -79,6 +79,7 @@ theorem runBranches_plain {test : Expr → EvalM Value} {run : Env → List Stmt
   · exact absurd rfl (no _ _ rfl).1
   · simp only [bind_assoc]
 
+omit [NoCopies q] in
 theorem plain_cond {e : Expr} (k : expr q h e = some h') : (∀ f args, e = .call f args → f ≠ "$try" ∧ f ≠ "$finally") ∧
     ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" := by
   have plain : ∀ {f : Name}, plainCallee q f = true → f ≠ "$try" ∧ f ≠ "$finally" := by
@@ -87,37 +88,43 @@ theorem plain_cond {e : Expr} (k : expr q h e = some h') : (∀ f args, e = .cal
     exact ⟨k.1.2, k.2⟩
   have right : ∀ f args, stripExpr e = .call f args → f ≠ "$try" ∧ f ≠ "$finally" := by
     intro f args is
-    obtain ⟨f', args', e', way⟩ := call_shape k (by rw [is]; rfl)
-    cases is.symm.trans e'
-    rcases way with ⟨-, k⟩ | ⟨_, _, _, -, k⟩ <;> exact plain (call_method k)
+    obtain ⟨a, called, e', way⟩ := call_shape k (by rw [is]; rfl)
+    rw [is] at e'
+    cases called with
+    | method => rw [stripExpr] at e'; cases e'
+    | call =>
+      rw [stripExpr] at e'
+      cases e'
+      rcases way with ⟨-, k⟩ | ⟨_, _, _, -, k⟩ <;> exact plain (call_method k)
   exact ⟨fun f args is => right f (stripExprs args) (by rw [is, stripExpr]), right⟩
 
 /-- The statement `if`. -/
-theorem ifStep {n N : Nat} (E : ExprOk q n) (B : BlockOk q n) (hN : 8 * n + 7 ≤ N) {e : Expr} {a b : List Stmt} {x y r : After}
+theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : List Stmt} {x y r : After}
     (k : expr q h e = some h') (ka : (if mayGive e true then block q κ.muts h' a else some none) = some x)
     (kb : (if mayGive e false then block q κ.muts h' b else some none) = some y) (j : joinAfter (leave h' x) (leave h' y) = some r)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
-    Sim t T 0 (execStmt q (n + 1) false env (.ifElse e a b)) (execStmt (stripProgram q) (N + 1) false env (.ifElse
+    Sim t T (execStmt q (n + 1) false env (.ifElse e a b)) (fun N => execStmt (stripProgram q) (N + 1) false env (.ifElse
     (stripExpr e) (stripBlock a) (stripBlock b))) s S
       (Left κ r env s.store.size) (Back κ s.store.size) := by
   simp only [execStmt, Stmt.unmade?]
-  rw [runBranches_plain (plain_cond k).1, runBranches_plain (plain_cond k).2]
-  refine Sim.level (Sim.bind (Sim.noReturn ((testCond E (by omega) k g sc).more (by omega))) fun u u' s' S' g' ⟨e₁, may, m⟩ => ?_)
+  rw [runBranches_plain (plain_cond k).1]
+  simp only [runBranches_plain (plain_cond k).2]
+  refine Sim.level (Sim.bind (Sim.noReturn (testCond E k g sc)) fun u u' s' S' g' ⟨e₁, may, m⟩ => ?_)
   subst e₁
   have f' := m.frame sc i f
   have key : ∀ {b : List Stmt} {x : After}, block q κ.muts h' b = some x →
       (∀ {s'' S''}, Left κ (leave h' x) env s'.store.size env env s'' S'' →
       Left κ r env s'.store.size env env s'' S'') →
-      Sim t T 7 (do Functor.discard (nested 1 (execBlock q n false env b)); Pure.pure env)
-        (do Functor.discard (nested 1 (execBlock (stripProgram q) N false env (stripBlock b))); Pure.pure env) s' S'
+      Sim t T (do Functor.discard (nested 1 (execBlock q n false env b)); Pure.pure env)
+        (fun N => do Functor.discard (nested 1 (execBlock (stripProgram q) N false env (stripBlock b))); Pure.pure env) s' S'
         (Left κ r env s.store.size) (Back κ s.store.size) := by
     intro b x k to
-    have sim := (B (N := N) (by omega) (t := t) (T := T) k g' m.scope i f').more (c' := 7) (Nat.zero_le _)
-    have sim := Sim.nested (c := 7) 1 1 (by omega) (sim.mono (fun e E s S _ l => Left.leave (h :=
+    have sim := (B (t := t) (T := T) k g' m.scope i f')
+    have sim := Sim.nested 1 1 (sim.mono (fun e E s S _ l => Left.leave (h :=
         h') l i m.scope.length) fun _ _ _ _ _ b => Back.more b m.size)
     have eq : ∀ x : EvalM Env, (do Functor.discard x; Pure.pure env) = (do let _ ← x; Pure.pure env) := fun x => by
       simp only [Functor.discard, LawfulFunctor.map_const, Function.comp, bind_map_left]
-    rw [eq, eq]
+    simp only [eq]
     exact sim.bind fun _ _ s'' S'' g'' l => .pure g'' ((to l).more m.size)
   cases u' with
   | true =>
@@ -129,43 +136,64 @@ theorem ifStep {n N : Nat} (E : ExprOk q n) (B : BlockOk q n) (hN : 8 * n + 7 �
     simp only [ite_true, Bool.false_eq_true, ite_false] at kb ⊢
     exact key kb fun l => l.joinRight j
 
-theorem Sim.iterate {x : EvalM α} {y : EvalM β} {Q : Post α β} {R : RetPost} (sim : Sim t T c x y s S Q R) :
-    Sim t T c (Interp.iterate x) (Interp.iterate y) s S (fun u u' s' S' => u = true ∧ u' = true ∧ ∃ a b, Q a b s' S') R := by
-  intro d D hd
-  have run := sim d D hd
-  unfold Interp.iterate
-  rw [runReadBind, runReadBind]
-  change SimEnd t T d D _ _ ((tryCatch (do let _ ← x; Pure.pure true) _ : EvalM Bool).run (s.at t d))
-    ((tryCatch (do let _ ← y; Pure.pure true) _ : EvalM Bool).run (S.at T D))
-  rw [runTryCatch, runTryCatch, runReadBind, runReadBind]
-  generalize x.run (s.at t d) = p at run ⊢
-  generalize y.run (S.at T D) = p' at run ⊢
-  cases run with
+theorem Sim.iterate {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} {R : RetPost} (sim : Sim t T x y s S Q R) :
+    Sim t T (Interp.iterate x) (fun N => Interp.iterate (y N)) s S
+      (fun u u' s' S' => u = true ∧ u' = true ∧ ∃ a b, Q a b s' S') R := by
+  have run {γ : Type} (x : EvalM γ) (s : St) (t : Thunk (List Name)) (d : Nat) : (Interp.iterate x).run (s.at t d) =
+      match x.run (s.at t d) with
+      | (.ok _, m) => (.ok true, m)
+      | (.error (.exited k), m) => (.ok (k == .continueLoop), { m with depth := d })
+      | (.error e, m) => (.error e, m) := by
+    unfold Interp.iterate
+    rw [runReadBind]
+    change (tryCatch (do let _ ← x; Pure.pure true) _ : EvalM Bool).run (s.at t d) = _
+    rw [runTryCatch, runReadBind]
+    generalize x.run (s.at t d) = p
+    obtain ⟨r, m⟩ := p
+    cases r with
+    | ok a => rfl
+    | error e => cases e <;> rfl
+  intro d
+  obtain ⟨K, h⟩ := sim d
+  refine ⟨K, ?_⟩
+  rw [run]
+  generalize x.run (s.at t d) = p at h ⊢
+  cases h with
   | fuel => exact .fuel
-  | stuck => exact .stuck
-  | ok g k => exact .ok g ⟨rfl, rfl, _, _, k⟩
-  | returned g k => exact .returned g k
-  | @hard e _ _ k o y => cases e <;> first | exact k.elim | exact .hard k o y
+  | stuck h =>
+    refine .stuck fun N D hN hD => ?_
+    obtain ⟨w, M, e⟩ := h N D hN hD
+    exact ⟨w, M, by rw [run, e]⟩
+  | ok g k h => exact .ok g ⟨rfl, rfl, _, _, k⟩ fun N D hN hD => by rw [run, h N D hN hD]
+  | returned g k h =>
+    refine .returned g k fun N D hN hD => ?_
+    obtain ⟨D', e⟩ := h N D hN hD
+    exact ⟨D', by rw [run, e]⟩
+  | @hard e m k h =>
+    cases e <;> first
+      | exact k.elim
+      | (refine .hard k fun N D hN hD => ?_
+         obtain ⟨M, e, rest⟩ := h N D hN hD
+         exact ⟨M, by rw [run, e], rest⟩)
 
 /-- The rounds of a loop whose state `h` each round keeps. -/
 theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : expr q h e = some g₀)
     (kb : (if mayGive e true then block q κ.muts g₀ b else some none) = some x) (j : joinAfter (some h)
-    (leave h x) = some (some h)) {k₀ : Nat} : ∀ {n N : Nat},
-    (∀ m ≤ n, ExprOk q m ∧ BlockOk q m) → 8 * n + 7 ≤ N → ∀ {s S : St},
+    (leave h x) = some (some h)) {k₀ : Nat} : ∀ {n : Nat},
+    (∀ m ≤ n, ExprOk q m ∧ BlockOk q m) → ∀ {s S : St},
     Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store → k₀ ≤ s.store.size →
-    Sim t T 7 (loopTest env (evalExpr q n env e) (execBlock q n false env b) (execWhile q n false env e b))
-      (loopTest env (evalExpr (stripProgram q) N env (stripExpr e)) (execBlock (stripProgram q) N false env (stripBlock b))
+    Sim t T (loopTest env (evalExpr q n env e) (execBlock q n false env b) (execWhile q n false env e b))
+      (fun N => loopTest env (evalExpr (stripProgram q) N env (stripExpr e)) (execBlock (stripProgram q) N false env (stripBlock b))
         (execWhile (stripProgram q) N false env (stripExpr e) (stripBlock b))) s S
       (Left κ (if mayGive e false then some g₀ else none) env k₀) (Back κ k₀)
-  | 0, N, _, _, s, S, _, _, _, _, _ => fun _ _ _ => .fuel
-  | n + 1, N, ok, hN, s, S, g, sc, i, f, le => by
+  | 0, _, s, S, _, _, _, _, _ => Sim.fuel
+  | n + 1, ok, s, S, g, sc, i, f, le => by
     have eq : ∀ {test : EvalM Value} {body next : EvalM Env}, loopTest env test body next = (do
         let u ← (do asBool (← test))
         if u then do if ← Interp.iterate body then next else Pure.pure env else Pure.pure env) := by
       intro test body next; unfold loopTest; simp only [bind_assoc]
-    rw [eq, eq]
-    refine Sim.bind (Sim.noReturn ((testCond (ok _ (Nat.le_refl _)).1 (by omega) k g sc).more
-      (by omega))) fun u u' s' S' g' ⟨e₁, may, m⟩ => ?_
+    simp only [eq]
+    refine Sim.bind (Sim.noReturn ((testCond (ok _ (Nat.le_refl _)).1 k g sc))) fun u u' s' S' g' ⟨e₁, may, m⟩ => ?_
     subst e₁
     have f' := m.frame sc i f
     cases u' with
@@ -176,22 +204,22 @@ theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : exp
     | true =>
       rw [may] at kb
       simp only [ite_true] at kb ⊢
-      have sim := ((ok _ (Nat.le_refl _)).2 (N := N) (by omega) (t := t) (T := T) kb g' m.scope i f').more (c' := 7) (Nat.zero_le _)
+      have sim := ((ok _ (Nat.le_refl _)).2 (t := t) (T := T) kb g' m.scope i f')
       have sim := Sim.iterate (sim.mono (fun e E s S _ l => ((Left.leave (h := h) l i sc.length).joinRight j).more (Nat.le_trans le m.size))
         fun _ _ _ _ _ b => Back.more b (Nat.le_trans le m.size))
       refine sim.bind fun u u' s'' S'' g'' ⟨e₁, e₂, _, _, l⟩ => ?_
       subst e₁ e₂
       obtain ⟨h₁, e₁, -, -, sc'', -, f'', le''⟩ := l
       cases e₁
-      obtain ⟨N, rfl⟩ : ∃ m, N = m + 1 := ⟨N - 1, by omega⟩
+      refine Sim.succ ?_
       simp only [ite_true, execWhile]
-      exact roundsStep k (by rw [may]; simpa only [ite_true] using kb) j (fun m hm => ok m (by omega)) (by omega) g'' sc'' i f'' le''
+      exact roundsStep k (by rw [may]; simpa only [ite_true] using kb) j (fun m hm => ok m (by omega)) g'' sc'' i f'' le''
 
 /-- The statement `while`. -/
-theorem whileStep {n N : Nat} (ok : ∀ m ≤ n, ExprOk q m ∧ BlockOk q m) (hN : 8 * n + 7 ≤ N) {e : Expr} {b : List Stmt} {a : After}
+theorem whileStep {n : Nat} (ok : ∀ m ≤ n, ExprOk q m ∧ BlockOk q m) {e : Expr} {b : List Stmt} {a : After}
     (k : stmt q κ.muts h (.whileLoop e b) = some a)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
-    Sim t T 0 (execStmt q (n + 1) false env (.whileLoop e b)) (execStmt (stripProgram q) (N + 1) false env (.whileLoop
+    Sim t T (execStmt q (n + 1) false env (.whileLoop e b)) (fun N => execStmt (stripProgram q) (N + 1) false env (.whileLoop
     (stripExpr e) (stripBlock b))) s S
       (Left κ a env s.store.size) (Back κ s.store.size) := by
   simp only [stmt, Stmt.unmade?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at k
@@ -209,7 +237,7 @@ theorem whileStep {n N : Nat} (ok : ∀ m ≤ n, ExprOk q m ∧ BlockOk q m) (hN
         obtain ⟨rfl, names⟩ := joined_some j
         exact sc.join names
     simp only [execStmt, Stmt.unmade?]
-    exact Sim.level (Sim.nested 1 1 (by omega) (roundsStep k kb (by simpa using j') ok hN g sc' i f (Nat.le_refl _)))
+    exact Sim.level (Sim.nested 1 1 (roundsStep k kb (by simpa using j') ok g sc' i f (Nat.le_refl _)))
   · cases k'
 
 end MojoGrimoire.Soundness.Ended
