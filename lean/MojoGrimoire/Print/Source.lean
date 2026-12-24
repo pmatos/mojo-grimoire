@@ -139,13 +139,14 @@ imports of `helperImports` and of the generic types of the library that they
 use: apply, or call as the callee beside its name. A type that the program
 declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let decls := helperImports prog ++ decls
   let text := "\n".intercalate decls.flatten
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
     | e => e) != prog
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
     fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
-  helperImports prog ++ used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
+  used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
 trait it stands for. One with no members holds `pass`. -/
