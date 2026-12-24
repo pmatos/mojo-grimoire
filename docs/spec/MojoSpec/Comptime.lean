@@ -9,6 +9,7 @@ import MojoSpec.Comptime.Evaluate
 import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
@@ -24,6 +25,7 @@ import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Symbolic
+import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Captures
 import MojoSpec.Comptime.CaptureList
@@ -33,6 +35,8 @@ import MojoSpec.Comptime.Hidden
 import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
 import MojoSpec.Parse.BuildSource
+import MojoSpec.Parse.DTypeSource
+import MojoSpec.Core.DType
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -85,6 +89,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.MadeStructs "Values of structs from compile time" MojoSpec.Comptime.MadeStructs (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
@@ -111,6 +117,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Expand "The program without compile-time code" MojoSpec.Comptime.Expand (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Captures "The variables that a body uses" MojoSpec.Comptime.Captures (level := 1)}
@@ -128,3 +136,7 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.DTypeSource "The type DType" MojoSpec.Parse.DTypeSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.DType "The number behind a DType" MojoSpec.Core.DType (level := 1)}

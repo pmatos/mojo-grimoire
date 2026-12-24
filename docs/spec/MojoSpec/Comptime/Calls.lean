@@ -21,6 +21,14 @@ A closure has no method that the program can name, and a member of one is a vari
 captures by `var`.
 :::
 
+:::readable MojoGrimoire.Comptime.rebound?
+*Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
+declaration use what is known of a parameter: below
+`comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
+`rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
+reach it. `rebind` of a value that is no number is outside the subset.
+:::
+
 :::readable MojoGrimoire.Comptime.clauseStep
 *Rule: comprehensions.* A name that a comprehension binds hides a constant or a
 parameter of the same name within it. A comprehension in compile-time code is
@@ -42,13 +50,15 @@ MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 6480158022840408284
+MojoGrimoire.Comptime.methodCall 211868224488859510
 
-MojoGrimoire.Comptime.methodStep 3402972861620306480
+MojoGrimoire.Comptime.methodStep 1199522886708483303
 
-MojoGrimoire.Comptime.callStep 13828738102923369844
+MojoGrimoire.Comptime.callStep 9285421864316452933
 
-MojoGrimoire.Comptime.exprStep 8185907185801252552
+MojoGrimoire.Comptime.exprStep 8154025094164391311
+
+MojoGrimoire.Comptime.rebound? 5396950023555855006
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
 

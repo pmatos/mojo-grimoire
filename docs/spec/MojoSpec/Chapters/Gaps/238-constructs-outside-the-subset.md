@@ -51,8 +51,8 @@ def main():
   for `print(xs.__unsafe_is_trivially_deinitable)` on a list of integers
   ([#977](https://github.com/pmatos/mojo-grimoire/issues/977)).
 - A member of an array that takes or gives a type the specification does
-  not define yet, such as `write_to`, `__iter__`, `__hash__`,
-  `unsafe_ptr` or `get_type_name`, and the private members of an array,
+  not define yet, such as `write_to`, `__iter__`, `__hash__`
+  or `get_type_name`, and the private members of an array,
   such as `_array`
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
@@ -95,7 +95,7 @@ def main():
   ([#1405](https://github.com/pmatos/mojo-grimoire/issues/1405)).
 - A use of a member of `List` whose types the specification does not
   define yet, such as `xs.try_index(2)`,
-  `xs.write_to(w)`, `xs.unsafe_ptr()`, or a private member such as
+  `xs.write_to(w)`, or a private member such as
   `xs._storage` or `xs._storage_ptr()`, and a bare `xs.__init__` or
   `xs.__deinit__` that is not called
   ([#975](https://github.com/pmatos/mojo-grimoire/issues/975)). So is a keyword

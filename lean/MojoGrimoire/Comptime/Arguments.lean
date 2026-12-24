@@ -1,5 +1,5 @@
 import MojoGrimoire.Comptime.Request
-import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
@@ -39,12 +39,6 @@ def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).g
 def mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
 
-/-- The value that the size `k` of an array or a vector stands for. -/
-def State.sizeValue (st : State) (k : Nat) : Expr :=
-  match st.sizes.find? (·.2 == k) with
-  | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
-  | none => .int k
-
 mutual
 /-- Compares the type `p` of a parameter of a call with the type `u` of its
 argument, and gives what this tells of the open parameters. `structs` and
@@ -64,11 +58,13 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
           | .place (.var x) => paramName x
           | _ => ""
         let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let f := u.vector?.elim f fun v => matchArg st n t (.value (st.dtypeOf v.lane) dtypeTy) f
         let f := match u.vector? with
           | some v => if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f
           | none => f
         let text := Print.exprText 0 k
         if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f
+      | some ("Scalar", [.brackets [(_, t)]]), .num v => matchArg st n t (.value (st.dtypeOf v) dtypeTy) f
       | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
         | some (s, params) =>
           if s != h then f else
@@ -101,9 +97,13 @@ value `m` that it has in the type of the argument. -/
 def matchArg (st : State) : Nat → Expr → Meaning → Found → Found
   | 0, _, _, f => f
   | n + 1, e, m, f => match e, m with
-    | .place (.var x), m => f.add x m
+    | .place (.var x), m =>
+      match m, nameParts x with
+      | .type u, some _ => matchTy st n (.struct x) u f
+      | _, _ => f.add x m
     | .place (.field (.var "Self") x), m => f.add x m
     | .call "$type" [.list t []], .type u => matchTy st n t u f
+    | .place (.index (.var "Scalar") t), .type (.num v) => matchArg st n t (.value (st.dtypeOf v) dtypeTy) f
     | .place (.index (.var "List") (.list t [])), .type u => matchTy st n t u f
     | _, _ => f
 end
@@ -157,7 +157,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => if isStaticType k && (← sourceStruct? k).isNone then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).all isLibraryDType then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant
@@ -234,6 +234,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       let ms ← es.mapM (argumentFor r static (own bound) { p with kind := .either })
       let t := (ms.head?.bind fun | .value _ t => some t | _ => none).getD .int
       let es := ms.filterMap fun | .value e _ => some e | _ => none
+      let es ← if t == dtypeTy then es.mapM (runningDType r) else pure es
       -- Of no type, so that a use of it makes it whatever its type.
       bound := bound ++ [(p.name, .value (.list (.array t es.length) es) .unknown)]
     | _, e :: _ => bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
@@ -279,6 +280,19 @@ that `why` says do not fit. -/
 def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | .unexpected x => .unexpectedKeyword x
   | _ => .arityMismatch g k n
+
+/-- The name of the method `m` of the library with `brackets` after it, in which
+the constants of the scope `sc` have their values: `v.slice[K]()` for `K` = 2
+is `v.slice[2]()`. -/
+def libraryName (r : Reader) (sc : Scope) (m : Name) (brackets : List BracketArg) : M Name := do
+  if brackets.isEmpty then return m
+  let args ← brackets.mapM fun (x, e) => do
+    let e ← if e matches .place (.field (.var "DType") _) then pure e else
+      match ← r.meaning { sc with static := true } .unknown e with
+      | .value e _ => pure e
+      | _ => pure e
+    pure (x.elim "" (· ++ "=") ++ Print.exprText 0 e)
+  pure s!"{m}[{", ".intercalate args}]"
 
 /-- What the arguments of a call, which stand in the scope `sc` beside the
 types of the parameters that they fill, tell of the parameters in brackets

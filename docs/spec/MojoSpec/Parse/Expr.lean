@@ -42,12 +42,6 @@ named `List` follows the ordinary rules for variables.
 `^` is also binary XOR. `^` after a term is XOR when the next token of the logical line can start
 an expression and is not `.`, and a transfer otherwise.
 
-:::readable MojoGrimoire.Parse.indexWithSelf MojoGrimoire.Parse.writtenIndex
-*Definition: the index in an annotation.* An index that stands where a type
-argument is expected is read as an expression from the text that the
-annotation keeps. Within a struct, `Self` there designates that struct.
-:::
-
 :::readable MojoGrimoire.Parse.expr MojoGrimoire.Parse.assignRest MojoGrimoire.Parse.valueExpr MojoGrimoire.Parse.condRest MojoGrimoire.Parse.orRest MojoGrimoire.Parse.andExpr MojoGrimoire.Parse.andRest MojoGrimoire.Parse.notExpr MojoGrimoire.Parse.comparand MojoGrimoire.Parse.compareRest MojoGrimoire.Parse.chainLinks MojoGrimoire.Parse.arith MojoGrimoire.Parse.arithRest MojoGrimoire.Parse.unaryExpr MojoGrimoire.Parse.powRest MojoGrimoire.Parse.chain MojoGrimoire.Parse.argList MojoGrimoire.Parse.sliceBound MojoGrimoire.Parse.trailers MojoGrimoire.Parse.primary MojoGrimoire.Parse.templateParts MojoGrimoire.Parse.exprList MojoGrimoire.Parse.annotation (pin := MojoGrimoire.Parse.binaryLevels) MojoGrimoire.Parse.braces MojoGrimoire.Parse.keywordIndex
 *Definition: expressions.* An index that has a name may be a slice, as in
 `s[byte=1:3]`.
@@ -59,7 +53,7 @@ e & ::= & p \mathrel{:=} e \\
  & \mid & e~(\mathit{cmp}~e)^+ \qquad \mathit{cmp} ::= {<} \mid {\le} \mid {>} \mid {\ge} \mid {==} \mid {\ne} \mid \mathsf{is} \mid \mathsf{is}~\mathsf{not} \mid \mathsf{in} \mid \mathsf{not}~\mathsf{in} \\
  & \mid & e \mathbin{|} e \mid e \mathbin{\hat{}} e \mid e \mathbin{\&} e \mid e \ll e \mid e \gg e \\
  & \mid & e + e \mid e - e \mid e * e \mid e~/~e \mid e~/\!/~e \mid e \mathbin{\%} e \\
- & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \\
+ & \mid & -e \mid +e \mid \sim e \mid e \mathbin{*\!*} e \mid \mathsf{var}~x \mid \mathsf{ref}~x \\
  & \mid & p \mid p\,\hat{} \mid p.\mathsf{copy}() \mid p.m(e^*) \mid f(e^*) \mid f[e, e^+](e^*) \\
  & \mid & n \mid c \times 10^{p} \mid \mathit{string} \mid \mathit{tstring}^+ \mid \mathsf{True} \mid \mathsf{False} \mid (e) \\
  & \mid & [e^*] \mid \mathsf{List}[\mathit{type}](e^*) \\
@@ -84,7 +78,9 @@ Comparisons, `is`, `is not`, `in` and `not in` among them, chain: `a < b < c` is
 `a < b` with `c`. `not` takes the comparisons that follow it or another `not`, also
 as the right operand of a comparison: `a == not b < c` is `a == (not b < c)`. After
 the first comparison of a chain `is not x` is `is (not x)`, and `not in` is a syntax
-error.
+error. `not` may also start the operand of any other operator.
+`var x` and `ref x` are read where an operand may stand, but only a target of an
+assignment may be one.
 Unary `-`, `+` and `~` associate to the right, so `~-x` inverts `-x`. `**`
 takes a postfix chain on its left and a unary expression on its right.
 A negated integer literal is a negative literal. A postfix chain starts
@@ -103,7 +99,8 @@ it does not start an operand; otherwise it is binary XOR. So $`p\,\hat{}`
 ends a chain, what follows it being an operator or the end of the
 expression, unless `.` follows it: then it is the place $`p\,\hat{}`,
 whose fields and methods the chain goes on to read, as in `p^.f` and
-`p^.m(…)`. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
+`p^.m(…)`. A `^` after a transfer, or after an operator expression in parentheses,
+adds nothing. The name after `.` may be a keyword (`memberName`). `Scalar[DType.t]` and `SIMD[DType.t, n]` name a type of numbers or vectors
 (`simdArguments`), and `x.cast[DType.t]()` converts `x` to that type. A
 missing name is a syntax error on the line of the dot, even when the
 next token is on a later line. `fn`,
@@ -134,6 +131,13 @@ name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
 The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
+`Pointer[Int, o].unsafe_dangling()` (`pointerFrom`) and the casts of a pointer
+(`pointerCast`) are read here too. `size_of[T]()` and `align_of[T]()` are the
+sizes of the type $`T` when the program imports them and no local variable has
+the name (`layoutQuestion`).
+`Layout[T](length=n)` asks for memory (`layoutLength?`).
+`Atomic[T](e)` makes an `Atomic`, and `Atomic[T].m(…)` calls one of its
+operations by the name of the type (`appliedCall`).
 :::
 
 ```pins
@@ -147,23 +151,19 @@ MojoGrimoire.Parse.andRest 15482247339797834089
 
 MojoGrimoire.Parse.notExpr 7066305907765736376
 
-MojoGrimoire.Parse.unaryExpr 11308631205448026261
+MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 15722143107952898222
+MojoGrimoire.Parse.trailers 13442399224896181046
 
-MojoGrimoire.Parse.primary 4456689208518978434
+MojoGrimoire.Parse.primary 14071416976587696218
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 11639812638988729287
 
 MojoGrimoire.Parse.annotation 1230914507192336700
-
-MojoGrimoire.Parse.indexWithSelf 17945998974165624089
-
-MojoGrimoire.Parse.writtenIndex 7442698545506470241
 
 MojoGrimoire.Parse.arith 10446449266142932724
 
@@ -177,7 +177,7 @@ MojoGrimoire.Parse.argList 9064142663652099344
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 
-MojoGrimoire.Parse.braces 12097394935735203308
+MojoGrimoire.Parse.braces 8247059922310483049
 
 MojoGrimoire.Parse.assignRest 11619950056637455950
 

@@ -1,0 +1,26 @@
+{
+  "note": "Probes of tests/sweep/number-generic/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "number-generic/bo_ctor_two": 2052,
+    "number-generic/bo_overload_dt": 2052,
+    "number-generic/bo_overload_int": 2052,
+    "number-generic/bo_trait": 2052,
+    "number-generic/dt_all_f": 2052,
+    "number-generic/dt_from_str2": 2052,
+    "number-generic/dt_match": 2052,
+    "number-generic/dt_mix_dunder": 2052,
+    "number-generic/dt_size": 2052,
+    "number-generic/dt_static": 2052,
+    "number-generic/sc_struct_ops": 2052,
+    "number-generic/ve_alias": 2052,
+    "number-generic/ve_auto": 2052,
+    "number-generic/ve_auto_dtype": 2052,
+    "number-generic/ve_auto_two": 2052,
+    "number-generic/ve_auto_two_indep": 2052,
+    "number-generic/ve_auto_two_lit": 2052,
+    "number-generic/ve_auto_two_lit_first": 2052,
+    "number-generic/ve_cast": 2052,
+    "number-generic/ve_len_other": 2052,
+    "number-generic/ve_reduce_doc": 2052
+  }
+}

@@ -202,7 +202,7 @@ def unmoveExpr : Expr → Expr
     let op := dyingOnce (.method (unmovePlace p) m (unmoveExprs es)) (deathsAmong es)
     dropsAround op (deathsAmong es) ((if p.heldIn y then [.var y] else []) ++ pre) early post
   | .withDrops e pre early post =>
-    match (Expr.withDrops e pre early post).movedVar?, pre, post with
+    match (Expr.withDrops e pre early post).movedVar?, pre, early ++ post with
     | some x, _, _ => .transfer (.var x)
     | none, [.var x], [.var y] => if x == y then unmoveExpr e else dropsAround (unmoveExpr e) (deathsWithin e) pre early post
     | none, _, _ => dropsAround (unmoveExpr e) (deathsWithin e) pre early post
@@ -242,8 +242,9 @@ def unmoveStmt : Stmt → Stmt
   | .dropIfPresent p => .dropIfPresent (unmovePlace p)
 
 /-- The block `b`, each statement as `unmoveStmt` gives it. A copy that is
-not made (`unmadeOf`) is read as one that is made and then destroyed; the
-result of a `return` is destroyed by the cleanup that it goes to. -/
+not made (`unmadeOf`), and the unread result of a call (`unreadOf`), are read
+as made and then destroyed; the result of a `return` is destroyed by the
+cleanup that it goes to. -/
 def unmoveBlock : List Stmt → List Stmt
   | [] => []
   | s :: rest => unmoveStmt s :: ((s.unmade?.toList.filter (·.1 != resultName)).map fun (y, _) => .drop (.var y)) ++ unmoveBlock rest

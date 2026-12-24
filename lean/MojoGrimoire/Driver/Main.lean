@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.FirstError
 import MojoGrimoire.Driver.Files
 import MojoGrimoire.Driver.Surroundings
 import MojoGrimoire.Interp.Run
@@ -112,7 +113,9 @@ def RunError.name : RunError → String
   | .outOfFuel => "outOfFuel"
   | .indexOutOfBounds => "indexOutOfBounds"
   | .negativePower => "negativePower"
+  | .noValueAt n what => s!"noValueAt (address {n}: {what})"
   | .raised msg => s!"raised ({msg})"
+  | .exited code => s!"exit ({code % 256})"
   | .stuck what => s!"stuck ({what})"
 
 /-- The fuel of a run unless the command line gives another. -/
@@ -260,7 +263,7 @@ def main (args : List String) : IO UInt32 := do
     | .print _ => return (← printBack source)
     | .run _ options => pure options
   if importsFiles source then return ← runFiles file source options
-  match MojoGrimoire.Parse.parseSubset source (file : System.FilePath).fileStem with
+  match MojoGrimoire.Parse.readProgram source (file : System.FilePath).fileStem with
   | .error (.syntax e) => reportSyntax s!"line {e.line}" e.message
   | .error (.outside o) => reportOutside s!"line {o.line}" o.message
   | .error (.rejected r) => reportRejected "" r

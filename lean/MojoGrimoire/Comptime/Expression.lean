@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.TraitDefaults
+import MojoGrimoire.Comptime.MadeStructs
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -31,11 +32,11 @@ def madeImplicitly (prog : Program) : Ty → Bool
   | _ => true
 
 /-- The expression that a use of `m`, named `x`, is in the scope `sc`. -/
-def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
+def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   match m with
   | .value e t =>
     if t == lengthTy then outside "a number of lanes as a value"
-    if t == dtypeTy then outside "a value of `DType`"
+    if t == dtypeTy then return ← runningDType r e
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
   | .type _ | .traits _ => erroneous sc (.valueAsType x)
@@ -55,6 +56,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
+  | .listIter _ (.pointer ..) => .list t args
   | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
 /-- The initializers of the struct `s` as written, by their names in
@@ -185,13 +187,13 @@ def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
-  | some .dynamic => if sc.static then heldPlaceOf (← use sc (placeRoot p) .dynamic) else pure p
+  | some .dynamic => if sc.static then heldPlaceOf (← use r sc (placeRoot p) .dynamic) else pure p
   | some (.value (.place q) _) => pure q
-  | some (.held q) => if sc.static then heldPlaceOf (← use sc (placeRoot p) (.held q)) else pure q
-  | some m@(.value ..) => heldPlaceOf (← use sc "" m)
+  | some (.held q) => if sc.static then heldPlaceOf (← use r sc (placeRoot p) (.held q)) else pure q
+  | some m@(.value ..) => heldPlaceOf (← use r sc "" m)
   | some (.type (.struct s)) => pure (.var s)
   | some (.type t) => pure (.var (Print.tyText t))
-  | some m => heldPlaceOf (← use sc (placeRoot p) m)
+  | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => match p with
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)

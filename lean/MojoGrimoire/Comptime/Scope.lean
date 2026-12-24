@@ -48,8 +48,9 @@ variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
 that it may use no variable and a constant in it needs no copy; for a
 type, whether it may leave out its arguments in brackets (`open_`); the
-claims that are known to hold there (`facts`); and how many of the names
-stand around the block (`around`). -/
+claims that are known to hold there (`facts`); how many of the names
+stand around the block (`around`); and the declarations of the constants whose
+values need this one (`finding`). -/
 structure Scope where
   names : List (Name × Meaning) := []
   within : FunDecl
@@ -59,6 +60,7 @@ structure Scope where
   open_ : Bool := false
   facts : List Claim := []
   around : Nat := 0
+  finding : List Name := []
 
 /-- What the name `x` in a call stands for: the function of the program that a
 name of a function inside another is, and otherwise `x`. -/
@@ -130,6 +132,8 @@ so that it takes its turn among the other errors. -/
 structure State where
   source : Program
   checking : Bool
+  /-- Whether the program is what stands before a syntax error. -/
+  cut : Bool := false
   out : Program := { structs := [], funs := [] }
   /-- The bodies that the run reaches, the next one first. -/
   pending : List Task := []
@@ -161,6 +165,9 @@ structure State where
   symbols : List (String × Name) := []
   /-- The unknown sizes of arrays, by the texts of their values. -/
   sizes : List (String × Nat) := []
+  /-- The values of `DType` that are not known, by their normal forms: the
+  number type with the index of one stands for it. -/
+  dtypes : List (String × Expr) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
   /-- What surrounds the functions inside others, by their names in `source`. -/

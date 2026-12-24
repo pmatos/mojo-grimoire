@@ -76,7 +76,7 @@ def writerCall (s : Name) : FunDecl :=
 /-- The text that the value `v` writes: a struct's is what its writer
 appends to an empty `String`, which `call` runs (`writerCall`, #1333), a
 list's or an array's what its elements write, between brackets and
-separated by `, `, and any other value's is its `show`. -/
+separated by `, `, a pointer's is outside the subset, and any other value's is its `show`. -/
 def writeValue (call : GetterCall) : Value → EvalM String
   | .struct s fs => do
     let self ← alloc (.struct s fs)
@@ -88,6 +88,7 @@ def writeValue (call : GetterCall) : Value → EvalM String
   | .list vs _ => do
     let texts ← vs.toList.attach.mapM fun ⟨v, _⟩ => writeValue call v
     pure ("[" ++ ", ".intercalate texts ++ "]")
+  | .pointer _ => throw (.outside "the text of a pointer")
   | v => pure v.show
 decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
 
@@ -160,7 +161,7 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
   let v ← match init with
     | some e => eval e
     | none => blank
-  pure ((x, ⟨← alloc v.narrow, true, t, false, none⟩) :: env)
+  pure ((x, ⟨← allocAs t v.narrow, true, t, false, none⟩) :: env)
 
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
@@ -249,7 +250,7 @@ it with the elements of its argument after its own. -/
 def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : List Value) : EvalM Result := do
   match m, vs with
   | "append", [v] => do
-    writeRef r (.list (es.push v) (grownCapacity cap (es.length + 1)))
+    writeRef r (.refilled es cap (es.push v) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "pop", [] => do
     let some v := es[es.length - 1]? | fail .indexOutOfBounds
@@ -260,7 +261,7 @@ def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : Lis
     let j ← position es.length (← asInt k)
     let some v := es[j]? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list (.ofList (es.toList.eraseIdx j)) cap)
+    writeRef r (.refilled es cap (.ofList (es.toList.eraseIdx j)))
     pure (.value w)
   | m, [v] => match BinOp.ofMethod m, concatLength m, v with
     | some op, _, _ => do pure (.value (← binary op (.list es cap) v))

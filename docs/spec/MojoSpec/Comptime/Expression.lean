@@ -26,7 +26,7 @@ program here.
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`. The arguments of an array's type are its elements, unless
-one is given by name.
+one is given by name. A pointer's type takes an address, given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
@@ -52,9 +52,9 @@ brackets: `arityMismatch`.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 13267849396856051427
+MojoGrimoire.Comptime.use 3590265661426759584
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 3440478470858900245
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
@@ -72,5 +72,5 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 9396597414145430228
+MojoGrimoire.Comptime.placeStep 15866867285567432717
 ```

@@ -107,7 +107,7 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 
 /-- The generic types of the library that a file names only once it imports
 them. -/
-def importedGenerics : List Name := ["Set", "DictEntry"]
+def importedGenerics : List Name := ["Set", "DictEntry", "Atomic"] ++ importedOwners
 
 /-- What the name `s` before brackets begins the text of. In a file that does
 not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which
@@ -176,7 +176,7 @@ def atUnitIndex : P Bool := do
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
 none before the arguments of a call, `f[](x)`, or those of an operation on
-vectors, `v.slice[4]()` (`vectorParameters`). The name of a unit, as in
+vectors, `v.slice[4]()` (`vectorParameters`, `laneMoves`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -185,7 +185,7 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
-    let operation := vectorParameters.contains x && called st.toks
+    let operation := (vectorParameters ++ laneMoves).contains x && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
       | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"

@@ -171,7 +171,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .assign p e => do
     match ← r.known sc p with
     | some (.value ..) | some (.family _) => reject sc (.immutablePlace p)
-    | some .uncaptured => let _ ← use sc (placeRoot p) .uncaptured
+    | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
     pure (simple (.assign (← r.place sc p) (← r.expr sc e)))
   | .expr (.call "$ctassert" (c :: _)) => do
@@ -179,7 +179,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { out := [], scope := sc }
   | .expr (.call f [.place p, e]) => do
     if augOps.any (·.1 == f) then
-      if (← r.known sc p) matches some (.value ..) then reject sc (.immutablePlace p)
+      if let some m ← r.known sc p then
+        -- A value or a type is no variable, so nothing changes it.
+        unless m matches .dynamic do reject sc (.immutablePlace p)
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
     let e ← r.expr sc e
