@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Parse.ForeignSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.SystemSource
@@ -236,13 +237,17 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let asked := fun (xs : List (Name × String)) => xs.filter fun (x, _) => imports.contains x && !taken x
   let system := asked (osSources ++ osPathSources)
   let outputs := asked descriptorSources
+  let errors := asked errorSources
+  let error := (imports.contains "ErrNo" || !errors.isEmpty) && !taken "ErrNo"
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
-  let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false]
+  let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
+    named "ErrNo" (imports.contains "ErrNo" && error)]
   let sources :=
     (if opens || path || handle || !system.isEmpty then [handleSource, pathSource] else []) ++ (if opens then [openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (·.2) ++
-    (if outputs.isEmpty then [] else [descriptorSource]) ++ outputs.map (·.2)
+    (if outputs.isEmpty then [] else [descriptorSource]) ++ outputs.map (·.2) ++
+    (if error then [errorSource] else []) ++ errors.map (·.2)
   (((libraryText σ (String.join sources)).getD { structs := [], funs := [] }), arguments)
 
 /-- The program `prog`, as parsed from the tokens `toks`, with the
@@ -254,8 +259,11 @@ def withInput (toks : List Token) (prog : Program) (bodies : List (Declared × L
   let whence := (importsOf toks).filter fun x => whenceNames.any (·.1 == x)
   let joins := lib.funs.any (·.name == "join")
   let outputs := (descriptorSources.map (·.1)).filter fun x => lib.funs.any (·.name == "$" ++ x)
-  let (prog, bodies) := if whence.isEmpty && !joins && outputs.isEmpty then (prog, bodies) else
-    let bind (outputs : List Name) (e : Expr) := bindOutput outputs (bindWhence whence (if joins then bindJoin e else e))
+  let errors := lib.structs.any (·.name == "ErrNo")
+  let (prog, bodies) := if whence.isEmpty && !joins && outputs.isEmpty && !errors then (prog, bodies) else
+    let bind (outputs : List Name) (e : Expr) :=
+      let e := if errors then bindError e else e
+      bindOutput outputs (bindWhence whence (if joins then bindJoin e else e))
     let f (fd : FunDecl) :=
       let outputs := outputs.filter fun x => !(fd.params.any (·.name == x) || blockDeclares x fd.body)
       FunDecl.mapIn id (bind outputs) fd

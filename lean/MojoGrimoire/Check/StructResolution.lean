@@ -42,7 +42,7 @@ def checkTyNames (prog : Program) (sd : StructDecl) (t : Ty) (param : Bool := fa
     | some fd, none => (checkConformances prog fd).mapError (⟨v, ·⟩)
     | _, some err => throw ⟨sd.name, err⟩
     | none, none => throw ⟨sd.name, typeError prog t⟩
-  | .listIter (.struct "$text") _ => pure ()
+  | .listIter (.struct "$text") _ | .listIter (.struct "C text") _ => pure ()
   | .list u | .listIter u _ | .array u _ => checkTyNames prog sd t true u
   | .fn ps r effect => do
     if isIndexInvalid ps effect then throw ⟨sd.name, .invalidType r⟩

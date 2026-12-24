@@ -101,7 +101,10 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let sig ← (callSig prog f).toOption
     let os ← sig.origin
     let passed := passedArgs prog env sig.params args
-    referred sig os passed
+    let l ← referred sig os passed
+    -- A view of a text shows its bytes, as one of a list shows its elements.
+    let whole := passed.any fun a => os.contains a.name && a.ty == .string
+    return if isTextSpan sig.result && whole then l.below .element sig.result else l
   | .method p m args => do
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption

@@ -57,10 +57,10 @@ declaration tells which elements it may show. So is a conditional expression
 one of whose values is a view.
 :::
 
-:::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.TypedScope.foreignTextOutside
-*Definition: texts for C.* A program may keep a text for C, get the pointer to
-its characters, and pass either to a C function. To print it, to compare it, to
-ask for its length or to read one of its characters is outside the subset.
+:::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.foreignTaken MojoGrimoire.Parse.TypedScope.foreignTextOutside
+*Definition: texts for C.* A program may keep a text for C, use it where a rule
+says what it gives, and pass it to a function that takes one. Any other use of it is
+outside the subset, such as one of its methods named without a call.
 :::
 
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
@@ -107,7 +107,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 2844222360970611402
+MojoGrimoire.Parse.TypedScope.memberOutside 2172450340078814846
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -121,7 +121,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 8239754740669996950
+MojoGrimoire.Parse.primary 16203446679733732982
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -131,9 +131,9 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
+MojoGrimoire.Parse.Expr.typedOutside 13302937576502500373
 
-MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
+MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
 MojoGrimoire.Parse.TyEnv.rangeArgOutside 14012144873535678504
 
@@ -141,7 +141,7 @@ MojoGrimoire.Parse.outsideRepr 9791219797327906668
 
 MojoGrimoire.Parse.outsideBuiltinValue 12097942976663507171
 
-MojoGrimoire.Parse.TypedScope.boundValue 13480870822943418461
+MojoGrimoire.Parse.TypedScope.boundValue 14494475404639789433
 
 MojoGrimoire.Parse.TyEnv.valueRooted 7343415635417103289
 
@@ -155,7 +155,7 @@ MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
-MojoGrimoire.Parse.hidesPointer 2638910806799051483
+MojoGrimoire.Parse.hidesPointer 6157522641873721013
 
 MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
 
@@ -166,4 +166,12 @@ MojoGrimoire.Parse.endShows 5150095364245875905
 MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
 
 MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
+
+MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
+
+MojoGrimoire.Parse.outsideForeignText 1066798363809315425
+
+MojoGrimoire.Parse.foreignTaken 2209396998078946760
+
+MojoGrimoire.Parse.TypedScope.foreignTextOutside 7949066395535238544
 ```

@@ -88,7 +88,7 @@ MojoGrimoire.Parse.spelledNames 8864213504672124606
 
 MojoGrimoire.Parse.appliesIn 15329167045907834686
 
-MojoGrimoire.Parse.textState 90807930533321451
+MojoGrimoire.Parse.textState 11208697086007342065
 
 MojoGrimoire.Parse.ownName 10680956091985693565
 

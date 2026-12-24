@@ -129,6 +129,7 @@ MojoGrimoire.Core.importedFunctions 5962527766210820355
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
 MojoGrimoire.Core.layoutFunctions 10669106610835638716
+
 MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
@@ -143,7 +144,8 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+MojoGrimoire.Core.hiddenFileTypes 3119052196891339484
+
 MojoGrimoire.Core.assertCall 16067737951693089794
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024

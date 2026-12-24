@@ -97,9 +97,9 @@ def importLines (prog : Program) : List String :=
   let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
   let imports := [("std.bit", prog.imported.filter bitFunctions.contains),
     ("std.math", prog.imported.filter mathFunctions.contains),
-    ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions).contains),
+    ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions ++ opaqueNames.map (·.1)).contains),
     ("std.sys", prog.imported.filter layoutFunctions.contains),
-    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign)]
+    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign ++ prog.imported.filter (foreignTextName :: errorNames).contains)]
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 

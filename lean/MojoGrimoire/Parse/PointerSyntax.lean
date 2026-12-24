@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Check.PointerTypes
@@ -109,6 +110,47 @@ def pointerArgs (written : PointerKind) (inner : P Ty) (fuel : Nat) : P (Ty × O
   let (kind, o) ← pointerOrigin fuel
   expectSym "]"
   return (t, some (.listIter t (.pointer (if written == .inferred then kind else written) o)))
+
+/-- The names of these types that a program needs whose file imports the names
+`imports` and declares those that `declared` says: all, since the text of a type
+says what it may do, or none. -/
+def opaqueImports (imports : List Name) (declared : Name → Bool) : List Name :=
+  let names := (opaqueNames.map (·.1)).filter (!declared ·)
+  if names.any imports.contains then names else []
+
+/-- Reads the origin that the type `s` of a text for C or of an opaque pointer
+has in brackets, if it has one, when the file imports `s` (#2086). -/
+def foreignPointer? (s : Name) (fuel : Nat) : P (Option Ty) := do
+  let shape := if s == foreignTextName then some (foreignText, PointerKind.reading) else
+    (opaqueNames.lookup s).map (.noneType, ·)
+  let some (t, written) := shape | return none
+  if !(← get).imports.contains s && !(← get).library then return none
+  let (kind, o) ← if ← acceptSym "[" then do
+      let found ← pointerOrigin fuel
+      expectSym "]"
+      pure found
+    else pure (PointerKind.inferred, PointerOrigin.open)
+  return some (.listIter t (.pointer (if written == .inferred then kind else written) o))
+
+/-- Reads the brackets `()` of a call with no arguments. -/
+def noArguments : P Unit := do
+  expectSym "("
+  expectSym ")"
+
+/-- Whether the name `x` where the parser stands begins one of these types with
+an origin in brackets. -/
+def foreignHere (x : Name) : P Bool := do
+  let st ← get
+  pure ((x == foreignTextName || (opaqueNames.lookup x).isSome) && (← peek2) == some (.sym "[") &&
+    st.imports.contains x && !st.locals.contains x)
+
+/-- Reads the call of such a type `x`, with `type` and `args` as the readers of
+a type and of arguments, up to the closing `)`. -/
+def foreignMade (x : Name) (type : P Ty) (args : P (List Expr)) : P Expr := do
+  let t ← type
+  expectSym "("
+  let es ← args
+  pure (if x == foreignTextName then .call x es else .list t es)
 
 /-- Reads what the method `m` of a pointer takes in brackets, after its `[`,
 and gives the type of the pointer that it makes, with what stays as it was

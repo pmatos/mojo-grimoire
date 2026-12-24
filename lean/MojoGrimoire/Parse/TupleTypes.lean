@@ -33,6 +33,8 @@ def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
+  -- A pointer to what no variable holds says in its text all that it may point to (#2086).
+  | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 

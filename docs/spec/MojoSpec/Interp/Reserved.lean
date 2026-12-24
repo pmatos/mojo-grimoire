@@ -44,9 +44,9 @@ MojoGrimoire.Interp.reserve 7062697148404929260
 
 MojoGrimoire.Interp.entriesIn 9188881972161741491
 
-MojoGrimoire.Interp.isReserved 14278002222784630878
+MojoGrimoire.Interp.isReserved 13626177177114291525
 
-MojoGrimoire.Interp.release 3201891546216759384
+MojoGrimoire.Interp.release 15716114012419464776
 
-MojoGrimoire.Interp.clear 14314030774428798974
+MojoGrimoire.Interp.clear 2812845615546823893
 ```

@@ -30,7 +30,8 @@ converted to a number.
 :::readable MojoGrimoire.Check.elementsPointer MojoGrimoire.Check.textPointer
 *Rule: pointers to elements.* `xs.unsafe_ptr()` is a pointer to the first element of
 a list, an array or a view. Its origin is the elements of a list, or the array
-or the view itself. `s.unsafe_ptr()` is a pointer to the first byte of the String
+or the view itself. For a view of a text it is a pointer to a byte that only
+reads. `s.unsafe_ptr()` is a pointer to the first byte of the String
 `s` that only reads, and `s.unsafe_ptr_mut()` one that may change the bytes.
 :::
 
@@ -72,13 +73,12 @@ type $`T`:
   origins.
 :::
 
-:::readable MojoGrimoire.Check.textPointer
-*Definition: texts for C.* `s.unsafe_ptr()` gives a pointer to the first byte of
-the text `s`, which only reads, and `s.unsafe_ptr_mut()` one that can change it.
-`s.as_c_string_span()` gives a text for a C function, which ends at a zero byte.
-It counts as a change of `s`, so `s` must be a place that can change, and it ends
-when `s` changes again. Its method `ptr()` gives the pointer that a C function
-takes.
+:::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
+*Definition: pointers and texts for C.* `s.as_c_string_span()` gives a text for a C
+function, which ends at a zero byte. It counts as a change of `s`, so `s` must be
+a place that can change, and it ends when `s` changes again. A pointer to a character of C becomes a
+text for C with the same origin, and a text for C gives its pointer back, which
+only reads. No program can write the names of these methods.
 :::
 
 ```pins
@@ -96,7 +96,7 @@ MojoGrimoire.Check.pointeeMethod 12502323812573930411
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 10957345251544842297
+MojoGrimoire.Check.pointerMethod 15753272758138323724
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -108,9 +108,9 @@ MojoGrimoire.Check.danglingName 16081533698999480460
 
 MojoGrimoire.Check.danglingPointer 12058928834611158674
 
-MojoGrimoire.Check.elementsPointer 14275356007527152802
+MojoGrimoire.Check.elementsPointer 2181167896524293859
 
-MojoGrimoire.Check.textPointer 4193378890144921262
+MojoGrimoire.Check.textPointer 12155340427652346168
 
 MojoGrimoire.Check.layoutMethods 5662649640466169279
 
@@ -121,4 +121,14 @@ MojoGrimoire.Check.castResult 18112774990283240805
 MojoGrimoire.Check.spanMethod 13065587692418782616
 
 MojoGrimoire.Check.changesTarget 2820031523366080668
+
+MojoGrimoire.Check.bytesMethod 18029187045380470899
+
+MojoGrimoire.Check.shownMethod 4309606205869960858
+
+MojoGrimoire.Check.textAtMethod 11480898116035118798
+
+MojoGrimoire.Check.bytesAtMethod 15677018632433185522
+
+MojoGrimoire.Check.readingOnly 16909270429275322951
 ```

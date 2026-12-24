@@ -335,8 +335,9 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := (importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners).filter fun f =>
-          st.imports.contains f && !declared f }
+        imported := ((importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+            foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
+          opaqueImports st.imports declared }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
       unless bareLine (← get).toks do fail "expected a struct or a function"

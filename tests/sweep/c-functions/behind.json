@@ -1,10 +1,7 @@
 {
   "note": "Probes of tests/sweep/c-functions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "c-functions/c_free": 1907,
     "c-functions/c_read_open": 1907,
-    "c-functions/cs_char": 1907,
-    "c-functions/cs_print": 1907,
     "c-functions/syscall_fails": 1907,
     "c-functions/th_exit_in_thread": 1907
   }

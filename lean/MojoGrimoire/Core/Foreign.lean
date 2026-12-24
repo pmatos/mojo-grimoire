@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Comptime
+import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Program
 import MojoGrimoire.Core.Tuple
 
@@ -21,36 +22,52 @@ def externalCall : Name := "external_call"
 /-- The start of the names that stand for C functions. -/
 def foreignPrefix : String := "$c:"
 
-/-- The name that stands for the C function `f`. -/
-def foreignName (f : Name) : Name := foreignPrefix ++ f
+/-- The name that stands for the C function `f`. `fixed` is how many of the
+arguments the call says are not among those of which `f` takes any number
+(#2086). It stands after a slash, which no name of C has. -/
+def foreignName (f : Name) (fixed : Option Nat := none) : Name :=
+  foreignPrefix ++ f ++ (fixed.map fun n => s!"/{n}").getD ""
 
 /-- The C function that the name `x` stands for, if it stands for one. -/
-def foreignFunction? (x : Name) : Option Name := (x.dropPrefix? foreignPrefix).map (·.toString)
+def foreignFunction? (x : Name) : Option Name :=
+  (x.dropPrefix? foreignPrefix).map fun rest => (rest.takeWhile (· != '/')).toString
+
+/-- How many arguments the call says are fixed that calls the C function `x`. -/
+def foreignFixed? (x : Name) : Option Nat := ((x.splitOn "/")[1]?).bind (·.toNat?)
 
 /-- The C function that the callee `c` is, if it is one. -/
 def foreignCallee? : Expr → Option Name
   | .funRef x => foreignFunction? x
   | _ => none
 
-/-- The types of C that are number types of Mojo under another name. The
-others that `std.ffi` has, such as `c_char` and `c_long`, are types of their
-own. -/
+/-- The types of C that are number types of Mojo under another name. The last
+five are types of their own in Mojo, with the values and the operations of the
+type given here. -/
 def foreignTypes : List (Name × NumTy) :=
   [("c_short", .int .int16), ("c_ushort", .int .uint16), ("c_int", .int .int32), ("c_uint", .int .uint32),
    ("c_uchar", .int .uint8), ("c_size_t", .int .uint), ("c_ssize_t", .int .int), ("c_pid_t", .int .int32),
-   ("c_float", .float .float32), ("c_double", .float .float64)]
+   ("c_float", .float .float32), ("c_double", .float .float64), ("c_char", .int .int8), ("c_long", .int .int64),
+   ("c_ulong", .int .uint64), ("c_long_long", .int .int64), ("c_ulong_long", .int .uint64)]
 
 /-- What a text for C, Mojo's `CStringSpan`, points to: bytes with a zero byte
 after them (#1907). A text for C is a pointer to it in the model. No source can
 write the name, which has a space. -/
 def foreignText : Ty := .struct "C text"
 
-/-- The type of the characters of a text for C, Mojo's `c_char` (#1907), of
-which the model has only pointers. -/
-def foreignChar : Ty := .struct "C character"
+/-- The type of the characters of a text for C, Mojo's `c_char`. -/
+def foreignChar : Ty := .num (.int .int8)
 
-/-- The types that a program has only as the target of a pointer. -/
-def foreignTexts : List Ty := [foreignText, foreignChar]
+/-- The name of the type of a text for C in the library (#2086). -/
+def foreignTextName : Name := "CStringSpan"
+
+/-- The types of pointers to what no type says, by what they may do, Mojo's
+`OpaquePointer` (#2086). -/
+def opaqueNames : List (Name × PointerKind) :=
+  [("OpaquePointer", .inferred), ("MutOpaquePointer", .changing), ("ImmOpaquePointer", .reading)]
+
+/-- The names of `std.ffi` for the number of the last error (#2086): its type,
+and the functions that give and set it. -/
+def errorNames : List Name := ["ErrNo", "get_errno", "set_errno"]
 
 /-- Whether `t` is the type of a text for C. -/
 def isForeignText : Ty → Bool
@@ -69,7 +86,8 @@ def CtConst.isForeign (c : CtConst) : Bool := foreignImport? c.name == some c
 
 /-- The kinds of what passes between a program and a C function. Two calls of
 one C function agree on the kinds and not on the types: signed and unsigned
-numbers of 32 and of 64 bits are of one kind. A function passes its address. -/
+numbers of 32 and of 64 bits are of one kind. A function passes its address.
+`rest` is no value: it says that any others may follow (#2086). -/
 inductive ForeignKind where
   | word
   | half
@@ -81,6 +99,7 @@ inductive ForeignKind where
   | float64
   | float32
   | address
+  | rest
   deriving DecidableEq, Repr
 
 /-- The kinds that a number of the type `t` passes, if the model has them. -/
@@ -96,8 +115,19 @@ def NumTy.foreignKind? : NumTy → Option ForeignKind
   | .float .float32 => some .float32
   | _ => none
 
+/-- The type of the pointers that the optional values of the type named `s` hold,
+if they hold pointers. -/
+def heldPointer? (prog : Program) (s : Name) : Option Ty := do
+  guard (isOptionalName s)
+  let sd ← prog.structs.find? (·.name == s)
+  let (_, .list t) ← sd.fields.find? (·.1 == heldField) | none
+  match t with
+  | .listIter _ (.pointer ..) => some t
+  | _ => none
+
 /-- The kinds of the numbers and addresses that a value of the type `t` holds,
-where `fuel` bounds the depth of its fields: none for `None`. -/
+where `fuel` bounds the depth of its fields: none for `None`. An optional
+pointer is an address, which is 0 for nothing. -/
 def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | _, .noneType => some []
   | _, .bool => some [.truth]
@@ -106,18 +136,20 @@ def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | _, .listIter _ (.pointer ..) => some [.address]
   | n + 1, .array t k => (foreignParts prog n t).map fun ks => (List.replicate k ks).flatten
   | n + 1, .struct s => do
+    if (heldPointer? prog s).isSome || s.startsWith "Optional[Pointer[" || s.startsWith "Optional[CStringSpan" then
+      return [.address]
     let sd ← prog.structs.find? (·.name == s)
     return (← sd.fields.mapM fun (_, t) => foreignParts prog n t).flatten
   | _, _ => none
 
 /-- The kinds that a value of the type `t` passes, if the model has them. A
 struct, a tuple or an array passes its bytes, by words: the model has those of
-which each word is one number of the size of a word, two at most, and one that
-holds a single number of 32 bits. -/
-def foreignKinds (prog : Program) (t : Ty) : Option (List ForeignKind) := do
+which each word is one number of the size of a word, two at most, one that
+holds a single number of 32 bits, and as a `result` one of two such numbers. -/
+def foreignKinds (prog : Program) (t : Ty) (result := false) : Option (List ForeignKind) := do
   let ks ← foreignParts prog (prog.structs.length + 1) t
   let words := !ks.isEmpty && ks.length ≤ 2 && ks.all fun k => k == .word || k == .float64 || k == .address
-  guard (!(t matches .struct _ | .array ..) || words || ks == [.half])
+  guard (!(t matches .struct _ | .array ..) || words || ks == [.half] || result && ks == [.half, .half])
   return ks
 
 end MojoGrimoire.Core

@@ -208,7 +208,7 @@ MojoGrimoire.Check.rangeResult.isRange 14792681227269091212
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.checkValueCall 17851200460654927912
+MojoGrimoire.Check.checkValueCall 4488340328112064236
 
 MojoGrimoire.Core.calleeMethod 7494290936530381237
 
@@ -225,5 +225,4 @@ MojoGrimoire.Check.returnsPart 8520168600208928654
 MojoGrimoire.Check.registerValue 7489020698177068489
 
 MojoGrimoire.Check.returnsHeld 12875574370223737325
-
 ```

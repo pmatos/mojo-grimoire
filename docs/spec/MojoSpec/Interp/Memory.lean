@@ -34,7 +34,7 @@ MojoGrimoire.Interp.byteTy 4132654518644008816
 
 MojoGrimoire.Interp.bytesAtOnce 10504540263042572491
 
-MojoGrimoire.Interp.readMemory 951233412422954461
+MojoGrimoire.Interp.readMemory 7428531421052454402
 
 MojoGrimoire.Interp.writeMemory 17079669419803075500
 

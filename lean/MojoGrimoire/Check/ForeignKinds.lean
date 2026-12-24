@@ -5,10 +5,11 @@ What a program and a C function pass each other (#1907).
 
 No declaration says what a C function takes, so each call of it does, with the
 types of its arguments and of its result. All calls of one C function that the
-program can reach agree on the kinds of these (`ForeignKind`), those in the
-library included: `print` calls `write` and `close`. None of them is of a
-function that the program exports (`exports`). A program that breaks this is
-rejected after every other error is looked for (`tests/sweep/c-calls/README.md`).
+program can reach agree on the kinds of these (`ForeignKind`), or of those that
+they call fixed (`num_fixed_args`, #2086), those in the library included:
+`print` calls `write` and `close`. None of them is of a function that the
+program exports (`exports`). A program that breaks this is rejected after every
+other error is looked for (`tests/sweep/c-calls/README.md`).
 -/
 
 namespace MojoGrimoire.Check
@@ -17,13 +18,19 @@ open MojoGrimoire.Core
 
 /-- What the instantiation of a call of the C function `f` finds, which passes
 values of the types `ps` and takes one of the type `r`: a `String` among them,
-which C cannot take, or their kinds. It is nothing for a type whose kinds the
-model does not have, which `MojoGrimoire.Parse.foreignOutside` names. -/
-def foreignEvent (prog : Program) (f : Name) (ps : FnParams) (r : Ty) : Option InstEvent :=
+which C cannot take, or their kinds. If the call says how many of them are
+fixed, `fixed`, the kinds of the others are free. It is nothing for a type whose
+kinds the model does not have, which `MojoGrimoire.Parse.foreignOutside`
+names. -/
+def foreignEvent (prog : Program) (f : Name) (fixed : Option Nat) (ps : FnParams) (r : Ty) :
+    Option InstEvent :=
   let ts := ps.toList.map (·.2.2)
   if ts.any (· matches .string | .str _) then some (.fail (.violatedConstraint .string externalCall)) else do
   let args ← ts.mapM (foreignKinds prog)
-  return .foreign f args.flatten (← foreignKinds prog r)
+  let args := match fixed with
+    | some n => (args.take n).flatten ++ [.rest]
+    | none => args.flatten
+  return .foreign f args (← foreignKinds prog r true)
 
 /-- Records the calls of C functions in the library's `print`. -/
 def recordPrint : CheckM Unit := do

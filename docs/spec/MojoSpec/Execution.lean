@@ -14,6 +14,19 @@ import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.ForeignMemory
 import MojoSpec.Core.ForeignNumbers
+import MojoSpec.Core.ForeignState
+import MojoSpec.Interp.ForeignResult
+import MojoSpec.Interp.ForeignHeap
+import MojoSpec.Core.ForeignText
+import MojoSpec.Interp.ForeignText
+import MojoSpec.Interp.ForeignTextCalls
+import MojoSpec.Interp.ForeignSort
+import MojoSpec.Core.ForeignFormat
+import MojoSpec.Interp.ForeignOutput
+import MojoSpec.Core.SystemFiles
+import MojoSpec.Interp.ForeignFiles
+import MojoSpec.Core.ForeignMath
+import MojoSpec.Interp.ForeignMath
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
 import MojoSpec.Interp.NumberCalls
@@ -88,6 +101,32 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.ForeignMemory "C functions on memory" MojoSpec.Interp.ForeignMemory (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ForeignNumbers "Numbers that C functions compute" MojoSpec.Core.ForeignNumbers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ForeignState "What the C library keeps" MojoSpec.Core.ForeignState (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignResult "Results and errors of C functions" MojoSpec.Interp.ForeignResult (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignHeap "Memory of C" MojoSpec.Interp.ForeignHeap (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ForeignText "What functions of C on texts compute" MojoSpec.Core.ForeignText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignText "C functions on texts" MojoSpec.Interp.ForeignText (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignTextCalls "What texts for C do" MojoSpec.Interp.ForeignTextCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignSort "C functions that call back" MojoSpec.Interp.ForeignSort (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ForeignFormat "Formats of C" MojoSpec.Core.ForeignFormat (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignOutput "C functions that write" MojoSpec.Interp.ForeignOutput (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.SystemFiles "Files and errors of the system" MojoSpec.Core.SystemFiles (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignFiles "C functions on files and the system" MojoSpec.Interp.ForeignFiles (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.ForeignMath "Exact functions of C on numbers" MojoSpec.Core.ForeignMath (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.ForeignMath "C functions on floating-point numbers" MojoSpec.Interp.ForeignMath (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Builtins "The standard library's builtins" MojoSpec.Interp.Builtins (level := 1)}
 

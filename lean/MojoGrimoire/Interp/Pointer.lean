@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.PointerTarget
 import MojoGrimoire.Interp.String
+import MojoGrimoire.Interp.ForeignResult
 import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Check.PointerMethods
 
@@ -80,7 +81,10 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
   | "unsafe_mut_cast", [] => pure (.value (.pointer target))
   | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
     pure (.value (.pointer (.address (addressWord (← target.number t)))))
-  | "as_imm", [] | "copy", [] | "ptr", [] => pure (.value (.pointer target))
+  | "as_imm", [] | "copy", [] | "ptr", [] | "$bytes", [] | "$cText", [] | "$bytesAt", [] => pure (.value (.pointer target))
+  | "$shown", [] => do
+    let bytes ← readToZero (← target.number t).toNat longestText
+    pure (.ref (← alloc (.string (← programText bytes.toList "a text for C"))))
   | m, args => match laneMove? m, args with
   | some ("unsafe_load", v), [] => do
     let xs ← (List.range v.length).mapM fun (i : Nat) => do readRef (← pointee t (← target.offset t (i : Nat)))

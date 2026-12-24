@@ -127,11 +127,16 @@ def fnConv : P (Option Conv) := do
     else pure none
   | _ => pure none
 
-/-- Reads `abi("…")` if it is next, and gives its text (#1907). The text may be
+/-- Reads `abi("…")` or `abi(.c)` if it is next, and gives its text (#1907). The text may be
 any constant, but the model reads a literal alone. -/
 def abiEffect : P (Option String) := do
   unless ← acceptKw "abi" do return none
   unless ← acceptSym "(" do fail "expected '(' after 'abi'"
+  -- `.c` stands for the text `C` (#2086).
+  if ← acceptSym "." then
+    unless ← acceptKw "c" do fail "an `abi` whose text is not a literal"
+    expectSym ")"
+    return some "C"
   let some (.str text) ← peek | fail "an `abi` whose text is not a literal"
   let _ ← next
   expectSym ")"
@@ -371,6 +376,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
             | none => kind
           let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
           return p.getD (appliedTy "Pointer" [t])
+      if let some t ← foreignPointer? s fuel then return t
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
       if isSimdName s && (← atSym "[") then return (← simdArguments s).ty

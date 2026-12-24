@@ -151,16 +151,15 @@ MojoGrimoire.Parse.unaryExpr 11308631205448026261
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 11695174027963073718
+MojoGrimoire.Parse.trailers 12612115548530260554
 
-MojoGrimoire.Parse.primary 8239754740669996950
+MojoGrimoire.Parse.primary 16203446679733732982
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 
 MojoGrimoire.Parse.sliceBound 11639812638988729287
 
 MojoGrimoire.Parse.annotation 1230914507192336700
-
 
 MojoGrimoire.Parse.writtenIndex 7442698545506470241
 

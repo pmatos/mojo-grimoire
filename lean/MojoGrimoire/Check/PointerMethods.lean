@@ -70,11 +70,15 @@ and those that its address is a multiple of, Mojo's `size_of[T]()` and
 def layoutMethods : List (Name × Name) := [("size_of", "$size"), ("align_of", "$align")]
 
 /-- The signature of `unsafe_ptr` of a list, an array or a view of type `t`,
-which gives a pointer to its first element (#1903). -/
+which gives a pointer to its first element (#1903), or to its first byte for a
+view of a text (#2086). -/
 def elementsPointer (t : Ty) : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
-  match t with
+  if isTextSpan t then
+    some ⟨some ⟨.ref, pointedSelf, t⟩, [],
+      .listIter (.num (.int .uint8)) (.pointer .reading (.parts [⟨pointedSelf, []⟩])), none, false⟩
+  else match t with
   | .list u => sig u [.element]
   | .array u _ | .listIter u (.view _) => sig u []
   | _ => none
@@ -90,6 +94,21 @@ def textPointer (m : Name) : Option Signature :=
   | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing
   | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
+
+/-- The method of a text for C that gives a pointer to its first byte (#2086). -/
+def bytesMethod : Name := "$bytes"
+
+/-- The method of a text for C that gives a view of it as `print` writes it
+(#2086). -/
+def shownMethod : Name := "$shown"
+
+/-- The method of a pointer that gives the text for C that starts at its target,
+Mojo's `CStringSpan(unsafe_from_ptr=p)` (#2086). -/
+def textAtMethod : Name := "$cText"
+
+/-- The same for any pointer to bytes, for Mojo's
+`String(unsafe_from_utf8_ptr=p)` (#2086). -/
+def bytesAtMethod : Name := "$bytesAt"
 
 /-- The methods of a pointer that give one to the same address with another
 type of target, another origin, or the right to change it (#1903). -/
@@ -114,6 +133,11 @@ def changesTarget (m : Name) : Bool :=
 starts there. -/
 def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod
 
+/-- The kind `k` of a pointer, for one that only reads its target. -/
+def readingOnly : ListTraversal → ListTraversal
+  | .pointer _ o => .pointer .reading o
+  | k => k
+
 /-- The signature of the method `m` of a pointer to a value of type `t`,
 called with `n` arguments, when `k` is a pointer's: none for a method that it
 lacks. The place `p[]` is a part of no parameter: its origin is the
@@ -124,7 +148,13 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
   let self := Ty.listIter t k
   let read : Param := ⟨.read, "self", self⟩
   if t == foreignText then
-    if m == "ptr" then some ⟨some read, [], .listIter foreignChar k, none, false⟩ else none
+    match m with
+    | "ptr" => some ⟨some read, [], .listIter foreignChar (readingOnly k), none, false⟩
+    | "$bytes" => some ⟨some read, [], .listIter (.num (.int .uint8)) k, none, false⟩
+    | "copy" => some ⟨some read, [], self, none, false⟩
+    | "$shown" => some ⟨some read, [], .listIter (.struct "$text") (.view .reading), some ["self"], false⟩
+    | _ => none
+  else if m == textAtMethod || m == bytesAtMethod then some ⟨some read, [], .listIter foreignText k, none, false⟩
   else
   if let (.pointer .., some (fn, v)) := (k, laneMove? m) then
     if t != .num v.lane || v.lane == .bool then none

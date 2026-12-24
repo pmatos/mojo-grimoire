@@ -1,3 +1,4 @@
+import MojoGrimoire.Interp.ForeignTextCalls
 import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Pointer
@@ -115,6 +116,8 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.numberSig f then
     return ← readingResult (numberResult f) (prepare sig.params args) load drop cleanup
+  if let some sig := Check.foreignSig f then
+    return ← computedResult (foreignTextResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.inputSig f then
     return ← computedResult (inputResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.tableSig f then

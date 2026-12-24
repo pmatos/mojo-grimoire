@@ -25,9 +25,9 @@ A name that the view lacks is `unknownAttribute`.
 
 MojoGrimoire.Check.onView 7473648172162674694
 
-MojoGrimoire.Check.spanHasMember 15342827007149818024
+MojoGrimoire.Check.spanHasMember 3500770182060720737
 
-MojoGrimoire.Check.unmodelledSpanMembers 18183422585621327483
+MojoGrimoire.Check.unmodelledSpanMembers 17660960600444924229
 
 MojoGrimoire.Check.spanValueMembers 10872043637785770160
 

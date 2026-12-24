@@ -129,7 +129,7 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, isVectorName, String.startsWith_string_iff, slice, static]
   have file : "$" ++ x ∉ hiddenFileTypes := by
     simp only [hiddenFileTypes, appliedName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, not_or]
-    refine ⟨?_, ?_, ?_⟩ <;> intro h <;> simpa using congrArg String.toList h
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> simpa using congrArg String.toList h
   simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start,file] at source
 
 /-- The syntactic domain of inputs to a single elaboration. It includes

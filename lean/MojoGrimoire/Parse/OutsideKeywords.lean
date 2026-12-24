@@ -45,7 +45,9 @@ def foreignOutside (prog : Program) (t : Ty) (c : Expr) : Option String :=
   match foreignCallee? c, t with
   | some f, .fn ps r _ =>
     let parameter (t : Ty) := prog.structs.any fun sd => sd.archetype && t == .struct sd.name
-    let known (t : Ty) := t matches .string | .str _ | .unknown || parameter t || (foreignKinds prog t).isSome
+    -- The compile-time pass has not made the type of an optional value yet.
+    let optional (t : Ty) := if let .fn _ r _ := t then appliedGeneric? r == some "Optional" else false
+    let known (t : Ty) := optional t || t matches .string | .str _ | .unknown || parameter t || (foreignKinds prog t (t == r)).isSome
     if r == .noneType then some "a value of the type `NoneType`"
     else if known r && ps.toList.all (known ·.2.2) then none
     else some s!"a type that a call of the C function `{f}` passes or takes"

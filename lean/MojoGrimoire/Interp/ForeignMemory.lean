@@ -1,5 +1,4 @@
-import MojoGrimoire.Core.ForeignNumbers
-import MojoGrimoire.Interp.Memory
+import MojoGrimoire.Interp.ForeignResult
 
 /-!
 C functions that read and write memory (#1907): a number from a text, the
@@ -13,23 +12,6 @@ whole number. So a program may move the record, as it may in C.
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core
-
-/-- What a C function gives: integers, each of a kind. -/
-abbrev ForeignResult := List (IntKind × Int)
-
-/-- The bytes of the word `n`, the lowest first. -/
-def wordBytes (n : Int) : ByteArray := ⟨((lowDigits 256 8 (n % 2 ^ 64).toNat).map UInt8.ofNat).toArray⟩
-
-/-- The word at `address`. -/
-def readWord (address : Nat) : EvalM Nat := do
-  pure (ofDigits 256 ((← readMemory address 8).toList.map (·.toNat)))
-
-/-- Writes the words `ns` from `address` on. -/
-def writeWords (address : Nat) (ns : List Int) : EvalM Unit :=
-  writeMemory address (ns.foldl (fun bytes n => bytes ++ wordBytes n) .empty)
-
-/-- The bytes of the longest text that a C function reads. -/
-def longestText : Nat := 2 ^ 32
 
 /-! # Hidden values -/
 
@@ -59,7 +41,7 @@ def runBig (f : Name) (args : List Int) : EvalM ForeignResult := do
   match f, args with
   | "__gmpz_init", [z] => do writeWords z.toNat [0, ← hide (.intLit 0)]; pure []
   | "__gmpz_clear", [z] => do writeRef (← bigNumber z.toNat) .uninit; pure []
-  | "__gmpz_size", [z] => return [(.uint64, digitCount 64 (← readBig z.toNat).natAbs)]
+  | "__gmpz_size", [z] => return given .uint64 (digitCount 64 (← readBig z.toNat).natAbs)
   | "__gmpz_import", [z, count, order, size, endian, nails, at_] =>
     let some o := WordOrder.of? order size endian nails | outside
     let bytes ← readMemory at_.toNat (count.toNat * o.size)
@@ -71,10 +53,10 @@ def runBig (f : Name) (args : List Int) : EvalM ForeignResult := do
     let (bytes, count) := exportNumber o (← readBig z.toNat)
     writeMemory to.toNat ⟨bytes.toArray⟩
     if countAt != 0 then writeWords countAt.toNat [count]
-    pure [(.uint64, to)]
+    pure (given .uint64 to)
   | "__gmpz_sizeinbase", [z, b] =>
     let some n := sizeInBase? (← readBig z.toNat) b | outside
-    pure [(.uint64, n)]
+    pure (given .uint64 n)
   | _, [r, a, b] =>
     let x ← if f == "__gmpz_ui_pow_ui" then pure a else readBig a.toNat
     let y ← if f.endsWith "pow_ui" then pure b else readBig b.toNat
@@ -98,7 +80,11 @@ def openPath (path : Nat) (flags : Int) : EvalM Int := do
 /-- `read(d, to, n)`: how many bytes it copied, or -1. -/
 def readDescriptor (d : Int) (to : Nat) (n : Int) : EvalM Int := do
   if d == 1 || d == 2 then throw (.outside "a C function on standard output or error")
-  if d < 0 || n < 0 then return -1
+  if d < 0 then return ← failing .badDescriptor
+  if n < 0 then
+    -- No memory has room for so many bytes: error 14, a bad address.
+    if (← onSystem (·.read d.toNat 0)) matches .ok _ then noteError 14
+    return -1
   match ← onSystem (·.read d.toNat n.toNat) with
   | .ok bytes => do writeMemory to bytes; pure bytes.size
   | .error _ => pure (-1)
@@ -156,8 +142,7 @@ def joinThread (thread : Int) (to : Nat) : EvalM Int := do
 /-- What the C functions of this file take: an address is a `UInt64`. -/
 def memoryFunctions : List (Name × List IntKind) :=
   let binary := [.uint64, .uint64, .uint64]
-  [("strtoull", [.uint64, .uint64, .int32]),
-   ("__gmpz_init", [.uint64]), ("__gmpz_clear", [.uint64]), ("__gmpz_size", [.uint64]),
+  [("__gmpz_init", [.uint64]), ("__gmpz_clear", [.uint64]), ("__gmpz_size", [.uint64]),
    ("__gmpz_import", [.uint64, .uint64, .int32, .uint64, .int32, .uint64, .uint64]),
    ("__gmpz_export", [.uint64, .uint64, .int32, .uint64, .int32, .uint64, .uint64]),
    ("__gmpz_sizeinbase", [.uint64, .int32]),
@@ -174,21 +159,16 @@ def runOnMemory (f : Name) (args : List Int) : EvalM ForeignResult := do
   let address (k : Nat) : Nat := (args.getD k 0).toNat
   let number (k : Nat) : Int := args.getD k 0
   match f with
-  | "strtoull" =>
-    let text ← readToZero (address 0) longestText
-    let (n, stop) := readUnsigned text.toList (number 2)
-    if let (some stop, true) := (stop, address 1 != 0) then writeWords (address 1) [address 0 + stop]
-    pure [(.uint64, n.toNat)]
-  | "open" => return [(.int32, ← openPath (address 0) (number 1))]
-  | "read" => return [(.int64, ← readDescriptor (number 0) (address 1) (number 2))]
-  | "clock_gettime" => return [(.int32, ← readTime (number 0) (address 1))]
-  | "nanosleep" => return [(.int32, ← sleepFor (address 0) (address 1))]
-  | "getrusage" => return [(.int32, ← readUse (number 0) (address 1))]
-  | "malloc_trim" => pure [(.int32, 0)]
-  | "pthread_attr_init" => do writeWords (address 0) (List.replicate 7 0); pure [(.int32, 0)]
-  | "pthread_attr_setstacksize" => pure [(.int32, if number 1 < 16384 then 22 else 0)]
-  | "pthread_attr_destroy" => pure [(.int32, 0)]
-  | "pthread_join" => return [(.int32, ← joinThread (number 0) (address 1))]
+  | "open" => return given .int32 (← openPath (address 0) (number 1))
+  | "read" => return given .int64 (← readDescriptor (number 0) (address 1) (number 2))
+  | "clock_gettime" => return given .int32 (← readTime (number 0) (address 1))
+  | "nanosleep" => return given .int32 (← sleepFor (address 0) (address 1))
+  | "getrusage" => return given .int32 (← readUse (number 0) (address 1))
+  | "malloc_trim" => pure (given .int32 0)
+  | "pthread_attr_init" => do writeWords (address 0) (List.replicate 7 0); pure (given .int32 0)
+  | "pthread_attr_setstacksize" => pure (given .int32 (if number 1 < 16384 then 22 else 0))
+  | "pthread_attr_destroy" => pure (given .int32 0)
+  | "pthread_join" => return given .int32 (← joinThread (number 0) (address 1))
   | _ => runBig f args
 
 end MojoGrimoire.Interp

@@ -27,7 +27,8 @@ def readMemory (address count : Nat) : EvalM ByteArray := do
   for k in List.range ((count + bytesAtOnce - 1) / bytesAtOnce) do
     let from_ := k * bytesAtOnce
     let n := min bytesAtOnce (count - from_)
-    let .list es _ ← readRef (← placeAt (.array byteTy n) (address + from_)) | stuck "bytes that are no array"
+    let .list es _ ← readRef (← placeAt (.array byteTy n) (address + from_))
+      | noValue (address + from_) "too little memory"
     for v in es.toList do
       read := read.push ((v.bits?.getD 0).toUInt8)
   pure read

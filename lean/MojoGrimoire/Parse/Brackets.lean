@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
 
@@ -132,9 +133,10 @@ def appliesIn (g : Name) (s : String) : Bool :=
 
 /-- Where the reading of the text `s` of a name begins, whose tokens are
 `toks`: the names that the file of the text imports are those that the text
-applies as such (`ownName`). -/
+applies as such (`ownName`), and the types of C (#2086). -/
 def textState (s : String) (toks : List Token) : PState :=
-  { toks, lines := [], bodies := [], imports := importedGenerics.filter (appliesIn · s) }
+  let names := importedGenerics ++ foreignTextName :: opaqueNames.map (·.1)
+  { toks, lines := [], bodies := [], imports := names.filter (appliesIn · s) }
 
 /-- Reads brackets with arguments, from their `[`, and gives their text. The
 arguments are read with `value` and `type` too, so that brackets that hold

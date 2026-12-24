@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Outside
@@ -57,13 +58,11 @@ structure TypedScope where
   result : Ty
 
 /-- The members of a text for C, Mojo's `CStringSpan`, that the model lacks
-(#1907). -/
-def foreignTextMembers : List Name :=
-  ["__len__", "__eq__", "__ne__", "as_bytes", "write_to", "write_repr_to", "copy", "__getitem__"]
+(#1907): those that a use reads without a call. -/
+def foreignTextMembers : List Name := ["__len__", "__eq__", "__ne__", "as_bytes", "write_to", "write_repr_to", "copy"]
 
-/-- What a program does with a text for C, or with one of its characters,
-outside the subset (#1907). -/
-def outsideForeignText := "a use of a `CStringSpan` or a `c_char` but to pass it to a C function"
+/-- What a program does with a text for C outside the subset (#1907). -/
+def outsideForeignText := "this use of a `CStringSpan`"
 
 /-- A member outside the subset. This includes compile-time members,
 uses of a range that depend on another feature, members
@@ -89,11 +88,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .listIter u (.pointer ..) =>
-    if u == foreignText && foreignTextMembers.contains m ||
-        u == foreignChar &&
-          (MojoGrimoire.Check.pointeeMethod m || MojoGrimoire.Check.changesTarget m || m == "unsafe_load") then
-      some outsideForeignText
-    else none
+    if u == foreignText && !call && foreignTextMembers.contains m then some outsideForeignText else none
   | .struct "StaticString[]" =>
     if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Slice[]" => if m == "indices" then some "the member `indices` of a `Slice`" else none
@@ -115,6 +110,8 @@ any other call that returns a value is a place in a temporary that holds the
 value (#1599). -/
 def TypedScope.boundValue (sc : TypedScope) (env : TyEnv) (e : Expr) : Option String :=
   match e with
+  -- A pointer that a C function gives leads to memory of its own (#2086).
+  | .callValue (.fn _ (.listIter _ (.pointer ..)) .abiC) .. => none
   | .callValue .. => some outsideBuiltinValue
   | .call f args =>
     if (callSig sc.prog f) matches .error _ && (env.lookup f).isNone && (f == "len" ||
@@ -188,6 +185,12 @@ def TypedScope.foreignTextOutside (sc : TypedScope) (env : TyEnv) (prm : Option 
     | _ => false
   if given && !prm.any (isForeignText ·.ty) then some outsideForeignText else none
 
+/-- The parameters of the callee `f` with no signature, for its `args`: one that
+stands for an error takes a text for C too, so that the error is shown. -/
+def foreignTaken (f : Name) (args : List Expr) : List Param :=
+  if f == isNotCall || f == "hash" || f.endsWith (noMatchName "") then args.map fun _ => MojoGrimoire.Check.anyPointer foreignText "text"
+  else []
+
 /-- A pointer in a tuple or in an optional value is outside the subset
 (#1822): the text that names such a type hides what the pointer may point to. -/
 def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
@@ -196,7 +199,11 @@ def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 it. -/
 def hidesPointer : Ty → Bool
   -- The owners of a value are structs, whose text ends in the same letters.
-  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
+  | .struct s =>
+    let count (part : String) := (s.splitOn part).length - 1
+    -- A pointer to memory that no variable holds keeps nothing alive (#2086).
+    let free := count "UntrackedOrigin]" + count "StaticOrigin]"
+    isAppliedName s && count "Pointer[" + count "CStringSpan[" > count s!"{sharedOwner}[" + free
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 
@@ -282,7 +289,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
-      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
+      member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>
     (sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)).1
   | .unary _ a => Expr.typedOutside sc env a

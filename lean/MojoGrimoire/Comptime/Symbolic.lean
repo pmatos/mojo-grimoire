@@ -331,7 +331,7 @@ def declared (r : Reader) : M Program := do
 compile time. -/
 def withStrings (prog : Program) : Program :=
   let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
-  let prog := mapFuns prog (FunDecl.mapIn ty id)
+  let prog := mapFuns prog fun fd => { FunDecl.mapIn ty id fd with params := fd.params }
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
 /-- The first error of the program `source` that its declarations have, for

@@ -246,7 +246,7 @@ MojoGrimoire.Interp.outResult_none 11501713605856227014
 
 MojoGrimoire.Interp.placeTy 17413908678805692029
 
-MojoGrimoire.Interp.refTy 6040862936269359358
+MojoGrimoire.Interp.refTy 6055230962092550891
 
 MojoGrimoire.Interp.exprReads 12076707384647537151
 
@@ -282,11 +282,11 @@ MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
-MojoGrimoire.Interp.onSystem 12834849791408736274
+MojoGrimoire.Interp.onSystem 3835076529547978762
 
 MojoGrimoire.Interp.noteArray 17069079197530089236
 
 MojoGrimoire.Interp.allocAs 2051904462702429978
 
-MojoGrimoire.Interp.goneAt 2479566967808091974
+MojoGrimoire.Interp.goneAt 18411187170441766490
 ```

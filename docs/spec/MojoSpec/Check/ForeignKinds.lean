@@ -14,7 +14,9 @@ open MojoSpecSite
 *Rule: a call of a C function.* A `String` cannot pass to a C function: the
 call breaks a constraint of `external_call` (`violatedConstraint`), which shows
 once the call can run. Any other call is noted with the kinds of its arguments
-and of its result.
+and of its result. A call that says with `num_fixed_args` how many of its
+arguments are fixed is noted with the kinds of those, and with a mark that any
+others may follow.
 :::
 
 :::readable MojoGrimoire.Check.recordPrint
@@ -28,8 +30,11 @@ number of 32 bits. So a program that prints and calls `close` itself with an
 *Rule: one signature for each C function.* All calls of one C function in the
 code that the program can reach pass the same kinds, in the same number and
 order, and take a result of the same kind. The first call that differs from an
-earlier one is `conflictingSignature`. So is a call of a C function whose name
-is the symbol of a function that the program exports, whatever the call passes.
+earlier one is `conflictingSignature`. Two calls of `snprintf` with
+`num_fixed_args=3` may differ in all that comes after the third argument, but
+one that says another number, or none, differs from both. A call of a C function
+whose name is the symbol of a function that the program exports is also
+`conflictingSignature`, whatever the call passes.
 This is the last rule of all. A program
 that breaks another one too is rejected for that.
 :::
@@ -39,5 +44,5 @@ MojoGrimoire.Check.checkForeign 220585852872904957
 
 MojoGrimoire.Check.recordPrint 15116563801195256463
 
-MojoGrimoire.Check.foreignEvent 12989166948533273927
+MojoGrimoire.Check.foreignEvent 2376208696267813995
 ```

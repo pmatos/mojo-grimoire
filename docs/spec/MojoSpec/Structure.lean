@@ -74,6 +74,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.PointerSyntax
+import MojoSpec.Parse.ForeignSource
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.Unpacking
 import MojoSpec.Parse.Patterns
@@ -285,6 +286,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ForeignSource "Numbers of errors" MojoSpec.Parse.ForeignSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 

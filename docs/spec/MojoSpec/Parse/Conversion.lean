@@ -50,6 +50,11 @@ variable's type. A type of vectors has the bound of its lanes in every lane, and
 same way (`TyEnv.textMember`).
 :::
 
+:::readable MojoGrimoire.Parse.writtenError
+*Rule: an error made of a value.* `Error(x)` of a struct that can be written, or of
+a text for C, holds what `String(x)` gives.
+:::
+
 ```pins
 MojoGrimoire.Parse.structConversion 12851523359475306993
 
@@ -57,7 +62,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 17250907966761462622
+MojoGrimoire.Parse.TyEnv.conversion 10157250370967228442
 
 MojoGrimoire.Parse.numberCallee? 5260731170323982707
 
@@ -66,4 +71,6 @@ MojoGrimoire.Parse.TyEnv.typeMember 14542568851344876569
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
 MojoGrimoire.Parse.elementsConversion 12994035106625681502
+
+MojoGrimoire.Parse.writtenError 5281563263822852
 ```

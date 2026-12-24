@@ -65,7 +65,7 @@ the program is no prediction of what they do.
 ```pins
 MojoGrimoire.Interp.zeroOf 10696077615068283739
 
-MojoGrimoire.Interp.settleReserved 5278162588146541975
+MojoGrimoire.Interp.settleReserved 5524701627414565136
 
 MojoGrimoire.Interp.partDepth 774444776378032844
 
@@ -91,5 +91,5 @@ MojoGrimoire.Interp.bufferHome 14564538666360951010
 
 MojoGrimoire.Interp.noValue 5635338432059573114
 
-MojoGrimoire.Interp.placeAt 14378448085687844510
+MojoGrimoire.Interp.placeAt 6924127474297713448
 ```

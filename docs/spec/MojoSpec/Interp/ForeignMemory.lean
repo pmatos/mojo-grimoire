@@ -10,10 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.ForeignResult MojoGrimoire.Interp.wordBytes MojoGrimoire.Interp.readWord MojoGrimoire.Interp.writeWords MojoGrimoire.Interp.longestText
-*Definition: words in memory.* A word is 8 bytes, the lowest first.
-:::
-
 :::readable MojoGrimoire.Interp.hide MojoGrimoire.Interp.hidden?
 *Definition: what C keeps for a program.* A whole number of GMP and the result
 of a thread are not in the memory that a program can read. The program has a
@@ -42,7 +38,7 @@ A division by 0 ends a program with a signal, so it is outside the subset.
 *Definition: files for C.* `open` opens a file to be read and gives its
 descriptor. The path ends at the first zero byte. `read` copies bytes from the
 position of an open file to an address, and gives how many: none at the end.
-Both give -1 when they fail. To open a file for more than reading is outside
+Both give -1 when they fail, and note the error. To open a file for more than reading is outside
 the subset.
 :::
 
@@ -71,4 +67,31 @@ for a smaller one. A smaller stack changes nothing that a program can see.
 :::
 
 ```pins
+MojoGrimoire.Interp.hide 17854645004356939554
+
+MojoGrimoire.Interp.hidden? 11986062911850768743
+
+MojoGrimoire.Interp.bigNumber 12962617573508907952
+
+MojoGrimoire.Interp.readBig 17707895147620200627
+
+MojoGrimoire.Interp.runBig 6921108718175748276
+
+MojoGrimoire.Interp.openPath 3142329453060898116
+
+MojoGrimoire.Interp.readDescriptor 17732901097607966721
+
+MojoGrimoire.Interp.startDate 16608006344594302730
+
+MojoGrimoire.Interp.readTime 3430343360782500175
+
+MojoGrimoire.Interp.sleepFor 3069772157024007685
+
+MojoGrimoire.Interp.readUse 6898174416430314633
+
+MojoGrimoire.Interp.joinThread 8878514997309733328
+
+MojoGrimoire.Interp.memoryFunctions 4864009773023106236
+
+MojoGrimoire.Interp.runOnMemory 5086676337681451629
 ```

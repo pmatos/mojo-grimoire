@@ -24,7 +24,9 @@ a buffer that of an array of as many elements as it has room for. `home` is
 where the value is, and for a buffer where its list was last seen. `gone`
 holds once the memory was given back. `reserved` memory is what a program asked
 the system for: it can be given back in parts, `gaps`, each from an address on
-and before another one, and its type is `unknown` until it is used. -/
+and before another one, and its type is `unknown` until it is used. A `block` is
+memory of C's `malloc`, and one that is `vacant` holds no values at first
+rather than zero bytes. -/
 structure AddressEntry where
   start : Nat
   size : Nat
@@ -34,6 +36,8 @@ structure AddressEntry where
   gone : Bool := false
   reserved : Bool := false
   gaps : List (Nat × Nat) := []
+  block : Bool := false
+  vacant : Bool := false
 
 /-- The entries, in the order of their addresses, the first free address, the
 entry of each location that has one, the types of the locations that hold an

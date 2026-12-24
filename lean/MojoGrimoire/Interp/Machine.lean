@@ -244,8 +244,9 @@ that address has led to a value that is gone (#1903). Memory of the program's
 own may hold no value yet, which stops it too. -/
 def goneAt (r : Ref) : EvalM Unit := do
   let book := (← get).book
-  if let some e := book.places[r.loc]?.bind (book.entries[·]?) then
-    fail (.noValueAt e.start "the value there is gone")
+  let elements (e : AddressEntry) : Bool := e.buffer && e.home.loc == r.loc
+  if let some e := book.places[r.loc]?.bind (book.entries[·]?) <|> book.entries.find? elements then
+    fail (.noValueAt e.start (if e.block then "no value yet" else "the value there is gone"))
   if ← inMemory r then throw (.outside "reading memory that holds no value")
 
 /-- Reads the value reached by `r`. An operation on a list's storage,
@@ -292,13 +293,15 @@ def take (r : Ref) : EvalM Value := do
   pure v
 
 /-- Does an operation on what surrounds the run, and gives its result or its
-error. Code that runs at compile time leaves the subset. -/
+error, whose number C then has as that of its last error (#2086). Code that runs at compile time leaves the subset. -/
 def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
   let some s ← modifyGet fun m => (m.system, { m with system := none })
     | throw (.outside "what surrounds a run, at compile time")
   match act s with
   | .done (a, s) => modify fun m => { m with system := some s }; pure (.ok a)
-  | .failed e => modify fun m => { m with system := some s }; pure (.error e)
+  | .failed e =>
+    modify fun m => { m with system := some { s with foreign := { s.foreign with error := e.number } } }
+    pure (.error e)
   | .outside what => modify fun m => { m with system := some s }; throw (.outside what)
 
 /-- Runs `act` with `d` levels of the depth of calls taken, and gives them
@@ -350,6 +353,7 @@ def refTy (prog : Program) (env : Env) : Expr → Ty
   | .withDrops e _ _ _ | .temp _ e => refTy prog env e
   | .transfer p | .copy p => (placeTy prog env p).getD .unknown
   | .list t _ => t
+  | .callValue (.fn _ t _) _ _ => t
   | _ => .unknown
 end
 

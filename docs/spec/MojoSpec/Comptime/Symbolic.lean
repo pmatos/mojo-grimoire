@@ -58,7 +58,7 @@ MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.withStrings 2145810128519434537
 
 MojoGrimoire.Comptime.unknownParams 14809874135695179724
 

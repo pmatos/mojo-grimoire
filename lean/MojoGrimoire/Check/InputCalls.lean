@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ForeignTexts
 import MojoGrimoire.Check.HashCalls
 
 /-!
@@ -11,7 +12,7 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- The signature of the callee `f` when it is a call on what surrounds the
-run. -/
+run, or on a text for C (#2086). -/
 def inputSig (f : Name) : Option Signature :=
   match f with
   | "$fileOpen" => some (readingSig [.string, .string] .int)
@@ -29,6 +30,6 @@ def inputSig (f : Name) : Option Signature :=
   | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine" => some (readingSig [.string] .string)
   | "$workingDirectory" => some (readingSig [] .string)
   | "$arguments" => some (readingSig [] (.list .string))
-  | _ => none
+  | _ => foreignSig f
 
 end MojoGrimoire.Check

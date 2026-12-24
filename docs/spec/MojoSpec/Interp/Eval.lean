@@ -256,7 +256,7 @@ MojoGrimoire.Interp.advanceRange 3441793750697807845
 
 MojoGrimoire.Interp.rangeCall 12946095687513579011
 
-MojoGrimoire.Interp.builtinResult 1219048442343364920
+MojoGrimoire.Interp.builtinResult 5073838702161722891
 
 MojoGrimoire.Interp.destroy 5936885956898966673
 
@@ -270,7 +270,7 @@ MojoGrimoire.Interp.evalExpr 5008488807956841683
 
 MojoGrimoire.Interp.evalResult 10726825941442623725
 
-MojoGrimoire.Interp.dropAll 13126923896738820397
+MojoGrimoire.Interp.dropAll 16752744778500336045
 
 MojoGrimoire.Interp.evalOperand 17243003252432550090
 

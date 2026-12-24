@@ -336,8 +336,8 @@ one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ => true
   | .struct s =>
-    Ty.struct s == errorTy prog || foreignTexts.contains (.struct s) || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ => true
+    Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) | .listIter (.struct "C text") (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

@@ -1,0 +1,17 @@
+{
+  "note": "Probes of tests/sweep/c-texts/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "c-texts/cstr_m2": 2086,
+    "c-texts/fmt": 2086,
+    "c-texts/from_i8": 2086,
+    "c-texts/from_utf8": 2086,
+    "c-texts/getitem_byte": 2086,
+    "c-texts/guard": 2086,
+    "c-texts/hash": 2086,
+    "c-texts/ret_of": 2086,
+    "c-texts/span_c": 2086,
+    "c-texts/unsafeuntracked": 2086,
+    "c-texts/utf8_ptr2": 2086,
+    "c-texts/utf8_ptr3": 2086
+  }
+}

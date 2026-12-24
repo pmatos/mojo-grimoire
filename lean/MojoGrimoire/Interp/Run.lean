@@ -53,7 +53,10 @@ def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := ma
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>
     let (result, m') := (callFun prog fuel fd []).run m
-    (outcome result (parts m'.output.toList), m'.system.getD {})
+    let s := m'.system.getD {}
+    -- What C still keeps of its output comes out at the end.
+    let last := (String.fromUTF8? s.foreign.output).getD ""
+    (outcome result (parts (m'.output.toList ++ if last.isEmpty then [] else [last])), s)
 where
   /-- How a run ends whose output is `output`. -/
   outcome (result : Except Signal Result) (output : List String) : Outcome :=

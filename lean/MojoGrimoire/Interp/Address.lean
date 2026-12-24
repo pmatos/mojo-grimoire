@@ -150,26 +150,34 @@ def zeroOf (book : AddressBook) : Nat → Ty → Option Value
     | _ => none
 
 /-- Gives the entry `i`, of memory that no one has used, the type `t`, which
-is used `offset` bytes after its start. Where no value of `t` lies in a row of
-them, it holds bytes. -/
+is used `offset` bytes after its start, or that of its elements for an array.
+Where no value of that type lies in a row of them, it holds bytes. -/
 def settleReserved (i : Nat) (e : AddressEntry) (t : Ty) (offset : Nat) : EvalM AddressEntry := do
+  let t := elementOf t
   let size ← strideOf t
   let t := if size == 0 || offset % size != 0 then .num (.int .uint8) else t
   let count := e.size / (← strideOf t)
   -- Memory that holds no value yet can still be written to.
   let zero := (zeroOf (← get).book partDepth t).getD .uninit
-  writeRef e.home (.list (Storage.empty.pushMany count zero) count)
+  let first := if e.vacant then zero.blank else zero
+  writeRef e.home (.list (Storage.empty.pushMany count first) count)
   let e := { e with ty := .array t count }
   modify fun m => { m with book := { m.book with
     entries := m.book.entries.set! i e, arrays := m.book.arrays.insert e.home.loc e.ty } }
   pure e
+where
+  /-- The type of the elements of the arrays that `t` is made of. -/
+  elementOf : Ty → Ty
+    | .array t _ => elementOf t
+    | t => t
 
-/-- The place of the value of the type `t` at `address`. With `vacant`, memory
+/-- The place of the value of the type `t` at `address`. In a block of `malloc`
+it may hold no value yet, which only a read of it finds. With `vacant`, memory
 that a value may be written to will do. -/
 def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
   let some i := (← get).book.find address | noValue address "no memory"
   let some e := (← get).book.entries[i]? | noValue address "no memory"
-  let was := s!"the {Print.tyText e.ty} there is gone"
+  let was := if e.block && !e.gone then "no value yet" else s!"the {Print.tyText e.ty} there is gone"
   if e.gone then noValue address was
   let offset := address - e.start
   let size ← strideOf t
@@ -188,7 +196,7 @@ def placeAt (t : Ty) (address : Nat) (vacant := false) : EvalM Ref := do
   let r : Ref := { home with path := home.path ++ path }
   let some v := (← get).store[r.loc]? | stuck "no such location"
   match v.get r.path with
-  | some w => if w.empty && !vacant && !r.throughBytes then noValue address was else pure r
-  | none => noValue address was
+  | some w => if w.empty && !vacant && !e.block && !r.throughBytes then noValue address was else pure r
+  | none => if vacant && r.throughBytes then pure r else noValue address was
 
 end MojoGrimoire.Interp

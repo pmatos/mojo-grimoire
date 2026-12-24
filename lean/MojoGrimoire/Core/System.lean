@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.FloatOps
+import MojoGrimoire.Core.ForeignState
 
 /-!
 What a program finds around it when it runs: its arguments, the variables of
@@ -96,6 +97,8 @@ structure System where
   opened : List (Nat × OpenFile) := [(0, { target := .input, access := { reads := true } })]
   /-- The nanoseconds that the clock shows. -/
   clock : Nat := 1000000000
+  /-- What the C library keeps (#2086). -/
+  foreign : ForeignState := {}
   deriving DecidableEq
 
 /-! # The environment -/

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Defaults
 import MojoGrimoire.Parse.String
@@ -28,7 +29,7 @@ method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
 def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (left right : Expr × Option Ty) : Expr × Option Ty :=
-  if let some r := textBinary op left right then r else
+  if let some r := textBinary op left right <|> foreignComparison op left right then r else
   let (left, right) := balanced op left right
   if let some r := optionalComparison prog op left right then r else
   if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else

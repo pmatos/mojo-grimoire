@@ -65,6 +65,12 @@ after `ref t = s.upper()`, appending to `t` leaves `s` unchanged.
 A place or a returned reference keeps its location instead.
 :::
 
+:::readable MojoGrimoire.Parse.plainFormat
+*Definition: a plain format.* `format` writes a text for C as its bytes. A format
+that asks for a `repr`, or that is no literal, is outside the subset with such an
+argument.
+:::
+
 ```pins
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
@@ -80,7 +86,7 @@ MojoGrimoire.Check.StringOp.signature 13651859797095699032
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.printArg 1478943294341118926
+MojoGrimoire.Parse.TyEnv.printArg 11599126602210760044
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -94,7 +100,7 @@ MojoGrimoire.Check.textWriterMethod 5684101453718703871
 
 MojoGrimoire.Check.printable 16385775086804750166
 
-MojoGrimoire.Parse.ownText 16354362893032578946
+MojoGrimoire.Parse.ownText 8815707698918341388
 
 MojoGrimoire.Parse.textMethod 17567133191349493601
 
@@ -104,5 +110,7 @@ MojoGrimoire.Parse.justifyFill 15809150432275791842
 
 MojoGrimoire.Parse.textDefaults 16095951882901999917
 
-MojoGrimoire.Parse.receiverCall 511532578749119613
+MojoGrimoire.Parse.receiverCall 3265560737040309315
+
+MojoGrimoire.Parse.plainFormat 4384138569538637216
 ```

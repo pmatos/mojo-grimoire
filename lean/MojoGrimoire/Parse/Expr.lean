@@ -220,15 +220,13 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let f ← memberName
       if f == "cast" && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
-        expectSym "("
-        expectSym ")"
+        noArguments
         return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
         let u ← pointerCast f (annotation n) n
-        expectSym "("
-        expectSym ")"
+        noArguments
         return ← trailers n (.expr (.list u [.method p f []]))
       if ← acceptSym "(" then
         let args ← argList n
@@ -325,8 +323,7 @@ def primary (fuel : Nat) : P Term :=
         if x == layoutOwner then
           if ← acceptSym "." then
             expectKw "single"
-            expectSym "("
-            expectSym ")"
+            noArguments
             return .expr (.list t [keywordArg "length" (.int 1)])
           expectSym "("
           return .expr (.list t (← argList n))
@@ -337,19 +334,18 @@ def primary (fuel : Nat) : P Term :=
         if (← atSym ".") && (← peek2) == some (.ident Check.danglingName) then
           let _ ← next
           let _ ← next
-          expectSym "("
-          expectSym ")"
+          noArguments
           return .expr (Check.danglingPointer t)
         expectSym "("
         return .expr (.list t (← argList n))
+      if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
       if let some m := Check.layoutMethods.lookup x then
         if (← get).imports.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
           let _ ← next
           let _ ← next
           let t ← annotation n
           expectSym "]"
-          expectSym "("
-          expectSym ")"
+          noArguments
           let p := Check.danglingPointer (.listIter t (.pointer .changing .untracked))
           return .expr (.method (← callPlace p) m [])
       if x == "Span" && (← peek2) == some (.sym "[") && !(← get).locals.contains x then

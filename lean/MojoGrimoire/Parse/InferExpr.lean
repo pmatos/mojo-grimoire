@@ -221,7 +221,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
     if !pointer && (textMethod pt m || getter.isSome) then
-      let m := textWriterName prog m args (typed.get.map (·.2))
+      let m := textWriterName prog m args (typed.get.map shownTy)
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
     else

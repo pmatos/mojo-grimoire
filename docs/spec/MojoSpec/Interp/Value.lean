@@ -218,7 +218,7 @@ MojoGrimoire.Interp.Value.ofBits 3946971515034108781
 
 MojoGrimoire.Interp.Value.throughWindow 11957789296711056708
 
-MojoGrimoire.Interp.Value.writeWindow 3313395208688902652
+MojoGrimoire.Interp.Value.writeWindow 14173942627233536369
 
 MojoGrimoire.Interp.textByte 6377134388614874206
 

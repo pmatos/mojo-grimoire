@@ -313,8 +313,9 @@ def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := d
   w.pieces.foldlM (init := v) fun v p => do
     let part := bytesAt bytes p.at_ p.count
     let bits ← if p.count == (numberLayout (numberType p.ty)).size then some part else do
-      let old ← (← v.follow (fun _ _ => Option.none) p.steps).bits?
-      pure (withBytes old p.skip p.count part)
+      -- Of a number that is not there yet, the other bytes are zero.
+      let old ← v.follow (fun _ _ => Option.none) p.steps
+      pure (withBytes (← if old.empty then some 0 else old.bits?) p.skip p.count part)
     v.replace (fun _ _ _ _ => Option.none) p.steps (← Value.ofBits p.ty bits)
 
 /-- The value `v` with the part that `path` names replaced by `w`, if there

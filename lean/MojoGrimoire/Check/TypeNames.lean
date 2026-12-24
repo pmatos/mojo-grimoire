@@ -155,7 +155,7 @@ twice is overloaded, its second declaration under its internal name
 tables give it, and any other name is unknown. A variable that hides
 the name is found before this (`hiddenTy`). -/
 def nameKind (prog : Program) (s : Name) : NameKind :=
-  if Ty.struct s == errorTy prog || foreignTexts.contains (.struct s) then .type else
+  if Ty.struct s == errorTy prog || .struct s == foreignText then .type else
   match findStruct prog s with
   | some sd => if sd.trait then .trait else .type
   | none =>

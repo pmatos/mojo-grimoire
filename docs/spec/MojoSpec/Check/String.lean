@@ -152,7 +152,7 @@ MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 17165165427486103966
+MojoGrimoire.Check.unmodelledStringMembers 12108963247285025830
 
 MojoGrimoire.Check.stringHasMember 8766850790232919229
 
@@ -212,7 +212,8 @@ MojoGrimoire.Check.materialized 6346968065090968292
 
 MojoGrimoire.Check.StringOp.raises 17114573043357768444
 
-MojoGrimoire.Check.textPointers 352193824543576991
+MojoGrimoire.Check.textPointers 5538217608082740932
+
 MojoGrimoire.Check.stringSig 7499543613815255578
 
 MojoGrimoire.Check.StringOp.onlyView 8136012477547746715

@@ -64,6 +64,14 @@ stand before the arguments of an initializer, as in `Pointer[T](to=x)`, and
 nowhere else.
 :::
 
+:::readable MojoGrimoire.Parse.opaqueImports MojoGrimoire.Parse.foreignPointer? MojoGrimoire.Parse.noArguments MojoGrimoire.Parse.foreignHere MojoGrimoire.Parse.foreignMade
+*Definition: pointers of C.* `CStringSpan[o]` is the type of a text for C with the
+origin `o`. `OpaquePointer[o]`, `MutOpaquePointer[o]` and `ImmOpaquePointer[o]` are
+pointers to something whose type the program does not know. A file must import
+each of these names. The program keeps all three of the second kind when the file
+imports one, because its text says of each such type what it may do.
+:::
+
 ```pins
 MojoGrimoire.Parse.namedOrigin? 15026830487540578729
 
@@ -84,4 +92,14 @@ MojoGrimoire.Parse.originConstants 2985617008820772206
 MojoGrimoire.Parse.untrackedName? 14549115127219251831
 
 MojoGrimoire.Parse.pointerCast 11143356371588834118
+
+MojoGrimoire.Parse.foreignPointer? 8775039136595647737
+
+MojoGrimoire.Parse.noArguments 13750557666787077219
+
+MojoGrimoire.Parse.foreignHere 13844232091637735652
+
+MojoGrimoire.Parse.foreignMade 9192567448167818276
+
+MojoGrimoire.Parse.opaqueImports 12333020448051110341
 ```

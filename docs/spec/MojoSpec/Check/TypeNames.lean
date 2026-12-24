@@ -173,7 +173,7 @@ MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 11330955199438603450
+MojoGrimoire.Check.nameKind 1373587570420750136
 
 MojoGrimoire.Check.isTraitName 9181478578262409264
 

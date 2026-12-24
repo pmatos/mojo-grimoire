@@ -127,7 +127,7 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
-MojoGrimoire.Parse.abiEffect 9273732734901484451
+MojoGrimoire.Parse.abiEffect 3632464179442985853
 
 MojoGrimoire.Parse.effects 18043837504134737374
 
@@ -149,7 +149,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 2021849059774227094
+MojoGrimoire.Parse.ty 10102758765932858538
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -186,6 +186,7 @@ MojoGrimoire.Parse.viewOrigin 16443094036557579664
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+
 MojoGrimoire.Parse.word 14161192423671903780
 
 MojoGrimoire.Parse.writtenParams 16753078746495571188

@@ -32,17 +32,18 @@ nothing is `unknownVariable`.
 
 :::readable MojoGrimoire.Comptime.foreignCall
 *Rule: the call.* A call needs both arguments in brackets, or it is an
-`arityMismatch`. No argument has a keyword (`unexpectedKeyword`). An error in
+`arityMismatch`. The keyword `num_fixed_args` may follow them with a number
+known at compile time. No other argument has a keyword (`unexpectedKeyword`). An error in
 an argument of the call comes before an error in the brackets, unless that one
 is a name that stands for nothing.
 :::
 
 ```pins
-MojoGrimoire.Comptime.foreignCall 8543776996840510877
+MojoGrimoire.Comptime.foreignCall 2781862430299143629
 
 MojoGrimoire.Comptime.foreignResult 328219773093421285
 
-MojoGrimoire.Comptime.fitsRegisters 16588882548818613672
+MojoGrimoire.Comptime.fitsRegisters 14936306627902096131
 
 MojoGrimoire.Comptime.foreignCallee 15041613855062641744
 

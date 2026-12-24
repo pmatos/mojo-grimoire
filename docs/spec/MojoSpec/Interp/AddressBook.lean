@@ -64,7 +64,7 @@ list is then found by the number that its memory has in the book.
 :::
 
 ```pins
-MojoGrimoire.Interp.AddressEntry 12476239083282875660
+MojoGrimoire.Interp.AddressEntry 661585860490872491
 
 MojoGrimoire.Interp.AddressBook 11333694944348047318
 

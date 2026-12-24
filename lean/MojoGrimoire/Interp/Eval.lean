@@ -138,7 +138,14 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
+  | n + 1 => nested 1 <| ps.forM fun p => do
+    let r ← placeRef prog n env p
+    -- Memory of the program's own may hold no value yet, and then has nothing to destroy.
+    if (← inspectRef r).empty && (← inMemory r) then
+      let .struct s _ ← inspectRef r | throw (.outside "destroying a value that is not there")
+      unless trivialType (trivialStructs prog.structs) (.struct s) do
+        throw (.outside "destroying a value that is not there")
+    else destroyRef r (destroy prog n)
 
 /-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
 (`standingOperand`), and an element of an `Int` read (`lateElem`). -/

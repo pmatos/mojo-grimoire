@@ -18,7 +18,7 @@ def unmodelledSpanMembers : List Name :=
    "_justify",
    "_kgen_niched_field_name", "__merge_with__", "origin", "__radd__", "__reversed__", "split",
    "split_at_grapheme", "splitlines", "_strip", "to_python_object", "_unchecked_get_byte",
-   "unsafe_ptr", "write_repr_to", "write_to"]
+   "write_repr_to", "write_to"]
 
 /-- The members of a view that are values and not methods. -/
 def spanValueMembers : List Name := ["_kgen_niched_field_name", "origin"]
@@ -36,7 +36,7 @@ def onView (m : Name) : Bool :=
 
 /-- Whether a view of a text has the member `m`. -/
 def spanHasMember (m : Name) : Bool :=
-  onView m || m == "__iter__" || (textWriterBase m).isSome || unmodelledSpanMembers.contains m || overloadedSpanMembers.contains m
+  onView m || m == "__iter__" || m == "unsafe_ptr" || (textWriterBase m).isSome || unmodelledSpanMembers.contains m || overloadedSpanMembers.contains m
 
 /-- The error of the member `m` of a view of a text, named without a call:
 a reference to an overloaded declaration is `ambiguousCall`, and any other

@@ -60,7 +60,7 @@ program asked for and did not give back. A program that names memory of its
 values there leaves the subset. -/
 def isReserved (low high : Nat) : EvalM Bool := do
   let es ← entriesIn low high
-  if es.any (!·.2.reserved) then throw (.outside "a request to the system about the memory of a value")
+  if es.any fun (_, e) => !e.reserved || e.block then throw (.outside "a request to the system about the memory of a value")
   pure <| es.any fun (_, e) =>
     e.start ≤ low && high ≤ e.start + e.size && !e.gaps.any fun (a, b) => a < high && low < b
 
@@ -68,7 +68,7 @@ def isReserved (low high : Nat) : EvalM Bool := do
 page. -/
 def release (low high : Nat) : EvalM Unit := do
   for (i, e) in ← entriesIn low high do
-    unless e.reserved do throw (.outside "giving back the memory of a value")
+    if !e.reserved || e.block then throw (.outside "giving back the memory of a value")
     let whole := low ≤ e.start && e.start + e.size ≤ high
     if whole then modify fun m => { m with store := m.store.set! e.home.loc .uninit }
     let e := if whole then { e with gone := true } else { e with gaps := (low, high) :: e.gaps }
@@ -78,6 +78,7 @@ def release (low high : Nat) : EvalM Unit := do
 memory that a program asked for. -/
 def clear (low high : Nat) : EvalM Unit := do
   for (i, e) in ← entriesIn low high do
+    if e.block then throw (.outside "advice to the system about memory of `malloc`")
     if e.ty == .unknown || (← get).book.readOnly.contains e.home.loc then pure ()
     else if low ≤ e.start && e.start + e.size ≤ high then
       -- All of it is as it was at first.
