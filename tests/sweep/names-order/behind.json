@@ -41,8 +41,6 @@
     "names-order/fn_value_dupfn": 1597,
     "names-order/fn_value_over2": 1597,
     "names-order/ge_loc_span_ftype": 1597,
-    "names-order/gt_l_cond_copy_ftype": 1597,
-    "names-order/gt_l_cond_mov_ftype": 1597,
     "names-order/gt_ll_cond_copy_ftype": 1597,
     "names-order/gt_ll_cond_mov_ftype": 1597,
     "names-order/gt_p_cond_copy_ftype": 1597,
@@ -168,7 +166,6 @@
     "names-order/su_index_ftype": 1597,
     "names-order/su_p_span_conf": 1597,
     "names-order/su_p_span_ftype": 1597,
-    "names-order/su_print_ftype": 1597,
-    "names-order/tr_confmiss_ctype": 1597
+    "names-order/su_print_ftype": 1597
   }
 }

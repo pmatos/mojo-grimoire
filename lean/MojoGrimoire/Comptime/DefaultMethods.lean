@@ -1,0 +1,82 @@
+import MojoGrimoire.Comptime.Members
+
+/-!
+The default methods that traits have for the structs that conform to them
+(#2057).
+
+A default is one more method of the struct, unless the struct has one for the
+same calls. Two traits with defaults for the same calls leave the choice to
+the struct, which then needs a method of its own
+(`tests/sweep/trait-inheritance/README.md`).
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- A default method of a trait: the trait, the method and its signature in
+brackets, and its names in `Program.defaults` and in `Program.signatures`. -/
+structure Default where
+  trait : StructDecl
+  source : FunDecl
+  sig : CtSig
+  key : Name
+
+/-- Whether a call that `fd` fits also fits `gd`, by the types of their
+parameters in the declaration `sd`, where `sig` and `sig'` are their signatures
+in brackets. -/
+def sameCall (p : Program) (sd : StructDecl) (fd gd : FunDecl) (sig sig' : CtSig) : Bool :=
+  fd.name == gd.name && sig.params.length == sig'.params.length && fd.params.length == gd.params.length &&
+    (!sig.params.isEmpty || (fd.params.zip gd.params).all fun (x, y) => typeIn p sd x.ty == typeIn p sd y.ty)
+
+/-- The default methods that the traits of `sd` have for it. One that a method
+of `sd` stands for is not among them; any other is one more overload
+(`tests/sweep/trait-inheritance/README.md`). -/
+def offeredDefaults (p : Program) (sd : StructDecl) : List Default :=
+  (conformedTraits p sd).flatMap fun tr => tr.methods.zipIdx.filterMap fun (fd, k) =>
+    let own := FunDecl.renameStruct tr.name sd.name fd
+    let sig := (signature? p (methodKey tr k)).getD {}
+    let has := sd.methods.zipIdx.any fun (gd, j) =>
+      sameCall p sd own gd sig ((signature? p (methodKey sd j)).getD {}) &&
+        tr.statics.contains fd.name == sd.statics.contains gd.name
+    if tr.requires fd || fd.name == "__init__" || has then none else
+      let key := overloadName fd.name ((tr.methods.take k).countP (·.name == fd.name))
+      some { trait := tr, source := fd, sig, key := tr.name ++ "." ++ key }
+
+/-- Whether the defaults `a` and `b` are for calls of the struct `s` with the
+same arguments. -/
+def Default.clash (p : Program) (s : StructDecl) (a b : Default) : Bool :=
+  sameCall p s (FunDecl.renameStruct a.trait.name s.name a.source) (FunDecl.renameStruct b.trait.name s.name b.source) a.sig b.sig
+
+/-- The struct `sd` with the methods that it declares alone, without those that
+its traits give it. -/
+def asDeclared (sd : StructDecl) : M StructDecl := do
+  pure { sd with methods := sd.methods.take (((← get).declaredMethods.lookup sd.name).getD sd.methods.length) }
+
+/-- The error of the struct `sd` for each method that two of its traits give
+it. -/
+def doubleDefaults (sd : StructDecl) : M (List CheckError) := do
+  let p := (← get).source
+  let given := offeredDefaults p (← asDeclared sd)
+  let result (d : Default) := typeIn p sd (Ty.renameStruct d.trait.name sd.name d.source.result)
+  pure <| (given.zipIdx.filter fun (d, k) => (given.take k).any fun e =>
+      Default.clash p sd d e && result d == result e).map
+    fun (d, _) => .traitConformance sd.name d.trait.name
+
+/-- The program `p` where each struct has the default methods of its traits
+(`offeredDefaults`), with their default values, markers and decorators. When
+`stubs` holds, their bodies are left out, since those are checked where the
+trait stands. -/
+def withDefaults (p : Program) (stubs : Bool) : Program :=
+  p.structs.foldl (init := { p with structs := [] }) fun q sd =>
+    if sd.trait then { q with structs := q.structs ++ [sd] } else
+    let ms := (offeredDefaults p sd).foldl (init := []) fun acc d => if acc.any (Default.clash p sd d) then acc else acc ++ [d]
+    let sd := { sd with copying := inheritedCopying sd (conformedTraits p sd) }
+    let (q, sd) := ms.foldl (init := (q, sd)) fun (q, sd) d =>
+      let own := s!"{sd.name}.{overloadName d.source.name (sd.methods.countP (·.name == d.source.name))}"
+      let (q, sd) := takingMethods q sd [(d.trait, if stubs then { d.source with body := stubBody } else d.source, d.sig)]
+      let copied {α : Type} (xs : List (Name × α)) : List (Name × α) := xs ++ ((xs.lookup d.key).map (own, ·)).toList
+      ({ q with defaults := copied q.defaults, markers := copied q.markers, decorators := copied q.decorators }, sd)
+    { q with structs := q.structs ++ [sd] }
+
+end MojoGrimoire.Comptime

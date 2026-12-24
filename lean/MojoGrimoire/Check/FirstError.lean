@@ -334,11 +334,12 @@ def withMemberBody (sd : StructDecl) (m : Member) (fd : FunDecl) : StructDecl :=
   | .method j => { sd with methods := sd.methods.set j fd }
   | .field _ => sd
 
-/-- The turn of a declaration in the first round. -/
+/-- The turn of a declaration in the first round. A default method is a member
+of its trait, and so has its turn in the second (#2057). -/
 def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
   | .func i => do
     let some fd := prog.funs[i]? | return
-    if isInstance prog fd.name then return
+    if isInstance prog fd.name || isDefaultName fd.name then return
     resolveFun prog false (prog.funs.length + 1) i
     if fd.name == "main" then
       checkAt "main" (checkSignature prog fd)
@@ -354,7 +355,11 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
 (as in `checkStruct`), the signatures of what its traits require, and what
 is left to check of it once its members are. -/
 def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
-  | .func _ => pure ()
+  | .func i => do
+    let some fd := prog.funs[i]? | return
+    if isDefaultName fd.name then
+      resolveFun prog false (prog.funs.length + 1) i
+      resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
   | .struct i ms => do
     let some sd := prog.structs[i]? | return
     if sd.trait then
@@ -404,13 +409,15 @@ def resolveProgram (prog : Program) : ResolveM Unit := do
     ds.forM (lastRound prog)
 
 /-- Checks every declaration (`checkTypes`) and that each struct meets what
-its traits require (`checkTraitRequirements`), and gives the missing returns,
-which are reported later. The error of a rejected program is the first in the
+its traits require (`traits`, by default `checkTraitRequirements`), and gives the
+missing returns, which are reported later. The error of a rejected program is the first in the
 order of resolution (`resolveProgram`). -/
-def checkDecls (prog : Program) (strict : Bool) : Except Rejection (List Rejection) :=
+def checkDecls (prog : Program) (strict : Bool)
+    (traits : Unit → Except Rejection Unit := fun _ => checkTraitRequirements prog) :
+    Except Rejection (List Rejection) :=
   let checked : Except Rejection (List Rejection) := do
     let missing ← checkTypes prog strict
-    checkTraitRequirements prog
+    traits ()
     pure missing
   match checked with
   | .ok missing => .ok missing

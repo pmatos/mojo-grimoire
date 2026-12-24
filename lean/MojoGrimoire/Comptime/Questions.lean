@@ -16,16 +16,20 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
 whose bounds do not give the trait it is not known. -/
 def conforms (t : Ty) (ks : List Name) : M Expr := do
-  let parts ← ks.mapM fun k => do
-    let st ← get
-    let a := match t with
-      | .struct a => if isArchetype st.out a then a else ""
-      | _ => ""
-    if a.isEmpty || (meetsBound st.out t k && !st.widened.contains (a, k)) then return .bool (meetsBound st.out t k)
-    let key := s!"conforms_to({a}, {k})"
-    unless st.conforms.any (·.1 == key) do set { st with conforms := (key, a, k) :: st.conforms }
-    symbolFor (.other key) .bool
-  match parts with
+  let parts ← (ks.flatMap namedTraits).mapM fun k => do
+    let some us := traitParts k 64 t | pure [Expr.bool false]
+    us.mapM fun t => do
+      let st ← get
+      let a := match t with
+        | .struct a => a
+        | _ => ""
+      if let some (_, _, _, e) := st.conforms.find? fun (b, l, _) => a == b && k == l then return e
+      if !isArchetype st.out a || meetsBound st.out t k then return .bool (meetsBound st.out t k)
+      let key := s!"conforms_to({a}, {k})"
+      let e ← symbolFor (.other key) .bool
+      modify fun st => { st with conforms := (a, k, .fact key, e) :: st.conforms }
+      pure e
+  match parts.flatten with
   | [] => pure (.bool true)
   | p :: ps => pure (ps.foldl (.binary .and) p)
 

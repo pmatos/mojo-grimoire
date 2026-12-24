@@ -67,7 +67,7 @@ MojoGrimoire.Parse.Stmt.blockRenameStruct 6510505268625417058
 
 MojoGrimoire.Parse.FunDecl.renameStruct 1716799462858481879
 
-MojoGrimoire.Parse.takenMethods 3403037869373391869
+MojoGrimoire.Parse.takenMethods 14607264953241692091
 
 MojoGrimoire.Parse.inheritedCopying 12491247853581480453
 

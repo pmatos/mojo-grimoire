@@ -146,7 +146,7 @@ name declares a constant, which is described with the constants of a file.
 ```pins
 MojoGrimoire.Parse.block 15126637836297061548
 
-MojoGrimoire.Parse.simpleStmt 3031041984708648126
+MojoGrimoire.Parse.simpleStmt 5383665535713369004
 
 MojoGrimoire.Parse.exprTail 5547303874886648305
 

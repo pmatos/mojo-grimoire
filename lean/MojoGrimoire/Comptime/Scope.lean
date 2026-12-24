@@ -19,7 +19,9 @@ A `value` is known: the expression `e`, of the type `t`, gives it wherever
 it stands, with nothing to look up. A `later` constant is computed only when
 something uses it, from the scope of its own declaration. A `family` is a
 struct, a function or a constant that still needs arguments in brackets. A
-`dynamic` name is a variable of the running program. -/
+`dynamic` name is a variable of the running program. A `handle` is
+`reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
+the list of the types of the fields of `t`. -/
 inductive Meaning where
   | value (e : Expr) (t : Ty)
   | type (t : Ty)
@@ -27,6 +29,9 @@ inductive Meaning where
   | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
       (within : FunDecl) (wrap : List Stmt → List Stmt)
   | family (name : Name)
+  | handle (t : Ty)
+  | question (t : Ty) (member : Name)
+  | fieldTypes (t : Ty)
   | dynamic
 
 /-- Where an expression stands: the names in scope, innermost first; the
@@ -35,8 +40,9 @@ stand around what follows them (`wrap`), which gives the types of the
 variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
 that it may use no variable and a constant in it needs no copy; for a
-type, whether it may leave out its arguments in brackets (`open_`); and the
-claims that are known to hold there (`facts`). -/
+type, whether it may leave out its arguments in brackets (`open_`); the
+claims that are known to hold there (`facts`); and the variables that hold a
+text of the compiler, a `StaticString` (`texts`). -/
 structure Scope where
   names : List (Name × Meaning) := []
   within : FunDecl
@@ -45,6 +51,7 @@ structure Scope where
   static : Bool := false
   open_ : Bool := false
   facts : List Claim := []
+  texts : List Name := []
 
 /-- The names `xs` as variables of the running program. -/
 def Scope.dynamics (sc : Scope) (xs : List Name) : Scope :=
@@ -123,9 +130,26 @@ structure State where
   sizes : List (String × Nat) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
-  /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
-  conforms : List (String × Name × Name) := []
-  /-- The traits that a claim gives to the archetype of a type parameter. -/
+  /-- The conformances that are not known: the archetype of a type parameter, or
+  a struct of `out`, the trait, the claim that gives it, and the condition. -/
+  conforms : List (Name × Name × Claim × Expr) := []
+  /-- The methods of structs of `out` that a claim gives, each with it. -/
+  waiting : List (Name × Name × Claim) := []
+  /-- The methods whose `where` is not true: the struct of `out`, the name and
+  the error of a use. -/
+  missing : List (Name × Name × CheckError) := []
+  /-- The names in `out` of the methods with a `where` that is not false, by
+  their structs there and their indices as written. -/
+  kept : List ((Name × Nat) × Name) := []
+  /-- The structs of `out` that have methods which a condition gives them, as
+  the declarations written out. -/
+  decls : List (Name × StructDecl) := []
+  /-- How many methods each struct of the file declares: those after them come
+  from its traits (`withDefaults`). -/
+  declaredMethods : List (Name × Nat) := []
+  /-- The errors of conformances, which come after those of all types. -/
+  late : List Rejection := []
+  /-- The traits that a claim gives to a struct or to the archetype of a type parameter. -/
   widened : List (Name × Name) := []
   /-- For each `if` of the program that the first pass has read, by its number
   (`numbered`), whether its condition is known there, and what it is. -/
@@ -233,14 +257,24 @@ def unknownNorm (t : Ty) (x : String) : Norm :=
   | _ => .other x
 
 /-- The type parameter `t` of the declaration `g` with the bounds `bs` as a
-type of which only the bounds are known. -/
+type of which only the bounds are known: it is made as `Defaultable` and the
+initializers that its traits ask for say. -/
 def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let sd := Parse.archetype prog g t bs
   let names := boundNames prog (prog.structs.length + 1) bs
+  let endless (fd : FunDecl) : FunDecl := { fd with body := [.whileLoop (.bool true) [.pass]] }
+  -- Each method that a trait asks for, those that differ from one of another
+  -- trait in the types of their parameters included.
+  let shape (fd : FunDecl) := (fd.name, fd.params.map (·.ty))
+  let asked := (conformedTraits prog sd).flatMap fun tr => tr.methods.map (Parse.FunDecl.renameStruct tr.name sd.name)
+  let more := asked.foldl (init := sd.methods) fun ms fd => if ms.any (shape · == shape fd) then ms else ms ++ [fd]
+  let (inits, methods) := more.partition (·.name == "__init__")
+  let inits := inits.map endless ++ if !names.contains "Defaultable" then [] else
+    [endless ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [], none, false⟩]
   { sd with
     copying := if names.contains "TrivialRegisterPassable" then .implicit else sd.copying
-    init := if !names.contains "Defaultable" then sd.init else
-      some ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩ }
+    methods := methods.map endless, required := []
+    replacedInits := inits.dropLast, init := inits.getLast? }
 
 /-- Adds a statement that checks what stands before the current one. -/
 def addExtra (s : Stmt) : M Unit := modify fun st => { st with extra := st.extra ++ [s] }

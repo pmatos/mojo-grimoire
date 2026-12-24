@@ -227,6 +227,13 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
                   pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
   if holdsPointer v.ty then modify fun s => { s with stale := s.stale.erase x }
 
+/-- Rejects the call `e`, whose result of the type `t` ends where the call does,
+when that may not be destroyed (`requireDeinitable`). A reference that it
+returns ends nothing (#1946). -/
+def requireDroppable (prog : Program) (e : Expr) (t : Ty) : CheckM Unit := do
+  if e matches .call .. then
+    unless ← returnsRef prog e do requireDeinitable prog t "(expression temporary)"
+
 /-- Checks the statement `s` of the function `sig`, whose name, result type
 and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
@@ -234,7 +241,7 @@ statement that returns a reference through one bound to a temporary
 (`tempOrigin`) is `notAPlace`, as the binding was before #80: elaboration
 would destroy its value twice (#379). The result of a call that an
 expression statement, `_ = e` or `print` drops must be one that may be destroyed
-(`requireDeinitable`, #1333). -/
+(`requireDroppable`, #1333). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
   | .decl x t init => if x == "_" then checkDiscardDecl prog t init else checkDecl prog x t init
@@ -259,12 +266,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       let dead := (← deadCall prog e).isSome
       let t ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
-      if e matches .call .. then requireDeinitable prog t "(expression temporary)"
+      requireDroppable prog e t
   | .discard (.call "$falls" []) => flowThrowAt .ends .guardFallsThrough
   | .discard e => do
     let t ← checkExprAs prog true e
     deadValue prog e
-    if e matches .call .. then requireDeinitable prog t "(expression temporary)"
+    requireDroppable prog e t
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
@@ -272,8 +279,7 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       (finishText prog false args)
     recordPrint
     for a in args do
-      if a matches .call .. then
-        if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)"
+      if let some t ← operandTy prog a then requireDroppable prog a t
   | .ret value => do
     match value, sig.origin with
     | none, os => do

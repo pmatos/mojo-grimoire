@@ -16,7 +16,9 @@ types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
-argument that gives a parameter a value decides.
+argument that gives a parameter a value decides. A member of a type parameter
+gives nothing for it, and must come after the argument that does: `g(x: T, y: T.E)`
+can be called without brackets, and `g(y: T.E, x: T)` is `typeMismatch`.
 
 `SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
 the lanes have the type `t` and `W` is declared with the type `SIMDLength`. A
@@ -38,14 +40,13 @@ names the parameter, such as `X()`, tells nothing of it.
 until `f` is known to be a declaration with parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.literalText?
-*Definition: types and texts.* An argument in brackets is a type, a
-vector type among them, or some traits when it is written as one, or when it names a constant or a parameter that is
-one. A string literal, or several joined with `+`, is a value of `StaticString`,
-and no computed string is one.
+:::readable MojoGrimoire.Comptime.typeOrTraits?
+*Definition: types as arguments.* An argument in brackets is a type, a
+vector type among them, or some traits when it is written as one, or when it
+names a constant or a parameter that is one.
 :::
 
-:::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
+:::readable MojoGrimoire.Comptime.boundParams MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
 their types.
@@ -67,7 +68,8 @@ be `SIMDLength` or `DType`.
 that there is: its argument in brackets, what inference finds, its default
 value. A parameter that has none of them is `arityMismatch`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
-values, or be proved from the claims that are known where the call stands. A
+values, or be proved from the claims that are known where the call stands. It may ask for
+the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 :::
 
@@ -86,11 +88,11 @@ MojoGrimoire.Comptime.matchAll 5624205009082076937
 
 MojoGrimoire.Comptime.matchArg 11564582620652839639
 
-MojoGrimoire.Comptime.inferFrom 5345165052309885421
+MojoGrimoire.Comptime.inferFrom 15832791761511773496
 
-MojoGrimoire.Comptime.bracketed? 15595283724232416787
+MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
-MojoGrimoire.Comptime.filledBy 1093884363962649163
+MojoGrimoire.Comptime.filledBy 4270225180522585641
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
@@ -98,17 +100,17 @@ MojoGrimoire.Comptime.paramTy 2603377846115441224
 
 MojoGrimoire.Comptime.boundsOf 4910175933938048065
 
-MojoGrimoire.Comptime.checkBounds 10200488990265247920
+MojoGrimoire.Comptime.checkBounds 10140993249416114508
 
-MojoGrimoire.Comptime.argumentFor 8345487979063168822
+MojoGrimoire.Comptime.argumentFor 883731450596932940
 
-MojoGrimoire.Comptime.bindParams 12213079212522541228
+MojoGrimoire.Comptime.bindParams 10161592109770571265
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
 
-MojoGrimoire.Comptime.literalText? 6004532326584160982
-
 MojoGrimoire.Comptime.inferDefaults 4315915758876733906
+
+MojoGrimoire.Comptime.boundParams 851739424432350551
 ```

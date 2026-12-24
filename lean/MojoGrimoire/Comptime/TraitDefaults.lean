@@ -25,22 +25,6 @@ its method `m`. -/
 def traitGives (p : Program) (m : Name) : Bool :=
   p.structs.any fun sd => sd.trait && (p.defaults.lookup (sd.name ++ "." ++ m)).isSome
 
-/-- The methods that the struct `sd` takes from its traits, each with its name
-in `Program.defaults` in the struct and in the trait. -/
-def inheritedKeys (p : Program) (sd : StructDecl) : List (Name × Name × List Param) :=
-  let ts := conformedTraits p sd
-  (takenMethods sd ts).1.filterMap fun fd =>
-    (ts.find? (·.methods.any (·.name == fd.name))).map fun tr =>
-      (sd.name ++ "." ++ fd.name, tr.name ++ "." ++ fd.name, fd.params)
-
-/-- The program `p` where each struct has the default values and the markers
-of the methods that it takes from its traits. -/
-def withInherited (p : Program) : Program :=
-  let keys := (p.structs.filter (!·.trait)).flatMap (inheritedKeys p)
-  { p with
-    defaults := p.defaults ++ keys.filterMap fun (own, key, _) => (p.defaults.lookup key).map (own, ·)
-    markers := p.markers ++ keys.filterMap fun (own, key, _) => (p.markers.lookup key).map (own, ·) }
-
 /-- The arguments `args` of a call of a method that the trait `tr` declares as
 `req`, with the values that the trait gives to the parameters left over, where
 `names` are in scope. The parameters have the names `own` in the struct. -/

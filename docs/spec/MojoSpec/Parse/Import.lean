@@ -32,7 +32,8 @@ about the build of `std.sys`, which the chapter on compile-time code describes.
 Those stand in inner modules of `std.sys` too. For files and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
-changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
+changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. It
+may name `reflect` of `std.reflection`, and `Reflected`, which is the same. A
 program with any other import is one of several files, whose imports have more
 forms and rules of their own.
 :::
@@ -42,7 +43,7 @@ forms and rules of their own.
 also before the line that imports it. `Hasher`, `DictEntry`, `Set` and the names of
 `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
 `std.sys`, `std.os` and `std.os.path` are known only in a file that imports
-them. The other names above are known in every file. A set literal
+them. The other names above are known in every file, but for `Reflected`. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
 :::
 
@@ -54,8 +55,8 @@ or a field reads it as that name.
 :::
 
 :::readable MojoGrimoire.Parse.withBuildImports
-*Definition: the imported questions.* A program records the names of `std.sys`
-that it imports.
+*Definition: the imported questions.* A program records the names of `std.sys`,
+and `Reflected`, that it imports.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -71,7 +72,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 17956304395595003713
+MojoGrimoire.Parse.importable 2230309133845347289
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
@@ -83,7 +84,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 1735447019280727184
+MojoGrimoire.Parse.withBuildImports 3982451345451886558
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 ```

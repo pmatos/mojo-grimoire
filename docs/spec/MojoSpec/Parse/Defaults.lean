@@ -13,7 +13,8 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.comparisonDefaults
-*Rule for default comparisons.* A struct that declares `Equatable` gets
+*Rule for default comparisons.* A struct that declares `Equatable`, or a trait
+that inherits it, gets
 `__eq__` by comparing its fields. It gets `__ne__` by negating the result
 of `__eq__`. A struct that declares `Comparable` is also `Equatable`.
 It must implement `__lt__`. For operands $`a` and $`b`, the default for
@@ -43,11 +44,11 @@ inside a default uses the implementation of the trait signature.
 :::
 
 ```pins
-MojoGrimoire.Parse.comparisonDefaults 783083169444968243
+MojoGrimoire.Parse.comparisonDefaults 10143831245706611189
 
-MojoGrimoire.Parse.withDefaults 2680039997896300807
+MojoGrimoire.Parse.withDefaults 11324950324923785849
 
-MojoGrimoire.Parse.supplyComparisons 834957997557943503
+MojoGrimoire.Parse.supplyComparisons 8276720929071545259
 
 MojoGrimoire.Parse.TyEnv.comparisonTarget 7206393511902525161
 ```

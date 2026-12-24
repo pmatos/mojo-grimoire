@@ -20,14 +20,16 @@ by position or by name (`either`), by name only when it stands after `*`
 before `//` (`inferred`), or it takes all the arguments that are left,
 `*ns: Int` (`variadic`). A claim after `where` must hold for the arguments
 given. For example, `def f[n: Int, *, b: Bool = True](x: Int) where n > 0`
-declares one function for each value of `n` above zero and of `b`.
+declares one function for each value of `n` above zero and of `b`. A struct may
+also have traits under a condition, `struct B[n: Int](K where n > 0)`.
 :::
 
 :::readable MojoGrimoire.Core.CtConst MojoGrimoire.Core.constName?
 *Definition: constants.* `comptime N = e` gives a name to what `e` is at
 compile time: a value, a type or a function. It stands in the file, in a
 struct, a trait or a block. In a trait it may leave out the value, which
-each struct with the trait then gives. A constant may have parameters of its
+each struct with the trait then gives, and
+`comptime E: K & L` asks for a type with the traits `K` and `L`. A constant may have parameters of its
 own, `comptime Twice[n: Int] = 2 * n`.
 :::
 
@@ -55,9 +57,9 @@ MojoGrimoire.Core.CtKind 882598854894915292
 
 MojoGrimoire.Core.CtParam 16437357331047311460
 
-MojoGrimoire.Core.CtSig 10059015664538324208
+MojoGrimoire.Core.CtSig 13527693597155086180
 
-MojoGrimoire.Core.CtConst 13866652816613986319
+MojoGrimoire.Core.CtConst 16758238830417068962
 
 MojoGrimoire.Core.constName? 10412744563743000495
 

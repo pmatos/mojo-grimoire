@@ -299,6 +299,7 @@ def primary (fuel : Nat) : P Term :=
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
     | some (.ident x) =>
+      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
           return .place (.index (.var x) (.list t []))
@@ -315,6 +316,8 @@ def primary (fuel : Nat) : P Term :=
           return .expr (.listInit t args)
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
+        -- Alone, it is a type: `conforms_to(Optional[Int], Copyable)`.
+        if (← peek).any [.sym ",", .sym ")", .sym "]"].contains then return .expr (typeValue t)
         expectSym "("
         return .expr (.list t (← exprList n ")"))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then

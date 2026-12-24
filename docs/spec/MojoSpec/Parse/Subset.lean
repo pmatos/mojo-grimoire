@@ -169,7 +169,6 @@ In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
 `outside the subset: line N: MESSAGE`.
 :::
-
 ```pins
 MojoGrimoire.Parse.Outside.first 7009154487788037521
 
@@ -205,7 +204,7 @@ MojoGrimoire.Parse.subsetProgram 12416417691267767160
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 17100732457087531787
+MojoGrimoire.Parse.comptimeLine 8951292898564531730
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 

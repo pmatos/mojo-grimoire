@@ -13,8 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Meaning
 *Definition: meanings.* A name of compile-time code stands for a value with
 its type, a type, a combination of traits, a constant that is computed when it
-is first used, or a declaration that still needs arguments in brackets, such
-as `Box`. Every other name in a function is a variable of the running program,
+is first used, a declaration that still needs arguments in brackets, such
+as `Box`, or `reflect[T]` and what it can be asked. Every other name in a function is a variable of the running program,
 which is $`\mathsf{dynamic}`.
 :::
 
@@ -67,9 +67,9 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Meaning 3569307212167664591
+MojoGrimoire.Comptime.Meaning 5652634946091710259
 
-MojoGrimoire.Comptime.Scope 5032597924150642744
+MojoGrimoire.Comptime.Scope 6258596012171414521
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -79,7 +79,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 11942037222712523510
 
-MojoGrimoire.Comptime.State 11473033126664079594
+MojoGrimoire.Comptime.State 9929399505329997476
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -113,7 +113,7 @@ MojoGrimoire.Comptime.symbolFor 7055509603171326300
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 8539687919168789551
+MojoGrimoire.Comptime.boundedType 2460934880732806427
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 

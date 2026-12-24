@@ -34,14 +34,11 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field or a case belongs to it; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
 \mathit{struct} & ::= & \mathit{decorator}^*~\mathsf{struct}~S~\mathit{tparams}^?~(\mathit{traits})^?~(\mathsf{where}~e)^?~\mathit{body} \\
-\mathit{traits} & ::= & (\,) \mid (\mathit{composition}~(,~\mathit{composition})^*~,^?) \\
-\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition}) \\
 \mathit{body} & ::= & :~\mathit{fields} \mid :~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent} \\
 \mathit{member} & ::= & \mathit{fields} \mid \mathit{const}~\mathsf{newline} \mid \mathit{decorator}^*~\mathit{fun} \\
 \mathit{fields} & ::= & \mathit{field}~(;~\mathit{field})^*~;^?~\mathsf{newline} \\
@@ -59,11 +56,7 @@ its values are copied: `ImplicitlyCopyable` implicitly, and so `TrivialRegisterP
 `Copyable` explicitly; and otherwise not at all. `TrivialRegisterPassable`
 also makes the struct pass by value. Other prelude traits, such as
 `Movable`, leave these properties unchanged. An unknown trait name
-fails resolution. Empty parentheses after
-the name declare no conformances. Each entry in the comma list may join
-names with `&`, and the list may end with a comma. For example,
-`S((Movable & Copyable),)` declares the same traits in the same order as
-`S(Movable, Copyable)`. The method `__init__` is the
+fails resolution. The method `__init__` is the
 initializer, the last one declared, with the ones before it kept apart,
 and the bodies of `__deinit__` and of `__del__`, the destructor's older
 name, are the destructor's; every other function is a method. The
@@ -127,24 +120,21 @@ so are the questions about the build that it imports (`withBuildImports`).
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
-its parentheses are the ones it refines, and its body, which may start with
+its parentheses are the ones it refines, without conditions. Its body may be
+`pass` on the line of the `:`. Otherwise the body, which may start with
 a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 8742463182203813731
-
-MojoGrimoire.Parse.conformances 18291440700138064277
-
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
 MojoGrimoire.Parse.memberEnd 10052322056530488715
 
-MojoGrimoire.Parse.members 4367553790453592543
+MojoGrimoire.Parse.members 15847203975094019435
 
-MojoGrimoire.Parse.structDecl 17316545006055544725
+MojoGrimoire.Parse.structDecl 10759904823788987788
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 
@@ -168,9 +158,9 @@ MojoGrimoire.Parse.simpleMember 3356684396609279860
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
-MojoGrimoire.Parse.traitMembers 12918240146424708840
+MojoGrimoire.Parse.traitMembers 17315925873530318842
 
-MojoGrimoire.Parse.traitDecl 13512818512799772332
+MojoGrimoire.Parse.traitDecl 18336371821959157730
 
 MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 

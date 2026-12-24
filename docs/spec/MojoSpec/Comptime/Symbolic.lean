@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
+:::readable MojoGrimoire.Comptime.declareChecks MojoGrimoire.Comptime.ordered
 *Definition: the order of the errors.* Errors are found in the order of the
 file. Those of a constant, of a parameter and of a claim stand where the
 declaration does.
@@ -25,65 +25,40 @@ parameters. Neither may use an argument of the call (`valueAsType`). A
 parameter of the type `SIMDLength` stands as an unknown number. In the body, the claims are known to hold.
 :::
 
-:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
+:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.checkBounded MojoGrimoire.Comptime.declaredConstants
 *Rule: constants of a declaration.* The type of every constant is checked,
-used or not. A struct with a trait must have each constant that the trait
-promises without a value, of the type that it promises, or it is
-`traitConformance`. A field whose type is a parameter, or a list or an array of
-it, needs a bound that says how
-to destroy it, such as `Deinitable`. In a program of several files, a use of a
-constant reaches what its value calls, wherever else the constant is used.
+used or not. One that is bounded by traits, `comptime E: K = Int`, is a type that
+has them, or it is `typeMismatch`. In a program of several files, a use of a constant reaches what its
+value calls, wherever else the constant is used.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.plainSignature MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
+:::readable MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.ofSelf MojoGrimoire.Comptime.declared
 *Definition: the program that is checked.* Each declaration is checked once,
 whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
 it calls, so an error in a body is reported once, where it stands, and never for
-a call.
-:::
-
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
-*Rule: programs with compile-time code.* A program is valid when every
-declaration is valid for all values of its parameters, no computation at compile
-time fails in reached code, and each claim and each `comptime assert` that is
-reached holds. All errors of the first kind come before the others. Such a
-program runs as the program does that expansion gives, which has no
-compile-time code.
+a call. The body of a default method is checked once too, where the trait stands,
+with `Self` as a type of which only the trait is known.
 :::
 
 ```pins
-MojoGrimoire.Comptime.addError 14881037303580076214
+MojoGrimoire.Comptime.unknownParams 2637496715501827972
 
 MojoGrimoire.Comptime.declareChecks 695390271135727560
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
-MojoGrimoire.Comptime.unknownParams 15254049583397191219
-
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
-
-MojoGrimoire.Comptime.declaredConstants 10096530892992035157
-
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
-
-MojoGrimoire.Comptime.Own 13746514105256447661
+MojoGrimoire.Comptime.declaredConstants 13665415918854231846
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
-MojoGrimoire.Comptime.plainSignature 10899265003557190965
-
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 1592036520620309261
-
-MojoGrimoire.Comptime.checkDeclared 614082195418167239
-
-MojoGrimoire.Comptime.expand 17709519604320881024
-
-MojoGrimoire.Comptime.destroyed 5496168256922207443
+MojoGrimoire.Comptime.declared 865744030236362850
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.checkBounded 11828399522267241171
 ```

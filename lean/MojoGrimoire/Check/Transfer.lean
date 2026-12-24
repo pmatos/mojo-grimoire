@@ -95,17 +95,21 @@ def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
 /-- Rejects unless the value in the place `p` may be transferred out, and
 gives its type. It must have an origin of its own (`noOwnOrigin`), checked
 before anything else, be initialized, and the function must own it, or
-hold it `mut`: a `read` or `ref` parameter cannot give its value away.
-A value of a type parameter moves only under a bound that gives
-`Movable` (`lacksBound`); else it is `notMovable` (#1333). -/
+hold it `mut`: a `read` or `ref` parameter cannot give its value away. -/
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
-  let t ← placeTy prog p
-  if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
+  let _ ← placeTy prog p
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do
     throw (CheckError.transferFromBorrowed p)
   pure t
+
+/-- Rejects `p^` as the value of a new place, `notMovable`, when its type lacks
+`Movable` (`lacksBound`, #1333, #2051). A call takes such a value where it
+stands, as its argument or its receiver. -/
+def requireStorable (prog : Program) (p : Place) : CheckM Unit := do
+  let t ← placeTy prog p
+  if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
 
 /-- A move from a whole owner touches the moved field as well as that
 owner. Record the field now, before joining branches: another branch may

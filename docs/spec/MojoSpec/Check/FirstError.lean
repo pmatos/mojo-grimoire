@@ -107,8 +107,9 @@ one overload after the other, and a struct its traits and what it holds.
 :::readable MojoGrimoire.Check.secondRound
 *Rule: the second round.* Next, each struct and each trait has its members
 looked at, the signature of each before its body, and then the signatures of
-what its traits require. So an error in the body of any function comes before
-one in the body of any method.
+what its traits require. The default methods of a trait are looked at with its
+members. So an error in the body of any function comes before one in the body of
+any method.
 :::
 
 :::readable MojoGrimoire.Check.lastRound
@@ -124,7 +125,6 @@ the main file goes through all of them before the others.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Resolved 1224405307311369609
 
 MojoGrimoire.Check.ResolveM 16382797732743931496
@@ -179,15 +179,15 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 15732922817216680603
+MojoGrimoire.Check.firstRound 3087198962891395430
 
-MojoGrimoire.Check.secondRound 9468279069268831620
+MojoGrimoire.Check.secondRound 13593635200827161304
 
 MojoGrimoire.Check.lastRound 13360612795018755042
 
 MojoGrimoire.Check.resolveProgram 9803533604041189242
 
-MojoGrimoire.Check.checkDecls 12070051390537531068
+MojoGrimoire.Check.checkDecls 18316630866528993769
 
 MojoGrimoire.Check.repeatsParam 6322035784065372361
 

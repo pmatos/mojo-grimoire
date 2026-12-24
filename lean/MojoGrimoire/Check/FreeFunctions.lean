@@ -45,6 +45,14 @@ def overloadsTogether (prog : Program) (ds : List Decl) : List Decl :=
 /-- The order of the declarations in the type phase (`overloadsTogether`). -/
 def typeOrder (prog : Program) : List Decl := overloadsTogether prog prog.declOrder
 
+/-- The name of the function that stands for the default method `m` of the trait
+`k`, its method at the index `i`, when what every type has from the trait is
+checked. No program can write it. -/
+def defaultName (k m : Name) (i : Nat) : Name := s!"{k}_{m}$of{i}"
+
+/-- Whether `f` is the name of such a function. -/
+def isDefaultName (f : Name) : Bool := (f.splitOn "$of").length > 1
+
 /-- The order in which the declarations have their turns: that of the source,
 which `declOrder` keeps only when no member of a struct is missing from it, as
 one that a trait supplies is. -/

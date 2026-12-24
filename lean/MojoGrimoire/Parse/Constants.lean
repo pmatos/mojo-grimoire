@@ -1,8 +1,8 @@
 import MojoGrimoire.Parse.Lines
 
 /-!
-The parsing of parameters in brackets, of the claims after `where`, and of
-constants (#1814, `MojoGrimoire.Core.CtSig`).
+The parsing of parameters in brackets, of the claims after `where`, of the
+traits that a struct names in parentheses, and of constants (#1814, `MojoGrimoire.Core.CtSig`).
 
 A declaration whose parameters are all names of types with their bounds,
 `[T: K & L, U]`, is a generic function as `Program.generics` records it. Any
@@ -91,9 +91,47 @@ def plainTypeParams? (ps : List CtParam) : Option (List (Name × List Name)) :=
     some (ps.map fun p => (p.name, p.bounds))
   else none
 
-/-- Reads the claims after `where`, if it is next. -/
+/-- Reads the claims after `where`, if it is next. A text after `else` is for
+the message of an error. -/
 def ctClaims (fuel : Nat) : P (List Expr) := do
-  if ← acceptKw "where" then return [← expr fuel] else return []
+  unless ← acceptKw "where" do return []
+  let c ← expr fuel
+  if ← acceptKw "else" then let _ ← expr fuel
+  return [c]
+
+/-- A nonempty composition of traits joined by `&`. Parentheses group
+another composition. Accumulate names in reverse order, including across
+groups, so that each name is added once (#862). -/
+def traitComposition : Nat → List Name → P (List Name)
+  | 0, _ => fail "too many conformances"
+  | n + 1, ns => do
+    let names ← if ← atKw "def" then do pure ((← boundName n) :: ns)
+      else if ← acceptSym "(" then do
+        let group ← traitComposition n ns
+        expectSym ")"
+        pure group
+      else pure ((← name) :: ns)
+    if ← acceptSym "&" then traitComposition n names else pure names
+
+/-- The conformances of a struct after its opening parenthesis. The outer
+list may be empty or have a trailing comma. A comma separates compositions,
+so it cannot stand for a missing operand of `&`. Those before `where c` hold
+under the condition `c`, and `not K` is `K where False` (#1945). -/
+def conformances : Nat → List Name → List (Name × Expr) → P (List Name × List (Name × Expr))
+  | 0, _, _ => fail "too many conformances"
+  | n + 1, ns, cs => do
+    if ← acceptSym ")" then return (ns.reverse, cs)
+    let denied ← acceptKw "not"
+    let names := (← traitComposition n []).reverse
+    let condition ← if denied then pure [.bool false] else ctClaims n
+    if denied then
+      if ← acceptKw "else" then let _ ← expr n
+    let (ns, cs) := match condition with
+      | c :: _ => (ns, cs ++ names.map (·, c))
+      | [] => (names.reverse ++ ns, cs)
+    if ← acceptSym "," then conformances n ns cs else
+      expectSym ")"
+      pure (ns.reverse, cs)
 
 /-- Records the signature `sig` of the declaration `key`, if it has one. -/
 def addSignature (key : Name) (sig : CtSig) : P Unit := do
@@ -118,6 +156,13 @@ def constNames : Nat → Name → P Name
   | n + 1, x => do
     if ← acceptSym "," then constNames n (x ++ ", " ++ (← nonDiscardName)) else pure x
 
+/-- Reads what follows the `:` of a constant: several names of traits joined by
+`&`, or a type. -/
+def constType (fuel : Nat) : P (List Name × Ty) := do
+  match (paramBound.names fuel).run (← get) with
+  | .ok (ks@(_ :: _ :: _), st) => do set st; pure (ks, .unknown)
+  | _ => pure ([], ← annotation fuel)
+
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
 and records it. A string literal alone on the line after it is its docstring,
@@ -127,10 +172,10 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let x ← constNames fuel (← nonDiscardName)
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let line ← curLine
-  let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
+  let (bounds, ty) ← if ← acceptSym ":" then constType fuel else pure ([], .unknown)
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
-  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
+  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before, bounds }
   modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
     let _ ← next

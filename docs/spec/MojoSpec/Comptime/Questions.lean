@@ -15,7 +15,9 @@ open MojoSpecSite
 `T` has the traits `K` and `L`, and `T == U` when they are one type. For a type
 parameter the first is known only when its bounds give the trait, and the
 second only when both sides are the same. Otherwise the answer is a condition
-that a claim or a `comptime if` may decide.
+that a claim or a `comptime if` may decide. For a struct with a condition the
+first is the condition, and for a type that holds values it is that of their types
+(`traitParts`).
 :::
 
 :::readable MojoGrimoire.Comptime.sameDType?
@@ -26,8 +28,7 @@ type of its own.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.conforms 17970536078396594006
+MojoGrimoire.Comptime.conforms 9873553976508323624
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
 

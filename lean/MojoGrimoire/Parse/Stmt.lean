@@ -34,32 +34,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- A nonempty composition of traits joined by `&`. Parentheses group
-another composition. Accumulate names in reverse order, including across
-groups, so that each name is added once (#862). -/
-def traitComposition : Nat → List Name → P (List Name)
-  | 0, _ => fail "too many conformances"
-  | n + 1, ns => do
-    let names ← if ← atKw "def" then do pure ((← boundName n) :: ns)
-      else if ← acceptSym "(" then do
-        let group ← traitComposition n ns
-        expectSym ")"
-        pure group
-      else pure ((← name) :: ns)
-    if ← acceptSym "&" then traitComposition n names else pure names
-
-/-- The conformances of a struct after its opening parenthesis. The outer
-list may be empty or have a trailing comma. A comma separates compositions,
-so it cannot stand for a missing operand of `&`. -/
-def conformances : Nat → List Name → P (List Name)
-  | 0, _ => fail "too many conformances"
-  | n + 1, ns => do
-    if ← acceptSym ")" then return ns.reverse
-    let names ← traitComposition n ns
-    if ← acceptSym "," then conformances n names else
-      expectSym ")"
-      pure names.reverse
-
 /-- The state `st` with the destructor of the struct `s` just recorded
 given `self` alone as its parameter: the later passes check its body with
 `self` alone in scope, whatever its parameters. -/
@@ -125,7 +99,8 @@ source after the order `ms` of those before them. A second `__deinit__`
 replaces the first, and stands where it is written. All the initializers of a
 struct stand where the first one is written, as overloads do. A
 generic method's type parameters wait in `PState.memberGenerics`, under
-`S.m`, unless a method of its name comes first. A method after
+`S.m`, unless a method of its name comes first: then they are its signature in
+brackets, as those of an initializer always are. A method after
 `@staticmethod` is static, and an initializer after `@implicit` a conversion
 (`methodDecorators`); `@staticmethod` says nothing of an initializer. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
@@ -152,6 +127,9 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
+        let tps := (← get).typeParams
+        addSignature (signatureKey (some s) fd.name (sd.earlierInits.length + sd.init.toList.length))
+          { params := tps.map fun (x, bounds) => { name := x, bounds } }
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
           (if ms.contains .init then ms else ms ++ [.init])
       | "__deinit__" | "__del__" => do
@@ -161,7 +139,10 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
           (ms.filter (· != .deinit) ++ [.deinit])
       | _ =>
         let tps := (← get).typeParams
-        unless tps.isEmpty || sd.methods.any (·.name == fd.name) do
+        let earlier := sd.methods.countP (·.name == fd.name)
+        if earlier > 0 then
+          addSignature (signatureKey (some s) fd.name earlier) { params := tps.map fun (x, bounds) => { name := x, bounds } }
+        else unless tps.isEmpty do
           modify fun st => { st with memberGenerics := st.memberGenerics ++ [(s ++ "." ++ fd.name, tps)] }
         members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ =>
@@ -184,8 +165,8 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
-  let names ← if ← acceptSym "(" then conformances fuel [] else pure []
-  addSignature s { params, claims := ← ctClaims fuel }
+  let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  addSignature s { params, claims := ← ctClaims fuel, conditions }
   let registerPassable := names.contains "TrivialRegisterPassable"
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
     else if names.contains "Copyable" then Copying.explicit else Copying.none
@@ -221,7 +202,8 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
 
 /-- Reads the members of the trait `k` up to the dedent that ends them:
 its methods, each required when its body is `...`, `pass`, and fields,
-which the checker rejects in a trait (#1333). -/
+which the checker rejects in a trait (#1333). The type parameters of a method
+are part of its signature in brackets (#2057). -/
 def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
   | 0, _, _ => fail "a trait too long"
   | n + 1, sd, ms => do
@@ -242,6 +224,8 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       modify fun s => { s with ellipsis := some false }
       let fd ← funDecl (some (.struct k)) n ds.others
       checkImplicit ds.implicit fd
+      addSignature (signatureKey (some k) fd.name (sd.methods.countP (·.name == fd.name)))
+        { params := (← get).typeParams.map fun (x, bounds) => { name := x, bounds } }
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
       traitMembers k n
@@ -260,8 +244,13 @@ with a docstring (#1333). -/
 def traitDecl (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let k ← nonDiscardName
   addDecorators k ds
-  let parents ← if ← acceptSym "(" then conformances fuel [] else pure []
+  let (parents, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  unless conditions.isEmpty do fail "expected `)`"
   expectSym ":"
+  if ← acceptKw "pass" then
+    expectNewline
+    return ({ name := k, fields := [], copying := .none, fieldwiseInit := false, init := none,
+              deinit := none, methods := [], conformances := parents, trait := true }, [])
   let empty : StructDecl :=
     { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none,
       deinit := none, methods := [], conformances := parents, trait := true }

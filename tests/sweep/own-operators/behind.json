@@ -12,7 +12,6 @@
     "own-operators/am_prec_ok": 2047,
     "own-operators/am_refl": 2047,
     "own-operators/am_refl_fwd_bad": 2047,
-    "own-operators/am_where_refl": 2047,
     "own-operators/cmp_mixed_trait": 2047,
     "own-operators/cv_left_int_radd_direct": 2047,
     "own-operators/cv_left_radd": 2047,
@@ -68,7 +67,6 @@
     "own-operators/random_28": 2047,
     "own-operators/random_29": 2047,
     "own-operators/random_3": 2047,
-    "own-operators/random_30": 2047,
     "own-operators/random_31": 2047,
     "own-operators/random_32": 2047,
     "own-operators/random_34": 2047,
@@ -77,6 +75,7 @@
     "own-operators/random_38": 2047,
     "own-operators/random_39": 2047,
     "own-operators/random_4": 2047,
+    "own-operators/random_40": 2047,
     "own-operators/random_41": 2047,
     "own-operators/random_42": 2047,
     "own-operators/random_43": 2047,
@@ -87,7 +86,6 @@
     "own-operators/random_8": 2047,
     "own-operators/rf_matmul": 2047,
     "own-operators/static_op": 2047,
-    "own-operators/tr_op_default": 2047,
     "own-operators/variadic_op": 2047
   }
 }
