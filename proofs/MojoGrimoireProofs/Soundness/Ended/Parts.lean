@@ -57,10 +57,10 @@ theorem Flat.elem {es : Storage Value} {c j : Nat} (h : Flat (.list es c)) (e : 
 theorem Flat.part {j : Nat} (h : Flat v) (e : v.get [.elem j] = some w) : Flat w := by
   cases v with
   | list es c =>
-    simp only [Value.get, Option.bind_eq_some_iff, Option.some.injEq, exists_eq_right] at e
+    simp only [Value.get_nil, Value.get_elem, Option.bind_eq_some_iff, Option.some.injEq, exists_eq_right] at e
     exact h.elem e
-  | uninit => simp [Flat] at h
-  | _ => simp [Value.get] at e
+  | uninit | string => simp [Flat] at h
+  | _ => simp [Value.get_elem] at e
 
 /-- What a place of a variable that holds `v` is: it has a value with no parts, or lacks one. -/
 theorem Within.cases {S : Array Value} {r : Ref} {b : Binding} (is : Within r b) (h : Flat v) (cell : S[b.ref.loc]? = some v) :
@@ -71,7 +71,7 @@ theorem Within.cases {S : Array Value} {r : Ref} {b : Binding} (is : Within r b)
     | some w => exact .inl ⟨w, ⟨v, loc ▸ cell, path ▸ e⟩, h.part e⟩
     | none => exact .inr ⟨v, j, loc ▸ cell, path, path ▸ e⟩
 
-theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure T (readRef r el) S w S := by
+theorem Has.readWhole {r : Ref} (h : Has S.store r w) (f : w.initialized = true) (el : Bool) : Sure T (readRef r el) S w S := by
   obtain ⟨v, cell, part⟩ := h
   have look : Sure T (inspectRef r) S w S := by
     intro D
@@ -80,11 +80,10 @@ theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure
     rw [runReadBind, state]
     simp only [St.at, cell, part]
     rfl
-  unfold readRef
-  refine look.bind ?_
-  have whole : (readValue w : EvalM Value) = Pure.pure w := by simp [readValue, f.initialized]
-  rw [whole]
-  split <;> split <;> exact .pure
+  exact sureRead look f el
+
+theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure T (readRef r el) S w S :=
+  h.readWhole f.initialized el
 
 theorem Lacks.read {r : Ref} (h : Lacks S.store r) (el : Bool) (D : Nat) :
     (readRef r el).run (S.at T D) = (.error (.error .indexOutOfBounds), S.at T D) := by
@@ -127,7 +126,7 @@ theorem indexed {b : Binding} (path : b.ref.path = []) (h : Kept v) (k : Int) : 
       have get : es[k.toNat]? = some es.toList[k.toNat] := by
         rw [← Storage.getElem?_toList]; exact List.getElem?_eq_getElem lt
       refine ⟨_, es.toList[k.toNat], rfl, ⟨rfl, .inr ⟨k.toNat, by rw [path]; rfl⟩⟩, ?_, f.elem get⟩
-      simp [path, Value.get, get]
+      simp [path, Value.get_nil, Value.get_elem, get]
     · simp only [inside] at read
       exact ⟨_, read, by intro e h; cases h; trivial, by intro a h; cases h⟩
   | int i =>

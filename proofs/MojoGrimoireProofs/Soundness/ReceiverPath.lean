@@ -39,18 +39,9 @@ theorem FieldPath.declaredNames {prog : Program} {t u : Ty} {path : Path}
 
 /-- Reading at a path of fields reads at its first part, then at the rest. -/
 theorem get_field_append (v : Value) (first last : Path) :
-    v.get ((first ++ last).map Step.field) =
-      (v.get (first.map Step.field)).bind (·.get (last.map Step.field)) := by
-  induction first generalizing v with
-  | nil => rfl
-  | cons f rest ih =>
-    cases v with
-    | struct name fields =>
-      cases h : fields.lookup f with
-      | none => simp [Value.get, h]
-      | some child => simpa [Value.get, List.cons_append, h] using ih child
-    | uninit => cases last <;> rfl
-    | _ => rfl
+    v.part ((first ++ last).map Step.field) =
+      (v.part (first.map Step.field)).bind (·.part (last.map Step.field)) := by
+  rw [List.map_append, Value.part_append]
 
 /-- A field of a list of fields that each hold a value holds a value. -/
 theorem initializedField_of_lookup {fields : List (Name × Value)} {f : Name} {v : Value}
@@ -67,7 +58,7 @@ theorem initializedField_of_lookup {fields : List (Name × Value)} {f : Name} {v
 
 /-- A value that holds a value all the way down has no blank part. -/
 theorem initializedPath_not_blank (v : Value) (path : Path) (full : v.initialized = true) :
-    v.get (path.map Step.field) ≠ some .uninit := by
+    v.part (path.map Step.field) ≠ some .uninit := by
   induction path generalizing v with
   | nil =>
     intro h
@@ -91,7 +82,7 @@ theorem ReceiverPathReady.blank {prog : Program} {t : Ty} {v : Value} (typed : I
 inconsistent with the receiver invariant. -/
 theorem ReceiverPathReady.noBlank {prog : Program} {t u : Ty} {v : Value} {q : Path}
     (ready : ReceiverPathReady prog t [] v) (path : FieldPath prog t (q.map Step.field) u) :
-    v.get (q.map Step.field) ≠ some .uninit := by
+    v.part (q.map Step.field) ≠ some .uninit := by
   intro missing
   obtain ⟨_, mem, _⟩ := ready.covered path missing
   cases mem
@@ -99,7 +90,7 @@ theorem ReceiverPathReady.noBlank {prog : Program} {t u : Ty} {v : Value} {q : P
 /-- No declared field path of the value of type `t` reaches a blank. -/
 abbrev NoBlankBelow (prog : Program) (t : Ty) (v : Value) : Prop :=
   ∀ {q : Path} {u : Ty}, FieldPath prog t (q.map Step.field) u →
-    v.get (q.map Step.field) ≠ some .uninit
+    v.part (q.map Step.field) ≠ some .uninit
 
 mutual
 /-- A receiver-shaped value with no blank at a declared path is whole. -/
@@ -114,7 +105,7 @@ theorem InitializerValue.whole_of_noBlank {prog : Program}
     intro f u w declared lookup path target tail blank
     have nested : FieldPath prog (.struct _) ((f :: path).map Step.field) target :=
       .field found declared tail
-    exact ready nested (by simp [Value.get, lookup, blank])
+    exact ready nested (by simp [Value.part, lookup, blank])
 
 /-- Receiver-shaped fields with no blank at a declared path are whole. -/
 theorem InitializerFields.whole_of_noBlank {prog : Program}
@@ -156,7 +147,7 @@ theorem InitializerFields.lookupTyped {prog : Program} {f : Name} {u : Ty} :
 that shape at the path's type. -/
 theorem InitializerValue.getField {prog : Program} {t u : Ty} {path : List Step}
     (pathTyped : FieldPath prog t path u) : ∀ {v}, InitializerValue prog t v →
-      ∃ w, v.get path = some w ∧ InitializerValue prog u w := by
+      ∃ w, v.part path = some w ∧ InitializerValue prog u w := by
   induction pathTyped with
   | nil => intro v typed; exact ⟨v, rfl, typed⟩
   | @field s sd f t u rest found declared pathTyped ih =>
@@ -171,7 +162,7 @@ theorem InitializerValue.getField {prog : Program} {t u : Ty} {path : List Step}
       cases found.unique lookup
       obtain ⟨w, located, subTyped⟩ := fields.lookupTyped declared
       obtain ⟨part, value, partTyped⟩ := ih subTyped
-      exact ⟨part, by simp [Value.get, located, value], partTyped⟩
+      exact ⟨part, by simp [Value.part, located, value], partTyped⟩
 
 /-- Two field paths, one after the other, make a field path. -/
 theorem FieldPath.append {prog : Program} {t u : Ty} {path : List Step} (p : FieldPath prog t path u)

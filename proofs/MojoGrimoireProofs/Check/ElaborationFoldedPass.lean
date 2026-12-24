@@ -119,7 +119,7 @@ theorem origin_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool) (le : u
         | ok rs => simp_all
   unfold checkOrigin at ok ⊢
   dsimp only at ok ⊢
-  generalize (if List.isEmpty _ = true then fd.origin else _) = names at ok ⊢
+  generalize (if List.isEmpty _ = true then _ else _) = names at ok ⊢
   cases names with
   | none => rfl
   | some os =>
@@ -145,6 +145,10 @@ theorem originNames_weaker (prog : Program) (fd : FunDecl) (t u : Thunk Bool)
   | [], _ => rfl
   | o :: os, ok => by
     unfold originNames at ok ⊢
+    by_cases untracked : untrackedResults.contains o = true
+    · simp only [untracked, ite_true] at ok ⊢
+      exact originNames_weaker prog fd t u le os ok
+    simp only [untracked] at ok ⊢
     cases hf : fd.params.find? (·.name == o) with
     | none => simp [hf] at ok
     | some q =>
