@@ -59,9 +59,9 @@ theorem scalar_lent {prm : Param} (k : scalarParam prm = true) {b : Binding} (ty
 
 theorem discard_eq {α : Type} (x : EvalM α) : Functor.discard x = (x >>= fun _ => Pure.pure ()) := rfl
 
-/-- What the parameters `ps` are bound to: `mut` ones to the cells of the variables `ms` of the caller,
-others to new cells. -/
-structure Bound (g : Held) (env : Env) (ps : List Param) (ms : List Name) (s S : St) (e : Env) (s' S' : St) : Prop where
+/-- What the parameters `ps` are bound to: `mut` ones to the cells of the variables `ms` of the caller, structs to
+cells of its variables or to those from `k`, others to new cells. -/
+structure Bound (g : Held) (env : Env) (k : Nat) (ps : List Param) (ms : List Name) (s S : St) (e : Env) (s' S' : St) : Prop where
   scope : Scope s'.store S'.store g e
   grown : Grown s.store s'.store
   grown' : Grown S.store S'.store
@@ -72,8 +72,10 @@ structure Bound (g : Held) (env : Env) (ps : List Param) (ms : List Name) (s S :
   muts : ∀ l ∈ mutCells (ps.map (·.conv == .mutable)) e, ∃ x ∈ ms, ∃ b, env.lookup x = some b ∧ x ≠ "$frame" ∧ b.ref.loc = l
   named : ∀ p ∈ e, p.1 ≠ "$frame"
   length : e.length = ps.length
+  ins : ∀ p ∈ e, p.2.conv ≠ some .out
+  lent : ∀ p ∈ e, Ended.lent p.2 = true → (∃ x b, env.lookup x = some b ∧ x ≠ "$frame" ∧ p.2.ref.loc = b.ref.loc) ∨ k ≤ p.2.ref.loc
 
-theorem Bound.size {g : Held} {ps : List Param} {ms : List Name} {e : Env} (b : Bound g env ps ms s S e s' S') :
+theorem Bound.size {g : Held} {ps : List Param} {ms : List Name} {e : Env} {k : Nat} (b : Bound g env k ps ms s S e s' S') :
     s.store.size ≤ s'.store.size := b.grown.size
 
 theorem push_get {a : Array Value} {w : Value} : (∀ l, l < a.size → (a.push w)[l]? = a[l]?) ∧ (a.push w)[a.size]? = some w :=
@@ -83,14 +85,14 @@ omit [NoCopies q] [NoCopies prog] in
 theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k : Nat} (given : Given q s.store S.store env k ps ms as) :
     ∀ {g₀ : Held}, Ended.params q ps = some g₀ → (∀ x ∈ ms, h.full x = some true) → ms.Nodup → Good s S →
     Scope s.store S.store h env → Sim t T (bindParams q n ps as) (fun N => bindParams prog N ps as) s S
-      fun e E s' S' => E = e ∧ Bound g₀ env ps ms s S e s' S' := by
+      fun e E s' S' => E = e ∧ Bound g₀ env k ps ms s S e s' S' := by
   induction given with
   | nil =>
     intro g₀ known _ _ g _
     cases known
     simp only [bindParams]
     exact .pure g ⟨rfl, .nil, .refl, .refl, fun _ _ => rfl, fun _ _ => rfl, by simp [Ended.cells], fun l ⟨_, h, _⟩ => (by cases h),
-      by simp [mutCells], by simp, rfl⟩
+      by simp [mutCells], by simp, rfl, by simp, by simp⟩
   | @struct k k' prm ps ms as a r p one l b given ih =>
     intro g₀ known all nodup start sc
     obtain ⟨c, g₁, name, one', rest, rfl⟩ := params_cons known
@@ -105,10 +107,12 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
     refine (ih rest all nodup start sc).bind fun e E s' S' g ⟨eq, b'⟩ => ?_
     subst eq
     have l' := l.grown b'.grown b'.grown'
-    have done : Bound ((prm.name, { full := false, parts := some p }) :: g₁) env (prm :: ps) ms s S
+    have done : Bound ((prm.name, { full := false, parts := some p }) :: g₁) env k (prm :: ps) ms s S
         ((prm.name, ⟨r, false, prm.ty, false, prm.conv⟩) :: E) s' S' := by
       have is : lent ⟨r, false, prm.ty, false, prm.conv⟩ = true := by unfold lent; rw [ty]
-      refine ⟨.lent name rfl rfl is ⟨rfl, rfl⟩ rfl l' b'.scope, b'.grown, b'.grown', b'.left, b'.right, ?_, ?_, ?_, ?_, by simp [b'.length]⟩
+      have noOut : some prm.conv ≠ some Conv.out := by rw [conv]; decide
+      refine ⟨.lent name rfl rfl is ⟨rfl, rfl, by simpa using noOut⟩ rfl l' b'.scope, b'.grown, b'.grown', b'.left, b'.right, ?_, ?_, ?_, ?_,
+        by simp [b'.length], List.forall_mem_cons.mpr ⟨noOut, b'.ins⟩, List.forall_mem_cons.mpr ⟨fun _ => ?_, fun p hp is => ?_⟩⟩
       · rw [cells_lent is, List.map_cons, mutCells, mt]; exact b'.cells
       · rintro l ⟨p, hp, o, eq⟩
         cases hp with
@@ -121,6 +125,13 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
         cases hp with
         | head => exact name
         | tail _ hp => exact b'.named p hp
+      · cases b with
+        | place look no e => exact .inl ⟨_, _, look, no, e⟩
+        | temp _ le => exact .inr le
+      · refine (b'.lent p hp is).imp id fun h => ?_
+        cases b with
+        | place => exact h
+        | temp _ le => omega
     cases b with
     | temp path le =>
       simp only [pure_bind]
@@ -203,6 +214,8 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
         | head => exact name
         | tail _ hp => exact b'.named p hp
       · simp [b'.length]
+      · exact List.forall_mem_cons.mpr ⟨by simp [conv], b'.ins⟩
+      · exact List.forall_mem_cons.mpr ⟨fun is => (by rw [flat] at is; cases is), b'.lent⟩
   | @value k prm ps ms as w conv f given ih =>
     intro g₀ known all nodup start sc
     have out : (prm.conv == .out) = false := by simpa using params_ins known _ (.head _)
@@ -264,5 +277,7 @@ theorem bindOk {n : Nat} {ps : List Param} {ms : List Name} {as : List Arg} {k :
         | head => exact name
         | tail _ hp => exact b'.named p hp
       · simp [b'.length]
+      · exact List.forall_mem_cons.mpr ⟨by simpa using out, b'.ins⟩
+      · exact List.forall_mem_cons.mpr ⟨fun is => (by rw [flat] at is; cases is), b'.lent⟩
 
 end MojoGrimoire.Soundness.Ended

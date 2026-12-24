@@ -19,10 +19,38 @@ inductive Parts where
   | field (f : Name) (part rest : Parts)
   deriving DecidableEq
 
-/-- The field `f` of a struct. -/
+/-- Whether a struct has the field `f`. -/
+def Parts.has : Parts → Name → Bool
+  | .field g _ r, f => f == g || r.has f
+  | _, _ => false
+
+/-- The field `f` of a struct, which has only one of that name. -/
 def Parts.get : Parts → Name → Option Parts
-  | .field g a r, f => if f == g then some a else r.get f
+  | .field g a r, f => if f == g then if r.has f then none else some a else r.get f
   | _, _ => none
+
+/-- The parts once `k` changes those of the field `f`. -/
+def Parts.set (f : Name) (k : Parts → Parts) : Parts → Parts
+  | .field g a r => if f == g then .field g (k a) r else .field g a (r.set f k)
+  | t => t
+
+/-- The same parts, each of which surely holds a value, or may hold none. -/
+def Parts.all (b : Bool) : Parts → Parts
+  | .leaf _ => .leaf b
+  | .done s => .done s
+  | .field f a r => .field f (a.all b) (r.all b)
+
+/-- Whether no field is a struct with no fields, which nothing tells from one that holds no value yet. -/
+def Parts.solid : Parts → Bool
+  | .field _ (.done _) _ => false
+  | .field _ a r => a.solid && r.solid
+  | _ => true
+
+/-- The struct whose parts these are. -/
+def Parts.struct? : Parts → Option Name
+  | .leaf _ => none
+  | .done s => some s
+  | .field _ _ r => r.struct?
 
 /-- A struct of the program that values of it need no function to move, copy or end. -/
 def plainStruct (p : Program) (s : Name) : Option StructDecl := (p.structs.find? (·.name == s)).filter fun sd =>
@@ -46,11 +74,12 @@ def partsOf (p : Program) : Nat → Ty → Option Parts
 def structParts (p : Program) (s : Name) : Option Parts := partsOf p (p.structs.length + 1) (.struct s)
 
 /-- What the check knows of a variable: whether it surely holds a value, whether its type is a list, and its
-parts when it is a struct, which no end names. -/
+parts when it is a struct, which no end names; and whether that is the struct that an initializer makes (`mine`). -/
 structure Slot where
   full : Bool
   list : Bool := false
   parts : Option Parts := none
+  mine : Bool := false
   deriving DecidableEq
 
 /-- The variables in scope, innermost first. -/
@@ -65,6 +94,22 @@ def Held.full : Held → Name → Option Bool
 def Held.parts : Held → Name → Option Parts
   | [], _ => none
   | (y, c) :: h, x => if x == y then c.parts else Held.parts h x
+
+/-- Whether `x` is the struct that an initializer makes. -/
+def Held.mine : Held → Name → Bool
+  | [], _ => false
+  | (y, c) :: h, x => if x == y then c.mine else Held.mine h x
+
+/-- The variables once the parts of the struct `x` have changed by `k`. -/
+def change (x : Name) (k : Parts → Parts) : Held → Held
+  | [] => []
+  | (y, c) :: h => if x == y then (y, { c with parts := c.parts.map k }) :: h else (y, c) :: change x k h
+
+/-- The variables once the parts at a place, a field of a struct, have changed by `k`. -/
+def changeAt (h : Held) : Place → (Parts → Parts) → Held
+  | .var x, k => change x k h
+  | .field p f, k => changeAt h p (·.set f k)
+  | _, _ => h
 
 /-- The variable of a place. -/
 def root : Place → Name
@@ -99,10 +144,10 @@ def drop (h : Held) (p : Place) : Option Held :=
 def drops (ps : List Place) (h : Held) : Option Held := ps.foldlM drop h
 
 /-- What surely holds in both of two states of the same variables. -/
-def join (a b : Held) : Held := a.zipWith (fun (x, c) (_, d) => (x, ⟨c.full && d.full, c.list && d.list, c.parts⟩)) b
+def join (a b : Held) : Held := a.zipWith (fun (x, c) (_, d) => (x, ⟨c.full && d.full, c.list && d.list, c.parts, c.mine⟩)) b
 
 /-- The names of the variables, with the parts of those that are structs. -/
-def names (h : Held) : List (Name × Option Parts) := h.map fun (x, c) => (x, c.parts)
+def names (h : Held) : List (Name × Option Parts × Bool) := h.map fun (x, c) => (x, c.parts, c.mine)
 
 /-- What holds after either of two ways, which have the same variables. -/
 def joined (a b : Held) : Option Held := if names a = names b then some (join a b) else none

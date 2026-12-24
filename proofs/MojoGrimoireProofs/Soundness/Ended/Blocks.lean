@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Discards
+import MojoGrimoireProofs.Soundness.Ended.FieldCase
 
 /-!
 A copy that the explicit run does not make, and the blocks of both runs.
@@ -152,7 +152,7 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
     simp only [fl.declared, pure_bind]
     refine Sim.bindRight (detAlloc _).det (.pure (g'.push (fun _ => .inl rfl) fun _ => fl.narrow.plain) ?_)
     exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun e => by cases e) ⟨rfl, fl.narrow.plain.other⟩
-      ⟨m.grown, m.grown'⟩
+      (.of m.grown m.grown')
   simpa using this
 
 theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) {y : Name} {e : Expr}
@@ -180,7 +180,7 @@ theorem unmadeAssign {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ 
         (g'.right _ _ cell' no') fl (.var y) (stripExpr e)
     refine Sim.bindRight d (.pure ⟨g'.output, g'.system, g'.size.trans st₂.size.symm, g'.left,
       st₂.plain (fun _ => fl.narrow.plain) g'.right⟩ ?_)
-    exact stored_left m.scope i (m.frame sc i f) look hx (sc.owns known look) ⟨m.grown, m.grown'⟩ ⟨a, cell, no⟩
+    exact stored_left m.scope i (m.frame sc i f) look hx (sc.owns known look) (.of m.grown m.grown') ⟨a, cell, no⟩
       ⟨_, st₂.new, fl.narrow.plain.other⟩ (fun e => by cases e) (fun _ _ => rfl) st₂.rest
   simpa using this
 
@@ -192,8 +192,8 @@ def StmtSim (t T : Thunk (List Name)) (κ : Ctx) (q : Program) (n : Nat) (env : 
     (Left κ a env s.store S.store) (Back κ s.store S.store)) ∨
   (stripStmt st = [] ∧ Own t (execStmt q (n + 1) false env st) s fun e s' => e = env ∧ Good s' S ∧ Left κ a env s.store S.store env env s' S)
 
-theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) (O : OperandOk q n) (B : ∀ m ≤ n, BlockOk q m)
-    {st : Stmt} {a : After} (k : stmt q κ.muts h st = some a)
+theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) (O : OperandOk q n) (M : ∀ m < n, MadeOk q m) (B : ∀ m ≤ n, BlockOk q m)
+    {st : Stmt} {a : After} (k : stmt q κ.exit h st = some a)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) : StmtSim t T κ q n env st a s S := by
   have noTemp : ∀ {x : Name} {ty : Ty}, declared x ty = true → isTempName x = false := by
     intro x ty dc
@@ -202,7 +202,6 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
   cases is : st.unmade? with
   | some p =>
     obtain ⟨y, e, st₂⟩ := p
-    have k₀ := k
     rw [stmt.eq_def] at k
     simp only [is, Option.bind_eq_some_iff] at k
     obtain ⟨h₁, kd, k⟩ := k
@@ -218,6 +217,7 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp [stripStmt, unmadeOf, stripExpr, stripPlace]
     · cases k
   | none =>
+    have k₀ := k
     rw [stmt.eq_def] at k
     simp only [is] at k
     split at k
@@ -246,6 +246,9 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       simp only [Bool.and_eq_true, Bool.not_eq_true'] at list
       exact .inl ⟨.assign (.index (.var x) (stripExpr j)) (stripExpr e), by simp [stripStmt, stripPlace],
         elementStep (fun m hm => (E m hm).1) list.2 list.1 k g sc i f⟩
+    · rename_i p x e
+      obtain ⟨same, sim⟩ := fieldCase (fun m hm => (E m hm).1) M k₀ g sc i f
+      exact .inl ⟨.assign (.field p x) (stripExpr e), by simp only [stripStmt, same], sim⟩
     · rename_i x
       simp only [Option.ite_none_right_eq_some, Option.some.injEq] at k
       obtain ⟨known, rfl⟩ := k
@@ -262,8 +265,8 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
       obtain ⟨k, rfl⟩ := k
       exact .inl ⟨.ret none, by simp [stripStmt], retNone k g sc i f⟩
     · rename_i e
-      simp only [Option.bind_eq_some_iff, Option.ite_none_right_eq_some, Option.some.injEq] at k
-      obtain ⟨h₁, k, k', rfl⟩ := k
+      simp only [Option.ite_none_left_eq_some, Option.bind_eq_some_iff, Option.ite_none_right_eq_some, Option.some.injEq] at k
+      obtain ⟨-, h₁, k, k', rfl⟩ := k
       exact .inl ⟨.ret (some (stripExpr e)), by simp [stripStmt], retSome (fun m hm => (E m hm).1) is
         (by simp [Stmt.unmade?, (strip_bare k).unmade]) k k' g sc i f⟩
     · rename_i e a b
@@ -308,13 +311,13 @@ theorem stmtStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Resu
     · cases k
 
 theorem Left.trans {a : After} {k K k' K' : Array Value} {e e' : Env} {E : Env} {s' S' : St} (ext : ∃ x, e = x ++ env) (l :
-    Left κ a e k' K' e' E s' S') (le : Both k K k' K') : Left κ a env k K e' E s' S' := by
+    Left κ a e k' K' e' E s' S') (le : Both κ k K k' K') : Left κ a env k K e' E s' S' := by
   obtain ⟨g, e₁, e₂, ⟨x, rfl⟩, sc, i, f, le'⟩ := l
   obtain ⟨y, rfl⟩ := ext
   exact ⟨g, e₁, e₂, ⟨x ++ y, by simp⟩, sc, i, f, le.trans le'⟩
 
 /-- A block, from its statements. -/
-theorem blockStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ BlockOk q m) : BlockOk q (n + 1) := by
+theorem blockStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m ∧ BlockOk q m) : BlockOk q (n + 1) := by
   intro κ env h b a s S t T k g sc i f
   cases b with
   | nil =>
@@ -332,22 +335,22 @@ theorem blockStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Res
     | succ n =>
       have step := stmtStep (t := t) (T := T) (fun m hm => ⟨(E m (by omega)).1, (E m (by omega)).2.1,
           (E m (by omega)).2.2.1⟩) (E n (by omega)).2.2.2.1
-        (fun m hm => (E m (by omega)).2.2.2.2) ks g sc i f
+        (fun m hm => (E m (by omega)).2.2.2.2.1) (fun m hm => (E m (by omega)).2.2.2.2.2) ks g sc i f
       rcases step with ⟨st', strip, sim⟩ | ⟨strip, own⟩
       · rw [stripBlock, strip, List.singleton_append]
         refine Sim.succ ?_
         simp only [execBlock]
         refine Sim.bind ((Sim.succ sim).unwind (R' := Back κ s.store S.store) fun r r' s' S' g' b => ⟨?_,
           fun a A p P => Purged.back i.owned b p P⟩) fun e e' s' S' g' l => ?_
-        · exact ⟨fit_sub sc.fit.1 (fun _ h => h) b.1.1, fit_sub sc.fit.2 (fun _ h => h) b.1.2⟩
+        · exact ⟨fit_but sc.fit.1 b.1.1, fit_but sc.fit.2 b.1.2⟩
         · obtain ⟨h₁, rfl, rfl, ext, sc', i', f', le⟩ := l
-          exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2 k g' sc' i' f').mono
+          exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2.2 k g' sc' i' f').mono
             (fun _ _ _ _ _ l => l.trans ext le) fun _ _ _ _ _ b => Back.more b le
       · rw [stripBlock, strip, List.nil_append]
         refine Sim.bindLeft own.unwind fun e st ⟨e₁, g', l⟩ => ?_
         subst e₁
         obtain ⟨h₁, rfl, -, ext, sc', i', f', le⟩ := l
-        exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2 k g' sc' i' f').mono
+        exact ((E (n + 1) (Nat.le_refl _)).2.2.2.2.2 k g' sc' i' f').mono
           (fun _ _ _ _ _ l => l.trans ext le) fun _ _ _ _ _ b => Back.more b le
 
 end MojoGrimoire.Soundness.Ended

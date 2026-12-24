@@ -9,7 +9,7 @@ import MojoGrimoireProofsTest.Soundness.StructPrograms
 /-!
 The tested property that the elaboration of an accepted scalar program, or
 of one with lists of numbers and truth values or with structs built field by
-field, passes `Ended.program`, so that `elaborated_alike` holds of it. No
+field or by an initializer, passes `Ended.program`, so that `elaborated_alike` holds of it. No
 theorem says so: the elaborator's many ways to end a value make its proof
 long. The programs are those that `MojoGrimoireGen.Scalar`, `ListPrograms`
 and `StructPrograms` generate from fixed seeds, and

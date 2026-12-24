@@ -58,7 +58,7 @@ theorem Sim.caught {x : EvalM Result} {y : Nat → EvalM Result} {Q R : RetPost}
 
 omit [NoCopies q] in
 theorem bodyStep {n : Nat} (B : ∀ m < n, BlockOk q m) {body : List Stmt} {a : After}
-    (k : block q κ.muts h body = some a) (fine : ∀ h', a = some h' → ends κ.muts h' = true) (g : Good s S)
+    (k : block q κ.exit h body = some a) (fine : ∀ h', a = some h' → ends κ.exit h' = true) (g : Good s S)
     (sc : Scope s.store S.store h κ.bound) (i : In κ (frameMark :: κ.bound)) (f : Frame κ s.store S.store) :
     Sim t T (runBody q n false κ.bound body) (fun N => runBody (stripProgram q) N false κ.bound (stripBlock body)) s S (Back κ s.store S.store) := by
   cases n with
@@ -100,9 +100,10 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
     obtain ⟨b₀, look', -, -, mem, -⟩ := sc.lookup (all x hx)
     rw [look] at look'; cases look'
     exact sc.lt _ mem
-  let κ : Ctx := ⟨s.store, S.store, fd.params.map (·.conv == .mutable), frameMark.2, E, b.named, by simp [b.length], small, g.size⟩
+  let κ : Ctx := ⟨s.store, S.store, ⟨fd.params.map (·.conv == .mutable), none⟩, frameMark.2, E, b.named, by simp [b.length], small, g.size, nofun⟩
   have inside : In κ (frameMark :: E) := by
-    refine ⟨?_, ?_, [], rfl⟩
+    have ins : ∀ p ∈ frameMark :: E, p.2.conv ≠ some .out := List.forall_mem_cons.mpr ⟨nofun, b.ins⟩
+    refine ⟨?_, ?_, ⟨[], rfl⟩, fun p hp out => absurd out (ins p hp), nofun, List.pairwise_of_forall_mem_list fun p hp _ _ out => ins p hp out.1⟩
     · intro l hl
       have : cells (frameMark :: E) = cells E := cells_mark _ E
       rw [this] at hl
@@ -112,7 +113,7 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
       | head => cases o
       | tail _ hp => exact b.owned l ⟨p, hp, o, e⟩
   have frame : Frame κ s₁.store S₁.store :=
-    ⟨b.grown, b.grown', fun l lt _ => b.left l lt, fun l lt _ => b.right l lt⟩
+    ⟨b.grown.but, b.grown'.but, fun l lt _ _ => b.left l lt, fun l lt _ _ => b.right l lt⟩
   have run : Sim t T (runBody q n false E fd.body) (fun N => runBody (stripProgram q) N false E (stripFun fd).body) s₁ S₁
       (Back κ s₁.store S₁.store) := by
     split at body
@@ -134,13 +135,15 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
     rw [look] at look'; cases look'
     exact hc rfl
   have m : Moves h h env s.store S.store s₂.store S₂.store := by
-    refine ⟨sc.keep fr.grown fr.grown' fun l hl => ?_, fun _ h => h, fr.grown, fr.grown', fun l lt no => fr.left l lt fun h => no (inHeld l h),
-      fun l lt no => fr.right l lt fun h => no (inHeld l h)⟩
+    have grown : Grown s.store s₂.store := fr.grown.all
+    have grown' : Grown S.store S₂.store := fr.grown'.all
+    refine ⟨sc.keep grown grown' fun l hl => ?_, fun _ h => h, grown, grown', fun l lt no => fr.left l lt (fun h => no (inHeld l h)) nofun,
+      fun l lt no => fr.right l lt (fun h => no (inHeld l h)) nofun⟩
     by_cases mem : l ∈ κ.cells
-    · exact same l mem
+    · exact same.1 l mem
     · obtain ⟨v, f, a, a'⟩ := sc.same l hl
       have lt := sc.lt l (held_sub sc l hl)
-      exact ⟨v, f, (fr.left l lt mem).trans a, (fr.right l (g.size ▸ lt) mem).trans a'⟩
+      exact ⟨v, f, (fr.left l lt mem nofun).trans a, (fr.right l (g.size ▸ lt) mem nofun).trans a'⟩
   exact (last w s₂ S₂ f g₂ m).up.bind fun _ _ s₃ S₃ g₃ k => .pure g₃ k
 
 end MojoGrimoire.Soundness.Ended

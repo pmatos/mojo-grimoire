@@ -45,10 +45,10 @@ theorem Left.joinRight {a b r : After} {k K : Array Value} (l : Left κ b env k 
     obtain ⟨rfl, names⟩ := joined_some j
     exact ⟨_, rfl, e, u, join_comm names ▸ sc.join names.symm, i, f, le⟩
 
-theorem Back.more {k K k' K' : Array Value} {r r' : Result} (b : Back κ k K r r' s S) (le : Both k' K' k K) : Back κ k' K' r r' s S :=
+theorem Back.more {k K k' K' : Array Value} {r r' : Result} (b : Back κ k K r r' s S) (le : Both κ k' K' k K) : Back κ k' K' r r' s S :=
   ⟨le.trans b.1, b.2⟩
 
-theorem Left.more {a : After} {k K k' K' : Array Value} {e E : Env} (b : Left κ a env k K e E s S) (le : Both k' K' k K) :
+theorem Left.more {a : After} {k K k' K' : Array Value} {e E : Env} (b : Left κ a env k K e E s S) (le : Both κ k' K' k K) :
     Left κ a env k' K' e E s S := by
   obtain ⟨g, e, e', u, sc, i, f, le'⟩ := b
   exact ⟨g, e, e', u, sc, i, f, le.trans le'⟩
@@ -103,8 +103,8 @@ theorem plain_cond {e : Expr} (k : expr q h e = some h') : (∀ f args, e = .cal
 
 /-- The statement `if`. -/
 theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : List Stmt} {x y r : After}
-    (k : expr q h e = some h') (ka : (if mayGive e true then block q κ.muts h' a else some none) = some x)
-    (kb : (if mayGive e false then block q κ.muts h' b else some none) = some y) (j : joinAfter (leave h' x) (leave h' y) = some r)
+    (k : expr q h e = some h') (ka : (if mayGive e true then block q κ.exit h' a else some none) = some x)
+    (kb : (if mayGive e false then block q κ.exit h' b else some none) = some y) (j : joinAfter (leave h' x) (leave h' y) = some r)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.ifElse e a b)) (fun N => execStmt (stripProgram q) (N + 1) false env (.ifElse
     (stripExpr e) (stripBlock a) (stripBlock b))) s S
@@ -115,7 +115,7 @@ theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : Li
   refine Sim.level (Sim.bind (Sim.noReturn (testCond E k g sc)) fun u u' s' S' g' ⟨e₁, may, m⟩ => ?_)
   subst e₁
   have f' := m.frame sc i f
-  have key : ∀ {b : List Stmt} {x : After}, block q κ.muts h' b = some x →
+  have key : ∀ {b : List Stmt} {x : After}, block q κ.exit h' b = some x →
       (∀ {s'' S''}, Left κ (leave h' x) env s'.store S'.store env env s'' S'' →
       Left κ r env s'.store S'.store env env s'' S'') →
       Sim t T (do Functor.discard (nested 1 (execBlock q n false env b)); Pure.pure env)
@@ -124,11 +124,11 @@ theorem ifStep {n : Nat} (E : ExprOk q n) (B : BlockOk q n) {e : Expr} {a b : Li
     intro b x k to
     have sim := (B (t := t) (T := T) k g' m.scope i f')
     have sim := Sim.nested 1 1 (sim.mono (fun e E s S _ l => Left.leave (h :=
-        h') l i m.scope.length) fun _ _ _ _ _ b => Back.more b ⟨m.grown, m.grown'⟩)
+        h') l i m.scope.length) fun _ _ _ _ _ b => Back.more b (.of m.grown m.grown'))
     have eq : ∀ x : EvalM Env, (do Functor.discard x; Pure.pure env) = (do let _ ← x; Pure.pure env) := fun x => by
       simp only [Functor.discard, LawfulFunctor.map_const, Function.comp, bind_map_left]
     simp only [eq]
-    exact sim.bind fun _ _ s'' S'' g'' l => .pure g'' ((to l).more ⟨m.grown, m.grown'⟩)
+    exact sim.bind fun _ _ s'' S'' g'' l => .pure g'' ((to l).more (.of m.grown m.grown'))
   cases u' with
   | true =>
     rw [may] at ka
@@ -181,10 +181,10 @@ theorem Sim.iterate {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} {R : 
 
 /-- The rounds of a loop whose state `h` each round keeps. -/
 theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : expr q h e = some g₀)
-    (kb : (if mayGive e true then block q κ.muts g₀ b else some none) = some x) (j : joinAfter (some h)
+    (kb : (if mayGive e true then block q κ.exit g₀ b else some none) = some x) (j : joinAfter (some h)
     (leave h x) = some (some h)) {k₀ K₀ : Array Value} : ∀ {n : Nat},
     (∀ m ≤ n, ExprOk q m ∧ BlockOk q m) → ∀ {s S : St},
-    Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store → Both k₀ K₀ s.store S.store →
+    Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store → Both κ k₀ K₀ s.store S.store →
     Sim t T (loopTest env (evalExpr q n env e) (execBlock q n false env b) (execWhile q n false env e b))
       (fun N => loopTest env (evalExpr (stripProgram q) N env (stripExpr e)) (execBlock (stripProgram q) N false env (stripBlock b))
         (execWhile (stripProgram q) N false env (stripExpr e) (stripBlock b))) s S
@@ -208,8 +208,8 @@ theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : exp
       rw [may] at kb
       simp only [ite_true] at kb ⊢
       have sim := ((ok _ (Nat.le_refl _)).2 (t := t) (T := T) kb g' m.scope i f')
-      have sim := Sim.iterate (sim.mono (fun e E s S _ l => ((Left.leave (h := h) l i sc.length).joinRight j).more (le.trans ⟨m.grown, m.grown'⟩))
-        fun _ _ _ _ _ b => Back.more b (le.trans ⟨m.grown, m.grown'⟩))
+      have sim := Sim.iterate (sim.mono (fun e E s S _ l => ((Left.leave (h := h) l i sc.length).joinRight j).more (le.trans (.of m.grown m.grown')))
+        fun _ _ _ _ _ b => Back.more b (le.trans (.of m.grown m.grown')))
       refine sim.bind fun u u' s'' S'' g'' ⟨e₁, e₂, _, _, l⟩ => ?_
       subst e₁ e₂
       obtain ⟨h₁, e₁, -, -, sc'', -, f'', le''⟩ := l
@@ -220,7 +220,7 @@ theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : exp
 
 /-- The statement `while`. -/
 theorem whileStep {n : Nat} (ok : ∀ m ≤ n, ExprOk q m ∧ BlockOk q m) {e : Expr} {b : List Stmt} {a : After}
-    (k : stmt q κ.muts h (.whileLoop e b) = some a)
+    (k : stmt q κ.exit h (.whileLoop e b) = some a)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.whileLoop e b)) (fun N => execStmt (stripProgram q) (N + 1) false env (.whileLoop
     (stripExpr e) (stripBlock b))) s S

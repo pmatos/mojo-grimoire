@@ -78,6 +78,9 @@ theorem Scope.fit {s S : Array Value} (sc : Scope s S h env) : Fit env s ∧ Fit
 theorem fit_sub {env env' : Env} {s s' : Array Value} (f : Fit env s) (sub : ∀ p ∈ env', p ∈ env) (g : Grown s s') : Fit env' s' :=
   fun p hp own => ⟨(f p (sub p hp) own).1, g.loose (f p (sub p hp) own).2⟩
 
+theorem fit_but {me : Option Nat} {env : Env} {s s' : Array Value} (f : Fit env s) (g : GrownBut me s s') : Fit env s' :=
+  fun p hp own => ⟨(f p hp own).1, g.loose (f p hp own).2⟩
+
 theorem ownPurge (prog : Program) (n : Nat) {L : Nat → Prop} : ∀ {env : Env} {s : St} (_ : Fit env s.store) (_ :
     ∀ l, Owned env l → L l)
     (_ : ∀ (l : Nat) v, s.store[l]? = some v → isStruct v = false → Plain v),

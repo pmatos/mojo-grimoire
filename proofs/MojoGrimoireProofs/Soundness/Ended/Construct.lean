@@ -1,8 +1,8 @@
 import MojoGrimoireProofs.Soundness.Ended.FieldReads
-import MojoGrimoireProofs.Soundness.Ended.MethodStep
+import MojoGrimoireProofs.Soundness.Ended.InitCall
 
 /-!
-A new struct without an initializer, built field by field, is the same in both runs.
+A new struct is the same in both runs, built field by field or by its initializer.
 -/
 
 namespace MojoGrimoire.Soundness.Ended
@@ -203,8 +203,8 @@ theorem evalCall_make {c : Name} {args : List Expr} {sd : StructDecl} (hash : c.
   simp only [writes, keep, lateDrops, callEnds, struct, turns, constructWith, init, still, Interp.finishCall, Bool.false_eq_true, ite_false,
     bind_assoc, pure_bind, Bool.false_and]
 
-/-- A new struct without an initializer in both runs. -/
-theorem madeStep {n : Nat} (O : ∀ m < n, OperandOk q m) (M : ∀ m < n, MadeOk q m) : MadeOk q (n + 1) := by
+/-- A new struct in both runs. -/
+theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m) (I : ∀ m < n, InitOk q m) : MadeOk q (n + 1) := by
   intro env h h' c p e s S t T st st' acc parts g sc
   have run {args : List Expr} {pre early post : List Place} (acc : construct q h c args pre (early ++ post) = some h') :
       Sim t T (evalCall q n env (.call c args) pre early post false)
@@ -221,9 +221,19 @@ theorem madeStep {n : Nat} (O : ∀ m < n, OperandOk q m) (M : ∀ m < n, MadeOk
     obtain ⟨sd, plain, fine⟩ := structParts_plain parts
     simp only [plain, Option.bind_eq_bind, Option.bind_some] at acc
     split at acc
-    · cases acc
+    rotate_left
+    · rename_i fd init
+      split at acc
+      · cases acc
+      rename_i known
+      simp only [Option.bind_eq_some_iff] at acc
+      obtain ⟨⟨h₁, ls, ms⟩, k₁, h₂, k₂, h₃, k₃, h₄, k₄, acc⟩ := acc
+      split at acc
+      · cases acc
+      rename_i muts
+      exact initCall good (fun m le => oks m (Nat.lt_succ_of_le le)) (I n (Nat.lt_succ_self n)) temps hash parts plain init (Option.isSome_iff_ne_none.mpr (by simpa using known)) k₁ k₂ k₃ k₄
+        (by simpa using muts) acc g sc
     rename_i init
-    have init : sd.init = none := by simpa using init
     simp only [Option.bind_eq_some_iff] at acc
     obtain ⟨⟨h₁, ls⟩, k₁, h₃, ⟨h₂, k₂, k₃⟩, k₄⟩ := acc
     rw [drops_append] at k₄
@@ -238,7 +248,7 @@ theorem madeStep {n : Nat} (O : ∀ m < n, OperandOk q m) (M : ∀ m < n, MadeOk
     rw [e]
     simp only [fun N => (right N).2]
     refine Sim.level ?_
-    refine (fieldwiseStep (O n (Nat.lt_succ_self n)) (fun m hm => M m (Nat.lt_succ_of_lt hm)) (plain_name plain) (plain_name plain') rfl k₁ fine k₂ g sc).bind fun v v' s' S' g ⟨e, is, fits, m⟩ => ?_
+    refine (fieldwiseStep (oks n (Nat.lt_succ_self n)).2.2.1 (fun m hm => (oks m (Nat.lt_succ_of_lt hm)).2.2.2) (plain_name plain) (plain_name plain') rfl k₁ fine k₂ g sc).bind fun v v' s' S' g ⟨e, is, fits, m⟩ => ?_
     subst e
     refine Sim.bindLeft (ownDropAll m.scope k₃ n) fun _ st f₁ => ?_
     refine Sim.bindRight detDropNone ?_

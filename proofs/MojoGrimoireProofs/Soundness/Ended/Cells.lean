@@ -40,7 +40,7 @@ def Same (s S : Array Value) (l : Nat) : Prop := ∃ v, Kept v ∧ s[l]? = some 
 
 /-- The value has the parts `t`: each number and truth value is kept as a variable would keep it. -/
 def Fits : Parts → Value → Prop
-  | .leaf full, v => if full then Kept v else Plain v
+  | .leaf full, v => if full then Kept v else v = .uninit
   | .done s, v => v = .struct s []
   | .field f a r, v => ∃ s w fs, v = .struct s ((f, w) :: fs) ∧ Fits a w ∧ Fits r (.struct s fs)
 
@@ -64,7 +64,7 @@ inductive Scope (s S : Array Value) : Held → Env → Prop
       (c.full = true → Same s S b.ref.loc) → b.ref.loc ∉ cells env →
       Scope s S h env → Scope s S ((x, c) :: h) ((x, b) :: env)
   | lent {h : Held} {env : Env} {x : Name} {c : Slot} {t : Parts} {b : Binding} : x ≠ "$frame" → b.alias = false → b.owned = false →
-      Ended.lent b = true → c.full = false ∧ c.list = false → c.parts = some t → Lent s S t b.ref →
+      Ended.lent b = true → c.full = false ∧ c.list = false ∧ c.mine = (b.conv == some .out) → c.parts = some t → Lent s S t b.ref →
       Scope s S h env → Scope s S ((x, c) :: h) ((x, b) :: env)
 
 /-- The cells of the variables that hold values. -/
@@ -182,6 +182,9 @@ theorem full_cons (y : Name) (c : Slot) (h : Held) (x : Name) :
 
 theorem parts_cons (y : Name) (c : Slot) (h : Held) (x : Name) :
     Held.parts ((y, c) :: h) x = if x == y then c.parts else h.parts x := rfl
+
+theorem mine_cons (y : Name) (c : Slot) (h : Held) (x : Name) :
+    Held.mine ((y, c) :: h) x = if x == y then c.mine else h.mine x := rfl
 
 theorem list_cons (y : Name) (c : Slot) (h : Held) (x : Name) :
     Held.list ((y, c) :: h) x = if x == y then c.list else h.list x := rfl
@@ -402,7 +405,7 @@ theorem Scope.join {a b : Held} (sa : Scope s S a env) (same : names a = names b
     | cons q b =>
       obtain ⟨z, d⟩ := q
       simp only [names, List.map_cons, List.cons.injEq] at same
-      exact .lent hy ha ho hb ⟨by simp [hc.1], by simp [hc.2]⟩ ht hv (ih same.2)
+      exact .lent hy ha ho hb ⟨by simp [hc.1], by simp [hc.2.1], hc.2.2⟩ ht hv (ih same.2)
 
 theorem join_comm {a b : Held} (same : names a = names b) : join a b = join b a := by
   induction a generalizing b with
@@ -413,6 +416,6 @@ theorem join_comm {a b : Held} (same : names a = names b) : join a b = join b a 
     | cons q b =>
       simp only [names, List.map_cons, List.cons.injEq, Prod.mk.injEq] at same
       simp only [join, List.zipWith_cons_cons] at ih ⊢
-      rw [ih same.2, same.1.1, same.1.2, Bool.and_comm p.2.full, Bool.and_comm p.2.list]
+      rw [ih same.2, same.1.1, same.1.2.1, same.1.2.2, Bool.and_comm p.2.full, Bool.and_comm p.2.list]
 
 end MojoGrimoire.Soundness.Ended

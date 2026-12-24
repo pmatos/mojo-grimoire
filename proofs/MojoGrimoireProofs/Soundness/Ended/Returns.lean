@@ -132,7 +132,7 @@ theorem effectStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (R : ResultOk q n) {e
 
 omit [NoCopies q] in
 /-- `return` with no value. -/
-theorem retNone {n : Nat} (k : Ended.ends κ.muts h = true)
+theorem retNone {n : Nat} (k : Ended.ends κ.exit h = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.ret none)) (fun N => execStmt (stripProgram q) (N + 1) false env (.ret none)) s S
       (Left κ none env s.store S.store) (Back κ s.store S.store) := by
@@ -260,12 +260,12 @@ theorem read_full {e : Expr} {x : Name} (k : expr q h e = some h') (is : stripEx
     exact named i (.inl f) (by simpa using is)
 
 theorem returnStep {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some h') (k' :
-    Ended.ends κ.muts h' = true)
+    Ended.ends κ.exit h' = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (evalReturn q (n + 1) env e) (fun N => evalReturn (stripProgram q) (N + 1) env (stripExpr e)) s S (Back κ s.store S.store) := by
   have back : ∀ {w : Value} {s' S' : St}, Good s' S' → Flat w → Moves h h' env s.store S.store s'.store S'.store →
       Back κ s.store S.store (.value w) (.value w) s' S' := fun g fl m =>
-    ⟨⟨m.grown, m.grown'⟩, _, rfl, rfl, fl, Ctx.ends i m.scope k', m.frame sc i f⟩
+    ⟨.of m.grown m.grown', _, rfl, rfl, fl, Ctx.ends i m.scope k', m.frame sc i f⟩
   have sim := (E (t := t) (T := T) true true k g sc)
   by_cases isL : ∃ x, e = .place (.var x)
   · obtain ⟨x, rfl⟩ := isL
@@ -305,7 +305,7 @@ theorem returnStep {n : Nat} (E : ExprOk q n) {e : Expr} (k : expr q h e = some 
 
 /-- `return` with a value. -/
 theorem retSome {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} (no : (Stmt.ret (some e)).unmade? = none)
-    (no' : (Stmt.ret (some (stripExpr e))).unmade? = none) (k : expr q h e = some h') (k' : Ended.ends κ.muts h' = true)
+    (no' : (Stmt.ret (some (stripExpr e))).unmade? = none) (k : expr q h e = some h') (k' : Ended.ends κ.exit h' = true)
     (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) :
     Sim t T (execStmt q (n + 1) false env (.ret (some e))) (fun N => execStmt (stripProgram q) (N + 1) false env (.ret (some (stripExpr e)))) s S
       (Left κ none env s.store S.store) (Back κ s.store S.store) := by

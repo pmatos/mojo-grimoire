@@ -19,6 +19,8 @@ theorem Fits.get {f : Name} : ∀ {t a : Parts} {v : Value}, Fits t v → t.get 
     simp only [Value.get, List.lookup_cons]
     split at k
     · rename_i e
+      split at k
+      · cases k
       cases k
       exact ⟨w, by rw [e]; rfl, fw⟩
     · rename_i e
@@ -61,14 +63,22 @@ theorem placeRef_succ {prog : Program} (n : Nat) (p : Place) :
     placeRef prog (n + 1) env p = nested 1 (partAt prog n env p >>= Result.location) := by
   rw [placeRef]
 
+/-- The way from the variable of a place to it, through fields. -/
+def steps : Place → List Interp.Step
+  | .field p f => steps p ++ [.field f]
+  | _ => []
+
+/-- The place that the steps `ps` lead to from the place `r`. -/
+def onward (r : Ref) (ps : List Interp.Step) : Ref := { r with path := r.path ++ ps }
+
 /-- Where the place of a struct, or of a field of one, leads. -/
 theorem lentPart {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store S.store h env) : ∀ {p : Place} {t : Parts}, h.at p = some t →
     ∃ b r, env.lookup (root p) = some b ∧ Lent s.store S.store t r ∧
       (∀ n, Own t' (partAt q n env p) s fun a s' => a = .ref r ∧ s' = s) ∧
-      Det T (fun N => partAt prog N env (stripPlace p)) S (.ref r) S
+      Det T (fun N => partAt prog N env (stripPlace p)) S (.ref r) S ∧ root p ≠ "$frame" ∧ r = onward b.ref (steps p)
   | .var x, t, k => by
-    obtain ⟨b, look, -, -, l, -⟩ := sc.struct k
-    refine ⟨b, b.ref, look, l, fun n => ?_, ?_⟩
+    obtain ⟨b, look, -, -, l, no⟩ := sc.struct k
+    refine ⟨b, b.ref, look, l, fun n => ?_, ?_, no, by simp [onward, steps]⟩
     · simp only [partAt, placePart, lookupVar, look]
       exact .pure ⟨rfl, rfl⟩
     · rw [stripPlace]
@@ -80,9 +90,9 @@ theorem lentPart {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store S
     · cases k
     · rename_i no
       obtain ⟨t₁, k, e⟩ := Option.bind_eq_some_iff.mp k
-      obtain ⟨b, r, look, l, own, det⟩ := lentPart sc k
+      obtain ⟨b, r, look, l, own, det, named, way⟩ := lentPart sc k
       have step (prog : Program) (p : Place) : fieldStep prog env p f = Pure.pure (.field f) := by simp [fieldStep, no]
-      refine ⟨b, _, look, l.get e, fun n => ?_, ?_⟩
+      refine ⟨b, _, look, l.get e, fun n => ?_, ?_, named, by rw [way]; simp [onward, steps]⟩
       · simp only [partAt, placePart, step, pure_bind]
         cases n with
         | zero => exact Own.fuel
@@ -103,7 +113,7 @@ theorem lentPlace {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store 
     ∃ b r, env.lookup (root p) = some b ∧ Lent s.store S.store t r ∧
       (∀ n, Own t' (placeResult q n env p) s fun a s' => a = .ref r ∧ s' = s) ∧
       Det T (fun N => placeResult prog N env (stripPlace p)) S (.ref r) S := by
-  obtain ⟨b, r, look, l, own, det⟩ := lentPart (q := q) (t' := t') (T := T) (prog := prog) sc k
+  obtain ⟨b, r, look, l, own, det, -⟩ := lentPart (q := q) (t' := t') (T := T) (prog := prog) sc k
   refine ⟨b, r, look, l, fun n => ?_, Det.succ ?_⟩
   · cases n with
     | zero => exact Own.fuel
@@ -112,10 +122,10 @@ theorem lentPlace {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store 
 
 @[inherit_doc lentPart]
 theorem lentRef {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store S.store h env) {p : Place} {t : Parts} (k : h.at p = some t) :
-    ∃ r, Lent s.store S.store t r ∧ (∀ n, Own t' (placeRef q n env p) s fun a s' => a = r ∧ s' = s) ∧
-      Det T (fun N => placeRef prog N env (stripPlace p)) S r S := by
-  obtain ⟨b, r, look, l, own, det⟩ := lentPart (q := q) (t' := t') (T := T) (prog := prog) sc k
-  refine ⟨r, l, fun n => ?_, Det.succ ?_⟩
+    ∃ b r, env.lookup (root p) = some b ∧ Lent s.store S.store t r ∧ (∀ n, Own t' (placeRef q n env p) s fun a s' => a = r ∧ s' = s) ∧
+      Det T (fun N => placeRef prog N env (stripPlace p)) S r S ∧ root p ≠ "$frame" ∧ r = onward b.ref (steps p) := by
+  obtain ⟨b, r, look, l, own, det, named, way⟩ := lentPart (q := q) (t' := t') (T := T) (prog := prog) sc k
+  refine ⟨b, r, look, l, fun n => ?_, Det.succ ?_, named, way⟩
   · cases n with
     | zero => exact Own.fuel
     | succ n =>

@@ -12,7 +12,7 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 
 /-- The variables once a variable has another value, or none. -/
 theorem stored_left (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) {x : Name} {b : Binding}
-    (look : env.lookup x = some b) (hx : x ≠ "$frame") (own : lent b = false) {k K : Array Value} (le : Both k K s.store S.store) {a A : Array Value} {c :
+    (look : env.lookup x = some b) (hx : x ≠ "$frame") (own : lent b = false) {k K : Array Value} (le : Both κ k K s.store S.store) {a A : Array Value} {c :
     Bool} (loose : Loose a b.ref.loc) (loose' : Loose A b.ref.loc)
     (same : c = true → Same a A b.ref.loc) (rest : ∀ l, l ≠ b.ref.loc → a[l]? = s.store[l]?) (rest' : ∀ l,
     l ≠ b.ref.loc → A[l]? = S.store[l]?) :
@@ -21,7 +21,7 @@ theorem stored_left (sc : Scope s.store S.store h env) (i : In κ env) (f : Fram
   have old := sc.loose _ mem
   have g : Grown s.store a := Grown.some (L := (· = b.ref.loc)) (fun l _ ne => rest l ne) fun l e _ => by rw [e]; exact ⟨old.1, loose⟩
   have g' : Grown S.store A := Grown.some (L := (· = b.ref.loc)) (fun l _ ne => rest' l ne) fun l e _ => by rw [e]; exact ⟨old.2, loose'⟩
-  refine ⟨_, rfl, rfl, ⟨[], rfl⟩, (sc.set look hx own c g g' same fun l ne hl => ?_).1, i, ?_, le.trans ⟨g, g'⟩⟩
+  refine ⟨_, rfl, rfl, ⟨[], rfl⟩, (sc.set look hx own c g g' same fun l ne hl => ?_).1, i, ?_, le.trans (.of g g')⟩
   · obtain ⟨w, fl, p, p'⟩ := sc.same l hl
     exact ⟨w, fl, (rest l ne).trans p, (rest' l ne).trans p'⟩
   · exact f.next i g g' (fun l _ no => rest l fun e => no (e ▸ mem))
@@ -221,7 +221,7 @@ theorem assignStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {x : Name} {e : Expr}
       (g'.right _ _ cell' no') fl (.var x) (stripExpr e)
   refine Sim.bindRight d (.pure ⟨g'.output, g'.system, st₁.size.trans (g'.size.trans st₂.size.symm),
     st₁.plain (fun _ => fl.narrow.plain) g'.left, st₂.plain (fun _ => fl.narrow.plain) g'.right⟩ ?_)
-  exact stored_left m.scope i (m.frame sc i f) look hx (sc.owns known look) ⟨m.grown, m.grown'⟩ ⟨_, st₁.new, fl.narrow.plain.other⟩
+  exact stored_left m.scope i (m.frame sc i f) look hx (sc.owns known look) (.of m.grown m.grown') ⟨_, st₁.new, fl.narrow.plain.other⟩
     ⟨_, st₂.new, fl.narrow.plain.other⟩ (fun _ => ⟨_, fl.kept, st₁.new,
     st₂.new⟩) st₁.rest st₂.rest
 
@@ -259,7 +259,7 @@ theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (
   cases (congrArg St.store e' : st = _)
   refine Sim.bindRight (detAlloc _).det (.pure (g'.push (fun _ => fl.narrow.plain) fun _ => fl.narrow.plain) ?_)
   exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun _ => ⟨rfl, fl.kept⟩) ⟨fl.narrow.plain.other, fl.narrow.plain.other⟩
-    ⟨m.grown, m.grown'⟩
+    (.of m.grown m.grown')
 
 omit [NoCopies q] in
 /-- A declaration with no value. -/

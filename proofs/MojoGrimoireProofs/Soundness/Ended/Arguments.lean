@@ -157,7 +157,7 @@ theorem Yields.not {S : Array Value} {p : Pending} {a : Arg} (x : Yields S p a) 
 inductive Given (q : Program) (s S : Array Value) (env : Env) : Nat → List Param → List Name → List Arg → Prop
   | nil {k : Nat} : Given q s S env k [] [] []
   | struct {k k' : Nat} {prm : Param} {ps : List Param} {ms : List Name} {as : List Arg} {a : Arg} {r : Ref} {t : Parts} :
-      Ended.param q prm = some { full := false, parts := some t } → Lent s S t r → Borrows k r a k' → Given q s S env k' ps ms as →
+      Ended.param q prm = some { full := false, parts := some t } → Lent s S t r → Borrows env k r a k' → Given q s S env k' ps ms as →
       Given q s S env k (prm :: ps) ms (a :: as)
   | place {k : Nat} {prm : Param} {ps : List Param} {ms : List Name} {as : List Arg} {x : Name} {b : Binding} :
       prm.conv = .mutable → env.lookup x = some b → b.ref.path = [] → x ≠ "$frame" → Given q s S env k ps ms as →

@@ -266,7 +266,7 @@ theorem list_full {s S : Array Value} (sc : Scope s S h env) {x : Name} (k : h.l
       rw [ite_eq_right no] at k
       exact ih k
   | @lent h env y c t b _ _ _ _ hc _ _ _ ih =>
-    rw [list_cons, hc.2] at k
+    rw [list_cons, hc.2.1] at k
     rw [full_cons]
     split at k
     · cases k

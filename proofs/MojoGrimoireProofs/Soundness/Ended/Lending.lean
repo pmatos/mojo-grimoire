@@ -123,7 +123,7 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
     Sim t T (prepareCallArg q env callee rest (placeRef q n env) eval opd result copy load made prm a)
       (fun N => prepareCallArg (stripProgram q) env callee rest' (placeRef (stripProgram q) N env) (eval' N) (opd' N) (result' N) (copy' N)
         (load' N) made' prm (stripExpr a)) s S
-      fun P P' s' S' => ∃ a r k, P = .arg a ∧ P' = .arg a ∧ Lent s'.store S'.store p r ∧ Borrows s.store.size r a k ∧ k ≤ s'.store.size ∧
+      fun P P' s' S' => ∃ a r k, P = .arg a ∧ P' = .arg a ∧ Lent s'.store S'.store p r ∧ Borrows env s.store.size r a k ∧ k ≤ s'.store.size ∧
         Moves h h' env s.store S.store s'.store S'.store := by
   obtain rfl := funext er; obtain rfl := funext fun N => funext (er' N)
   have noRef : prm.conv ≠ .ref := by rw [conv]; decide
@@ -137,12 +137,12 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
     · rename_i is
       cases acc
       have is : h.at p' = some p := by rw [← parts]; exact beq_iff_eq.mp (Bool.and_eq_true_iff.mp is).2
-      obtain ⟨r, l, own, det⟩ := lentRef (q := q) (prog := stripProgram q) (t' := t) (T := T) sc is
+      obtain ⟨b, r, look, l, own, det, named, way⟩ := lentRef (q := q) (prog := stripProgram q) (t' := t) (T := T) sc is
       rw [stripExpr]
       simp only [prepare_lent conv reg, prepare_lent conv reg']
       refine Sim.apart (P := fun P s' => P = .arg (.place r) ∧ s' = s) ((own n).and fun a st ⟨e, e'⟩ => ?_) (det.bind .pure) fun P st ⟨e, e'⟩ => ?_
       · subst e; exact .pure ⟨rfl, e'⟩
-      · rw [e']; exact ⟨g, .place r, r, _, e, rfl, l, .place, Nat.le_refl _, .refl sc⟩
+      · rw [e']; exact ⟨g, .place r, r, _, e, rfl, l, .place look named (by rw [way]; rfl), Nat.le_refl _, .refl sc⟩
     · cases acc
   · obtain ⟨args, is, named, strip⟩ := made_shape acc
     have sim := M (t := t) (T := T) false false acc parts g sc

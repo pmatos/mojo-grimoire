@@ -146,7 +146,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
         have := plain; simp only [plainCallee, Bool.and_eq_true] at this; simpa using this.1.1.2) k
       have fine : function q fd = true := by
         simp only [Ended.program, Bool.and_eq_true, List.all_eq_true] at good
-        exact good.1.1 fd mem
+        exact good.1.1.1 fd mem
       have parts := fine
       simp only [function, Bool.and_eq_true] at parts
       obtain ⟨origin, body⟩ := parts

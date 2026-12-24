@@ -68,11 +68,11 @@ theorem Pair.grown {s S s' : Array Value} {l : Option Late} {o O : Operand} (p :
 def Waits (own : Bool) (p : Pending) (o : Operand) : Prop :=
   if own then p = .copy o else p = .load o ∨ ∃ w, p = .arg (.value w) ∧ o = .val w
 
-/-- A struct as an argument: the place `r` of one, or the cell `r` made for a new one, one of those from `k`. The
-arguments after it make their cells after that. -/
-inductive Borrows (k : Nat) (r : Ref) : Arg → Nat → Prop
-  | place : Borrows k r (.place r) k
-  | temp : r.path = [] → k ≤ r.loc → Borrows k r (.temp r) (r.loc + 1)
+/-- A struct as an argument: the place `r` of one, in the cell of a variable, or the cell `r` made for a new one, one
+of those from `k`. The arguments after it make their cells after that. -/
+inductive Borrows (env : Env) (k : Nat) (r : Ref) : Arg → Nat → Prop
+  | place {x : Name} {b : Binding} : env.lookup x = some b → x ≠ "$frame" → r.loc = b.ref.loc → Borrows env k r (.place r) k
+  | temp : r.path = [] → k ≤ r.loc → Borrows env k r (.temp r) (r.loc + 1)
 
 /-- The arguments that the two runs prepare for the parameters `ps`, as the check sees them. The cells made for new
 structs are from `k`. -/
@@ -81,7 +81,7 @@ inductive Args (q : Program) (s S : Array Value) (h : Held) (env : Env) :
   | nil {k : Nat} : Args q s S h env k [] [] [] [] []
   | struct {k k' : Nat} {prm : Param} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name} {qs Qs : List Pending}
       {a : Arg} {r : Ref} {t : Parts} : Ended.param q prm = some { full := false, parts := some t } → Lent s S t r →
-      Borrows k r a k' → Args q s S h env k' ps ls ms qs Qs →
+      Borrows env k r a k' → Args q s S h env k' ps ls ms qs Qs →
       Args q s S h env k (prm :: ps) ((false, none) :: ls) ms (.arg a :: qs) (.arg a :: Qs)
   | place {k : Nat} {prm : Param} {ps : List Param} {ls : List (Bool × Option Late)} {ms : List Name} {qs Qs : List Pending}
       {x : Name} {b : Binding} : prm.conv = .mutable → env.lookup x = some b → b.ref.path = [] → x ≠ "$frame" →
@@ -108,7 +108,7 @@ theorem Args.from {q : Program} {k k' : Nat} {s S : Array Value} {ps : List Para
   | nil => exact .nil
   | struct a b c d ih =>
     cases c with
-    | place => exact .struct a b .place (ih le)
+    | place look no e => exact .struct a b (.place look no e) (ih le)
     | temp p l => exact .struct a b (.temp p (Nat.le_trans le l)) d
   | place a b c d _ ih => exact .place a b c d (ih le)
   | value a b c d _ ih => exact .value a b c d (ih le)
@@ -123,7 +123,7 @@ def Gone (S : Array Value) (p : Pending) : Prop := ∃ own o, Waits own p o ∧ 
 /-- A place or a cell as an argument, which waits for nothing. -/
 def Fixed (a : Arg) : Prop := (∃ r, a = .place r) ∨ ∃ r, a = .temp r
 
-theorem Borrows.fixed {k k' : Nat} {r : Ref} {a : Arg} (b : Borrows k r a k') : Fixed a := by
+theorem Borrows.fixed {k k' : Nat} {r : Ref} {a : Arg} (b : Borrows env k r a k') : Fixed a := by
   cases b with
   | place => exact .inl ⟨r, rfl⟩
   | temp => exact .inr ⟨r, rfl⟩

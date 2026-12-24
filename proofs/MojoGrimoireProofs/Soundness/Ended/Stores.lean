@@ -14,12 +14,12 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 
 theorem Moves.ended (m : Moves h h' env s.store S.store s'.store S'.store) (sc : Scope s.store S.store h env) (i : In κ env)
     (f : Frame κ s.store S.store) : Left κ (some h') env s.store S.store env env s' S' :=
-  ⟨h', rfl, rfl, ⟨[], rfl⟩, m.scope, i, m.frame sc i f, m.grown, m.grown'⟩
+  ⟨h', rfl, rfl, ⟨[], rfl⟩, m.scope, i, m.frame sc i f, .of m.grown m.grown'⟩
 
 /-- The variables once a declaration adds one. -/
 theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In κ env) (f : Frame κ s.store S.store) {x : Name}
     (hx : x ≠ "$frame") {v V : Value} (t : Ty) (flat : ∀ sn, t ≠ .struct sn) {c : Slot} (bare : c.parts = none) (ty : c.list = true → ∃ u, t = .list u) (same : c.full = true → v = V ∧ Kept v)
-    (loose : isStruct v = false ∧ isStruct V = false) {k K : Array Value} (le : Both k K s.store S.store) :
+    (loose : isStruct v = false ∧ isStruct V = false) {k K : Array Value} (le : Both κ k K s.store S.store) :
     Left κ (some ((x, c) :: h)) env k K ((x, ⟨⟨s.store.size, []⟩, true, t, false, none⟩) :: env)
       ((x, ⟨⟨S.store.size, []⟩, true, t, false, none⟩) :: env) { s with store := s.store.push v } { S with store := S.store.push V } := by
   have old : ∀ l, l < s.store.size → (s.store.push v)[l]? = s.store[l]? := push_get.1
@@ -29,7 +29,7 @@ theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In 
     split
     · rename_i e; exact absurd e (flat _)
     · rfl
-  refine ⟨_, rfl, by rw [g.size], ⟨[_], rfl⟩, ?_, ⟨?_, ?_, ?_⟩, ?_, le.trans ⟨.push, .push⟩⟩
+  refine ⟨_, rfl, by rw [g.size], ⟨[_], rfl⟩, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, le.trans (.of .push .push)⟩
   · refine .var hx rfl rfl ty ⟨bare, own _⟩ ⟨⟨v, by simp, loose.1⟩, V, by simp [g.size], loose.2⟩ (fun e => ?_)
       (fun mem => Nat.lt_irrefl _ (sc.lt _ mem)) (sc.keep .push .push fun l hl => ?_)
     · obtain ⟨rfl, fl⟩ := same e
@@ -48,6 +48,9 @@ theorem declared_left (g : Good s S) (sc : Scope s.store S.store h env) (i : In 
     | tail _ hp => exact i.owned l ⟨p, hp, o, e⟩
   · obtain ⟨ext, e⟩ := i.under
     exact ⟨_ :: ext, by rw [e]; rfl⟩
+  · exact List.forall_mem_cons.mpr ⟨nofun, i.mine⟩
+  · exact List.forall_mem_cons.mpr ⟨fun _ is => (by rw [own] at is; cases is), i.others⟩
+  · exact List.pairwise_cons.mpr ⟨fun _ _ out => (by cases out.1), i.once⟩
   · exact f.next i .push .push (fun l lt _ => old l lt) fun l lt _ => old' l lt
 
 omit [NoCopies prog] in
