@@ -1,0 +1,66 @@
+# Subscripts whose getter and setter take the index as a `var` parameter,
+# and what a write to a part of one does with it (#1599).
+struct V(ImplicitlyCopyable):
+    var v: Int
+    def __init__(out self, v: Int):
+        self.v = v
+        print("mk", v)
+    def __del__(deinit self):
+        print("del", self.v)
+
+struct R(Movable):
+    var n: Int
+    def __init__(out self):
+        self.n = 0
+    def __getitem__(self, var a: V) -> Int:
+        print("get", a.v, self.n)
+        return a.v
+    def __setitem__(mut self, var a: V, v: Int):
+        print("set", a.v, v)
+        self.n = v
+
+struct RI(ImplicitlyCopyable):
+    var n: Int
+    def __init__(out self):
+        self.n = 0
+    def __getitem__(self, i: Int) -> Int:
+        print("geti", i, self.n)
+        return i
+    def __setitem__(mut self, i: Int, v: Int):
+        print("seti", i, v)
+        self.n = v
+    def bump(mut self) -> Int:
+        self.n += 1
+        print("bump", self.n)
+        return 1
+
+struct OO(Movable):
+    var r: RI
+    def __init__(out self):
+        self.r = RI()
+    def __getitem__(self, i: Int) -> RI:
+        print("oget", i)
+        return self.r
+    def __setitem__(mut self, i: Int, v: RI):
+        print("oset", i)
+        self.r = v
+
+struct OV(Movable):
+    var r: RI
+    def __init__(out self):
+        self.r = RI()
+    def __getitem__(self, var a: V) -> RI:
+        print("vget", a.v)
+        return self.r
+    def __setitem__(mut self, var a: V, v: RI):
+        print("vset", a.v)
+        self.r = v
+
+def num(i: Int) -> Int:
+    print("num", i)
+    return i
+
+def main():
+#each
+    $body
+#end

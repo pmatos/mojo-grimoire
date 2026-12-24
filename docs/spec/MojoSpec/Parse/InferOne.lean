@@ -27,7 +27,8 @@ them are made ready, among the declarations that they name.
 stands after the other declarations of a program are those that inference of
 the whole program gives it. The instances of generic functions, the types of
 tuples and the functions of the prelude that the body needs are found in
-rounds, as for a program.
+rounds, as for a program. What its calls that never return use is written out
+last.
 :::
 
 ```pins
@@ -52,6 +53,6 @@ MojoGrimoire.Parse.Ready.withInstances 14680875846838803951
 
 MojoGrimoire.Parse.Ready.rounds 7221415833792042804
 
-MojoGrimoire.Parse.Ready.infer 7584387678360377857
+MojoGrimoire.Parse.Ready.infer 16332327320213590517
 
 ```

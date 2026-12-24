@@ -1,0 +1,56 @@
+@fieldwise_init
+struct Pair(TrivialRegisterPassable):
+    var a: Int32
+    var b: Int32
+
+    @always_inline
+    def grow(mut self):
+        self.a += 1
+        self.b = self.a * 2
+
+
+@fieldwise_init
+struct Outer(TrivialRegisterPassable):
+    var n: UInt64
+    var p: Pair
+
+    @always_inline
+    def grow(mut self):
+        self.p.grow()
+        self.n += UInt64(self.p.b)
+
+
+def set_number(mut x: Int32):
+    x = 9
+
+
+def add_number(mut x: Int32):
+    x += 9
+
+
+def set_pair(mut p: Pair):
+    p = Pair(7, 8)
+
+
+def set_field(mut p: Pair):
+    p.b = 6
+
+
+def set_inner(mut o: Outer):
+    o.p.a = 5
+
+
+def exchange(mut x: Int32, mut y: Int32):
+    var t = x
+    x = y
+    y = t
+
+
+def view[T: AnyType](at: Int) -> ref[MutUntrackedOrigin] T:
+    return Pointer[T, MutUntrackedOrigin](unsafe_from_address=at)[]
+
+
+def main():
+#each
+    $body
+#end

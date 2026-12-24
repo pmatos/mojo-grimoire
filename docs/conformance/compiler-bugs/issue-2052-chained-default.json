@@ -1,0 +1,37 @@
+{
+  "issue": 2052,
+  "title": "an open type `S[_]` does not accept `S[1]` when a default parameter depends on a parameter that has a dependent default itself",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct S[a: Int, b: Int = a + 3, c: Int = b + 2]:\n    def __init__(out self):\n        pass\n\ndef closed[k: Int](x: S[k]):\n    print(x.a, x.b, x.c)\n\ndef open(x: S[_]):\n    print(x.a, x.b, x.c)\n\ndef main():\n    closed(S[1]())\n    open(S[1]())\n",
+  "compiler": "rejects it at `open(S[1]())`: value passed to 'x' cannot be converted from 'S[Int(1)]' to 'S[Int(1), c=(... + Int(2))]', at the default level and with -O0; without the last line it prints 1 4 6",
+  "fixed": "proposed, not ruled: accepts it, and prints 1 4 6 twice",
+  "model": "has no open types yet; the probes leave the case out (tests/sweep/open-types/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] An unbound type `S[_]` rejects `S[1]` when a default parameter depends on another dependent default\n\n### Bug description\n\nA struct has a parameter whose default uses a second parameter, and that one has a default that uses a third: `struct S[a: Int, b: Int = a + 3, c: Int = b + 2]`. A function argument of the type `S[_]` then does not accept a value of the type `S[1]`. The same function with a named parameter, `x: S[k]`, accepts it. With one level, `struct S[a: Int, b: Int = a + 3]`, both work.\n\n### Steps to reproduce\n\n```mojo\nstruct S[a: Int, b: Int = a + 3, c: Int = b + 2]:\n    def __init__(out self):\n        pass\n\ndef closed[k: Int](x: S[k]):\n    print(x.a, x.b, x.c)\n\ndef open(x: S[_]):\n    print(x.a, x.b, x.c)\n\ndef main():\n    closed(S[1]())\n    open(S[1]())\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `1 4 6` twice.\n\n### Actual behavior\n\n`closed(S[1]())` is accepted. For the other call:\n\n```\nerror: invalid call to 'open': value passed to 'x' cannot be converted from 'S[Int(1)]' to 'S[Int(1), c=(... + Int(2))]'\n    open(S[1]())\n```\n\nThe default of `c` seems to keep the default of `b` as an expression that is not evaluated once `a` is known. It is the same with a named type: with `comptime Q = S[_]`, `var x: Q[1] = S[1]()` is rejected, while with `comptime Q[k: Int] = S[k]` it works.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: two searches of modular/modular's issues for unbound and dependent default parameters find no report of it. The nearest, #5570, is about an alias of a type that has only default parameters."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by one of 750 random programs that bind parameters in steps."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "no ruling on the semantics is needed: the same function with a named parameter gives the value"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the rejection, at the default level and with -O0; no newer nightly was run"
+  }
+}

@@ -38,7 +38,6 @@ MojoGrimoire.Comptime.valueProgram 4859493960330165709
 
 MojoGrimoire.Comptime.functionsRun 2663204691461213859
 
-
 MojoGrimoire.Comptime.valueName 13692197117796397034
 
 MojoGrimoire.Comptime.Stmt.valueDecl 9632033545973930017
@@ -51,7 +50,7 @@ MojoGrimoire.Comptime.writtenTy 17362844712763045659
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 12928216895821130051
+MojoGrimoire.Comptime.evaluate 11454490101953816329
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 

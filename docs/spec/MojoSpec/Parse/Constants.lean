@@ -36,11 +36,12 @@ What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
 A string literal alone on the line after a constant of the file, a struct or a
-trait is its docstring.
+trait is its docstring. A constant of the file that names an origin of the
+library, such as `MutUntrackedOrigin`, is another name of that origin
+(`originConstants`).
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
@@ -57,7 +58,7 @@ MojoGrimoire.Parse.constValue 14225108803560291616
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 16717754074863932253
+MojoGrimoire.Parse.constDecl 99637485075389307
 
 MojoGrimoire.Parse.ctConstant 11046651858212141394
 

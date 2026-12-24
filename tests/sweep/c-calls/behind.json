@@ -93,7 +93,6 @@
     "c-calls/pp_strptr": 1907,
     "c-calls/pp_two": 1907,
     "c-calls/pp_x": 1907,
-    "c-calls/ptr_int_keep": 1907,
     "c-calls/ptr_keep": 1907,
     "c-calls/qsort": 1907,
     "c-calls/reach_generic": 1907,
