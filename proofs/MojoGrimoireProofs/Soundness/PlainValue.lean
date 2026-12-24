@@ -118,11 +118,11 @@ theorem PlainValue.moved {e : Expr} (plain : PlainValue e) (prog : Program) (fue
   simp [movedFrom, plain.takes]
 
 /-- Stores the value `v` into `r`, then destroys with `destroy` the value
-that `r` held, if any. -/
+that `r` held, if any, unless its end runs nothing in memory with addresses. -/
 def storeInto (destroy : Value → EvalM Unit) (v : Value) (r : Ref) : EvalM Unit := do
   let old ← inspectRef r
   writeRef r v.narrow
-  unless old.empty do destroy old
+  unless old.empty || (← keepsBytes r old) do destroy old
 
 /-- No struct of a program of plain structs declares a move initializer. -/
 theorem noMoves {prog : Program} (structs : PlainStructs prog) : ownsInits prog false = false := by

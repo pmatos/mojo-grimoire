@@ -54,6 +54,7 @@ theorem readReceiver {prog : Program} {s : Name} {m : Machine} {loc : Nat} {v : 
     (slot : m.store[loc]? = some v) (whole : WholeValue prog (.struct s) v) :
     ReadOnly (readRef ⟨loc, []⟩) m v := by
   unfold readRef readValue
+  rw [lift_bind]
   refine (inspectPart (r := ⟨loc, []⟩) slot (w := v) rfl).bind ?_
   simp only [Ref.throughBytes, List.any_nil, Bool.and_false, whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   exact ReadOnly.pure _ _
@@ -108,7 +109,7 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
       simp [below]
     have first : ReadOnly (outResult prog (initReturns fd)
         (("self", ⟨⟨base.size, []⟩, false, .struct sd.name, false, some .out⟩) :: rest) r) t (.value v) := by
-      simp only [outResult, head, List.find?_cons, beq_self_eq_true, List.lookup]
+      simp only [outResult, head, List.find?_cons, beq_self_eq_true, List.lookup, ite_true, lift_bind, lift_pure]
       exact (readReceiver filled whole).bind (ReadOnly.pure _ _)
     apply first.bindExec
     have before := (grown.trans (bound.mono (by simp))).past
@@ -227,7 +228,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
       Nat.le_trans (Nat.le_of_lt here) (temps i hi).1) kept, kept _ ?_⟩
     exact fun mem => absurd (temps _ mem).1 (Nat.not_le.mpr here)
   · rintro _ t ⟨changes, v, slot, whole⟩
-    simp only [take, bind_assoc, pure_bind]
+    simp only [take, lift_bind, lift_pure, bind_assoc, pure_bind]
     apply (readReceiver slot whole).bindExec
     refine (writeRoot slot v.blank).bind fun _ u wrote => ?_
     refine (dropEmptyRead prog n env u).bindExec (Executes.pure ⟨⟨v, rfl, whole⟩, wrote ▸ ?_⟩)

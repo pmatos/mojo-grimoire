@@ -273,10 +273,10 @@ theorem declareNone {n : Nat} {x : Name} {ty : Ty} (dc : declared x ty = true)
   simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
   obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc
   have hy : (x == "_") = false := by simpa using hy
-  have blank : ∀ prog n, blankOf prog (n + 1) ty = Pure.pure .uninit := by
+  have blank : ∀ prog n, (liftM (blankOf prog (n + 1) ty) : EvalM Value) = Pure.pure .uninit := by
     intro prog n
     simp only [Bool.or_eq_true, beq_iff_eq] at ht
-    rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
+    rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf, lift_pure]
   simp only [execStmt, Stmt.unmade?, hy, Bool.false_eq_true, ite_false, declareWith]
   refine Sim.level (Sim.noReturn ?_)
   refine Sim.succ ?_

@@ -14,9 +14,47 @@ theorem runReadBind {α β : Type} (x : EvalM α) (f : α → EvalM β) (m : Mac
       match x.run m with
       | (.ok a, s) => (f a).run s
       | (.error e, s) => (.error e, s) := by
+  change (Pausing.bind x f m).alone = _
+  rw [Pausing.bind_eq]
+  change ((x m).bind f).alone = match (x m).alone with
+    | (.ok a, s) => (f a s).alone
+    | (.error e, s) => (.error e, s)
+  induction x m with
+  | done | stopped => rfl
+  | paused s rest ih => exact ih s
+
+/-- Two steps in turn run as the first, and then the second from what it gives. -/
+theorem runStepBind {α β : Type} (x : StepM α) (f : α → StepM β) (m : Machine) :
+    (x >>= f).run m =
+      match x.run m with
+      | (.ok a, s) => (f a).run s
+      | (.error e, s) => (.error e, s) := by
   change (match x.run m with | (a, s) => ExceptT.bindCont f a s) = _
   cases x.run m with
   | mk r s => cases r <;> rfl
+
+/-- Steps in turn are the parts of an evaluation in turn. -/
+theorem lift_bind {α β : Type} (x : StepM α) (f : α → StepM β) :
+    (liftM (x >>= f) : EvalM β) = (liftM x : EvalM α) >>= fun a => liftM (f a) := by
+  funext m
+  change Pausing.ofStep (x >>= f) m = Pausing.bind (Pausing.ofStep x) (fun a => Pausing.ofStep (f a)) m
+  have both := runStepBind x f m
+  change (x >>= f) m = match x m with | (.ok a, s) => f a s | (.error e, s) => (.error e, s) at both
+  simp only [Pausing.ofStep, Pausing.bind, both]
+  rcases x m with ⟨r, s⟩
+  cases r <;> rfl
+
+/-- A value given by a step is given by the evaluation. -/
+theorem lift_pure {α : Type} (a : α) : (liftM (pure a : StepM α) : EvalM α) = pure a := rfl
+
+/-- A step that stops the run stops the evaluation. -/
+theorem lift_throw {α : Type} (e : Signal) : (liftM (throw e : StepM α) : EvalM α) = throw e := rfl
+
+/-- A step that asks for the machine gives it to the evaluation. -/
+theorem lift_get : (liftM (get : StepM Machine) : EvalM Machine) = get := rfl
+
+/-- Asking for the machine in a step gives it. -/
+theorem runStepGet (m : Machine) : (get : StepM Machine).run m = (.ok m, m) := rfl
 
 /-- Asking for the machine gives it. -/
 theorem runGet (m : Machine) : (get : EvalM Machine).run m = (.ok m, m) := rfl
@@ -126,5 +164,38 @@ theorem Gives.nested {α : Type} {x : EvalM α} {m q} (levels : Nat) (h : Gives 
     Gives (nested levels x) m q := by
   obtain ⟨a, hasA, read⟩ := h
   exact ⟨a, hasA, read.nested levels⟩
+
+/-- A step with a known run gives the same as a part of an evaluation. -/
+theorem ReadOnly.ofStep {α : Type} {x : StepM α} {m : Machine} {a : α}
+    (run : ∀ depth, x.run {m with depth, deferred := []} = (.ok a, {m with depth, deferred := []})) :
+    ReadOnly (liftM x) m a := fun depth => .inl ((runLift x _).trans (run depth))
+
+/-- Whether the end of a value changes nothing is read from the machine, and
+is true only of a struct. -/
+theorem keepsRead (r : Ref) (v : Value) (m : Machine) :
+    ∃ b, ReadOnly (liftM (keepsBytes r v)) m b ∧ (b = true → ∃ s fs, v = .struct s fs) := by
+  cases v with
+  | struct s fs =>
+    exact ⟨m.book.arrays.contains r.loc && m.trivial.get.contains s, ReadOnly.ofStep fun _ => rfl, fun _ => ⟨s, fs, rfl⟩⟩
+  | _ => exact ⟨false, ReadOnly.ofStep fun _ => rfl, nofun⟩
+
+/-- A list of steps in turn is a list of parts of an evaluation in turn. -/
+theorem lift_mapM {α β : Type} (f : α → StepM β) : ∀ xs : List α,
+    (liftM (xs.mapM f) : EvalM (List β)) = xs.mapM fun x => (liftM (f x) : EvalM β)
+  | [] => by simp only [List.mapM_nil, lift_pure]
+  | x :: xs => by simp only [List.mapM_cons, lift_bind, lift_pure, lift_mapM f xs]
+
+/-- The end of a value whose place is no list's and no array's is never left
+out. -/
+theorem keepsBytes_unnoted {m : Machine} {r : Ref} (unnoted : m.book.arrays[r.loc]? = none) (v : Value) :
+    (keepsBytes r v).run m = (.ok false, m) := by
+  have absent : m.book.arrays.contains r.loc = false := by
+    rw [Std.HashMap.contains_eq_isSome_getElem?, unnoted]; rfl
+  unfold keepsBytes
+  split
+  · rw [runStepBind, runStepGet]
+    simp only [absent, Bool.false_and]
+    rfl
+  · rfl
 
 end MojoGrimoire.Soundness

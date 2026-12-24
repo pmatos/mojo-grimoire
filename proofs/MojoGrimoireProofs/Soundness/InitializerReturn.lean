@@ -22,8 +22,8 @@ def ReplacementValue (prog : Program) (name : Name) (ps : List Param)
   ∀ ⦃store : Array Value⦄ ⦃rest : Env⦄ ⦃loc : Nat⦄ ⦃val : Value⦄,
     InitializerInput prog name ps fresh paths rest loc val store →
     ∀ {fuel : Nat}, InitializerCalls prog name fuel →
-    ∀ state : Machine, state.store =
-        (if aliasesSelf [] e then store else store.setIfInBounds loc (clearedReceiver val)) →
+    ∀ (state : Machine) (left : Value), EndedReceiver val left → state.store =
+        (if aliasesSelf [] e then store else store.setIfInBounds loc left) →
       ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) state
         (fun w store => WholeValue prog (.struct name) w ∧ Overwrites rest state.store store)
 
@@ -149,7 +149,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
     rintro _ ⟨rfl, filled⟩
     refine ⟨by rw [frame.typed]; rfl, fun strict _ => ?_⟩
     have filled := filled strict
-    intro store rest loc val input fuel calls state same n _
+    intro store rest loc val input fuel calls state left ended same n _
     simp [aliasesSelf, exprReads, placeReads] at same
     obtain ⟨w, get, whole⟩ := input.ready.read (path := []) ok .nil filled
     cases get
@@ -160,7 +160,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
       (by simp [paramState])).weaken
     rintro _ ⟨rfl, -⟩
     refine ⟨by rw [paramState_ty]; rfl, fun _ _ => ?_⟩
-    intro store rest loc val input fuel calls state same n _
+    intro store rest loc val input fuel calls state left ended same n _
     have cells : ParamCells prog ps state.store rest := by
       rw [same]
       split
@@ -171,6 +171,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
     refine Gives.exec ⟨w, whole, evalCopyVar structs lookup whole ?_ n⟩
     · obtain ⟨_, slot, inner⟩ := Option.bind_eq_some_iff.mp part
       unfold readRef readValue
+      rw [lift_bind]
       apply (inspectPart slot inner).bind
       simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
       split

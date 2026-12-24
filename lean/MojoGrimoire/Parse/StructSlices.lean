@@ -1,6 +1,6 @@
 import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.ForeignTexts
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Slices
 

@@ -363,6 +363,7 @@ inductive BinOp where
   | add
   | sub
   | mul
+  | matMul
   | floorDiv
   | mod
   | div

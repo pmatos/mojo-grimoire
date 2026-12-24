@@ -18,6 +18,15 @@ own for the library's `Error`. -/
 def errorKind (prog : Program) (t : Ty) : Ty :=
   if t == errorTy prog then builtinErrorType else t
 
+/-- The type of the error with which an iterator says that it has nothing left. -/
+def stopName : Name := "StopIteration"
+
+/-- The type of the error that `next` of an iterator of the library raises: its own
+where the program names it, which declares it then, and otherwise an `Error` with its
+name. -/
+def stopTy (prog : Program) : Ty :=
+  if (findStruct prog stopName).isSome then .struct stopName else errorTy prog
+
 /-- The type of errors that the function `fd` names when it is none. -/
 def invalidError? (prog : Program) (fd : FunDecl) : Option Ty :=
   match fd.raises with

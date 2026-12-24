@@ -45,6 +45,10 @@ compile-time code does what the same code would do at run time.
      (`par_var`, `par_arg`). A type for a value, and a value for a type, are
      rejected (`par_type_wrong`, `par_value_is_type`).
    - Overloads may differ in their parameters only (`par_overload*`).
+   - If a name has several declarations and none fits a call, the error is
+     `noMatchingInit`, whatever is wrong with each: the number or type of the
+     arguments, what stands in brackets, or a claim (`nf_*`). An argument that
+     is an error itself comes first (`nf_unknown_first`).
 4. **Names.** The parameters and the arguments of a function share one
    scope with the top level of its body, so a repeated name is `duplicate`
    (`par_shared_name`, `par_dup_param`, `error_local_shadow_param`,
@@ -109,6 +113,9 @@ compile-time code does what the same code would do at run time.
    method that it cannot use (`where_method*`). Overloads may differ in
    `where` (`where_overload`), but one without it is as good as one with it,
    so the call is ambiguous when both fit (`where_overload_plain`).
+   There may be several, `where a where b`, and all must hold (`w_fn_two`,
+   `w_struct_two`). A claim may carry a message for its error, a string
+   literal: `where (a > 0, "text")` (`q_msg*`).
    A trait may be conformed to under a `where` (`where_cond_conf*`), by the
    rule of [conditional-conformance](../conditional-conformance/README.md).
 9. **What proves a claim** at a place is: the `where` of the function and of

@@ -12,11 +12,11 @@ open MojoGrimoire.Core
 
 /-- The methods of `Codepoint` that no operation here covers. -/
 def unmodelledCodepointMembers : List Name :=
-  ["from_u32", "ord", "copy", "_is_ascii_printable", "unsafe_decode_utf8_codepoint", "unsafe_write_utf8"]
+  ["ord", "copy", "_is_ascii_printable", "unsafe_decode_utf8_codepoint", "unsafe_write_utf8"]
 
 /-- The other methods of `Codepoint`. -/
 def codepointMembers : List Name :=
-  ["__init__", "__int__", "to_u32", "write_to", "write_repr_to", "utf8_byte_length", "is_ascii",
+  ["__init__", "from_u32", "__int__", "to_u32", "write_to", "write_repr_to", "utf8_byte_length", "is_ascii",
    "is_ascii_digit", "is_ascii_upper", "is_ascii_lower", "is_ascii_printable", "is_posix_space",
    "is_python_space", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"]
 

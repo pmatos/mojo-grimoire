@@ -180,7 +180,8 @@ the method's invalid result before the unknown argument.
 A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 A method of a view that changes elements needs a view that can change them,
-and records a change of the elements and not of the list.
+and records a change of the elements and not of the list. Two lists of views can be compared only
+when they show the same text (`showsSame`), else `typeMismatch`.
 The target that a method of a pointer names must hold a value when it is read
 (`readTarget`). The pointer itself is not read again after the arguments
 (`readAgain`).
@@ -252,9 +253,9 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
-MojoGrimoire.Check.methodCall 15255773881233228225
+MojoGrimoire.Check.methodCall 11869051592323010424
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 

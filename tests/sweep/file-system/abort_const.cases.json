@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "fa_const_break", "statements": ["def f(x: Int) -> Int:\n    if x > 1:\n        breakpoint()\n    return x\ndef main():\n    comptime A = f(3)\n    print(A)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"},
+{"name": "fa_const_critical", "statements": ["from std.logger import Logger\ndef f(x: Int) -> Int:\n    var l = Logger()\n    if x > 1:\n        l.critical(\"no\")\n    return x\ndef main():\n    comptime A = f(3)\n    print(A)"], "outcome": "rejected", "class": "failedEvaluation", "diagnostic": "function instantiation failed: failed to compile-time evaluate function call"}
+]}

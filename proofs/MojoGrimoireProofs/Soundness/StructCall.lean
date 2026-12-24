@@ -53,7 +53,7 @@ theorem dropTemps {prog : Program} (noDeinit : NoDeinit prog) (n : Nat) (drop : 
     obtain ⟨loc, path⟩ := r
     simp only at root
     subst root
-    refine (destroyTemp noDeinit slot hw n).bind fun _ s stored => ?_
+    refine (destroyTemp noDeinit slot hw n).bind fun _ s ⟨_, _, stored⟩ => ?_
     have valid : loc < t.store.size := (getElem?_eq_some_iff.mp slot).choose
     have restWhole : TempsWhole prog as s.store rest := by
       intro y mem

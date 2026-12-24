@@ -11,8 +11,8 @@ Which of them are types and which are values depends on the declaration, so
 the parser keeps their text, in one spelling whatever spaces the file has:
 `Box[Int]` is a type named by its text, and `f[n + 1, b=True]` a name.
 Whether the text is one of arguments is known where it is read: each is a
-value, a type, or `_` or `*` for one that is left out, after the name of its
-parameter and `=` if it has one.
+value, a type, or `_`, `*` or `...` for one that is left out, after the name of
+its parameter and `=` if it has one. After `...` every argument has a name.
 -/
 
 namespace MojoGrimoire.Parse
@@ -79,8 +79,8 @@ def appliedArgumentLine (fs : List Name) : List Token → Option Nat
     if found then some t.line else appliedArgumentLine fs ts
 
 /-- An argument in brackets: the name of its parameter, if it is written,
-and the value or the type (`typeValue`). One left out is the name `_` or
-`*`. -/
+and the value or the type (`typeValue`). One left out is the name `_`, `*` or
+`...`. -/
 abbrev BracketArg := Option Name × Expr
 
 /-- Reads what `p` does when `,` or the closing `]` follows it, and nothing
@@ -104,6 +104,10 @@ def bracketArg (value : P Expr) (type : P Ty) : P BracketArg := do
   | some (.sym "*"), some (.sym ",") | some (.sym "*"), some (.sym "]") =>
     let _ ← next
     return (x, .place (.var "*"))
+  | some (.sym "..."), _ =>
+    if x.isSome then fail "expected an expression"
+    let _ ← next
+    return (x, .place (.var "..."))
   | _, _ => pure ()
   match ← wholeArg value with
   | .ok e => pure (x, e)
@@ -117,7 +121,11 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
   | n + 1 => do
     if ← acceptSym "]" then return []
     let a ← bracketArg value type
-    if ← acceptSym "," then return a :: (← bracketArgs value type n)
+    if ← acceptSym "," then
+      let rest ← bracketArgs value type n
+      if a.2 == .place (.var "...") && rest.any (·.1.isNone) then
+        fail "parameter after `...` must be passed by keyword"
+      return a :: rest
     expectSym "]"
     return [a]
 
@@ -129,6 +137,22 @@ def importedGenerics : List Name := ["Set", "DictEntry", "Variant", "StaticTuple
 /-- The generic types that the parser reads applied to type arguments
 (`appliedTy`), beside `List` and `Array`. -/
 def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
+
+/-- The generic types that may have their arguments by name, or `...` for those
+that are left out: they are written as their text then. -/
+def spelledGenerics : List Name :=
+  ["Array", "Optional", "Dict", "Set", "StaticTuple", "IndexList", "Counter", "Deque", "LinkedList", "BinaryHeap", "BitSet"]
+
+/-- Whether the tokens `ts`, which begin with a bracket, have an argument by
+name or `...` in it (`spelledGenerics`). `depth` counts the brackets around. -/
+def spelledOut (depth : Nat) : List Token → Bool
+  | [] => false
+  | t :: ts => match t.tok, ts.head?.map (·.tok) with
+    | .sym "[", _ | .sym "(", _ => spelledOut (depth + 1) ts
+    | .sym "]", _ | .sym ")", _ => depth > 1 && spelledOut (depth - 1) ts
+    | .sym "...", _ => depth == 1 || spelledOut depth ts
+    | .ident _, some (.sym "=") => depth == 1 || spelledOut depth ts
+    | _, _ => spelledOut depth ts
 
 /-- Whether `s` is such a type where the parser stands: also one of
 `libraryGenerics` in the library's own text. -/

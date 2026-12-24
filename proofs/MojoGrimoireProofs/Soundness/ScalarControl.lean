@@ -141,7 +141,7 @@ theorem execScalarWhile {prog res head c body live} (condition : ScalarTyped pro
   | succ n ih =>
     have calls := calls.mono (Nat.le_succ n)
     rw [execWhile]
-    unfold loopTest
+    rw [loopTest_eq]
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl, taken⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]
@@ -169,7 +169,7 @@ theorem RunsStmt.loop {prog res before head after c body live} (entry : ScalarWe
     have calls := calls.mono (Nat.le_succ n)
     apply Executes.nested 1
     apply Executes.nested 1
-    unfold loopTest
+    rw [loopTest_eq]
     apply (scalarCondition frame calls condition).bind
     rintro _ s ⟨⟨b, rfl, taken⟩, grown⟩
     cases b <;> simp only [asBool, pure_bind, Bool.false_eq_true, ite_false, ite_true]

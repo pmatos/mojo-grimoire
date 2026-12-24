@@ -1,0 +1,62 @@
+import VersoManual
+import MojoGrimoire.Parse.TemporarySource
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Links and temporary files of the library" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.linkSources MojoGrimoire.Parse.pathStatusSource
+*Rule: links and the working directory.* `symlink(target, p)` makes a link at `p`,
+and `link(a, p)` gives a file a second name. `islink` and `lexists` ask about the
+link itself, as `lstat` does. `realpath` gives the path from the root with no
+link in it. `chdir` changes the directory that paths lead from, and `cwd()` gives
+it. No file of a run is a terminal, so `isatty` is false.
+:::
+
+:::readable MojoGrimoire.Parse.statusSource MojoGrimoire.Parse.statusFields MojoGrimoire.Parse.bindStatus MojoGrimoire.Parse.kindSources
+*Rule: `stat`.* The result has the fields `st_mode`, `st_size` and `st_nlink`: the
+kind and the rights, the number of bytes, and the number of names. The functions
+of `std.stat`, such as `S_ISDIR`, look for one kind in `st_mode`. The size and the
+number of names of a directory are outside the subset, and so is the text of
+the result.
+:::
+
+:::readable MojoGrimoire.Parse.temporaryNames MojoGrimoire.Parse.temporaryDirectorySource MojoGrimoire.Parse.temporarySources
+*Rule: `std.tempfile`.* The name of a temporary file or directory is a prefix,
+eight random characters and a suffix. It is in `dir`, or else in the directory
+that `TMPDIR`, `TEMP` or `TMP` names, or else in `/tmp`. To choose that directory
+uses up eight random numbers.
+
+- `mkdtemp` makes a directory and gives its path. If 10000 names cannot be used, it
+  raises.
+- `TemporaryDirectory` makes one too, and a `with` removes it at its end, with all
+  that is in it. An error of the block leaves the `with`, and then no error of the
+  removal does.
+- `NamedTemporaryFile` opens a file. It is removed when the value dies, when it is
+  closed, and at the end of a `with`, unless `delete` is `False`.
+:::
+
+```pins
+MojoGrimoire.Parse.linkSources 7691555839904629991
+
+MojoGrimoire.Parse.pathStatusSource 3096452010823544618
+
+MojoGrimoire.Parse.statusSource 8547093327739033006
+
+MojoGrimoire.Parse.statusFields 13332955371953724253
+
+MojoGrimoire.Parse.bindStatus 12585975766050266022
+
+MojoGrimoire.Parse.kindSources 17570892641269644963
+
+MojoGrimoire.Parse.temporaryNames 10709142797353446460
+
+MojoGrimoire.Parse.temporaryDirectorySource 16365845340498462304
+
+MojoGrimoire.Parse.temporarySources 5497163165339469035
+```

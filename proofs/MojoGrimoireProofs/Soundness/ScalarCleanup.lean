@@ -170,6 +170,7 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
     exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
   · have scalar : LocalValue t w := held.resolve_left (by rintro rfl; exact empty rfl)
     simp only [Bool.true_or, Bool.true_and, empty, scalar.blank]
+    refine Executes.unlessKept (fun ⟨_, _, eq⟩ => by subst eq; cases scalar with | scalar typed => cases typed) ?_
     apply (writeRoot slot .uninit).bind
     intro _ state stored
     have valid : entry.2.ref.loc < m.store.size := by

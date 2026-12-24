@@ -37,6 +37,12 @@ def textBinary (op : BinOp) (a b : Expr × Option Ty) : Option (Expr × Option T
   let b := given (if op == .mul then .int else .string) b
   return receiverCall a.2 (binaryMethod op) a.1 [b.1] (operator := true) (ts := [b.2])
 
+/-- Whether the operand `r` is a place that may change, of another type than
+the `mut` parameter `prm`: that takes the place itself, so no conversion
+makes it fit (#2047). -/
+def TyEnv.wrongReference (prog : Program) (env : TyEnv) (r : Expr × Option Ty) (prm : Param) : Bool :=
+  prm.conv == .mutable && env.canPass prog r.1 prm && r.2.any (!MojoGrimoire.Check.sameShape · prm.ty)
+
 /-- Short circuiting and ordinary operator resolution. A source
 method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
@@ -46,7 +52,8 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   let (left, right) := balanced op left right
   if let some r := typeComparison prog op left.1 right.1 then r else
   if let some r := optionalComparison prog op left right then r else
-  if let some r := env.viewComparison prog op left right <|> env.pointerOperation prog op left right then r else
+  if let some r := env.viewComparison prog op left right <|> env.listComparison prog op left right <|>
+      env.pointerOperation prog op left right then r else
   let (a₀, ta) := left
   let (b₀, tb) := right
   if let some r := vectorOperator op left right then r else
@@ -64,11 +71,11 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
   -- type before the elements matter. Retype them only after selection.
   let fits (e : Expr) (typed : Ty → Expr × Option Ty) (p : Param) :=
     (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
-      (typed p.ty).2.any (fitsParam prog · p)
+      (typed p.ty).2.any (fitsParam prog · p) || (operandFor prog p (typed p.ty)).2 == some p.ty
   match chooseBinary prog env.resolved op ta₀ tb₀
-    (fits a₀ atA) (fits b₀ atB)
+    (fun p => !env.wrongReference prog left p && fits a₀ atA p) (fun p => !env.wrongReference prog right p && fits b₀ atB p)
     (env.canPass prog a₀) (env.canPass prog b₀)
-    (fun s fd reflected => env.comparisonTarget prog s fd reflected left right)
+    (fun s fd reflected => env.operatorTarget prog s fd reflected left right)
   with
   | some (s, fd, reflected) =>
     -- An operand with an error of its own is found before a method that
@@ -78,15 +85,17 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
       if ta.isNone then left else right else
     let other := otherParam fd
     let prm := other.getD ⟨.read, "", .unknown⟩
-    let a' := if a matches .list .. then literalArg prm (atA prm.ty).1 else ((converted? prog prm.ty left).getD left).1
-    let b' := if b matches .list .. then literalArg prm (atB prm.ty).1 else ((converted? prog prm.ty right).getD right).1
+    -- The receiver has its own type: only the other operand converts.
+    let converted (r : Expr × Option Ty) := if env.wrongReference prog r prm then r.1 else (operandFor prog prm r).1
+    let a' := if !reflected then a₀ else if a matches .list .. then literalArg prm (atA prm.ty).1 else converted left
+    let b' := if reflected then b₀ else if b matches .list .. then literalArg prm (atB prm.ty).1 else converted right
     let m := fd.name
     let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
     let sig := funSig fd true
     let (ra, rb) := if reflected then (reads other, reads sig.self)
       else (reads sig.self, reads other)
-    (.call (methodCallee s m reflected) [borrowedOperand op ra a', borrowedOperand op rb b'],
-      some sig.result)
+    (operatorCall prog s m ([borrowedOperand op ra a', borrowedOperand op rb b'] ++
+      defaultArgs prog (methodCallee s m) 2) reflected, some sig.result)
   | none =>
   if let some r := env.listOperation prog false op left right then r else
   if let some r := foldBinary op a₀ b₀ then r else
@@ -135,9 +144,9 @@ def unaryCall (prog : Program) (op : UnOp) : Expr × Option Ty → Expr × Optio
     if let some r := vectorUnary op (a', ta) then r else
     match declaredMethod prog ta (unaryMethod op), op with
     | some (s, fd), .neg | some (s, fd), .pos | some (s, fd), .invert =>
-      (.call (methodCallee s (unaryMethod op)) [a'], some fd.result)
+      (operatorCall prog s (unaryMethod op) [a'], some fd.result)
     | some (s, fd), .not =>
-      let test := .call (methodCallee s "__bool__") [a']
+      let test := operatorCall prog s "__bool__" [a']
       if fd.result == .bool then (.unary .not test, some .bool)
       else (.unary .invert test,
         match invertTy prog fd.result with | .ok t => some t | .error _ => some .bool)

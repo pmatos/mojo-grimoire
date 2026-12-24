@@ -226,16 +226,18 @@ theorem destroyFields {prog : Program} (noDeinit : NoDeinit prog) : {ds : List (
 end
 
 /-- Destroying the temporary in the cell `loc`, which holds a whole value
-of a program none of whose structs has a destructor, leaves its blank in
-the cell and changes nothing else. -/
+of a program none of whose structs has a destructor, empties that cell, or
+leaves the value there (`keepsBytes`), and changes nothing else. -/
 theorem destroyTemp {prog : Program} (noDeinit : NoDeinit prog) {t : Ty} {m : Machine} {loc : Nat}
     {v : Value} (slot : m.store[loc]? = some v) (whole : WholeValue prog t v) (fuel : Nat) :
     Executes (destroyRef ⟨loc, []⟩ (destroy prog fuel)) m
-      (fun _ store => store = m.store.set! loc v.blank) := by
+      (fun _ store => ∃ w, (w = v ∨ w = v.blank) ∧ store = m.store.set! loc w) := by
   unfold destroyRef
   refine (inspectRoot slot).bindExec ?_
   simp only [Ref.throughBytes, List.any_nil, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false]
-  refine (writeRoot slot v.blank).bind fun _ s stored => ?_
-  exact (destroyWhole noDeinit whole fuel s).executes.weaken fun _ _ ⟨_, same⟩ => same ▸ stored
+  refine Executes.unlessKept ?_ ((writeRoot slot v.blank).bind fun _ s stored => ?_)
+  · rintro -
+    exact ⟨v, .inl rfl, by obtain ⟨lt, eq⟩ := getElem?_eq_some_iff.mp slot; simp [Array.setIfInBounds, lt, ← eq]⟩
+  exact (destroyWhole noDeinit whole fuel s).executes.weaken fun _ _ ⟨_, same⟩ => ⟨_, .inr rfl, same ▸ stored⟩
 
 end MojoGrimoire.Soundness

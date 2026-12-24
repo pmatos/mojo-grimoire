@@ -74,10 +74,10 @@ theorem Within.cases {S : Array Value} {r : Ref} {b : Binding} (is : Within r b)
 theorem Has.readWhole {r : Ref} (h : Has S.store r w) (f : w.initialized = true) (el : Bool) : Sure T (readRef r el) S w S := by
   obtain ⟨v, cell, part⟩ := h
   have look : Sure T (inspectRef r) S w S := by
-    intro D
-    have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+    refine .ofStep fun D => ?_
+    have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
     unfold inspectRef
-    rw [runReadBind, state]
+    rw [runStepBind, state]
     simp only [St.at, cell, part]
     rfl
   exact sureRead look f el
@@ -86,11 +86,11 @@ theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure
   h.readWhole f.initialized el
 
 theorem Lacks.read {r : Ref} (h : Lacks S.store r) (el : Bool) (D : Nat) :
-    (readRef r el).run (S.at T D) = (.error (.error .indexOutOfBounds), S.at T D) := by
+    (liftM (readRef r el) : EvalM Value).run (S.at T D) = (.error (.error .indexOutOfBounds), S.at T D) := by
   obtain ⟨v, j, cell, path, part⟩ := h
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold readRef inspectRef
-  rw [runReadBind, runReadBind, state]
+  rw [runLift, runStepBind, runStepBind, state]
   rw [path] at part
   simp only [St.at, cell, missingPart, path, part, List.any_cons, List.any_nil, Bool.or_false, ite_true]
   rfl
@@ -117,7 +117,7 @@ theorem indexed {b : Binding} (path : b.ref.path = []) (h : Kept v) (k : Int) : 
   | list es c =>
     simp only [bounds] at read
     by_cases inside : (decide (0 ≤ k) && decide (k < es.length)) = true
-    · simp only [inside, ite_true, pure_bind] at read
+    · simp only [inside, ite_true] at read
       refine ⟨_, read, nofun, ?_⟩
       intro a e; cases e
       have lt : k.toNat < es.toList.length := by
@@ -132,7 +132,7 @@ theorem indexed {b : Binding} (path : b.ref.path = []) (h : Kept v) (k : Int) : 
   | int i =>
     simp only [bounds] at read
     by_cases inside : (decide (0 ≤ k) && decide (k < (1 : Nat))) = true
-    · simp only [inside, ite_true, pure_bind] at read
+    · simp only [inside, ite_true] at read
       refine ⟨_, read, nofun, ?_⟩
       intro a e; cases e
       exact ⟨b.ref, .int i, rfl, ⟨rfl, .inl path⟩, by rw [path]; rfl, f⟩

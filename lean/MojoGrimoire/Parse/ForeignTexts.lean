@@ -82,13 +82,6 @@ def foreignMethod (p : Place) (t : Option Ty) (m : Name) (args : Thunk (List (Ex
       | .deref _ e => e
       | p => .place p
     return (.call literalForeign [(textOf (text, some t)).1], some lastingForeignText)
-  if m == "unsafe_ptr" && args.get.isEmpty && (t == staticText || p matches .field _ "$text") then
-    -- The bytes of the text stay where they are, a zero byte after them. A literal has no such method.
-    let text := match p with
-      | .deref _ e => e
-      | p => .place p
-    let kept := Expr.call literalForeign [(textOf (text, some t)).1]
-    return (.method (.deref "$refPointer" kept) bytesMethod [], none)
   guard (isForeignText t)
   let e := Expr.place p
   match m, args.get with

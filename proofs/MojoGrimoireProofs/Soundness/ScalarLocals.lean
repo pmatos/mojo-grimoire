@@ -256,6 +256,7 @@ theorem execLocalAssign {prog : Program} {env vars m e fuel} {old new : VarState
         confined.trans (stored ▸ Confined.set w.narrow named fun s fs eq => by
           rw [slot] at eq
           exact cell.notStruct s fs (Option.some.inj eq))⟩
+    refine Executes.unlessKeptOver (fun _ => ready) ?_
     by_cases empty : prior.empty = true
     · simpa only [empty, ite_true] using Executes.pure ready
     · simp only [empty]

@@ -40,16 +40,18 @@ def methodRaises (prog : Program) (m : Name) : Bool :=
 /-- Whether a condition may raise: some struct declares a `__bool__` that does. -/
 def conditionRaises (prog : Program) : Bool := methodRaises prog "__bool__"
 
-/-- Whether a subscript may raise: some struct declares a `__getitem__` or a
-`__setitem__` that does. -/
+/-- Whether a subscript may raise, or an attribute that a method answers: some
+struct declares a `__getitem__` or a `__setitem__` that does, or a
+`__getattr__` or a `__setattr__`. -/
 def subscriptRaises (prog : Program) : Bool :=
-  methodRaises prog "__getitem__" || methodRaises prog "__setitem__"
+  prog.structs.any (·.methods.any fun fd => fd.raises &&
+    ((setterFor (baseName fd.name)).isSome || (getterFor (baseName fd.name)).isSome))
 
 /-- Whether an operator may raise: some struct declares a special method
 that does, other than those of a condition, a subscript, a loop or a `with`. -/
 def operatorRaises (prog : Program) : Bool :=
   prog.structs.any (·.methods.any fun m => m.raises && m.name.startsWith "__" &&
-    !["__bool__", "__getitem__", "__setitem__", "__iter__", "__next__", "__enter__", "__exit__"].contains
+    !["__bool__", "__getitem__", "__setitem__", "__getattr__", "__setattr__", "__iter__", "__next__", "__enter__", "__exit__"].contains
       (baseName m.name))
 
 mutual
