@@ -291,15 +291,15 @@ omit [NoCopies q] in
 /-- The end of a call in both runs, which started in the states `s₀` and `S₀`. -/
 theorem finishSim {n : Nat} {early : List Place} {s₀ S₀ : St} {h₀ : Held} (g₀ : s₀.store.size = S₀.store.size) (sc₀ : Scope s₀.store S₀.store h₀ env)
     (g : Good s S) (m : Moves h₀ h env s₀.store S₀.store s.store S.store)
-    (k : drops early h = some h') {w : Value} (f : Flat w) (d : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid)
+    (k : drops early h = some h') {w : Value} (f : Flat w) (d D : Bool) {hid : CallTemps} {hid' : Nat → CallTemps} (no : NoTemps hid)
     (no' : ∀ N, NoTemps (hid' N)) {ps : List Param} {ms : List Name} {qs Qs : List Pending} {as : List Arg}
     (given : Given q s.store S.store env s₀.store.size ps ms as) (goes : Each Goes qs as) (goes' : Each Goes Qs as) :
     Sim t T (Interp.finishCall (destroy q n) (dropAll q n env) early [] d hid [] 0 qs (Pure.pure w) as)
-      (fun N => Interp.finishCall (destroy (stripProgram q) N) (dropAll (stripProgram q) N env) [] [] d (hid' N) [] 0 Qs (Pure.pure w) as) s S
+      (fun N => Interp.finishCall (destroy (stripProgram q) N) (dropAll (stripProgram q) N env) [] [] D (hid' N) [] 0 Qs (Pure.pure w) as) s S
       fun _ _ s' S' => Moves h₀ h' env s₀.store S₀.store s'.store S'.store := by
   rw [finishCall_plain no _ goes]
   have right (N : Nat) := finishCall_plain (destroy := destroy (stripProgram q) N) (drop := dropAll (stripProgram q) N env) (early := [])
-    (late := []) (discard := d) (no' N) (Pure.pure w) goes'
+    (late := []) (discard := D) (no' N) (Pure.pure w) goes'
   simp only [right]
   refine Sim.bindLeft (ownDropAll m.scope k n) fun _ st fewer => ?_
   refine Sim.bindRight detDropNone ?_
@@ -317,14 +317,23 @@ theorem finishSim {n : Nat} {early : List Place} {s₀ S₀ : St} {h₀ : Held} 
     have good : Good { s with store := st₂ } { S with store := st' } :=
       ⟨good.output, good.system, e.size.trans (good.size.trans e'.size.symm), e.plain good.left, e'.plain good.right⟩
     exact Sim.apart (ownDropAll m.scope rfl n) detDropNone fun _ _ f => ⟨f.good good rfl rfl, m.trans f.moves⟩
+  have right : Sim t T (do (Ended.news as).reverse.forM (fun r => destroyRef r (destroy q n)); dropAll q n env [])
+      (fun N => do
+        if D then destroy (stripProgram q) N w
+        (Ended.news as).reverse.forM (fun r => destroyRef r (destroy (stripProgram q) N)); dropAll (stripProgram q) N env [])
+      { s with store := st } S fun _ _ s' S' => Moves h₀ h' env s₀.store S₀.store s'.store S'.store := by
+    cases D with
+    | false => simpa using last
+    | true =>
+      simp only [ite_true]
+      exact Sim.bindRight (f.detDestroy (stripProgram q)) last
   cases d with
-  | false => simpa using last
+  | false => simpa using right
   | true =>
-    simp only [ite_true, pure_bind]
+    simp only [ite_true, pure_bind] at right ⊢
     refine Sim.bindLeft (f.ownDestroy q n) fun _ st' e => ?_
-    refine Sim.bindRight (f.detDestroy (stripProgram q)) ?_
     have e : st' = st := congrArg St.store e
     subst e
-    exact last
+    exact right
 
 end MojoGrimoire.Soundness.Ended

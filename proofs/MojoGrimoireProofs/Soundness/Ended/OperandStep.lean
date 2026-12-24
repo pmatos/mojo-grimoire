@@ -268,7 +268,7 @@ theorem valueOperand {n : Nat} (Rs : ResultOk q n) {e a : Expr} (acc : expr q h 
   rw [← strip] at right
   rw [left]
   simp only [right]
-  refine Sim.nested 1 1 ((Rs _ _ _ acc g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_)
+  refine Sim.nested 1 1 ((Rs.kept _ _ acc g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_)
   subst e e'
   exact .pure g ⟨w, f, rfl, rfl, m⟩
 

@@ -50,7 +50,7 @@ theorem effectEnds {n : Nat} (E : ∀ m ≤ n, ExprOk q m) {e : Expr} {p : Place
       rw [stripExpr] at is
       cases is
       refine (endsResult (fun m hm => E m (Nat.le_of_lt hm)) true false k g sc).weaken ?_
-      exact fun a A s' S' _ ⟨_, _, _, _, w, _, _, _, e, _, _, fl, m⟩ => ⟨w, e, fl, m⟩
+      exact fun a A s' S' _ ⟨_, _, _, _, w, _, _, _, e, _, _, fl, m⟩ => ⟨_, e, by simp [Flat], m⟩
     | _ => rw [stripExpr] at is; cases is
   | @twice p' a b c pre early post kn =>
     rw [ends_strip, ends_strip, stripExpr] at is
@@ -124,11 +124,11 @@ theorem effectStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (R : ResultOk q n) {e
   simp only [expr_effect (fun p is => place ⟨p, is⟩) (show ∀ p, stripExpr e ≠ .transfer p by
     intro p is; have := strip_bare k; rw [is] at this; cases this)]
   refine Sim.level (Sim.noReturn ?_)
-  refine Sim.bind (R true false false k g sc) fun r r' s' S' g' ⟨w, e, e', fl, m⟩ => ?_
+  refine Sim.bind (R true true false false (fun _ p is => place ⟨p, is⟩) k g sc) fun r r' s' S' g' ⟨v, v', w, e, e', fl, fl', _, m⟩ => ?_
   subst e e'
-  refine Sim.bindLeft (fl.ownDestroy q n) fun _ st e => ?_
+  refine Sim.bindLeft (fl.1.ownDestroy q n) fun _ st e => ?_
   cases (congrArg St.store e : st = _)
-  exact Sim.bindRight (fl.detDestroy _) (.pure g' (m.ended sc i f))
+  exact Sim.bindRight (fl'.1.detDestroy _) (.pure g' (m.ended sc i f))
 
 omit [NoCopies q] in
 /-- `return` with no value. -/

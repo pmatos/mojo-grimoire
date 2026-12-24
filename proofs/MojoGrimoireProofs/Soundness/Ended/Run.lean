@@ -41,14 +41,14 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
         exact Sim.fuel
       · intro env h h' op a b pre post s S t T _ _ _ _
         exact Sim.fuel
-      · intro env h h' e s S t T d st st' _ _ _
+      · intro env h h' e s S t T d D st st' _ _ _ _
         exact Sim.fuel
       · intro env h h' e l s S t T _ _ _
         exact Sim.fuel
       · exact literalStep fun _ _ _ => Sim.fuel
       · intro env h h' c p e s S t T st st' _ _ _ _
         exact Sim.fuel
-      · intro env h h' e pre early post s S t T d _ _ _
+      · intro env h h' e pre early post s S t T d D _ _ _
         exact Sim.fuel
       · intro env h fd ms as s S t T fin fin' raised raised' Q k _ _ _ _ _ _ _
         exact Sim.fuel
