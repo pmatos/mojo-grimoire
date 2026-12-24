@@ -115,7 +115,7 @@ def numberValue (f : Name) (args : List Value) : EvalM Value := do
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
 takes the `fuel` left. -/
-def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
+def builtinResult (prog : Program) (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
@@ -164,7 +164,7 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
   | "$fromAddress", [a] => finish (.pointer (.address (addressWord (← asInt (← read a)))))
   | "len", [a] => finish (← lenOf (read a))
   | "iter", [a] => finish (← read a)
-  | "next", [a] => finish (← advanceRange (← reference a))
+  | "next", [a] => finish (← advanceRange prog (← reference a))
   | "range", args => do
     let vs ← load (← prepare (Check.rangeParams args.length) args)
     release

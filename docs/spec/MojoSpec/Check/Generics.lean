@@ -21,12 +21,9 @@ A generic function takes type parameters, each bound by traits, and a
 call runs it at types that meet those bounds. A struct's method may take
 type parameters too: it is then a generic method.
 
-:::readable MojoGrimoire.Check.archetypeName MojoGrimoire.Check.archetypesOf MojoGrimoire.Check.isInstance
+:::readable MojoGrimoire.Check.archetypesOf MojoGrimoire.Check.isInstance
 *Definition: the archetype of a type parameter.* Each type parameter of a
-generic function stands, in that function, for a type of its own, named
-after the parameter and the function, or the struct and the method, so
-that two functions' parameters of one name stay apart, as do those of the copies of
-a function with `*xs`. A function named as an instance of a generic
+generic function stands, in that function, for a type of its own. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -128,8 +125,6 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 15880518158240584641
-
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132

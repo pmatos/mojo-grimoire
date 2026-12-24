@@ -74,7 +74,7 @@ A place or a returned reference keeps its location instead.
 ```pins
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.TyEnv.stringGetter 10505408647887756865
+MojoGrimoire.Parse.TyEnv.stringGetter 2138197802421958949
 
 MojoGrimoire.Parse.affixBounds 12044741882129001921
 

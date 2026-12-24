@@ -155,6 +155,15 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
   pure (if done.goesOn then { done with out := done.out ++ uses, scope := uses.foldl Scope.after done.scope }
     else { done with out := uses ++ done.out })
 
+/-- The place `p` that an assignment writes. Its last step is the setter's
+alone, whatever the getter of the same part is (`placeStep`). -/
+def writtenPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
+  if (← openPart? r sc p).isNone then return ← r.place sc p
+  match p with
+  | .index q i => pure (.index (← r.place sc q) (← r.expr sc i))
+  | .field q x => pure (.field (← r.place sc q) x)
+  | p => r.place sc p
+
 /-- The block `ss` of a handler with the variable of its error first, before the
 checks of what the type of the handler needs. -/
 def errorFirst (ss : List Stmt) : List Stmt :=
@@ -222,7 +231,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     | some (.family _) | some (.pack ..) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
-    let p ← r.place sc p
+    if let some part ← openPart? r sc p true then
+      return simple (.expr (← partCall r sc part (Print.exprText 0 (.place p)) (some e)))
+    let p ← writtenPlace r sc p
     let e ← r.expr sc e
     if let some t ← literalPlace? sc p then unless isValueOf e t do reject sc (.typeMismatch t .unknown)
     pure (simple (.assign p e))
@@ -240,6 +251,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       | some m => unless m.isVariable do
         return simple (.expr (.call f [.place (← r.place sc p), ← r.expr sc e]))
       | none => pure ()
+      if (← openPart? r sc p).isSome || (← openPart? r sc p true).isSome then
+        outside "an operator that changes what a getter or a setter with parameters in brackets gives"
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
     -- A type alone does nothing.

@@ -141,10 +141,9 @@ def setCalls (toks : List Token) : List Token :=
 
 /-- The names that a handler takes for a type when they stand alone: those of
 the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. `StopIteration` is not, since the
-model raises an `Error` in its place. -/
+among them when it is one of the `imports`. -/
 def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
     | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
     | _ => none
 

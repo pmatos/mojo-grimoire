@@ -47,7 +47,6 @@ count as read.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Part 3100857823797563611
 
 MojoGrimoire.Comptime.Place.isPart 13592391084119911816
@@ -74,7 +73,7 @@ MojoGrimoire.Comptime.Stmt.opens 12076759472067572341
 
 MojoGrimoire.Comptime.Stmt.blockOpens 18080161174638156286
 
-MojoGrimoire.Comptime.othersOf 11116226522658610618
+MojoGrimoire.Comptime.othersOf 9389641662851260506
 
 MojoGrimoire.Comptime.Scope.partly 13946864816519379507
 
@@ -84,7 +83,9 @@ MojoGrimoire.Comptime.Scope.variables 4003548165596963384
 
 MojoGrimoire.Comptime.raises 10219438926750336224
 
-MojoGrimoire.Comptime.usesOf 6389531954110426737
+MojoGrimoire.Comptime.usesOf 11682061066574892945
 
 MojoGrimoire.Comptime.someValue 8042425567722177449
+
+MojoGrimoire.Comptime.packReads 14085263885081718108
 ```

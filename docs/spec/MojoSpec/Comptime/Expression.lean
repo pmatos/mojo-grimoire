@@ -51,6 +51,13 @@ condition does not hold fits nothing. Two that fit equally well are `ambiguousCa
 if one condition says more than the other.
 :::
 
+:::readable MojoGrimoire.Comptime.partCall
+*Rule: a getter or a setter with parameters in brackets.* `q[i]` runs the declaration of
+`__getitem__` that fits best, and `q[i] = e` that of `__setitem__`, as a call of the method
+by name does. The index and the value give the parameters. The same holds for an
+attribute. An operator that stores, such as `q[i] += e`, is outside the subset here.
+:::
+
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
@@ -65,7 +72,7 @@ without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 14334300300089078473
+MojoGrimoire.Comptime.use 5290746044182661862
 
 MojoGrimoire.Comptime.construct 2833734507214985095
 
@@ -81,8 +88,11 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 13975878665793520046
+MojoGrimoire.Comptime.placeStep 764188576785953488
+
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
+
+MojoGrimoire.Comptime.partCall 4809792438052481441
 
 MojoGrimoire.Comptime.packPart? 6904161315019586224
 

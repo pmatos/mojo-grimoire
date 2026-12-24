@@ -6,6 +6,7 @@ import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
@@ -78,20 +79,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
     ((findStruct prog s).bind (findMethod · m)).map fun fd =>
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
-
-/-- Whether a call of `f` is a subscript `p[i]` that Mojo reads late: a
-call of the `__getitem__` of a struct that also declares `__setitem__`,
-whose subscript is a place of its own, read, as a place operand is, once
-every operand of its operation is evaluated, when the getter is called.
-With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191), and as a call whose arguments have
-turns is (`turnedCallee`). A name that does not end in `.__getitem__` is told
-apart without splitting it. -/
-def lateGetter (prog : Program) (f : Name) : Bool :=
-  f.endsWith ".__getitem__" && (calleeTurns f).1.isEmpty && match calleeMethod f with
-  | some (s, "__getitem__", false) =>
-    (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
-  | _ => false
 
 /-- An operator lowered to a function call is still a method call when
 no overload fits. Distinguish that case from the static call `S.m(...)`,

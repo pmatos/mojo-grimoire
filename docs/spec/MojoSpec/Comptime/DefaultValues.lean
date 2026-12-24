@@ -31,11 +31,11 @@ other: that of a parameter may ask for the type of one before it, `type_of(a)`.
 ```pins
 MojoGrimoire.Comptime.defaultValue 8735627470398572492
 
-MojoGrimoire.Comptime.copyDefaults 5067991153137755467
+MojoGrimoire.Comptime.copyDefaults 4569823017903956523
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
-MojoGrimoire.Comptime.stub 17735268429027863305
+MojoGrimoire.Comptime.stub 6674090262189457108
 
 MojoGrimoire.Comptime.memberSite 16428253076119984982
 ```

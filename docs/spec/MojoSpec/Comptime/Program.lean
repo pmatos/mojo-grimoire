@@ -15,15 +15,16 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.givesMethodTypes MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type parameter of a static method, or of one
 of several functions or methods of a name whose calls are resolved
 (`resolvedName`), an argument declared `Some[K]`, a statement of compile time,
-or a default value that is computed (`computedDefault`), or when it imports a
-question about the build or has a value of `DType`. Any other program stays as
-it is.
+or a default value that is computed (`computedDefault`), when a call gives a
+method its type parameters in brackets, as in `a.m[Int](x)`, when a struct conforms
+to `Iterable`, `IterableOwned` or `Iterator`, or when it imports a question about the
+build or has a value of `DType`. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -52,7 +53,7 @@ MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 239782971169042970
+MojoGrimoire.Comptime.usesComptime 12079478251422530242
 
 MojoGrimoire.Comptime.openedParams 17595254867377499391
 
@@ -75,4 +76,8 @@ MojoGrimoire.Comptime.reached 17611890656123206083
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 
 MojoGrimoire.Comptime.usedMark 12832077460282324239
+
+MojoGrimoire.Comptime.iterationTraits 1344058461706497540
+
+MojoGrimoire.Comptime.givesMethodTypes 10336943343630372795
 ```

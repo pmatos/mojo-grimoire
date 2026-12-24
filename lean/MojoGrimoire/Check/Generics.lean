@@ -21,15 +21,6 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- The name of the archetype of the type parameter `t` of the generic
-function `g`: an identifier of the parameter and the function, as any
-type's name is; a generic method `S.m` gives `S_m`, and a copy of a function
-for a number of arguments (`packCopy`) a name with that number, as one of
-several types that a parameter holds (`packSlot`), and one of several functions of
-a name its number. -/
-def archetypeName (g t : Name) : Name :=
-  "_" ++ t.replace "*" "_star_" ++ "_" ++ (((g.replace "." "_").replace "," "_and_").replace "*" "_star_").replace "$gather " "_gather_" |>.replace "#" "_of"
-
 /-- The declaration of the generic function `g`: a function of the
 program, or for `S.m`, a generic method, the method `m` of the struct `S`,
 whose first parameter is its receiver. -/

@@ -40,7 +40,7 @@ it. The struct writes itself under the name that says its parameters. So a metho
 called. In a struct with parameters, its own name as the type of a parameter, such
 as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
 has the closure's name.
-An operator, a loop or a `with` calls a method that the program does not name. When
+An operator with one operand, a loop or a `with` calls a method that the program does not name. When
 several have that name and one has parameters in brackets, this specification does
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
 An operator of `P[n]` that gives a `P[n + 1]`
@@ -73,7 +73,7 @@ MojoGrimoire.Comptime.installMethod 1661617222567326653
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 8050977112679794868
+MojoGrimoire.Comptime.requestStruct 9816685812276644733
 
 MojoGrimoire.Comptime.requestMethod 15481453046384499233
 

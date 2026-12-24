@@ -36,7 +36,8 @@ def writtenArgs (r : Reader) (sc : Scope) (args : List Expr) : M (List Expr) := 
   let args ← spreadPacks r sc none args
   args.mapM fun e => do
     let .place q := e | pure e
-    let some m ← r.known sc q | pure e
+    -- An error of `q` is found where the arguments are read, in their order.
+    let some m ← caught (r.known sc q) fun _ => pure none | pure e
     if let some (_, es) := heldValues? m then return packText es
     let .pack p n _ := m | pure e
     -- An argument that gives no text is the error of the whole.

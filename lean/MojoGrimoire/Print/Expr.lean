@@ -16,6 +16,7 @@ def binOpText : BinOp → String
   | .add => "+"
   | .sub => "-"
   | .mul => "*"
+  | .matMul => "@"
   | .floorDiv => "//"
   | .mod => "%"
   | .div => "/"
@@ -46,7 +47,7 @@ def binOpPrec : BinOp → Nat
   | .bitAnd => 7
   | .shiftLeft | .shiftRight => 8
   | .add | .sub => 9
-  | .mul | .floorDiv | .mod | .div => 10
+  | .mul | .matMul | .floorDiv | .mod | .div => 10
   | .pow => 12
 
 /-- The precedences at which the left and the right operands of a binary
@@ -272,6 +273,11 @@ def exprText (ctx : Nat) : Expr → String
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e
   | .funRef f => baseName f
+  -- `p.f(x)` is a method call, so the call of the value `p.f` has parentheses,
+  -- unless type arguments, as in `p.f[T](x)`, already tell the two apart.
+  | .callValue _ (.place (.field p f)) args =>
+    let called := exprText 14 (.place (.field p f))
+    (if f.endsWith "]" then called else "(" ++ called ++ ")") ++ "(" ++ argsText args ++ ")"
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
 
 /-- The text of the comparisons `es` of a chain after the first

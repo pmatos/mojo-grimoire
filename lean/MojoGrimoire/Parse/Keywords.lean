@@ -265,7 +265,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
 /-- The call `c(args)` of a value of a struct with a `__call__`, whose own calls are
 bound: that of the method with `c` as its receiver, if a name or a default value binds
 its arguments. Any other call of a value is as `bindValueCall` gives it. -/
-def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
+def bindReceiver (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
   let t? := (inferExpr prog env .unknown c).2
   match t?, declaredMethod prog t? "__call__" with
   | some t@(.struct s), some (_, fd) =>

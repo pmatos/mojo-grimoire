@@ -13,6 +13,13 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+/-- The name of the archetype of the type parameter `t` of the generic
+function `g`: both names, with an identifier's characters for the signs in that
+of a method (`S.m`), of a copy for some arguments (`packCopy`), of one of
+several types (`packSlot`) and of one of several functions with a name. -/
+def archetypeName (g t : Name) : Name :=
+  "_" ++ t.replace "*" "_star_" ++ "_" ++ (((g.replace "." "_").replace "," "_and_").replace "*" "_star_").replace "$gather " "_gather_" |>.replace "#" "_of"
+
 /-- The struct named `s`. For a construction, an overload name selects one
 of several initializers (`StructDecl.variant`, #1405). Retain the declared
 struct name and expose only the selected initializer. A source identifier

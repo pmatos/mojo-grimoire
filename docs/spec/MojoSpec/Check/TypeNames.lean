@@ -10,6 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
+:::readable MojoGrimoire.Check.archetypeName
+*Definition: the name of an archetype.* The type that stands for a type
+parameter of a generic function is named after the parameter and the function, or
+the struct and the method. So two functions' parameters of one name stay apart, as
+do those of the copies of a function with `*xs`.
+:::
+
 :::readable MojoGrimoire.Check.errorTy MojoGrimoire.Check.findStruct MojoGrimoire.Check.calleeStruct MojoGrimoire.Check.dataStruct
 *Struct names.* A struct name selects the first struct in the program
 declared with that name. In the absence of a declaration, `Error`
@@ -195,4 +202,6 @@ MojoGrimoire.Check.annotationErrorIn 242264641527643898
 MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
+
+MojoGrimoire.Check.archetypeName 15880518158240584641
 ```

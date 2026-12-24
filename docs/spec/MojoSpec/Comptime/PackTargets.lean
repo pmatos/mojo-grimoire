@@ -23,5 +23,5 @@ MojoGrimoire.Comptime.isMade 7021871328508285679
 
 MojoGrimoire.Comptime.methodTargets 6851787726457256612
 
-MojoGrimoire.Comptime.writtenArgs 9562297388835965466
+MojoGrimoire.Comptime.writtenArgs 16502621183559810541
 ```

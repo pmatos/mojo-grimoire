@@ -1,9 +1,11 @@
+import MojoGrimoire.Comptime.Called
 import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.Reflection
 import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.Foreign
 import MojoGrimoire.Comptime.PackTargets
 import MojoGrimoire.Comptime.ValueCalls
+import MojoGrimoire.Comptime.Operators
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -34,23 +36,6 @@ def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg
   if let some u ← typeOf sc e then
     if [t, u].all (· matches .num _ | .bool) then return ← reboundNumber sc t u e
   some <$> rebound sc t e
-
-/-- The declarations that a call of `g` may run, as `withLambdas` takes them. -/
-def calleesOf (g : Name) : M (List (Name × List Param × CtSig)) := do
-  let source := (← get).source
-  match ← sourceStruct? g with
-  | some sd => pure ((initParams sd).map fun (key, ps) => (key, ps, (signature? source g).getD {}))
-  | none => do
-    pure ((← candidates g).zipIdx.map fun ((_, fd, sig), k) => (overloadName g k, fd.params, sig))
-
-/-- The methods named `m` that a call may run, as `withLambdas` takes them. -/
-def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
-  let source := (← get).source
-  pure <| source.structs.flatMap fun sd =>
-    ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
-      let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
-      let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
-      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
 
 /-- Reads the clause `for` of a comprehension that binds `bound` to each element
 of `source`: what follows, `rest`, stands in the loop that the clause is. No
@@ -189,13 +174,6 @@ def staticOpen (r : Reader) (sc : Scope) (s m call : Name) (brackets : List Brac
     pure (.method (.var x) m' args)
   firstOf (reject sc (.unknownAttribute s m)) one (sd.methods.filter (·.name == m))
 
-/-- Whether some method of the program named `m`, or an initializer, has
-parameters in brackets. -/
-def isOpenMethod (m : Name) : M Bool := do
-  let p := (← get).source
-  let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
-  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
-
 /-- Reads a call of the method `m` of `p` with `brackets` after its name. A
 member of a type that is a type itself creates a value: `Self.T()`. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
@@ -281,6 +259,8 @@ def methodStep (r : Reader) (sc : Scope) (p : Place) (m : Name) (args : List Exp
 
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
+  if let some (p, brackets, args) ← calledValue? r sc e then
+    return ← methodCall r sc p "__call__" brackets args
   match e with
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => pure e
   | .place p =>
@@ -291,6 +271,7 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let .place q := e then if m.isVariable then keep sc q
       pure e
     | none =>
+      if let some part ← openPart? r sc p then return ← partCall r sc part (Print.exprText 0 e)
       if let some k := dtypeName? e then
         if (← sourceStruct? "DType").isNone then return ← runningDType r (← dtypeMember sc k)
       let q ← r.place sc p
@@ -322,7 +303,9 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       pure (.copy q)
     | none => pure (.copy q)
   | .call "$lambda" es => lambdaStep r sc es
-  | .call f args => callStep r sc f args
+  | .call f args =>
+    if let [.place p, x] := args then if let some e ← inPlaceStep r sc f (Print.exprText 0 e) p x then return e
+    callStep r sc f args
   | .method p m args => methodStep r sc p m args
   | .unary op a => .unary op <$> r.expr sc a
   | .binary op a b =>
@@ -332,7 +315,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some e ← sameDType? r sc a b (op == .eq) then return e
     -- The comparison and the shift of a number of lanes are those of an `Int`.
     let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
-    pure (.binary op a (← asInt r sc b))
+    let b ← asInt r sc b
+    return (← operatorStep r sc op (Print.exprText 0 e) a b).getD (.binary op a b)
   | .list t es => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>

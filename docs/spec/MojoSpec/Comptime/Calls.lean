@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
+:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
@@ -36,12 +36,13 @@ parameter of the same name within it. A comprehension in compile-time code is
 outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
+:::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
-A function of the library that stands behind a name, such as the one that gives
+A call of a value whose `__call__` has parameters in brackets is read as the
+call of that method. A function of the library that stands behind a name, such as the one that gives
 `stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
@@ -50,22 +51,17 @@ A function of the library that stands behind a name, such as the one that gives
 ```pins
 MojoGrimoire.Comptime.staticOpen 17406811743399148616
 
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
-
-MojoGrimoire.Comptime.methodCall 2902569818275098137
+MojoGrimoire.Comptime.methodCall 5490842943240208695
 
 MojoGrimoire.Comptime.methodStep 1199522886708483303
 
-MojoGrimoire.Comptime.callStep 2711412522443679929
+MojoGrimoire.Comptime.callStep 1536668800009316708
 
-MojoGrimoire.Comptime.exprStep 845243189648055062
+MojoGrimoire.Comptime.exprStep 1049787990326699761
 
 MojoGrimoire.Comptime.rebindCall? 5252697553009210680
+
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
-
-MojoGrimoire.Comptime.calleesOf 3130030537423448151
-
-MojoGrimoire.Comptime.methodsOf 7106894086152585599
 
 MojoGrimoire.Comptime.reboundNumber 2043002136714030451
 ```

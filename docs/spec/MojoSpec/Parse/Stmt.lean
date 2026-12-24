@@ -157,7 +157,7 @@ MojoGrimoire.Parse.decls 16692900632285877164
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 14354932068159996162
+MojoGrimoire.Parse.parseTokens 14566175117174318809
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 

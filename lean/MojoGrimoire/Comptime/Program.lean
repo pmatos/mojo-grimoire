@@ -131,6 +131,26 @@ def isStaticMethod (p : Program) (key : Name) : Bool :=
   | [s, m] => p.structs.any fun sd => sd.name == s && sd.statics.contains m
   | _ => false
 
+/-- The traits of the library that a loop asks for, each with the constant and the
+method that it requires of a struct (#2047). -/
+def iterationTraits : List (Name × Name × Name) :=
+  [("Iterable", "IteratorType", "__iter__"), ("IterableOwned", "IteratorOwnedType", "__iter__"),
+   ("Iterator", "Element", "__next__")]
+
+/-- Whether a call of the program gives a method its type parameters in brackets,
+as in `a.m[T](x)`, or in `a[T](x)`, which calls `__call__` (#2047): some method
+has type parameters, and the program has a call of something at an index that is
+no function. -/
+def givesMethodTypes (p : Program) : Bool :=
+  let mark : Expr → Expr
+    | .callValue t (.place (.index (.var f) i)) args =>
+      if (findFun p f).isSome then .callValue t (.place (.index (.var f) i)) args else .int 0
+    | .callValue _ (.place (.index ..)) _ => .int 0
+    | e => e
+  let marked (fd : FunDecl) : Bool := FunDecl.mapIn id mark fd != fd
+  p.generics.any (·.1.contains '.') &&
+    (p.funs.any marked || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any marked)
+
 /-- Whether the signature `sig`, kept under `key`, has only the type parameters
 of a method that repeats a name whose calls the model does not resolve
 (`resolvedName`), such as an operator. -/
@@ -145,13 +165,15 @@ is no plain type parameter bounded by traits, an argument of the type
 `Some[K]`, a static method with type parameters, whose calls name no
 receiver that says which struct's it is, a function or a method with type
 parameters among several of its name whose calls the model resolves
-(`resolvedName`), or a default value that must be computed. -/
+(`resolvedName`), or a default value that must be computed, gives type
+parameters to a method (`givesMethodTypes`), or declares a struct that conforms
+to one of `iterationTraits`. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
   if p.structs.any isLibraryDType then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || takesSome p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
+  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesSome p || givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
     p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
     isStaticMethod p key || tps.any (fun (_, bs) => bs.isEmpty || !bs.all isTrait) || p.funs.countP (·.name == key) > 1 ||
       p.structs.any fun sd => sd.methods.countP (fun fd => sd.name ++ "." ++ fd.name == key && resolvedName (some sd.name) fd.name) > 1

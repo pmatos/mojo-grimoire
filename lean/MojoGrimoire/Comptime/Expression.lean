@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Choice
 import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.OpenGetters
 import MojoGrimoire.Comptime.Questions
 
 /-!
@@ -226,6 +227,17 @@ def isVariantType (t : Ty) : Bool :=
   | .fn _ g _ => appliedGeneric? g == some "Variant"
   | _ => false
 
+/-- The call of the method with parameters in brackets that reads the part `p`
+of a value, or that writes `value` to it, and is written `call`. -/
+def partCall (r : Reader) (sc : Scope) (p : OpenPart) (call : Name) (value : Option Expr := none) : M Expr := do
+  let m := p.method value.isSome
+  let args ← (p.args ++ value.toList).mapM (r.expr sc)
+  let m' ← methodOpen r sc p.struct m call (some (.place p.owner)) [] args
+  if m'.startsWith "$error" then return .call m' []
+  callMethod r (some p.struct) m
+  keep sc p.owner
+  pure (.call (methodCallee p.struct m') (.place p.owner :: args))
+
 /-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
 the value of one of them, which no code can change. -/
 def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
@@ -256,7 +268,9 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.type t) => pure (.var (Print.tyText t))
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
-  | none => match p with
+  | none => do
+    if let some part ← openPart? r sc p then return ← heldPlaceOf (← partCall r sc part (Print.exprText 0 (.place p)))
+    match p with
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
     | .index q i => do

@@ -51,7 +51,7 @@ and not to those of the function that the value holds.
 the library gives its parameters.
 :::
 
-:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindCalled
+:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
@@ -108,7 +108,7 @@ MojoGrimoire.Parse.bindsValue 5527565460325080314
 
 MojoGrimoire.Parse.bindValueCall 3425837097351954175
 
-MojoGrimoire.Parse.bindCalled 12654932895626925009
+MojoGrimoire.Parse.bindReceiver 3262679153101725356
 
 MojoGrimoire.Parse.calledField 7421387775655761971
 ```

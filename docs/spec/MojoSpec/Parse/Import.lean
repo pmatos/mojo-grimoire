@@ -86,7 +86,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 1457276895381136662
+MojoGrimoire.Parse.importable 2944425192674236408
 
 MojoGrimoire.Parse.importsOf 16672648240080267133
 
@@ -102,5 +102,5 @@ MojoGrimoire.Parse.withBuildImports 3982451345451886558
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.structNames 2250063276337367416
+MojoGrimoire.Parse.structNames 15497095894489452394
 ```

@@ -17,11 +17,11 @@ uses by `imm`. When it captures nothing, and the list is empty or left out, it i
 a plain function. The type of each parameter must be known.
 :::
 
-:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas
+:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
 *Rule: the types of its parameters.* `lambda (a): e` takes the types that it
 leaves out from the function type that is expected: that of the parameter that it
 is an argument for, or the bound of its type, or that of the variable that it
-initializes.
+initializes. The parameter is one of any declaration that the call may run.
 :::
 
 ```pins
@@ -33,4 +33,8 @@ MojoGrimoire.Comptime.withTypes 2408936219292815649
 MojoGrimoire.Comptime.boundType 18168770067861048962
 
 MojoGrimoire.Comptime.withLambdas 3317945890540339202
+
+MojoGrimoire.Comptime.calleesOf 3130030537423448151
+
+MojoGrimoire.Comptime.methodsOf 7106894086152585599
 ```
