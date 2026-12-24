@@ -18,7 +18,7 @@ order. A register stands for one argument, and one is the number of the call.
 Any other constraints are outside this semantics.
 :::
 
-:::readable MojoGrimoire.Core.systemPrefix MojoGrimoire.Core.systemCallName MojoGrimoire.Core.systemCall?
+:::readable MojoGrimoire.Core.systemPrefix MojoGrimoire.Core.systemCallName MojoGrimoire.Core.callRegisters?
 *Definition: the name of a call.* The registers of a call are its name, where a
 C function has its own. No C function has such a name.
 :::
@@ -33,5 +33,5 @@ MojoGrimoire.Core.systemPrefix 7394557413167646667
 
 MojoGrimoire.Core.systemCallName 17537566810909089183
 
-MojoGrimoire.Core.systemCall? 3887378070737259065
+MojoGrimoire.Core.callRegisters? 3887378070737259065
 ```

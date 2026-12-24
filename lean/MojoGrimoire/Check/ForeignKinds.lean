@@ -25,7 +25,7 @@ kinds the model does not have, which `MojoGrimoire.Parse.foreignOutside`
 names, and for a call of the system, which is no function. -/
 def foreignEvent (prog : Program) (f : Name) (fixed : Option Nat) (ps : FnParams) (r : Ty) :
     Option InstEvent :=
-  if (systemCall? f).isSome then none else
+  if (callRegisters? f).isSome then none else
   let ts := ps.toList.map (·.2.2)
   if ts.any (· matches .string | .str _) then some (.fail (.violatedConstraint .string externalCall)) else do
   let args ← ts.mapM (foreignKinds prog)

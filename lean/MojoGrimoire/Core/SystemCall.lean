@@ -40,7 +40,7 @@ def systemCallName (registers : List String) : Name := systemPrefix ++ " ".inter
 
 /-- The registers of the call of the system that the name `f` stands for, if it
 does for one. -/
-def systemCall? (f : Name) : Option (List String) :=
+def callRegisters? (f : Name) : Option (List String) :=
   (f.dropPrefix? systemPrefix).map (·.toString.splitOn " ")
 
 end MojoGrimoire.Core

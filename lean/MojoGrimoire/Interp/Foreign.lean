@@ -107,7 +107,7 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
     let some ns := (ks.zip args).mapM fun (k, x) => foreignInt k x
       | throw (.outside s!"an argument of the C function `{f}` that is not what C declares")
     pure ns
-  if let some registers := systemCall? f then return ← runSystemCall registers args
+  if let some registers := callRegisters? f then return ← runSystemCall registers args
   match f with
   | "abs" => return magnitude .int32 ((← take [.int32]).headD 0)
   | "labs" | "llabs" => return magnitude .int64 ((← take [.int64]).headD 0)
