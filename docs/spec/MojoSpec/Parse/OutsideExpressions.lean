@@ -159,7 +159,7 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 17481938604622644486
+MojoGrimoire.Parse.inferSimpleStmt 1256423319293668969
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 

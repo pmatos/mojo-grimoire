@@ -93,9 +93,9 @@ MojoGrimoire.Parse.TyEnv.mixedLiteral 461476630226881862
 
 MojoGrimoire.Parse.TyEnv.mixedElems 7756161746891416586
 
-MojoGrimoire.Parse.TyEnv.storedBack 4753386553031055276
+MojoGrimoire.Parse.TyEnv.storedBack 4150742368804377623
 
-MojoGrimoire.Parse.TyEnv.partOfLate 831773658249280224
+MojoGrimoire.Parse.TyEnv.partOfLate 17707236337410462804
 
 MojoGrimoire.Parse.TyEnv.ofValue 9147046678665658204
 

@@ -22,7 +22,7 @@ refers to.
 ```pins
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.calledStruct? 14074410418076994130
+MojoGrimoire.Comptime.calledStruct? 11885579916595427171
 
 MojoGrimoire.Comptime.calledValue? 16095696348268000590
 ```

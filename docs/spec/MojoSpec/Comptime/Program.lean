@@ -51,7 +51,7 @@ MojoGrimoire.Comptime.reader 7597429976786301951
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 6265819523502752581
+MojoGrimoire.Comptime.usesComptime 4031576795168414583
 
 MojoGrimoire.Comptime.takesSome 9081133294777348782
 
