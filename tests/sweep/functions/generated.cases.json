@@ -1,0 +1,11 @@
+{"template": "plain.template", "cases": [
+{"name": "an_folded", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar c = True\nif c or True:\n    print(any(xs), all(xs))"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "an_folded_text", "statements": ["var ss: List[String] = [\"a\", \"\"]\nif True:\n    print(any(ss), all(ss))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_folded_bool", "statements": ["var bs: List[Bool] = [True, False]\nif True:\n    print(any(bs), all(bs))"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "an_folded_false", "statements": ["var xs: List[Int] = [3, 1, 2]\nif False:\n    print(1)\nprint(any(xs), all(xs))"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "br_any_view", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nprint(any(w), all(xs[:2]))"], "outcome": "finished", "stdout": ["True True"]},
+{"name": "pw_literal_rest", "statements": ["print(pow(3, 50) % 7, pow(3, 50) // 7)\nvar b = 3\nprint(pow(b, 50) % 7, pow(b, 50) // 7)"], "outcome": "finished", "stdout": ["1 864082185424075768", "1 864082185424075768"]},
+{"name": "sw_pattern", "statements": ["var a, b = (1, 2)\nswap(a, b)\nprint(a, b)"], "outcome": "finished", "stdout": ["2 1"]},
+{"name": "sw_pattern_loop", "statements": ["for var a, b in [(1, 2), (3, 4)]:\n    swap(a, b)\n    print(a, b)"], "outcome": "finished", "stdout": ["2 1", "4 3"]},
+{"name": "sw_pattern_one", "statements": ["var a, b = (1, 2)\nvar c = 5\nswap(a, c)\nprint(a, b, c)"], "outcome": "finished", "stdout": ["5 2 1"]}
+]}

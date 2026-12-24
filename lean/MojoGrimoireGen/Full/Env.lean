@@ -37,6 +37,8 @@ structure Features where
   traits : Bool := false
   keywords : Bool := false
   views : Bool := false
+  library : Bool := false
+  comprehensions : Bool := false
   deriving Repr
 
 /-- What a method of a trait does with its receiver: reads it, changes it,

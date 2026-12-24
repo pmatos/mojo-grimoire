@@ -136,14 +136,16 @@ def viewStmt (env : Env) (value : Ty → GC Expr) : GC (Option (List Stmt)) := d
     pure (some [.print [e]])
   let extended : GC (Option (List Stmt)) := do
     let some xs ← choose? (c.vars.filter fun v => isList v.ty && v.mutable && !v.frozen && readable c v &&
-      changeable c v && env.copying v.ty != .none && v.depth == c.depth) | pure none
-    let others := rows.filter fun v => rowTy? v.ty == rowTy? xs.ty && !(v.name :: v.roots).contains xs.name
+      lockable c v && changeable c v && env.copying v.ty != .none) | pure none
+    let u := (rowTy? xs.ty).getD .int
+    -- In a loop, a slice of another list could double it at each step.
+    let others := rows.filter fun v => xs.depth == c.depth && rowTy? v.ty == some u && !(v.name :: v.roots).contains xs.name
     let (e, n) ← match ← choose? others with
       | some v => sliceOf v
       | none => do
-        markPassed xs
-        let n ← lift (between 1 2)
-        pure (.list .unknown (← (List.range n).mapM fun _ => value ((rowTy? xs.ty).getD .int)), n)
+        markLocked xs.name
+        let es ← (List.range (← lift (between 1 2))).mapM fun _ => value u
+        pure (.list .unknown es, es.length)
     endViews xs.name
     modifyVar xs.name fun w => { w with minLen := w.minLen + n }
     pure (some [.expr (.method (.var xs.name) "extend" [e])])
