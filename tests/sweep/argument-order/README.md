@@ -32,7 +32,7 @@ the first half. The second is wrong: a copy, a list and a tuple wait too.
    places that may change (`pr_mut`, `pr_var`, `pr_bind`).
 3. **A list literal that is an argument** calls what its elements call in the
    first round, and converts them one by one when its turn comes (`vlc_*`,
-   `lcv_*`, `lov_*`, `alo_*`). A tuple in it follows rule 2 (`llt_*`).
+   `lcv_*`, `lisv_*`, `lisa_*`). A tuple in it follows rule 2 (`llt_*`).
 4. **A literal elsewhere** loads its elements by the same rules (`nest_*`,
    `lit_*`, `as_t`, `ap_t`). Where its type is expected, by a variable with a
    type, a `return` or an assignment, each element is converted as soon as it

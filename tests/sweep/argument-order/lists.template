@@ -67,8 +67,8 @@ def clc(x: C, y: List[C]):
     print("clc", x.n, y[0].n)
 
 
-def lov(y: List[Optional[T]], var x: T):
-    print("lov", x.n, y[0].value().n)
+def lisv(y: List[Optional[T]], var x: T):
+    print("lisv", x.n, y[0].value().n)
 
 
 def lll(var x: T, y: List[List[T]]):
@@ -79,8 +79,8 @@ def llt(var x: T, y: List[Tuple[T, T]]):
     print("llt", x.n, y[0][0].n)
 
 
-def alo(var x: T, y: Array[Optional[T], 2]):
-    print("alo", x.n, y[0].value().n)
+def lisa(var x: T, y: Array[Optional[T], 2]):
+    print("lisa", x.n, y[0].value().n)
 
 
 struct S(Movable):
