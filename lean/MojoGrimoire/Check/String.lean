@@ -1,5 +1,7 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.TextOps
+import MojoGrimoire.Check.TextArgCode
+import MojoGrimoire.Check.TextPieces
 import MojoGrimoire.Check.TextViewOps
 import MojoGrimoire.Core.StringFormat
 
@@ -53,46 +55,9 @@ inductive StringOp where
   | text (op : TextOp)
   /-- One of the operations that give a view of the text (#1820). -/
   | view (op : ViewOp)
-
-/-- The code of a type `t` that a writer of text takes (`join`,
-`format`): a number, a `Bool`, text, a struct of the program, and a
-list or an array of one of these. A literal type is written as a
-String. The code names the type in the callee, as `byte_length$N` names
-a stride, so that every pass reads the same signature. -/
-def textArgCode : Ty → Option String
-  | .num t => some ("N" ++ t.key ++ ";")
-  | .bool => some "b"
-  | .string | .str _ | .struct "StaticString[]" | .listIter (.struct "$text") _ => some "s"
-  | .struct s => some ("S" ++ s ++ ";")
-  | .list u => (textArgCode u).map ("L" ++ ·)
-  | .array u n => (textArgCode u).map (s!"A{n}," ++ ·)
-  | _ => none
-
-/-- The type whose code starts the characters `cs`, and the characters
-after it, given `fuel` steps, as many as `cs` has characters. -/
-def decodeTextArg : Nat → List Char → Option (Ty × List Char)
-  | 0, _ => none
-  | _ + 1, 'N' :: r => match r.dropWhile (· != ';') with
-    | ';' :: rest => (NumTy.ofKey? (String.ofList (r.takeWhile (· != ';')))).map (.num ·, rest)
-    | _ => none
-  | _ + 1, 'b' :: r => some (.bool, r)
-  | _ + 1, 's' :: r => some (.string, r)
-  | _ + 1, 'S' :: r => match r.dropWhile (· != ';') with
-    | ';' :: rest => some (.struct (String.ofList (r.takeWhile (· != ';'))), rest)
-    | _ => none
-  | n + 1, 'L' :: r => (decodeTextArg n r).map fun (u, rest) => (.list u, rest)
-  | n + 1, 'A' :: r => match r.dropWhile Char.isDigit with
-    | ',' :: rest => do
-      let k ← (String.ofList (r.takeWhile Char.isDigit)).toNat?
-      let (u, rest) ← decodeTextArg n rest
-      pure (.array u k, rest)
-    | _ => none
-  | _, _ => none
-
-/-- The type of the code `code`, when it is one (`textArgCode`). -/
-def textArgOfCode (code : String) : Option Ty := do
-  let (t, []) ← decodeTextArg code.length code.toList | none
-  pure t
+  /-- One of the operations that cut the text into a list of views, which are
+  parts of what never dies when `lasting` (#1820). -/
+  | pieces (op : PieceOp) (lasting : Bool)
 
 /-- The callee's method name of a writer of text `m`, `join` or
 `format`, called with arguments of the types `ts`: `m` and `$`, then the
@@ -141,7 +106,13 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
   | "replace" => some .replace
-  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> (BinOp.ofMethod m).map .compare
+  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> pieces m <|> (BinOp.ofMethod m).map .compare
+where
+  /-- The operation of the method name `m` that cuts the text. -/
+  pieces (m : Name) : Option StringOp :=
+    match m.dropSuffix? lastingMark with
+    | some m => (PieceOp.ofMethod m.toString).map (.pieces · true)
+    | none => (PieceOp.ofMethod m).map (.pieces · false)
 
 /-- The members of the prelude String, each probed on the pin, that
 the model has no operation for yet. A use of one is outside the subset
@@ -169,7 +140,7 @@ def unmodelledStringMembers : List Name :=
    "_realloc_mutable", "_refcount", "_ref_count_size", "REF_COUNT_SIZE",
    "reserve_bytes", "resize",
    "__reversed__", "_set_byte_length", "_set_nul_terminated",
-   "_set_ref_counted", "split", "split_at_grapheme", "splitlines",
+   "_set_ref_counted", "split", "split_at_grapheme",
    "to_python_object", "_unsafe_append_byte",
    "unsafe_as_bytes_mut", "_unsafe_ptr", "unsafe_ptr", "unsafe_ptr_mut",
    "write_niche", "write_repr_to", "write_string", "write_to"]
@@ -263,7 +234,7 @@ def literalModelled (m : Name) : Bool :=
   match StringOp.ofMethod m with
   | none | some .append | some .replace => false
   | some (.text op) => op.onLiteral
-  | some (.view (.remove _)) => false
+  | some (.view (.remove _)) | some (.pieces .lines _) => false
   | some _ => true
 
 /-- The members of a literal, each probed on the pin, that the model
@@ -385,6 +356,8 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .text op => sig ({ read with ty := op.operand } :: op.params.1) op.params.2
   | .view .bytes => { sig [{ read with conv := .ref }] byteSpan with origin := some ["self"] }
   | .view op => { sig (read :: op.params) op.result with origin := some ["self"] }
+  | .pieces op true => sig (read :: op.params) (.list (op.part true))
+  | .pieces op false => { sig (read :: op.params) (.list (op.part false)) with origin := some ["self"] }
 
 /-- The signature of the callee `f`, an operation on a text, where each
 argument that is a view takes the place of a `String` (`viewedArgs`). A view
