@@ -134,7 +134,7 @@ theorem stripExpr_endBeforeStore (p : Place) (ds : List Place) (e : Expr) :
     stripExpr (endBeforeStore p ds e) = stripExpr e := by
   unfold endBeforeStore
   repeat' split
-  all_goals simp only [stripExpr, stripExpr_keepingOld]
+  all_goals simp only [stripExpr]
   all_goals (split <;> simp [stripExpr_keepingOld])
 
 /-- `endStmt` leaves a statement with no block one, and changes no operation of it. -/
@@ -213,6 +213,7 @@ theorem stripBlock_withEdges (st : Standing) (p : Program) (sl : Slots) (env : T
   split
   · exact stripBlock_elabBody ..
   · rename_i h
+    have h : ¬edgedBlock body = true := fun e => h (by simp [e])
     rw [stripBlock_settle]
     show eraseEdges _ = _
     rw [eraseEdges_endBlock]

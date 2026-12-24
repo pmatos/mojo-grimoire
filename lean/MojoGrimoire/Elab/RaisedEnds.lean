@@ -239,9 +239,10 @@ def endBlock (st : Standing) (leaving : List Place) (b : List Stmt) : List Stmt 
         endBlock next (if isDrop s then leaving else []) rest
 
 /-- The explicit form that `place` gives the block `b`, found with the ways out
-of each statement that may raise in it. The body stands at `st`. -/
+of each statement that may raise in it, if there is one. The body stands at
+`st`. -/
 def withEdges (st : Standing) (place : List Stmt → List Stmt) (b : List Stmt) : List Stmt :=
-  if edgedBlock b then place b
+  if edgedBlock b || !blockRaises st.prog b then place b
   else settleBlock st.prog (clearEdges (endBlock st [] (place (edgeBlock st.prog b))))
 
 end MojoGrimoire.Elab
