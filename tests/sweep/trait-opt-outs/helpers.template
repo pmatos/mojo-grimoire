@@ -1,0 +1,11 @@
+@fieldwise_init
+struct L(not Deinitable):
+    var n: Int
+
+    def close(deinit self):
+        print("close", self.n)
+
+
+#each
+$body
+#end
