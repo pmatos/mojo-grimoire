@@ -22,6 +22,7 @@ syntax error, or a construct outside the subset, gives `none`. -/
 private def runLines (ls : List String) : Option Outcome :=
   match parseSubset ("\n".intercalate ls) with
   | .ok prog => some (run prog 100000)
+  | .error (.rejected r) => some (.rejected r)
   | .error _ => none
 
 private def mainOf (body : List String) : List String :=
