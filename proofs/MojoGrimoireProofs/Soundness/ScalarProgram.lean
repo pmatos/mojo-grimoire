@@ -95,7 +95,7 @@ determined. -/
 theorem callSig_of_found {prog : Program} {f : Name} {fd : FunDecl} (ordinary : OrdinaryCallee f)
     (free : structFree prog f = true) (found : findCallee prog f = some fd) :
     callSig prog f = .ok (funSig fd false) := by
-  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
     ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, calleeStruct_free free, found,
     Bool.or_false, Bool.false_eq_true, ite_false]
@@ -107,7 +107,7 @@ theorem callSig_of_found {prog : Program} {f : Name} {fd : FunDecl} (ordinary : 
 theorem callSig_missing {prog : Program} {f : Name} (ordinary : OrdinaryCallee f)
     (free : structFree prog f = true) (missing : findCallee prog f = none) :
     ∃ err, callSig prog f = .error err := by
-  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
     ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, calleeStruct_free free, missing,
     ordinary.unfit, Bool.or_false, Bool.false_eq_true, ite_false]

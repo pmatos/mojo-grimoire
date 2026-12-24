@@ -47,8 +47,8 @@ theorem mono {rs rs' : List Ref} {old new : Array Value} (h : Spares rs old new)
 /-- Every cell of the old store is the same when no place is given up. -/
 theorem cells {old new : Array Value} (h : Spares [] old new) {i : Nat} (lt : i < old.size) :
     new[i]? = old[i]? := by
-  have part := h.parts ⟨i, []⟩ old[i] (by simp [partAt, lt, Value.get]) (by simp)
-  simp only [partAt, Option.bind_eq_some_iff, Value.get, Option.some.injEq] at part
+  have part := h.parts ⟨i, []⟩ old[i] (by simp [partAt, lt, Value.part]) (by simp)
+  simp only [partAt, Option.bind_eq_some_iff, Value.part, Option.some.injEq] at part
   obtain ⟨w, slot, rfl⟩ := part
   simp [slot, lt]
 
@@ -73,16 +73,19 @@ theorem inspectRun {m : Machine} {r : Ref} {w : Value} (part : partAt m.store r 
     (inspectRef r).run m = (.ok w, m) := by
   obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
   have state : (MonadState.get : EvalM Machine) m = (.ok m, m) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, get]
+  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get get]
   rfl
 
 /-- Writing a part that the path of a reference leads to replaces it in
 its cell. -/
 theorem writeRun {m : Machine} {r : Ref} {v v' w : Value} (slot : m.store[r.loc]? = some v)
-    (set : v.set r.path w = some v') :
+    (set : v.put r.path w = some v') (writable : Writable m) :
     (writeRef r w).run m = (.ok (), {m with store := m.store.set! r.loc v'}) := by
-  have state : (MonadState.get : EvalM Machine) m = (.ok m, m) := rfl
-  simp [writeRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, set]
+  unfold writeRef
+  rw [runReadBind, runGet]
+  simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
+  rw [runReadBind, runGet]
+  simp only [slot, Value.put_set set]
   rfl
 
 /-- The value `v` holds something, and destroying it with `destroy` is safe
