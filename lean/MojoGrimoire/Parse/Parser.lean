@@ -321,6 +321,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
             | none => kind
           let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
           return p.getD (appliedTy "Pointer" [t])
+      if let some t ← foreignPointer? s fuel then return t
       if ← appliesHere s then
         if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
           -- A size that is no literal is an expression.

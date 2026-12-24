@@ -32,8 +32,10 @@ struct that holds such a type, or itself, by value.
 *Definition: the layout of a struct.* The fields of a struct lie in the order
 of their declaration, also when a struct is declared after one that holds it.
 A tuple is laid out as a struct with its elements as fields. A tuple leaves a
-pattern unused where one of its elements does, and a struct never does, even
-if its only field is a list. So an `Optional` of a tuple with a `String` in it
+pattern unused where one of its elements does, and a struct of the program never does, even
+if its only field is a list. The types of the library that own memory, such as
+`ArcPointer`, start with a pointer and leave a pattern unused, so an `Optional` of one takes
+no more room than it. So an `Optional` of a tuple with a `String` in it
 takes no more room than the tuple, and an `Optional` of a struct always has a
 flag. An `Optional` leaves no pattern unused either. `@align(n)` raises the
 alignment of a struct to $`n`, and its size to a multiple of it. A smaller
@@ -56,7 +58,7 @@ MojoGrimoire.Core.numberLayout 17354332555766535228
 
 MojoGrimoire.Core.typeLayout 16802310788016669530
 
-MojoGrimoire.Core.structLayout 4797611253019961661
+MojoGrimoire.Core.structLayout 17311116165607087720
 
 MojoGrimoire.Core.structLayouts 9337408943932942137
 

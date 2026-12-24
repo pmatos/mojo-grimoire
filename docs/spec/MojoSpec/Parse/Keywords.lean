@@ -61,7 +61,9 @@ program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`). A call of a library's function on
 paths that is given a place of the type `String` runs its form for texts. The stack trace of an
 error (`stackTraceSource`) is a function of the error.
-`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
+`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
+have such forms too (`keyedOwner`). The arguments of a method that only gives a pointer
+are calls with no effect.
 A call of a variable whose `__call__` takes
 `*xs` is a call of that method.
 :::
@@ -84,7 +86,7 @@ MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 10207698667604094375
+MojoGrimoire.Parse.TyEnv.early 12619197329501626284
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 

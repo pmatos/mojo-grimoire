@@ -19,7 +19,8 @@ constant. The numbers in the brackets of a method of vectors
 may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 A closure has no method that the program can name, and a member of one is a variable that it
-captures by `var`.
+captures by `var`. A constant or a parameter that is declared as a `StaticString`
+has the method `unsafe_ptr` of that type, which a literal lacks.
 :::
 
 :::readable MojoGrimoire.Comptime.reboundNumber MojoGrimoire.Comptime.rebindCall?
@@ -51,7 +52,7 @@ call of that method. A function of the library that stands behind a name, such a
 ```pins
 MojoGrimoire.Comptime.staticOpen 17406811743399148616
 
-MojoGrimoire.Comptime.methodCall 18145033586706015855
+MojoGrimoire.Comptime.methodCall 16697959839938673713
 
 MojoGrimoire.Comptime.methodStep 1199522886708483303
 

@@ -54,6 +54,9 @@ def TyEnv.early (prog : Program) (env : TyEnv) : Expr → Early
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => .late
   | .place p | .transfer p =>
     if indexFree p && (inferExpr prog env .unknown (.place p)).2.isSome then .late else .effect
+  | .method p m es =>
+    if givesPointer (inferExpr prog env .unknown (.place p)).2 m && indexFree p &&
+      (earlyAll prog env es).all (· != .effect) then .pure else .effect
   | .list _ es => if (earlyAll prog env es).all (· == .late) then .late else .effect
   | e@(.unary _ a) => if scalar e && env.early prog a != .effect then .pure else .effect
   | e@(.binary _ a b) =>
@@ -63,6 +66,12 @@ def TyEnv.early (prog : Program) (env : TyEnv) : Expr → Early
 where
   /-- Whether `e` has a number type, `Bool` or a literal's. -/
   scalar (e : Expr) : Bool := (inferExpr prog env .unknown e).2.any fun t => t.isNum || t == .bool
+  /-- Whether the method `m` of a value of the type `t` only gives a pointer. -/
+  givesPointer (t : Option Ty) (m : Name) : Bool :=
+    match t with
+    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) => m == "unsafe_ptr"
+    | some (.listIter _ (.pointer ..)) => m == "unsafe_offset"
+    | _ => false
   /-- Whether the place `p` holds no subscript and no call. -/
   indexFree : Place → Bool
     | .var _ => true
@@ -251,6 +260,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
+      if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
+        .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
       if plain then .method p m (if textTy t then env.writerArgs m args else args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then bindSplit names values
@@ -266,8 +277,8 @@ are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let f := pathCallee prog env f args
   let (names, values) := (args.map splitKeyword).unzip
-  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
-  if let some e := (allocationCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !(builtinName prog f || prog.imported.contains f)) args then e else
+  if let some e := (ownerCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
@@ -304,7 +315,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       let cs := funCallees prog f
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
-        if plain then (env.templateWriter f args).getD (.call f args) else
+        if plain && !namesArguments f then (env.templateWriter f args).getD (.call f args) else
         if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
             (.call f args) fun (g, vs) => (env.templateWriter g vs).getD (.call g vs))

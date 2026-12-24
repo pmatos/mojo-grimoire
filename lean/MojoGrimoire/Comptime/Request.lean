@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
 import MojoGrimoire.Comptime.Reach
+import MojoGrimoire.Comptime.SystemCall
 
 /-!
 The structs and functions of the program that a run needs.
@@ -34,13 +35,14 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that asks about the processor or runs an
-instruction of it gets its body here (`processorBody`), if the model has one. -/
+instruction of it gets its body here (`processorBody`, and `systemCallBody?` for
+a call of the system), if the model has one. -/
 def addTask (t : Task) : M Unit := do
   let st ← get
   if st.checking then return
   let f := t.source.name
   let t ← if !((machineFunctions ++ layoutQuestions).contains f && st.source.imported.contains f) then pure t else
-    match processorBody st t.source t.names with
+    match processorBody st t.source t.names <|> systemCallBody? t.source t.names with
     | some body => pure { t with source := { t.source with body } }
     | none => outside s!"a call of `{f}` that is reached"
   modify fun st => { st with pending := t :: st.pending }
@@ -60,9 +62,12 @@ def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Me
   (fd.params.filter fun p => !(closure && p.name == "self")).map (fun p => (p.name, .dynamic)) ++ names
 
 /-- The function of index `i` of the program with the parameters `params`, by
-its name there. -/
+its name there. The type `type_of(e)` of an expression that has no type yet is no
+parameter that a body can be read with. -/
 def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name := do
   let st ← get
+  if params.any fun p => if let .type (.struct s) := p.2 then s.startsWith "type_of(" else false then
+    outside "`type_of` in a type with arguments"
   let some fd := st.source.funs[i]? | outside "a function that is not there"
   let key ← instanceKey s!"{fd.name}#{i}" params
   if let some x := st.instances.lookup key then return x

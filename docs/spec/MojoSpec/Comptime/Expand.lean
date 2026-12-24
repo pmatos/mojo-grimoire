@@ -25,7 +25,8 @@ time fails in reached code, and each claim and each `comptime assert` that is
 reached holds. All errors of the first kind come before the others, and those of
 types among them can come before a syntax error. Such a
 program runs as the program does that expansion gives, which has no
-compile-time code. A struct with an `@implicit` initializer that has parameters
+compile-time code. A `StaticString` is a `String` there, except as a parameter of a
+function with no default values and no other function of its name. A struct with an `@implicit` initializer that has parameters
 in brackets is outside this semantics.
 :::
 

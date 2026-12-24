@@ -68,11 +68,12 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let [t, n] ← appliedArguments prog s | none
       let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
       pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
-    else if isTupleName s || isOptionalName s || isVariantName s || genericOf? s == some sharedOwner then do
+    else if isTupleName s || isOptionalName s || isVariantName s || ownsValue s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
         else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
-        else namedInModule depth "std.memory.arc_pointer" sharedOwner
+        else if genericOf? s == some sharedOwner then namedInModule depth "std.memory.arc_pointer" sharedOwner
+        else namedInModule depth "std.memory.owned_pointer" singleOwner
       pure s!"{g}[{", ".intercalate args}]"
     else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
@@ -258,7 +259,7 @@ def F(x: T) -> String:
       pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
-    else if genericOf? s == some sharedOwner then
+    else if ownsValue s then
       pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s

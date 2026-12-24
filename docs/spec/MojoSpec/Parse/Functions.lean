@@ -20,7 +20,7 @@ named `a`, and `min(1, a)` is `noMatchingInit`. The type that the context
 expects does not count.
 :::
 
-:::readable MojoGrimoire.Parse.comparedAndCopied MojoGrimoire.Parse.walksTruths MojoGrimoire.Parse.walksTruths.boolable MojoGrimoire.Parse.ordersValues MojoGrimoire.Parse.TyEnv.sortCall MojoGrimoire.Parse.TyEnv.fittingCall
+:::readable MojoGrimoire.Parse.comparedAndCopied MojoGrimoire.Parse.walksTruths MojoGrimoire.Parse.walksTruths.boolable MojoGrimoire.Parse.ordersValues MojoGrimoire.Parse.TyEnv.sortCall MojoGrimoire.Parse.TyEnv.blockCall MojoGrimoire.Parse.TyEnv.fittingCall
 *Rule: the types that each function takes.*
 
 - `min` and `max` take one or more values of a type that is `Comparable`
@@ -42,6 +42,10 @@ expects does not count.
   are `Copyable`, and `Comparable` unless a function follows, which takes two
   of them by `read`, gives a `Bool` and does not raise.
 - `alloc` takes a `Layout` and `dealloc` an `Allocation` (`memoryCall`).
+- A function that copies, moves or compares memory takes two pointers to values of one
+  type and an `Int`, the number of values. The first pointer can change its target, unless
+  the function compares. `unsafe_memset` takes a `UInt8` in place of the second.
+  `unsafe_uninit_copy_n` needs values that can be copied (`TyEnv.blockCall`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
@@ -100,7 +104,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 8697504297085987430
+MojoGrimoire.Parse.TyEnv.fittingCall 3921068939892386648
 
 MojoGrimoire.Parse.TyEnv.functionCall 2210969715458143202
 
@@ -119,4 +123,6 @@ MojoGrimoire.Parse.typedFunctions 9568448048458081072
 MojoGrimoire.Parse.explicitFunction 6892519378012545168
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
+
+MojoGrimoire.Parse.TyEnv.blockCall 13573580144111676039
 ```

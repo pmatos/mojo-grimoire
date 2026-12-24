@@ -100,18 +100,19 @@ def sharedOwnerDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := 
     conformances := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable"] ++
       (if equal then ["Equatable"] else []) ++ (if hashes then ["Hashable"] else []) ++ (if writes then ["Writable"] else []) }
 
-/-- The type of the shared owners of a value of the type `t`. -/
-def sharedOwnerTy (t : Ty) : Ty := .struct (appliedName sharedOwner [Print.tyText t])
-
-/-- The call `ArcPointer(x)` of the name that the program imports: it owns a
-value of the type that `x` has on its own. `args` holds the inferred
-arguments, and `passed` the arguments as parameters take them. -/
+/-- The call `ArcPointer(x)` or `OwnedPointer(x)` of the name that the program
+imports: it owns a value of the type that `x` has on its own. `args` holds the
+inferred arguments, and `passed` the arguments as parameters take them. A place whose
+value is copied only by `.copy()` is copied into an `OwnedPointer`. -/
 def sharedConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty)))
     (passed : List Param → List Expr) : Option (Expr × Option Ty) := do
-  guard (f == sharedOwner && prog.imported.contains f)
+  guard ((f == sharedOwner || f == singleOwner) && prog.imported.contains f)
   let [(e, u)] := args.get | return (.call (noMatchName f) (args.get.map (·.1)), none)
   let t ← materialized e u
-  let owner := sharedOwnerTy t
-  return (.call (typeName owner) (passed [⟨.owned, "value", t⟩]), some owner)
+  let owner := Ty.struct (appliedName f [Print.tyText t])
+  let value := match e with
+    | .place p => if f == singleOwner && copyingOf prog t == .explicit then [.copy p] else passed [⟨.owned, "value", t⟩]
+    | _ => passed [⟨.owned, "value", t⟩]
+  return (.call (typeName owner) value, some owner)
 
 end MojoGrimoire.Parse

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.InputCalls
+import MojoGrimoire.Parse.ForeignSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.SystemSource
@@ -282,9 +283,12 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let outputs := asked descriptorSources
   -- A `Logger` holds where it writes (`loggerSource`).
   let logs := imports.contains "Logger" && !taken "Logger"
+  let errors := asked errorSources
+  let error := (imports.contains "ErrNo" || !errors.isEmpty) && !taken "ErrNo"
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
-    named "stat_result" (imports.contains "stat_result" && !taken "stat_result")]
+    named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
+    named "ErrNo" (imports.contains "ErrNo" && error)]
   let stops := toks.any (·.tok == .ident stopName) && !taken stopName
   let sources := (if stops then [stopSource] else []) ++
     (if opens || path || handle || !system.isEmpty then
@@ -293,7 +297,8 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
     (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (withTextForm ·.2) ++ (asked kindSources).map (·.2) ++
     (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map (·.2)) ++
-    (if outputs.isEmpty && !logs then [] else [descriptorSource]) ++ outputs.map (·.2)
+    (if outputs.isEmpty && !logs then [] else [descriptorSource]) ++ outputs.map (·.2) ++
+    (if error then [errorSource] else []) ++ errors.map (·.2)
   (((libraryText σ (String.join sources)).getD { structs := [], funs := [] }), arguments)
 
 /-- The program `prog`, as parsed from the tokens `toks`, with the
@@ -309,10 +314,12 @@ def withInput (toks : List Token) (prog : Program) (bodies : List (Declared × L
   let status := lib.structs.any (·.fields.any (·.1 == "st_mode")) &&
     !prog.structs.any (·.fields.any (statusFields.contains ·.1))
   let outputs := (descriptorSources.map (·.1)).filter fun x => lib.funs.any (·.name == "$" ++ x)
-  let (prog, bodies) := if whence.isEmpty && !joins && !paths && !status && outputs.isEmpty then (prog, bodies) else
+  let errors := lib.structs.any (·.name == "ErrNo")
+  let (prog, bodies) := if whence.isEmpty && !joins && !paths && !status && outputs.isEmpty && !errors then (prog, bodies) else
     let bind (outputs : List Name) (e : Expr) :=
       let e := if joins then bindJoin e else e
       let e := if status then bindStatus e else e
+      let e := if errors then bindError e else e
       bindOutput outputs (bindWhence whence (if paths then bindJoinPath e else e))
     let f (fd : FunDecl) :=
       let outputs := outputs.filter fun x => !(fd.params.any (·.name == x) || blockDeclares x fd.body)

@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.FloatOps
+import MojoGrimoire.Core.ForeignState
 import MojoGrimoire.Core.Philox
 
 /-!
@@ -128,6 +129,8 @@ structure System where
   clock : Nat := 1000000000
   /-- The generator of random numbers that the program shares. -/
   random : SharedRandom := {}
+  /-- What the C library keeps (#2086). -/
+  foreign : ForeignState := {}
   deriving DecidableEq
 
 /-! # The environment -/

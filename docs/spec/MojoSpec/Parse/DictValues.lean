@@ -54,7 +54,8 @@ Anything else is `missingMethod`.
 *Rule: what a construction expects.* The arguments of $`T(e_1, \ldots, e_n)` are
 expected to have the types of the elements when $`T` is a type of tuples, the
 type of what is held when it is an `Optional`, and the types of the
-initializer's parameters when it is a type of dictionaries.
+initializer's parameters when it is a type of dictionaries. The arguments of an owner of
+memory may have names (`ownerOf?`).
 :::
 
 ```pins
@@ -64,7 +65,8 @@ MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
 
 MojoGrimoire.Parse.dictLiteral 1434656406706178311
 
-MojoGrimoire.Parse.appliedCreation 2941401905851035833
+MojoGrimoire.Parse.appliedCreation 16163615790856639393
+
 MojoGrimoire.Parse.bracesValue 15419027125087469573
 
 MojoGrimoire.Parse.setType? 13153885405681951882

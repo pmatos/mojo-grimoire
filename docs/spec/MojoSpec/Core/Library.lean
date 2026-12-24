@@ -38,15 +38,15 @@ does. An `if` alone in a block after `else:` has a `pass` after it, so it is
 not one.
 :::
 
-:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.importedOwners
-*Definition: the types of memory.* `ArcPointer[T]`, `Allocation[T]` and `Layout[T]`
-are types of the same kind, which a program must import from `std.memory`. So
+:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.thinOwner MojoGrimoire.Core.singleOwner MojoGrimoire.Core.ownsAlone MojoGrimoire.Core.ownsValue MojoGrimoire.Core.ownsMemory MojoGrimoire.Core.importedOwners
+*Definition: the types of memory.* `ArcPointer[T]`, `OwnedPointer[T]`, `Allocation[T]`,
+`ThinAllocation[T]` and `Layout[T]` are types of the same kind, which a program must import from `std.memory`. So
 is the type of what the owners of one value share, which no program can name.
 :::
 
 :::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
-*Rule: values that must be given away.* An `Allocation` cannot be destroyed, so
-its end without `dealloc` or `unsafe_leak` is a `missingExplicitDestruction`. The
+*Rule: values that must be given away.* An `Allocation` or a `ThinAllocation`
+cannot be destroyed, so its end without `dealloc` or `unsafe_leak` is a `missingExplicitDestruction`. The
 same holds for a list, an array or another type of the library that holds one.
 :::
 
@@ -108,6 +108,13 @@ of a type. A program has all of these only when it imports them, and may
 otherwise use their names for its own.
 :::
 
+:::readable MojoGrimoire.Core.bareAllocation MojoGrimoire.Core.stackFunctions MojoGrimoire.Core.fillingFunctions MojoGrimoire.Core.blockFunctions
+*Definition: the functions on memory.* `unsafe_alloc` of `std.memory.alloc` gives
+memory without an owner, and `unsafe_stack_allocation` of `std.memory` memory of the
+function that runs. The others work on the values, or on the bytes, from a pointer on. A
+program has each only when it imports it.
+:::
+
 :::readable MojoGrimoire.Core.atomicOperations MojoGrimoire.Core.pointedForm MojoGrimoire.Core.staticMark
 *Definition: the operations of `Atomic`.* The call `Atomic[T].m(…)` of one of
 these names runs a method of its own, whose first argument is a pointer or an
@@ -134,11 +141,11 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 6952177396526681743
+MojoGrimoire.Core.importedOwners 6633027757889466876
 
-MojoGrimoire.Core.holdsAllocation 17636907340420072618
+MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
-MojoGrimoire.Core.givenAway 8821763000015172781
+MojoGrimoire.Core.givenAway 7503648979187746099
 
 MojoGrimoire.Core.memoryFunctions 8886345776948814665
 
@@ -158,13 +165,13 @@ MojoGrimoire.Core.libraryFunctions 16963145036136240091
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 9075780682802940383
+MojoGrimoire.Core.libraryHelpers 1045976715274027941
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 2715871517647784855
+MojoGrimoire.Core.importedFunctions 132100063115517727
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
@@ -223,6 +230,24 @@ MojoGrimoire.Core.atomicOperations 13395633593276958654
 MojoGrimoire.Core.pointedForm 13107164597756899862
 
 MojoGrimoire.Core.staticMark 13492627046145836087
+
+MojoGrimoire.Core.thinOwner 8576997063546691096
+
+MojoGrimoire.Core.singleOwner 8824406066997551446
+
+MojoGrimoire.Core.ownsAlone 11468374525822967043
+
+MojoGrimoire.Core.ownsValue 4388404102491554293
+
+MojoGrimoire.Core.ownsMemory 11111784464813246592
+
+MojoGrimoire.Core.bareAllocation 18439269709784587390
+
+MojoGrimoire.Core.stackFunctions 17642238823901139525
+
+MojoGrimoire.Core.fillingFunctions 15696511109077855844
+
+MojoGrimoire.Core.blockFunctions 17430832341381786754
 
 MojoGrimoire.Core.libraryTakes 12623007816853997502
 

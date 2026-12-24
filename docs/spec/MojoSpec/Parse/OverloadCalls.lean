@@ -64,7 +64,7 @@ the setter, or is the reference that a getter with no setter returns.
 `None`, and a value of the type $`T`, fit a parameter of the type
 `Optional[T]` by a conversion, so a declaration that takes a $`T` fits better.
 A method that is an operation on vectors has one declaration, by the section on
-expressions with vectors.
+expressions with vectors, and so has a method of a pointer that is made of others.
 :::
 
 ```pins
@@ -82,7 +82,7 @@ MojoGrimoire.Parse.TyEnv.resArg 11720375496926176969
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
-MojoGrimoire.Parse.TyEnv.overloadCall 8951425927711003362
+MojoGrimoire.Parse.TyEnv.overloadCall 16826530918238271448
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 
@@ -94,7 +94,7 @@ MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
 MojoGrimoire.Parse.vectorMark 9525331593954097670
 
-MojoGrimoire.Parse.valueCandidates 10114131705910993402
+MojoGrimoire.Parse.valueCandidates 5309221699744878063
 
-MojoGrimoire.Parse.vectorMethodCall 14695074720169594331
+MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 ```

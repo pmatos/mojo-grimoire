@@ -51,9 +51,10 @@ for each set of values that a run needs
 instruction gets ordinary code for what it computes
 (`MojoGrimoire.Parse.intrinsicSource`), after the rule in
 [tests/sweep/instructions](../../tests/sweep/instructions/README.md). The checks
-and the interpreter see nothing new. One that is not in that list, and every
-`inlined_assembly`, stops the pass as outside the subset, so that no claim is
-made about what it does.
+and the interpreter see nothing new. One that is not in that list stops
+the pass as outside the subset, so that no claim is made about what it does. So
+does every `inlined_assembly` but for the instruction that calls the system,
+which has the meaning of [a call of the system](semantics-c-functions.md).
 
 Rejected: instructions as primitives of the core calculus, since each would add a
 case to every proof about it.

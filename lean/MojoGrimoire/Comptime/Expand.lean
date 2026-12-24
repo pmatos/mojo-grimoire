@@ -17,9 +17,18 @@ def mapTypes (prog : Program) (ty : Ty → Ty) : Program :=
   { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
 /-- The program with `String` for the type of a string literal that is known at
-compile time. -/
+compile time. A parameter of a function that stands alone under its name keeps
+its type, since a text for C is made of a `StaticString` that is only read
+(#2086). -/
 def withStrings (prog : Program) : Program :=
-  mapTypes prog (Ty.substStructs [("StaticString", .string), (staticName, .string)])
+  let ty := Ty.substStructs [("StaticString", .string), (staticName, .string)]
+  let alone (fd : FunDecl) : Bool :=
+    fd.params.any (isStaticString ·.ty) && prog.funs.countP (baseName ·.name == baseName fd.name) == 1 &&
+      ((prog.defaults.lookup fd.name).getD []).isEmpty
+  let prog := mapFuns prog fun fd =>
+    let mapped := FunDecl.mapIn ty id fd
+    if alone fd then { mapped with params := fd.params } else mapped
+  { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
 
 /-- The program `terms` as its errors of what each path does with its variables
 are found: first those of the closures, the last one made first, then those

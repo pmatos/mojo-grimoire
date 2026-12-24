@@ -111,6 +111,7 @@ import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
+import MojoSpec.Parse.OutsidePointers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.LibraryKeywords
 import MojoSpec.Parse.FileWrites
@@ -364,6 +365,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OutsidePointers "Pointers outside the subset" MojoSpec.Parse.OutsidePointers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
 

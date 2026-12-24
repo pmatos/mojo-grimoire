@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PointerTypes
 import MojoGrimoire.Check.TextIters
+import MojoGrimoire.Core.Foreign
 
 /-!
 The methods of a pointer (#1822), Mojo's `Pointer`: a small value that names
@@ -73,10 +74,33 @@ def layoutMethods : List (Name × Name) := [("size_of", "$size"), ("align_of", "
 def bytePointer (kind : PointerKind) (o : PointerOrigin) : Ty :=
   .listIter (.num (.int .uint8)) (.pointer kind o)
 
+/-- The method of a pointer that gives new memory for values of its type, Mojo's
+`unsafe_alloc[T](n)`: how many, and what its address is a multiple of. -/
+def newMethod : Name := "$new"
+
+/-- That of the memory of the function that runs, Mojo's
+`unsafe_stack_allocation[n, T]()`. -/
+def stackMethod : Name := "$stack"
+
+/-- What stands for a function that is no method of a pointer and takes a named
+argument in brackets, `unsafe_memset_zero[count=n](p)`. -/
+def bracketMark : Name := "$brackets"
+
+/-- The methods that a call of an imported function with arguments in brackets
+stands for. -/
+def typedMethods : List (Name × Name) :=
+  layoutMethods ++ (Core.bareAllocation, newMethod) :: Core.stackFunctions.map (·, stackMethod) ++
+    ("unsafe_memset_zero" :: Core.fillingFunctions).map (·, bracketMark)
+
+/-- The methods of a pointer that stand for others, or for functions of the
+library. -/
+def helperMethods : List Name :=
+  ["write", "$writeCopy", "$writeMade", "unsafe_write_move_from", "swap_pointees", "unsafe_deinit_pointee_with"]
+
 /-- The signature of `unsafe_ptr` of a list, an array or a view of type `t`,
 which gives a pointer to its first element (#1903). That of a view of a text
-points to the first byte that it shows, which it may only read, and that of a
-`StaticString` to a byte that never dies (#1820). -/
+points to the first byte that it shows, which it may only read (#2086), and that
+of a `StaticString` to a byte that never dies (#1820). -/
 def elementsPointer (t : Ty) : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
@@ -90,15 +114,31 @@ def elementsPointer (t : Ty) : Option Signature :=
   | _ => none
 
 /-- The signature of the method `m` of a text that gives a pointer to its first
-byte (#1903). -/
+byte (#1903), or a text for C, which a change of the text ends (#1907). -/
 def textPointer (m : Name) : Option Signature :=
-  let sig (conv : Conv) (kind : PointerKind) : Option Signature :=
+  let sig (conv : Conv) (t : Ty) (kind : PointerKind) (steps : List OriginStep := []) : Option Signature :=
     some ⟨some ⟨conv, pointedSelf, .string⟩, [],
-      bytePointer kind (.parts [⟨pointedSelf, []⟩]), none, false⟩
+      .listIter t (.pointer kind (.parts [⟨pointedSelf, steps⟩])), none, false⟩
   match m with
-  | "unsafe_ptr" => sig .read .reading
-  | "unsafe_ptr_mut" => sig .mutable .changing
+  | "unsafe_ptr" => sig .read (.num (.int .uint8)) .reading
+  | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing
+  | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
+
+/-- The method of a text for C that gives a pointer to its first byte (#2086). -/
+def bytesMethod : Name := "$bytes"
+
+/-- The method of a text for C that gives a view of it as `print` writes it
+(#2086). -/
+def shownMethod : Name := "$shown"
+
+/-- The method of a pointer that gives the text for C that starts at its target,
+Mojo's `CStringSpan(unsafe_from_ptr=p)` (#2086). -/
+def textAtMethod : Name := "$cText"
+
+/-- The same for any pointer to bytes, for Mojo's
+`String(unsafe_from_utf8_ptr=p)` (#2086). -/
+def bytesAtMethod : Name := "$bytesAt"
 
 /-- The methods of a pointer that give one to the same address with another
 type of target, another origin, or the right to change it (#1903). -/
@@ -116,12 +156,18 @@ def castResult (m : Name) (t : Ty) (k : PointerKind) (o : PointerOrigin) : Ty :=
 /-- Whether the method `m` of a pointer changes what is in memory at its
 target, and needs no value there before or leaves none (#1903). -/
 def changesTarget (m : Name) : Bool :=
-  ["unsafe_write", "$write", "unsafe_store", "unsafe_take_pointee", "unsafe_deinit_pointee"].contains
+  ["unsafe_write", "$write", "unsafe_store", "unsafe_take_pointee", "$take", "unsafe_deinit_pointee",
+      "unsafe_free", "$copy", "$fill"].contains
     ((laneMove? m).elim m (·.1))
 
 /-- Whether the method `m` gives a place that a pointer names, or a view that
 starts there. -/
 def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod
+
+/-- The kind `k` of a pointer, for one that only reads its target. -/
+def readingOnly : ListTraversal → ListTraversal
+  | .pointer _ o => .pointer .reading o
+  | k => k
 
 /-- The signature of the method `m` of a pointer to a value of type `t`,
 called with `n` arguments, when `k` is a pointer's: none for a method that it
@@ -132,6 +178,15 @@ in another way. -/
 def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Signature :=
   let self := Ty.listIter t k
   let read : Param := ⟨.read, "self", self⟩
+  if t == foreignText then
+    match m with
+    | "ptr" => some ⟨some read, [], .listIter foreignChar (readingOnly k), none, false⟩
+    | "$bytes" => some ⟨some read, [], .listIter (.num (.int .uint8)) k, none, false⟩
+    | "copy" => some ⟨some read, [], self, none, false⟩
+    | "$shown" => some ⟨some read, [], .listIter (.struct "$text") (.view .reading), some ["self"], false⟩
+    | _ => none
+  else if m == textAtMethod || m == bytesAtMethod then some ⟨some read, [], .listIter foreignText k, none, false⟩
+  else
   if let (.pointer .., some (fn, v)) := (k, laneMove? m) then
     if t != .num v.lane || v.lane == .bool then none
     else if fn == "unsafe_load" then some ⟨some read, [], v.ty, none, false⟩
@@ -151,14 +206,19 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
       | _ => .inferred
     some ⟨some read, [⟨.read, "length", .int⟩], .listIter t (.view access), some ["self"], false⟩
   | .pointer .., "$size" | .pointer .., "$align" => some ⟨some read, [], .int, none, false⟩
-  | .pointer .., "$new" =>
-    some ⟨some read, [⟨.read, "length", .int⟩], .listIter t (.pointer .changing .untracked), none, false⟩
+  | .pointer .., "$new" | .pointer .., "$stack" =>
+    let alignment := if n == 2 then [⟨.read, "alignment", .int⟩] else []
+    some ⟨some read, ⟨.read, "count", .int⟩ :: alignment, .listIter t (.pointer .changing .untracked), none, false⟩
+  | .pointer .., "$copy" => some ⟨some read, [anyPointer t "src", ⟨.read, "count", .int⟩], .noneType, none, false⟩
+  | .pointer .., "$fill" =>
+    some ⟨some read, [⟨.read, "value", .num (.int .uint8)⟩, ⟨.read, "count", .int⟩], .noneType, none, false⟩
+  | .pointer .., "$compare" => some ⟨some read, [anyPointer t "other", ⟨.read, "count", .int⟩], .int, none, false⟩
   | .pointer .., "$held" => some ⟨some ⟨.ref, pointedSelf, self⟩, [], pointerTo t pointedSelf, none, false⟩
-  | .pointer .., "$free" => some ⟨some read, [], .noneType, none, false⟩
+  | .pointer .., "$free" | .pointer .., "unsafe_free" => some ⟨some read, [], .noneType, none, false⟩
   | .pointer .., "$address" => some ⟨some read, [], .int, none, false⟩
   | .pointer .., "unsafe_write" | .pointer .., "unsafe_store" | .pointer .., "$write" =>
     some ⟨some read, [⟨.owned, "value", t⟩], .noneType, none, false⟩
-  | .pointer .., "unsafe_take_pointee" | .pointer .., "unsafe_load" => some ⟨some read, [], t, none, false⟩
+  | .pointer .., "unsafe_take_pointee" | .pointer .., "$take" | .pointer .., "unsafe_load" => some ⟨some read, [], t, none, false⟩
   | .pointer .., "unsafe_deinit_pointee" => some ⟨some read, [], .noneType, none, false⟩
   | .pointer .., "copy" => some ⟨some read, [], self, none, false⟩
   | .pointer k o, _ =>
