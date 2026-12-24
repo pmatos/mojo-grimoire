@@ -153,7 +153,6 @@ MojoGrimoire.Check.tyKey 7031344349770645019
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
-
 MojoGrimoire.Check.instanceError 4875773830584275619
 
 MojoGrimoire.Check.instanceError.firstError 11509213981556567621

@@ -109,7 +109,6 @@ types of the arguments choose the text.
 ```pins
 MojoGrimoire.Parse.structMethodSource 10346399228744555661
 
-
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
 MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
@@ -121,7 +120,6 @@ MojoGrimoire.Parse.scanSource 4690197610915948976
 MojoGrimoire.Parse.absSource 12588228214878088044
 
 MojoGrimoire.Parse.unsignedAbsSource 7173576492774116978
-
 
 MojoGrimoire.Parse.roundFloatSource 12007556319110194457
 
