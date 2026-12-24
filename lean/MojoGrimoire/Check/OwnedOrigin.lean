@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Places
+import MojoGrimoire.Core.Conditional
 
 /-!
 A reference returned through a `var` parameter that the callee's origin
@@ -131,5 +132,19 @@ theorem deadCall_of_core (prog : Program) : (e : Expr) â†’ callCore e = false â†
   | .int _, _ | .num _, _ | .bool _, _ | .str _, _ | .place _, _ | .transfer _, _
   | .copy _, _ => rfl
   | .unary .., _ | .binary .., _ | .list .., _ | .listInit .., _ | .temp .., _ => rfl
+
+/-- Whether a reference that a callee returns through a parameter of
+convention `c` may be changed, when its argument `m` may be: a `mut` or
+`var` parameter gives a mutable reference, a `ref` parameter one as mutable
+as its argument, and a `read` parameter an immutable one. -/
+def passOn (c : Conv) (m : Bool) : Bool :=
+  match c with
+  | .mutable | .owned => true
+  | .ref => m
+  | _ => false
+
+/-- `passOn` for the parameter `prm` (`fixedParam`). -/
+def _root_.MojoGrimoire.Core.Param.passOn (prm : Param) (m : Bool) : Bool :=
+  Check.passOn prm.conv m && prm.name != fixedParam
 
 end MojoGrimoire.Check
