@@ -166,11 +166,9 @@ MojoGrimoire.Check.checkProgramAs 15640291473189876333
 
 MojoGrimoire.Check.checkProgram 16345751021748880262
 
-MojoGrimoire.Check.checkedElaboration 1378460266384543723
+MojoGrimoire.Check.checkedElaboration 14447933419267757724
 
-MojoGrimoire.Check.checkProgram 6147689488679271285
 
-MojoGrimoire.Check.sourceBodies 15351563697874847144
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
