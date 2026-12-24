@@ -52,6 +52,10 @@ private def written : List String := ["var s = String()", "A(1).write_to(s)", "p
     ["var s = String()", "A(1).write_repr_to(s)", "A(1).write_repr_to(s, 3)", "print(s, repr(A(1)))"] ==
   some (.finished ["A(n=Int(1))own3 A(n=Int(1))"])
 
+-- No field may have the name of a default.
+#guard (parse "struct B(Writable):\n    var write_repr_to: Int\n    def __init__(out self):\n        self.write_repr_to = 1\ndef main():\n    print(1)").toOption.map
+  (run · 1000) == some (.rejected ⟨"B", .duplicate "write_repr_to"⟩)
+
 -- `hash` runs the default when no own `__hash__` fits.
 #guard go "Hashable" ["def __hash__(self) -> Int: return 7"] ["print(A(1).__hash__(), hash(A(1)) == hash(1))"] ==
   some (.finished ["7 True"])

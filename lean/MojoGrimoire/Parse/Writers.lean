@@ -62,7 +62,8 @@ def withDefault (sd : StructDecl) (base : Name) (own : Option FunDecl) (default 
 `Writable`'s default (`defaultBody`) as one more `write_to` unless it has one
 that fits (`ownWriter?`, `withDefault`), and the method that `print` calls
 (`writeMethod`), a call of the one of the two that it has. The default of
-`write_repr_to` stands beside its own ones too. -/
+`write_repr_to` stands beside its own ones too, and beside a field of that name,
+which is an error (`duplicate`). -/
 def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
   if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" then sd
   else
@@ -70,7 +71,7 @@ def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
     let given := [Expr.place (.var "self"), .place (.var "writer")]
     let repr := [Stmt.expr (.call (functionName reprWriter [Print.tyText (.struct sd.name)]) given)]
     let m := "write_repr_to"
-    let sd' := if sd.methods.any (baseName ·.name == m)
+    let sd' := if sd.methods.any (baseName ·.name == m) || (sd.fields.lookup m).isSome
       then (withDefault sd' m (ownWriter? prog sd m) (writerDecl sd.name · repr)).2 else sd'
     let body := [Stmt.expr (.call (methodCallee sd.name writer) given)]
     { sd' with methods := sd'.methods ++ [writerDecl sd.name writeMethod body] }

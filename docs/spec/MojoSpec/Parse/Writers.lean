@@ -51,7 +51,8 @@ def main():
 
 When the own method takes the same arguments and has another result or a
 `mut self`, a call that fits both is `ambiguousCall`. When it differs only in
-that it raises, each call runs the default (`Check.displaces`).
+that it raises, each call runs the default (`Check.displaces`). A field with the
+name of one of these methods is `duplicate`.
 :::
 
 ```pins
@@ -59,7 +60,7 @@ MojoGrimoire.Parse.defaultBody 5893673190380344110
 
 MojoGrimoire.Parse.writerDecl 2538867648876508293
 
-MojoGrimoire.Parse.withWriters 16081911604325437178
+MojoGrimoire.Parse.withWriters 11319175949772424382
 
 MojoGrimoire.Parse.withDefault 6906939044708868177
 ```

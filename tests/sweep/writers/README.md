@@ -118,5 +118,3 @@ of which only `Writer` is known.
   topics of other features; the probes that use them (`wt_arc`,
   `wt_shared_count`, `wt_ref_writer`, `wt_indent`) say how writers behave with
   them.
-- A field named `write_to` in a struct that declares `Writable` makes the
-  compiler crash, so no probe has one.
