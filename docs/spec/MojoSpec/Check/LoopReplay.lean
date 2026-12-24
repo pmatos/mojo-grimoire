@@ -34,7 +34,8 @@ A repeated visit respects the scopes of the original block. The
 operand history starts afresh for each statement. A branch still
 starts from the state after its condition, restricted to the edge
 that leads to it. Its local variables
-still end at the branch boundary, before the join merges the branches. These facts hold for every
+still end at the branch boundary, before the join merges the branches. The cases
+of a `match` are visited as a protected body is, as a whole. These facts hold for every
 statement, scope and block, including those containing further loops.
 :::
 
@@ -60,7 +61,7 @@ MojoGrimoire.Check.LoopReplay.inScope 11768952419625080443
 
 MojoGrimoire.Check.LoopReplay.branches 4405910840538266424
 
-MojoGrimoire.Check.LoopReplay.stmt 2074483671432296635
+MojoGrimoire.Check.LoopReplay.stmt 11210930241182130563
 
 MojoGrimoire.Check.LoopReplay.scope 17716462386666007514
 

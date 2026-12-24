@@ -130,7 +130,7 @@ MojoGrimoire.Check.PendingStruct 6802589160569996315
 
 MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
 
-MojoGrimoire.Check.resolveStruct 2313256566196111994
+MojoGrimoire.Check.resolveStruct 7627576283301494072
 
 MojoGrimoire.Check.resolveRoot 15314193178183866241
 

@@ -105,11 +105,12 @@ def bareTextView (ends : List Tok) : P (Option Name) := do
 
 /-- Reads a type argument with `p`. One that is the type of a view is
 outside the model, which does not follow what a view shows through a value
-that holds it (#1225). -/
-def heldType (p : P Ty) : P Ty := do
+that holds it (#1225), but for the views of a text in a list when `listed`
+(#1820). -/
+def heldType (p : P Ty) (listed := false) : P Ty := do
   if let some x ← bareTextView [.sym "]", .sym ","] then return .struct x
   let t ← p
-  if t matches .listIter _ (.view _) then fail "a type whose values hold views"
+  if t matches .listIter _ (.view _) && !(listed && isTextSpan t) then fail "a type whose values hold views"
   pure t
 
 /-- Reads the convention of a parameter of a function type, if one is
@@ -329,7 +330,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
     match ← name with
     | "List" => do
       unless ← writtenParams do return .struct "List"
-      let t ← argument "List" (heldType (ty value argument fuel))
+      let t ← argument "List" (heldType (ty value argument fuel) true)
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
@@ -367,7 +368,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
-      if isSimdName s && (← atSym "[") then return (← simdArguments s).ty
+      if isSimdName s && (← atSym "[") then
+        match (simdArguments s).run (← get) with
+        | .ok (v, st) => set st; return v.ty
+        | .error _ => pure ()
       if (← atSym "[") || (← atSym ".") then
         return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
       pure (namedType s)

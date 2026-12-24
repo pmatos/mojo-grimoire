@@ -1,0 +1,38 @@
+import VersoManual
+import MojoGrimoire.Parse.CaseValues
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Naming a case" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.casesOf? MojoGrimoire.Parse.caseOfEnum
+*Rule: a case of an `enum`.* `E.a` is the value of the case `a`. A variable
+`e` of the type `E` has the cases as members too, so `e.a` is the same value
+whatever `e` holds.
+:::
+
+:::readable MojoGrimoire.Parse.expectedCase MojoGrimoire.Parse.besideCase
+*Rule: a case of the expected type.* `.a` and `.a(x)` are cases of the type
+that is expected where they stand: that of a declared variable, a parameter, a
+result, or the left operand of an operator, whose right operand they are.
+Where no type is expected the program is rejected with `caseWithoutType`, and
+where the type has no such case with `unknownAttribute`.
+A type of a number that is written so, as `.uint32` where a `DType` is
+expected, is outside the model: it has no values of `DType`.
+:::
+
+```pins
+
+MojoGrimoire.Parse.casesOf? 7021417753564075047
+
+MojoGrimoire.Parse.caseOfEnum 6294685713929921134
+
+MojoGrimoire.Parse.expectedCase 15875137097357191217
+
+MojoGrimoire.Parse.besideCase 9269502561253074534
+```

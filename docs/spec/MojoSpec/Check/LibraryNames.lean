@@ -75,7 +75,7 @@ MojoGrimoire.Check.listParameters 3007247097644048170
 
 MojoGrimoire.Check.arrayParameters 9545587920596269893
 
-MojoGrimoire.Check.textParameters 6173581905718386894
+MojoGrimoire.Check.textParameters 10174884312984717890
 
 MojoGrimoire.Check.libraryMethod 16339195440717859338
 

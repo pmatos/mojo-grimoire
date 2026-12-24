@@ -103,6 +103,15 @@ def failedOperator (f : Name) : Option Name := do
   guard (m.startsWith "$operator" && isNoMatchName m)
   return markedBaseName (m.drop "$operator".length).toString
 
+/-- The error that a program with the fault is rejected for. -/
+def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
+  | .pattern what => .invalidPattern what
+  | .member t x => .unknownAttribute t x
+  | .value x => .valueAsType x
+  | .type x => .invalidType (.struct x)
+  | .untyped => .caseWithoutType
+  | .unreferable => .escapingReference "ref"
+
 /-- The signature of a call of `f`: the construction of the struct `f`,
 which takes the parameters of its `__init__` after `self`, or each field
 `var` when the fieldwise initializer is selected. Both give the declared
@@ -136,12 +145,13 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
-  if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
+  if let some fault := caseFault? f then throw fault.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   if let some (unproven, m) := unmetMethod? f then
     throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else

@@ -28,14 +28,15 @@ o
 function  \mathsf{function}
 method    \mathsf{method}
 struct    \mathsf{struct}
+caseType  \mathsf{caseType}
 trait     \mathsf{trait}
 ```
 
 A function and a method know `@always_inline`, `@no_inline`, `@inline`,
 `@deprecated`, `@doc_hidden`, `@export`, `@staticmethod`, `@implicit` and
 `@parameter`. A struct knows `@deprecated`, `@doc_hidden`, `@fieldwise_init`,
-`@align`, `@register_passable` and `@explicit_destroy`, and a trait `@deprecated`
-and `@explicit_destroy`. To know a decorator
+`@align`, `@register_passable` and `@explicit_destroy`, and so does an `enum` or a
+`union`. A trait knows `@deprecated` and `@explicit_destroy`. To know a decorator
 is not to accept it.
 :::
 
@@ -55,6 +56,8 @@ function.
 *Rule: the decorators of structs.* `@fieldwise_init` a second time is `duplicate`.
 `@align(n)` takes a positive power of two, and a string there is `missingMethod`.
 `@register_passable` is `invalidDecorator`: the trait of that name replaces it.
+The decorators of an `enum` or a `union` follow the same rule, but `@fieldwise_init`
+is `invalidDecorator` there.
 :::
 
 :::readable MojoGrimoire.Check.checkDecorators MojoGrimoire.Check.checkUnknownDecorators
@@ -77,11 +80,11 @@ program or of the prelude has it.
 
 ```pins
 
-MojoGrimoire.Check.Decorated 2365297727210946960
+MojoGrimoire.Check.Decorated 5198915194629576282
 
 MojoGrimoire.Check.argCount 810996435851972939
 
-MojoGrimoire.Check.knownDecorators 8507336755731655985
+MojoGrimoire.Check.knownDecorators 5060777389061376088
 
 MojoGrimoire.Check.checkDeprecated 17121643070000614716
 
@@ -91,7 +94,7 @@ MojoGrimoire.Check.checkFunctionDecorator 1152779041886499387
 
 MojoGrimoire.Check.checkStructDecorator 15301439322960681983
 
-MojoGrimoire.Check.checkDecorators 91360206911146611
+MojoGrimoire.Check.checkDecorators 17694731861706459889
 
 MojoGrimoire.Check.checkUnknownDecorators 7016604834146267214
 

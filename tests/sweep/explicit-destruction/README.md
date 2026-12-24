@@ -102,7 +102,21 @@ the value, by the rule of [destruction](../destruction/README.md).
    (`g_struct_cond`, `g_struct_cond_lost`), by the rule of
    [conditional conformance](../conditional-conformance/README.md#rule).
 
-7. **Order of errors.** Errors of names and types, a missing `return` and
+7. **`match`.** A value that a `match`, an `if case` or a `guard` reads still
+   needs its end on each way (`u_scalar`, `u_scalar_lost`, `u_guard_lost`,
+   `u_if_case`, `u_union_read`). `match x^` may take a tuple apart, whose
+   parts then need their ends (`u_tuple`); a case that names no part loses the
+   value (`u_tuple_lost`), as every case of an `Optional` does
+   (`u_optional_take`). It never
+   takes a struct or a union apart that opts out: a `var` there is a copy
+   (`u_struct_take`, `u_struct_take_plain`, `u_union_take`), and the value is
+   lost (`u_union_ref_lost`). A union that holds such a value must opt out
+   (`u_union_field`, `u_union_list`, `u_union_tuple`, `u_union_optional`:
+   `invalidCase`; `u_union_opts_out` runs). The cases are checked in order, and
+   for each this comes before the check that it can be copied
+   (`u_union_copy_*`).
+
+8. **Order of errors.** Errors of names and types, a missing `return` and
    exclusivity come first (`o_type_after`, `o_missing_return`, `o_excl`).
    In one function the uses of what holds no value follow
    (`o_lost_then_uninit`, `o_mut_param_lost_uninit`), then values lost, in

@@ -1,7 +1,7 @@
 {"template": "set1.template", "cases": [
 {"name": "ic_elif", "statements": ["var o: Optional[Int] = None\nvar q: Optional[Int] = 4\nif case .some(x) = o: print(\"o\", x)\nelif case .some(x) = q: print(\"q\", x)\nelse: print(\"none\")"], "outcome": "finished", "stdout": ["q 4"]},
 {"name": "ic_elif_mixed", "statements": ["var o: Optional[Int] = None\nvar b = True\nif b and False: print(\"b\")\nelif case .some(x) = o: print(\"o\", x)\nelif b: print(\"bb\")"], "outcome": "finished", "stdout": ["bb"]},
-{"name": "ic_and", "statements": ["var o: Optional[Int] = 3\nif case .some(x) = o and True: print(x)"], "outcome": "rejected", "diagnostic": "'some' is not a case of 'Bool'"},
+{"name": "ic_and", "statements": ["var o: Optional[Int] = 3\nif case .some(x) = o and True: print(x)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'some' is not a case of 'Bool'"},
 {"name": "ic_lit", "statements": ["var n = 3\nif case 3 = n: print(\"y\")"], "outcome": "finished", "stdout": ["y"]},
 {"name": "ic_tuple", "statements": ["if case (1, x) = (1, 2): print(x)"], "outcome": "finished", "stdout": ["2"]},
 {"name": "ic_scope", "statements": ["var o: Optional[Int] = 3\nif case .some(x) = o: pass\nprint(x)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'x'"},

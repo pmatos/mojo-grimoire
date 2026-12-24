@@ -33,16 +33,18 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 mutual
-/-- Whether the statement `s` holds a `break` of the loop around it. -/
-def Stmt.ownBreak : Stmt → Bool
-  | .loopExit k => k == .breakLoop
-  | .ifElse _ a b => blockOwnBreak a || blockOwnBreak b
+/-- Whether the statement `s` holds a jump that `p` accepts and that is one of
+the loop around it. -/
+def Stmt.ownJump (p : LoopExit → Bool) : Stmt → Bool
+  | .loopExit k => p k
+  | .ifElse _ a b => blockOwnJump p a || blockOwnJump p b
   | _ => false
 
-/-- Whether the block holds a `break` of the loop around it. -/
-def blockOwnBreak : List Stmt → Bool
+/-- Whether the block holds a jump that `p` accepts and that is one of the loop
+around it. -/
+def blockOwnJump (p : LoopExit → Bool) : List Stmt → Bool
   | [] => false
-  | s :: ss => Stmt.ownBreak s || blockOwnBreak ss
+  | s :: ss => Stmt.ownJump p s || blockOwnJump p ss
 end
 
 /-- The number that the hidden variable of an `else` block holds for a jump
@@ -51,8 +53,10 @@ def jumpCode (k : LoopExit) : Expr := .int (if k == .breakLoop then 1 else 2)
 
 mutual
 /-- The statement of an `else` block, with each jump that belongs to the loop
-around recorded in the variable `j`, and a `break` in its place. -/
+around recorded in the variable `j`, and a `break` in its place. The failure of
+a case (#1810) stays in its `match`. -/
 def Stmt.recordJumps (j : Name) : Stmt → List Stmt
+  | .loopExit .nextCase => [.loopExit .nextCase]
   | .loopExit k => [.assign (.var j) (jumpCode k), .loopExit .breakLoop]
   | .ifElse c a b => [.ifElse c (blockRecordJumps j a) (blockRecordJumps j b)]
   | s => [s]
@@ -64,10 +68,22 @@ def blockRecordJumps (j : Name) : List Stmt → List Stmt
   | s :: ss => Stmt.recordJumps j s ++ blockRecordJumps j ss
 end
 
+/-- The head of a loop with an `else` block once inference has rewritten it,
+when the condition of the loop is a `case` (#1810). It is `$else` for any other
+loop. -/
+def caseElse : Expr := .call "$elsecase" []
+
 /-- What a loop runs before each test of its condition, the condition, and
 its body. A condition that needs statements of its own stands in the body, as
-an `if` that leaves the loop. -/
-def loopParts (c : Expr) (body : List Stmt) : List Stmt × Expr × List Stmt :=
+an `if` that leaves the loop. So does a condition that is a `case`, which
+`byCase` says: the last statement of the body leaves the loop when the pattern
+does not match (#1810), and one that always matches never does. -/
+def loopParts (byCase : Bool) (c : Expr) (body : List Stmt) : List Stmt × Expr × List Stmt :=
+  if byCase then
+    match body.getLast? with
+    | some (.ifElse test rest [.loopExit .breakLoop]) => (body.dropLast, test, rest)
+    | _ => ([], c, body)
+  else
   let exits : Stmt → Bool
     | .ifElse _ [] [.loopExit .breakLoop] => true
     | _ => false
@@ -95,19 +111,19 @@ def ownNames (n : Nat) (ss : List Stmt) : List Stmt :=
 /-- The statements `setup`, then the loop on `c` with the body `body`, and its
 `else` block `e`. The variables of `setup` and those that the condition needs
 get names of their own with the number `n`: those of `e` have the same ones
-otherwise. -/
-def joinElse (n : Nat) (setup : List Stmt) (c : Expr) (body e : List Stmt) : List Stmt :=
+otherwise. Whether the condition is a `case` is `byCase` (`loopParts`). -/
+def joinElse (byCase : Bool) (n : Nat) (setup : List Stmt) (c : Expr) (body e : List Stmt) : List Stmt :=
   let whole := ownNames n (setup ++ [.whileLoop c body])
   let (setup, c, body) := match whole.getLast? with
     | some (.whileLoop c body) => (whole.dropLast, c, body)
     | _ => (setup, c, body)
-  let (first, test, rest) := loopParts c body
+  let (first, test, rest) := loopParts byCase c body
   let head := ownNames n (first ++ [.ifElse test rest []])
   let (first, test, rest) := match head.getLast? with
     | some (.ifElse test rest _) => (head.dropLast, test, rest)
     | _ => (first, test, rest)
-  let jumps := blockOwnExits e
-  if jumps && !blockOwnBreak rest then setup ++ [.whileLoop c body, .ifElse (.bool true) e []] else
+  let jumps := blockOwnJump (· != .nextCase) e
+  if jumps && !blockOwnJump (· == .breakLoop) rest then setup ++ [.whileLoop c body, .ifElse (.bool true) e []] else
   let j := "$jump" ++ toString n
   let e' := if jumps then blockRecordJumps j e else e
   let e' := if e'.getLast?.any leaves then e' else e' ++ [.loopExit .breakLoop]
@@ -125,12 +141,14 @@ def Stmt.joinElses : Stmt → StateM Nat (List Stmt)
   | .ifElse c a b => do
     let a ← blockJoinElses a
     let b ← blockJoinElses b
-    match c, a.getLast? with
-    | .call "$else" [], some (.whileLoop c body) =>
+    let byCase := c == caseElse
+    match a.getLast? with
+    | some (.whileLoop w body) =>
+      if !byCase && c != .call "$else" [] then return [.ifElse c a b]
       let n ← get
       set (n + 1)
-      pure (joinElse n a.dropLast c body b)
-    | _, _ => pure [.ifElse c a b]
+      pure (joinElse byCase n a.dropLast w body b)
+    | _ => pure [.ifElse c a b]
   | .whileLoop c body => do pure [.whileLoop c (← blockJoinElses body)]
   | s => pure [s]
 

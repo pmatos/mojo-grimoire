@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
@@ -97,6 +98,7 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
     else fieldOf prog t f
   | .str _ =>
     if let some err := boundTextMember true f then .error err else fieldOf prog t f
+  | .struct "Codepoint[]" => (boundCodepointMember f).elim (fieldOf prog t f) .error
   | t =>
     if (isOptionalTy t || isView t) && (methodSig prog t f 0).isOk then
       .error (.unsupportedBoundMethod f)
@@ -349,7 +351,10 @@ reference is a list, as the compiler reads it (#1395). -/
 def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
   let (_, steps) ← shapeOf prog p
   match (← get).vars.find? (·.name == (splitPlace p).1) with
-  | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
+  | some ⟨_, t, .alias _ ss _ _, _, _, _, _, _⟩ =>
+    -- A view that a list of views holds shows what the list does (#1820).
+    let steps := if isView t && (t matches .list _) then steps.drop 1 else steps
+    pure (ss.map fun (x, s) => (x, s ++ steps))
   | _ => pure [((splitPlace p).1, steps)]
 
 /-- Rejects unless the place `p` of the variable `v` is initialized, with no
