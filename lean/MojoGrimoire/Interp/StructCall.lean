@@ -273,7 +273,9 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     dropPre
     fin 0 [] (pure res.owned) []
     pure res
-  if m == pointerMaker then return ← give (.value (.pointer (.place r)))
+  if m == pointerMaker then
+    noteReachable r.loc
+    return ← give (.value (.pointer (.place r)))
   if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with
     | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))

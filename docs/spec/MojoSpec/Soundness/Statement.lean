@@ -16,7 +16,7 @@ covered by a proof. Acceptance is validation's verdict, and evaluation
 starts from the program with its destruction made explicit.
 
 :::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn
-For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, end itself with a code other than 0, exhaust fuel or depth, stop at an out-of-bounds index or a negative exponent or propagate an unhandled error. An ownership or type error and an outcome outside the subset are both excluded.
+For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, end itself with a code other than 0, exhaust fuel or depth, stop at an out-of-bounds index or a negative exponent or propagate an unhandled error. An ownership or type error, a data race and an outcome outside the subset are all excluded.
 :::
 
 :::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run
@@ -56,7 +56,7 @@ The explicit empty main, declared `raises` or not, has a permitted outcome for e
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 13483310632045352407
+MojoGrimoire.Soundness.Allowed 14772373429235196231
 
 MojoGrimoire.Soundness.SoundOn 15021271102352277875
 
@@ -112,9 +112,9 @@ MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
 MojoGrimoire.Soundness.soundEmptyMain 6439759195550456756
 
-MojoGrimoire.Soundness.run_empty 8262602040366354286
+MojoGrimoire.Soundness.run_empty 4429763262596269342
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
 
-MojoGrimoire.Soundness.empty_alone 9037090973648678646
+MojoGrimoire.Soundness.empty_alone 9819592263617650571
 ```

@@ -101,7 +101,7 @@ MojoGrimoire.Interp.runSystemCall 10549184179454694260
 
 MojoGrimoire.Interp.foreignTables 11239574885607927318
 
-MojoGrimoire.Interp.startThread 18425645400691406068
+MojoGrimoire.Interp.startThread 11241850638363126256
 
 MojoGrimoire.Interp.elementsAt 7663484177179852519
 

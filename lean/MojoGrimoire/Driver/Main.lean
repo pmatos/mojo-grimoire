@@ -117,6 +117,7 @@ def RunError.name : RunError → String
   | .outOfFuel => "outOfFuel"
   | .indexOutOfBounds => "indexOutOfBounds"
   | .negativePower => "negativePower"
+  | .dataRace what => s!"dataRace ({what})"
   | .noValueAt n what => s!"noValueAt (address {n}: {what})"
   | .raised msg => s!"raised ({msg})"
   | .exited code => s!"exit ({code % 256})"
@@ -147,6 +148,7 @@ def parseRun (file : Option String) (options : RunOptions) : List String → Opt
   | "--fuel" :: n :: rest => do parseRun file { options with fuel := ← n.toNat? } rest
   | "--order" :: n :: rest => do parseRun file { options with around.order := .seeded (← n.toNat?) } rest
   | "--orders" :: n :: rest => do parseRun file { options with orders := some (← n.toNat?) } rest
+  | "--races" :: rest => parseRun file { options with around.onRace := .note } rest
   | "--root" :: dir :: rest => parseRun file { options with around.root := some dir } rest
   | "--env" :: v :: rest => do
     let environment := options.around.environment ++ [← variableOf v]
@@ -161,7 +163,7 @@ def parseArgs : List String → Option Command
 /-- How the command line is written. -/
 def usage : String :=
   "usage: mojo-grimoire FILE.mojo [--fuel N] [--root DIR] [--stdin] [--env NAME=TEXT]... " ++
-  "[--order N | --orders N] [-- ARG...]\n" ++
+  "[--order N | --orders N] [--races] [-- ARG...]\n" ++
   "       mojo-grimoire --print FILE.mojo"
 
 /-- The file that a command reads. -/

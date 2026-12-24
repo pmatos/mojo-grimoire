@@ -7,8 +7,10 @@ The command line says what a program finds: `--root DIR` gives it the files
 below a directory, `--stdin` the standard input of the model, `--env
 NAME=TEXT` a variable, and what follows `--` are its arguments. It finds
 nothing that the command line does not name. Its threads take turns in order,
-or, with `--order N`, in one of the orders that depend on a number (#2069).
-The files are read before the run, and those that the program changed or made are written back after it.
+or, with `--order N`, in one of the orders that depend on a number. A data race stops
+the run; with `--races`, the run notes each on its standard error output and
+goes on (#2069). The files are read before the
+run, and those that the program changed or made are written back after it.
 -/
 
 namespace MojoGrimoire.Driver
@@ -22,6 +24,7 @@ structure Surroundings where
   environment : List (String × String) := []
   arguments : List String := []
   order : ThreadOrder := .inTurn
+  onRace : RaceRule := .stop
 
 /-- The variable that `NAME=TEXT` gives, if it is one. -/
 def variableOf (text : String) : Option (String × String) :=
@@ -56,7 +59,7 @@ def Surroundings.load (s : Surroundings) (program : String) : IO MojoGrimoire.Co
     | none => pure (#[], [])
   let input ← if s.stdin then (← IO.getStdin).readBinToEnd else pure .empty
   return { arguments := program :: s.arguments, environment := s.environment, files, directories, input,
-           order := s.order }
+           order := s.order, onRace := s.onRace }
 
 /-- Writes back what a run changed: the files that differ between `before` and
 `after`, which has those of `before` first, and the new directories. What it

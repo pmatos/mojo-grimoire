@@ -16,7 +16,7 @@ encounter a resource or bounds error or a negative exponent. -/
 def Allowed : Outcome → Prop
   | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
   | .failed .negativePower _ | .failed (.exited _) _ => True
-  | .rejected _ | .outside .. | .failed (.stuck _) _ | .failed (.noValueAt ..) _ => False
+  | .rejected _ | .outside .. | .failed (.stuck _) _ | .failed (.noValueAt ..) _ | .failed (.dataRace _) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted
 outcome for every amount of fuel at the driver's default depth. -/
@@ -263,7 +263,7 @@ theorem soundEmptyMain : SoundOn (fun p =>
   have ended := run_empty prog.indexed "main" raises fuel (Thunk.mk fun _ => trivialStructs []) (some {})
     (.ofStructs [] prog.indexed.decorators) (by decide)
   dsimp only at ended
-  rw [← runThreads_alone _ fuel _ _ rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
+  rw [← runThreads_alone _ fuel _ _ rfl rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
   exact allowed_of_empty _ ended
 
 end MojoGrimoire.Soundness

@@ -158,14 +158,18 @@ def startThread (prog : Program) (tid : Nat) (fd : FunDecl) (x : Int) :
   let outside {α : Type} : EvalM α := throw (.outside s!"a thread that runs `{baseName fd.name}`")
   let ps := fd.params.filter (·.conv != .out)
   if fd.raises || ps.length > 1 then outside
+  let old := (← get).store.size
   let args ← ps.mapM fun p => do
     let some (v, _) := foreignResult prog foreignDepth p.ty (given .uint64 x) | outside
     alloc v
   let number ← hide unended
   writeWords tid [number]
   let result := (number - 1).toNat
-  modify fun m => { m with threads := { m.threads with
-    others := m.threads.others + 1, made := ⟨fd, args, result⟩ :: m.threads.made } }
+  modify fun m =>
+    let races := m.threads.races.getD (Races.begin old)
+    { m with threads := { m.threads with
+      others := m.threads.others + 1, made := ⟨races.count, fd, args, result⟩ :: m.threads.made,
+      races := some (races.start result) } }
   turn
   pure (given .int32 0)
 

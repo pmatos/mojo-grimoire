@@ -9,6 +9,7 @@ import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Pausing
 import MojoSpec.Interp.Turn
 import MojoSpec.Interp.InitReturns
+import MojoSpec.Interp.Races
 import MojoSpec.Interp.Threads
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
@@ -94,6 +95,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Core.FileText "The texts of files and paths" MojoSpec.Core.FileText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Pausing "Execution in parts" MojoSpec.Interp.Pausing (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Races "Data races" MojoSpec.Interp.Races (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.InitReturns "The returns of an initializer" MojoSpec.Interp.InitReturns (level := 1)}
 

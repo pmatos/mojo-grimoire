@@ -42,6 +42,7 @@ def locationStart (loc : Nat) (ty : Ty) : EvalM Nat := do
   if let some i := (← get).book.places[loc]? then return ← entryStart i
   let i ← newEntry ty ⟨loc, []⟩
   modify fun m => { m with book := { m.book with places := m.book.places.insert loc i } }
+  noteReachable loc
   entryStart i
 
 /-- The address of the first element of the list `es` at `r`, of the type

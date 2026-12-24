@@ -2,8 +2,8 @@ import MojoGrimoire.Parse.Subset
 import MojoGrimoire.Interp.Run
 
 /-!
-Tests of programs with several threads (#2069): their turns, the orders of these,
-and how a run ends. The outputs that do not depend on the order are the
+Tests of programs with several threads (#2069): the orders of their turns, how a
+run ends, and data races. The outputs that do not depend on the order are the
 pinned compiler's.
 -/
 
@@ -28,12 +28,12 @@ private def shared : List String :=
 
 /-- How the program ends whose thread `w` has the body `body` and whose `main`
 has the body `main`, and how many threads could have had each turn. -/
-private def runIt (body main : List String) (order : ThreadOrder := .inTurn) :
+private def runIt (body main : List String) (order : ThreadOrder := .inTurn) (onRace : RaceRule := .stop) :
     Option (Outcome × System) :=
   let lines := shared ++ ["def w(x: Int) abi(\"C\") -> Int:"] ++ body.map ("    " ++ ·) ++
     ["def main():"] ++ main.map ("    " ++ ·)
   match parseSubset ("\n".intercalate lines ++ "\n") with
-  | .ok prog => some (runIn prog { order } 1000000)
+  | .ok prog => some (runIn prog { order, onRace } 1000000)
   | .error _ => none
 
 /-- The orders in which the tests run what does not depend on the order. -/
@@ -41,6 +41,10 @@ private def orders : List ThreadOrder := [.inTurn, .seeded 1, .seeded 2]
 
 private def prints (body main out : List String) : Bool :=
   orders.all fun order => (runIt body main order).any (·.1 == .finished out)
+
+/-- Whether some order leads to a data race. -/
+private def races (body main : List String) : Bool :=
+  orders.any fun order => (runIt body main order).any (·.1 matches .failed (.dataRace _) _)
 
 /-- The outputs of the program in all orders that depart from the order in turn
 at most `most` times, each once. -/
@@ -70,10 +74,25 @@ private def view : List String := ["ref s = at(x)[]"]
     "fence[Ordering.acquire]()", "return s.data + 1"])
   (beside ["s.data = 41", "fence[Ordering.release]()", "s.ready.store[ordering=Ordering.relaxed](1)"])
   ["42 41 [0, 0] 1"]
--- Two threads use different parts of one value.
+-- The same without an order on one of the two sides.
+#guard races (view ++ ["while s.ready.load[ordering=Ordering.relaxed]() == 0:", "    pass", "return s.data + 1"])
+  (beside ["s.data = 41", "s.ready.store(1)"])
+#guard races (view ++ ["while s.ready.load() == 0:", "    pass", "return s.data + 1"])
+  (beside ["s.data = 41", "s.ready.store[ordering=Ordering.relaxed](1)"])
+
+-- # Races
+
+#guard races (view ++ ["s.data += 1", "return 0"]) (beside ["s.data += 1"])
+#guard races (view ++ ["return s.data"]) (beside ["s.data = 1"])
+#guard races (view ++ ["s.xs.append(1)", "return 0"]) (beside ["var n = len(s.xs)", "print(n)"])
+-- Two reads, two elements and two fields are no race.
 #guard prints (view ++ ["return s.data"]) (beside ["var d = s.data", "print(d)"]) ["0", "0 0 [0, 0] 0"]
 #guard prints (view ++ ["s.xs[0] = 1", "return 0"]) (beside ["s.xs[1] = 2"]) ["0 0 [1, 2] 0"]
 #guard prints (view ++ ["s.data = 1", "return 0"]) (beside ["s.xs[1] = 2"]) ["0 1 [0, 2] 0"]
+-- A run can note a race and go on.
+#guard (runIt (view ++ ["s.data += 5", "return 0"]) (beside ["s.data += 5"]) (onRace := .note)).any fun (o, s) =>
+  o == .finished ["0 10 [0, 0] 0"] && s.errorOutput.size > 0
+
 -- # Orders
 
 -- A read and a write of an atomic value are two steps, so an increment can be lost.

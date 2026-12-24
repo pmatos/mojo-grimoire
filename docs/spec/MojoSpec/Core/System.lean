@@ -34,7 +34,8 @@ stands for standard input from the start. The number 1 stands for what the
 program prints, which is no part of its surroundings. The number 2 stands for
 the standard error output, whose texts are kept with them. What the C library
 keeps, such as the number of its last error, stands with them too, and so does
-the order in which the threads of the program take turns.
+the order in which the threads of the program take turns, and what becomes of a
+data race.
 :::
 
 :::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number
@@ -101,7 +102,7 @@ takes them at its end, wherever the position is.
 :::
 
 ```pins
-MojoGrimoire.Core.System 17044094240677137837
+MojoGrimoire.Core.System 17350444037168073015
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 
