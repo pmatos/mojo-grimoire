@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check MojoGrimoire.Elab
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} {c : Nat}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {q prog : Program} [NoCopies q] [NoCopies prog]
   {α β : Type}
 
 /-- The cells of the `mut` parameters, which `muts` tells, of a function whose parameters are `bound`. -/
@@ -54,10 +54,10 @@ def Back (κ : Ctx) (k : Nat) : RetPost := fun r r' s S => k ≤ s.store.size �
 def Left (κ : Ctx) (a : After) (env : Env) (k : Nat) : Post Env Env := fun e E s S => ∃ h, a = some h ∧ E = e ∧ (∃ ext, e = ext ++ env) ∧
   Scope s.store S.store h e ∧ In κ e ∧ Frame κ s.store S.store ∧ k ≤ s.store.size
 
-def BlockOk (q : Program) (n : Nat) : Prop := ∀ {N : Nat}, 8 * n ≤ N → ∀ {κ : Ctx} {env : Env} {h : Held} {b :
+def BlockOk (q : Program) (n : Nat) : Prop := ∀ {κ : Ctx} {env : Env} {h : Held} {b :
     List Stmt} {a : After} {s S : St}
   {t T : Thunk (List Name)}, block q κ.muts h b = some a → Good s S → Scope s.store S.store h env → In κ env → Frame κ s.store S.store →
-  Sim t T 0 (execBlock q n false env b) (execBlock (stripProgram q) N false env (stripBlock b)) s S
+  Sim t T (execBlock q n false env b) (fun N => execBlock (stripProgram q) N false env (stripBlock b)) s S
     (Left κ a env s.store.size) (Back κ s.store.size)
 
 theorem Frame.next (f : Frame κ s.store S.store) (i : In κ env) (size : s.store.size ≤ s'.store.size) (size' : S.store.size ≤ S'.store.size)
@@ -94,18 +94,18 @@ theorem Scope.under {s S : Array Value} : ∀ {ext : Env} {h : Held}, Scope s S 
   | p :: ext, h, sc => by
     cases sc with
     | mark b o sc => exact sc.under
-    | var hx hp ha hl hs hn sc =>
+    | var hx hp ha ht hl hs hn sc =>
       obtain ⟨h₁, h₂, rfl, sc'⟩ := sc.under
       exact ⟨_ :: h₁, h₂, rfl, sc'⟩
 
 theorem ends_same {s S : Array Value} : ∀ {muts : List Bool} {h : Held} {env : Env}, Scope s S h env → (∀ p ∈ env, p.1 ≠ "$frame") →
-    ((muts.zip h).all fun (m, _, c) => !m || c) = true → ∀ l ∈ mutCells muts env, Same s S l
+    ((muts.zip h).all fun (m, _, c) => !m || c.full) = true → ∀ l ∈ mutCells muts env, Same s S l
   | [], _, env, _, _, _, l, hl => by simp [mutCells] at hl
   | m :: muts, h, env, sc, named, k, l, hl => by
     cases sc with
     | nil => simp [mutCells] at hl
     | mark b o sc => exact absurd rfl (named _ (.head _))
-    | @var h env x c b hx hp ha lt same hn sc =>
+    | @var h env x c b hx hp ha ty lt same hn sc =>
       simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true] at k
       rw [mutCells, List.mem_append] at hl
       rcases hl with hl | hl
