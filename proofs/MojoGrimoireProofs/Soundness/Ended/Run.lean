@@ -70,6 +70,10 @@ theorem allOk (good : Ended.program q = true) : ∀ n, AllOk q n := by
         funStep (fun m hm => (all m (Nat.le_of_lt hm)).block), initStep fun m hm => (all m (Nat.le_of_lt hm)).block,
         blockStep fun m hm => ⟨(all m hm).expr, (all m hm).logic, (all m hm).result, (all m hm).operand, (all m hm).made, (all m hm).block⟩⟩
 
+/-- No memory has an address where a program starts. -/
+theorem quiet_start (structs : List StructDecl) (decorators : List (Name × List Decorator)) :
+    Unaddressed (.ofStructs structs decorators) := ⟨rfl, rfl, fun _ _ _ => by simp [AddressBook.ofStructs]⟩
+
 /-- How the run of a program with its ends compares with that of the program without them: the first runs out of its
 budget, or the second is stuck, or they end alike. -/
 inductive Alike : Outcome × System → Outcome × System → Prop
@@ -95,8 +99,9 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
     simp only [Ended.program, Bool.and_eq_true, List.all_eq_true] at good'
     have none : fd.params = [] := by simpa [k] using good'.1.2
     have fine := good'.1.1.1 fd (findFun_mem (by simp [calleeTurns]) k)
-    let s : St := ⟨#[], #[], some system⟩
-    have g : Good s s := ⟨rfl, rfl, rfl, by intro l v e; simp [s] at e, by intro l v e; simp [s] at e⟩
+    let s : St := ⟨#[], #[], some system, _, quiet_start q.structs q.decorators⟩
+    let S : St := ⟨#[], #[], some system, _, quiet_start (stripProgram q).structs (stripProgram q).decorators⟩
+    have g : Good s S := ⟨rfl, rfl, rfl, by intro l v e; simp [s] at e, by intro l v e; simp [S] at e⟩
     let t : Thunk (List Name) := Thunk.mk fun _ => trivialStructs q.structs
     let T : Thunk (List Name) := Thunk.mk fun _ => trivialStructs (stripProgram q).structs
     obtain ⟨K, sim⟩ := (allOk good n).function (t := t) (T := T)
@@ -107,7 +112,7 @@ theorem run_alike (good : Ended.program q = true) (n d : Nat) (system : System) 
     refine ⟨K, fun N D hN hD => ?_⟩
     simp only [Option.map_some]
     change Alike (ended parts ((callFun q n fd []).run (s.at t d)))
-      (ended parts ((callFun (stripProgram q) N (stripFun fd) []).run (s.at T D)))
+      (ended parts ((callFun (stripProgram q) N (stripFun fd) []).run (S.at T D)))
     generalize (callFun q n fd []).run (s.at t d) = p at sim ⊢
     cases sim with
     | fuel => exact .budget

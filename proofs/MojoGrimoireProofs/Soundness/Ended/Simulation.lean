@@ -11,14 +11,23 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp
 
-/-- What two runs compare of their machines. -/
+/-- What the book of addresses holds in a run that asks for none: no memory has an address, all of it may be written,
+and none is an array. -/
+structure Unaddressed (book : AddressBook) : Prop where
+  entries : book.entries = #[]
+  readOnly : book.readOnly = []
+  arrays : ∀ (l : Nat) (u : Ty) (n : Nat), book.arrays[l]? ≠ some (.array u n)
+
+/-- What two runs compare of their machines, and what the interpreter keeps beside. -/
 structure St where
   store : Array Value
   output : Array String
   system : Option System
+  book : AddressBook
+  quiet : Unaddressed book
 
 /-- The machine with the depth `d` left and nothing to unwind. -/
-def St.at (s : St) (t : Thunk (List Name)) (d : Nat) : Machine := ⟨s.store, s.output, d, t, none, [], s.system⟩
+def St.at (s : St) (t : Thunk (List Name)) (d : Nat) : Machine := ⟨s.store, s.output, d, t, none, [], s.system, s.book⟩
 
 /-- The two runs have printed the same, have as many cells, and hold only plain values and structs. -/
 structure Good (s S : St) : Prop where
@@ -329,6 +338,13 @@ theorem Sim.bindLeft {x : EvalM α} {f : α → EvalM γ} {y : Nat → EvalM δ}
   rcases h d with ⟨m, e⟩ | ⟨a, st, e, h⟩
   · rw [e]; exact ⟨0, .fuel⟩
   · rw [e]; exact next a st h d
+
+/-- The explicit run first does something alone, which it is known to end. -/
+theorem Sim.sureLeft {x : EvalM α} {f : α → EvalM γ} {y : Nat → EvalM δ} {a : α} {s' : St} {Q : Post γ δ} (h : Sure t x s a s')
+    (next : Sim t T (f a) y s' S Q R) : Sim t T (x >>= f) y s S Q R := by
+  intro d
+  rw [runReadBind, h d]
+  exact next d
 
 /-- The other run first does something alone. -/
 theorem Sim.bindRight {x : EvalM γ} {y : Nat → EvalM β} {g : Nat → β → EvalM δ} {b : β} {S' : St}

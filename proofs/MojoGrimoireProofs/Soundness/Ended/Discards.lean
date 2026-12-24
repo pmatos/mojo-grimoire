@@ -26,6 +26,64 @@ theorem Own.unwind {step : EvalM Env} {P : Env → St → Prop} (own : Own t ste
   · intro r m e
     rcases this with ⟨m, e'⟩ | ⟨a, st, e', -⟩ <;> rw [e'] at e <;> cases e
 
+/-- What the explicit run does alone where all that it leaves is known: `x` from `s` runs out of its budget, or gives `a` and
+leaves `s'`. -/
+def Leaves (t : Thunk (List Name)) (x : EvalM α) (s : St) (a : α) (s' : St) : Prop :=
+  ∀ d, (∃ m, x.run (s.at t d) = (.error (.error .outOfFuel), m)) ∨ x.run (s.at t d) = (.ok a, s'.at t d)
+
+theorem Own.leaves {x : EvalM α} {a : α} (h : Own t x s fun b s' => b = a ∧ s' = s) : Leaves t x s a s := by
+  intro d
+  rcases h d with h | ⟨_, _, e, rfl, eq⟩
+  · exact .inl h
+  · rw [eq] at e; exact .inr e
+
+theorem Leaves.fuel {a : α} {s' : St} : Leaves t (fail .outOfFuel) s a s' := fun _ => .inl ⟨_, rfl⟩
+
+theorem Leaves.bind {x : EvalM α} {f : α → EvalM γ} {a : α} {b : γ} {s' s'' : St} (h : Leaves t x s a s') (next : Leaves t (f a) s' b s'') :
+    Leaves t (x >>= f) s b s'' := by
+  intro d
+  rw [runReadBind]
+  rcases h d with ⟨m, e⟩ | e
+  · exact .inl ⟨m, by rw [e]⟩
+  · rw [e]; exact next d
+
+theorem Leaves.nested (l : Nat) {x : EvalM α} {a : α} {s' : St} (h : Leaves t x s a s') : Leaves t (nested l x) s a s' := by
+  intro d
+  by_cases enough : l ≤ d
+  · rw [run_nested enough]
+    rcases h (d - l) with ⟨m, e⟩ | e
+    · exact .inl ⟨m, by rw [e]⟩
+    · rw [e]
+      refine .inr ?_
+      change (Except.ok a, s'.at t (d - l + l)) = _
+      rw [Nat.sub_add_cancel enough]
+  · rw [runReadNested, ite_eq_left (by change d < l; omega)]
+    exact .inl ⟨_, rfl⟩
+
+/-- The explicit run first does something alone, whose end is known. -/
+theorem Sim.leavesLeft {R : RetPost} {x : EvalM α} {f : α → EvalM γ} {y : Nat → EvalM δ} {a : α} {s' : St} {Q : Post γ δ} (h : Leaves t x s a s')
+    (next : Sim t T (f a) y s' S Q R) : Sim t T (x >>= f) y s S Q R := by
+  intro d
+  rw [runReadBind]
+  rcases h d with ⟨m, e⟩ | e
+  · rw [e]; exact ⟨0, .fuel⟩
+  · rw [e]; exact next d
+
+theorem Sure.leaves {x : EvalM α} {a : α} {s' : St} (h : Sure t x s a s') : Leaves t x s a s' :=
+  fun d => .inr (h d)
+
+theorem Leaves.unwind {step : EvalM Env} {e : Env} {s' : St} (leaves : Leaves t step s e s') {release : Env → EvalM Unit}
+    {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit} {st : Stmt} {rest : List Stmt} :
+    Leaves t (unwindStep env release destroy drop st rest step) s e s' := by
+  intro d
+  have := leaves d
+  rw [run_unwind_other (step := step)]
+  · exact this
+  · intro r m e
+    rcases this with ⟨m, e'⟩ | e' <;> rw [e'] at e <;> cases e
+  · intro r m e
+    rcases this with ⟨m, e'⟩ | e' <;> rw [e'] at e <;> cases e
+
 theorem Sim.unwindLeft {step : EvalM Env} {y : Nat → EvalM β} {Q : Post Env β} {R : RetPost} (sim : Sim t T step y s S Q)
     {release : Env → EvalM Unit}
     {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit} {st : Stmt} {rest : List Stmt} :
@@ -99,8 +157,8 @@ theorem simVar {x : EvalM α} {P : α → Prop} (own : Own t x s fun a s' => P a
     simp only [Result.read, readRef, bind_assoc]
     refine Sim.bindRight (detInspect path cell).det ?_
     rw [is]
-    simp only [readValue, Value.initialized]
-    exact Sim.stuckRight
+    simp only [readValue, Value.initialized, whole_direct path, Bool.and_false, Bool.false_eq_true, ite_false, Bool.not_true, bind_assoc]
+    exact Sim.bindRight (detGone b.ref).det Sim.stuckRight
   · exact Sim.apart own (detFlat look path fl cell st) fun a st ⟨p, f⟩ => ⟨f.good g rfl rfl, p, fl, f.moves⟩
 
 /-- The result of an expression beside its value in the other run. -/

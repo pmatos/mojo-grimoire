@@ -20,7 +20,7 @@ scalar of it: a scalar variable, a field of a struct parameter, or an
 element of a list variable. -/
 inductive OperandAt (store : Array Value) (t : Ty) : Operand → Prop where
   | val {v} (typed : ValueOf t v) : OperandAt store t (.val v)
-  | loc {loc path c w} (slot : store[loc]? = some c) (part : c.get path = some w)
+  | loc {loc path c w} (slot : store[loc]? = some c) (part : c.part path = some w)
       (typed : ScalarValue t w) : OperandAt store t (.loc ⟨loc, path⟩)
 
 /-- All scalar operands load at the ordinary rank. -/
@@ -41,16 +41,16 @@ theorem OperandAt.overwrite {fields env store store' t o} (h : OperandAt store t
 
 /-- The part of a cell at a path, inspected with no change. -/
 theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]? = some c)
-    (part : c.get r.path = some w) : ReadOnly (inspectRef r) m w := by
+    (part : c.part r.path = some w) : ReadOnly (inspectRef r) m w := by
   intro depth
   left
   have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, part]
+  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get part]
   rfl
 
 /-- A scalar at a path of a cell is read with no change. -/
 theorem readPart {m : Machine} {r : Ref} {c w : Value} {t : Ty} (slot : m.store[r.loc]? = some c)
-    (part : c.get r.path = some w) (typed : ScalarValue t w) (elements : Bool := true) :
+    (part : c.part r.path = some w) (typed : ScalarValue t w) (elements : Bool := true) :
     ReadOnly (readRef r elements) m w := by
   unfold readRef readValue
   refine (inspectPart slot part).bind ?_
@@ -66,7 +66,7 @@ depth without changing the machine. -/
 theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
     (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef ⟨loc, []⟩ elements) m w := by
   let b : Binding := ⟨⟨loc, []⟩, true, t, false, none⟩
-  have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
+  have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.part]
   exact readSlot at_ typed elements
 
 /-- A known plain variable gives its reference at every fuel. -/

@@ -167,7 +167,9 @@ theorem ownFromVar {x : Name} {b : Binding} (at1 : At1 s.store env x b v) (n : N
     refine (detRead at1.path at1.cell at1.flat true).own.and fun a st ⟨e, e'⟩ => ?_
     subst e
     cases (congrArg St.store e' : st = _)
-    rw [at1.flat.copied]
+    refine (sureCopied _ _ _ _).own.and fun a st ⟨e, e'⟩ => ?_
+    subst e
+    cases (congrArg St.store e' : st = _)
     exact .pure ⟨rfl, .refl⟩
 
 theorem detFromVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
@@ -186,8 +188,7 @@ theorem detFromVar {x : Name} {b : Binding} (at1 : At1 S.store env x b v) :
     refine ⟨S.store, ?_, .refl⟩
     simp only [Bool.false_eq_true, ite_false]
     refine (detRead at1.path at1.cell at1.flat true).det.bind ?_
-    simp only [at1.flat.copied]
-    exact .pure
+    exact (detCopied _ _).bind .pure
 
 /-- A computation of the other run that gives a value and changes nothing may be left out. -/
 theorem Sim.skipRight {α β δ : Type} {x : EvalM α} {y : Nat → EvalM β} {g : Nat → β → EvalM δ} {b : β} {Q : Post α δ}
