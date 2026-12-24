@@ -36,7 +36,7 @@ abbrev ExtraBinding (building : Bool) (prog : Program) (store : Array Value)
   | true => v.access = .constructing ∧ b.alias = false ∧ b.ref.path = [] ∧
       ∃ w, store[b.ref.loc]? = some w ∧ (∀ t, ¬ ScalarValue t w) ∧
         ∀ {q : Path} {u : Ty}, FieldPath prog v.ty (q.map Step.field) u →
-          initialized v.uninit q = true → ∃ part, w.get (q.map Step.field) = some part ∧ WholeValue prog u part
+          initialized v.uninit q = true → ∃ part, w.part (q.map Step.field) = some part ∧ WholeValue prog u part
 
 /-- The checker's variables `vars` and the environment `env` name the same
 variables, each once. A local is bound at a cell root and a borrowed part
@@ -96,7 +96,7 @@ theorem lookupScalar {prog store vars env} (frame : ScalarFrameAt parts prog sto
     {x : Name} {v : VarState} (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
     (scalar : v.ty = .int ∨ v.ty = .bool) (init : initialized v.uninit [] = true) :
     ∃ r c w, env.lookup x = some (partBinding r v) ∧ store[r.loc]? = some c ∧
-      c.get r.path = some w ∧ ScalarValue v.ty w := by
+      c.part r.path = some w ∧ ScalarValue v.ty w := by
   have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
   obtain ⟨r, w, lookup, held, cell⟩ := frame.lookupAny (List.mem_of_find?_eq_some found) access
   obtain ⟨c, slot, read⟩ := Option.bind_eq_some_iff.mp held

@@ -166,10 +166,10 @@ theorem cleanupRoot {prog : Program} {fuel : Nat} {m : Machine} {env : Env}
   simp only [binding, ite_true, destroyRef]
   apply (inspectRoot slot).bindExec
   by_cases empty : w.empty = true
-  · simp only [empty, Bool.and_self, ite_true]
+  · simp only [empty, Bool.true_or, Bool.and_self, ite_true]
     exact Executes.pure ⟨bindings, Confined.refl env m.store⟩
   · have scalar : LocalValue t w := held.resolve_left (by rintro rfl; exact empty rfl)
-    simp only [Bool.true_and, empty, scalar.blank]
+    simp only [Bool.true_or, Bool.true_and, empty, scalar.blank]
     apply (writeRoot slot .uninit).bind
     intro _ state stored
     have valid : entry.2.ref.loc < m.store.size := by
