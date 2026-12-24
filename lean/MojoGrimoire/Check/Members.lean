@@ -48,6 +48,20 @@ def fieldTy (sd : StructDecl) (f : Name) : Option Ty :=
 def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
   sd.methods.find? (·.name == m)
 
+/-- Whether the operation at the top of `e` is a call that is declared to
+raise, where `tyOf` gives the type of a place. The place that it is assigned
+to takes the result once it is there. -/
+def raisesAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
+  | .withDrops e .. => raisesAtTop prog tyOf e
+  | .call f _ => match findFun prog f with
+    | some fd => fd.raises
+    | none => (calleeStruct prog f).any (·.init.any (·.raises))
+  | .callValue (.fn _ _ effect) _ _ => effect == .mayRaise
+  | .method p m _ => match tyOf p with
+    | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).any (·.raises)
+    | _ => false
+  | _ => false
+
 /-- The members that the struct `sd` has without declaring them: those that
 every struct has, and those that its traits give. -/
 def implicitMembers (sd : StructDecl) : List Name :=
