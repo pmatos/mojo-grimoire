@@ -315,7 +315,7 @@ MojoGrimoire.Check.indicesOf 5636966562084751160
 
 MojoGrimoire.Check.checkIndex 11433511301009588367
 
-MojoGrimoire.Check.requireOwnOrigin 2059210366371830444
+MojoGrimoire.Check.requireOwnOrigin 15198747081537809520
 
 MojoGrimoire.Check.typePlace 12194300373221284431
 

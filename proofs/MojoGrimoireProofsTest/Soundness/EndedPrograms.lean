@@ -3,15 +3,17 @@ import MojoGrimoireGen.Scalar
 import MojoGrimoire.Parse.Infer
 import MojoGrimoireProofs.Soundness.Ended.Run
 import MojoGrimoireProofsTest.Soundness.Fragments
+import MojoGrimoireProofsTest.Soundness.ListPrograms
 
 /-!
-The tested property that the elaboration of an accepted scalar program
-passes `Ended.program`, so that `elaborated_alike` holds of it. No theorem
-says so: the elaborator's many ways to end a value make its proof long. The
-programs are those that `MojoGrimoireGen.Scalar` generates from fixed seeds,
-and the programs of the conformance suite with a file of their own that are
-in `ScalarFunctions` and accepted (`worthReading`). Each must also print the same without
-its ends.
+The tested property that the elaboration of an accepted scalar program, or
+of one with lists of numbers and truth values, passes `Ended.program`, so
+that `elaborated_alike` holds of it. No theorem says so: the elaborator's
+many ways to end a value make its proof long. The programs are those that
+`MojoGrimoireGen.Scalar` and `ListPrograms` generate from fixed seeds, and
+the programs of the conformance suite with a file of their own that are in
+`ScalarFunctions` and accepted (`worthReading`). Each must also print the
+same without its ends.
 -/
 
 namespace MojoGrimoireTest.Soundness.EndedPrograms
@@ -21,6 +23,12 @@ open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Elab M
 
 /-- The seeds that every build checks. -/
 def seeds : List Nat := List.range 300
+
+/-- The programs with lists that every build checks: the generated ones that the checker accepts. -/
+def listPrograms : List (String × Program) :=
+  (List.range 200).filterMap fun seed => (runG ListPrograms.genProgram seed).bind fun raw =>
+    let prog := inferRaw raw
+    if (checkProgram prog).isOk then some (s!"list seed {seed}", prog) else none
 
 /-- What the elaboration of the accepted program `prog` breaks. A run that
 takes more fuel than this is not compared. -/
@@ -55,11 +63,14 @@ open Lean Elab Command in
   unless generated.length == seeds.length do throwError "the generator failed"
   -- A test that reads no program passes for nothing.
   unless suite.size ≥ 80 do throwError m!"only {suite.size} scalar programs were found in the suite"
-  let failures := (generated ++ suite.toList).filterMap fun (name, prog) =>
+  let lists := listPrograms
+  unless lists.length ≥ 120 && lists.all fun (_, prog) => decide (ListFunctions.v2 prog) do
+    throwError m!"{lists.length} programs with lists are accepted, or one of them is not in `ListFunctions`"
+  let failures := (generated ++ lists ++ suite.toList).filterMap fun (name, prog) =>
     match problems prog with
     | [] => none
     | ps => some s!"{name}: {", ".intercalate ps}"
   unless failures.isEmpty do
-    throwError m!"{failures.length} scalar programs break the property:\n" ++ "\n".intercalate failures
+    throwError m!"{failures.length} programs break the property:\n" ++ "\n".intercalate failures
 
 end MojoGrimoireTest.Soundness.EndedPrograms

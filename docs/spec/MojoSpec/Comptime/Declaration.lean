@@ -23,7 +23,7 @@ to destroy it, such as `Deinitable`.
 ```pins
 MojoGrimoire.Comptime.declaredConstants 6207194361245394333
 
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
+MojoGrimoire.Comptime.declaredPromises 4331371012323338093
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 ```

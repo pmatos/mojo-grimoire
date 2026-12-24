@@ -74,6 +74,7 @@ import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.InferStmt
 import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.InferUnpack
+import MojoSpec.Parse.TypeOf
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
@@ -254,6 +255,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.KeptTargets "What the places of a pattern keep" MojoSpec.Parse.KeptTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TypeOf "The type of an expression" MojoSpec.Parse.TypeOf (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

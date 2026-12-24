@@ -48,12 +48,12 @@ def destroyed (prog : Program) : Ty → Bool
 that has no value there needs one of its type in the struct. Each
 field needs a type whose values can be destroyed. -/
 def declaredPromises (r : Reader) (sd : StructDecl) : M Unit := do
-  let source := (← get).source
+  let { source, cut, .. } ← get
   let self := Ty.struct sd.name
   let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
   for tr in conformedTraits source sd do
     for c in source.constants do
-      if c.owner == some tr.name && c.value.isNone then
+      if !cut && c.owner == some tr.name && c.value.isNone then
         let wrong : CheckError := .traitConformance sd.name tr.name
         match ← memberOf self c.name with
         | none => addError wrong

@@ -133,7 +133,9 @@ be destroyed (`checkAbandoned`).
 * $`\mathsf{ref}~x = e` binds $`x` to a reference, as the next section
   says. A binding through a consumed temporary retains its uninitialized
   origin. The name $`x` may not hide a variable in scope either, and the own
-  expression of $`e` is typed before that is reported (`valueOwn`);
+  expression of $`e` is typed before that is reported (`valueOwn`). A
+  $`\mathsf{ref}` in a pattern, as in $`\mathsf{ref}~a, b = t`, gives
+  references that only read, even when $`t` may change (`patternPart`);
 * $`x = e`, and $`x \mathrel{op}= e`, which inference reads so, where
   $`x` is a struct or a function of the program, or a name of the
   standard library's prelude that the program does not hide, and no
@@ -277,7 +279,7 @@ MojoGrimoire.Check.checkAssign 185417831217421211
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 17003220171984511158
+MojoGrimoire.Check.checkSimple 11748347088881055567
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

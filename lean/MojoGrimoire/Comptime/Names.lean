@@ -72,19 +72,6 @@ def isPlainType (source : Program) (t : Ty) : Bool :=
 /-- Whether `t` is the type of a number, a truth value or a text. -/
 def isBasic (t : Ty) : Bool := t matches .num _ | .bool | .string
 
-/-- The declaration of the constant with the key `key`, in the scope of `within`,
-whatever values its parameters have. A constant of a block has a key of its own. -/
-def declarationOf (key : Name) (within : FunDecl) : Name :=
-  if key.startsWith "$" then key
-  else if key.endsWith "]" then within.name
-  else match key.splitOn "." with
-    | [x] => x
-    | parts => within.name ++ "." ++ parts.getLastD key
-
-/-- How many values of one constant may each need the next. More of them mean
-that its declaration needs itself, as in `comptime A[n: Int]: Int = A[n - 1]`. -/
-def nestedLimit : Nat := 100
-
 /-- What the value `e` of a constant is, whose type was written as `t` and is
 `t'`, if it has one. -/
 def declaredMeaning (r : Reader) (sc : Scope) (t t' : Ty) (e : Expr) : M Meaning := do
@@ -97,30 +84,29 @@ def declaredMeaning (r : Reader) (sc : Scope) (t t' : Ty) (e : Expr) : M Meaning
   pure m
 
 /-- The value of the constant `m`, which is computed once, from its own scope. A
-constant that needs its own value, or whose declaration needs itself without
-end (`nestedLimit`), is `recursiveStruct`. A value of another type than the
-declared one has its own errors first. -/
+constant that needs its own value is `recursiveStruct`, and so is one with
+parameters that needs itself with other arguments (`forceOf`). A value of
+another type than the declared one has its own errors first. -/
 def compute (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key t e names within wrap := m | pure m
   let st ← get
   if let some m := st.computed.lookup key then return m
-  let declaration := declarationOf key within
-  let around := st.open_.countP (·.2 == declaration)
-  if st.open_.any (·.1 == key) || around ≥ nestedLimit then reject sc (.recursiveStruct key)
-  modify fun st => { st with open_ := (key, declaration) :: st.open_ }
-  let sc : Scope := { names, within, wrap, static := true }
+  if st.open_.contains key then reject sc (.recursiveStruct key)
+  modify fun st => { st with open_ := key :: st.open_ }
+  let sc : Scope := { names, within, wrap, static := true, finding := sc.finding }
   let t' ← if t == .unknown then pure t else r.ty sc t
   let m ← caught (declaredMeaning r sc t t' e) fun err => do
     let _ ← r.meaning sc .unknown e
     let error := Expr.call (← marked err) []
     addExtra (.expr error)
     pure (.value error .unknown)
-  modify fun st => { st with open_ := st.open_.erase (key, declaration), computed := (key, m) :: st.computed }
+  modify fun st => { st with open_ := st.open_.erase key, computed := (key, m) :: st.computed }
   pure m
 
 /-- Declares the function that checks the constant `m`, if there is none yet,
 and gives its name. A type that names a struct of the program is checked as
-that of a variable. -/
+that of a variable, but for `type_of(e)`, which is checked where the variables of
+`e` are in scope. -/
 def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   let .later key _ _ _ within _ := m | pure ""
   if let some f := (← get).checkers.lookup key then return f
@@ -129,7 +115,9 @@ def checkerOf (r : Reader) (sc : Scope) (m : Meaning) : M Name := do
   modify fun st => { st with checkers := (key, f) :: st.checkers }
   let wrong ← caught (do
       match ← compute r sc m with
-      | .type t => if !(Ty.structNames t).isEmpty then addExtra (.decl "check__type" t none)
+      | .type t =>
+        let ss := Ty.structNames t
+        if !ss.isEmpty && !ss.any (·.startsWith "type_of(") then addExtra (.decl "check__type" t none)
       | .value e .unknown => if ← isCheck e then addExtra (.expr e)
       | _ => pure ()
       pure []) fun e => do pure [Stmt.expr (.call (← marked e) [])]
@@ -147,7 +135,7 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   let .later key .. := m | pure m
   unless (← get).checking do return ← compute r sc m
   let check := Expr.call (← checkerOf r sc m) []
-  let inside := (← get).open_.any (·.1 == key)
+  let inside := (← get).open_.contains key
   let v ← caught (some <$> compute r sc m) fun e => do
     -- The check meets the cycle itself, after what it needs before.
     if inside then
@@ -160,6 +148,32 @@ def force (r : Reader) (sc : Scope) (m : Meaning) : M Meaning := do
   if wrong then return .value check .unknown
   addExtra (.expr check)
   pure (v.getD m)
+
+/-- How many values of one constant may each need the next through a parameter,
+as that of `B[B[A]].C` needs that of `B[A].C` when `C` is `Self.X.C + 1`. -/
+def nestedLimit : Nat := 100
+
+/-- What `m` is, the constant that the declaration `c` gives: `force`, where
+no constant names its own declaration, whatever its arguments. A function that
+it calls may, as its body is read by itself, and so may a type that a parameter
+stands for (`passed`), which the declaration does not name. -/
+def forceOf (r : Reader) (sc : Scope) (c : Name) (m : Meaning) (passed : Bool := false) : M Meaning := do
+  unless m matches .later .. do return m
+  let around := sc.finding.count c
+  if around > (if passed then nestedLimit else 0) then reject sc (.recursiveStruct c)
+  force r { sc with finding := c :: sc.finding } m
+
+/-- Whether a parameter in brackets of the declaration around `sc`, or of its
+struct, stands for the type `t`. -/
+def isGiven (sc : Scope) (t : Ty) : M Bool := do
+  let holds (ms : List (Name × Meaning)) : Bool := ms.any fun
+    | ("Self", _) => false
+    | (_, .type u) => u == t
+    | _ => false
+  let own ← match sc.names.lookup "Self" with
+    | some (.type (.struct s)) => pure (((← get).structs.lookup s).elim [] (·.2))
+    | _ => pure []
+  pure (holds sc.names || holds own)
 
 /-- The mark of the error `e` of a use of the constant that is `v`, whose own
 errors come before it. -/

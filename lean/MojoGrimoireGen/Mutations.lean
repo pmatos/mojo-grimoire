@@ -1,7 +1,7 @@
 import MojoGrimoireGen.Reject
 import MojoGrimoireGen.Closures
 import MojoGrimoire.Comptime.Program
-import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Comptime.Expand
 import MojoGrimoire.Core.Foreign
 
 /-!

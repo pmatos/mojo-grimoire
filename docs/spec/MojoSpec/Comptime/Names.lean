@@ -23,17 +23,23 @@ for each part of `e`. A constant that a trait declares without a value is known
 of a type parameter with that trait only by its type or its bounds.
 :::
 
-:::readable MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.isBasic MojoGrimoire.Comptime.declarationOf MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.declaredMeaning MojoGrimoire.Comptime.compute
+:::readable MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.isBasic MojoGrimoire.Comptime.declaredMeaning MojoGrimoire.Comptime.compute
 *Rule: a constant is computed when it is used.* It is computed at most once
 for each set of values of the parameters around it, in the scope of its own
 declaration. A constant that nothing uses is checked, but not computed. One
-that needs its own value is `recursiveStruct`, and so is one whose declaration
-needs itself without end, as in `comptime A[n: Int]: Int = A[n - 1]`. The
-constant `C` of `B[B[A]]` may need the `C` of `B[A]`, since that comes to an
-end. A constant with a declared type
+that needs its own value is `recursiveStruct`. A constant with a declared type
 holds a value of that type, or a type when that is a trait, so
 `comptime C: Int = Int` is `typeMismatch`. A parameter in brackets does not
 convert: with `[N: Int]`, `comptime K: Bool = N` is `typeMismatch` too.
+:::
+
+:::readable MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.forceOf MojoGrimoire.Comptime.isGiven
+*Rule: a constant does not name itself.* A constant with parameters, or of a
+struct with parameters, that needs itself with other ones is `recursiveStruct`
+too, as in `comptime F[n: Int] = n * F[n - 1]`. A constant may call a function
+whose body needs the constant again. It may also need itself through a type that
+a parameter stands for: with `comptime C: Int = Self.X.C + 1` in a struct
+`B[X: T]`, the `C` of `B[B[A]]` needs that of `B[A]`, and `B` does not name itself.
 :::
 
 :::readable MojoGrimoire.Comptime.checkerOf MojoGrimoire.Comptime.force MojoGrimoire.Comptime.markedUse
@@ -88,7 +94,7 @@ MojoGrimoire.Comptime.constantOf 15713614287339604202
 
 MojoGrimoire.Comptime.promised 12231161122837599063
 
-MojoGrimoire.Comptime.force 1140155459775620909
+MojoGrimoire.Comptime.force 8457803810505065450
 
 MojoGrimoire.Comptime.memberOf 7209269443240763368
 
@@ -106,15 +112,17 @@ MojoGrimoire.Comptime.dynamicError 12617692517360173433
 
 MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 
-MojoGrimoire.Comptime.compute 984511388441418862
+MojoGrimoire.Comptime.forceOf 8211945508216084212
 
-MojoGrimoire.Comptime.checkerOf 9340969247253369246
+MojoGrimoire.Comptime.compute 14981228321074564138
+
+MojoGrimoire.Comptime.checkerOf 3204071274765615411
 
 MojoGrimoire.Comptime.markedUse 11389480625134654546
-
-MojoGrimoire.Comptime.declarationOf 6002409028218170664
 
 MojoGrimoire.Comptime.nestedLimit 6020195918978852370
 
 MojoGrimoire.Comptime.declaredMeaning 13008362897799805142
+
+MojoGrimoire.Comptime.isGiven 3210727148293896283
 ```

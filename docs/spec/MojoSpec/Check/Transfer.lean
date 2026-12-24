@@ -53,7 +53,8 @@ stands leaves its place so once that literal is built (`loadStanding`),
 so `var q: List[List[Int]] = [b^]` followed by `print(b)` is
 $`\mathsf{uninitializedUse}`. The parts of $`T` strictly below
 it and of $`P` at or below it are removed, and $`T` records the touches
-of this move (`touchedAfterMove`). The value in $`p` must have an origin
+of this move (`touchedAfterMove`). The transfer of a constant
+(`constantPlace`) is $`\mathsf{transferFromConstant}`. The value in $`p` must have an origin
 of its own. An element of a list or an
 array, or a part of one, cannot be transferred out, nor can a value
 through a reference bound with `ref`, even one that may be changed, nor
@@ -86,7 +87,7 @@ MojoGrimoire.Check.copyPlace 3917276739886927738
 
 MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
-MojoGrimoire.Check.requireMovable 4050260107232740879
+MojoGrimoire.Check.requireMovable 2264020316388725305
 
 MojoGrimoire.Check.requireTransferable 18237040529791206466
 

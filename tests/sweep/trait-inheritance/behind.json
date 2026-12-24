@@ -72,7 +72,6 @@
     "trait-inheritance/rf_default_other_args": 2057,
     "trait-inheritance/rf_default_other_sig": 2057,
     "trait-inheritance/rf_inherit_alias": 2057,
-    "trait-inheritance/rf_inherit_struct": 2057,
     "trait-inheritance/rf_nested_trait": 2057,
     "trait-inheritance/rf_static_two": 2057,
     "trait-inheritance/rf_trait_method_where": 2057,

@@ -41,7 +41,8 @@ own place.
 *Rule: the first round.* What no use has brought forward is looked at in
 rounds, each in the order of the text. In the first, a function has its
 signature looked at, then its decorators that mean nothing, and then its body,
-one overload after the other, and a struct its traits and what it holds. Then
+one overload after the other, and a struct its traits and what it holds. A
+trait that declares a field is an error here, whatever the type of the field. Then
 comes a constant that a trait declares twice, or beside a method of its name:
 for the trait itself, and for each struct that has it.
 :::
@@ -80,9 +81,9 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 18437593325646211162
+MojoGrimoire.Check.firstRound 15219049210463985621
 
-MojoGrimoire.Check.secondRound 13398047935592738781
+MojoGrimoire.Check.secondRound 13256273058109767498
 
 MojoGrimoire.Check.lastRound 8232518313197780029
 

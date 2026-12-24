@@ -81,7 +81,6 @@
     "c-calls/noprint_close": 1907,
     "c-calls/noprint_write": 1907,
     "c-calls/noret_use": 1907,
-    "c-calls/ord_inst": 1907,
     "c-calls/own_char": 1907,
     "c-calls/own_longlong": 1907,
     "c-calls/own_ulong": 1907,

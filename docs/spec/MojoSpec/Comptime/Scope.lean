@@ -86,7 +86,7 @@ value of it is copied, moved or destroyed only when a bound says so.
 
 MojoGrimoire.Comptime.Meaning 3318371817541729146
 
-MojoGrimoire.Comptime.Scope 15698792529307971818
+MojoGrimoire.Comptime.Scope 6902494452411747149
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -96,7 +96,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 6164396667542920394
+MojoGrimoire.Comptime.State 16127675741733679311
 
 MojoGrimoire.Comptime.M 10323409292544954956
 

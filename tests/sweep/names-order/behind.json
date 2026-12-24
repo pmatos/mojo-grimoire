@@ -18,10 +18,6 @@
     "names-order/ge_loc_span_ftype": 1597,
     "names-order/gt_l_cond_copy_ftype": 1597,
     "names-order/gt_l_cond_mov_ftype": 1597,
-    "names-order/gt_ll_cond_copy_ftype": 1597,
-    "names-order/gt_ll_cond_mov_ftype": 1597,
-    "names-order/gt_p_cond_copy_ftype": 1597,
-    "names-order/gt_p_cond_mov_ftype": 1597,
     "names-order/operator_ever_more": 2052,
     "names-order/random_26": 1597,
     "names-order/random_56": 1597,
@@ -36,6 +32,9 @@
     "names-order/twice_ct_use_pf": 1597,
     "names-order/twice_trait_j": 1597,
     "names-order/twice_use_val_before_pc": 1597,
-    "names-order/twice_use_val_before_pf": 1597
+    "names-order/twice_use_val_before_pf": 1597,
+    "names-order/type_of_as_value": 1509,
+    "names-order/type_of_called": 1509,
+    "names-order/type_of_unknown_unused": 1509
   }
 }

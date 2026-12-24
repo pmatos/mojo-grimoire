@@ -28,7 +28,7 @@ each set of them, since each has a type of its own. The methods that the languag
 of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.instanceLimit MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
+:::readable MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
@@ -36,7 +36,8 @@ trait promises, come with it, and so do the cases of an `enum` or a `union`; any
 other method is reached when something calls it. The struct writes itself
 under the name that says its parameters. So a method of `P[n]` that gives a
 `P[n + 1]` does no harm until it is called. An operator of `P[n]` that gives one
-needs ever more structs, and such a program is outside this semantics.
+needs ever more structs: such a program is outside this semantics, after
+`mostInstances` of them.
 :::
 
 :::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.mayCall MojoGrimoire.Comptime.Slot.mayRun MojoGrimoire.Comptime.drainFor
@@ -68,7 +69,7 @@ MojoGrimoire.Comptime.installMethod 10328844475858840414
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 8298111671104795508
+MojoGrimoire.Comptime.requestStruct 18009886634957677055
 
 MojoGrimoire.Comptime.requestMethod 5762142434054089095
 
@@ -86,5 +87,5 @@ MojoGrimoire.Comptime.signature 4654701159532102078
 
 MojoGrimoire.Comptime.calledIn 15691668759741839749
 
-MojoGrimoire.Comptime.instanceLimit 6151219525494228257
+MojoGrimoire.Comptime.mostInstances 3711830000592913950
 ```

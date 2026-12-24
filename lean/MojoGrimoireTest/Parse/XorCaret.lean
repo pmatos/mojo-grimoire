@@ -43,12 +43,12 @@ private def shows (e : String) : Ran :=
 #guard withX "print(~)" == .error 3 "expected an expression"
 #guard withX "var y = x^ \"a\"" matches .ok (.rejected ⟨"main", .typeMismatch ..⟩)
 #guard withX "var y = x^ True" matches .ok (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard withX "var y = x^ not True" matches .ok (.rejected ⟨"main", .typeMismatch ..⟩)
 
 -- An operator that starts no operand does not make `^` a transfer again:
--- the compiler rejects these three too.
+-- the compiler rejects these two too.
 #guard withX "var y = x^ * 2" == .error 3 "expected an expression"
 #guard withX "var y = x^ == 3" == .error 3 "expected an expression"
-#guard withX "var y = x^ not True" == .error 3 "`not` is a keyword"
 
 -- XOR takes any term, not a place alone.
 #guard shows "(x)^ + 1" == .ok (.finished ["2"])

@@ -119,6 +119,8 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     laterDecls prog (← get).structs fd.name
   | .struct i _ => match prog.structs[i]? with
     | some sd => do
+      if sd.trait then
+        if let some (_, t) := sd.fields.head? then throw ⟨sd.name, .invalidType t⟩
       resolveContents prog sd.name
       runTurns (· == .twice sd.name)
     | none => pure ()
@@ -133,8 +135,6 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     let constants (s : Name) (n : Nat) := runTurns fun
       | .member s' before => s == s' && before ≤ n
       | _ => false
-    if sd.trait then
-      if let some (_, t) := sd.fields.head? then throw ⟨sd.name, .invalidType t⟩
     let turns := (membersByName sd ms).filter (!suppliedMethod sd ·.2)
     let ordered := turns.map (·.2)
     for (n, m) in turns do
