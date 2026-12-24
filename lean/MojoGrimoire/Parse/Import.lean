@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Parse.LibraryPackages
 import MojoGrimoire.Parse.TemporarySource
+import Std.Data.HashSet
 
 /-!
 The imports of a file (#1770), without which it has no `Set`.
@@ -86,10 +87,10 @@ def memoryOwn : List Name := (packageRow packageOwn ["std", "memory"]).getD []
 every other module of the library that has one of them, or a name that every
 file has, that name too. -/
 def importable : List (String × List Name) :=
-  let own := modelled.flatMap (·.2) ++ smallNames.map (·.1)
+  let own : Std.HashSet Name := .ofList (modelled.flatMap (·.2) ++ smallNames.map (·.1) ++ "List" :: Check.preludeNames)
+  let apart : Std.HashSet Name := .ofList memoryOwn
   let memory := (modelled.lookup "std.memory").getD []
-  let known (x : Name) := if memoryOwn.contains x then memory.contains x else
-    x != "std" && (own.contains x || x == "List" || Check.preludeNames.contains x)
+  let known (x : Name) := if apart.contains x then memory.contains x else x != "std" && own.contains x
   let passed := libraryTable.map fun (m, ns) => (m, (ns.splitOn " ").filter known)
   (modelled.map fun (m, ns) => (m, (ns ++ (passed.lookup m).getD []).eraseDups)) ++
     passed.filter fun (m, _) => (modelled.lookup m).isNone

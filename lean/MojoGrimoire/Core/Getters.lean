@@ -52,10 +52,10 @@ def setterOf (i : Expr) : Name := if (attribute? i).isSome then "__setattr__" el
 
 /-- The struct and the method that the callee `f` names, when the method is one
 of the pairs, by the name that it is written with: `among` tells which. A
-reflected callee is none, and neither is one whose arguments have turns. A
-name that holds neither is told apart without splitting it. -/
+reflected callee is none, and neither is one whose arguments have turns. Most
+callees name no method with underscores, which is told first. -/
 def pairedCallee (among : Name → Option Name) (f : Name) : Option (Name × Name × Name) := do
-  guard ((f.contains ".__get" || f.contains ".__set") && (calleeTurns f).1.isEmpty)
+  guard ((f.splitOn ".__").length > 1 && (calleeTurns f).1.isEmpty)
   let (s, m, reflected) ← calleeMethod f
   guard !reflected
   return (s, m, ← among (baseName m))
