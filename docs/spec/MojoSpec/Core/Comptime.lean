@@ -37,14 +37,15 @@ value makes is a construction with a mark that no program can write, followed
 by the values of the fields. It runs no initializer that the program declares.
 :::
 
-:::readable MojoGrimoire.Core.signatureKey MojoGrimoire.Core.constMark MojoGrimoire.Core.ctIfCall MojoGrimoire.Core.ctForCall MojoGrimoire.Core.ctAssertCall MojoGrimoire.Core.ctValueCall MojoGrimoire.Core.typeCall MojoGrimoire.Core.typeValue
+:::readable MojoGrimoire.Core.signatureKey MojoGrimoire.Core.constMark MojoGrimoire.Core.ctIfCall MojoGrimoire.Core.ctForCall MojoGrimoire.Core.ctAssertCall MojoGrimoire.Core.ctValueCall MojoGrimoire.Core.expectedMember MojoGrimoire.Core.typeCall MojoGrimoire.Core.typeValue
 *Definition: marks of compile time.* The abstract syntax writes the
 constructs of compile time as those of the running program under a mark that
 no program can write. `comptime if c` is an `if` with the condition
 `$ctif(c)`, and `comptime for x in e` a loop over `$ctfor(e)`.
 `comptime assert c, m` is the call `$ctassert(c, m)`, and `comptime (e)` is
 `$ct(e)`. A type that stands where a value is expected, as in
-`comptime L = List[Int]`, is the argument of `$type`. The parameters of a
+`comptime L = List[Int]`, is the argument of `$type`. `.uint32`, a member
+of the type that is expected where it stands, is `$expected` of its name. The parameters of a
 declaration are kept under its name, `S.m` for the method `m` of `S`, with
 the number of the earlier declarations of that name when there are any.
 :::
@@ -75,6 +76,8 @@ MojoGrimoire.Core.ctValueCall 504861420737984042
 MojoGrimoire.Core.typeCall 3569153324823646529
 
 MojoGrimoire.Core.typeValue 8347281288832622006
+
+MojoGrimoire.Core.expectedMember 4786348529380023397
 
 MojoGrimoire.Core.madeMark 9349384147257307921
 

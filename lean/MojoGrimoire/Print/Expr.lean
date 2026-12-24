@@ -140,6 +140,15 @@ def castText (m : Name) : Ty → String
 (`MojoGrimoire.Check.layoutMethods`), if it is one. -/
 def layoutName? (m : Name) : Option Name := (Check.layoutMethods.find? (·.2 == m)).map (·.1)
 
+/-- The text of a t-string with the arguments `args`, whose texts are `texts`:
+a brace of its own is written twice, and a hole that starts with one has a blank
+before it. -/
+def templateText (args : List Expr) (texts : List String) : String :=
+  let double (s : String) := s.foldl (fun acc c => if c == '{' || c == '}' then (acc.push c).push c else acc.push c) ""
+  let part : (Expr × String) × Nat → String
+    | ((_, s), i) => if i % 2 == 1 then (if s.startsWith "{" then "{ " else "{") ++ s ++ "}" else double ((s.drop 1).dropEnd 1).toString
+  "t\"" ++ String.join ((args.zip texts).zipIdx.map part) ++ "\""
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -169,6 +178,7 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
@@ -199,6 +209,7 @@ def exprText (ctx : Nat) : Expr → String
       capturesText closed (cs.zip (argTexts cs)) ++ result ++ ": " ++ exprText 0 body)
   | .call "$type" [.list t []] => tyText t
   | .call "$layout" args => "{" ++ argsText args ++ "}"
+  | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
@@ -207,6 +218,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
+    else if f == templateCall then templateText args (argTexts args)
     else f ++ "(" ++ argsText args ++ ")"
   | .method (.deref x (.list t es)) m [] =>
     match layoutName? m, t with
@@ -227,9 +239,12 @@ def exprText (ctx : Nat) : Expr → String
   | .list t [.method p m []] =>
     if Check.castMethods.contains m then s!"{placeText p}.{m}[{castText m t}]()"
     else tyText t ++ "(" ++ methodText (placeText p) m [] ++ ")"
-  | .list t es =>
-    if es.any fun | .call f _ => f == Check.fromAddress | _ => false then s!"{tyText t}.{Check.danglingName}()"
-    else tyText t ++ "(" ++ argsText es ++ ")"
+  -- A call of an operation of the type `t` (`Parse.appliedCall`).
+  | .list t [.call f args] =>
+    if f.startsWith staticMark then tyText t ++ "." ++ (f.drop staticMark.length).replace "$" "" ++ "(" ++ argsText args ++ ")"
+    else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
+    else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
+  | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e
   | .temp _ e => exprText ctx e

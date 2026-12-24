@@ -57,6 +57,11 @@ Both types must consist of numbers and `Bool` values, alone or in structs and
 arrays. Bytes of a list, a text, a pointer or an `Optional` are outside the subset.
 :::
 
+:::readable MojoGrimoire.Interp.Value.apart
+*Definition: the memory of a copy.* A copy of a list, or of a value that holds
+one, has memory of its own.
+:::
+
 :::readable MojoGrimoire.Interp.Value.mayHoldList MojoGrimoire.Interp.Value.bufferPath
 *Definition: finding a list's memory.* The elements of a list keep their
 addresses when the list moves to another variable, another list or a field. The
@@ -64,6 +69,8 @@ list is then found by the number that its memory has in the book.
 :::
 
 ```pins
+MojoGrimoire.Interp.Value.apart 15165828571731078140
+
 MojoGrimoire.Interp.AddressEntry 12476239083282875660
 
 MojoGrimoire.Interp.AddressBook 11333694944348047318

@@ -2,6 +2,7 @@ import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Parse.RefCalls
 
 /-!
@@ -74,5 +75,63 @@ def indexWithSelf (owner s : Name) : Name :=
       (lex s).toOption.any (fun ts => ts.any (·.tok == .ident "Self")) then
     s ++ "$" ++ owner
   else s
+
+/-- Reads `()`. -/
+def noArguments : P Unit := do
+  expectSym "("
+  expectSym ")"
+
+/-- Reads what follows the pointer type `t` in an expression: `.unsafe_dangling()`,
+or the arguments that make a pointer, which `args` reads. -/
+def pointerFrom (t : Ty) (args : P (List Expr)) : P Expr := do
+  if (← atSym ".") && (← peek2) == some (.ident Check.danglingName) then
+    let _ ← next
+    let _ ← next
+    noArguments
+    return Check.danglingPointer t
+  expectSym "("
+  return .list t (← args)
+
+/-- Reads `size_of[T]()` or `align_of[T]()`, whose method is `m`, where `type`
+reads `T`. -/
+def layoutQuestion (m : Name) (type : P Ty) : P Expr := do
+  let _ ← next
+  let _ ← next
+  let t ← type
+  expectSym "]"
+  noArguments
+  return .method (← callPlace (Check.danglingPointer (.listIter t (.pointer .changing .untracked)))) m []
+
+/-- Reads `Span[T, o](unsafe_ptr=p, length=n)`, where `type` reads the type and
+`args` the arguments, when that is what comes next. -/
+def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
+  let .ok (.listIter _ (.view access), rest) := type.run (← get) | return none
+  unless [.sym "(", .ident "unsafe_ptr"].isPrefixOf (rest.toks.map (·.tok) |>.take 2) do return none
+  set rest
+  let _ ← next
+  let view := Expr.call "Span" (← args)
+  if access == .reading then return some (.method (← callPlace view) "$reading" []) else return some view
+
+/-- Reads what follows the applied type `t` in an expression: the arguments
+that make a value of it, which `values` reads, or, after an `Atomic[T]`, the
+call of an operation, `.m(…)`, whose arguments `args` reads (#1906). A `Layout`
+takes named arguments, and `.single()` makes one of a single place (#1822). -/
+def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
+  let generic := match t with
+    | .fn _ r _ => appliedGeneric? r
+    | _ => none
+  if generic == some layoutOwner then
+    if ← acceptSym "." then
+      expectKw "single"
+      noArguments
+      return .list t [keywordArg "length" (.int 1)]
+    expectSym "("
+    return .list t (← args)
+  if generic == some "Atomic" && (← acceptSym ".") then
+    let m ← memberName
+    expectSym "("
+    return .list t [.call (staticMark ++ pointedForm m) (← args)]
+  expectSym "("
+  return .list t (← values)
 
 end MojoGrimoire.Parse

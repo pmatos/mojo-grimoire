@@ -19,7 +19,8 @@ Slice* says, then any other write.
 :::readable MojoGrimoire.Parse.BodyScope
 *Definition: the scope of a body.* The statements of a function are read
 with its program, the type that it returns and its `out` parameter, if that
-is its result.
+is its result. The scope says too whether the targets of an unpacking
+assignment keep the values of their indices already.
 :::
 
 :::readable MojoGrimoire.Parse.bindPointed MojoGrimoire.Parse.bindTargets MojoGrimoire.Parse.bindWrites
@@ -46,17 +47,17 @@ those before it. Any other stands for itself.
 :::
 
 ```pins
+MojoGrimoire.Parse.inferWrites 3792576760452086928
+
 MojoGrimoire.Parse.bindPointed 5630906928204008083
 
-MojoGrimoire.Parse.inferWrites 3151589341881937885
-
-MojoGrimoire.Parse.BodyScope 16237397474548308021
+MojoGrimoire.Parse.BodyScope 2867947178542042326
 
 MojoGrimoire.Parse.bindTargets 5628596798465479353
 
 MojoGrimoire.Parse.BodyScope.returned 3612152368030214977
 
-MojoGrimoire.Parse.BodyScope.inferLine 10994571980036277118
+MojoGrimoire.Parse.BodyScope.inferLine 8892005654159951441
 
 MojoGrimoire.Parse.bindWrites 16273566265606892049
 ```

@@ -10,6 +10,9 @@ import MojoSpec.Check.PointerTypes
 import MojoSpec.Check.PointerMethods
 import MojoSpec.Check.TextOps
 import MojoSpec.Check.TextViewOps
+import MojoSpec.Check.TextPieces
+import MojoSpec.Check.CodepointMembers
+import MojoSpec.Check.TextArgCode
 import MojoSpec.Check.SpanMembers
 import MojoSpec.Check.String
 import MojoSpec.Check.TypeNames
@@ -19,6 +22,7 @@ import MojoSpec.Check.HashCalls
 import MojoSpec.Check.NumberCalls
 import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
+import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
 import MojoSpec.Check.PointerPlaces
@@ -151,6 +155,12 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.TextPieces "Operations that cut a text" MojoSpec.Check.TextPieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CodepointMembers "Members of a codepoint" MojoSpec.Check.CodepointMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextArgCode "The arguments of a writer of text" MojoSpec.Check.TextArgCode (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.SpanMembers "Members of a view of a text" MojoSpec.Check.SpanMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
@@ -160,6 +170,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.IntInPlace "The in-place operators of Int" MojoSpec.Check.IntInPlace (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.HashCalls "Signatures of the hash operations" MojoSpec.Check.HashCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SystemCalls "Signatures of the environment and the clock" MojoSpec.Check.SystemCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.NumberCalls "Signatures of the functions of numbers" MojoSpec.Check.NumberCalls (level := 1)}
 

@@ -18,7 +18,7 @@
 {"name": "syntax_prose_ly_struct_nl_self", "statements": ["struct # q\nself:\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "identifier may not appear at the start of the line"},
 {"name": "syntax_prose_ly_struct_nl_Self", "statements": ["struct # q\nSelf\n    pass\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected struct name"},
 {"name": "syntax_prose_ly_struct_nl_raises", "statements": ["struct # q\nraises:\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "identifier may not appear at the start of the line"},
-{"name": "syntax_prose_ly_struct_nl_enum", "statements": ["struct # q\nenum:\n    pass\ndef main():\n    print(1)"], "excused": "#1600", "line": 1, "diagnostic": "expected struct name"},
+{"name": "syntax_prose_ly_struct_nl_enum", "statements": ["struct # q\nenum:\n    pass\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected struct name"},
 {"name": "syntax_prose_ly_trait_nl_pass", "statements": ["trait # q\npass\n    pass\ndef main():\n    print(1)"], "line": 1, "diagnostic": "expected trait name"},
 {"name": "syntax_prose_ly_trait_nl_mut", "statements": ["trait # q\nmut\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "identifier may not appear at the start of the line"},
 {"name": "syntax_prose_ly_comptime_nl_def", "statements": ["comptime # q\ndef main():\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "'comptime' cannot be used with 'def'"},

@@ -11,6 +11,7 @@ import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.AllocationCalls
 import MojoSpec.Parse.AllocationSource
 import MojoSpec.Parse.ArcSource
+import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
@@ -49,6 +50,9 @@ import MojoSpec.Parse.String
 import MojoSpec.Parse.TextFunctions
 import MojoSpec.Parse.TextValues
 import MojoSpec.Parse.TextTypes
+import MojoSpec.Parse.TextLoops
+import MojoSpec.Parse.TemplateParts
+import MojoSpec.Parse.Templates
 import MojoSpec.Parse.Conversion
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.Implicit
@@ -68,11 +72,13 @@ import MojoSpec.Parse.LoopElse
 import MojoSpec.Parse.RunsCall
 import MojoSpec.Parse.BareTypes
 import MojoSpec.Parse.InferStmt
+import MojoSpec.Parse.KeptTargets
 import MojoSpec.Parse.InferUnpack
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Hoist
+import MojoSpec.Parse.WriteBack
 import MojoSpec.Parse.Assigned
 import MojoSpec.Parse.TargetNames
 import MojoSpec.Parse.Lowering
@@ -84,6 +90,7 @@ import MojoSpec.Parse.With
 import MojoSpec.Parse.Infer
 import MojoSpec.Parse.InferOne
 import MojoSpec.Parse.WriteTargets
+import MojoSpec.Parse.NeverReturns
 import MojoSpec.Parse.StandingLiterals
 
 open Verso.Genre Manual
@@ -133,6 +140,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.SetSource "The methods of sets" MojoSpec.Parse.SetSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
@@ -202,6 +211,12 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.TextTypes "The type of a view of a literal" MojoSpec.Parse.TextTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.TextLoops "Loops over a text" MojoSpec.Parse.TextLoops (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.TemplateParts "What a t-string writes" MojoSpec.Parse.TemplateParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
 
@@ -221,6 +236,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.BorrowedArgs "Transfers that a call borrows" MojoSpec.Parse.BorrowedArgs (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.NeverReturns "Calls that never return" MojoSpec.Parse.NeverReturns (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.RefValues "References bound to values" MojoSpec.Parse.RefValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Loops "Traversals" MojoSpec.Parse.Loops (level := 1)}
@@ -232,6 +249,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.BareTypes "Types written without parameters" MojoSpec.Parse.BareTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferStmt "The types of simple statements" MojoSpec.Parse.InferStmt (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.KeptTargets "What the places of a pattern keep" MojoSpec.Parse.KeptTargets (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferUnpack "The types of unpacking" MojoSpec.Parse.InferUnpack (level := 1)}
 
@@ -248,6 +267,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Lowering "Statements before a statement" MojoSpec.Parse.Lowering (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Hoist "Operands evaluated before their operation" MojoSpec.Parse.Hoist (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.WriteBack "Changing a part of a subscript" MojoSpec.Parse.WriteBack (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conditionals "The value of a conditional expression" MojoSpec.Parse.Conditionals (level := 1)}
 

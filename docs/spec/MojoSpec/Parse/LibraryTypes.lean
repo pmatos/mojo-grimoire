@@ -15,11 +15,19 @@ open MojoSpecSite
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
 owners comes after that of what they share, and `Allocation[T]` after `Layout[T]`.
-A type of vectors is declared once.
+It declares each type `Atomic[T]` that it uses too. A type of vectors is
+declared once.
+:::
+
+:::readable MojoGrimoire.Parse.neverDecl
+*Definition: the type `Never`.* It is a struct that nothing can make a value
+of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
-MojoGrimoire.Parse.libraryDecl 16201596567472101574
+MojoGrimoire.Parse.libraryDecl 4639478769226608546
 
-MojoGrimoire.Parse.libraryParts 1470241332995238418
+MojoGrimoire.Parse.libraryParts 13895561636761351452
+
+MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

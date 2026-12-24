@@ -151,7 +151,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   originNames prog fd byValue (fd.origin.getD [])
   registerOrigins prog fd byValue (fd.origin.getD [])
   decoratorErrors prog .method (s ++ "." ++ fd.name)
-  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
   if let some err := operatorMisfit fd then throw err
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 

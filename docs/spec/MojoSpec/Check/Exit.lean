@@ -170,7 +170,8 @@ join (`joinEdge`), and the point after it cannot be reached. One that no
 loop holds changes nothing, and the point after it can be reached. The
 first such that can be reached in a function's body, in the order of the
 text, is `notInLoop` (`exitOutside`), which the body reports before a
-missing return and every other error of the flow phase. Only possible
+missing return and every other error of the flow phase. The failure of a case
+leaves the case in the same way, for the cases after it. Only possible
 arms count. A return ends the path. A loop with an
 always true test can fall through only at a reachable `break` of its
 own. A `continue` skips the remainder of the current iteration.
@@ -213,7 +214,7 @@ MojoGrimoire.Check.joinEdge 1412887956593120456
 
 MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 5165698558894208468
+MojoGrimoire.Check.checkLoopExit 12964181081708358873
 
 MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 
@@ -237,7 +238,7 @@ MojoGrimoire.Check.Stmt.ownExits_of_anyExit 4981185021310559180
 
 MojoGrimoire.Check.blockOwnExits_of_anyExit 574277542639784457
 
-MojoGrimoire.Check.stmtExitFrom 2208200614430979169
+MojoGrimoire.Check.stmtExitFrom 663655864659782822
 
 MojoGrimoire.Check.blockExitFrom 17713415639750351432
 

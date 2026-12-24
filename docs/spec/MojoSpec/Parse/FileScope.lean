@@ -21,8 +21,8 @@ Which syntax error of a file is reported first. Those of the lines at file
 scope come before the errors within declarations.
 
 :::readable MojoGrimoire.Parse.bareLine MojoGrimoire.Parse.nameError MojoGrimoire.Parse.partEnd MojoGrimoire.Parse.importLineError MojoGrimoire.Parse.constantError
-*Definition: a line that declares.* The name of a `def`, a `struct`, a `trait`
-or a constant stands on the line of that word, and is neither `_` nor a
+*Definition: a line that declares.* The name of a `def`, a `struct`, an `enum`,
+a `union`, a `trait` or a constant stands on the line of that word, and is neither `_` nor a
 keyword. A constant has a `:`, a `=`, a `,` or a `[` after its name. An
 `import`, a `from` and a line of `pass`, `break`, `continue` and `...` end at
 the end of their line or at a `;`. They open no block, so a deeper line after
@@ -48,8 +48,8 @@ statement outside every block. These lines are errors there:
 
   when it is no declaration, and no other decorator.
 
-A declaration starts its line: a `def`, `struct` or `trait` after a `;` is an
-error. A line that starts with `fn`, `__extension`, `__enum` or a decorator is
+A declaration starts its line: a `def`, `struct`, `enum`, `union` or `trait`
+after a `;` is an error. A line that starts with `fn`, `__extension`, `__enum` or a decorator is
 no error at file scope.
 :::
 
@@ -68,7 +68,8 @@ line that starts with `;` is an error, except after such a docstring.
 :::readable MojoGrimoire.Parse.memberLineError MojoGrimoire.Parse.checkMembers
 *Definition: errors of members.* The members of a type are read in the same way
 before any of their types and bodies. A member is a `def` on a line of its own,
-a field, a constant, a decorator, or `pass` or `...`. Any other line is an
+a field, a constant, a decorator, or `pass` or `...`, and in an `enum` or a
+`union` also a case. Any other line is an
 error, and so is a member whose name is missing or is a keyword. A method may
 have a keyword as its name.
 :::
@@ -85,7 +86,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileLineError 17767286902884490779
+MojoGrimoire.Parse.fileLineError 17858670079622389427
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -103,11 +104,11 @@ MojoGrimoire.Parse.statementError 6910731711506250190
 
 MojoGrimoire.Parse.LineWalk 16197347835640687993
 
-MojoGrimoire.Parse.walkLines 17516159128976335498
+MojoGrimoire.Parse.walkLines 1692220959081590867
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 
-MojoGrimoire.Parse.memberLineError 18368060521617246577
+MojoGrimoire.Parse.memberLineError 16397121887614934515
 
-MojoGrimoire.Parse.checkMembers 16293557130984275122
+MojoGrimoire.Parse.checkMembers 17006427095414292442
 ```

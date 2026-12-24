@@ -35,7 +35,8 @@ copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
-or moves each field in turn, and a list copies each element, so that a
+or moves each field in turn, what an `Optional` or a `union` holds included, and
+a list copies each element, so that a
 field or an element with an initializer of its own runs it. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
@@ -54,14 +55,16 @@ that a call or a construction makes goes there with no move. A `var`
 parameter takes its argument where it is, with no move. Each field of a fieldwise construction
 moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
-element out of the list into the loop's variable.
+element out of the list into the loop's variable. A case of a `match` moves each
+part that it takes, but not the whole value, which only gets another name.
 :::
 
 :::readable MojoGrimoire.Interp.constructWith
 *Definition: a construction.* A struct with `__init__` is built in a
 location holding the struct with blank fields, passed as `out self`
-before the arguments; a struct with no initializer, such as a
-`@fieldwise_init` one, is built from its arguments, each field then moved
+before the arguments. The value then moves out of that location, and an address
+of a list that `__init__` kept leads to the list where it goes. A struct with
+no initializer, such as a `@fieldwise_init` one, is built from its arguments, each field then moved
 into place. The arguments are read in the order of the parameters
 (`calleeTurns`), and the places that die before the call die after that.
 :::
@@ -107,7 +110,7 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 ```pins
 MojoGrimoire.Interp.returnedValue 13161800933990519744
 
-MojoGrimoire.Interp.constructWith 5725929931068599329
+MojoGrimoire.Interp.constructWith 7053381364737498996
 
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 
@@ -115,23 +118,23 @@ MojoGrimoire.Interp.Evaluators.outOfFuel 3056552365601257337
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 
-MojoGrimoire.Interp.copyValue 17475176193215827803
+MojoGrimoire.Interp.copyValue 5999401902853916537
 
-MojoGrimoire.Interp.moveValue 14462987494940658028
+MojoGrimoire.Interp.moveValue 14976493914889382762
 
 MojoGrimoire.Interp.ownsInits 12209250645464173319
 
-MojoGrimoire.Interp.copied 12001803358986319875
+MojoGrimoire.Interp.copied 9297705843824337253
 
 MojoGrimoire.Interp.moved 8318165709871160556
 
 MojoGrimoire.Interp.takesValue 13612540029528511093
 
-MojoGrimoire.Interp.movedFrom 18386239328582754712
+MojoGrimoire.Interp.movedFrom 3375919770168247085
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
 MojoGrimoire.Interp.methodCallWith 7928861572224844792
 
-MojoGrimoire.Interp.listFrom 328513674043462736
+MojoGrimoire.Interp.listFrom 17329251770426598402
 ```

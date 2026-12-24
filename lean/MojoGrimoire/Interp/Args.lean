@@ -115,7 +115,8 @@ operands are evaluated in order and then read (`loadFirst`, with `call`
 for the getters), a place without a copy of the value in it. Then each
 writes its text, with `call` for the writers of structs (`writeValue`),
 and a string literal is written as it is. `String` writes its arguments
-`twice`, first to find how long the text is. `send` takes each text as soon
+`twice`, first to find how long the text is, but a t-string alone once
+(`TextLayout.single`). `send` takes each text as soon
 as it is written. Also the values that the
 arguments made, temporaries that die once their text is written (#1333),
 in the order in which they were made: a literal is built once every
@@ -144,7 +145,7 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
       let t ← writeValue call v
       send t
       pure t
-  if twice then discard write
+  if twice && !layout.any (·.single args) then discard write
   let made (literal : Bool) := vs.filterMap fun
     | .inr (v, some l) => if l == literal then some v else none
     | _ => none

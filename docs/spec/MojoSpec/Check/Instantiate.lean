@@ -35,7 +35,8 @@ written first (`MojoGrimoire.Check.Fit`).
 Each block contributes its reachable
 statements. It also says whether control can continue past them and
 whether a `break` can leave the enclosing loop. A `return`, a `break` and
-a `continue` each cut off the rest of the block. When the result of a
+a `continue` each cut off the rest of the block, and so does the failure of a
+case, after which the cases behind it are reachable. When the result of a
 test follows from literals, only the selected branch of an `if` is
 reachable. The `__exit__` for errors of a `with` is reachable only when an
 error of the body reaches it. Otherwise either branch can continue or break. A loop
@@ -138,7 +139,7 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 16249290328160945147
+MojoGrimoire.Check.instStmt 470244817801938732
 
 MojoGrimoire.Check.instBody 17104160685273062651
 
