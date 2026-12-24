@@ -3,14 +3,14 @@ import MojoGrimoire.Parse.DictValues
 import MojoGrimoire.Parse.Loops
 
 /-!
-Loops over dictionaries (#1770).
+Loops over dictionaries and sets (#1770).
 
 A loop visits the pairs in the order in which their keys were first stored,
-or backwards for `reversed`. Over a place it borrows the dictionary, and
+or backwards for `reversed`. Over a place it borrows the collection, and
 the loop variable is a reference into it: to a key, to a value or to a whole
-pair. Over a value or a transfer it owns the dictionary and moves the keys
-out, one before each round. The place is found once, before the first round,
-so a call in it runs once (`TyEnv.holdPlace`).
+pair. Over a value or a transfer it owns the collection and moves the keys
+or elements out, one before each round. The place is found once, before the
+first round, so a call in it runs once (`TyEnv.holdPlace`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -32,8 +32,8 @@ def DictPart.ofMethod? (m : Name) : Option DictPart :=
   | "items" => some .items
   | _ => none
 
-/-- A loop over a dictionary: the dictionary, what is visited of it, and
-whether backwards. The method `take_items` moves the pairs
+/-- A loop over a dictionary or a set: the collection, what is visited of a
+dictionary, and whether backwards. The method `take_items` moves the pairs
 out of the dictionary, one before each round, and leaves the others there
 when the loop ends early. -/
 structure DictTraversal where
@@ -42,7 +42,7 @@ structure DictTraversal where
   back : Bool := false
   takes : Bool := false
 
-/-- The traversal of a dictionary that the iterable `e` of a loop names. The
+/-- The traversal of a collection that the iterable `e` of a loop names. The
 keys go backwards in `reversed(d)`, but `reversed(d.keys())` is an error. -/
 def dictTraversal? : Expr → DictTraversal
   | .call "reversed" [.method p "keys" []] =>
@@ -57,9 +57,12 @@ def dictTraversal? : Expr → DictTraversal
       | none => ⟨.method p m [], .keys, false, false⟩
   | e => ⟨e, .keys, false, false⟩
 
-/-- The type of the elements that a loop visits of the dictionary of the type
+/-- The type of the elements that a loop visits of the collection of the type
 `t`, and the field of a pair that holds one, if any. -/
 def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option Name) := do
+  if let some u := setType? prog t then
+    guard (part == .keys)
+    return (u, none)
   let (k, v) ← dictTypes? prog t
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
   pure (match part with
@@ -67,7 +70,7 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
     | .values => (v, some "value")
     | .items => (entry, none))
 
-/-- The loop over the borrowed dictionary `p` of the type `t`, which visits
+/-- The loop over the borrowed collection `p` of the type `t`, which visits
 `elem`, the field `field` of each pair. Each round finds the next element by
 its position. -/
 def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place) (elem : Ty)
@@ -133,15 +136,17 @@ def TyEnv.holdPlace (env : TyEnv) (prog : Program) (p : Place) (t : Ty) :
       if env.freePlace prog p then env' else { env' with fixed := nameIn env :: env'.fixed })
   else (setup, p, env)
 
-/-- The loop over the iterable `source` when it is a dictionary, or what one
-of its methods gives to visit. The function `infer` types an expression. A
-dictionary whose pairs cannot be copied can only be moved from. -/
+/-- The loop over the iterable `source` when it is a dictionary, a set, or
+what one of their methods gives to visit. The function `infer` types an
+expression. A collection whose elements cannot be copied can only be moved
+from. -/
 def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Option Ty) (x : Name)
     (source : Expr) (b : LoopBinding) : Option ForLoop := do
   let ⟨source, part, back, takes⟩ := dictTraversal? source
   let (source, t) := infer source
   let t ← t
   let (elem, field) ← visited? prog t part
+  guard (!back || isDictTy t)
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
     let loop := env.borrowedDictLoop prog x p elem field back b
     if copyingOf prog t == .none then { loop with setup := .discard (.method p "copy" []) :: loop.setup }

@@ -3,7 +3,7 @@ import MojoGrimoire.Interp.HashCalls
 import MojoGrimoire.Check.TableCalls
 
 /-!
-What the calls on hash tables give (#1770). A table is a list of
+What the calls on hash tables and hashes give (#1770). A table is a list of
 `Int`s: its number of slots, then for each slot whether it is free (0), was
 emptied (1) or holds an entry (2), with the hash, and then the numbers of
 the slots in the order in which their entries were added. The entries
@@ -53,7 +53,7 @@ def movesOf (t : HashTable Unit) : List Nat :=
   let old := full.map fun i => positionOf t ((source.lookup i).getD 0)
   old.zipIdx.map fun (p, k) => p - (old.take k).countP (· < p)
 
-/-- The value of the call `f` on a table
+/-- The value of the call `f` on a table or a hasher's state
 (`MojoGrimoire.Check.tableSig`), of the arguments `args`. -/
 def tableResult (f : Name) (args : List Value) : Option Value :=
   let ints (ns : List Int) : Value := .packed (ns.map .int)
@@ -81,6 +81,7 @@ def tableResult (f : Name) (args : List Value) : Option Value :=
   | "$tableHash", [.list vs _, .int k] =>
     let t := table vs
     some (.int ((((t.slots[slotAt t k.toNat]?).bind fun | .full h _ => some (ofWord h) | _ => none).getD 0)))
+  | "$textIn", [.string a, .string b] => some (.bool (a.isEmpty || (b.splitOn a).length != 1))
   | _, _ => none
 
 end MojoGrimoire.Interp
