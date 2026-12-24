@@ -84,17 +84,6 @@ def importLine (n : Nat) : P Unit := do
   importedNames m (← acceptSym "(") n
   expectNewline
 
-/-- The names that the lines `from M import a, b` of a file import. -/
-def importsOf (toks : List Token) : List Name :=
-  let step (acc : Nat × List Name) (t : Token) : Nat × List Name :=
-    match acc.1, t.tok with
-    | _, .ident "from" => (1, acc.2)
-    | 1, .ident "import" => (2, acc.2)
-    | 2, .ident x => (2, x :: acc.2)
-    | _, .newline => (0, acc.2)
-    | n, _ => (n, acc.2)
-  (toks.foldl step (0, [])).2
-
 /-- Whether the tokens `toks` bind the name `x`: a variable, a parameter, an
 argument by its name, or a declaration. -/
 def bindsName (x : Name) (toks : List Token) : Bool :=
@@ -103,6 +92,21 @@ def bindsName (x : Name) (toks : List Token) : Bool :=
     | .ident w, .ident y => y == x && ["var", "ref", "for", "def", "struct", "as"].contains w
     | .ident y, .sym s => y == x && (s == ":" || s == "=")
     | _, _ => false
+
+/-- The names that the lines `from M import a, b` of a file import. The prelude
+still has `alloc` of `std.memory`, so a file that uses it imports it (#1822). -/
+def importsOf (toks : List Token) : List Name :=
+  let step (acc : Nat × List Name) (t : Token) : Nat × List Name :=
+    match acc.1, t.tok with
+    | _, .ident "from" => (1, acc.2)
+    | 1, .ident "import" => (2, acc.2)
+    | 2, .ident x => (2, x :: acc.2)
+    | _, .newline => (0, acc.2)
+    | n, _ => (n, acc.2)
+  let names := (toks.foldl step (0, [])).2
+  let called := (toks.zip (toks.drop 1)).any fun (a, b) =>
+    a.tok == .ident "alloc" && [.sym "(", .sym "["].contains b.tok
+  if called && !names.contains "alloc" && !bindsName "alloc" toks then "alloc" :: names else names
 
 /-- The tokens `toks` with a literal for each use of a constant of
 `std.math` that the file imports, one of `imports`, and binds nowhere. A
