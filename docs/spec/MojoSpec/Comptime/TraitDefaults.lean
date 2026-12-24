@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.viaTraitName 1498520722923136330
 
 MojoGrimoire.Comptime.filledFrom 3603307059324128900
 
-MojoGrimoire.Comptime.withTraitValues 8015309539540180660
+MojoGrimoire.Comptime.withTraitValues 4320514557337467538
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
 ```
