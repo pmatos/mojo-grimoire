@@ -169,6 +169,9 @@ The programs on which the model is behind are in `behind.json`. By cause:
   copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
 - `Array[T, n](copy=xs)`, `(move=xs^)` and `(uninitialized=True)` are not in
   the model (`ak_copy`, `ak_move`, `ac_copy`, `af_uninit`).
+- In `ci_call`, `ci_call_rev`, `mc_temp`, `mc_lit`, `mc_fill` and `af_owner` a result
+  that nothing uses dies before the values made for its call, for every
+  function (#1592).
 - A `for` over a literal moves the elements once more (`lx_forlit`), and a
   literal is not compared with a list, indexed or put in a tuple when its
   elements are structs (`lx_eq`, `lx_idx`, `lx_tuple`).

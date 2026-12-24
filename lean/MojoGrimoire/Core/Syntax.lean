@@ -209,9 +209,26 @@ def Expr.movedVar? : Expr → Option Name
 theorem movedVar?_movedOf (x : Name) : (movedOf x).movedVar? = some x := by
   simp [Expr.movedVar?, movedOf]
 
+/-- The value `e`, copied into the variable `y`, which dies at once: only
+elaboration writes it, for a copy that is not made (#1594). -/
+def unmadeOf (y : Name) (e : Expr) : Expr := .withDrops e [.var y] [] [.var y]
+
+/-- The value whose copy into the variable `y` is not made (`unmadeOf`). -/
+def Expr.unmade? (y : Name) : Expr → Option Expr
+  | .withDrops e [.var x] [] [.var z] => if x == y && z == y then some e else none
+  | _ => none
+
 /-- The name of the variable that holds the value of a `return` while the
 cleanups on its way out of the function run (#1460). -/
 def resultName : Name := "$result"
+
+/-- The variable into which the statement `s` makes no copy (`unmadeOf`),
+the value that it reads, and what is left of the statement. -/
+def Stmt.unmade? : Stmt → Option (Name × Expr × Stmt)
+  | .decl y t (some e) => (e.unmade? y).map (y, ·, .decl y t none)
+  | .assign (.var y) e => (e.unmade? y).map (y, ·, .pass)
+  | .ret (some e) => (e.unmade? resultName).map (resultName, ·, .ret none)
+  | _ => none
 
 /-- The operand `e`, a place or a call that returns a reference, copied in
 its turn among the operands of an operation, a copy right after which `drops`

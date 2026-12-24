@@ -108,10 +108,8 @@ def moved (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Va
 
 /-- The new list `List[T](e)` of copies of the elements of `e` (`listSource`),
 which it borrows: each element is copied, then moved three times on its way
-into the list. A value that `e` makes dies once the list is done, after a
-list to `discard`. -/
-def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr)
-    (discard := false) : EvalM Value := do
+into the list. A value that `e` makes dies once the list is done. -/
+def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM Value := do
   let (source, made) ← match e with
     | .place _ => do pure (← ev.listArg e, none)
     | e => do match ← loadResult ev.load ev.getter (← ev.operand e) with
@@ -125,9 +123,8 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr)
         else pure es
       ownMemory (.list es cap)
     | v => pure v
-  if discard then ev.destroy v
   made.forM ev.destroy
-  pure (if discard then .none else v)
+  pure v
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element

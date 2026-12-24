@@ -62,7 +62,7 @@ private def structSource : Option SourceProgram := do
 private def copyBeforeLoop : Option SourceProgram := do
   let p ← (parseSubset ("\n".intercalate ["@fieldwise_init", "struct S0(Copyable):",
     "    var f0: Int", "def f1(var p1: S0) -> Int:", "    var v5: S0 = p1.copy()",
-    "    while False:", "        p1 = S0(0)", "    return v5.f0", "def main():",
+    "    while False:", "        p1 = S0(0)", "    return 0", "def main():",
     "    _ = f1(S0(1))"])).toOption
   SourceProgram.ofCore? p
 

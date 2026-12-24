@@ -32,7 +32,6 @@ import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
 import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
-import MojoSpec.Core.Unmade
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
 import MojoSpec.Core.RangeType
@@ -209,8 +208,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Callees "Callees that name a method" MojoSpec.Core.Callees (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Unmade "Values of a variable that dies at once" MojoSpec.Core.Unmade (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
 

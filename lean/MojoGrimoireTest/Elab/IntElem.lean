@@ -168,7 +168,7 @@ private def zk : List String := ["    var k = 1", "    var n = 7", "    var z = 
 
 -- What a getter in the index destroys is not read again: the explicit form
 -- of a program whose index's own element destroys `t1` checks.
-#guard (prog ["    var t1 = T(1)", "    var n = 7", "    var m = 0", "    print(n[m[t1.z]])"]).map
+#guard (prog (ts ++ ["    var m = 0", "    print(n[m[t1.z]])", "    print(\"end\")"])).map
   (rejection ∘ elabProgram) == some none
 #guard (prog (ts ++ ["    var m = 0", "    show(n[m[t1.z]], peek(t2))"])).map
   (rejection ∘ elabProgram) == some none

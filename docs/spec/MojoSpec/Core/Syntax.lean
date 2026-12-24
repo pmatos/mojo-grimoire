@@ -204,6 +204,14 @@ So does a call on the whole value of another call, held in the temporary
 $`x` (`Place.heldIn`).
 :::
 
+:::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
+*Definition: a copy that is not made.* A declaration or an assignment that
+copies a value into a variable that dies at once is written `unmadeOf y e`.
+What $`e` reads to find the value still runs, and the variable $`y` is left
+with no value. So is a `return` whose value no caller reads, since a cleanup
+on its way always leaves another way.
+:::
+
 :::readable MojoGrimoire.Core.resultName
 The value of a `return` waits in a hidden variable, `$result`, while the
 cleanups on its way out of the function run.
@@ -316,6 +324,12 @@ MojoGrimoire.Core.loopBinding? 4208460115066449722
 MojoGrimoire.Core.LoopBinding.keyword 1353674779386939106
 
 MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
+
+MojoGrimoire.Core.unmadeOf 3331402479040854487
+
+MojoGrimoire.Core.Expr.unmade? 2066298959635735657
+
+MojoGrimoire.Core.Stmt.unmade? 14300446819756168688
 
 MojoGrimoire.Core.dyingAfter 13671543161485451750
 

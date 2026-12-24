@@ -142,25 +142,6 @@ and added the order of several deaths at one point and the assignments.
    `return x` is `implicitCopy` (`j_ret_local_m_plain`). A call's result,
    returned or assigned, is made in the place it goes to (`j_ret_temp`).
 
-7. **Results that nothing uses.** A call builds its result in the new
-   variable that it initializes, so when nothing uses the variable, the
-   result dies as the call ends: after the `var` parameters that die there,
-   and before the temporaries that the call borrowed (`un_two`,
-   `un_params`, `un_param_temp`). So does the result of a call that is a
-   statement (`un_statement`). A method, an initializer, an operator, a
-   getter, `x.copy()` and `List[T](x)` are calls like any other (`un_method`,
-   `un_init`, `un_operator`, `un_getter`, `un_copy*`, `un_list_of*`), and an
-   operand that raises changes nothing (`un_raising_arg`). The temporaries die
-   first, by rule 3, in these cases:
-   - the result is assigned to a variable declared before, with a value or without
-     one, or discarded with `_ = ` (`un_later`, `un_assigned`,
-     `un_discard`, `un_copy_later`);
-   - the call itself may raise: its result moves into the variable once it
-     has returned (`un_raising_call`, `un_raising_try`);
-   - the value is a literal or a conditional expression, with the call
-     inside it (`un_list`, `un_tuple`, `un_condexpr`);
-   - some path still uses the variable (`un_one_path`, `un_other_path`).
-
 The compiler destroys a struct whose fields were not all set as if every
 field held a value, and prints what an unset field happens to hold (a
 compiler bug). No probe records it, since its output changes from run to
@@ -209,8 +190,7 @@ returns a reference to its argument.
   in a method that takes `deinit self`.
 - `t_*`: temporaries, the results of calls, used once.
 - `u_*`: the temporaries of a call whose result is never used, or used
-  later, and a read in dead code. `un_*`, in one cases file, are the calls
-  of rule 7.
+  later, and a read in dead code.
 - `j_*`: `var`, `mut` and borrowed parameters, and the values a function
   returns.
 - `k_*`: references, which keep what they refer to alive.
@@ -238,7 +218,7 @@ those that use a name they do not declare are rejected as
 ## Status
 
 Every probe is recorded, and the rule above explains each result. The
-model agrees on 499 of the 508 probes. Step 4 of the loop models the rule
+model agrees on 444 of the 454 probes. Step 4 of the loop models the rule
 in a sequence of PRs. The first made the old `self` of `__init__` die at
 its last use (rule 4), the owner of an `Int` index's base die before the
 owner of its index (rule 3), `return x` copy a bit-copied variable (rule
@@ -256,8 +236,10 @@ that added unpacking made the owner of a copied part die at that copy
 (rule 3, `s_*`). The programs on which it is behind, besides `i1002` and
 `i1141_1` below:
 
-- `un_raising_call` and `un_raising_try`: the result of a call that may
-  raise moves into its variable, and the model builds it there (#1594).
+- A variable that a call initializes and that is never used: it dies
+  before the temporaries of its declaration (`u_call_temp`, `u_call_two`,
+  `u_method_temp`), and the model destroys them first. Found by a
+  generated program (#1793).
 - `u_const_if_typed`: an `if` whose test compares constants of a number
   type besides `Int`. The compiler decides it before the program runs, as
   one of `Int`s, and takes the branch for dead code. It does not decide a

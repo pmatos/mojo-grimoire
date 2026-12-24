@@ -25,33 +25,15 @@ structure BodyScope where
   keep their indices already (`keptTargets`). -/
   kept : Bool := false
 
-/-- The place `p[i]` of a pointer that the place written lies in, and how the
-written place lies in it. -/
-def offsetTarget (prog : Program) (env : TyEnv) : Place → Option (Place × (Place → Place))
-  | .index p i =>
-    if (env.placeTy prog p).any isPointer then some (.index p i, id)
-    else (offsetTarget prog env p).map fun (q, part) => (q, fun r => .index (part r) i)
-  | .field p f => (offsetTarget prog env p).map fun (q, part) => (q, fun r => .field (part r) f)
-  | .transferred p => (offsetTarget prog env p).map fun (q, part) => (q, fun r => .transferred (part r))
-  | .var _ | .deref .. => none
-
-/-- `bindTarget`, where a write to the target of a pointer finds the target
-first, once (#1822): an augmented assignment, and any other to the place
-`p[i]` of a value that is no literal, since the offset is read before it. -/
+/-- `bindTarget`, where an augmented assignment to the target of a pointer
+finds the target first, once (#1822). -/
 def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
-  let offset (p : Place) (write : Place → Stmt) := (offsetTarget prog env p).map fun (q, part) =>
-    let x := "$refOffset" ++ toString env.vars.length
-    (x, Expr.place q, write (part (.var x)))
   let pointed := match s with
-    | .assign p rhs => if rhs matches .int _ | .num _ | .bool _ | .str _ then none else offset p (.assign · rhs)
-    | .expr (.call f [.place p, rhs]) =>
-      if !augOps.any (·.1 == f) then none else
-      let write (q : Place) := Stmt.expr (.call f [.place q, rhs])
-      match targetCall p with
+    | .expr (.call f [.place p, rhs]) => match targetCall p with
       | some (x, e@(.method q _ [])) =>
-        if (env.placeTy prog q).any isPointer && env.refResult prog e then
-          some (x, e, write (rebase (.var x) p)) else none
-      | _ => offset p write
+        if augOps.any (·.1 == f) && (env.placeTy prog q).any isPointer && env.refResult prog e then
+          some (x, e, Stmt.expr (.call f [.place (rebase (.var x) p), rhs])) else none
+      | _ => none
     | _ => none
   match pointed with
   | none => bindTarget prog env s
