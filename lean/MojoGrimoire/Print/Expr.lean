@@ -126,6 +126,17 @@ def pairsText (args : List String) : String :=
   let n := args.length / 2
   "{" ++ ", ".intercalate (((args.take n).zip (args.drop n)).map fun (k, v) => k ++ ": " ++ v) ++ "}"
 
+/-- The types of the library a construction of which fits no initializer as soon
+as it is read. -/
+def misfitNames : List Name := ["StaticTuple"]
+
+/-- The text of the call `f` with arguments of the texts `args`. A construction
+that fits no initializer is written with keywords that no initializer has. -/
+def callText (f : Name) (args : List String) : String :=
+  match misfitNames.find? (noMatchName · == f) with
+  | some g => g ++ "(" ++ ", ".intercalate (args.zipIdx.map fun (a, i) => s!"none{i}={a}") ++ ")"
+  | none => f ++ "(" ++ ", ".intercalate args ++ ")"
+
 mutual
 /-- The text of a place. `transferred p` is `p^`, which is a place only
 when a field or a method follows it. -/
@@ -171,7 +182,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
-    else f ++ "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else callText f [exprText 0 a, exprText 0 b]
   | .call "$if" [c, a, b] =>
     parenIf (ctx > 0) (exprText 1 a ++ " if " ++ exprText 1 c ++ " else " ++ exprText 0 b)
   | .call "$listcomp" [e] =>
@@ -193,7 +204,7 @@ def exprText (ctx : Nat) : Expr → String
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
-    else f ++ "(" ++ argsText args ++ ")"
+    else callText f (argTexts args)
   | .method p m args => methodText (placeText p) m (argTexts args)
   | .unary .neg a => parenIf (ctx > 11) ("-" ++ exprText 11 a)
   | .unary .pos a => parenIf (ctx > 11) ("+" ++ exprText 11 a)
