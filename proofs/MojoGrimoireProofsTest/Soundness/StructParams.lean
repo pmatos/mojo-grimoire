@@ -365,7 +365,6 @@ private def listFromScalar : String := listFrom "    var count: Int = p.count\n"
 #guard outcome recursiveMutable == some (.finished ["43 4"])
 #guard added mutualCalls
 #guard outcome mutualCalls == some (.finished ["4"])
--- The ends that elaboration adds to these initializers take them out too.
 #guard !added borrowedInitializer
 #guard outcome borrowedInitializer == some (.finished ["39"])
 #guard outcome borrowedReads == some (.finished ["915"])

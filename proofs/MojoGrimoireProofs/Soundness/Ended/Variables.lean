@@ -13,38 +13,66 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
 
 /-- What an error releases has no effect on another ending. -/
 theorem run_framed (i : Bool) {x : EvalM α} {a : EvalM Unit} {m M : Machine} {r : Except Signal α} (h : x.run m = (r, M))
-    (no : ∀ w, r ≠ .error (.raised w)) : ((if i then id else Interp.releasing a) x).run m = (r, M) := by
+    (no : ∀ w u, r ≠ .error (.raised w u)) : ((if i then id else Interp.releasing a) x).run m = (r, M) := by
   cases i
   · cases r with
     | ok a => exact releasing_ok h
-    | error e => exact releasing_error h fun w e => no w (by rw [e])
+    | error e => exact releasing_error h fun w u e => no w u (by rw [e])
   · exact h
 
-/-- What an error releases of what each run made so far. -/
-theorem Sim.framed {x : EvalM α} {y : Nat → EvalM β} (i j : Bool) {a : EvalM Unit} {b : Nat → EvalM Unit} (h : Sim t T x y s S Q R) :
-    Sim t T ((if i then id else Interp.releasing a) x) (fun N => (if j then id else Interp.releasing (b N)) (y N)) s S Q R := by
+/-- The type of the errors that a function raises has no effect on another ending. -/
+theorem run_leaving {prog : Program} {fd : FunDecl} {call : FunDecl → List Arg → EvalM Result} {x : EvalM α} {m M : Machine}
+    {r : Except Signal α} (h : x.run m = (r, M)) (no : ∀ w u, r ≠ .error (.raised w u)) :
+    (leavingAs prog fd call x).run m = (r, M) := by
+  unfold leavingAs
+  rw [runReadBind]
+  change (tryCatch x _ : EvalM α).run m = _
+  rw [runTryCatch, h]
+  cases r with
+  | ok a => rfl
+  | error e =>
+    cases e with
+    | raised w u => exact (no w u rfl).elim
+    | _ => rfl
+
+/-- What only acts on an error of the program may stand around each run. -/
+theorem Sim.through {x : EvalM α} {y : Nat → EvalM β} {f : EvalM α → EvalM α} {g : Nat → EvalM β → EvalM β}
+    (hf : ∀ {m r M}, x.run m = (r, M) → (∀ w u, r ≠ .error (.raised w u)) → (f x).run m = (r, M))
+    (hg : ∀ {N m r M}, (y N).run m = (r, M) → (∀ w u, r ≠ .error (.raised w u)) → (g N (y N)).run m = (r, M))
+    (h : Sim t T x y s S Q R) : Sim t T (f x) (fun N => g N (y N)) s S Q R := by
   intro d
   obtain ⟨K, h⟩ := h d
   refine ⟨K, ?_⟩
   generalize e : x.run (s.at t d) = p at h
   cases h with
-  | fuel => rw [run_framed i e (by simp)]; exact .fuel
+  | fuel => rw [hf e (by simp)]; exact .fuel
   | stuck h =>
     refine .stuck fun N D hN hD => ?_
     obtain ⟨w, M, e⟩ := h N D hN hD
-    exact ⟨w, M, run_framed j e (by simp)⟩
-  | ok g q h => rw [run_framed i e (by simp)]; exact .ok g q fun N D hN hD => run_framed j (h N D hN hD) (by simp)
+    exact ⟨w, M, hg e (by simp)⟩
+  | ok g q h => rw [hf e (by simp)]; exact .ok g q fun N D hN hD => hg (h N D hN hD) (by simp)
   | returned g q h =>
-    rw [run_framed i e (by simp)]
+    rw [hf e (by simp)]
     refine .returned g q fun N D hN hD => ?_
     obtain ⟨D', e⟩ := h N D hN hD
-    exact ⟨D', run_framed j e (by simp)⟩
+    exact ⟨D', hg e (by simp)⟩
   | @hard e' m k h =>
-    have no {γ : Type} : ∀ w, (.error e' : Except Signal γ) ≠ .error (.raised w) := fun w e => by cases e; exact k.elim
-    rw [run_framed i e no]
+    have no {γ : Type} : ∀ w u, (.error e' : Except Signal γ) ≠ .error (.raised w u) := fun w u e => by cases e; exact k.elim
+    rw [hf e no]
     refine .hard k fun N D hN hD => ?_
     obtain ⟨M, e, rest⟩ := h N D hN hD
-    exact ⟨M, run_framed j e no, rest⟩
+    exact ⟨M, hg e no, rest⟩
+
+/-- What an error releases of what each run made so far. -/
+theorem Sim.framed {x : EvalM α} {y : Nat → EvalM β} (i j : Bool) {a : EvalM Unit} {b : Nat → EvalM Unit} (h : Sim t T x y s S Q R) :
+    Sim t T ((if i then id else Interp.releasing a) x) (fun N => (if j then id else Interp.releasing (b N)) (y N)) s S Q R :=
+  h.through (g := fun N => if j then id else Interp.releasing (b N)) (run_framed i) (run_framed j)
+
+/-- The body of a function, whose errors leave as those it raises. -/
+theorem Sim.leaving {x : EvalM α} {y : Nat → EvalM β} {p p' : Program} {fd fd' : FunDecl} {c : FunDecl → List Arg → EvalM Result}
+    {c' : Nat → FunDecl → List Arg → EvalM Result} (h : Sim t T x y s S Q R) :
+    Sim t T (leavingAs p fd c x) (fun N => leavingAs p' fd' (c' N) (y N)) s S Q R :=
+  h.through (g := fun N => leavingAs p' fd' (c' N)) run_leaving run_leaving
 
 theorem Sim.releasing {x : EvalM α} {y : Nat → EvalM β} {a : EvalM Unit} {b : Nat → EvalM Unit} (h : Sim t T x y s S Q R) :
     Sim t T (releasing a x) (fun N => releasing (b N) (y N)) s S Q R := h.framed false false

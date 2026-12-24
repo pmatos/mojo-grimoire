@@ -1,16 +1,12 @@
 import MojoGrimoireProofs.Check.InitializerLifetime
-import MojoGrimoireProofs.Check.KeepStmt
-import MojoGrimoireProofs.Check.ListElementWrite
-import MojoGrimoireProofs.Check.RefWrites
 
 /-!
-Assignment to a field of a variable, including an initializer's receiver. A direct field path
-skips all subscript handling. The successful value check may record
-changes, but leaves the receiver in place for the assignment to update.
+The record of a variable after an assignment to one of its fields. The
+variable stays in its place, and the records of the others do not change.
 -/
 
 namespace MojoGrimoire.Check
-open MojoGrimoire.Core TypeCleanup CallInput
+open MojoGrimoire.Core
 
 /-- A value expression without an assignment target uses ordinary value
 mode. Assignment may first need to supply a target for a getter. -/

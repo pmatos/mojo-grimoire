@@ -52,10 +52,10 @@ example (fd : FunDecl) : ¬ InitializerExpr (sample fd) "Pair" [x] (.call "bump"
     exact fields (.place first) x (by simp [bump]) rfl (.var "self") "first" rfl
 
 private theorem firstPath (fd : FunDecl) : ReceiverField (sample fd) "Pair" first .int :=
-  ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [typeOfPath, first]; rfl⟩
+  ⟨by simp [fieldSteps, first]; rfl, by simp [first], by simp [pathTy, first]; rfl⟩
 
 private theorem lastPath (fd : FunDecl) : ReceiverField (sample fd) "Pair" last .int :=
-  ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [typeOfPath, last]; rfl⟩
+  ⟨by simp [fieldSteps, last]; rfl, by simp [last], by simp [pathTy, last]; rfl⟩
 
 private theorem bumpExpr {fd : FunDecl} (free : structFree (sample fd) "bump" = true) :
     InitializerExpr (sample fd) "Pair" [x] next :=

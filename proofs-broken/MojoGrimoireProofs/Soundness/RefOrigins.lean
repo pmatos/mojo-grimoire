@@ -56,15 +56,16 @@ place keeps the names, types and access of the variables. -/
 theorem refDecl_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {env env' : Env} {x : Name}
     {p : Place} {fuel : Nat} {refs : Bool} {m m' : Machine} (frame : RefFrame s.vars env)
     (indices : ∀ mid, (checkIndices prog p).run s = .ok ((), mid) → Aligned s.vars mid.vars)
+    (rooted : valueRooted prog p = pure false)
     (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
     (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
     RefFrame out.vars env' := by
-  obtain ⟨mid, t, may, ss, tmp, fresh, checked, read, temp, rfl⟩ := refPlace_ok accepted
+  obtain ⟨mid, t, may, ss, tmp, fresh, checked, read, temp, rfl⟩ := refPlace_ok rooted accepted
   obtain ⟨n, _, _, r, located, rfl⟩ := execRef_ok ran
   have same := indices mid checked
   have now := frame.aligned same
   obtain ⟨v, seen⟩ := locatePlace_root read
-  refine now.push (v := ⟨x, t, _, _, _, _, _, _⟩) (b := ⟨r, false, _, true⟩) ?_ ?_ ?_
+  refine now.push (v := ⟨x, t, _, _, _, _, _, _⟩) (b := ⟨r, false, _, true, none⟩) ?_ ?_ ?_
   · cases found : mid.vars.find? (·.name == x) with
     | none => rfl
     | some w =>
@@ -93,7 +94,12 @@ theorem refFields_frame {prog : Program} {sig : FunDecl} {s out : Check.State} {
     (accepted : (checkSimple prog sig (.refDecl x (.place p))).run s = .ok ((), out))
     (ran : (execStmt prog fuel refs env (.refDecl x (.place p))).run m = (.ok env', m')) :
     RefFrame out.vars env' := by
-  refine refDecl_frame frame (fun mid checked => ?_) accepted ran
+  have rooted : valueRooted prog p = pure false := by
+    clear accepted ran
+    induction fields with
+    | root => rfl
+    | field _ _ ih => exact ih
+  refine refDecl_frame frame (fun mid checked => ?_) rooted accepted ran
   rw [field_indices prog p fields] at checked
   cases checked
   exact Aligned.refl _

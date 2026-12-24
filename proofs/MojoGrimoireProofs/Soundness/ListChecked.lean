@@ -1,9 +1,6 @@
 import MojoGrimoireProofs.Check.ListPassing
-import MojoGrimoireProofs.Soundness.ScalarCheckOperand
-import MojoGrimoireProofs.Soundness.ScalarCheck
-import MojoGrimoireProofs.Soundness.ScalarTyping
-import MojoGrimoireProofs.Soundness.ScalarArgCheck
-import MojoGrimoireProofs.Check.ElementRead
+import MojoGrimoireProofs.Soundness.ListLenCheck
+import MojoGrimoireProofs.Soundness.StructArgument
 import MojoGrimoireProofs.Soundness.ScalarOrder
 
 /-!
@@ -31,7 +28,8 @@ exclusivity check of the call. -/
 theorem CheckedListArg.borrow {s : Check.State} {a : Expr} {prm : Param}
     (h : CheckedListArg s a prm) : ∃ x, a = .place (.var x) ∧ ListBorrow s.vars x (a, prm) := by
   cases h with
-  | root mode _ found access ty _ => exact ⟨_, rfl, .root found ty access.notAlias mode⟩
+  | root mode elem found access ty _ => exact ⟨_, rfl, .root found ty access.notAlias mode
+      (by rcases elem with rfl | rfl <;> rfl) (by rcases elem with rfl | rfl <;> rfl)⟩
 
 /-- If two arguments borrow the same caller cell, both are reads.
 The call rules out repeating a mutable variable. Different variables

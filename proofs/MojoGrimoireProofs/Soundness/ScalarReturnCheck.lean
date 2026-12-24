@@ -1,40 +1,113 @@
-import MojoGrimoireProofs.Soundness.ScalarAssignCheck
-import MojoGrimoireProofs.Soundness.ScalarPrintCheck
-import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ListLiteral
-import MojoGrimoireProofs.Soundness.ScalarCheckState
+import MojoGrimoireProofs.Soundness.ScalarSimple
+import MojoGrimoireProofs.Soundness.ScalarScopeCheck
 import MojoGrimoireProofs.Soundness.ScalarReturn
 import MojoGrimoireProofs.Check.StmtCases
 
 /-!
 Checking a `return` in a scalar body. Its value has the body's result
 type, and a bare `return` is allowed only in a body whose result type is
-`None`. Returning an owned variable moves its value out, which changes
-only that variable's initialization; returning a reference reads the
-value it points at and moves nothing. Nothing after the `return` is
-reachable.
+`None`. Returning a variable copies its value, and returning a reference
+the value it points at; neither moves anything. Nothing after the
+`return` is reachable.
 -/
 
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 open ScalarStmtCheck ScalarCheck
 
-/-- Replacing a variable by one of the same name, type and ownership keeps
-the layout of the frame. -/
-theorem setVar_layout {w v : VarState} {x : Name} : ∀ {vs : List VarState},
-    vs.find? (·.name == x) = some v → scalarLayout w = scalarLayout v →
-    (setVar.go w vs).map scalarLayout = vs.map scalarLayout
-  | [], found, _ => by simp at found
-  | u :: us, found, same => by
-    have wname : w.name = v.name := congrArg Prod.fst same
-    by_cases h : u.name = x
-    · rw [List.find?_cons_of_pos (by simp [h])] at found
-      cases found
-      simp [setVar.go, wname, same]
-    · rw [List.find?_cons_of_neg (by simp [h])] at found
-      have vname : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
-      have differ : (u.name == w.name) = false := by simp [wname, vname, h]
-      simp only [setVar.go, differ, Bool.false_eq_true, ite_false, List.map_cons]
-      rw [setVar_layout found same]
+/-- The check of the state at a `return` only reads it. -/
+theorem exitReads (prog : Program) (s : Check.State) :
+    CheckReads (checkExit prog) s (fun _ => True) := by
+  unfold checkExit flowCheck flowCheckAt
+  apply CheckReads.bindGet
+  intro c
+  split
+  · apply CheckReads.bindGet
+    intro c'
+    apply CheckReads.bind (CheckReads.forIn_unit _ _ fun v _ => ?_)
+    · intro _ _
+      apply CheckReads.bind (CheckReads.forIn_unit _ _ fun v _ => ?_) fun _ _ => CheckReads.pure _ trivial
+      repeat' split
+      all_goals first
+        | exact CheckReads.fail _
+        | exact CheckReads.pure (post := fun _ => True) _ trivial
+        | exact CheckReads.bind (endReads prog _ v) fun _ _ => CheckReads.pure (post := fun _ => True) _ trivial
+    · dsimp only
+      split
+      · exact CheckReads.fail _
+      · split
+        · exact CheckReads.fail _
+        · exact CheckReads.pure (post := fun _ => True) _ trivial
+  · exact CheckReads.pure _ trivial
+
+/-- The value of a `return` is checked as any other expression of the
+fragment: a variable is copied. -/
+theorem checkReturnValue_scalar {prog : Program} (e : Expr) : checkReturnValue prog e = checkExpr prog e := by
+  by_cases var : ∃ x, e = .place (.var x)
+  · obtain ⟨x, rfl⟩ := var
+    simp only [checkReturnValue, checkExpr, checkExprAs, indicesOf_var, pure_bind, usePlace, Bool.false_eq_true, ite_false]
+  · exact Check.checkReturnValue_other prog fun x eq => var ⟨x, eq⟩
+
+/-- Checking the value of `return e` for a scalar `e` derives it at the
+result type and only records changes. -/
+theorem checkedReturnValue {L R : List Name} {P : List (Name × Ty)} {prog : Program} {s : Check.State} {e : Expr} (target : Ty)
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
+    (h : opExpr prog P e = true) (avoid : opListUses prog L R e = true) :
+    CheckReads (checkInitValue prog target e (checkReturnValue prog e)) s
+      (fun _ => ScalarTypedAs prog (Strict s) s.vars e target) := by
+  rw [checkReturnValue_scalar]
+  exact checkedScalarInitValue target mode fragment locals.noTemps locals.access h avoid
+
+/-- A checked `return` in a body with no origin and scalar parameters gives
+back a value of the body's result type, and nothing after it is reachable. -/
+theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program} {sig : FunDecl} {s s' : Check.State} {value : Option Expr}
+    (mode : ScalarMode s) (fragment : OpFunctions prog) (locals : ScalarVars L R P s.vars)
+    (origin : sig.origin = none) (params : ∀ prm ∈ sig.params, ArgParam prog prm) (result : ValueTy sig.result)
+    (exprs : ∀ e, value = some e → opExpr prog P e = true)
+    (avoid : ∀ e, value = some e → opListUses prog L R e = true)
+    (check : (checkSimple prog sig (.ret value)).run s = .ok ((), s')) :
+    CheckedScalarStmt prog L R P sig.result (.ret value) s s' := by
+  unfold checkSimple at check
+  dsimp only at check
+  have finish {mid : Check.State} (none : mid.tries = []) (h : (leaveReturn prog).run mid = .ok ((), s')) :
+      s' = {mid with live := false, changes := s'.changes} := by
+    unfold leaveReturn at h
+    have get : (MonadState.get : CheckM State).run mid = .ok (mid, mid) := rfl
+    rw [bindOk _ get] at h
+    simp only [none, returnEdge] at h
+    obtain ⟨⟨⟩, mid', exit, last⟩ := bind_ok h
+    obtain ⟨eq, -⟩ := exitReads prog mid mid.changes () mid' exit
+    cases last
+    rw [eq]
+  have tries : s.tries = [] := (errorEdges_quiet mode.quiet).2.1
+  cases value with
+  | none =>
+    cases none : sig.result == .noneType with
+    | false =>
+      simp only [none, Bool.false_eq_true, ite_false] at check
+      obtain ⟨_, _, h, _⟩ := bind_ok check
+      exact nomatch h
+    | true =>
+      simp only [none, ite_true, origin, Option.isSome_none, Bool.false_eq_true, ite_false] at check
+      rw [finish tries check]
+      exact ⟨fun _ => RunsStmt.ret (fun _ h => nomatch h) result (fun _ => eq_of_beq none),
+        (fun h => nomatch h), locals, by simp [falls], rfl, rfl⟩
+  | some e =>
+    have allNoOut : ∀ p ∈ sig.params, p.conv ≠ .out := by
+      intro p mem
+      rcases (params p mem).1 with h | h | h <;> simp [h]
+    have resNone : sig.resultOut = none := Check.resultOut_none allNoOut
+    have noOut : sig.params.head?.any (·.conv == .out) = false := by
+      cases hp : sig.params with
+      | nil => rfl
+      | cons prm rest =>
+        rcases (params prm (by simp [hp])).1 with h | h | h <;> simp [h]
+    simp only [origin, resNone, noOut, Bool.and_false, Bool.false_eq_true, ite_false] at check
+    obtain ⟨⟨⟩, mid, first, rest⟩ := bind_ok check
+    obtain ⟨same, typed⟩ :=
+      checkedReturnValue sig.result mode fragment locals (exprs e rfl) (avoid e rfl) s.changes () mid first
+    rw [finish (by rw [same]; exact tries) rest, same]
+    exact ⟨fun strict => RunsStmt.ret (fun e' h => by cases h; exact typed.strict strict) result
+        (fun h => nomatch h), (fun h => nomatch h), locals, by simp [falls], rfl, rfl⟩
 
 end MojoGrimoire.Soundness

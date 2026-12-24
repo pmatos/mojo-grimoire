@@ -20,10 +20,12 @@ permission to change that variable. -/
 inductive FieldOrigin (prog : Program) (vars : List VarState) (env : Env) :
     Expr × Param → Ref → Prop where
   | direct {p : Place} {prm : Param} {v : VarState} {base : Ref} {steps : List Step}
-      (path : fieldSteps p = some (v.name, steps))
+      (path : fieldSteps p = some (v.name, steps)) (whole : caseHolder? p = none)
       (found : vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
       (lookup : env.lookup v.name = some (partBinding base v))
+      (bound : (v.name, partBinding base v) ∈ named env)
       (mode : prm.conv = .read ∨ prm.conv = .mutable) (borrow : passedByValue prog prm = false)
+      (view : isView prm.ty = false) (noPtr : holdsPointer prm.ty = false)
       (change : prm.conv = .mutable → v.access.canChange = true) :
       FieldOrigin prog vars env (.place p, prm) ⟨base.loc, base.path ++ steps⟩
 
@@ -34,6 +36,27 @@ theorem intElemBool_fields (prog : Program) {x p steps} (path : fieldSteps p = s
   | var => exact intElemBool_var _ _
   | field => exact intElemBool_field _ _ _
   | _ => simp [fieldSteps] at path
+
+/-- A direct borrow of a variable or a field chain has one location,
+with exactly the fields of the path in order. -/
+theorem locationArgs_fields {prog : Program} {s : Check.State} {prm : Param}
+    {v : VarState} {p : Place} {steps : List Step}
+    (path : fieldSteps p = some (v.name, steps))
+    (found : s.vars.find? (·.name == v.name) = some v) (access : ScalarAccess v.access)
+    (borrow : passedByValue prog prm = false)
+    (view : isView prm.ty = false) (noPtr : holdsPointer prm.ty = false) :
+    (locationArgs prog [prm] [.place p]).run s =
+      .ok ([{ conv := prm.conv, place := p, places := [p],
+              shapes := [some (v.name, (splitPlace p).2.map ShapeStep.field)] }], s) := by
+  have int := intElemBool_fields prog path
+  have direct := resolvePlace_local (p := p) (v := v) (vars := s.vars)
+    (by rw [(splitPlace_fields path).1]; exact found) access.notAlias
+  have through := throughPart_local (p := p) (v := v) (vars := s.vars)
+    (by rw [(splitPlace_fields path).1]; exact found) access.notAlias
+  have shape : placeShape prog p = pure (some (v.name, (splitPlace p).2.map ShapeStep.field)) := by
+    rw [placeShape_eq, (shapeOf_fields prog path).1, pure_bind]
+    rfl
+  exact locationArgs_direct borrow view noPtr direct through (by rw [int]; rfl) (by rw [shape]; rfl)
 
 /-- A prefix of field steps remains a prefix of the corresponding shapes. -/
 theorem fieldShapePrefix {xs ys : Path} (pre : xs.map Step.field <+: ys.map Step.field) :

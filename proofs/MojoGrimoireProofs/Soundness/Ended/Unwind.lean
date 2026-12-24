@@ -30,7 +30,7 @@ theorem run_unwind {release : Env → EvalM Unit} {destroy : Value → EvalM Uni
 
 theorem run_unwind_other {release : Env → EvalM Unit} {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit} {st : Stmt}
     {rest : List Stmt} {step : EvalM Env} {m : Machine} (no : ∀ r m', step.run m ≠ (.error (.returned r), m'))
-    (no' : ∀ r m', step.run m ≠ (.error (.raised r), m')) :
+    (no' : ∀ r u m', step.run m ≠ (.error (.raised r u), m')) :
     (unwindStep env release destroy drop st rest step).run m = step.run m := by
   unfold unwindStep
   rw [runReadBind]
@@ -43,13 +43,13 @@ theorem run_unwind_other {release : Env → EvalM Unit} {destroy : Value → Eva
   | error e =>
     cases e with
     | returned r => exact absurd rfl (no _ _)
-    | raised r => exact absurd rfl (no' _ _)
+    | raised r => exact absurd rfl (no' _ _ _)
     | _ => rfl
 
 /-- A step that no `return` and no error of the program ends is all that runs. -/
 theorem run_unwind_else {release : Env → EvalM Unit} {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit}
     {st : Stmt} {rest : List Stmt} {step : EvalM Env} {m : Machine} {p : Except Signal Env × Machine} (e : step.run m = p)
-    (no : ∀ r m', p ≠ (.error (.returned r), m')) (no' : ∀ r m', p ≠ (.error (.raised r), m')) :
+    (no : ∀ r m', p ≠ (.error (.returned r), m')) (no' : ∀ r u m', p ≠ (.error (.raised r u), m')) :
     (unwindStep env release destroy drop st rest step).run m = p := by
   subst e
   exact run_unwind_other no no'
@@ -139,20 +139,20 @@ theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {dro
   obtain ⟨K, run⟩ := sim d
   generalize e : step.run (s.at t d) = p at run
   cases run with
-  | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]; exact ⟨0, .fuel⟩
+  | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)]; exact ⟨0, .fuel⟩
   | stuck run =>
     refine ⟨K, .stuck fun N D hN hD => ?_⟩
     obtain ⟨w, M, e'⟩ := run N D hN hD
-    exact ⟨w, M, run_unwind_else e' (by intro _ _ h; cases h) (by intro _ _ h; cases h)⟩
+    exact ⟨w, M, run_unwind_else e' (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)⟩
   | ok g k run =>
-    rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]
-    exact ⟨K, .ok g k fun N D hN hD => run_unwind_else (run N D hN hD) (by intro _ _ h; cases h) (by intro _ _ h; cases h)⟩
+    rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)]
+    exact ⟨K, .ok g k fun N D hN hD => run_unwind_else (run N D hN hD) (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)⟩
   | @hard x m k run =>
-    have no : (∀ r, x ≠ .returned r) ∧ ∀ r, x ≠ .raised r := by cases x <;> first | exact k.elim | simp
-    rw [run_unwind_else e (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl)]
+    have no : (∀ r, x ≠ .returned r) ∧ ∀ r u, x ≠ .raised r u := by cases x <;> first | exact k.elim | simp
+    rw [run_unwind_else e (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ _ h; cases h; exact no.2 _ _ rfl)]
     refine ⟨K, .hard k fun N D hN hD => ?_⟩
     obtain ⟨M, e', rest⟩ := run N D hN hD
-    exact ⟨M, run_unwind_else e' (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl), rest⟩
+    exact ⟨M, run_unwind_else e' (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ _ h; cases h; exact no.2 _ _ rfl), rest⟩
   | @returned r r' s' S' d' g k run =>
     rw [run_unwind e]
     obtain ⟨fit, k⟩ := after _ _ _ _ g k
