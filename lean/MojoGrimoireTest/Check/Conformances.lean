@@ -56,8 +56,8 @@ private def sigThenS (pre : String) : String :=
 #guard rejection (structOf ["Sized", "Nope"]) == some ("S", .unknownVariable "Nope")
 
 -- Every prelude trait is read as a trait. Comparable requires strict order
--- (#194), and Sized, Boolable and others a method each (#1333). Other missing
--- requirements remain #857's.
+-- (#194), and Sized, Boolable and the other traits of one method that method
+-- (#1333, #2047). Other missing requirements remain #857's.
 #guard preludeTraits.all fun t =>
   if t == "Comparable" || (preludeRequirement "S" t).isSome then rejection (structOf [t]) == some ("S", .traitConformance "S" t)
   else accepted (structOf [t])

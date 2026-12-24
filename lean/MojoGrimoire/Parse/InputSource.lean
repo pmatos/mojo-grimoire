@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.ForeignSource
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.SystemSource
+import MojoGrimoire.Parse.TemporarySource
 
 /-!
 The library's types and functions that read what surrounds a run (#1821), in
@@ -19,13 +20,15 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The members of `Path` and of `FileHandle` that the model lacks: they need
-the time, the owner or the order of files, bytes as a view, or any number of
-arguments. -/
+the time, the owner or the order of files, or bytes or texts as views. -/
 def unmodelledFileMember (s m : Name) : Bool :=
   match s with
   | "Path" | "Path[]" =>
-    ["stat", "lstat", "expanduser", "home", "parts", "joinpath", "write_bytes"].contains m
-  | "FileHandle" | "FileHandle[]" => ["write_bytes", "write_all", "_get_raw_fd"].contains m
+    ["parts", "write_bytes"].contains m
+  | "stat_result" | "stat_result[]" =>
+    ["st_dev", "st_ino", "st_uid", "st_gid", "st_rdev", "st_atimespec", "st_mtimespec", "st_ctimespec",
+     "st_birthtimespec", "st_blocks", "st_blksize", "st_flags"].contains m
+  | "FileHandle" | "FileHandle[]" | "NamedTemporaryFile" | "NamedTemporaryFile[]" => ["write_bytes", "write_all", "_get_raw_fd"].contains m
   | _ => false
 
 /-- An open file, which closes when it dies. -/
@@ -72,11 +75,15 @@ struct FileHandle(Movable):
 
 /-- A path, which is its text. -/
 def pathSource : String := "
-struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable):
+struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable, Boolable):
     var path: String
 
     def __init__(out self) raises:
         self.path = _workingDirectory()
+
+    @implicit
+    def __init__(out self, path: StringSpan[_]):
+        self.path = String(path)
 
     @implicit
     def __init__(out self, path: String):
@@ -107,12 +114,29 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable):
         return self.path
 
     def __truediv__(self, suffix: Path) -> Path:
-        if self.path.endswith(\"/\"):
-            return Path(self.path + suffix.path)
-        return Path(self.path + \"/\" + suffix.path)
+        return self.joinpath(suffix.path)
 
-    def __itruediv__(mut self, suffix: Path):
-        self = self / suffix
+    def __itruediv__(mut self, suffix: String):
+        self = self.joinpath(suffix)
+
+    def _joinpath(self) -> Path:
+        return self
+
+    def joinpath(self, suffix: String) -> Path:
+        if self.path.endswith(\"/\"):
+            return Path(self.path + suffix)
+        return Path(self.path + \"/\" + suffix)
+
+    def expanduser(self) raises -> Path:
+        return Path(_pathUser(self.path))
+
+    @staticmethod
+    def home() raises -> Path:
+        return Path(_pathUser(\"~\"))
+
+    @staticmethod
+    def devnull() -> Path:
+        return Path(\"/dev/null\")
 
     def write_to(self, mut writer: Some[Writer]):
         writer.write(self.path)
@@ -157,6 +181,16 @@ struct Path(ImplicitlyCopyable, Movable, Writable, Comparable, Hashable):
         hasher._update(self.path)
 "
 
+/-- The error with which an iterator says that it has nothing left (#2047). -/
+def stopSource : String := "
+struct StopIteration(TrivialRegisterPassable, Writable):
+    def __init__(out self):
+        pass
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write(\"StopIteration\")
+"
+
 /-- What opens a file. -/
 def openSource : String := "
 def open(path: Path, mode: String) raises -> FileHandle:
@@ -199,6 +233,13 @@ def withDeclarations (prog lib : Program) : Program :=
 asks for them. -/
 def argumentsVar : Name := "$arguments"
 
+/-- What `e.get_stack_trace()` gives for an error `e`: nothing, since a run
+records where an error was raised only when a variable of its environment asks. -/
+def stackTraceSource : String := "
+def _stackTrace(e: Error) -> Optional[String]:
+    return None
+"
+
 /-- The names of `std.os` for what `seek` counts from, and their values. -/
 def whenceNames : List (Name × Int) := [("SEEK_SET", 0), ("SEEK_CUR", 1), ("SEEK_END", 2)]
 
@@ -230,23 +271,33 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
   let imports := importsOf toks
   let taken (x : Name) := prog.structs.any (·.name == x) || prog.funs.any (·.name == x) ||
     prog.constants.any (·.name == x)
+  -- What `stat` gives, for the files that name the function, the method or the type.
+  let status := toks.any fun t => [.ident "stat", .ident "lstat", .ident "stat_result"].contains t.tok
   let opens := callsName toks "open" && !taken "open"
   let path := imports.contains "Path" && !taken "Path"
   let handle := toks.any (·.tok == .ident "FileHandle") && !taken "FileHandle"
   let arguments := imports.contains "argv" && !taken "argv"
   let asked := fun (xs : List (Name × String)) => xs.filter fun (x, _) => imports.contains x && !taken x
-  let system := asked (osSources ++ osPathSources)
+  let system := asked (osSources ++ osPathSources ++ linkSources)
+  let temporary := asked temporarySources
   let outputs := asked descriptorSources
+  -- A `Logger` holds where it writes (`loggerSource`).
+  let logs := imports.contains "Logger" && !taken "Logger"
   let errors := asked errorSources
   let error := (imports.contains "ErrNo" || !errors.isEmpty) && !taken "ErrNo"
   let named (x : Name) (own : Bool) : Name × Ty := (x, .struct (if own then x else appliedName x []))
   let σ := [named "Path" path, named "FileHandle" (!taken "FileHandle"), named "BorrowedFileDescriptor" false,
+    named "stat_result" (imports.contains "stat_result" && !taken "stat_result"),
     named "ErrNo" (imports.contains "ErrNo" && error)]
-  let sources :=
-    (if opens || path || handle || !system.isEmpty then [handleSource, pathSource] else []) ++ (if opens then [openSource] else []) ++
+  let stops := toks.any (·.tok == .ident stopName) && !taken stopName
+  let sources := (if stops then [stopSource] else []) ++
+    (if opens || path || handle || !system.isEmpty then
+      [handleSource] ++ (if status then [statusSource, pathSource ++ pathStatusSource] else [pathSource]) else []) ++ (if opens then [withTextForm openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
-    (if arguments then [argumentsSource] else []) ++ system.map (·.2) ++
-    (if outputs.isEmpty then [] else [descriptorSource]) ++ outputs.map (·.2) ++
+    (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
+    (if arguments then [argumentsSource] else []) ++ system.map (withTextForm ·.2) ++ (asked kindSources).map (·.2) ++
+    (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map (·.2)) ++
+    (if outputs.isEmpty && !logs then [] else [descriptorSource]) ++ outputs.map (·.2) ++
     (if error then [errorSource] else []) ++ errors.map (·.2)
   (((libraryText σ (String.join sources)).getD { structs := [], funs := [] }), arguments)
 
@@ -258,12 +309,18 @@ def withInput (toks : List Token) (prog : Program) (bodies : List (Declared × L
   let (lib, arguments) := inputLibrary toks prog
   let whence := (importsOf toks).filter fun x => whenceNames.any (·.1 == x)
   let joins := lib.funs.any (·.name == "join")
+  let paths := lib.structs.any (·.methods.any (·.name == "joinpath")) &&
+    !prog.structs.any (·.methods.any (·.name == "joinpath"))
+  let status := lib.structs.any (·.fields.any (·.1 == "st_mode")) &&
+    !prog.structs.any (·.fields.any (statusFields.contains ·.1))
   let outputs := (descriptorSources.map (·.1)).filter fun x => lib.funs.any (·.name == "$" ++ x)
   let errors := lib.structs.any (·.name == "ErrNo")
-  let (prog, bodies) := if whence.isEmpty && !joins && outputs.isEmpty && !errors then (prog, bodies) else
+  let (prog, bodies) := if whence.isEmpty && !joins && !paths && !status && outputs.isEmpty && !errors then (prog, bodies) else
     let bind (outputs : List Name) (e : Expr) :=
+      let e := if joins then bindJoin e else e
+      let e := if status then bindStatus e else e
       let e := if errors then bindError e else e
-      bindOutput outputs (bindWhence whence (if joins then bindJoin e else e))
+      bindOutput outputs (bindWhence whence (if paths then bindJoinPath e else e))
     let f (fd : FunDecl) :=
       let outputs := outputs.filter fun x => !(fd.params.any (·.name == x) || blockDeclares x fd.body)
       FunDecl.mapIn id (bind outputs) fd

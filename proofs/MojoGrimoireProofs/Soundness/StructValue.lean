@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Soundness.Execution
 import MojoGrimoireProofs.Soundness.ScalarOperators
+import MojoGrimoireProofs.Soundness.ValuePart
 import MojoGrimoireProofs.Check.EnvCases
 
 /-!
@@ -121,6 +122,12 @@ inductive FieldPath (prog : Program) : Ty → List Step → Ty → Prop where
   | nil {t} : FieldPath prog t [] t
   | field {s sd f t u rest} (found : Check.Declares prog s sd) (declared : Check.declaredTy sd f = some t)
       (tail : FieldPath prog t rest u) : FieldPath prog (.struct s) (.field f :: rest) u
+
+theorem FieldPath.only {prog : Program} {t u : Ty} {path : List Step} (typed : FieldPath prog t path u) :
+    FieldsOnly path := by
+  induction typed with
+  | nil => exact fun _ mem => nomatch mem
+  | field _ _ _ ih => exact fun s mem => (List.mem_cons.mp mem).elim (fun eq => ⟨_, eq⟩) (ih s)
 
 /-- Following a path of fields from a whole value reaches a whole value of
 the type the path leads to. -/

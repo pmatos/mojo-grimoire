@@ -8,7 +8,7 @@ def main():
     print(c[0], a.length)
 ```
 
-The compiler prints `3 2`. The specification gives an array its `length`,
-and still rejects the types that it holds, such as `T`, the type of its
-elements, and `device_type`
+The compiler prints `3 2`. The specification gives an array its `length`
+and `T`, the type of its elements, and still rejects its other types, such as
+`type` and `device_type`
 ([#982](https://github.com/pmatos/mojo-grimoire/issues/982)).

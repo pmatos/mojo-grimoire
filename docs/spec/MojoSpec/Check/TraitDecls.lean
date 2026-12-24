@@ -56,11 +56,19 @@ extra parameter optional.
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
-such trait. Some traits of the prelude require one method that reads the value:
-`Sized` a `__len__` and `Intable` an `__int__` that give an `Int`, `Floatable` a
-`__float__` that gives a `Float64`, `Boolable` a `__bool__` that gives a `Bool`,
-and `Absable` an `__abs__` and `Roundable` a `__round__` that give a value of the
-type itself. These are named before the traits of the program.
+such trait. These traits of the prelude require a method, and are named
+before the traits of the program:
+
+- `Sized` requires `def __len__(self) -> Int`.
+- `Boolable` requires `def __bool__(self) -> Bool`.
+- `Intable` requires `def __int__(self) -> Int`.
+- `Floatable` requires `def __float__(self) -> Float64`.
+- `Absable` requires `def __abs__(self) -> Self`.
+- `Roundable` requires `def __round__(self) -> Self`.
+- `Identifiable` requires `def __is__(self, other: Self) -> Bool`.
+
+Under `SizedRaising`, `IntableRaising` and `FloatableRaising` the same method
+may raise.
 A default is not a requirement. A static requirement is met
 only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
@@ -81,7 +89,7 @@ MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 10987225221619663724
 
-MojoGrimoire.Check.preludeRequirement 6527482260996551270
+MojoGrimoire.Check.preludeRequirement 14480355705907997331
 
 MojoGrimoire.Check.preludeRequirement.preludeMethods 2312304404468128606
 

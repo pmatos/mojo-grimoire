@@ -64,9 +64,17 @@ for after a `*`.
 :::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
-each `for` with what it may bind, each condition, and then the element, or the key and the value. In the
-rest of the statement it is a value of its type, and so is a list that a loop
-makes of an iterable.
+each `for` with what it may bind, each condition, and then the element, or
+the key and the value. In the rest of the statement it is a value of its type, and so is a
+list that a loop makes of an iterable. A loop over a struct of the program
+is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
+`map` and `filter` of such a struct are too when it conforms to `Iterable`.
+:::
+
+:::readable MojoGrimoire.Parse.outsideGathered MojoGrimoire.Parse.TypedScope.gathered MojoGrimoire.Parse.TypedScope.elementsOutside
+*Excluded comprehensions.* A comprehension whose elements are views must take them all from one
+place. A set or a dictionary of views, a list of lists of views, and a comprehension that takes
+its views from several texts are outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.packLoops MojoGrimoire.Parse.packLoop MojoGrimoire.Parse.FunDecl.packsAsLists MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset
@@ -78,6 +86,11 @@ comparison defaults are available when inferring calls, and so are the copies of
 the functions with `*xs`. In the body of such a function `xs` is read as a list, also in a loop over it or
 over another name of it. The walk starts from the parameters and reports the first construct at the line of its statement. A
 `type_of` outside the subset in a signature is reported at the first statement.
+:::
+
+:::readable MojoGrimoire.Parse.TypedScope.ownPattern
+*Definition: in a tuple with a view, taken apart.* Such a tuple is walked as the variables of its elements,
+which is how inference reads it.
 :::
 
 ```pins
@@ -99,9 +112,10 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 14766281469267219054
+MojoGrimoire.Parse.Stmt.typedOutside 5856907419283722033
 
-MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
+
+MojoGrimoire.Parse.Stmt.blockTypedOutside 15026205346436750836
 
 MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
@@ -119,15 +133,15 @@ MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 
 MojoGrimoire.Parse.inferExpr 575792163600843821
 
-MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
+MojoGrimoire.Parse.TypedScope.loopOutside 4007370212155813225
 
-MojoGrimoire.Parse.TypedScope.iterableOutside 15609951319774716627
+MojoGrimoire.Parse.TypedScope.iterableOutside 3310556652519620808
 
-MojoGrimoire.Parse.TypedScope.clausesOutside 11205159779852428793
+MojoGrimoire.Parse.TypedScope.clausesOutside 14986739107377276361
 
 MojoGrimoire.Parse.TypedScope.withoutComps 15151651413569288012
 
-MojoGrimoire.Parse.Stmt.compsOutside 10232926276139263162
+MojoGrimoire.Parse.Stmt.compsOutside 16026953878207032855
 
 MojoGrimoire.Parse.TypedScope.headOutside 17496672018160483698
 
@@ -146,4 +160,12 @@ MojoGrimoire.Parse.TyEnv.withParts 13963332403226547126
 MojoGrimoire.Parse.TyEnv.matching 5196173549887697390
 
 MojoGrimoire.Parse.TyEnv.namedPart? 435933257422151744
+
+MojoGrimoire.Parse.outsideGathered 9024063253426254347
+
+MojoGrimoire.Parse.TypedScope.gathered 7847890096394566593
+
+MojoGrimoire.Parse.TypedScope.elementsOutside 6663143480518778547
+
+MojoGrimoire.Parse.TypedScope.ownPattern 1442690406918291552
 ```

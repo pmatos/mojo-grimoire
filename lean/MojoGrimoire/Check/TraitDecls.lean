@@ -92,19 +92,26 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
 /-- What a prelude trait of one method requires of the type `a`, a method that
-reads the value: `Sized` a `__len__` and `Intable` an `__int__` that give an
-`Int`, `Floatable` a `__float__` that gives a `Float64`, `Boolable` a `__bool__` that gives a `Bool`, and `Absable` an `__abs__`
-and `Roundable` a `__round__` that give another value of `a`. `Roundable` also
+reads the value: `Sized` a `__len__` that gives an `Int`, and so on for the
+method of each other trait, which may raise under a `Raising` one (#2047).
+`Absable` and `Roundable` ask for another value of `a`. `Roundable` also
 requires a `__round__` that takes the number of digits, which is not checked. -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
-  (preludeMethods.lookup k).map fun (m, t) => ⟨m, [⟨.read, "self", .struct a⟩], t.getD (.struct a), [], none, false⟩
-where
-  /-- Each such trait with its method, and what that gives, none for the type itself. -/
-  preludeMethods : List (Name × Name × Option Ty) :=
-    [("Sized", "__len__", some .int), ("Intable", "__int__", some .int),
-     ("Floatable", "__float__", some (.num (.float .float64))), ("Boolable", "__bool__", some .bool),
-     ("Absable", "__abs__", none),
-     ("Roundable", "__round__", none)]
+  let self : Param := ⟨.read, "self", .struct a⟩
+  let gives (m : Name) (t : Ty) (raises : Bool := false) : Option FunDecl :=
+    some ⟨m, [self], t, [], none, raises⟩
+  match k with
+  | "Sized" => gives "__len__" .int
+  | "SizedRaising" => gives "__len__" .int true
+  | "Boolable" => gives "__bool__" .bool
+  | "Intable" => gives "__int__" .int
+  | "IntableRaising" => gives "__int__" .int true
+  | "Floatable" => gives "__float__" (.num (.float .float64))
+  | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
+  | "Absable" => gives "__abs__" (.struct a)
+  | "Roundable" => gives "__round__" (.struct a)
+  | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
+  | _ => none
 
 /-- The first requirement of a trait that the struct `sd` conforms to and
 that none of its methods fits, as the trait's name; none when it meets

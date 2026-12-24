@@ -31,7 +31,9 @@ one more of these types and of structs and tuples of the program, with
 literals, `len`, `append`, indexing and copies; in half of the programs,
 their slices `xs[a:b]` (#2046), as values, arguments, `Span` variables and
 parameters and in loops, with elements read, assigned, filled and reversed
-through them, and `extend`; `for` loops over ranges,
+through them, and `extend`; in half of them, `min`, `max`, `abs`, `divmod`,
+`pow`, `any`, `all`, `swap`, `sort` and loops over `reversed`, `enumerate` and
+`zip`; in half of them, list comprehensions with a pattern and a test; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
 loop (#1866); in half of the programs, one or two types `Optional[T]`
@@ -127,6 +129,9 @@ defined:
 - a slice has bounds within the length its list has on every path, a list is
   changed itself only when no later statement reads a view of it, and a slice
   with a step is taken of a list alone;
+- a function of the library or an iterator takes only the arguments on which
+  the model has caught up: the module `MojoGrimoireGen.Full.Functions` names
+  what is left out, with the probes that show it;
 - the arguments by keyword of a library function keep the order of its
   parameters, since the model leaves another order outside the subset where
   they have effects (`MojoGrimoireGen.Full.Keywords`);

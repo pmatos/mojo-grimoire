@@ -39,7 +39,7 @@ comma after it, `(7,)`, and the empty tuple is `()`.
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
-variant. An owner is `ArcPointer[T]` or `OwnedPointer[T]`, and `Slice` is `Slice`.
+variant. An owner is `ArcPointer[T]` or `OwnedPointer[T]`, a character is `Codepoint`, and `Slice` is `Slice`.
 A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
@@ -96,7 +96,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 9911874619727845176
 
-MojoGrimoire.Parse.Ty.withTuples 1829662210207065147
+MojoGrimoire.Parse.Ty.withTuples 9197352579871487994
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 

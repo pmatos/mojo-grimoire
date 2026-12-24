@@ -55,9 +55,9 @@ MojoGrimoire.Parse.defaultDecl 10781606846552475599
 
 MojoGrimoire.Parse.defaultArgs 12958990041740915349
 
-MojoGrimoire.Parse.defaultValues 13929674266718474565
+MojoGrimoire.Parse.defaultValues 1649732039084312820
 
-MojoGrimoire.Parse.literalDefault 6969662718188441726
+MojoGrimoire.Parse.literalDefault 13489509529363240199
 
 MojoGrimoire.Parse.defaultParams 6638624564355732811
 

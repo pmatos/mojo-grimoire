@@ -84,17 +84,66 @@ def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List E
   | .call g vs => if g == f then .call (givenCallee ["shift"] f) (vs ++ [k]) else .call g vs
   | e => e
 
+/-- The struct of the program that the type `t` is, whose own methods a loop
+over it calls. The library's types have loops of their own. -/
+def ownIterable? (prog : Program) (t : Ty) : Option StructDecl := do
+  let .struct s := t | none
+  let g := (genericOf? s).getD s
+  guard ((rangeType? t).isNone && !s.startsWith "$" && !isTupleName s && !isTraitName prog s)
+  guard (!(preludeStructs ++ ["Set", "Path", "DictEntry"]).contains g && !isArchetype prog s)
+  findStruct prog s
+
+/-- The place of the receiver of `__iter__` or `__next__` that is called on the value of `e`. -/
+def iteratedPlace (x : Name) : Expr → Place
+  | .place p => p
+  | .transfer p => .transferred p
+  | e => .deref x e
+
+/-- The method call that `iter(a)` or `next(a)`, the call of `f` with the operands
+`args`, is when `a` is a struct of the program that conforms to the trait which the
+function asks for (#2047). An iterator that `next` takes must be a place that may
+change. -/
+def askedMethod? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Option Expr := do
+  guard (builtinIteration prog f && (env.lookup f).isNone)
+  let [a] := args | none
+  let t ← (inferExpr prog env .unknown a).2
+  let _ ← ownIterable? prog t
+  guard (f != "next" || env.mutableAt prog a)
+  guard (conformsTo prog t (if f == "next" then "Iterator" else "Iterable"))
+  return bindMethod prog env (iteratedPlace ("$ref$" ++ f) a) (if f == "next" then "__next__" else "__iter__") []
+
+/-- The call of the value `c`, whose own calls are bound, as are those of its
+arguments `args`: of the method `__call__` when its struct has several, one with
+parameters in brackets, or one that may be left an argument (#2047), and else of
+the value (`bindValueCall`, `bindCall`). -/
+def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
+  let t := (inferExpr prog env .unknown c).2
+  let cs := match t with
+    | some (.struct s) => methodCallees prog s "__call__"
+    | _ => []
+  if cs.length > 1 || (genericMethod prog t "__call__").isSome || cs.any (·.params.any (·.2.default.isSome)) then
+    let p := match c with
+      | .place p => p
+      | c => .deref "$refCalled" c
+    bindMethod prog env p "__call__" args
+  else match c with
+    | .place (.var f) => bindCall prog env f args
+    | c => bindValueCall prog env c args
+
 /-- The call or the literal `e`, whose operands are bound. What makes a value from
 another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
 that is given it needs (`unmoved`). -/
 def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
   | .call f args =>
+    if let some e := askedMethod? prog env f args then e else
     match bracketsOf "sort" f with
     | some given =>
       if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
     | none => match turnCall prog env f with
       | some (f, k) => bindTurn prog env f k args
-      | none => bindNewList prog env f none args (bindCall prog env f)
+      | none => match env.lookup f with
+        | some (.struct _) => bindCalled prog env (.place (.var f)) args
+        | _ => bindNewList prog env f none args (bindCall prog env f)
   | .list t es =>
     let made := match es.map splitKeyword with
       | [(some x, e)] => if x != "copy" && x != "move" then none else
@@ -109,9 +158,12 @@ mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
-  | .field p f => .field (bindPlace prog env p) f
+  | .field p f =>
+    let p := bindPlace prog env p
+    if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
     let (p, args) := (bindPlace prog env p, bindList prog env args)
+    if f == attributeCall then .index p (.call f args) else
     if f == indicesCall then bindIndices prog env p args else
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
@@ -134,7 +186,10 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .method p m args =>
     let p := bindPlace prog env p
     let args := env.numberArgs prog p m (bindList prog env args)
-    (env.namedMember prog p m args).getD (bindMethod prog env p m args)
+    -- With no method `m`, what its struct answers to the name is called.
+    if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
+      bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
+    else (env.namedMember prog p m args).getD (bindMethod prog env p m args)
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>
@@ -144,7 +199,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       | _ => none
     match turn with
     | some (f, k) => bindTurn prog env f k args
-    | none => bindValueCall prog env (bindExpr prog env c) args
+    | none => bindCalled prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
   | .list t es => unmoved (bindMade prog env (.list t (bindList prog env es)))
   | .listInit t es => unmoved (bindMade prog env (.listInit t (bindList prog env es)))
@@ -166,7 +221,7 @@ two views gives a copy of the view (#1225). -/
 def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
   | e@(.call "$if" [_, a, b]) =>
     let e := bindExpr prog env e
-    if (env.picked prog a b).any (isView ·.2) then .copy (.deref "$ref" e) else e
+    if (env.picked prog a b).any (·.2 matches .listIter ..) then .copy (.deref "$ref" e) else e
   | .transfer p =>
     let p := bindPlace prog env p
     ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)

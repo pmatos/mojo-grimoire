@@ -1,0 +1,9 @@
+{"template": "owners.template", "cases": [
+{"name": "ur_decl", "statements": ["var a = T(5)\nvar xs = [1, 2]\nvar ys = [T(a.n + i) for i in xs]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 5", "new 6", "new 7", "del 6", "del 7", "del 5", "end"]},
+{"name": "ur_assign", "statements": ["var a = T(5)\nvar xs = [1, 2]\nvar ys: List[T]\nys = [T(a.n + i) for i in xs]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 5", "new 6", "new 7", "del 6", "del 7", "del 5", "end"]},
+{"name": "ur_if", "statements": ["var a = T(5)\nvar xs = [1, 2]\nvar ys = [T(i) for i in xs if a.n > 0]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 5", "new 1", "new 2", "del 1", "del 2", "del 5", "end"]},
+{"name": "ur_dict", "statements": ["var a = T(5)\nvar xs = [1, 2]\nvar ys = {i: T(a.n + i) for i in xs}\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 5", "new 6", "new 7", "del 6", "del 7", "del 5", "end"]},
+{"name": "ur_loop", "statements": ["var a = T(5)\nvar xs = [1, 2]\nvar ys: List[T] = []\nfor i in xs:\n    ys.append(T(a.n + i))\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 5", "new 6", "new 7", "del 6", "del 7", "del 5", "end"]},
+{"name": "ur_read", "statements": ["var a = T(5)\nvar xs = [1, 2]\nvar ys = [T(a.n + i) for i in xs]\nprint(len(ys))"], "outcome": "finished", "stdout": ["new 5", "new 6", "new 7", "del 5", "del 6", "del 7", "2"]},
+{"name": "ur_discard", "statements": ["var a = T(5)\nvar xs = [1, 2]\n_ = [T(a.n + i) for i in xs]\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 5", "new 6", "new 7", "del 5", "del 6", "del 7", "end"]}
+]}

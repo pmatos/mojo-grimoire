@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.Levels
 import MojoGrimoire.Comptime.LiteralType
 
 /-!
@@ -32,8 +33,17 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     | .value e' u => if u == dtypeTy then r.expr sc e else pure e'
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
+  let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
+  let isOpen := words.any fun x => x.startsWith "_" && (sc.names.lookup x).isSome
   if !own then
-    match (do read (← r.ty sc p.ty)).run (← get) with
+    let given : M Expr := do
+      let t ← r.ty sc p.ty
+      if !isOpen then return ← read t
+      -- The value gives what the type leaves open, but not where an argument does.
+      match ← r.meaning sc .unknown e with
+      | .value e u => if t == u then pure e else reject sc (.typeMismatch t u)
+      | _ => reject sc (.typeMismatch t .unknown)
+    match given.run (← get) with
     | .ok (e, st) => set st; return e
     | .error (.rejected why) => return .call (← marked why.error) []
     | .error e => throw e
@@ -42,7 +52,7 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   modify fun st => { st with extra := [] }
   let e ← caught (do
     let t ← r.ty sc p.ty
-    if !(Ty.structNames t).any (isArchetype out) then return ← read t
+    if !isOpen && !(Ty.structNames t).any (isArchetype out) then return ← read t
     -- Whether it is a value of a type that a parameter in brackets gives is
     -- known where that has a value.
     let _ ← read (if t matches .struct _ then .unknown else t)
@@ -85,6 +95,8 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
+    let struct := source.structs.any (·.name == key)
+    let ds ← ds.filterMapM (namedLevels r { names, within := declScope key, static := true } own struct)
     modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then

@@ -2,7 +2,7 @@ import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 
 /-!
 Dictionary literals, and the operators `in` and `not in` (#1770).
@@ -145,24 +145,34 @@ tests. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    -- A literal takes the type of the parameter, such as a `StaticString`.
+    let a := match a.2, fd.params with
+      | some (.str _), [_, p] => (elements [p.ty]).headD a
+      | _, _ => a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
+    (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
       let [a, b] := elements [t, row] | none
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with
-  | .list t => search (.list t) t
+  | .list t =>
+    if isTextSpan t then pure (.call (stringCallee GatherOp.has.method) [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
+    else search (.list t) t
   | .array t n => search (.array t n) t
-  | row@(.listIter t (.view _)) => do
-    guard !(isTextSpan row)
+  | row@(.listIter t (.view _)) =>
+    if isTextSpan row then return textIn a b
+    guard !(isTextIter row)
     let [a, _] := elements [t, row] | none
     if equatable prog t && a.2 == some t then search (.listIter t (.view .inferred)) t else
     let p := match b.1 with | .place p => p | e => .deref "$refView" e
     some (.method p (noMatchName "__contains__") [borrowedTransfer a.1], none)
-  | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+  | .string => pure (textIn a b)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
+    if viewsText (some t) then return textIn a b
     guard (isTupleTy t)
     let u ← materialized a.1 a.2
     let [a, b] := elements [u, t] | none

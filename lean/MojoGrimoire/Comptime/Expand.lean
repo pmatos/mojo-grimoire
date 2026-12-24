@@ -10,6 +10,12 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- The program `prog` with `ty` applied to the types that its functions and the
+fields of its structs name. -/
+def mapTypes (prog : Program) (ty : Ty → Ty) : Program :=
+  let prog := mapFuns prog (FunDecl.mapIn ty id)
+  { prog with structs := prog.structs.map fun sd => { sd with fields := sd.fields.map fun (f, t) => (f, ty t) } }
+
 /-- The program with `String` for the type of a string literal that is known at
 compile time. A parameter of a function that stands alone under its name keeps
 its type, since a text for C is made of a `StaticString` that is only read
@@ -150,7 +156,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
-  let prog := withStrings prog
+  let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

@@ -169,7 +169,8 @@ Names start with their family: `ty_` types and expressions, `rb_` and `rs_`
 `ref` parameters, `de_` when a default lives and dies, `ex_` special methods,
 `tr_` and `sc_` traits, `ge_` and `mi_` generic parameters and mixed cases,
 `nf_` nested functions, `fv_` function values, `dd_` calls that are not
-reached, `er_` errors and their order, `ov_` overloads, `random_` generated
+reached, `ow_later*` calls that stand before the declaration in the file,
+`er_` errors and their order, `ov_` overloads, `random_` generated
 calls.
 
 ## Status

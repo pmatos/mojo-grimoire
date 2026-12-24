@@ -49,7 +49,7 @@ def formNamed (x : Name) : List Formal := [⟨x, .keyword, none⟩]
 
 /-- The parameters of the function `f` of `std.math`, by which it is called. -/
 def mathParameters : Name → List (List Formal)
-  | "sqrt" | "modf" | "frexp" => [required ["x"]]
+  | "sqrt" | "modf" | "frexp" | "exp" | "log" | "sin" | "cos" => [required ["x"]]
   | "floor" | "ceil" | "trunc" => [required ["value"]]
   | "isnan" | "isinf" | "isfinite" => [required ["val"]]
   | "copysign" => [required ["magnitude", "sign"]]
@@ -103,6 +103,20 @@ def iteratorParameters : Name → List (List Formal)
 give. -/
 def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
 
+/-- The parameters of the function `f` of `std.itertools`. All but `count` and
+`repeat` have a form that reads what they walk and one that owns it, with the
+same names. -/
+def iterationParameters : Name → List (List Formal)
+  | "count" => [[optional "start", optional "step"]]
+  | "repeat" => [required ["element"] ++ [⟨"times", .keyword, none⟩]]
+  | "take" | "drop" => List.replicate 2 (required ["iterable", "count"])
+  | "take_while" | "drop_while" => List.replicate 2 (required ["iterable", "predicate"])
+  | "cycle" => List.replicate 2 (required ["iterable"])
+  | "product" =>
+    let names := ["iterable_a", "iterable_b", "iterable_c", "iterable_d"]
+    [2, 3, 4].map fun n => required (names.take n)
+  | _ => []
+
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
@@ -133,7 +147,7 @@ def libraryFunction : Name → List (List Formal)
   | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
   | "Span" => List.replicate 2 (required ["unsafe_ptr", "length"])
-  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f
+  | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f ++ iterationParameters f
 
 /-- Whether every call of the function `f` on blocks of memory gives an argument by
 its name. -/

@@ -97,6 +97,12 @@ def preludeGenerics : List Name :=
    "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "VariadicList", "VariadicPack", "reflect"]
 
+/-- The generic types that a file must import, which are like those of the
+prelude there. In a file that does not, the parser gives their names a mark,
+so that they are of nothing. -/
+def collectionGenerics : List Name :=
+  ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple"]
+
 /-- The names of the prelude's types that are structs of their own. The others,
 such as `Int` and `StringSlice`, are other names for a type. Only these name a
 type where they stand alone after `except`, each probed there (#1918). -/

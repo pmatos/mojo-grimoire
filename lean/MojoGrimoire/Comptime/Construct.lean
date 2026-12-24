@@ -38,7 +38,7 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
   let bind (c : Rival) : M (List (Name × Meaning)) := do
     let all := ((inits[c.index]?).map (·.1.params)).getD c.params
     let .ok given := filledBy source c.key all args | reject sc (.noMatchingInit (.struct x))
-    bindParams r sc s c.sig names brackets fun f => inferFrom sc given f >>= inferDefaults r c.key all names args
+    bindParams r sc s c.sig names brackets fun f => inferFrom r sc { names, within := declScope s } given f >>= inferDefaults r c.key all names args
   match ← chosenRival r sc x call (written ++ if sd.fieldwiseInit then [fieldwise] else []) names args bind with
   | .error f =>
     -- `S(copy=x)` copies when no initializer has a parameter of this name.
@@ -56,6 +56,10 @@ def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Ex
   match t with
   | .struct x => initOpen r sc x call [] args
   | t => pure (construct t args)
+
+/-- The scope of the declarations in the struct `s`, whose parameters have no
+values. -/
+def structScope (s : Name) : Scope := { names := [("Self", .family s [] [])], within := declScope s }
 
 /-- The call with the arguments `args` of `m`, named `x`, whose text is `call`: a
 type creates a value (`constructed`), and a function is called with the variables
@@ -83,16 +87,17 @@ def initParams (sd : StructDecl) : List (Name × List Param) :=
     inits.map fun (fd, i) => (overloadName (sd.name ++ ".__init__") i, fd.params)
 
 /-- Creates a value of the struct `s`, which has parameters, with the
-arguments `args`: those that the brackets `brackets` leave open come from the
-arguments of the call. `call` is the text of the call. -/
-def constructOpen (r : Reader) (sc : Scope) (s call : Name) (brackets : List BracketArg) (args : List Expr) :
-    M Expr := do
+arguments `args`: those that `start` and the brackets `brackets` leave open come from
+the arguments of the call. `call` is the text of the call. -/
+def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : Name) (brackets : List BracketArg)
+    (args : List Expr) : M Expr := do
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let sig := (signature? (← get).source s).getD {}
   let source := (← get).source
   let one (init : Name × List Param) : M Expr := do
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
-    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
+    let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
+      (some (.noMatchingInit (.struct s))) start
     initOpen r sc (← reachStruct r sc s params) call [] args
   -- The initializer that `Defaultable` gives the struct comes with the instance.
   let derived := if args.isEmpty && derivesInit source sd then [("", [])] else []

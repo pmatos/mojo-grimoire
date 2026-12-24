@@ -50,7 +50,7 @@ in braces, the greatest count first. A deque and a linked list are represented a
 :::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
 *Definition: the declarations of `repr`.* A program declares `repr` once for
 each type of a value that it calls it with, and for the types of the parts of
-such a value. The value is only read. A value with a part whose type has no
+such a value. The value is only read. That of a `StaticString` or a view of a text is that of its text. A value with a part whose type has no
 name above has no representation here.
 :::
 
@@ -81,7 +81,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 16888145853760212115
+MojoGrimoire.Parse.reprSource 11385182947747355112
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 

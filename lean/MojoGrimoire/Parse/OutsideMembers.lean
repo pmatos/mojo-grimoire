@@ -88,4 +88,14 @@ def compileTimeMember (prog : Program) (t : Ty) (m : Name) : Bool :=
         (MojoGrimoire.Check.findMethod sd m).isNone
   | _ => false
 
+/-- What the call `f` is when it gives views that the model does not follow: an
+operator on a list of them, or a generic function whose result has the type of one
+of its type parameters, where `views` says whether an argument is a view. -/
+def viewCallOutside (prog : Program) (f : Name) (views : Thunk Bool) : Option String :=
+  if (libraryFunction? f).any fun (g, u) => g.startsWith "list" && u == Print.tyText textSpan then
+    some "an operator on a list of views"
+  else if (MojoGrimoire.Check.decodeInstance f).any (fun (g, _) => ((prog.generics.lookup g).getD []).any fun (x, _) =>
+    prog.funs.any fun fd => fd.name == g && fd.result == .struct x) && views.get then some "a generic function that gives a view"
+  else none
+
 end MojoGrimoire.Parse

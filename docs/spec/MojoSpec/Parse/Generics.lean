@@ -42,8 +42,9 @@ by its own constructors, which take no elements by position.
 *Rule: what an archetype has.* The archetype of a type parameter has no
 fields, and an initializer only under `Defaultable`, one that takes nothing. It has every method that its bounds require,
 inherit or default, each a requirement, with the trait standing for the
-archetype, the comparisons that `Equatable` and `Comparable` promise, and the
-method that a trait of the prelude such as `Sized` or `Boolable` requires.
+archetype, the comparisons that `Equatable` and `Comparable` promise, the
+method that a trait of the prelude such as `Sized` or `Boolable` requires, and the `__isnot__` of
+`Identifiable`.
 Its static methods are its bounds' static methods.
 Its values are copied implicitly under `ImplicitlyCopyable` or `TrivialRegisterPassable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
@@ -68,12 +69,13 @@ the bound's method.
 *Rule: the instances a program has.* A program has each instance that one
 of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
-one more method of its struct. An instance that calls its function
+one more method of its struct, also when an operator calls it. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
 The types of vectors that a call takes or gives count as names it calls, and so
 does a type of the library before a member that the program names, as in
-`Atomic[Int].load(p)`. A name that stands for a value is told apart from one that is
-called. The type that a call of a C function gives counts too.
+`Atomic[Int].load(p)`. A statement that prints calls `print`. A name that stands
+for a value is told apart from one that is called. The type that a call of a C function
+gives counts too.
 :::
 
 ```pins
@@ -99,7 +101,7 @@ MojoGrimoire.Parse.explicitCall 4990404834385370014
 
 MojoGrimoire.Parse.renameCall 3367039457025626862
 
-MojoGrimoire.Parse.boundMethods 3215310281064131877
+MojoGrimoire.Parse.boundMethods 2109914333914403581
 
 MojoGrimoire.Parse.archetype 6882479537361405624
 
@@ -113,11 +115,11 @@ MojoGrimoire.Parse.Expr.callNames 12844384159391593110
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
-MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
+MojoGrimoire.Parse.Stmt.callNames 16601492735603956182
 
 MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
-MojoGrimoire.Parse.programCallNames 579069041877970346
+MojoGrimoire.Parse.programCallNames 15528716086981656428
 
 MojoGrimoire.Parse.withInstances 13663986111087547292
 

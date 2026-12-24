@@ -5,8 +5,7 @@ import MojoGrimoireProofs.Check.EnvCases
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoireProofs.Soundness.Destructor
-import MojoGrimoireProofs.Soundness.Execution
-import MojoGrimoire.Soundness.Statement
+import MojoGrimoireProofs.Soundness.RunMain
 
 /-!
 The results about destruction, used together on elaborated destructors.

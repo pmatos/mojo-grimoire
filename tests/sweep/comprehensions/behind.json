@@ -7,6 +7,10 @@
     "comprehensions/cm_ord_err1": 1826,
     "comprehensions/cm_target_elem": 1826,
     "comprehensions/cm_user_gen": 1826,
+    "comprehensions/ur_assign": 1826,
+    "comprehensions/ur_decl": 1826,
+    "comprehensions/ur_dict": 1826,
+    "comprehensions/ur_if": 1826,
     "comprehensions/zmcm2": 1826
   }
 }

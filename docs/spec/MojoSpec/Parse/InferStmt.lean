@@ -121,8 +121,8 @@ fresh variable, even for a range in an array. A direct binding of
 or `r.__next__()` also gets its own mutable storage in a `ref`
 binding. A `ref` bound to a subscript of a struct whose getter returns
 a reference, and that has no setter, binds the reference the getter
-returns. Any other value, such as an explicit copy or the result of a
-call, gets its own storage as the section on references bound to values
+returns. Any other value, such as an explicit copy, the result of a
+call or the value that a getter gives, gets its own storage as the section on references bound to values
 says (`valueTemporary`). A reference binding
 hides an outer name even if it has no inferred type. In an annotation
 that name still denotes a local reference when its binding gives fresh
@@ -140,6 +140,11 @@ A written pointer type that leaves its origin open takes that of the initial
 value. The places that a `ref` binding names are kept for the pointers made of it.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.viewNameChange?
+*Rule: the name of a loop over views.* `for c in s.split()` gives $`c` a view in each round. An assignment to
+$`c` in the body is `immutablePlace`, whatever its value is. `for var c` makes a variable that can change.
+:::
+
 ```pins
 MojoGrimoire.Parse.writtenSetter 15701984256655071155
 
@@ -149,7 +154,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 13894554225512421962
+MojoGrimoire.Parse.inferSimpleStmt 9352273350571814706
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -158,4 +163,6 @@ MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
+
+MojoGrimoire.Parse.TyEnv.viewNameChange? 3925273076549725082
 ```

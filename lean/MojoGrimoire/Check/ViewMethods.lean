@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.MethodSignature
+import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Core.TextView
 
 /-!
@@ -29,6 +30,16 @@ def viewMisfit (prm : Param) (changes : Bool) : Option CheckError :=
   | .listIter t (.view .changing) => if changes then none else
       some (.typeMismatch prm.ty (.listIter t (.view .reading)))
   | _ => none
+
+/-- Whether a view of the type `t` conforms to the trait `k` of the prelude,
+where `elem` tells whether its elements do. A view of a text has no length and
+no elements to walk. -/
+def viewConforms (t : Ty) (k : Name) (elem : Bool) : Bool :=
+  !isTextIter t && (t matches .listIter _ (.view _)) &&
+    (["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Boolable", "Defaultable",
+        "RegisterPassable", "TrivialRegisterPassable"].contains k ||
+      if isTextSpan t then ["Writable", "Equatable", "Hashable", "KeyElement"].contains k
+      else ["Sized", "Iterable"].contains k || ["Writable", "Equatable", "Hashable"].contains k && elem)
 
 /-- The source name of the method `m` of a view, whose name records with
 `$list` that its argument is a list. -/
@@ -66,7 +77,7 @@ it `read`, as they change no part of the view itself. -/
 def viewMethod (t : Ty) (k : ListTraversal) (m : Name) : Option Signature :=
   let self := Ty.listIter t k
   let read : Param := ⟨.read, "self", self⟩
-  if isTextSpan self && !["__iter__", "$moveIterator", "copy", "$reading"].contains m then none else
+  if (isTextSpan self || isTextIter self) && !["__iter__", "$moveIterator", "copy", "$reading"].contains m then none else
   match k, m with
   | .view _, "__iter__" | .view _, "$moveIterator" | .view _, "copy" =>
     some ⟨some { read with conv := .ref }, [], self, some ["self"], false⟩

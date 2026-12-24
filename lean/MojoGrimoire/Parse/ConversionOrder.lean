@@ -166,8 +166,8 @@ def turnsBefore (es : List Expr) (steps : List OperandStep) : List Bool :=
   let first := (steps.reverse.dropWhile (· != .made)).tail.reverse
   if comesFirst (es.take first.length) first then first.map (· != .evaluated) else []
 
-/-- Whether the arguments of the call `e` take turns that the call alone does
-not give them. One converted waits for an argument after it that does something,
+/-- Whether the arguments of the call `e`, or of the call that an operator
+makes, take turns that the call alone does not give them. One converted waits for an argument after it that does something,
 and for a copy before it. One of a call whose arguments
 stand in another order than the parameters (`calleeTurns`), or whose constants
 do not stand last, waits for its turn. So does the getter of a field of a
@@ -190,6 +190,7 @@ def TyEnv.waits (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
         let ts := (calleeTurns g).1
         !ts.isEmpty && ts != constantTurns ts es))
   | .method p m es => env.elementsWait prog (.method p m es) es || es.length ≥ 2 && late es
+  | .binary _ a b => late [a, b]
   | _ => false
 
 /-- The type that `v` takes first in `q[i] = v`, that of the getter, when the

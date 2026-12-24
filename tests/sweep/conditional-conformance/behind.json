@@ -13,7 +13,6 @@
     "conditional-conformance/st_via_value": 1945,
     "conditional-conformance/tr_default_own_where2": 1945,
     "conditional-conformance/us_default_init": 1945,
-    "conditional-conformance/us_iter": 1945,
     "conditional-conformance/us_static": 1945
   }
 }

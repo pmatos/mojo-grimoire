@@ -58,7 +58,7 @@ private def passing := checkArg ⟨[], [], []⟩ .call "f" param .call first
 #guard (passing.run {blank with phase := .type}) matches .ok _
 
 private def prepared (fuel : Nat) :=
-  let env : Env := [("xs", ⟨⟨0, []⟩, true, .list .int, false⟩)]
+  let env : Env := [("xs", ⟨⟨0, []⟩, true, .list .int, false, none⟩)]
   let m : Machine := ⟨#[.list [.int 3]], #[], 100⟩
   ((evalArgs ⟨[], [], []⟩ fuel env [param] [first]).run m).1
 

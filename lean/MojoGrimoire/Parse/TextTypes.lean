@@ -27,6 +27,12 @@ struct StaticString(ImplicitlyCopyable, Writable, Hashable, Equatable, Boolable,
     def __bool__(self) -> Bool:
         return self._text.__bool__()
 
+    def __int__(self) raises -> Int:
+        return Int(self._text)
+
+    def __float__(self) raises -> Float64:
+        return Float64(self._text)
+
     def __eq__(self, other: StaticString) -> Bool:
         return self._text == other._text
 

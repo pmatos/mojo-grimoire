@@ -50,7 +50,7 @@ def ofBareType (f : Name) (t : Ty) : Bool :=
   | "Array" => (t matches .array ..)
   | "Optional" => isOptionalTy t
   | "Tuple" => isTupleTy t
-  | "Span" => isView t
+  | "Span" => !(t matches .list _) && isView t
   | _ => false
 
 /-- The type of the library that `f` names as a callee, with its arguments. -/

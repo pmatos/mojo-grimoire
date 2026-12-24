@@ -100,6 +100,7 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "sqrt" | "floor" | "ceil" | "trunc" => same 1 t (float || integer)
   | "copysign" => same 2 t (float || integer)
   | "remainder" => same 2 t float
+  | "exp" | "log" | "sin" | "cos" => same 1 t float
   | "ceildiv" => same 2 t (float || integer)
   | "align_up" | "align_down" => same 2 t integer
   | "fma" | "clamp" => same 3 t (float || integer)
@@ -269,8 +270,12 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
-  guard (unfitSig f).isNone
-  pure (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
+  if (unfitSig f).isSome then
+    guard (iterationFunctions.contains f)
+    return (.call f (rs.map (borrowedTransfer ·.1)), none)
+  -- An iterator among the arguments is no value, but what it walks is.
+  let values := if (iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
+  pure (.call (noMatchName f) (values.map borrowedTransfer), none)
 
 /-- The functions of the prelude whose one type a call may write in
 brackets. -/

@@ -97,7 +97,7 @@ theorem prepareArg_listElement {prog : Program} {s : Check.State} {env : Env} {m
           partAt after.store ⟨loc, [.elem j]⟩ = some w ∧ ScalarValue u w) := by
   cases checked with
   | element found access ty _ change init index =>
-    obtain ⟨loc, es, lookup, slot, typed⟩ := frame.lookupList found access ty (init strict)
+    obtain ⟨loc, es, ⟨_, lookup⟩, slot, typed⟩ := frame.lookupList found access ty (init strict)
     have locate := elemRefAt (prog := prog) (i := i) lookup rfl slot fuel fun n lt =>
       (evalScalarTyped (index.strict strict) (.inl rfl) n m (calls.mono (Nat.le_of_lt lt)) frame).value
     dsimp only
@@ -110,6 +110,6 @@ theorem prepareArg_listElement {prog : Program} {s : Check.State} {env : Env} {m
       cases h
       simp [intElemAt, Interp.placeTy, lookup, varBinding, ty])]
     exact RunsAs.pure ⟨grown, _, loc, j, es[j], found, change, lookup, rfl,
-      by simp [partAt, grown.list slot, Value.get, inBounds], typed _ (List.getElem_mem inBounds)⟩
+      by simp [partAt, grown.list slot, Value.part, inBounds], typed _ (List.getElem_mem inBounds)⟩
 
 end MojoGrimoire.Soundness

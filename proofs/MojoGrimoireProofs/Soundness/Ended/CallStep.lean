@@ -149,7 +149,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
         exact good.1.1.1 fd mem
       have parts := fine
       simp only [function, Bool.and_eq_true] at parts
-      obtain ⟨origin, body⟩ := parts
+      obtain ⟨⟨origin, _⟩, body⟩ := parts
       obtain ⟨g₀, params⟩ : ∃ g₀, Ended.params q fd.params = some g₀ := by
         cases e : Ended.params q fd.params with
         | none => rw [e] at body; cases body

@@ -3,14 +3,20 @@
 A feature of the rule loop (#1820)
 ([process-rule-loop.md](../../../docs/decisions/process-rule-loop.md)): what
 programs do with text beyond the `String` that the model has (#238). It has
-four folders, each with its part of the rule:
+six folders, each with its part of the rule:
 
 - this one: what the methods and the subscripts of a text compute;
 - [string-spans](../string-spans/README.md): the views that they give, their
   lifetime, and assignments such as `s = String(s.strip())`;
 - [t-strings](../t-strings/README.md): `t"..."`;
 - [characters](../characters/README.md): loops over characters, `Codepoint`,
-  `ord`, `chr`, `ascii`, and numbers read from text.
+  `ord`, `chr`, `ascii`, and numbers read from text;
+- [text-iterators](../text-iterators/README.md): the iterators behind those
+  loops as values, and lists of views;
+- [text-views](../text-views/README.md): what a program does with a view, and
+  `StaticString`s as keys;
+- [text-bytes](../text-bytes/README.md): texts made from bytes, and pointers to
+  the bytes of a text.
 
 It combines with settled rules: the steps of an operation
 ([operand-order](../operand-order/README.md), #1582), views
@@ -130,7 +136,7 @@ A position is always a number of bytes, except with `codepoint=` and
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 810 probes in the four folders are recorded
+Steps 1 to 3 of the loop are done: 812 probes in the four folders are recorded
 at both of the suite's compiler settings. The model has most of the rule
 and agrees on 739 of them. It has `chr`, `ord`, `ascii`, `atol`,
 `atof` and `Float64(t)`, `find` and `rfind`, `count_graphemes()`,
@@ -138,7 +144,7 @@ and agrees on 739 of them. It has `chr`, `ord`, `ascii`, `atol`,
 views of a `String` (`strip`, `removeprefix`, subscripts with a unit,
 `as_bytes()`, `StringSpan` and `StaticString`), `split` and `splitlines`, loops
 over the characters, the codepoints and the bytes of a text, `Codepoint`, and
-t-strings, written or held by a variable. The other 71 are in the folders'
+t-strings, written or held by a variable. The other 79 are in the folders'
 `behind.json` under #1820. They wait for:
 
 - t-strings that a list, a tuple or an Optional holds, and an import of
@@ -148,6 +154,7 @@ t-strings, written or held by a variable. The other 71 are in the folders'
 - what an iterator over a text does outside a loop, such as `len` of
   `s.codepoints()`, and `Codepoint.from_u32`;
 - changes, copies and literals of a list of views;
+- `join` of a slice or a view of a list (`join_slice`, `join_view`);
 - a view as a value of a conditional expression, `s.append(c)`,
   `s.reserve_bytes(n)` and some keywords of `StringSpan`.
 

@@ -5,6 +5,8 @@ The comparisons of a view (#1225). `==` and `!=` with a view on either side
 are the view's methods. The other operand is a view too, or a list or an
 array that a place holds, which is viewed as a whole, or a literal or a
 computed list, which is taken as a list.
+Two lists whose elements compare themselves are compared by a method too
+(#166, #1820).
 -/
 
 namespace MojoGrimoire.Parse
@@ -44,5 +46,19 @@ def TyEnv.viewComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr
       guard (viewable t (.listIter u (.view .inferred)))
       env.viewCompared prog m u (wholeView e) b
   | _, _ => none
+
+/-- The comparison `op` of the inferred operands `a` and `b`, one of them a list
+or an array of views of a text (`holdsCompared`): the method of the left one. A literal takes the type of the other operand. -/
+def TyEnv.listComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
+    Option (Expr × Option Ty) := do
+  guard (op == .eq || op == .ne)
+  let literal (r : Expr × Option Ty) : Bool := r.1 matches .list .unknown _
+  let t ← if literal a && !literal b then b.2 else a.2
+  guard (holdsCompared t)
+  let typed (r : Expr × Option Ty) : Expr := if literal r then (env.retype prog t r.1).1 else (given t r).1
+  let p := match typed a with
+    | .place p => p
+    | e => .deref "$refView" e
+  pure (.method p (binaryMethod op) [typed b], some .bool)
 
 end MojoGrimoire.Parse

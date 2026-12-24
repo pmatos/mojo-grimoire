@@ -20,4 +20,12 @@ inductive LoweredBody (p : Program) : FunDecl → FunDecl → Prop where
   | deinit (i : Nat) (sd : StructDecl) (has : p.structs[i]? = some sd) (body : List Stmt) (mem : sd.deinit = some body) :
       LoweredBody p (deinitDecl sd.name body) (deinitDecl sd.name (elabDeinit p sd body))
 
+abbrev NamedFun := Name × FunDecl
+
+def namedMember (sd : StructDecl) : Member → Option NamedFun
+  | .init => sd.init.map (sd.name ++ ".__init__", ·)
+  | .deinit => sd.deinit.map fun body => (sd.name ++ ".__deinit__",deinitDecl sd.name body)
+  | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name,fd)
+  | .field _ => none
+
 end MojoGrimoire.Check.ValidationPreservation

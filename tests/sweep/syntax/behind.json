@@ -109,7 +109,6 @@
     "syntax/or_for_else_head": 1600,
     "syntax/or_for_iter_body": 1600,
     "syntax/pr_array_ctor_size": 1600,
-    "syntax/pr_at": 1600,
     "syntax/pr_in_chain": 1600,
     "syntax/pr_pow_not": 1600,
     "syntax/pr_xfer_brace": 1600,

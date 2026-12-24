@@ -12,7 +12,10 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.declaredFields
 *Rule: constants and fields.* A struct has a constant of the right type for each
-one that its traits promise without a value, or it is `traitConformance`. A field
+one that its traits promise without a value, or it is `traitConformance`.
+`Iterable` promises `IteratorType` and asks for the method `__iter__`,
+`IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator` for
+`Element` and `__next__`. A field
 whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
 writes a destructor, `missingExplicitDestruction`. In a struct that is
 `Deinitable` under a condition, the fields need to be so only where that holds.
@@ -43,7 +46,7 @@ MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 
 MojoGrimoire.Comptime.destroyed 8263084626781099956
 
-MojoGrimoire.Comptime.declaredPromises 13631049881417255642
+MojoGrimoire.Comptime.declaredPromises 14645842276241525674
 
 MojoGrimoire.Comptime.hasConditions 16948041332083700681
 

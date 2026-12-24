@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Binding
 import MojoGrimoire.Check.PreludeTraits
+import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Print.Type
 
@@ -71,15 +72,15 @@ def boundNames (prog : Program) : Nat → List Name → List Name
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
     | none => preludeParents k
 
-/-- Whether a value of type `t` meets the bound `k`: every type meets
-`AnyType`; a struct or an archetype the traits it names and those they
-inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
+/-- Whether a value of type `t` meets the bound `k`: the name of a type as a
+value none, and every other type `AnyType`; a struct or an archetype the traits
+it names and those they inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
 so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
 `TrivialRegisterPassable`; a number, `Bool`, `String`, `Error` and `NoneType` the prelude's
 traits they conform to, and a list or an array those that its elements give it.
 What meets the traits that `KeyElement` stands for meets it (`preludeParents`). -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
-  meets t k || (k == "KeyElement" && (preludeParents k).all (meets t))
+  !isTypeValueTy t && (meets t k || (k == "KeyElement" && (preludeParents k).all (meets t)))
 where
   /-- Whether the declaration of `t`, or what it holds, gives it the trait `k`. -/
   meets (t : Ty) (k : Name) : Bool := k == "AnyType" || match t with
@@ -101,6 +102,7 @@ where
       (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
+  | t@(.listIter u _) => viewConforms t k (meets u k)
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
@@ -116,6 +118,8 @@ def tyKey : Ty → String
   | .struct s => s
   | .list t => s!"List[{tyKey t}]"
   | .array t n => s!"Array[{tyKey t}, {n}]"
+  | t@(.listIter u (.view _)) =>
+    if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
   | _ => "?"
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
@@ -174,6 +178,8 @@ def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
     | some ("Array", [t, n]) => match n.toNat? with
       | some n => (.array · n) <$> typeTextTy prog fuel t
       | none => throw typeArgumentMismatch
+    | some ("StringSpan", ["_"]) => pure textSpan
+    | some ("Span", [t]) => (.listIter · (.view .reading)) <$> typeTextTy prog fuel t
     | _ => typeNameTy prog a
 
 /-- The type that the type argument `a` of an instance denotes
@@ -376,6 +382,10 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
       (binds.lookup a).isSome)
     pure (instanceName g ["?"], ps, fd.result)
   | some us =>
+    -- No instance changes the elements of a view.
+    let us := us.map fun
+      | .listIter u (.view _) => Ty.listIter u (.view .reading)
+      | u => u
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },

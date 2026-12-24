@@ -34,4 +34,7 @@ one that gives its argument back**.
 
 ## In the model
 
-Not modelled yet: `behind.json` lists every probe on which the model is behind.
+The three functions are declared by a text in the language itself
+([semantics-testing.md](../../../docs/decisions/semantics-testing.md)). What the
+model does not do yet is in `behind.json`: it runs `keep` at compile time
+(`k_comptime`).

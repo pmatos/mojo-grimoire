@@ -181,7 +181,7 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 13613835429060303015
+MojoGrimoire.Check.hasMethod 458673647689357287
 
 MojoGrimoire.Check.boolLiteralMisfit 7548574162988841886
 
@@ -197,7 +197,7 @@ MojoGrimoire.Check.binaryTy 17569585329714693508
 
 MojoGrimoire.Check.unaryTy 9045397535801500639
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
@@ -209,13 +209,13 @@ MojoGrimoire.Check.invertible 10386642559422121489
 
 MojoGrimoire.Check.invertTy 10672141769713259517
 
-MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
+MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 
 MojoGrimoire.Check.repeatMisfit 14448370702168320740
 
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
+MojoGrimoire.Check.StringOp.ofMethod 344701599592417578
 
 MojoGrimoire.Check.textual 13132904508370128358
 

@@ -41,7 +41,7 @@ def F(x: T) -> String:
     return \"{!r}\".format(x)
 "
 
-/-- `repr` of a `StaticString`, by that of its text. -/
+/-- `repr` of a `StaticString` or a view of a text, by that of its text. -/
 def reprStaticSource : String := "
 def F(x: T) -> String:
     return R0(String(x))
@@ -169,6 +169,7 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     (s!"R{k}", Ty.struct (functionName "repr" [Print.tyText u]))
   match t with
   | .list u | .array u _ => pure (reprListSource head, parts [u])
+  | .listIter (.struct "$text") (.view _) => pure (reprStaticSource, parts [.string])
   | .struct s =>
     if let some v := VectorTy.ofName? s then return (reprVectorSource v.name v.length, [])
     if t == errorTy prog then pure (reprErrorSource, parts [.string])

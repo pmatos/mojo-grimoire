@@ -120,7 +120,7 @@ MojoGrimoire.Parse.valueConditional? 4881533056832782459
 
 MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
 
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.storesDirectly 273079188907167338
 
 MojoGrimoire.Parse.turnName 5501106500509250791
 

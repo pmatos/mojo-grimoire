@@ -97,7 +97,7 @@ with the body, after the receiver.
 *Definition: the structs resolved in declaration order.* Taking the
 declarations in type order (`typeOrder`), each free function's signature and each
 struct's declaration resolve the structs they reach, up to the first
-declaration whose resolution fails. Those structs are resolved before a
+declaration whose resolution fails, if one does. Those structs are resolved before a
 body that uses one: a cycle closes where the resolution that met it
 started, so of `struct B: var as_: Array[A, 1]` and a later `A` that
 declares a destructor and goes on only through `Array[Array[B, 1], 1]`,
@@ -171,7 +171,7 @@ MojoGrimoire.Check.originNames 8384721876169006083
 
 MojoGrimoire.Check.methodSignature 10526089037852665149
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
@@ -189,17 +189,17 @@ MojoGrimoire.Check.lateResolution 8492879482256260199
 
 MojoGrimoire.Check.structMisfit 6465541099249038405
 
-MojoGrimoire.Check.resolvedFrom 13693624918046340705
+MojoGrimoire.Check.resolvedFrom 17493921905047500253
 
-MojoGrimoire.Check.resolvedInOrder 999416154352118681
+MojoGrimoire.Check.resolvedInOrder 1540137869547856007
 
-MojoGrimoire.Check.subscriptCallee 1639832414866707903
+MojoGrimoire.Check.subscriptCallee 5835345224169826306
 
-MojoGrimoire.Check.methodResolution_inOrder 17426086143513272265
+MojoGrimoire.Check.methodResolution_inOrder 11045288443499650549
 
-MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
+MojoGrimoire.Check.funResolution_inOrder 9334490189330086388
 
-MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
+MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 

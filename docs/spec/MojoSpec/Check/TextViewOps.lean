@@ -21,11 +21,12 @@ left out. An `Int` is not made from another type, not even another integer
 type, so a `UInt` as a bound has no matching getter.
 :::
 
-:::readable MojoGrimoire.Check.ViewOp MojoGrimoire.Check.wholeText MojoGrimoire.Check.stripChars MojoGrimoire.Check.textItemMethod MojoGrimoire.Check.textSliceMethod MojoGrimoire.Check.ViewOp.ofMethod
+:::readable MojoGrimoire.Check.ViewOp MojoGrimoire.Check.wholeText MojoGrimoire.Check.decodeKeywords MojoGrimoire.Check.shownBytes MojoGrimoire.Check.stripChars MojoGrimoire.Check.textItemMethod MojoGrimoire.Check.textSliceMethod MojoGrimoire.Check.ViewOp.ofMethod
 *Definition: operations that give a view.* `strip`, `lstrip` and `rstrip` take away
 whitespace, or the characters of an argument. `removeprefix` and `removesuffix` take
 away an affix. A subscript gives one part, a slice the part between two positions, and
-`as_bytes` a view of the bytes. A text where a view is expected becomes a view of all
+`as_bytes` a view of the bytes. `StringSpan(unsafe_from_utf8=b)` and `StringSpan(from_utf8=b)` go the
+other way and view bytes as a text. A text where a view is expected becomes a view of all
 of it.
 :::
 
@@ -58,7 +59,7 @@ MojoGrimoire.Check.TextBound.ofMark 12985556342161218367
 
 MojoGrimoire.Check.TextBound.param 12534628519691934858
 
-MojoGrimoire.Check.ViewOp 12289859960832057194
+MojoGrimoire.Check.ViewOp 18019744424050354903
 
 MojoGrimoire.Check.wholeText 1766168876589120296
 
@@ -68,9 +69,9 @@ MojoGrimoire.Check.textItemMethod 16228411505409390656
 
 MojoGrimoire.Check.textSliceMethod 8342584548624018776
 
-MojoGrimoire.Check.ViewOp.ofMethod 10628131768691899029
+MojoGrimoire.Check.ViewOp.ofMethod 12947019344509249417
 
-MojoGrimoire.Check.ViewOp.params 3973959913297706605
+MojoGrimoire.Check.ViewOp.params 1994365589602956542
 
 MojoGrimoire.Check.ViewOp.result 624035808372038892
 
@@ -79,4 +80,8 @@ MojoGrimoire.Check.ViewOp.overloaded 15849196460923433118
 MojoGrimoire.Check.viewedCallee 4959492965843365018
 
 MojoGrimoire.Check.viewedArgs 7586628865338475446
+
+MojoGrimoire.Check.shownBytes 643242838769564637
+
+MojoGrimoire.Check.decodeKeywords 17451478269364885852
 ```

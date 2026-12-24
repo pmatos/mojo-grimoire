@@ -56,6 +56,7 @@ argument gives the type, and the later ones convert to it.
 
 - `sqrt`, `floor`, `ceil`, `trunc`, `modf`, `isnan`, `isinf` and `isfinite`
   take one number, `copysign` and `ceildiv` two, and `fma` and `clamp` three.
+- `exp`, `log`, `sin` and `cos` take one floating-point number.
 - `remainder`, `isclose`, `frexp` and `ldexp` take floating-point numbers, and
   `align_up` and `align_down` integers.
 - `gcd`, `lcm`, `factorial`, `comb` and `perm` take values of the type `Int`.
@@ -107,13 +108,13 @@ MojoGrimoire.Parse.TyEnv.sortCall 7766441371435689567
 
 MojoGrimoire.Parse.TyEnv.fittingCall 9095898008318143193
 
-MojoGrimoire.Parse.TyEnv.functionCall 2210969715458143202
+MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
 MojoGrimoire.Parse.unmet 15747937701582916530
 
-MojoGrimoire.Parse.TyEnv.mathCall 11387819822034631279
+MojoGrimoire.Parse.TyEnv.mathCall 12773019770374980451
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 

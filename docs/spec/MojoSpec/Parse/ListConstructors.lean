@@ -46,7 +46,8 @@ $`n` is not known yet is checked with a function that makes such an array
 :::readable MojoGrimoire.Parse.bindNewList
 *Definition: which calls these are.* A call of `List`, with its type written
 or not, is one of these unless the program gives the name `List` to
-something of its own.
+something of its own. A call of `List` with no written type on numbers, truth values or texts
+only is `noMatchingInit`: `List("abc")` is no list of characters.
 :::
 
 ```pins
@@ -56,9 +57,9 @@ MojoGrimoire.Parse.TyEnv.newList 827616371927073311
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
-MojoGrimoire.Parse.filledArray 4896424817387315946
+MojoGrimoire.Parse.filledArray 16452021696528793040
 
-MojoGrimoire.Parse.bindNewList 16206513005342630377
+MojoGrimoire.Parse.bindNewList 9283894554059678816
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

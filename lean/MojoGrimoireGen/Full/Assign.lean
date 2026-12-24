@@ -63,10 +63,12 @@ a `print` of a part of `x` when `e` is a call of a function. When such a
 value is never read, the model destroys it after the temporaries of the
 call (`u_call_temp` in `tests/sweep/destruction/`), and gets stuck when the
 call raises (`a_unread_result` in `tests/sweep/raising/`), as `o[]` does
-(`optionalStmt`). -/
+(`optionalStmt`). It also destroys too late the unread value of a comprehension
+(`ur_*` in `tests/sweep/comprehensions/`). -/
 def readResult (env : Env) (x : Name) (e : Expr) : GC (List Stmt) := do
   let some v := (← get).var? x | pure []
-  pure (if (wholeCall? env e).isSome then printPart env v else [])
+  let comprehension := showsEnd v.ty && e matches .call "$comp" _
+  pure (if comprehension || (wholeCall? env e).isSome then printPart env v else [])
 
 /-- `var x: T = e`, or `var x = e`, which inference types; a list is
 declared with a literal of a few elements, whose number it then has. -/

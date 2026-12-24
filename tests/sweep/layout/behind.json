@@ -11,7 +11,6 @@
     "layout/ca_text": 1903,
     "layout/ca_tuple": 1903,
     "layout/ca_views": 1903,
-    "layout/ln_static_text": 1903,
     "layout/of_text_slice": 1903,
     "layout/st_text_built": 1903,
     "layout/st_text_copy": 1903,
@@ -26,7 +25,6 @@
     "layout/sz_pointers": 1903,
     "layout/sz_ranges": 1903,
     "layout/sz_text": 1903,
-    "layout/sz_vectors": 1903,
-    "layout/ts_text": 1820
+    "layout/sz_vectors": 1903
   }
 }

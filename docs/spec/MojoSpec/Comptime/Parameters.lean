@@ -35,14 +35,15 @@ stands where the declaration does, and one of a constant where it is first used.
 :::readable MojoGrimoire.Comptime.onlyOnce
 *Rule: one name, one closure.* Two functions with one name inside one function are
 `duplicate` when their parameters have the same types, and two closures always
-are. It does not matter that they stand in separate blocks.
+are. It does not matter that they stand in separate blocks. A type that names a
+parameter in brackets of the function counts as it is written.
 :::
 
 ```pins
 
-MojoGrimoire.Comptime.onlyOnce 8203426722464964622
+MojoGrimoire.Comptime.onlyOnce 8166044225239448937
 
-MojoGrimoire.Comptime.unknownParams 10536539226549276336
+MojoGrimoire.Comptime.unknownParams 17772428090910227715
 
 MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 

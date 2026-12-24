@@ -130,11 +130,12 @@ is an element, unless `e` names a generic function, whose instance it calls.
 A field or a method after the call of an element is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.openVectorLine MojoGrimoire.Parse.comptimeLine
+:::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
 constant, takes a parameter in brackets other than a type bounded by traits, or
-names a vector type whose parameters are not written out, gives a generic
+names a vector type whose parameters are not written out, or a type that leaves a
+parameter open, gives a generic
 function a type with arguments of its own, `f[Optional[Int]]`, other than a list
 or an array (`appliedArgumentLine`), or
 has a default value that must be computed (`computedDefault`).
@@ -203,15 +204,13 @@ MojoGrimoire.Parse.subsetProgram 16161431433735618040
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 9381169196631284270
+MojoGrimoire.Parse.comptimeLine 2080856475346465118
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
 
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
-
-MojoGrimoire.Parse.openVectorLine 14682276602277821403
 
 MojoGrimoire.Parse.withLibrary 14273095416849669860
 ```

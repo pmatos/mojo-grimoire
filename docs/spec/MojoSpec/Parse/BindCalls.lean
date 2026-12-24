@@ -24,7 +24,9 @@ parameter of the method that it calls is not filled.
 
 :::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex
 *Rule: nested calls.* The calls within the arguments of a call bind before it
-does, and those within a subscript before the subscript. Once the receiver and
+does, and those within a subscript before the subscript. A field or a method
+that the struct of its value lacks is then an attribute that `__getattr__`
+answers, if the struct declares it, and what the attribute gives is called. Once the receiver and
 the arguments of `p.m(e^*)` are bound, a constructor, a copy or an operator
 called by its name becomes what the section on members called by their names
 says, also as a statement of its own. A transfer `f(e^*)^` becomes what the
@@ -44,6 +46,12 @@ value once more, and so is `T(copy=f())`. A conditional that chooses one of two 
 gives a copy of that view.
 :::
 
+:::readable MojoGrimoire.Parse.bindCalled
+*Rule: calls of a value of a struct.* A call of a value whose struct has
+several `__call__`, one with a type parameter, or one with a default value is
+the call of that method by its name, and is resolved as such.
+:::
+
 :::readable MojoGrimoire.Parse.bracketsOf MojoGrimoire.Parse.bindSort
 *Rule: `sort[…](xs)`.* The brackets may give `stable`, a `Bool` that says whether
 equal elements keep their order, and `T`, the type of the elements, both by
@@ -56,12 +64,21 @@ brackets, with or without its name `shift`, and is a whole number. The call
 binds its argument $`x` as any other call does.
 :::
 
+:::readable MojoGrimoire.Parse.ownIterable? MojoGrimoire.Parse.iteratedPlace MojoGrimoire.Parse.askedMethod?
+*Rule: `next(it)` and `iter(r)`.* When the operand is a struct of the program that
+conforms to `Iterator`, `next(it)` is the call `it.__next__()`. The operand must be
+a place that may change. When it conforms to `Iterable`, `iter(r)` is
+`r.__iter__()`.
+:::
+
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 15013900164346395318
+MojoGrimoire.Parse.bindPlace 4390513363716360384
 
-MojoGrimoire.Parse.bindExpr 13139257077683546825
+MojoGrimoire.Parse.bindExpr 13447931798601696209
+
+MojoGrimoire.Parse.bindCalled 16452209243019611361
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
@@ -82,4 +99,10 @@ MojoGrimoire.Parse.bindTurn 17708959770519871421
 MojoGrimoire.Parse.bindGiven 17806129389390145136
 
 MojoGrimoire.Parse.bindMade 12738692116734560698
+
+MojoGrimoire.Parse.ownIterable? 11822751605835115387
+
+MojoGrimoire.Parse.iteratedPlace 9653897829747375087
+
+MojoGrimoire.Parse.askedMethod? 4180149425102674993
 ```

@@ -3,7 +3,6 @@
   "behind": {
     "defaults/ex_copyinit": 1689,
     "defaults/ex_defaultable": 1689,
-    "defaults/ex_iter": 1689,
     "defaults/ex_len": 1689,
     "defaults/ex_setitem": 1689,
     "defaults/fv_keep": 1689,
@@ -15,7 +14,6 @@
     "defaults/ty_dict_vals": 1689,
     "defaults/ty_lambda": 1689,
     "defaults/ty_notype": 1689,
-    "defaults/ty_string": 1689,
     "defaults/ty_strlit": 1689
   }
 }

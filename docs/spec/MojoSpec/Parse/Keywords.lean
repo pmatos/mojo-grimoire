@@ -56,14 +56,16 @@ the library gives its parameters, and they run in the order of the text.
 is the end of the list, as if it were not given.
 :::
 
-:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
+:::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
-arguments. A method called on its struct takes its receiver as an argument like
+arguments. So does `Codepoint.from_u32(n)`. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
-writes one text (`writeText?`, `printToFile`).
+writes one text (`writeText?`, `printToFile`). A call of a library's function on
+paths that is given a place of the type `String` runs its form for texts. The stack trace of an
+error (`stackTraceSource`) is a function of the error.
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
 have such forms too (`keyedOwner`). The arguments of a method that only gives a pointer
 are calls with no effect.
@@ -92,9 +94,13 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.bindCall 3648192973725805734
 
-MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
+MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 7201303825162354416
+MojoGrimoire.Parse.bindCall 4809978970705212472
+
+MojoGrimoire.Parse.bindMethod 6485850196763787130
+
+MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
@@ -103,4 +109,6 @@ MojoGrimoire.Parse.bindsValue 5527565460325080314
 MojoGrimoire.Parse.bindValueCall 3517453747382333958
 
 MojoGrimoire.Parse.withoutStop 5907309224225002979
+
+MojoGrimoire.Parse.pathCallee 18265186450101834812
 ```

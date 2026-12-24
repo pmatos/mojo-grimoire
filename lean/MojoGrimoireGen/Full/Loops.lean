@@ -127,6 +127,23 @@ def listHead (env : Env) : GC (Option Head) := do
   let x ← loopName
   pure (some { binding, source, bound := if x == "_" then [] else [bind x u], borrowed })
 
+/-- The head of a `for` over `reversed(…)`, `enumerate(…)` or `zip(…)`, which
+give the elements of a list that they borrow. -/
+def iteratorHead (env : Env) : GC (Option Head) := do
+  let some w ← iteratorWalk env | pure none
+  let own ← lift (chance 1 3)
+  let (binding, depth) := (if own then LoopBinding.var else .plain, (← get).depth + 1)
+  let bind (x : Name) (t : Ty) : Var :=
+    { name := x, ty := t, depth, mutable := own, pinned := !own, roots := if own then [] else w.borrowed }
+  if let some ts := elemTys? w.ty then
+    if ts.length > 1 && (← lift (chance 3 4)) then
+      let names ← ts.mapM fun _ => loopName
+      let parts := unpackInto (if own then .var else .ref) unpackDepth unpackName (names.map (.place ∘ .var))
+      let bound := ((names.zip ts).filter (·.1 != "_")).map fun (x, t) => bind x t
+      return some { binding, source := w.source, parts, bound, borrowed := w.borrowed }
+  let x ← loopName
+  pure (some { binding, source := w.source, bound := if x == "_" then [] else [bind x w.ty], borrowed := w.borrowed })
+
 /-- `var xs: List[T] = […]` for a `for` to run over, when the program has
 lists and none is in scope. -/
 def listFor (env : Env) (sh : Shape) : GC (List Stmt) := do
@@ -141,6 +158,10 @@ def listFor (env : Env) (sh : Shape) : GC (List Stmt) := do
 /-- The head of a `for`. -/
 def forHead (env : Env) : GC Head := do
   newStatement
+  let iterated ← if env.features.library && (← lift (chance 1 3)) then attempt (iteratorHead env) else pure none
+  if let some head := iterated then
+    newStatement
+    return head
   let head ← if env.features.lists && (← lift (chance 3 4)) then
       match ← attempt (listHead env) with
       | some h => pure h
