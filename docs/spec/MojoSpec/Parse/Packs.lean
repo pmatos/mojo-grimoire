@@ -50,7 +50,7 @@ MojoGrimoire.Parse.PackDecl.copy 6219701513992804236
 
 MojoGrimoire.Parse.PackDecl.single 10550900412012135904
 
-MojoGrimoire.Parse.packGather 8927533080140907162
+MojoGrimoire.Parse.packGather 5356183225978339611
 
 MojoGrimoire.Parse.packElement 1582926292193824475
 

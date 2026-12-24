@@ -81,6 +81,7 @@ declares, or does not meet a bound of `p`. -/
 def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
   let st ← get
   if let some x := unknownIn st t then reject sc (.unknownVariable x)
+  if leavesOrigin t && !(isView t) then reject sc (.typeMismatch (.struct "AnyType") t)
   let bounds ← boundsOf r sc p
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
@@ -90,6 +91,36 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
   if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)
 
+/-- The type that the argument `e` in brackets is, when it names a struct with
+origin parameters and their origins, `V[origin_of(a)]` (#1822). -/
+def heldArgument? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let .place p := e | return none
+  let some (g, args) := bracketed? p | return none
+  let source := (← get).source
+  let own := refOrigins source g
+  if own.isEmpty || (sc.names.lookup g).isSome then return none
+  let read ← args.mapM fun (x, a) => do
+    pure ((x, a), ← givenOrigin? (fun p => return (← r.known sc p).isSome) a)
+  let named := read.filterMap fun ((x, _), o) => x.bind fun x => o.map (x, ·)
+  let plain := read.filterMap fun ((x, _), o) => if x.isNone then o else none
+  let places := own.map (·.1) |>.filter fun o => (named.lookup (paramName o)).isNone
+  if named.length + plain.length != own.length then return none
+  let kind (ps : List OriginPart) : PointerKind := match ps.findSome? (·.canChange?) with
+    | some true => .changing
+    | some false => .reading
+    | none => .inferred
+  let origins := own.map fun (o, ps) =>
+    (kind ps, ((named.lookup (paramName o)) <|> ((places.zip plain).lookup o)).getD .open)
+  let others := (read.filter (·.2.isNone)).map (·.1)
+  let text : BracketArg → String := fun (x, a) => (x.elim "" (· ++ "=")) ++ match a with
+    | .call "$type" [.list t []] => Print.tyText t
+    | a => Print.exprText 0 a
+  let t ← if others.isEmpty then r.meaning sc .unknown (.place (.var g)) else
+    r.meaning sc .unknown (.place (.var s!"{g}[{", ".intercalate (others.map text)}]"))
+  match t with
+  | .type (.struct x) => pure (some (.type (.struct (withOrigins x origins))))
+  | _ => pure none
+
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
 bounds are read in the scope `own`. -/
 def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meaning := do
@@ -97,7 +128,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
   | none =>
     -- `None` is a value, whose type is `NoneType`.
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
-    match ← r.meaning sc .unknown e with
+    match ← (← heldArgument? r sc e).elim (r.meaning sc .unknown e) pure with
     | .type t =>
       let t := ordinaryType t
       checkBounds r { own with facts := sc.facts } p t

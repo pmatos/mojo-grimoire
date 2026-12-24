@@ -35,12 +35,20 @@ parameters in order, each with its origin. A view of a text shows its bytes, as 
 shows its elements.
 :::
 
+:::readable MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
+*Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
+text as its origin, and can only read them. A part of a view has the origin of
+that view. The same holds for a pointer to the bytes that a view of a text shows. A view of a literal has the static origin, which never ends.
+:::
+
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
 *Rule: what a call passes.* A parameter passed `mut`, and a `var` parameter,
 can be changed through a pointer to it. A `read` parameter can only be read.
 A pointer to a `ref` parameter can do what the caller can do. A value that the
-call takes over is gone when the call ends. A reference with an untracked
-origin names no place, whatever is passed.
+call takes over is gone when the call ends. A reference with the origin
+`ref [a.x]` is into the field `x` of what is passed for `a`, and one with the
+origin of a pointer parameter is into what the pointer points to. One with an
+untracked origin names no place, whatever is passed.
 :::
 
 :::readable MojoGrimoire.Core.OriginPart.resolve MojoGrimoire.Check.resolveOrigins
@@ -58,7 +66,7 @@ MojoGrimoire.Check.OriginEnv 11596591183919807194
 
 MojoGrimoire.Check.Located.below 14509759448455072853
 
-MojoGrimoire.Check.Located.element 7018652031977837166
+MojoGrimoire.Check.Located.element 4538183386072834139
 
 MojoGrimoire.Check.Located.held 8401701068392790915
 
@@ -66,11 +74,12 @@ MojoGrimoire.Check.isIterator 678780413462419971
 
 MojoGrimoire.Check.Located.join 2515578781658185622
 
-MojoGrimoire.Check.placeAt 5578149218713190068
+MojoGrimoire.Check.placeAt 214915262205749410
 
-MojoGrimoire.Check.exprAt 9559172973757028214
+MojoGrimoire.Check.exprAt 10649710072806754832
 
-MojoGrimoire.Check.exprTyAt 658828880722284010
+
+MojoGrimoire.Check.exprTyAt 5691054926684282337
 
 MojoGrimoire.Check.elemTyAt 12184528933862307497
 
@@ -78,15 +87,22 @@ MojoGrimoire.Check.passedKind 9882600311808043552
 
 MojoGrimoire.Check.passedArgs 8782072872706991326
 
-MojoGrimoire.Check.referred 16200839672102269758
+MojoGrimoire.Check.referred 4586702209141078026
 
-MojoGrimoire.Check.Signature.settled 3354317245874675271
 
-MojoGrimoire.Core.OriginPart.resolve 8075644071648562804
+MojoGrimoire.Check.Signature.settled 10656749491851507859
+
+MojoGrimoire.Core.OriginPart.resolve 2077095875169846055
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
 MojoGrimoire.Check.Located.shown 10758710648833049995
 
 MojoGrimoire.Check.Located.owned 8355683315601536628
+
+MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
+
+MojoGrimoire.Check.partAt 10238747113167944497
+
+MojoGrimoire.Check.Located.givenTo 7063966435239946915
 ```

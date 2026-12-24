@@ -69,8 +69,29 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
   let view := Ty.listIter u (.view .inferred)
   if isView t then return (readingView e, some (.listIter u (.view .reading)))
-  guard (e matches .place _ | .call .. | .method ..)
+  let e := match e with
+    | .list .unknown es => .list (.list u) es
+    | e => e
   return (wholeView e, some view)
+
+/-- The view `Span[T](x)` of the elements of the inferred `x` (`typedSpan`),
+which have the type that it names. A view that may change them needs an `x`
+that may change; what fits no initializer keeps the type, which has none. -/
+def TyEnv.typedSpanOf (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == typedSpan)
+  let (.list t@(.listIter u (.view access)) [], _) :: xs := args.get | none
+  let read (e : Expr) : Expr := if let .place p := e then .copy p else e
+  let given := xs.map fun x => read x.1
+  -- A type that is none has an error of its own.
+  let misfit := some (if validTy prog u then .call (noMatchName "Span") given else .list (.list u) [], some t)
+  let [(e, v)] := xs | misfit
+  let (e, v) := if e matches .list .unknown _ then env.retype prog (.list u) e else (e, v)
+  let some (view, some w) := elementsConversion prog "Span" [(e, v)] | misfit
+  let .listIter u' (.view own) := w | misfit
+  if u != u' || (access == .changing && (own == .reading || !env.mutableAt prog e)) then misfit
+  else if access == .reading && own != .reading then some (readingView view, some t)
+  else some (view, some w)
 
 /-- An `Error` of values that write themselves: that of the `String` of them,
 which writes each twice, as it does (#2056). -/
@@ -99,7 +120,7 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   if let some r := vectorConversion prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
   if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
-  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
+  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
       hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else

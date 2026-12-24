@@ -138,7 +138,8 @@ names a vector type whose parameters are not written out, or a type that leaves 
 parameter open, gives a generic
 function a type with arguments of its own, `f[Optional[Int]]`, other than a list
 or an array (`appliedArgumentLine`), or
-has a default value that must be computed (`computedDefault`).
+has a default value that must be computed (`computedDefault`). So does one that may give a
+type parameter a pointer or a view (`passesOrigins`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -212,4 +213,5 @@ MojoGrimoire.Parse.declaredOn 9930404161570259870
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
 MojoGrimoire.Parse.withLibrary 14273095416849669860
+
 ```

@@ -70,7 +70,7 @@ MojoGrimoire.Comptime.qualifiedName 14128030587570142993
 
 MojoGrimoire.Comptime.libraryFieldCount 7888465391340420751
 
-MojoGrimoire.Comptime.fieldsOf 15326538432752391239
+MojoGrimoire.Comptime.fieldsOf 1414205912790762913
 
 MojoGrimoire.Comptime.isUnknownType 1686120325513399247
 

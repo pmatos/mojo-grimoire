@@ -87,17 +87,19 @@ MojoGrimoire.Check.checkConventions 6960344558851238152
 
 MojoGrimoire.Check.checkParamOrder 9849725628267514875
 
-MojoGrimoire.Check.memberParam 16504482472786332016
+MojoGrimoire.Check.memberParam 4508463412329393330
+
 
 MojoGrimoire.Check.memberParams 7867842345021935132
 
-MojoGrimoire.Check.checkMethodShape 11658358209148731761
+MojoGrimoire.Check.checkMethodShape 6481429350933897997
 
-MojoGrimoire.Check.initReceiver 15103821502661715632
+MojoGrimoire.Check.initReceiver 10112853571120012962
 
-MojoGrimoire.Check.checkInitShape 2317310234717007575
+MojoGrimoire.Check.checkInitShape 5521017619598634577
 
-MojoGrimoire.Check.checkDeinitShape 13392828725526796023
+MojoGrimoire.Check.checkDeinitShape 5259564617091543759
+
 
 MojoGrimoire.Check.checkDeinitDecls 16763203160419936426
 

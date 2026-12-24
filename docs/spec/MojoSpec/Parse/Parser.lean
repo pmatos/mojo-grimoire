@@ -135,7 +135,7 @@ MojoGrimoire.Parse.functionTrait 3401585425185642271
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
 
-MojoGrimoire.Parse.textView 15546385681446800892
+MojoGrimoire.Parse.textView 3903496020390283278
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
 ```

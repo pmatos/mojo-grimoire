@@ -45,7 +45,7 @@ def fieldsOf (sc : Scope) (t : Ty) : M (Option (List (Name × Ty))) := do
   if sd.archetype || sd.trait then return none
   if sd.fields.isEmpty then
     -- A struct whose fields are being read asks for its own.
-    if let some (s, _) := (← get).structs.lookup s then
+    if let some (s, _) := (← get).structs.lookup (heldStruct s) then
       if (← sourceStruct? s).any (!·.fields.isEmpty) then reject sc (.recursiveStruct s)
   pure (some sd.fields)
 

@@ -48,38 +48,72 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
   (prog.signatures.lookup key).getD
     { params := ((prog.generics.lookup key).getD []).map fun (t, bs) => { name := t, bounds := bs } }
 
-/-- The origin parameters that the pointers in a type name, each with what
-such a pointer may do. -/
+/-- The origin parameters that the pointers and the views in a type name, each with
+what such a pointer may do. A view of a text only reads, also when its origin is a
+parameter that may change what it names (`MojoGrimoire.Parse.namedByParam`). -/
 def typeOrigins : Ty → List (Name × PointerKind)
   | .listIter t (.pointer k (.parts ps)) =>
     ps.filterMap (fun p => (originName? p.root).map (·, k)) ++ typeOrigins t
+  | .listIter t (.held k (.parts ps)) =>
+    ps.filterMap (fun p => (originName? p.root).map (·, if p.canChange? == some false then .inferred else k)) ++
+      typeOrigins t
   | .list t | .array t _ | .listIter t _ => typeOrigins t
+  | .struct s => (heldParts s).2.flatMap fun (k, o) => match o with
+    | .parts ps => ps.filterMap fun p => (originName? p.root).map (·, k)
+    | _ => []
   | _ => []
 
-/-- The parameters in brackets of the function `fd` that its types name as
-origins, `[o: Origin]`, which only those types record (#1822). -/
-def originParams (fd : FunDecl) : List CtParam :=
-  let named := (fd.params.map (·.ty) ++ [fd.result]).flatMap typeOrigins
-  (named.map (·.1)).eraseDups.map fun o =>
-    { name := o, bounds := [match named.lookup o with
-        | some .changing => "MutOrigin"
-        | some .reading => "ImmOrigin"
-        | _ => "Origin"] }
+/-- What a program writes for the bound of an origin parameter. -/
+def originBound (kind : Option PointerKind) : String :=
+  match kind with
+  | some .changing => "MutOrigin"
+  | some .reading => "ImmOrigin"
+  | _ => "Origin"
 
-/-- The program `prog`, in which the signature of each function that has
+/-- The parameters in brackets of the function `fd` that its types and the
+origins `refs` of its parameters and of its result name as origins, `[o:
+Origin]`, which only those record (#1822). Those of its struct are not its
+own. -/
+def originParams (fd : FunDecl) (refs : List OriginPart) : List CtParam :=
+  let kind (p : OriginPart) : PointerKind := match p.canChange? with
+    | some true => .changing
+    | some false => .reading
+    | none => .inferred
+  let named := refs.filterMap (fun p => (originName? p.root).map (·, kind p)) ++
+    (fd.params.map (·.ty) ++ [fd.result]).flatMap typeOrigins
+  ((named.map (·.1)).eraseDups.filter (!·.startsWith "Self.")).map fun o =>
+    { name := o, bounds := [originBound (named.lookup o)] }
+
+/-- The origin parameters of the struct `s`, which the program keeps as origins
+under its name. -/
+def structOrigins (prog : Program) (s : Name) : List CtParam :=
+  (((prog.markers.lookup s).map (·.refs)).getD []).map fun (o, ps) =>
+    let kind : Option PointerKind := (ps.head?.bind (·.canChange?)).map fun can => if can then .changing else .reading
+    { name := (o.dropPrefix "Self.").toString, bounds := [originBound kind] }
+
+/-- The program `prog`, in which the signature of each function and struct that has
 origin parameters names them first (`originParams`), but those that it
 already names. -/
 def withOriginParams (prog : Program) : Program :=
-  let add (fd : FunDecl) (key : Name) : Option (Name × CtSig) :=
+  let add (fd : FunDecl) (owner : Option Name) (i : Nat) : Option (Name × CtSig) :=
+    let key := signatureKey owner fd.name i
     let sig := signatureOf prog key
-    let os := (originParams fd).filter fun o => !sig.params.any (·.name == o.name)
+    let marks := prog.markers.lookup (overloadName (owner.elim fd.name (· ++ "." ++ fd.name)) i)
+    let refs := (marks.map (·.refs.flatMap (·.2))).getD [] ++ fd.origin.getD []
+    let os := (originParams fd refs).filter fun o => !sig.params.any (·.name == o.name)
     if os.isEmpty then none else some (key, { sig with params := os ++ sig.params })
   let named (owner : Option Name) (fs : List FunDecl) := fs.zipIdx.filterMap fun (fd, i) =>
-    add fd (signatureKey owner fd.name ((fs.take i).countP (·.name == fd.name)))
+    add fd owner ((fs.take i).countP (·.name == fd.name))
   let inits (sd : StructDecl) := (sd.earlierInits ++ sd.init.toList).zipIdx.filterMap fun (fd, i) =>
-    add fd (signatureKey sd.name "__init__" i)
+    add fd sd.name i
   let methods := prog.structs.flatMap fun sd => inits sd ++ named sd.name sd.methods
-  { prog with signatures := named none prog.funs ++ methods ++ prog.signatures }
+  let structs := prog.structs.filterMap fun sd =>
+    let os := structOrigins prog sd.name
+    if os.isEmpty then none else
+      let sig := signatureOf prog sd.name
+      let (inferred, rest) := sig.params.partition (·.kind == .inferred)
+      some (sd.name, { sig with params := inferred ++ os ++ rest })
+  { prog with signatures := named none prog.funs ++ methods ++ structs ++ prog.signatures }
 
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all

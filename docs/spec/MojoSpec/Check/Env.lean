@@ -199,11 +199,11 @@ its convention.
 ```pins
 MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 2619925712404498395
+MojoGrimoire.Check.fieldOf 15470316784652088399
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 16441361753950961861
+MojoGrimoire.Check.typeName 9424640056065941764
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -219,7 +219,7 @@ MojoGrimoire.Check.validTy 14012955056899622132
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
-MojoGrimoire.Check.elemBase 7420372467220456614
+MojoGrimoire.Check.elemBase 7051451224113537601
 
 MojoGrimoire.Check.byValueIn 5722922393089626728
 

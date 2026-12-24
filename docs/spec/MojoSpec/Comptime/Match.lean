@@ -21,6 +21,8 @@ types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
 and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
+The type of the elements of a pointer or a view is laid beside that of the
+argument's, and that of a list or an array, which converts to a view, too.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
 and give none.
@@ -62,9 +64,9 @@ MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
-MojoGrimoire.Comptime.valuesOf 17173845589934436147
+MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 6016874743585339209
+MojoGrimoire.Comptime.matchTy 16505231433273602560
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 

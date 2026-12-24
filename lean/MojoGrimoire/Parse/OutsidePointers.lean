@@ -53,4 +53,15 @@ for the pointers that it holds. -/
 def TyEnv.pointerArgOutside (env : TyEnv) (prm : Option Param) : Option String :=
   if prm.any (pointsAnywhere ·.ty) && env.vars.any (endShows ·.2) then some outsideAnyPointer else none
 
+/-- Whether the program `prog` with the tokens `toks` may pass a pointer or a
+view for a type parameter: it has one, and names a type of these or makes a
+view. The type names places, which only compile-time code takes out of it
+(`MojoGrimoire.Comptime.closedParams`, #1822). -/
+def passesOrigins (prog : Program) (toks : List Token) : Bool :=
+  !prog.generics.isEmpty &&
+    (toks.any (fun t => match t.tok with
+      | .ident x => ["Span", "StringSpan"].contains x || (Check.pointerNames.lookup x).isSome
+      | _ => false) ||
+    (programCallNames prog).any fun m => (Check.ViewOp.ofMethod m).isSome || (m.startsWith "__getitem__["))
+
 end MojoGrimoire.Parse

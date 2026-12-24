@@ -160,8 +160,9 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "_annotate_increase", _ => some ⟨some read, [⟨.read, "n", .int⟩], .noneType, none, false⟩
   | "_annotate_shrink", _ => some ⟨some read, [⟨.read, "old_size", .int⟩], .noneType, none, false⟩
   | "reserve", _ => some ⟨some self, [⟨.read, "capacity", .int⟩], .noneType, none, false⟩
-  | "__iter__", _ | "__reversed__", _ =>
-    some ⟨some read, [], .listIter t (if m == "__reversed__" then .backward else .forward), some ["self"], false⟩
+  | "__iter__", _ | "__reversed__", _ | "$iterate", _ | "$reverse", _ =>
+    let order := if ["__reversed__", "$reverse"].contains m then .backward else .forward
+    some ⟨some read, [], .listIter t order, some ["self"], false⟩
   | "$intoIter", _ =>
     some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
   | "$takeFirst", _ => some ⟨some self, [], t, none, false⟩

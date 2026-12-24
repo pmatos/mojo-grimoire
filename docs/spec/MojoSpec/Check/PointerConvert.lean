@@ -17,7 +17,22 @@ promises no more than the old one.
 :::readable MojoGrimoire.Check.pointerTy? MojoGrimoire.Check.isPointer MojoGrimoire.Check.holdsPointer MojoGrimoire.Check.originParts MojoGrimoire.Check.pointedParts
 *Definition: what a pointer type says.* It has three parts: the type of the
 target, whether the pointer can change the target, and the origin. The pointers
-that a value holds include those in the elements of a list or an array.
+that a value holds include those in the elements of a list or an array, and
+those in the fields of a struct with origin parameters.
+:::
+
+:::readable MojoGrimoire.Check.isHeldView MojoGrimoire.Check.namesPlaces MojoGrimoire.Check.pointerOf
+*Definition: views that name their origin.* The type `Span[T, Self.o]` of a field
+names the origin of the view, as a pointer type names that of the pointer. Such a view
+follows the rules of a pointer: it converts as one, it keeps alive what it shows,
+and it is no longer valid after the same changes. The brackets and the operators
+of a pointer are not for it.
+:::
+
+:::readable MojoGrimoire.Check.onlyPointers
+*Definition: values that only point.* A pointer and a list of pointers have no
+destruction that a program can see. A struct that holds a pointer can have a
+destructor.
 :::
 
 :::readable MojoGrimoire.Check.mapOrigins MojoGrimoire.Check.leavesOrigin MojoGrimoire.Check.fillPointer
@@ -39,6 +54,9 @@ pointer type for $`T` in two cases:
 So one conversion may add places to the origin or give up changing the target,
 but not both. An untracked origin converts to every origin. Only an origin of
 any value takes one of any value.
+
+A struct with origin parameters converts to the same struct when each origin
+converts by the first case. It never gives up changing a target.
 :::
 
 :::readable MojoGrimoire.Check.pointerCost MojoGrimoire.Check.pointerBindings
@@ -79,35 +97,45 @@ type have a common type, whose origin has the places of both.
 :::
 
 ```pins
-MojoGrimoire.Check.pointerTy? 15495234388948214309
+MojoGrimoire.Check.pointerTy? 11365164831159633859
 
 MojoGrimoire.Check.isPointer 11903358509009331317
 
-MojoGrimoire.Check.holdsPointer 12110852119184109362
+MojoGrimoire.Check.holdsPointer 16974874481536822597
 
-MojoGrimoire.Check.originParts 13192535358918617448
+MojoGrimoire.Check.originParts 489092910860552526
 
-MojoGrimoire.Check.pointedParts 4582961088651803727
+MojoGrimoire.Check.pointedParts 17312699451314645933
 
-MojoGrimoire.Check.mapOrigins 8724729315821873393
+MojoGrimoire.Check.mapOrigins 7405333083792038905
 
-MojoGrimoire.Check.leavesOrigin 16753214561254797880
+MojoGrimoire.Check.leavesOrigin 5000915759673348727
 
-MojoGrimoire.Check.fillPointer 15350415543520984168
+MojoGrimoire.Check.fillPointer 3741351224480811432
+
 
 MojoGrimoire.Check.originWithin 7312808519601649271
 
 MojoGrimoire.Check.originConverts 13214463402252703036
 
-MojoGrimoire.Check.pointerConverts 5196339153858999306
+MojoGrimoire.Check.pointerConverts 7277304162989461541
 
-MojoGrimoire.Check.pointerGiven 6217098650750568959
+MojoGrimoire.Check.pointerGiven 7969592305397296474
 
 MojoGrimoire.Check.pointerMismatch 8764981985643965570
 
-MojoGrimoire.Check.joinPointers 1413397589796443335
+MojoGrimoire.Check.joinPointers 6453886079006632885
 
 MojoGrimoire.Check.pointerCost 6016463715274759632
 
 MojoGrimoire.Check.pointerBindings 16501908046661946599
+
+MojoGrimoire.Check.onlyPointers 11355751145718476953
+
+MojoGrimoire.Check.isHeldView 15499420110242380453
+
+MojoGrimoire.Check.namesPlaces 1058493485057409767
+
+MojoGrimoire.Check.pointerOf 14009650583406994390
+
 ```

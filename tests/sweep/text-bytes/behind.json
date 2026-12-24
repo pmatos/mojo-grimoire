@@ -4,7 +4,6 @@
     "text-bytes/m_10": 1820,
     "text-bytes/m_12": 1820,
     "text-bytes/m_21": 1820,
-    "text-bytes/m_31": 1820,
     "text-bytes/m_34": 1820,
     "text-bytes/m_39": 1820,
     "text-bytes/m_8": 1820,
@@ -36,15 +35,11 @@
     "text-bytes/p_35": 1820,
     "text-bytes/p_37": 1820,
     "text-bytes/uf_22": 1820,
-    "text-bytes/uf_27": 1820,
     "text-bytes/uf_28": 1820,
     "text-bytes/uf_41": 1820,
-    "text-bytes/uf_42": 1225,
     "text-bytes/uf_43": 1820,
     "text-bytes/uf_45": 1820,
     "text-bytes/uf_48": 1820,
-    "text-bytes/uf_49": 1820,
-    "text-bytes/w_1": 1225,
-    "text-bytes/w_2": 1225
+    "text-bytes/uf_49": 1820
   }
 }

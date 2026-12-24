@@ -19,10 +19,10 @@ private def agrees (ls : List String) : Bool := Id.run do
   let mut r := ready decls
   for fd in raw.funs do
     unless (raw.generics.lookup fd.name).isSome do
-      let fd := { fd with name := MojoGrimoire.Comptime.valueName }
+      let fd := { fd with name := MojoGrimoire.Parse.askedVariable }
       let whole := inferRaw { decls with funs := decls.funs ++ [fd] }
       let (one, r') := r.infer fd
-      unless whole.funs.find? (·.name == MojoGrimoire.Comptime.valueName) == some one do return false
+      unless whole.funs.find? (·.name == MojoGrimoire.Parse.askedVariable) == some one do return false
       r := r'
   return true
 

@@ -44,13 +44,17 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The variable that holds a value of which the compile-time pass asks the
+type (`MojoGrimoire.Comptime.typeWhere`). -/
+def askedVariable : Name := "$value"
+
 /-- Infers inside the expression `e`, expected to have the type `exp`, that
 a `ref` binds or a function that returns a reference returns. A subscript
 of a user struct stays a place. A range subscript gives a fresh value. -/
 def inferTarget (prog : Program) (env : TyEnv) (exp : Ty) (e : Expr) : Expr × Option Ty :=
   match e with
-  | .place (.var x) => nameValue prog env x
-  | .place p => let q := inferPlace prog env p; (q.read, q.ty)
+  | .place (.var x) => shownView (nameValue prog env x)
+  | .place p => let q := inferPlace prog env p; shownView (q.read, q.ty)
   | e => inferExpr prog env exp e
 
 /-- Infers inside the condition `c` of an `if` or a loop, which tests a
@@ -122,7 +126,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
-      if borrowedIterator t' || isView t' && !(e matches .place _) then
+      if (borrowedIterator t' || isView t' && !(e matches .place _)) && x != askedVariable then
         let e := if isView t' && !borrowedIterator t' then e else iteratorOrigin false e
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
@@ -180,7 +184,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
     (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
-    let ⟨q', qt, _⟩ := inferPlace prog env q
+    let ⟨q', qt, _⟩ := (inferPlace prog env q).shown
     let given := ((indices? i).getD (indexValues i)) ++ [e]
     let several := if (declaredMethod prog qt (getterOf i)).isNone then none else
       env.setterCall prog q' qt i (Thunk.mk fun _ => inferList prog env [] given) (inferArgs prog env · given)

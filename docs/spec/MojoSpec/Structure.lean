@@ -5,6 +5,7 @@ import MojoSpec.Parse.Layout
 import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
 import MojoSpec.Core.Origin
+import MojoSpec.Core.Held
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
@@ -136,9 +137,8 @@ open MojoSpecSite
 set_option pp.rawOnError true
 
 /-!
-The chapter on the syntax of programs. It imports and includes the section
-of each module of its area, in reading order, so that a new section changes
-only this chapter (#525).
+The chapter on the syntax of programs, with the sections of its modules in
+reading order.
 -/
 
 #doc (Manual) "Structure" =>
@@ -157,6 +157,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Held "Structs with origin parameters" MojoSpec.Core.Held (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 

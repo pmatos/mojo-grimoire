@@ -34,14 +34,16 @@ name $`x` and a type $`t`.
 arguments only by name. So do those after `*xs`, which stands without another `*`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.error MojoGrimoire.Core.FunDecl.effect
+:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.error MojoGrimoire.Core.FunDecl.effect MojoGrimoire.Core.FunDecl.originNames
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
 name $`f`, parameters, a result type $`t` and a body $`s^*`. A function that
 returns nothing has the result type $`\mathsf{None}`. A function may return
 a reference instead of a value, Mojo's
 $`\to \mathsf{ref}~[x_1, \dots, x_k]~t`: its origin names the parameters
-whose values the reference may point into.
+whose values the reference may point into, or parts of them, as
+$`\mathsf{ref}~[x_1.f]~t` does. An origin parameter in it names no parameter of
+the function.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
@@ -253,7 +255,8 @@ MojoGrimoire.Core.repeats 13509520608891842315
 
 MojoGrimoire.Core.Param 15254264730588750988
 
-MojoGrimoire.Core.FunDecl 850146024005725832
+MojoGrimoire.Core.FunDecl 17134036899239707074
+
 
 MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
@@ -332,4 +335,7 @@ MojoGrimoire.Core.FunDecl.effect 1555164082444417809
 MojoGrimoire.Core.FunDecl.error 5047227934822532230
 
 MojoGrimoire.Core.Markers.written 16445696680147194531
+
+MojoGrimoire.Core.FunDecl.originNames 3410804488762923773
+
 ```

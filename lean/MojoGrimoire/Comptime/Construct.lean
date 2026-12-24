@@ -21,13 +21,17 @@ and `brackets` in brackets after the name of the initializer: `S.__init__[Int](3
 `call` is the text of the call. -/
 def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketArg) (args : List Expr) :
     M Expr := do
+  -- The type of the value names the origins that the call gives (#1822).
+  let whole := x
+  let x := heldStruct x
   let some (s, _) := (← get).structs.lookup x | return .call x args
   let some sd ← sourceStruct? s | return .call x args
+  let typed (e : Expr) : Expr := if whole == x then e else .list (.struct whole) [e]
   let source := (← get).source
   let inits := initSignatures source sd
-  let made (args : List Expr) : M Expr := do pure (.call x (args ++ (← hiddenArgs (x ++ ".__init__"))))
+  let made (args : List Expr) : M Expr := do pure (typed <| .call x (args ++ (← hiddenArgs (x ++ ".__init__"))))
   if inits.all (·.2 == {}) then return ← made args
-  let names := (← envOf s).names ++ [("Self", Meaning.type (.struct x))]
+  let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let written := inits.zipIdx.map fun ((fd, sig), i) =>
     ({ index := i, key := overloadName (s ++ ".__init__") i, params := (withSelf s fd).params.tail, sig, skipped := 1 } : Rival)
   let out := (← get).out
@@ -43,11 +47,11 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
   | .error f =>
     -- `S(copy=x)` copies when no initializer has a parameter of this name.
     let copies := args matches [.call "$keyword copy" _] | [.call "$keyword move" _]
-    pure (.call (if copies && isNoMatchName f then x else f) args)
+    pure (if copies && isNoMatchName f then typed (.call x args) else .call f args)
   | .ok c =>
     if c.sig == {} then made args else do
       let tag ← requestInit r x c.index (← bind c)
-      pure (taggedCall x tag (args ++ (← hiddenArgs (x ++ "." ++ tag))))
+      pure (typed <| taggedCall x tag (args ++ (← hiddenArgs (x ++ "." ++ tag))))
 
 /-- Creates a value of the type `t` with the arguments `args`. `call` is the text
 of the call. A literal type has one value (`madeLiteral`). -/

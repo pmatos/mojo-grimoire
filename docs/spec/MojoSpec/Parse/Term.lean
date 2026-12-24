@@ -114,6 +114,12 @@ tuples that takes such arguments, as in `v.isa[Int]()`.
 `ref x` are read as expressions. No such expression is valid.
 :::
 
+:::readable MojoGrimoire.Parse.originCall?
+*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, and
+`V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
+origins of `Self`.
+:::
+
 ```pins
 MojoGrimoire.Parse.declaredHere 14036172773515861761
 
@@ -162,4 +168,6 @@ MojoGrimoire.Parse.openCollection? 6961974900311022662
 MojoGrimoire.Parse.appliedTerm 14548753257896913848
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
+
+MojoGrimoire.Parse.originCall? 15889878355162305337
 ```

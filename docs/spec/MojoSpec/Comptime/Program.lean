@@ -50,6 +50,7 @@ MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
 MojoGrimoire.Comptime.usesComptime 17188322898572828743
 
+
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205

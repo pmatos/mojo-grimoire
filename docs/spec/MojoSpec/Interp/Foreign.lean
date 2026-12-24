@@ -87,11 +87,11 @@ MojoGrimoire.Interp.shiftLetter 7561470145507936239
 
 MojoGrimoire.Interp.magnitude 15853143105615852306
 
-MojoGrimoire.Interp.foreignResult 5464579811781969642
+MojoGrimoire.Interp.foreignResult 1356419861493509205
 
 MojoGrimoire.Interp.foreignInt 7843030707880239408
 
-MojoGrimoire.Interp.foreignNumbers 2152679686039833885
+MojoGrimoire.Interp.foreignNumbers 7028859534934931825
 
 MojoGrimoire.Interp.callForeign 9150807950503743147
 

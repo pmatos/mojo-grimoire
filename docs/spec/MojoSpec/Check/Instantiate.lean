@@ -120,7 +120,7 @@ Acceptance gives the same explicit program used for instantiation. Ownership bec
 :::
 
 ```pins
-MojoGrimoire.Check.sourceBodies 15351563697874847144
+MojoGrimoire.Check.sourceBodies 11681716854190856473
 
 MojoGrimoire.Check.stmtDrops 8098375499638887040
 
@@ -136,7 +136,8 @@ MojoGrimoire.Check.instBlock 7199110306763230023
 
 MojoGrimoire.Check.instStmt 3054846881796295786
 
-MojoGrimoire.Check.instBody 11343515606017512557
+MojoGrimoire.Check.instBody 12134202025162487728
+
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
@@ -167,6 +168,7 @@ MojoGrimoire.Check.checkProgramAs 15640291473189876333
 MojoGrimoire.Check.checkProgram 16345751021748880262
 
 MojoGrimoire.Check.checkedElaboration 14447933419267757724
+
 
 
 

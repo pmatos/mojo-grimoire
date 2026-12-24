@@ -24,15 +24,23 @@ of these
 - The types `MaybeUninit`, `ManagedAllocation` and `Alignment`, the methods of an
   `Allocation` that fill it, and the methods of a pointer that gather a vector from
   places apart, `strided_load` and `gather`.
-- A pointer to places of variables in a tuple, in an optional value or in a field of a
-  struct, and a struct with an origin parameter, `struct V[o: Origin]`.
+- A pointer to places of variables in a tuple or in an optional value.
+- A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
+- A type of a struct that names some of its parameters, some of them origins, and leaves the
+  rest open with `...`, as in `V[n=3, ...]`.
+- A view in brackets whose type names a whole variable, as in
+  `f[Span[Int, origin_of(xs)]](Span(xs))`, and a variable that holds a view as the
+  argument for `mut x: T` with a type parameter `T`.
+- A list of `StringSpan` values as the argument for `xs: List[T]`, as in
+  `f([s[byte=0:2]])`.
 - A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
   with a variable whose destruction runs code. Each use of the pointer keeps
   every variable in scope alive.
-- A parameter `ref [o] a: T` with an origin that the function names, an
-  origin parameter `[o: Origin[mut=m]]`, and a parameter of the type `Pointer`
-  with no argument in brackets.
-- An index into what an operator on a pointer gives, such as `(p + 1)[]`
-  ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
+- A parameter of the type `Pointer` with no argument in brackets.
+- An index in an origin that is no number, as in `ref [self.xs[i]] T`, and a
+  reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
+- An origin that the call writes, as in `f[origin_of(x)](x)`.
+- An index into what a call or an operator gives, such as `(p + 1)[]` and
+  `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
 - The origin of a literal, `origin_of(3)`, which the compiler rejects as
   `escapingReference`.

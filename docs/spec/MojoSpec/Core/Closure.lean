@@ -19,7 +19,7 @@ has, and `var x` makes a copy when the `def` runs, or takes the value with
 variables that the body uses and the list does not name.
 :::
 
-:::readable MojoGrimoire.Core.NestedHead
+:::readable MojoGrimoire.Core.NestedHead MojoGrimoire.Core.NestedHead.places
 *Definition: heads.* The head of a `def` in a block has all the parts of a
 free function's head, and may have a capture list before its result. Without
 one, or with the empty one `{}`, it declares a function that captures nothing.
@@ -78,4 +78,6 @@ MojoGrimoire.Core.NestedHead.ofExprs? 1662460354962270228
 MojoGrimoire.Core.Stmt.nested? 3955561249131529491
 
 MojoGrimoire.Core.Expr.lambda? 11655918608500524382
+
+MojoGrimoire.Core.NestedHead.places 9753618464128699422
 ```

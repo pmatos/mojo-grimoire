@@ -18,8 +18,9 @@ def Access.canChange : Access → Bool
   | _ => true
 
 /-- The steps `s` from a value of the type `t` without the last one, which leads
-to the bytes of a text: a view of a text has the origin of the text, as its
-`unsafe_ptr` does (#1820). -/
+to the bytes of a text: a variable that is a view of a text stands for the text
+itself (#1820). A type that names the origin of the view, or of a pointer into it,
+leads to the bytes (`Located.givenTo`). -/
 def textSteps (t : Ty) : List ShapeStep → List ShapeStep
   | [.listElem] => if t matches .list _ then [.listElem] else []
   | .listElem :: s => .listElem :: textSteps (match t with | .list u => u | _ => .unknown) s
@@ -52,21 +53,22 @@ where
   /-- Whether the caller decides whether the variable `y` may change. -/
   byCaller (y : Name) : Bool := vars.any fun w => w.name == y && w.access == .refParam
 
-/-- The shapes that the pointers in a value of type `t` need to stay
-(`originShapes`): a pointer to the bytes of a text, whose origin is that of the
-text, leads into it as one to an element of a list does (#1820). -/
-def neededShapes (prog : Program) (t : Ty) : CheckM (List Shape) :=
-  (originParts t).mapM fun q => do
-    let (x, s) := q.shape
-    if pointsToByte t && (← tryCatch (placeTy prog q.place) fun _ => pure .unknown) == .string then
-      pure (x, s ++ [.listElem])
-    else pure (x, s)
-where
-  /-- Whether `t` is a pointer to a byte, or a value that holds one. -/
-  pointsToByte : Ty → Bool
-    | .listIter t (.pointer ..) => t == .num (.int .uint8) || pointsToByte t
-    | .list t | .array t _ | .listIter t _ => pointsToByte t
-    | _ => false
+/-- What the argument `a`, passed to the parameter `prm`, gives to an origin
+`os` that names an origin parameter or `p.origin`: the places that the pointers in
+it point to, and whether each lets them change (#1822). -/
+def openedPlaces (prog : Program) (os : List OriginPart) (prm : Param) (a : Expr) (vars : List VarState) :
+    List Place × Bool :=
+  if !holdsPointer prm.ty || !os.any (isOpenRoot ·.root) then ([], true) else
+  let given := (((exprTyAt prog (scopeOrigins vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
+    (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k == .changing && part.canChange? != some false)
+  (given.flatMap (·.1), given.all (·.2))
+
+/-- What the receiver in the place `p` of a method whose result has the origin
+`os` gives to it (`openedPlaces`): the places that the origin parameters of its
+struct name, and whether they may be changed through it. -/
+def openedSelf (prog : Program) (os : List OriginPart) (self : Option Param) (p : Place) : CheckM (List Place × Bool) := do
+  let vars := (← get).vars
+  pure ((self.map fun s => openedPlaces prog os s (.place p) vars).getD ([], true))
 
 /-- The signature `sig` as a call that passes `args`, with the receiver
 `self`, meets it (`Signature.settled`). -/
@@ -81,16 +83,24 @@ def settledResult (prog : Program) (e : Expr) (t : Option Ty) : CheckM (Option T
   else pure t
 
 /-- The type that the elements `es` of a literal share, the first of the type
-`t`: for pointers, that of one that may point to what any of them does. -/
+`t`: for pointers, that of one that may point to what any of them does. Structs
+that hold pointers have one type only when their origins agree. -/
 def sharedPointer (prog : Program) (t : Ty) (es : List Expr) : CheckM Ty := do
-  if !isPointer t then return t
-  pure ((elemTyAt prog (scopeOrigins (← get).vars) es).getD t)
+  let env := scopeOrigins (← get).vars
+  if isPointer t then return (elemTyAt prog env es).getD t
+  if holdsPointer t && t matches .struct _ then
+    if let some u := (es.filterMap (exprTyAt prog env)).find? (· != t) then throw (.typeMismatch t u)
+  pure t
 
 /-- Rejects the elements `es` of a literal, pointers of the type `t` that they
 share, when they may change what they point to: each may then change what
 another points to. -/
 def checkSharedAccess (t : Ty) (es : List Expr) : CheckM Unit := do
-  if let some (_, .changing, .parts (p :: _)) := pointerTy? t then
+  let held := match t with
+    | .listIter _ (.pointer k o) | .listIter _ (.held k o) => [(k, o)]
+    | .struct s => (heldParts s).2
+    | _ => []
+  if let some p := held.findSome? fun (k, o) => if k == .changing then o.places.head? else none then
     if es.length ≥ 2 then throw (.argumentExclusivity p.place)
 
 /-- The places that the method `m` of a pointer of type `t` may give, and
@@ -98,7 +108,7 @@ whether they may be changed through it; none for any other method. -/
 def pointeesOf (m : Name) (t : Ty) : Option (List Place × Bool) := do
   guard (pointeeMethod m)
   let (_, k, o) ← pointerTy? t
-  return ((o.places.filter (·.root != consumedRoot)).map (·.place), k == .changing)
+  return (((pointedPlaces t o).filter (·.root != consumedRoot)).map (·.place), k == .changing)
 
 /-- The places that the method `m` of a pointer in the place `p` may give
 (`pointeesOf`). -/
@@ -125,6 +135,10 @@ def readPassed (prog : Program) (callee : Name) (p : Place) : CheckM Ty := do
   if isPointer t && pointeeMethod callee then
     requireInit v p
     requireFresh v p
+    -- A struct with other pointers beside this one is used as a whole.
+    if v.ty matches .struct _ then
+      let others := (originParts v.ty).filter (!(originParts t).contains ·)
+      requireTargets (.listIter .unknown (.pointer .reading (.parts others))) false
     -- What a call took over is gone.
     if (originParts t).any (·.root == consumedRoot) then flowThrow (.uninitializedUse p)
   else if (pointerMethod .int (.pointer .changing .any) callee 1).isSome then

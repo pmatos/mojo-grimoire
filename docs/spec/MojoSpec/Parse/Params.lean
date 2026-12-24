@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: parameters.*
 $$`\begin{array}{lcl}
 \mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~{*}^?~\mathit{type})^?~(=~e)^? \\
-\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit}
+\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref}~([\mathit{origin}^+])^? \mid \mathsf{out} \mid \mathsf{deinit}
 \end{array}`
 
 In `*a: *Ts`, the arguments for `*a` have the types that `*Ts` stands for; only a
@@ -40,6 +40,13 @@ and `out *xs` are syntax errors. `var **k: T` takes the arguments given by other
 It is the last parameter and `var`, and has no default value.
 :::
 
+:::readable MojoGrimoire.Parse.refConv
+*Rule: a reference with an origin.* In `ref [o] a: T` the origin says which
+places a call may pass for `a`. The parameter is passed as `ref a: T` is, or as
+`mut a: T` when $`o` is a parameter `[o: MutOrigin]`. The origin `_` says
+nothing.
+:::
+
 :::readable MojoGrimoire.Parse.marker
 *Rule: the markers.* A `/` after a parameter makes those before it
 positional-only, and a `*` before one makes those after it keyword-only. A
@@ -51,6 +58,8 @@ or end with `*`.
 MojoGrimoire.Parse.conv 14001180501247976811
 
 MojoGrimoire.Parse.params 11811016119465123059
+
+MojoGrimoire.Parse.refConv 15125306067078703035
 
 MojoGrimoire.Parse.originNames 13566624076364807269
 

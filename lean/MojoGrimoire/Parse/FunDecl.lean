@@ -26,14 +26,51 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
   | [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] => if own u then moveInitName else "__init__"
   | _ => "__init__"
 
-/-- Takes the origin parameters, `[o: Origin]`, from the parameters in brackets
-`ps`, and records what a pointer with each may do (`PState.originParams`,
-#1822). A call gives them by the pointers that it passes. -/
+/-- Takes the origin parameters, `[o: Origin]`, from the parameters in
+brackets `ps`, and records what a pointer with each may do
+(`PState.originParams`, #1822). A call gives them by the places and the
+pointers that it passes. The parameter `m` of
+`[m: Bool, //, o: Origin[mut=m]]` goes with them. -/
 def takeOrigins (ps : List CtParam) : P (List CtParam) := do
-  let bound (p : CtParam) : Option PointerKind :=
-    if p.ty == .unknown && p.default.isNone then originBound? p.name p.bounds else none
-  modify fun s => { s with originParams := ps.filterMap fun p => (bound p).map (p.name, ·) }
-  pure (ps.filter fun p => (bound p).isNone)
+  let bound (p : CtParam) : Option (PointerKind × Option Name) :=
+    if p.default.isSome then none
+    else if p.ty == .unknown then (originBound? p.name p.bounds).map (·, none) else mutBound? p.name p.ty
+  let muts := ps.filterMap fun p => (bound p).bind (·.2)
+  modify fun s => { s with originParams := (ps.filterMap fun p => (bound p).map (p.name, ·.1)) ++ s.ownOrigins }
+  pure (ps.filter fun p => (bound p).isNone && !(muts.contains p.name && p.bounds == ["Bool"]))
+
+/-- The origin `os` of a function's result, in full. A reference to what is
+passed for a parameter with an origin of its own, among `refs`, is one to any
+place of that origin. A parameter whose origin is a part of the rest is a part
+of it too (#1822). -/
+def withShared (refs : List (Name × List OriginPart)) (os : List OriginPart) : List OriginPart :=
+  let os := (os.flatMap fun o =>
+    let given := ((refs.lookup o.root).getD []).filter (!isOpenRoot ·.root)
+    (if o.bare.steps.isEmpty && !given.isEmpty then [] else [o]) ++
+      given.map fun p => { p with steps := p.steps ++ o.steps }).eraseDups
+  os ++ (refs.filterMap fun (x, ps) =>
+    if os.any (·.root == x) || ps.isEmpty then none else do
+      let within ← ps.mapM fun p => os.find? fun o => p.within o
+      let access := (within.findSome? (·.canChange?)).toList.map .mut
+      return ⟨x, access⟩)
+
+/-- The parameters among `ps` with each origin parameter, from their origins
+`refs`, for the origin parameters that no pointer among `ps` has
+(`PState.sharedParams`). -/
+def sharedParams (refs : List (Name × List OriginPart)) (ps : List Param) : List (Name × List Name) :=
+  let pointed := ps.flatMap fun p => (Check.originParts p.ty).map (·.root)
+  let roots := ((refs.flatMap (·.2)).map (·.root)).eraseDups.filter fun o => isOpenRoot o && !pointed.contains o
+  roots.filterMap fun o => (originName? o).map fun x =>
+    (x, (refs.filter (·.2.any (·.root == o))).map (·.1))
+
+/-- The type `t` with each origin parameter among `shared` as the places of the
+parameters that have it. -/
+def withPlaces (shared : List (Name × List Name)) (t : Ty) : Ty :=
+  Check.mapOrigins (fun k o => match o with
+    | .parts [⟨x, []⟩] => match (originName? x).bind (shared.lookup ·) with
+      | some ps => (if k matches .same _ then .inferred else k, .parts (ps.map (⟨·, []⟩)))
+      | none => (k, o)
+    | o => (k, o)) t
 
 /-- Reads the effects of a function, `raises` with the type of the errors, when it
 is written, and `abi("…")` (`effects`). -/
@@ -70,6 +107,13 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let (ps, tps) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
+  let shared := sharedParams m.refs (ps.filter (·.conv != .out))
+  modify fun s => { s with sharedParams := shared }
+  let ps := ps.map fun p => if p.conv == .out then { p with ty := withPlaces shared p.ty } else p
+  let named := (m.refs.flatMap (·.2) ++ ps.flatMap (Check.originParts ·.ty)).map (·.root)
+  unless ps.any (·.ty matches .listIter _ (.view _)) do
+    for (o, _) in (← get).originParams do
+      unless named.contains (openRoot o) || (← get).ownOrigins.any (·.1 == o) do fail s!"the origin parameter `{o}`, which no parameter has"
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (bareName ·.name)
   let raises ← raising fuel
@@ -77,7 +121,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
           expectSym "["
-          pure (some (← originNames (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
+          pure (some (← refPlaces (ps.filterMap fun p => if p.ty matches .listIter _ (.view _) then some p.name else none) fuel))
         else pure none
       -- A result starting with `lambda:` requires an expression after
       -- the colon. Report the first token of that expression (#1012).
@@ -92,7 +136,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
       -- The result of a function that returns a view has the origin that
       -- its type names (#1225).
       let viewOrigin := (← get).viewOrigin
-      pure (if (t matches .listIter _ (.view _)) && origin.isNone then viewOrigin else origin, t)
+      pure (if (t matches .listIter _ (.view _)) && origin.isNone then viewOrigin.map (·.map (⟨·, []⟩)) else origin, t)
     else pure (none, .noneType)
   if ps.countP (·.conv == .out) > 1 then
     fail "function may not have multiple 'out' arguments"
@@ -100,14 +144,15 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     fail "functions must not declare both an 'out' argument and a return type"
   let claims ← ctClaims fuel
   let owner := match selfTy with
-    | some (.struct s) => some s
+    | some (.struct s) => some (heldStruct s)
     | _ => none
   let earlier := (← get).declared.countP fun d => d.owner == owner && d.decl.name == f
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
   let body ← withLocals names (block true fuel)
-  let fd : FunDecl := ⟨f, ps, result, body, origin, raises⟩
+  modify fun s => { s with sharedParams := [] }
+  let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), raises⟩
   let d : Declared := ⟨owner, line, fd, raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,

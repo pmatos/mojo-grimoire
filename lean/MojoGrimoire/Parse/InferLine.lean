@@ -30,19 +30,37 @@ structure BodyScope where
 written place lies in it. -/
 def offsetTarget (prog : Program) (env : TyEnv) : Place → Option (Place × (Place → Place))
   | .index p i =>
-    if (env.placeTy prog p).any isPointer then some (.index p i, id)
+    if (env.placeTy prog p).any namesPlaces then some (.index p i, id)
     else (offsetTarget prog env p).map fun (q, part) => (q, fun r => .index (part r) i)
   | .field p f => (offsetTarget prog env p).map fun (q, part) => (q, fun r => .field (part r) f)
   | .transferred p => (offsetTarget prog env p).map fun (q, part) => (q, fun r => .transferred (part r))
   | .var _ | .deref .. => none
 
+/-- The view whose type names its origin that the place written is an element of,
+and how it lies in the view. -/
+def heldTarget (prog : Program) (env : TyEnv) : Place → Option (Place × (Place → Place))
+  | .index p i =>
+    if (env.placeTy prog p).any isHeldView then some (p, fun r => .index r i)
+    else (heldTarget prog env p).map fun (q, part) => (q, fun r => .index (part r) i)
+  | .field p f => (heldTarget prog env p).map fun (q, part) => (q, fun r => .field (part r) f)
+  | .transferred p => (heldTarget prog env p).map fun (q, part) => (q, fun r => .transferred (part r))
+  | .var _ | .deref .. => none
+
 /-- `bindTarget`, where a write to the target of a pointer finds the target
 first, once (#1822): an augmented assignment, and any other to the place
-`p[i]` of a value that is no literal, since the offset is read before it. -/
+`p[i]` of a value that is no literal, since the offset is read before it. A
+write to an element of a view that a struct holds reads the view first. -/
 def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt × Stmt × (Stmt → Stmt)) :=
-  let offset (p : Place) (write : Place → Stmt) := (offsetTarget prog env p).map fun (q, part) =>
+  let first (write : Place → Stmt) (r : Place × (Place → Place)) :=
     let x := "$refOffset" ++ toString env.vars.length
-    (x, Expr.place q, write (part (.var x)))
+    (x, Expr.place r.1, write (r.2 (.var x)))
+  let offset (p : Place) (write : Place → Stmt) := (offsetTarget prog env p).map (first write)
+  let held : Option (Name × Expr × Stmt) := match s with
+    | .assign p rhs => (heldTarget prog env p).map (first (.assign · rhs))
+    | .expr (.call f [.place p, rhs]) =>
+      if !augOps.any (·.1 == f) then none else
+      (heldTarget prog env p).map (first fun q => .expr (.call f [.place q, rhs]))
+    | _ => none
   let pointed := match s with
     | .assign p rhs => if rhs matches .int _ | .num _ | .bool _ | .str _ then none else offset p (.assign · rhs)
     | .expr (.call f [.place p, rhs]) =>
@@ -50,11 +68,11 @@ def bindPointed (prog : Program) (env : TyEnv) (s : Stmt) : Option (List Stmt ×
       let write (q : Place) := Stmt.expr (.call f [.place q, rhs])
       match targetCall p with
       | some (x, e@(.method q _ [])) =>
-        if (env.placeTy prog q).any isPointer && env.refResult prog e then
+        if (env.placeTy prog q).any namesPlaces && env.refResult prog e then
           some (x, e, write (rebase (.var x) p)) else none
       | _ => offset p write
     | _ => none
-  match pointed with
+  match held <|> pointed with
   | none => bindTarget prog env s
   | some (x, e, s) =>
     let env := env.push x ((inferExpr prog env .unknown e).2.getD .unknown)
@@ -92,13 +110,21 @@ def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
     some ([s'], env')
   | none => bindWrites prog result env s
 
+/-- The returned `e`, but the place itself for a view that `inferExpr` reads as
+a plain one and makes one again whose type names its origin: the function may
+give a reference to that place (#1822). -/
+def returnedHeld : Expr → Expr
+  | .method (.deref v (.method p shown [])) held [] =>
+    if shown == heldShown && held == viewHeld then .place p else .method (.deref v (.method p shown [])) held []
+  | e => e
+
 /-- The statements that `return e` is. In a function whose `out` parameter
 is the result, it initializes that parameter with `e`, which the model reads
 as the assignment to it and then a bare `return`; a `return` of its bare
 source name is left for validation to reject, even if a declaration in that
 block shadows it. -/
 def BodyScope.returned (sc : BodyScope) (env : TyEnv) (e : Expr) : List Stmt :=
-  let e' := standing sc.prog sc.result e (inferExpr sc.prog env sc.result e).1
+  let e' := standing sc.prog sc.result e (returnedHeld (inferExpr sc.prog env sc.result e).1)
   match sc.out with
   | some r =>
     let namesOut := match e with

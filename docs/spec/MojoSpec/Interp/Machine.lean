@@ -244,7 +244,8 @@ MojoGrimoire.Interp.refTy 6055230962092550891
 
 MojoGrimoire.Interp.position 14771360391199187128
 
-MojoGrimoire.Interp.blankOf 13177936306613485544
+MojoGrimoire.Interp.blankOf 14598276399350855506
+
 
 MojoGrimoire.Interp.emptyStruct 10036315414028829846
 

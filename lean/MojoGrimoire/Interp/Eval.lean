@@ -103,7 +103,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env)
         (a matches .list .. | .withDrops (.list ..) ..) x y
       binary op x y fun _ => constantExpr e
-    | .list .int [e] | .list (.listIter ..) [e] => evalExpr prog n env e
+    | .list .int [e] | .list (.listIter ..) [e] | .list (.struct _) [e] => evalExpr prog n env e
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os
@@ -139,7 +139,7 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
             (if discard then some (destroy prog n) else none) e pre early post
     | e => do pure (.value (← evalExpr prog n env e standing))
 
-/-- Destroys the values in the places `ps`. -/
+/-- Destroys the values in `ps`. -/
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -171,7 +171,8 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
           let os ← operandsReleasing (evalOperand prog n env · standing) es
           standingOperand standing (loadOperand prog n env) (.literal os drops)
         match e with
-        | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
+        | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) ..
+        | .list (.struct _) _ | .withDrops (.list (.struct _) _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => evalOperand prog n env a >>= lastCopy (dropAll prog n env) d
         | .list _ es => literal es []
         | .withDrops (.list _ es) pre early post => literal es (pre ++ early ++ post)
@@ -246,7 +247,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- What a method call and the copy and move initializers use (`Evaluators`). -/
+/-- What calls use (`Evaluators`). -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
@@ -255,9 +256,8 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
       (evalListArg prog n env ·)⟩
 
-/-- Calls `fd` with `args`, then `fin` on its result and arguments; if its
-body raises, `raised` on the arguments, then the temporaries of
-subscripts read late passed `mut` die (`releasingBacks`). -/
+/-- Calls `fd` with `args`, then `fin` on its result and arguments, or
+`raised` if its body raises; then late subscripts' temporaries die (`releasingBacks`). -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=

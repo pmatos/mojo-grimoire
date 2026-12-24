@@ -74,6 +74,15 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
+:::readable MojoGrimoire.Check.mayChange
+*Rule: a loop that changes what it walks.* A loop over an array, and `enumerate` of
+a list or an array, take what they walk as a place that may change. Even when the body only
+reads, the loop counts as a change of the whole place, if that can change. So a
+reference into a list that is an element of the array is invalid after a loop over the array.
+The parameters and variables that nobody may change are not affected, and neither are
+the references to the elements of an array themselves.
+:::
+
 :::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.patternPart MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
@@ -166,10 +175,11 @@ $`\mathsf{escapingReference}`.
 :::readable MojoGrimoire.Check.withinOrigin MojoGrimoire.Check.returnsHeld
 *Rule: a returned reference.* A function that returns a reference returns
 one within its origin: each origin of the returned location is a
-parameter the origin names, or a part of one through fields and elements
-of arrays, at any depth. An element of a list has an origin of its own,
-the list's interior, so returning one, or anything under one, is
-$`\mathsf{escapingReference}`.
+parameter or a part of one that the origin names, or a part of these through
+fields and elements of arrays, at any depth. An element of a list has an origin
+of its own, the list's interior, so returning one, or anything under one, is
+$`\mathsf{escapingReference}`, unless the origin names the elements, as
+`ref [xs[0]]` does.
 What an optional value or a dictionary holds is within the origin that names
 the value.
 :::
@@ -200,9 +210,10 @@ MojoGrimoire.Check.refLocated 3414694558311080052
 
 MojoGrimoire.Check.refReturn 11924931323558428988
 
-MojoGrimoire.Check.structMisfit 6465541099249038405
+MojoGrimoire.Check.structMisfit 8485405786209112542
 
-MojoGrimoire.Check.withinOrigin 10733436545980443988
+
+MojoGrimoire.Check.withinOrigin 8450871972615060368
 
 MojoGrimoire.Check.refAccess 17772608628296474983
 
@@ -233,4 +244,7 @@ MojoGrimoire.Check.returnsHeld 12875574370223737325
 MojoGrimoire.Check.cutsText 17993564240434344843
 
 MojoGrimoire.Check.iteratesViews 14365141582391941078
+
+MojoGrimoire.Check.mayChange 13313962968467880936
+
 ```

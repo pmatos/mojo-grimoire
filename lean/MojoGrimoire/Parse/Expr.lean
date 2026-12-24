@@ -346,6 +346,7 @@ def primary (fuel : Nat) : P Term :=
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
       if x == "Span" && (← bracketsFollow x) then
         if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
+      if let some e ← originCall? x (expr n) (annotation n) (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))

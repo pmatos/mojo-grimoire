@@ -265,7 +265,7 @@ def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (e
 /-- A value that holds a view and is no list is outside the subset (#1820): the
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
-def heldView (f : Name) : Option String :=
+def hiddenView (f : Name) : Option String :=
   if !f.startsWith "$" && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a tuple or another value that holds a view" else none
 
 /-- An iterator over a text given to a function of the library that has no rule
@@ -327,7 +327,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> heldView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
+    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>

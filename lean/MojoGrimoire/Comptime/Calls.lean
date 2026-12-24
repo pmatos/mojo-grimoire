@@ -152,7 +152,7 @@ def staticOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (m call : Na
       | .error why => reject sc (misfit m fd.params.length args.length why)
     let params ← bindParams r sc s sig [] [] (start := start) fun f =>
       inferFrom r sc (structScope s) given f >>= inferDefaults r key fd.params [] args
-    let x ← reachStruct r sc s params
+    let x := heldStruct (← reachStruct r sc s params)
     let m' ← methodOpen r sc x m call none brackets args
     if m'.startsWith "$error" then return .call m' []
     callMethod r (some x) m
@@ -179,7 +179,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       else libraryName r sc m brackets
     if m'.startsWith "$error" then return .call m' []
     callMethod r (if x.isEmpty then none else some x) m
-    let more ← hiddenArgs (x ++ "." ++ m')
+    let more ← hiddenArgs (heldStruct x ++ "." ++ m')
     if more.isEmpty then keep sc q
     pure (.method q m' (args ++ more))
   match ← r.known sc p with
@@ -197,7 +197,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | k => callOf r sc m call k args
     | none, .struct x => do
       if m == "__init__" && generic then return ← initOpen r sc x call brackets args
-      finish x (.var x) (← withTraitValues r p m (pure (some t)) args) true
+      finish x (.var (heldStruct x)) (← withTraitValues r p m (pure (some t)) args) true
     | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
       .method (.var (Print.tyText t)) m args)
   | _ =>
@@ -320,7 +320,18 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let (g, [args]) := splitText s then
         if opensLibrary (← get).source g args then
           return ← callFamily r sc g 100 (.family g [] []) args (← es.mapM (r.expr sc))
-    pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
+    match t, es with
+    | .struct s, [.call f args] =>
+      let (b, os) := heldParts s
+      if os.isEmpty || b != f then return .list (← r.ty sc t) [← r.expr sc (.call f args)]
+      if let some x := ownCopy? (← get) sc b os then
+        return .list (.struct (withOrigins x os)) [.call (heldStruct x) (← args.mapM (r.expr sc))]
+      -- The brackets that the call leaves open get their values from its arguments.
+      match ← r.expr sc (.call f args) with
+      | e@(.call x args) => pure (if x.startsWith "$" then e else .list (.struct (heldName x os)) [.call x args])
+      | .list (.struct x) [.call b args] => pure (.list (.struct (withOrigins x os)) [.call b args])
+      | e => pure (.list (← r.ty sc t) [e])
+    | _, _ => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
     if let .place (.index (.field q m) i) := c then

@@ -56,6 +56,11 @@ in the subset, and is rejected there as a call of the missing method. An iterato
 held in a variable or given to a function, is outside the subset.
 :::
 
+:::readable MojoGrimoire.Parse.changingIterator
+*Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
+so the loop invalidates the references into $`xs`. A loop over a view changes nothing. `zip`, `map` and `filter` do not.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace?
 *Rule: one list twice.* An iterator refers to the places that it walks. That
 of `enumerate(xs)`, `cycle(xs)`, `product(xs, ys)`, `reversed(xs)` or of a slice
@@ -111,7 +116,8 @@ MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
 MojoGrimoire.Parse.iterated? 13135849711279192345
 
-MojoGrimoire.Parse.TyEnv.steps 18037061367528186985
+MojoGrimoire.Parse.TyEnv.steps 11474381191748583135
+
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862
 
@@ -134,5 +140,7 @@ MojoGrimoire.Parse.TyEnv.forLoop 5108855528310361604
 MojoGrimoire.Parse.ForLoop.plain 17664002416836663524
 
 MojoGrimoire.Parse.lacksIter 1404098583168371367
+
+MojoGrimoire.Parse.changingIterator 16719668944225530837
 
 ```

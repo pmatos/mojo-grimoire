@@ -18,13 +18,15 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The statements that write a value of the type with cases `t`, whose struct is
 `sd`: the type, the case, and for a `union` what it holds in parentheses
-(#1810). -/
+(#1810). In place of a value that cannot be written stands what shows that
+(`lacking`). -/
 def caseWriter (prog : Program) (t : CaseType) (sd : StructDecl) : List Stmt :=
   let text (c : Name) : List Stmt :=
-    let parts := (sd.fields.filter (isFieldOfCase c ·.1)).mapIdx fun i (f, _) =>
-      (if i == 0 then [] else [.str ", "]) ++ [.place (heldAt (.var "self") f)]
-    writeParts (.str (prog.shownName sd.name ++ "." ++ c ++ if t.union then "(" else "") :: parts.flatten ++
-      if t.union then [.str ")"] else [])
+    let parts := (sd.fields.filter (isFieldOfCase c ·.1)).mapIdx fun i (f, u) =>
+      writeParts (if i == 0 then [] else [.str ", "]) ++
+        if printable prog u then writeParts [.place (heldAt (.var "self") f)] else [.expr (.call (lacking "Writable") [])]
+    writeParts [.str (prog.shownName sd.name ++ "." ++ c ++ if t.union then "(" else "")] ++ parts.flatten ++
+      if t.union then writeParts [.str ")"] else []
   t.cases.mapIdx (fun k (c, _) => .ifElse (hasCase (.var "self") k) (text c) []) ++ [.pass]
 
 /-- The method that compares two values of the type with cases `t`, whose

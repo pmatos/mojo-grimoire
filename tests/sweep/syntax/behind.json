@@ -51,7 +51,6 @@
     "syntax/de_var_tuple_noinit": 1600,
     "syntax/df_backtick": 1600,
     "syntax/df_conv_ref_origin": 1600,
-    "syntax/df_conv_ref_us": 1600,
     "syntax/df_deco_comptime": 1600,
     "syntax/df_deco_dotted": 1600,
     "syntax/df_deco_local": 1600,

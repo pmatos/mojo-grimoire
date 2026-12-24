@@ -46,17 +46,21 @@ theorem expandPlace_exits (prog : Program) (env : TyEnv) (p : Place) :
 theorem pointeeOrigins_exits (prog : Program) (env : TyEnv) (p : Place) (m : Name) :
     pointeeOrigins prog {sl with exits := x} env p m = pointeeOrigins prog sl env p m := rfl
 
+theorem openedBy_exits (prog : Program) (env : TyEnv) (os : List Name) (p : Param) (e : Expr) :
+    openedBy prog {sl with exits := x} env os p e = openedBy prog sl env os p e := rfl
+
 mutual
 theorem refPlaces_exits (prog : Program) (env : TyEnv) (e : Expr) :
     refPlaces prog {sl with exits := x} env e = refPlaces prog sl env e := by
-  cases e <;> simp only [refPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits, pointeeOrigins_exits]
+  cases e <;>
+    simp only [refPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits, pointeeOrigins_exits, openedBy_exits]
 termination_by structural e
 
 theorem originPlaces_exits (prog : Program) (env : TyEnv) (os : List Name)
     (ps : List Param) (es : List Expr) :
     originPlaces prog {sl with exits := x} env os ps es = originPlaces prog sl env os ps es := by
   cases ps <;> cases es <;>
-    simp only [originPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits]
+    simp only [originPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits, openedBy_exits]
 termination_by structural es
 end
 

@@ -123,6 +123,16 @@ def refAccess (vars : List VarState) (p : Place) (allowed : Access → Bool) : B
   (vars.find? (·.name == (splitPlace p).1)).any fun v =>
     mutableBinding p (allowed v.access) (v.access == .iteration)
 
+/-- Whether a caller or a statement may change the place `p`, also one through a
+`ref` parameter, which itself may not. An iterator that takes its list or array
+as one that may change counts as a change of all of it: that of a loop over an
+array, and that of `enumerate`. -/
+def mayChange (p : Place) : CheckM Bool := do
+  pure <| ((← get).vars.find? (·.name == (splitPlace p).1)).any fun v => match v.access with
+    | .readOnly | .iteration => false
+    | .alias _ _ m _ => m
+    | _ => true
+
 /-- The reference that a read place gives, from the variables in scope: its
 type `t`, the places it may be, and whether it may be changed. It may be
 when its variable may be, through `q^.f` too, but not through an element
@@ -291,13 +301,14 @@ def valueReturn (prog : Program) : Expr → CheckM Bool
   | e => do pure !(← refCall prog e)
 
 /-- Whether a returned reference to a place of shape `o` stays within the
-origin `os`: `o` is a parameter that `os` names, or a part of one through
-fields and elements of arrays, named or not. An element of a list has an
-origin of its own, the list's interior, also through a part that is not
-named. The origin of a view is that interior, `origin_of(xs[0])`, so its
-elements are `interior` to it (#1225). -/
-def withinOrigin (os : List Name) (interior : Bool) (o : Shape) : Bool :=
-  os.contains o.1 && (interior || !o.2.contains .listElem)
+origin `os`: `o` is a place that `os` names, or a part of one through fields
+and elements of arrays, named or not. An element of a list has an origin of
+its own, the list's interior, also through a part that is not named, so only
+`xs[0]` in the origin names those of `xs`. The origin of a view is that
+interior, `origin_of(xs[0])`, so its elements are `interior` to it (#1225). -/
+def withinOrigin (os : List OriginPart) (interior : Bool) (o : Shape) : Bool :=
+  os.any fun p => p.root == o.1 && (stepRests (inPlace p.shape.2) (inPlace o.2)).any fun rest =>
+    interior || !rest.contains .listElem
 
 /-- Whether `e` is what the optional value `self` holds (`heldPlace`), which
 its members return a reference to. -/

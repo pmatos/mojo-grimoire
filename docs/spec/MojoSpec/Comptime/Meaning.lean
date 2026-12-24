@@ -52,7 +52,8 @@ of the type that is expected, a case of an `enum` included, or
 `unknownAttribute`. A
 type that leaves a parameter open is `invalidType`, but for the types of
 arguments, of parameters and of variables with a first value. As the argument of
-another type, or where a type parameter needs a type, it is a `typeMismatch`.
+another type, or where a type parameter needs a type, it is a `typeMismatch`. The origins of a
+struct are kept as written, beside the instance that its other arguments choose.
 :::
 
 ```pins

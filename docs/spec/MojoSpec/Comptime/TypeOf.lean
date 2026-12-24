@@ -33,7 +33,7 @@ MojoGrimoire.Comptime.typeOfMeaning 12539027971075850838
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 6168587010766128371
+MojoGrimoire.Comptime.errorOf 16930709031564667512
 
 MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 ```

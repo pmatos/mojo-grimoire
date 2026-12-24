@@ -41,9 +41,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
-    | .ok sig =>
-      let sig ← literalResult prog f sig args
-      checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
+    | .ok declared =>
+      let sig ← literalResult prog f declared args
+      checkInvocation prog f sig args.length (ownArgs prog args)
+        (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
         (fun fit => do
           misfitsInTurn f sig.params <| args.attach.map fun ⟨a, _⟩ p => do
             unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)
@@ -100,6 +101,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e) e
+  | .list t@(.struct s) [e] => do
+    if (heldParts s).2.isEmpty then
+      return ← typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t))
+    rejectOriginNames t
+    unless reachesHeld prog s do throw (.noMatchingInit t)
+    givenPointer t (← checkExprAs prog false e) e
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)

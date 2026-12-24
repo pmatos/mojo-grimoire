@@ -128,7 +128,7 @@ def Reached.bodies (prog : Program) (seen : Reached → Bool) : Reached → List
     (structs.flatMap fun sd => (sd.methods.filter (·.name == m)).map fun fd =>
       (methodCallee sd.name m, FunDecl.reaches fd), [])
   | .value s =>
-    match prog.structs.find? (·.name == s) with
+    match prog.structs.find? (·.name == heldStruct s) with
     | none => ([], [])
     | some sd =>
       let required := prog.structs.flatMap fun t => if t.trait then t.methods.map (·.name) else []

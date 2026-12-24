@@ -214,6 +214,32 @@ def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
   let view := Expr.call "Span" (← args)
   if access == .reading then return some (.method (← callPlace view) "$reading" []) else return some view
 
+/-- Reads a call of the view or struct `x` that has its type, or an origin,
+before the arguments, when that is what comes next: `Span[T](x)`, `Self(x)` in a
+struct with origin parameters, and `V[o](x)` of one. `value` reads a value,
+`type` a type and `args` the arguments. -/
+def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr)) (fuel : Nat) : P (Option Expr) := do
+  if let some access := viewName? x then
+    if ← bracketsFollow x then
+      let start : List Tok := (((← get).toks.drop 2).take 3).map (·.tok)
+      let written : ViewAccess := match start with
+        | [.ident "mut", .sym "=", .ident b] => if b == "True" then .changing else .reading
+        | _ => access
+      let t := viewApplied written (← type)
+      expectSym "("
+      return some (.call typedSpan (.list t [] :: (← args)))
+  if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
+    let s := (← get).ownStruct
+    let _ ← next
+    let _ ← next
+    return some (.list (← selfType s) [.call s (← args)])
+  let some os := (← get).heldStructs.lookup x | return none
+  unless ← bracketsFollow x do return none
+  let _ ← next
+  let t ← heldType? x os value type fuel (call := true)
+  expectSym "("
+  return some (.list t [.call (match t with | .struct s => heldStruct s | _ => x) (← args)])
+
 /-- Reads what follows the applied type `t` in an expression: the arguments
 that make a value of it, which `values` reads, or, after an `Atomic[T]`, the
 call of an operation, `.m(…)`, whose arguments `args` reads (#1906). A `Layout`

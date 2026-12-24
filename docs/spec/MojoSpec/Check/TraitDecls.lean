@@ -49,7 +49,8 @@ parameter `*xs` of the other. Each parameter has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument can stand in for one that
 changes or owns it, never the reverse. A default value does not make an
-extra parameter optional.
+extra parameter optional. `Self` in a struct with origin parameters is
+the type with the struct's own origins, and fits `Self` in the trait.
 :::
 
 :::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
@@ -88,7 +89,8 @@ MojoGrimoire.Check.conformedTraits 7503962618449200070
 
 MojoGrimoire.Check.convFits 12371108438776378521
 
-MojoGrimoire.Check.fitsRequirement 10987225221619663724
+MojoGrimoire.Check.fitsRequirement 10557353648256693815
+
 
 MojoGrimoire.Check.preludeRequirement 11316620864977318133
 

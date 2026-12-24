@@ -59,6 +59,14 @@ variable's type. A type of vectors has the bound of its lanes in every lane, and
 two ways, and so are the constants of `String` (`TyEnv.textMember`).
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.typedSpanOf
+*Definition: a view with the type of its elements.* `Span[T](x)` is the view
+`Span(x)` when the elements of $`x` have the type $`T`, and the elements of a literal
+become values of $`T`. `Span[mut=False, T](x)` and `ImmSpan[T](x)` can only read
+them, and `MutSpan[T](x)` needs an $`x` that can change. Any other $`x` is
+`noMatchingInit`.
+:::
+
 ```pins
 MojoGrimoire.Parse.structConversion 2391403495569939346
 
@@ -74,7 +82,9 @@ MojoGrimoire.Parse.TyEnv.typeMember 4577291949146284689
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 3134453499216491084
+MojoGrimoire.Parse.elementsConversion 14184066902100918293
 
 MojoGrimoire.Parse.TyEnv.errorOfValues 923725861094762842
+
+MojoGrimoire.Parse.TyEnv.typedSpanOf 4341107232265878647
 ```

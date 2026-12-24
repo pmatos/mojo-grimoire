@@ -52,7 +52,7 @@ is the `Int` (#127). A String or literal index needs an explicit unit
 def subscriptType : Ty → Except CheckError (Ty × Bool)
   | .num t => pure (.num t, false)
   | .string | .str _ => throw .ambiguousStringIndex
-  | .listIter t (.view _) => pure (t, false)
+  | .listIter t (.view _) | .listIter t (.held ..) => pure (t, false)
   | t => match rangeType? t with
     | some r => pure (r.elem, true)
     | none => do pure (← elemOf t, false)
@@ -197,7 +197,7 @@ def iteratorOrigins (vars : List VarState) (p : Place) : List Place :=
 
 /-- Whether a declaration owns an array of borrowed list iterators. -/
 def iteratorArray : Ty → Bool
-  | .array (.listIter _ k) _ => !(k matches .consuming | .pointer ..)
+  | .array (.listIter _ k) _ => !(k matches .consuming | .pointer .. | .held ..)
   | .array t _ => iteratorArray t
   | _ => false
 
