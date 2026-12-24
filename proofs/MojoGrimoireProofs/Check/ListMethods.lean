@@ -23,6 +23,7 @@ structure PlainListMethod (name : Name) : Prop where
   copies : (name == "_unchecked_grow" || name == "__reversed__") = false
   compares : (listMethodName name == "index" || name == "count" || name == "__contains__") = false
   changes : changesView name = false
+  equality : (listEquality? name).isSome = false
 
 theorem append_plain : PlainListMethod "append" := by constructor <;> decide +kernel
 
@@ -109,7 +110,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     simp [seqCallMisfit, plain.notOperator, sliceMisfit, plain.slice]
   have range : rangeType? (.list u) = none := rfl
   have elements : elementMisfit prog (.list u) name = false := by
-    simp only [elementMisfit, plain.copies, plain.compares]
+    simp only [elementMisfit, plain.equality, plain.copies, plain.compares]
     rfl
   have locs : methodArgLocs prog (.list u) name params args = locationArgs prog params args := by
     simp [methodArgLocs, indexParams, genericIndex, genericLocs, resizesByValue, plain.sized]
@@ -123,7 +124,7 @@ theorem methodCall_listRoot (prog : Program) (ref : Bool) (x name : Name) (args 
     rfl
   have whole : passedByValue prog ⟨.mutable, "self", .list u⟩ = false := passedByValue_mutable prog rfl
   unfold methodCall
-  simp only [structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, got, view, kept, copied,
+  simp only [structMisfit, misfit, range, elements, locs, clean, taken, plain.index, plain.moves, plain.equality, Bool.and_false, got, view, kept, copied,
     refResult_none prog ref args (sig := ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩) rfl,
     evaluated, whole, again, target, forM_checkArgLiteralDrops_other prog args noDrops, rejectMisfit, pure_bind,
     Option.isNone_none, Option.isSome_none, Bool.false_and, Bool.or_false, Bool.true_or,

@@ -60,7 +60,8 @@ theorem checkSetter_none {f : Name} (ordinary : OrdinaryCallee f) (prog : Progra
   split
   · next eq =>
     cases eq
-    simp [ordinary.noMethod]
+    have name : calleeName f = f := by simp [calleeName, ordinary.unturned]
+    simp [name, pairedMethod, pairedCallee_of_none getterFor ordinary.noMethod]
   · rfl
 
 /-- Checking an expression statement that is no place reads the state and

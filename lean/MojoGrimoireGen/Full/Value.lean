@@ -57,7 +57,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (numbers, intOperation env),
         (strings, do
           let raises := (← get).raises
-          if raises && (← lift (chance 1 3)) then
+          if raises && !(← get).chosen && (← lift (chance 1 3)) then
             return (← readPlace env .string).map fun p => .call "Int" [.place p]
           let some r ← receiver env d | pure none
           if ← lift (chance 1 3) then return some (.method r "count" [← textArg env d])
@@ -83,7 +83,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (2, do
           -- A conversion of a value of another type: a `Bool` converts to
           -- integers alone, and a floating-point number to no integer.
-          if n.isInt && (← lift (chance 1 6)) then return some (convert n (← genE env .bool d))
+          if n.isInt && !(← get).chosen && (← lift (chance 1 6)) then return some (convert n (← genE env .bool d))
           if ← lift (chance 1 3) then return some (convert n (← genE env .int d))
           let some p ← numberPlace env n.isFloat | pure none
           pure (some (convert n (.place p)))),

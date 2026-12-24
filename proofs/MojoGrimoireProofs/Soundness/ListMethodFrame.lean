@@ -57,7 +57,10 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
         simp only [notPointer, Bool.false_eq_true, ite_false]
         have notBuffer : ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains name = false := by
           rcases plain with rfl | rfl <;> rfl
-        simp only [notBuffer, Bool.false_eq_true, ite_false]
+        have noBytes (t : Option Ty) (r : Ref) : shownPointer t name r = pure none := by
+          have other : (name != "unsafe_ptr") = true := by rcases plain with rfl | rfl <;> rfl
+          simp only [shownPointer, other, Bool.true_or, ite_true]
+        simp only [notBuffer, noBytes, pure_bind, Bool.false_eq_true, ite_false]
         apply (readListRoot slot).bindExec
         have placed : Interp.placeTy prog env (.var x) = some (.list u) := by
           simp [Interp.placeTy, lookup, ty]

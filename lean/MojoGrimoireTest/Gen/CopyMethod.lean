@@ -25,7 +25,7 @@ open Lean Elab Command in
     match runG Full.genProgram seed with
     | none => []
     | some raw =>
-      let p := inferRaw raw
+      let p := typed raw
       (Variants.programEdits copyMethods p).map fun variant => (seed, p, variant)
   if cases.isEmpty then throwError "no generated program has a list copy"
   for (seed, p, variant) in cases do
