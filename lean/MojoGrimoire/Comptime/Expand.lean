@@ -154,7 +154,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
       throw (.outside "a conversion by an initializer with parameters in brackets")
   let found ← checkDeclared uncovered (withOpened source)
   let (prog, st) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait
+    { source := withAnyWriters (withOpened (withDefaults source)), checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
   let prog := mapTypes prog (Ty.substStructs [("StaticString", staticText)])
   if let some r := usedMark prog st.marks then throw (.rejected r)

@@ -118,13 +118,13 @@ MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
 MojoGrimoire.Soundness.soundEmptyMain 15599822211251695997
 
-MojoGrimoire.Soundness.run_empty 8262602040366354286
+MojoGrimoire.Soundness.run_empty 11704791143998461748
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
 
-MojoGrimoire.Soundness.empty_alone 9037090973648678646
+MojoGrimoire.Soundness.empty_alone 17135528184935007521
 
-MojoGrimoire.Soundness.elabFun_empty 10177423428421656209
+MojoGrimoire.Soundness.elabFun_empty 13179168039566019828
 
-MojoGrimoire.Soundness.elabProgram_empty 856857745803272486
+MojoGrimoire.Soundness.elabProgram_empty 15463618077166764941
 ```

@@ -17,23 +17,24 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- `Hashable`'s default for the struct `s`, named `m`, with the body `body`. -/
-def hashDefault (s m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "hasher", .struct hasherName⟩], .noneType, body, none, false⟩
+/-- `Hashable`'s default for a struct, whose `self` has the type `self` (`ownType`),
+named `m`, with the body `body`. -/
+def hashDefault (self : Ty) (m : Name) (body : List Stmt) : FunDecl :=
+  ⟨m, [⟨.read, "self", self⟩, ⟨.mutable, "hasher", .struct hasherName⟩], .noneType, body, none, false⟩
 
 /-- The method `__hash__` of the struct `sd` that fits `Hashable`'s, which may be
 one of several of its name. -/
-def fittingHash? (sd : StructDecl) : Option FunDecl :=
+def fittingHash? (prog : Program) (sd : StructDecl) : Option FunDecl :=
   sd.methods.find? fun fd => baseName fd.name == "__hash__" && !fd.raises && fd.result == .noneType &&
-    fd.params.map (fun p => (p.conv, p.ty)) == (hashDefault sd.name "" []).params.map fun p => (p.conv, p.ty)
+    fd.params.map (fun p => (p.conv, p.ty)) == (hashDefault (ownType prog sd.name) "" []).params.map fun p => (p.conv, p.ty)
 
 /-- What hashes a value of the type `t`, a struct or the archetype of a type
 parameter that has a `__hash__`. -/
 def ownHash? (prog : Program) (t : Ty) : Option Name := do
   let .struct s := t | none
   let sd ← findStruct prog s
-  let fd ← fittingHash? sd <|> findMethod sd "__hash__"
-  pure (methodCallee s fd.name)
+  let fd ← fittingHash? prog sd <|> findMethod sd "__hash__"
+  pure (methodCallee sd.name fd.name)
 
 /-- The call that takes the value `r` into the hasher `h`. -/
 def hashUpdate (prog : Program) (h : Expr) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
@@ -103,6 +104,6 @@ def withHash (prog : Program) (sd : StructDecl) : StructDecl :=
   else
     let part (f : Name) (t : Ty) := Stmt.expr (if hashedField prog t
       then .method (.var "hasher") "$update" [.place (.field (.var "self") f)] else .call (lacking "Hashable") [])
-    (withDefault sd "__hash__" (fittingHash? sd) (hashDefault sd.name · (sd.fields.map fun (f, t) => part f t))).2
+    (withDefault sd "__hash__" (fittingHash? prog sd) (hashDefault (ownType prog sd.name) · (sd.fields.map fun (f, t) => part f t))).2
 
 end MojoGrimoire.Parse

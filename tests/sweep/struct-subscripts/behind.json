@@ -3,7 +3,6 @@
   "behind": {
     "struct-subscripts/k_late_field_T": 1599,
     "struct-subscripts/k_late_static": 1599,
-    "struct-subscripts/p_refset_copy": 1599,
     "struct-subscripts/q_late_field_static": 1599,
     "struct-subscripts/q_late_init": 1599,
     "struct-subscripts/q_late_static_idx": 1599,

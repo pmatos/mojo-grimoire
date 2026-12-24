@@ -39,10 +39,10 @@ def defaultBody (prog : Program) (sd : StructDecl) : List Stmt :=
   writeParts [.str (prog.shownName sd.name), .str "("] ++ (sd.fields.zipIdx.flatMap fun ((f, t), i) => field i f t) ++
     writeParts [.str ")"]
 
-/-- A method of the struct `s` that writes to `w`, a mutable `String`,
-with the body `body`. -/
-def writerDecl (s m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType, body, none, false⟩
+/-- A method of a struct, whose `self` has the type `self` (`ownType`), that writes to
+`writer`, one of any type, with the body `body`. -/
+def writerDecl (self : Ty) (m : Name) (body : List Stmt) : FunDecl :=
+  ⟨m, [⟨.read, "self", self⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType, body, none, false⟩
 
 /-- The struct `sd` with the default `default` that a trait of the library has
 for its methods `base`, and the name of the one that the trait uses. It is `own`, the
@@ -71,13 +71,14 @@ def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
     let default := match prog.cases.find? (·.name == sd.name) with
       | some t => caseWriter prog t sd
       | none => defaultBody prog sd
-    let (writer, sd') := withDefault sd "write_to" (ownWriter? prog sd) (writerDecl sd.name · default)
+    let self := ownType prog sd.name
+    let (writer, sd') := withDefault sd "write_to" (ownWriter? prog sd) (writerDecl self · default)
     let given := [Expr.place (.var "self"), .place (.var "writer")]
     let repr := [Stmt.expr (.call (functionName reprWriter [Print.tyText (.struct sd.name)]) given)]
     let m := "write_repr_to"
     let sd' := if sd.methods.any (baseName ·.name == m) || (sd.fields.lookup m).isSome
-      then (withDefault sd' m (ownWriter? prog sd m) (writerDecl sd.name · repr)).2 else sd'
+      then (withDefault sd' m (ownWriter? prog sd m) (writerDecl self · repr)).2 else sd'
     let body := [Stmt.expr (.call (methodCallee sd.name writer) given)]
-    { sd' with methods := sd'.methods ++ [writerDecl sd.name writeMethod body] }
+    { sd' with methods := sd'.methods ++ [writerDecl self writeMethod body] }
 
 end MojoGrimoire.Parse

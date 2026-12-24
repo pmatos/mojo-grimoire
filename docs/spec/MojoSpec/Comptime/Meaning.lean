@@ -69,7 +69,7 @@ MojoGrimoire.Comptime.knownStep 7321290063500993955
 
 MojoGrimoire.Comptime.meaningStep 3420674251849047363
 
-MojoGrimoire.Comptime.tyStep 8293617129217022097
+MojoGrimoire.Comptime.tyStep 7826957257418261046
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 

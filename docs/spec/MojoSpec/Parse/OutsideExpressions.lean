@@ -145,7 +145,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 14425790187617027101
+MojoGrimoire.Parse.primary 15664188292314631134
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -155,7 +155,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 4027843235464321294
 
-MojoGrimoire.Parse.Expr.typedOutside 6167624655289814749
+MojoGrimoire.Parse.Expr.typedOutside 9043967150880387436
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
@@ -173,7 +173,7 @@ MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
 MojoGrimoire.Parse.TypedScope.methodOutside 4854740270056626001
 
-MojoGrimoire.Parse.inferSimpleStmt 9893637119511143095
+MojoGrimoire.Parse.inferSimpleStmt 15222794580010979220
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
