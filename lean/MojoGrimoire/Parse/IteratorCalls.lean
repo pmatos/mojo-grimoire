@@ -1,4 +1,3 @@
-import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Iterators
 import MojoGrimoire.Parse.Binary
@@ -61,6 +60,13 @@ def TyEnv.ownsIterable (prog : Program) (env : TyEnv) : Expr × Ty → Bool
   | (e, t) => match iteratorElement? prog t with
     | some (owns, _) => owns
     | none => !((rangeType? t).isSome || t matches .listIter .. || isView t || e matches .place _ || env.refResult prog e)
+
+/-- The type of the elements of the deques or linked lists of the type `t`, if
+the program declares it. -/
+def sequenceType? (prog : Program) (t : Ty) : Option Ty := do
+  guard (isSequenceTy t)
+  let .list u ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  pure u
 
 /-- The argument `r` of an iterator function, or, for the place of a deque or a
 linked list, the list that holds its elements (#2061). -/

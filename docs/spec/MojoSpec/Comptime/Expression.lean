@@ -16,7 +16,9 @@ fresh value of it where it stands. Only a value of a type that is copied
 implicitly is made so. For any other type, such as a list, the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
-made. A variable of the running program has no value there.
+made. A variable of the running program has no value there. A number
+of lanes of the type `SIMDLength` and a `DType` make no values of the running
+program here.
 :::
 
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
@@ -26,7 +28,7 @@ arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`. The type of an array is constructed by its own constructors.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name it runs the first whose
 parameters and claims fit, and it is `ambiguousCall` when two with the same
@@ -46,17 +48,10 @@ a literal, a constant or a parameter. The index of a variant is a type. A type t
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.conforms
-*Rule: the traits of a type.* `conforms_to(T, K & L)` holds when the type
-`T` has the traits `K` and `L`. For a type parameter this is known only when its
-bounds give the trait. Otherwise the answer is a condition that a claim or a
-`comptime if` may decide.
-:::
-
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 16463636103739306670
+MojoGrimoire.Comptime.use 4122995116520211813
 
 MojoGrimoire.Comptime.construct 7831230348631474544
 
@@ -68,9 +63,7 @@ MojoGrimoire.Comptime.constructOpen 11051368017949026983
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.Name.mentions 671269062050386370
-
-MojoGrimoire.Comptime.callOpen 16043044390621559766
+MojoGrimoire.Comptime.callOpen 4061735973315426428
 
 MojoGrimoire.Comptime.methodOpen 6422860911638667383
 
@@ -78,9 +71,6 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 9963672042601748537
-
-MojoGrimoire.Comptime.conforms 17970536078396594006
-
+MojoGrimoire.Comptime.placeStep 12546958849963395578
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 ```

@@ -79,7 +79,7 @@ MojoGrimoire.Parse.IndexOperand.receiverTy 3560463977004271957
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.Ty.bindBuiltin 7357090459679985302
+MojoGrimoire.Parse.Ty.bindBuiltin 5234108911491310875
 
 MojoGrimoire.Check.typeNameError 12858279880125092598
 

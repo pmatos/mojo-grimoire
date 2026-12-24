@@ -96,7 +96,8 @@ of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
-fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). A pattern or a
+case that is wrong is the call of a name that says why, and has that error.
 For a construction, a failed match names the struct and a tie names
 `__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
@@ -124,6 +125,14 @@ value, and a left operand of any other type has no such operator,
 `missingMethod`.
 The methods of a pointer have the signatures that the section on them gives, and
 `Pointer(to=p)` that of a method of `p` which gives the pointer.
+:::
+
+:::readable MojoGrimoire.Core.CaseFault.error
+*Definition: the errors of patterns and cases.* A pattern that is none or fits
+no value of the type is `invalidPattern`, a case or a field that the type lacks
+`unknownAttribute`, a value written for the type of a pattern `valueAsType`, and an
+unknown name there `invalidType`. A case with no type is `caseWithoutType`, and a
+reference to a new value used by value `escapingReference`.
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
@@ -263,7 +272,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 12040314703672788342
+MojoGrimoire.Check.callSig 490134164949241547
 
 MojoGrimoire.Check.methodSig 13364380705120332208
 
@@ -299,7 +308,9 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
+
+MojoGrimoire.Core.CaseFault.error 16421899882076073151
 ```

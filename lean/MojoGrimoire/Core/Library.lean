@@ -33,12 +33,15 @@ def libraryArity (g : Name) : Option Nat := libraryGenerics.lookup g
 `libraryGenerics` says, and a variant any number (#2059). -/
 def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g == "Variant" && n != 0
 
-/-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
+/-- Whether `s` names one of `libraryGenerics` applied to its arguments, or a
+type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
+numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Variant[" ||
     s.startsWith "StaticTuple[" || s.startsWith "IndexList[" || s.startsWith "Counter[" || s.startsWith "CountTuple[" ||
     s.startsWith "CounterLiteral[" || s.startsWith "Deque[" ||
+    s.startsWith "TString[" && (s.drop 8).toString.all (fun c => c.isDigit || c == ',' || c == ']') ||
     s.startsWith "LinkedList[" || s.startsWith "BinaryHeap[" || s.startsWith "BitSet[") &&
     s.endsWith "]"
 
@@ -100,7 +103,7 @@ def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge", "otherType"]
+  ["hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable", "sort_merge", "otherType"]
 
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/

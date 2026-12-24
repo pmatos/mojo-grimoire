@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Library
+import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Core.Tuple
 
 /-!
@@ -12,13 +13,9 @@ place, `v[A]`, as an element of a list is, and dies with it.
 
 namespace MojoGrimoire.Core
 
-/-- What the names of the hidden lists start with whose elements their struct
-holds as its own: that of an optional value, and those of a variant. -/
-def heldMark : String := "$held"
-
 /-- The field of a variant that holds its value when that has the type number
 `k`. -/
-def variantField (k : Nat) : Name := heldMark ++ toString k
+def variantField (k : Nat) : Name := heldPrefix ++ toString k
 
 /-- Whether `s` names a type of variants. -/
 def isVariantName (s : Name) : Bool := genericOf? s == some "Variant"

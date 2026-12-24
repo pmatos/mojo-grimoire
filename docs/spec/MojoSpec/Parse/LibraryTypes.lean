@@ -20,7 +20,7 @@ A counter is declared after the type of a key with its count.
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 1898868899910887225
+MojoGrimoire.Parse.libraryDecl 4163415421763867882
 
 MojoGrimoire.Parse.libraryParts 18192845368714731396
 ```

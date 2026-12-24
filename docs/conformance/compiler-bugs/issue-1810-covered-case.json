@@ -10,7 +10,7 @@
   "reproducer": "def main():\n    var x = (False, False)\n    match x:\n        case (_, True):\n            print(\"first\")\n        case (True, True):\n            print(\"second\")\n        case _:\n            print(\"third\")\n",
   "compiler": "accepts the program with the warnings \"case is unreachable\" for the second case and \"unreachable code after match case that always completes\" for the third; it stops with an illegal instruction at the default level and with -O0",
   "fixed": "prints `third`",
-  "model": "has no `match` yet; the probes leave the case out (tests/sweep/match/README.md)",
+  "model": "prints `third`, as the rule says",
   "upstream": {
     "status": "fixed-upstream",
     "draft": null,

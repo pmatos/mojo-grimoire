@@ -117,10 +117,12 @@ def vectorSig (f : Name) : Option Signature := do
 /-- The error of the operation on vectors that `f` names when its types or
 its numbers break a condition, on the number of lanes first. A list literal
 with another number of elements than lanes is one too, and so is the use of a
-type that a variant does not have (`typeMissing`, #2059). -/
+type that a variant does not have (`typeMissing`, #2059). None fails for an
+unknown number. -/
 def vectorFault (f : Name) : Option CheckError := do
   if f == typeMissing then return .violatedConstraint .unknown "Variant"
   let c ← VectorCall.ofName? f
+  guard !c.isOpen
   if let some v := [c.self, c.to].find? (!·.wellFormed) then return .violatedConstraint v.ty "SIMD"
   if c.fn == "list" then return .noMatchingInit c.self.ty
   if c.holds then none else some (.violatedConstraint c.self.ty c.fn)

@@ -34,11 +34,9 @@
     "fixed-arrays/ow_ar_repeat_one": 2060,
     "fixed-arrays/st_comptime": 2060,
     "fixed-arrays/st_iter": 2060,
-    "fixed-arrays/st_nested": 2060,
     "fixed-arrays/st_param_value": 2060,
     "fixed-arrays/st_params": 2060,
     "fixed-arrays/st_pointer": 2060,
-    "fixed-arrays/st_ref": 2060,
-    "fixed-arrays/st_reg_struct": 2060
+    "fixed-arrays/st_ref": 2060
   }
 }

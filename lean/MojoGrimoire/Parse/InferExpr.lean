@@ -5,6 +5,7 @@ import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.DictValues
 
 /-!
@@ -77,6 +78,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .field p f =>
     have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
+    (env.memberPlace prog (.field p f)).getD <|
     let ⟨p', t, _⟩ := inferBase prog env p
     memberPlace prog p' t f
   | .index p i =>
@@ -137,23 +139,13 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (a.read, a.ty)
   | .place (.var f) => nameValue prog env f
   | .place p =>
-    if let some r := env.typeMember prog p then r else
-    let q := inferPlace prog env p; (.place q.place, q.ty)
+    let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
     if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    if let some e := env.stringGetter prog p' then stringCall "copy" e [] else
-    if textTy t then receiverCall t "copy" (stringReceiver p') [] else
-    match t.bind fun t => (fieldOf prog t "copy").toOption with
-    | some ft =>
-      (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
-        (.method p' "copy" [], none)
-    | none =>
-      match t.bind fun t => declaredMethod prog (some t) "copy" with
-      | some (_, fd) => (.method p' "copy" [], some fd.result)
-      | none => (.copy p', t)
+    env.copyOf prog p' t
   | .call f args =>
     if f == typeCall then (.call f args, none) else
     if let some g := boundName? f then
@@ -161,7 +153,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
-    if let some r := identityCall prog f (inferList prog env [] args) then r else
+    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
+      (identityCall prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
@@ -230,17 +223,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | .var x, none =>
       match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
-        match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
-            (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
-            (.call <| methodCallee x ·) with
-        | some r => r
-        | none =>
-        match findMethod sd m with
-        | some fd =>
-          let sig := funSig fd false
-          (.call (methodCallee x m) (inferArgs prog env sig.params args ++
-            defaultArgs prog (methodCallee x m) args.length), some sig.result)
-        | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
+        env.namedMethodCall prog sd x m typed args.length
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (inferArgs prog env · args)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
       let pad := match pt with
@@ -263,7 +247,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
+    let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
+    env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
   | .list t es =>
     let t := if t == .unknown && isSequenceTy exp then exp else env.collectionType prog true t
     if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else

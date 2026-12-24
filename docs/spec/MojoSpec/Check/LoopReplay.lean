@@ -35,7 +35,8 @@ operand history starts afresh for each statement. A branch still
 starts from the state after its condition, restricted to the edge
 that leads to it. Its local variables
 still end at the branch boundary, and the join checks what it destroys
-(`checkJoinEnds`) before it merges the branches. These facts hold for every
+(`checkJoinEnds`) before it merges the branches. The cases of a `match` are
+visited as a protected body is, as a whole. These facts hold for every
 statement, scope and block, including those containing further loops.
 :::
 
@@ -61,7 +62,7 @@ MojoGrimoire.Check.LoopReplay.inScope 11768952419625080443
 
 MojoGrimoire.Check.LoopReplay.branches 911117797858231930
 
-MojoGrimoire.Check.LoopReplay.stmt 10346486213317149259
+MojoGrimoire.Check.LoopReplay.stmt 5599983917399180781
 
 MojoGrimoire.Check.LoopReplay.scope 17716462386666007514
 

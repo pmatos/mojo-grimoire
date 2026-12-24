@@ -20,7 +20,8 @@ The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one. Another, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
-brackets, as for a type of tuples.
+brackets, as for a type of tuples. The types of t-strings are named so too, with
+numbers in the brackets, which no program can write.
 :::
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
@@ -78,7 +79,7 @@ MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 18119546025129824150
 
-MojoGrimoire.Core.isLibraryName 8904501792195571025
+MojoGrimoire.Core.isLibraryName 4439599815843161529
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -88,7 +89,7 @@ MojoGrimoire.Core.libraryFunctions 16963145036136240091
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 10142900768994253293
+MojoGrimoire.Core.libraryHelpers 9075780682802940383
 
 MojoGrimoire.Core.mathFunctions 14738869062811582049
 

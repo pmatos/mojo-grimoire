@@ -10,11 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.heldMark MojoGrimoire.Core.variantField MojoGrimoire.Core.isVariantName
+:::readable MojoGrimoire.Core.variantField MojoGrimoire.Core.isVariantName
 *Definition: a type of variants.* `Variant[A, B]` is a type like that of a
 struct, named by its text as a type of tuples is. A variant holds one list
 for each of its types, which no program can name. One of them has one
-element, the value, and the others are empty. Moving a variant moves the
+element, the value, and the others are empty. The values of a `union` are held
+in the same way. Moving a variant moves the
 value itself, as moving an optional value does.
 :::
 
@@ -39,8 +40,6 @@ does not list is a call of a function that fails when it is instantiated.
 :::
 
 ```pins
-
-MojoGrimoire.Core.heldMark 7539466099892768513
 
 MojoGrimoire.Core.variantField 5476316189002615277
 

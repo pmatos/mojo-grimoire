@@ -25,7 +25,8 @@ inference says which type it stands for.
 `def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
 operators and literals, and the words Mojo reserves for other statements
 and expressions or keeps for later (`reservedWords`), such as `class`,
-`in`, `is`, `match`, `case`, `lambda`, `comptime` and `async`.
+`in`, `is`, `match`, `case`, `guard`, `enum`, `union`, `lambda`, `comptime` and
+`async`.
 `imm`, `mut`, `out` and `deinit` are names except at the start of a
 parameter, where they give its convention. There `read` is an error.
 Elsewhere `read` is a name, as are `owned` and `alias`. After the
@@ -67,7 +68,7 @@ $$`\begin{array}{lcl}
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
 \mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
- & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, n] \\
+ & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, e] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
 \end{array}`
 
@@ -112,7 +113,8 @@ The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
 `origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
-hold views, such as a list of views, is outside the subset.
+hold views, such as an optional view, is outside the subset, except a list of views
+of a text.
 `MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
 $`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
 The section on the syntax of pointers gives its other names and origins.
@@ -146,11 +148,11 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 12301841124429320863
+MojoGrimoire.Parse.ty 13844785086344304345
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
-MojoGrimoire.Parse.reservedWords 3559082485805314603
+MojoGrimoire.Parse.reservedWords 3170745568566422414
 
 MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
@@ -168,7 +170,7 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 11055070640883273546
 
-MojoGrimoire.Parse.heldType 14240023610052063269
+MojoGrimoire.Parse.heldType 11135220129100382810
 
 MojoGrimoire.Parse.viewName? 4082834582365626378
 

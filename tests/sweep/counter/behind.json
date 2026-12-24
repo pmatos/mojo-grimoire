@@ -3,7 +3,6 @@
   "behind": {
     "counter/co_dict_arg": 2061,
     "counter/co_list": 2061,
-    "counter/co_ref": 2061,
-    "counter/co_words": 2061
+    "counter/co_ref": 2061
   }
 }

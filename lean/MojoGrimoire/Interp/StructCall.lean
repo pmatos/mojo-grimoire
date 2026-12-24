@@ -72,8 +72,8 @@ def copyValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
 
 /-- The value that moving `v` gives, `depth` levels down: a struct with a
 move initializer runs it, which takes `v`; a struct without one moves its
-fields. A list moves as a whole, but the hidden list of an optional value or a
-variant element by element. -/
+fields. A list moves as a whole, but for the hidden one of a field that
+holds a value for its struct (`isHeldField`). -/
 def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value → EvalM Value
   | 0, v => pure v
   | depth + 1, v => match v with
@@ -81,10 +81,10 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Value �
       | some sd => match sd.moveInit with
         | some fd => runInit prog fuel ev sd fd (.value v)
         | none => do
-          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match w with
-            | .list es c => if f.startsWith heldMark then
-                do pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c) else pure w
-            | w => moveValue prog fuel ev depth w)))
+          pure (.struct s (← fs.mapM fun (f, w) => do pure (f, ← match isHeldField f, w with
+            | true, .list es c => do
+              pure (.list (.ofList (← es.toList.mapM (moveValue prog fuel ev depth))) c)
+            | _, w => moveValue prog fuel ev depth w)))
       | none => pure v
     | v => pure v
 
@@ -123,9 +123,10 @@ def listFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) : EvalM 
 
 /-- Whether evaluating `e` takes a value out of a place: a transfer `p^`,
 a variable moved at its last use (`Expr.asTransfer`), or the next element
-an owned traversal removes from its list (`$takeFirst`, #1594), with or
-without the places that die around it. A loop that made the element itself
-only names it (#1825). -/
+an owned traversal removes from its list, or a case of a `match` from the
+value that holds it (`$takeFirst`, #1594, #1810), with or without the places
+that die around it. A loop that made the element itself only names it
+(#1825). -/
 def takesValue : Expr → Bool
   | e@(.withDrops e' ..) => e.asTransfer matches .transfer _ || takesValue e'
   | .method (.transferred _) "$takeFirst" _ => false
@@ -135,9 +136,11 @@ def takesValue : Expr → Bool
 /-- The value `v` that a declaration, an assignment or a `return` gives
 its destination from `e`: moved there when `e` takes it out of a place
 (`takesValue`), once the places that die at `e` have died, and as is,
-with no move, when `e` makes it. -/
+with no move, when `e` makes it, or gives the whole of what a case takes
+apart (`takenWhole`). -/
 def movedFrom (prog : Program) (fuel : Nat) (ev : Evaluators) (e : Expr) (v : Value) :
     EvalM Value :=
+  if e.asTransfer.movedVar?.any isTakenWhole then pure v else
   if takesValue e then moved prog fuel ev v else pure v
 
 /-- The struct `v` that a fieldwise construction builds: each field's

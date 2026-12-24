@@ -15,7 +15,9 @@ open MojoSpecSite
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
 is called, as in `Self.T()`. The index in `t.get[i]()` of a static tuple is a
-constant.
+constant. The numbers in the brackets of a method of vectors
+may be constants or parameters. A method that doubles or halves a number of
+lanes that is not known, such as `join`, is outside the subset.
 :::
 
 :::readable MojoGrimoire.Comptime.sameType
@@ -39,13 +41,13 @@ MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 14213238427659805930
+MojoGrimoire.Comptime.methodCall 14924507322542001896
 
-MojoGrimoire.Comptime.methodStep 8442296851327400843
+MojoGrimoire.Comptime.methodStep 3402972861620306480
+
+MojoGrimoire.Comptime.callStep 3531671544572222467
+
+MojoGrimoire.Comptime.exprStep 16839716886597959474
 
 MojoGrimoire.Comptime.sameType 11876443661277083607
-
-MojoGrimoire.Comptime.callStep 17145392320050179470
-
-MojoGrimoire.Comptime.exprStep 1048610292676664919
 ```

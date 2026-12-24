@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
+:::readable MojoGrimoire.Comptime.madeInit MojoGrimoire.Comptime.runsDestructor MojoGrimoire.Comptime.makeCase MojoGrimoire.Comptime.makeStruct MojoGrimoire.Comptime.shownField?
 *Definition: values of structs.* A value of a struct at compile time is that
 of its fields. To make it, no initializer of the program runs. When it dies, its
-destructor runs as that of any other value.
+destructor runs as that of any other value. A value of an `enum` or a `union` is
+made by its case.
 :::
 
 :::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf MojoGrimoire.Comptime.functionValue
@@ -24,12 +25,10 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.applied
+:::readable MojoGrimoire.Comptime.applied
 *Rule: declarations with arguments in brackets.* `P[3]` is a type, `f[3]` a
-function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value. The size
-of an array may be any value of type `Int`, and two arrays have one type when
-the sizes have one normal form. Arguments in brackets after anything else are
-an error.
+function, and `Twice[3]`, for `comptime Twice[n: Int] = 2 * n`, a value.
+Arguments in brackets after anything else are an error.
 :::
 
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
@@ -44,7 +43,10 @@ be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
 *Definition: expressions and types at compile time.* An expression means the
 type, the traits or the declaration that it names, or else its value. A type
-may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`, `Self.T`. A
+may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`,
+`SIMD[DType.uint8, n]`, `Self.T`. A member written with a dot alone, `.k`, is that
+of the type that is expected, a case of an `enum` included, or
+`unknownAttribute`. A
 struct with parameters needs them all in a type, but the type of an initialized
 variable, `var b: Box = Box(1)`, may leave them out.
 :::
@@ -52,7 +54,7 @@ variable, `var b: Box = Box(1)`, may leave them out.
 ```pins
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
-MojoGrimoire.Comptime.makeStruct 543160813105142829
+MojoGrimoire.Comptime.makeStruct 3160805115183034661
 
 MojoGrimoire.Comptime.shownField? 16134918015088402652
 
@@ -62,19 +64,19 @@ MojoGrimoire.Comptime.valueOf 13681006184967221207
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.sizeOf 5558392393760718409
-
 MojoGrimoire.Comptime.applied 10556872211691134640
 
 MojoGrimoire.Comptime.headOf 17682802552757261879
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 15869768197817320762
+MojoGrimoire.Comptime.knownStep 17977622040495362208
 
-MojoGrimoire.Comptime.meaningStep 10763275435655861045
+MojoGrimoire.Comptime.meaningStep 17075452198822148641
 
 MojoGrimoire.Comptime.tyStep 13508982646462795538
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
+
+MojoGrimoire.Comptime.makeCase 6213704347016544331
 ```

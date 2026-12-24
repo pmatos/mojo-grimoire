@@ -14,7 +14,7 @@ open MojoSpecSite
 The library function `range` gives a value whose type follows its
 arguments. A local declaration of the same name takes precedence.
 
-:::readable MojoGrimoire.Parse.sequenceType? MojoGrimoire.Parse.dequeEntries
+:::readable MojoGrimoire.Parse.dequeEntries
 *Rule: a subscript of a deque.* `d[i]` is a reference to an element, as for a list. A
 negative constant is an error, and another index that is out of range stops the program.
 :::
@@ -27,6 +27,8 @@ could also be a list element or an integer lane. The range index
 is inferred without an expected type. So is an index into a String or a
 tuple. An index into a tuple that is known before the program runs names a
 field (`tupleElement`), and one into a variant names a type (`variantPlace?`).
+A member of a type, such as a case or `Int.MAX`, is a
+value too, also where it stands at the start of a longer place.
 In particular, `s[[0]]` fails to match the positional getter even in
 an assignment or reference binding. When a range hides the name
 `List` or `Array`, a subscript that has the form of a collection
@@ -39,6 +41,12 @@ An index into a pointer names the place that many values after its target.
 *Lemma: a place is larger than what it is taken from.* A name and an index
 each have a size. So the inference of a place comes to an end when it goes on
 with the place before the last field or index.
+:::
+
+:::readable MojoGrimoire.Parse.typeMemberMark MojoGrimoire.Parse.TyEnv.memberPlace
+*Definition: a member of a type at the start of a place.* In `E.a.f()` the
+receiver is the value `E.a`. It has no name, so the place starts from that
+value.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.rangeAnnotation MojoGrimoire.Parse.TyEnv.rangeArgOutside
@@ -75,7 +83,7 @@ MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
@@ -91,7 +99,7 @@ MojoGrimoire.Parse.sizeOf_name_pos 7187730299064532334
 
 MojoGrimoire.Parse.sizeOf_expr_pos 18232738722171236386
 
-MojoGrimoire.Parse.sequenceType? 13301431750545738326
-
+MojoGrimoire.Parse.typeMemberMark 15771493292600711086
+MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
 MojoGrimoire.Parse.dequeEntries 9994622563342470797
 ```
