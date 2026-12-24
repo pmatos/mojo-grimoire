@@ -63,9 +63,9 @@ MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.exprs 9921235279921015098
 
-MojoGrimoire.Parse.exprsRest 14722041429088770193
+MojoGrimoire.Parse.exprsRest 7185271855475213826
 
-MojoGrimoire.Parse.namedParts 2465389705654050976
+MojoGrimoire.Parse.namedParts 14138036703428009388
 
 MojoGrimoire.Parse.markParts 6673509662565716501
 

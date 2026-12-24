@@ -102,7 +102,7 @@ MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-MojoGrimoire.Parse.fileLineError 17858670079622389427
+MojoGrimoire.Parse.fileLineError 15220893983901441922
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -116,11 +116,11 @@ MojoGrimoire.Parse.constantError 1367148414804368476
 
 MojoGrimoire.Parse.refusedKeywords 8113348333365092990
 
-MojoGrimoire.Parse.statementError 6910731711506250190
+MojoGrimoire.Parse.statementError 11497764180680742980
 
-MojoGrimoire.Parse.LineWalk 16197347835640687993
+MojoGrimoire.Parse.LineWalk 9668498199756650291
 
-MojoGrimoire.Parse.walkLines 1692220959081590867
+MojoGrimoire.Parse.walkLines 17313607373626281338
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 

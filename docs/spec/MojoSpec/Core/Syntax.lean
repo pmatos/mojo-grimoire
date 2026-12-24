@@ -327,9 +327,9 @@ MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
 
 MojoGrimoire.Core.unmadeOf 3331402479040854487
 
-MojoGrimoire.Core.Expr.unmade? 3387164226220976371
+MojoGrimoire.Core.Expr.unmade? 2066298959635735657
 
-MojoGrimoire.Core.Stmt.unmade? 8122224204665548306
+MojoGrimoire.Core.Stmt.unmade? 14300446819756168688
 
 MojoGrimoire.Core.dyingAfter 13671543161485451750
 

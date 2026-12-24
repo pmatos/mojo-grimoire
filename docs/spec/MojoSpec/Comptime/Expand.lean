@@ -44,17 +44,17 @@ not say what it means for a body to change a variable that it captures by `var`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.lateOrder 1000000
+MojoGrimoire.Comptime.lateOrder 8986609175839799292
 
-MojoGrimoire.Comptime.closureOf? 1000000
+MojoGrimoire.Comptime.closureOf? 1192494013235661394
 
-MojoGrimoire.Comptime.withMovable 1000000
+MojoGrimoire.Comptime.withMovable 15140752837116723855
 
-MojoGrimoire.Comptime.closureError 1000000
+MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 17695309885062924607
 
-MojoGrimoire.Comptime.checkDeclared 614082195418167239
+MojoGrimoire.Comptime.checkDeclared 335247911012301741
 
 MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
 

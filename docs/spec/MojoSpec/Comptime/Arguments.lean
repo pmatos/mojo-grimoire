@@ -92,11 +92,11 @@ MojoGrimoire.Comptime.Found.add 7975054571568858716
 
 MojoGrimoire.Comptime.paramName 3362934714494985796
 
-MojoGrimoire.Comptime.matchTy 1616048470721385124
+MojoGrimoire.Comptime.matchTy 13532879577245647349
 
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 
-MojoGrimoire.Comptime.matchArg 11564582620652839639
+MojoGrimoire.Comptime.matchArg 16628884705901815354
 
 MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
@@ -106,15 +106,15 @@ MojoGrimoire.Comptime.filledBy 1093884363962649163
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 2603377846115441224
+MojoGrimoire.Comptime.paramTy 11225805325053522373
 
-MojoGrimoire.Comptime.boundsOf 4910175933938048065
+MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 10200488990265247920
+MojoGrimoire.Comptime.checkBounds 17897476031755624107
 
-MojoGrimoire.Comptime.argumentFor 8345487979063168822
+MojoGrimoire.Comptime.argumentFor 12871596043972022513
 
-MojoGrimoire.Comptime.bindParams 12213079212522541228
+MojoGrimoire.Comptime.bindParams 16691438815677910795
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 

@@ -140,7 +140,7 @@ MojoGrimoire.Parse.conformances 18291440700138064277
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
-MojoGrimoire.Parse.memberEnd 10052322056530488715
+MojoGrimoire.Parse.memberEnd 14135602671412604530
 
 MojoGrimoire.Parse.members 4367553790453592543
 
@@ -160,11 +160,11 @@ MojoGrimoire.Parse.decls 16692900632285877164
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 15368851741285303218
+MojoGrimoire.Parse.parseTokens 10455993797254162089
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 3356684396609279860
+MojoGrimoire.Parse.simpleMember 7297442770444577542
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 

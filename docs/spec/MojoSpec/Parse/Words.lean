@@ -60,9 +60,9 @@ MojoGrimoire.Parse.unbindableNames 18313649824866871859
 
 MojoGrimoire.Parse.appliedNames 8199970682311187696
 
-MojoGrimoire.Parse.name 11033434168793813631
+MojoGrimoire.Parse.name 1662757043510684594
 
-MojoGrimoire.Parse.bindingName 1782204436573647588
+MojoGrimoire.Parse.bindingName 1241184213263866093
 
 MojoGrimoire.Parse.word 14161192423671903780
 

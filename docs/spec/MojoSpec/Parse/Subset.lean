@@ -201,11 +201,11 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 12416417691267767160
+MojoGrimoire.Parse.subsetProgram 16161431433735618040
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 17100732457087531787
+MojoGrimoire.Parse.comptimeLine 1731254776822869473
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
@@ -215,5 +215,5 @@ MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
 MojoGrimoire.Parse.openVectorLine 14682276602277821403
 
-MojoGrimoire.Parse.withLibrary 6303405238989679941
+MojoGrimoire.Parse.withLibrary 14273095416849669860
 ```

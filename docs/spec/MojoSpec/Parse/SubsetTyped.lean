@@ -86,7 +86,7 @@ MojoGrimoire.Parse.outsideOperatorWrite 17770143067287400276
 
 MojoGrimoire.Parse.inOperatorResult 667119427043502957
 
-MojoGrimoire.Parse.writeOutside 13351571066761788245
+MojoGrimoire.Parse.writeOutside 14460647956212590308
 
 MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
 
@@ -98,7 +98,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 14766281469267219054
+MojoGrimoire.Parse.Stmt.typedOutside 9035011930477330525
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
 
@@ -110,7 +110,7 @@ MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
 MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
 
-MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
+MojoGrimoire.Parse.Declared.typedOutside 3008811891522252105
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 

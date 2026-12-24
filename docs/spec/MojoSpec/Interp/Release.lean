@@ -70,7 +70,7 @@ MojoGrimoire.Interp.finishCall 1804242628859740382
 
 MojoGrimoire.Interp.callTemps 686839634590284241
 
-MojoGrimoire.Interp.evalReleased 4106298569952485668
+MojoGrimoire.Interp.evalReleased 2008140379927274064
 
 MojoGrimoire.Interp.lateDrops 17990633783805464721
 

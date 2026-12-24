@@ -36,13 +36,13 @@ counts as the one after `for` (`ownBinding`).
 :::
 
 ```pins
-MojoGrimoire.Parse.namePattern 14738819433745163933
+MojoGrimoire.Parse.namePattern 15297690762627462580
 
 MojoGrimoire.Parse.boundIn 9488832972277617623
 
 MojoGrimoire.Parse.loopKeyword 8685138237801835804
 
-MojoGrimoire.Parse.loopTarget 15564130356019611959
+MojoGrimoire.Parse.loopTarget 10518373337388854010
 
 MojoGrimoire.Parse.targetPlace 11182673665458028737
 

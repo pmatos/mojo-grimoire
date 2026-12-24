@@ -85,17 +85,17 @@ MojoGrimoire.Comptime.dtypeValue 17311526491650766792
 
 MojoGrimoire.Comptime.dtypeName? 8479165728753243847
 
-MojoGrimoire.Comptime.dtypeMember 8980017178181642896
+MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
-MojoGrimoire.Comptime.dtypeOf? 16703391120960938923
+MojoGrimoire.Comptime.dtypeOf? 2967261372698388865
 
-MojoGrimoire.Comptime.laneTypeIn 16712868016030345951
+MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
 MojoGrimoire.Comptime.vectorParams 14726237378990137570
 
 MojoGrimoire.Comptime.vectorApplied 4001300954604452605
 
-MojoGrimoire.Comptime.vectorCallee 196770828316759164
+MojoGrimoire.Comptime.vectorCallee 254737003623789731
 
 MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
