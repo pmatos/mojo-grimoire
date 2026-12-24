@@ -245,6 +245,8 @@ def convertedNorm (f : Name) (a : Norm) : Norm :=
     | some k => .atom k s!"{f}({a.key})"
     | none => .other s!"{f}({a.key})"
   match IntKind.ofName? f, a with
+  -- What a number is in a type that is not known is not known either.
+  | some (.param _), a => .other s!"{f}({a.key})"
   | some k, .int none p => match p.const? with
     | some n => .int (some k) (.const (wrapTo (some k) n))
     | none => other
@@ -267,7 +269,7 @@ the condition of an `if` of the running program, for which `running` holds,
 code only when their left side is. -/
 def norm (table : Name → Option Norm) (running : Bool) : Expr → Norm
   | .int n => .int none (.const n)
-  | .num (.int x) => .int (some x.kind) (.const x.toInt)
+  | .num (.int x) => if x.kind.isParam then .other s!"{x.kind.name}({x.toInt})" else .int (some x.kind) (.const x.toInt)
   | .num (.literal x) => .float x
   | .bool b => .bool b
   | .unary op a => unaryNorm op (norm table running a)

@@ -34,6 +34,12 @@ def sizeOf (e : Expr) (what : String := "the size of an array") : M Nat := do
   set { st with sizes := (key, k) :: st.sizes }
   pure k
 
+/-- The value that the size `k` of an array or a vector stands for. -/
+def State.sizeValue (st : State) (k : Nat) : Expr :=
+  match st.sizes.find? (·.2 == k) with
+  | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
+  | none => .int k
+
 /-- The type of the values that name the type of a scalar, `DType.int8`. Only
 code of compile time has any. -/
 def dtypeTy : Ty := .struct "DType"
@@ -53,19 +59,55 @@ def dtypeName? : Expr → Option Name
   | .call f [.str k] => if f == expectedMember then some k else none
   | _ => none
 
+/-- The members of `DType` that the model does not have: types of numbers, and
+static methods. -/
+def otherDTypes : List Name := ["invalid", "uint1", "uint2", "uint4", "float8_e3m4", "float6_e2m3fn", "float6_e3m2fn",
+  "mantissa_width", "exponent_width", "max_exponent", "exponent_bias", "get_dtype", "_from_str"]
+
 /-- The member `k` of `DType` as a value, when it has numbers. -/
-def dtypeMember (k : Name) : M Expr := do
-  if (NumTy.ofDType? k).isNone then outside s!"the type `DType.{k}`"
+def dtypeMember (sc : Scope) (k : Name) : M Expr := do
+  if otherDTypes.contains k then outside s!"the member `DType.{k}`"
+  if (NumTy.ofDType? k).isNone then reject sc (.unknownAttribute "DType" k)
   pure (dtypeValue k)
+
+/-- The number type that the value `e` of `DType` names, if it is known: a
+member, or the value of the running program that has the same number
+(`MojoGrimoire.Parse.dtypeField`). -/
+def knownDType? : Expr → Option NumTy
+  | .place (.var x) => (x.dropPrefix? "DType.").bind fun k => NumTy.ofDType? k.toString
+  | .call "DType" args => match args.getLast? with
+    | some (.num x) => NumTy.all.find? (dtypeCodeValue · == x)
+    | _ => none
+  | _ => none
+
+/-- The value `e` of `DType`, as the member that it is when that is known. -/
+def namedDType (e : Expr) : Expr := (knownDType? e).elim e fun t => dtypeValue t.dtypeName
 
 /-- The value that `e` has when it is a `DType`: a member that it names, or a
 constant or a parameter. -/
 def dtypeOf? (r : Reader) (sc : Scope) (e : Expr) : M (Option Expr) := do
-  if let some k := dtypeName? e then return some (← dtypeMember k)
+  if let some k := dtypeName? e then return some (← dtypeMember sc k)
   let .place p := e | pure none
   match ← r.known sc p with
   | some (.value e t) => pure (if t == dtypeTy then some e else none)
   | _ => pure none
+
+/-- The number type that the value `e` of `DType` names. One that is not known
+stands for all of them. -/
+def laneOf (e : Expr) : M NumTy := do
+  if let some t := knownDType? e then return t
+  let st ← get
+  unless st.checking do outside "a vector of lanes of an unknown type"
+  let key := (norm st.table false e).key
+  let i := st.dtypes.findIdx (·.1 == key)
+  if i == st.dtypes.length then set { st with dtypes := st.dtypes ++ [(key, e)] }
+  pure (.int (.param i))
+
+/-- The value of `DType` that names the number type `t`. -/
+def State.dtypeOf (st : State) (t : NumTy) : Expr :=
+  match t with
+  | .int (.param i) => ((st.dtypes[i]?).map (·.2)).getD (dtypeValue "")
+  | t => dtypeValue t.dtypeName
 
 /-- The number that the argument in brackets `e` is, an unknown one in the pass
 that computes nothing. -/
@@ -81,15 +123,10 @@ def numberIn (r : Reader) (sc : Scope) (e : Expr) : M Int := do
 /-- The type of the lanes that the argument in brackets `e` names. -/
 def laneTypeIn (r : Reader) (sc : Scope) (e : Expr) : M NumTy := do
   let sc := { sc with static := true }
-  let member : Expr → M NumTy
-    | .place (.var x) => match NumTy.ofDType? (x.drop "DType.".length).toString with
-      | some t => pure t
-      | none => outside "a vector of lanes of an unknown type"
-    | _ => outside "a value of `DType`"
-  if let some e ← dtypeOf? r sc e then return ← member e
+  if let some e ← dtypeOf? r sc e then return ← laneOf e
   match ← r.meaning sc .unknown e with
   | .value e t =>
-    if t == dtypeTy then member e
+    if t == dtypeTy then laneOf e
     -- An expression with an error of its own, which is reported before.
     else if t == .unknown && (← get).checking then pure (.int .int)
     else reject sc (.typeMismatch dtypeTy t)
@@ -121,9 +158,9 @@ def vectorCallee (r : Reader) (sc : Scope) (f : Name) : M Name := do
   let some (g, [.brackets args]) := nameParts f | pure f
   unless vectorParameters.contains g do return f
   let args ← args.mapM fun (x, e) => do
-    let text ← match ← dtypeOf? r { sc with static := true } e with
-      | some _ => do pure s!"DType.{← (·.dtypeName) <$> laneTypeIn r sc e}"
-      | none => toString <$> numberIn r sc e
+    let isType := g == "cast" || (← dtypeOf? r { sc with static := true } e).isSome
+    let text ← if isType then do pure s!"DType.{← (·.dtypeName) <$> laneTypeIn r sc e}"
+      else toString <$> numberIn r sc e
     pure ((x.elim "" (· ++ "=")) ++ text)
   pure s!"{g}[{", ".intercalate args}]"
 

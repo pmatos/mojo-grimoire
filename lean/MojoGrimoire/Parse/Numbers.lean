@@ -205,9 +205,9 @@ def intIndex (exp : Ty) (r : Expr × Option Ty) : Expr :=
   else r.1
 
 /-- The number type that a call of `f` converts to, by a name of the
-prelude or by the parameters of `SIMD`. -/
+prelude, by the parameters of `SIMD`, or as the parameter that it is. -/
 def numberCallee? (prog : Program) (f : Name) : Option NumTy :=
-  if f.contains '[' then NumTy.all.find? (·.simdName == f)
+  if let some (.param i) := IntKind.ofName? f then some (.int (.param i)) else if f.contains '[' then NumTy.all.find? fun t => t.simdName == f || t.name == f
   else (NumTy.ofPrelude? f).filter fun _ => builtinName prog f
 
 /-- The bound that the member `m` of the number type `t` is: its least

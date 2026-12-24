@@ -105,7 +105,7 @@ def constValue (fuel : Nat) : P Expr := do
   let st ← get
   let whole (s : PState) : Bool := s.toks.head?.all fun t => t.tok == .newline || t.tok == .sym ";"
   match (exprs fuel).run st with
-  | .ok (e, st') => if whole st' then set st' else fail "expected the end of the line"
+  | .ok (e, st') => if whole st' then set st' else fail notAtEnd
                     return e
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
@@ -117,6 +117,12 @@ def constNames : Nat → Name → P Name
   | 0, _ => fail "too many constants"
   | n + 1, x => do
     if ← acceptSym "," then constNames n (x ++ ", " ++ (← nonDiscardName)) else pure x
+
+/-- Skips the docstring of a constant on the line where it ends, as in
+`comptime N = 1 "a"`. -/
+def lineDocstring : P Unit := do
+  if (← peek) matches some (.str _) then
+    let _ ← next
 
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
@@ -136,6 +142,7 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
     let _ ← next
     let _ ← next
+  else lineDocstring
 
 /-- Reads a constant in a block after its `comptime`. -/
 def ctConstant (fuel : Nat) : P Stmt := do
@@ -143,7 +150,9 @@ def ctConstant (fuel : Nat) : P Stmt := do
   if ← atSym "[" then fail "outside the subset: a constant with parameters in a block"
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   expectSym "="
-  return .decl (constMark ++ x) ty (some (← constValue fuel))
+  let value ← constValue fuel
+  lineDocstring
+  return .decl (constMark ++ x) ty (some value)
 
 /-- Reads the claim, and the message, of a `comptime assert` after its
 keywords. -/

@@ -204,12 +204,14 @@ enclosing block takes a name of its own (`unshadow`, #1017). -/
 def unlocated (raw : Program) : Program :=
   unshadow (resolveSelf (markPreludeFields (markHidden (withArchetypes raw))))
 
-/-- The program `raw`, as parsed, as inference starts from it: the origins in
-each signature are found (`declaredOrigins`, #1822) in the program that
-`unlocated` gives. -/
-def lowered (raw : Program) : Program := declaredOrigins (unlocated raw)
+/-- The program `raw`, as parsed, as inference starts from it: each
+`type_of(e)` in a signature of the program that `unlocated` gives is replaced
+by the type of `e` (`signatureTypesOf`), then the origins in each signature are
+found (`declaredOrigins`, #1822). -/
+def lowered (raw : Program) : Program := declaredOrigins (signatureTypesOf (unlocated raw))
 
-/-- What `lowered` makes of the function `fd`, which is not generic, when the
+/-- What `lowered` makes of the function `fd`, which is not generic, but for
+each `type_of(e)` in its signature, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.markHidden (if raw.generics.isEmpty then fd else FunDecl.mapIn id (explicitCall raw) fd)
