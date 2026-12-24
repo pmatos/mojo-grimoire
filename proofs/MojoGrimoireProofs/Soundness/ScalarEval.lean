@@ -107,7 +107,7 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
     cases fuel with
     | zero => exact Executes.out _ _
     | succ n => exact unaryStep ih scalar plain checked n m calls frame
-  | @binary op a b ta tb t left right lc rc checked ihl ihr =>
+  | @binary op a b ta tb t left right lc rc notMat checked ihl ihr =>
     have va := left.valueTy lc
     have vb := right.valueTy rc
     obtain ⟨sa, sb⟩ := binaryTy_scalar va vb checked
@@ -142,7 +142,7 @@ theorem evalTypedAt {prog : Program} {ctx : EvalContext prog} {vars env e t} (ty
         · exact (run false).nested 1
         · exact (run true).nested 1
       · exact arithmeticStep ihl ihr sa sb ⟨fun h => logic (.inl h), fun h => logic (.inr h)⟩
-          checked n m calls frame
+          notMat checked n m calls frame
   | @short op a b t left' lc decided ih =>
     have value := left'.valueTy lc
     have ih : ScalarRunsAt prog ctx vars env a t := (ih (steps.below .left)).1 value

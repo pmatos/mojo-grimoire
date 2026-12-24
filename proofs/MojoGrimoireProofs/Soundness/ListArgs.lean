@@ -125,15 +125,19 @@ theorem listCall_plain {equal : Bool → Ty → Side → Side → EvalM Bool} {t
   have notIter : (name == "__iter__") = false := by rcases plain with rfl | rfl <;> rfl
   have notSpan : extendsBySpan name = false := by rcases plain with rfl | rfl <;> rfl
   have notSlice : (sliceOf name).isSome = false := by rcases plain with rfl | rfl <;> rfl
+  have notEqual : listEquality? name = none := by rcases plain with rfl | rfl <;> rfl
   unfold listCall
-  simp only [notArray, notIter, notSpan, notSlice, Bool.false_and, Bool.or_false, Option.any_some, noView,
+  simp only [notArray, notIter, notSpan, notSlice, notEqual, Bool.false_and, Bool.or_false, Option.any_some, noView,
     Bool.false_eq_true, ite_false, withMoves]
   refine argsRun.bind ?_
   rintro ⟨ss, ts⟩ s0 ⟨none, given, grown⟩
   cases none
   apply (dropped s0).bindExec
   obtain ⟨shape, slot, run⟩ := method _ s0 given grown
-  refine Executes.bind (Executes.releasing (listMethodRun_plain equal drop copy fuel _ _ ss shape slot run)) ?_
+  refine Executes.bind (Executes.releasing (post := fun r store => Returns v r ∧ post store) ?_) ?_
+  · split
+    · next eq => simp at eq
+    · exact listMethodRun_plain equal drop copy fuel _ _ ss shape slot run
   rintro r s1 ⟨returned, stored⟩
   have result := returned
   obtain ⟨w, rfl, typed⟩ := returned

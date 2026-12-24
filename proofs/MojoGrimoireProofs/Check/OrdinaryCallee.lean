@@ -200,9 +200,14 @@ theorem funSig_of_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out
   rw [funSig_result, funSig_origin, resultOut_none h]
   exact ⟨rfl, rfl⟩
 
+/-- A callee that names no method is none of a pair. -/
+theorem pairedCallee_of_none (among : Name → Option Name) {f : Name} (h : calleeMethod f = none) :
+    pairedCallee among f = none := by
+  simp [pairedCallee, h]
+
 /-- A callee that names no method reads no getter late. -/
 theorem lateGetter_of_none (prog : Program) {f : Name} (h : calleeMethod f = none) : lateGetter prog f = false := by
-  simp [lateGetter, h]
+  simp [lateGetter, pairedMethod, pairedCallee_of_none setterFor h]
 
 /-- An ordinary callee names no method: its arguments stand in the places
 of their parameters, it is resolved before they are checked, and it is
@@ -214,6 +219,6 @@ theorem OrdinaryCallee.early {f : Name} (h : OrdinaryCallee f) : resolvedEarly f
 theorem OrdinaryCallee.notLate {f : Name} (h : OrdinaryCallee f) (prog : Program) : lateGetter prog f = false :=
   lateGetter_of_none prog h.noMethod
 theorem OrdinaryCallee.notSetter {f : Name} (h : OrdinaryCallee f) : setterCallee f = false := by
-  simp [setterCallee, h.noMethod]
+  simp [setterCallee, pairedCallee_of_none getterFor h.noMethod]
 
 end MojoGrimoire.Check

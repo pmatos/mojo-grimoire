@@ -17,10 +17,10 @@ postcondition. -/
 theorem RunsAs.outside {α : Type} (why : String) (m : Machine) (post : α → Machine → Prop) :
     RunsAs (throw (.outside why)) m post := fun _ _ => ⟨trivial, nofun⟩
 
-/-- What an operation on two `Int`s gives: a number, or an end that
-soundness permits. A division whose result the model leaves open ends
+/-- What an operation on two `Int`s, any but `@`, which numbers lack, gives: a
+number, or an end that soundness permits. A division whose result the model leaves open ends
 outside the model, and a negative exponent with an error. -/
-theorem intOperation_runs {op : BinOp} (arithmetic : computes op = true) (x y : Int) (constant : Unit → Bool)
+theorem intOperation_runs {op : BinOp} (arithmetic : computes op = true) (notMat : op ≠ .matMul) (x y : Int) (constant : Unit → Bool)
     (m : Machine) :
     RunsAs (Interp.scalarBinary op (.ofInt .int x) (.ofInt .int y) constant) m (fun _ s => s = m) := by
   have evaluated : ∀ o : IntOp, RunsAs (match o.eval (.ofInt .int x) (.ofInt .int y) with
@@ -63,6 +63,7 @@ theorem intOperation_runs {op : BinOp} (arithmetic : computes op = true) (x y : 
     split
     · exact RunsAs.pure rfl
     · exact fun _ _ => ⟨trivial, nofun⟩
+  case matMul => exact absurd rfl notMat
   all_goals cases arithmetic
 
 /-- An operation that computes on two integer literals gives a literal, or
@@ -76,14 +77,14 @@ theorem literalBinary_runs (op : BinOp) (x y : Int) (m : Machine) :
 
 /-- An operation that computes on two `Int`s gives an `Int`, or ends in a
 way that soundness permits. -/
-theorem intBinary_runs {op : BinOp} (arithmetic : computes op = true) (x y : Int) (constant : Unit → Bool)
+theorem intBinary_runs {op : BinOp} (arithmetic : computes op = true) (notMat : op ≠ .matMul) (x y : Int) (constant : Unit → Bool)
     (m : Machine) : RunsAs (intBinary op x y constant) m (fun w s => ScalarValue .int w ∧ s = m) := by
   unfold intBinary
   split
   · exact RunsAs.pure ⟨.int _, rfl⟩
   · exact RunsAs.pure ⟨.int _, rfl⟩
   · exact RunsAs.pure ⟨.int _, rfl⟩
-  · exact (intOperation_runs arithmetic x y constant m).bind fun _ _ same => RunsAs.pure ⟨.int _, same⟩
+  · exact (intOperation_runs arithmetic notMat x y constant m).bind fun _ _ same => RunsAs.pure ⟨.int _, same⟩
 
 /-- Arithmetic and comparison of well-typed scalars return a scalar of the
 checked result type and preserve the machine, or stop for a reason that
@@ -91,7 +92,7 @@ soundness permits. The evaluator handles `and` and `or` separately to
 short-circuit the second operand. -/
 theorem scalarBinary {op : BinOp} {ta tb result : Ty} {a b : Value} (constant : Unit → Bool)
     (ha : ScalarValue ta a) (hb : ScalarValue tb b)
-    (arithOrComparison : op ≠ .and ∧ op ≠ .or)
+    (arithOrComparison : op ≠ .and ∧ op ≠ .or) (notMat : op ≠ .matMul)
     (checked : binaryTy op ta tb = .ok result) (m : Machine) :
     RunsAs (binary op a b constant) m (fun w s => ScalarValue result w ∧ s = m) := by
   obtain ⟨notAnd, notOr⟩ := arithOrComparison
@@ -105,7 +106,7 @@ theorem scalarBinary {op : BinOp} {ta tb result : Ty} {a b : Value} (constant : 
       have number : result = .int := by
         cases op <;> first | cases arithmetic; done | (cases checked; rfl)
       subst number
-      exact intBinary_runs arithmetic _ _ constant m
+      exact intBinary_runs arithmetic notMat _ _ constant m
     case intLit.intLit =>
       have number : result = .int := by
         cases op <;> first | cases arithmetic; done | (cases checked; rfl)
