@@ -22,11 +22,6 @@ def valuePlace (e : Expr) : Place := .deref "" e
 /-- The monad of the walk: the number of the next key. -/
 abbrev Keyed := StateM Nat
 
-/-- The keys and the values of a list that holds them in turn. -/
-def unpaired : List Expr → List Expr × List Expr
-  | k :: v :: es => let (ks, vs) := unpaired es; (k :: ks, v :: vs)
-  | _ => ([], [])
-
 mutual
 /-- The place `p` with its keys, from the number in the state on. -/
 def keyPlace : Place → Keyed Place

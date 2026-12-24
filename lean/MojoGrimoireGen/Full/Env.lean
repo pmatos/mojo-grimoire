@@ -196,6 +196,11 @@ def pairTys? : Ty → Option (Ty × Ty)
     | _ => none
   | _ => none
 
+/-- The keys and the values of a list that holds them in turn. -/
+def unpaired : List Expr → List Expr × List Expr
+  | k :: v :: es => let (ks, vs) := unpaired es; (k :: ks, v :: vs)
+  | _ => ([], [])
+
 /-- Whether `print` writes a value of the type `t`: a scalar, a tuple of
 scalars, or an `Optional` of one of these. -/
 def printable (t : Ty) : Bool :=
