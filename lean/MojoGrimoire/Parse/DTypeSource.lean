@@ -44,7 +44,7 @@ def dtypeSource : String :=
     s!"\n    def {m}(self) -> Bool:\n        return {" or ".intercalate tests}\n"
   let writes := NumTy.all.map fun t =>
     s!"        if self.{dtypeField} == {dtypeCode t}:\n            w.write(\"{t.dtypeName}\")\n"
-  s!"struct DType(Equatable, Hashable, ImplicitlyCopyable, Writable):
+  s!"struct DType(Equatable, Hashable, TrivialRegisterPassable, Writable):
     var {dtypeField}: UInt8
 
     def __eq__(self, other: DType) -> Bool:

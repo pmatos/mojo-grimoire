@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
+:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.memberSite MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
 *Rule: the value of a default.* A default value is computed as a constant of the
 type of its parameter, in the scope of its declaration: a parameter in brackets
 and `Self` have the values that the call gives them. Naming a parameter of the
@@ -22,12 +22,23 @@ parameter, whether `5` is an `X` is asked only of a call that leaves `a` out. Fo
 an argument of an open type, `x: P[3, _] = d`, the default value tells what is
 open where no argument does, and it is a `typeMismatch` if it has another type than
 the call needs.
+What a default value needs is a part of its declaration, after the type of its
+parameter.
+:::
+
+:::readable MojoGrimoire.Comptime.stub
+*Definition: a signature.* The types of a signature are read one after the
+other: that of a parameter may ask for the type of one before it, `type_of(a)`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.defaultValue 11937942103054255132
+MojoGrimoire.Comptime.defaultValue 6999496730650890028
 
-MojoGrimoire.Comptime.copyDefaults 3669904031958379906
+MojoGrimoire.Comptime.copyDefaults 17644680482656940185
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
+
+MojoGrimoire.Comptime.stub 17735268429027863305
+
+MojoGrimoire.Comptime.memberSite 16428253076119984982
 ```

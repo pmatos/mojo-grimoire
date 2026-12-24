@@ -180,6 +180,16 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     a `List` of such values, or of a `Dict`'s `d.K`, must be destroyed
     explicitly (`co_de_member`, `co_me_deque`, `co_me_dict`, `co_me_set`).
 
+### With `reflect`, `type_of` and `where`
+
+23. **They see one type.** In `def f(x: P)`, `type_of(x)` is `P[x.a, x.b]`, which
+    only an argument of the same type is (`to_*`), and a `where` of `f` or of a
+    method may ask about `x.a` and `x.T`. The body proves the `where` of a method
+    that it calls from that of `f` and from what the type of `x` gives, `n = 3`
+    for a `W[_, 3]` (`wh_*`).
+24. **`reflect[P[3, _]]` is a `typeMismatch`**, as for any type parameter, and
+    `reflect[P[3, _][4]]` is none (`rf_*`).
+
 `random_*` are 50 of 750 random programs that bind the parameters of a random
 struct in one to three steps. The rule told the result of all but one, which
 is the bug below.
@@ -201,7 +211,7 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 ## What the model does not do
 
-657 of the 691 probes agree with the model. The others, in
+678 of the 711 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
@@ -217,9 +227,8 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
   error for a dictionary as an `Optional` (`co_op_dict_literal`);
 - a list whose elements have an open type as a `mut` argument (`ar_open_mut_list`);
 - another class of the error (`ar_list_elem`, `ar_self_typed_open`,
-  `io_not_only_bad`, `pa_default_val_bare`), an error where nothing uses the type
-  (`al_dict_missing`), or a class at all where the model finds an error of syntax
-  (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
+  `io_not_only_bad`, `pa_default_val_bare`), or a class at all where the model finds
+  an error of syntax (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
 
 ## Probes
 
@@ -227,4 +236,5 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
 variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
 `ne_*`: functions inside functions, and constants of a block; `co_*`: generic
-types of the library.
+types of the library; `rf_*` and `to_*`: with `reflect` and `type_of`; `wh_*`: with
+`where`.

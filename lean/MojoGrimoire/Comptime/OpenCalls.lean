@@ -14,7 +14,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 arguments in each of these. -/
 def calleeParts : Place → Place × List (List BracketArg)
   | .var x => let (h, lists) := splitText x; (.var h, lists)
-  | .index p i => let (h, lists) := calleeParts p; (h, lists ++ [[(none, i)]])
+  | .index p i => let (h, lists) := calleeParts p; (h, lists ++ [indexArgs i])
   | .deref _ (.method p "__getitem__" []) => let (h, lists) := calleeParts p; (h, lists ++ [[]])
   | p => (p, [])
 
@@ -34,7 +34,7 @@ def openCallee (r : Reader) (sc : Scope) (p : Place) : M (Option (Meaning × Lis
       let g := sc.real x
       if let some m := sc.names.lookup g then asOpen m else
       if source.structs.any (·.name == g) then
-        pure (if (signature? source g).isNone then none else some (.family g [] [])) else
+        pure (if lists.isEmpty && (signature? source g).all (·.params.isEmpty) then none else some (.family g [] [])) else
       let cs ← candidates g
       if !cs.isEmpty then pure (if cs.all fun (_, _, sig) => sig == {} then none else some (.family g [] [])) else
       if lists.any (opensLibrary source g ·) then pure (some (.family g [] [])) else

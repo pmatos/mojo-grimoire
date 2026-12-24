@@ -269,16 +269,10 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           if ← acceptSym ")" then return some t else return none) then return t
       set st
       return appliedTy tupleOfTypes (← typeArgs value argument fuel ")")
+    if ← atTypeOf then
+      let x ← typeOfText value (ty value argument fuel) fuel
+      return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
-    | "type_of" => do
-      let st ← get
-      expectSym "("
-      let _ ← value
-      let comma ← acceptSym ","
-      expectSym ")"
-      let some (inner, _) := closedBrackets 0 st.toks | fail "expected `)`"
-      let inner := if comma then inner.dropLast.dropLast ++ [.sym ")"] else inner
-      pure (.struct ("type_of" ++ spell none inner))
     | "List" => do
       if let some s ← writtenParams then return .struct ("List" ++ s)
       let t ← argument "List" (heldType (ty value argument fuel) true)
@@ -350,8 +344,6 @@ def typeArgs (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → Stri
   | fuel + 1, close => do
     if ← acceptSym close then return []
     let t := typeArgument (← heldType (ty value argument fuel))
-    if let .struct s := t then
-      if s.startsWith "type_of(" then fail "outside the subset: `type_of` in a type with arguments"
     if ← acceptSym "," then return t :: (← typeArgs value argument fuel close)
     expectSym close
     return [t]

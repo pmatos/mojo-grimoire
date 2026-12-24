@@ -1,0 +1,15 @@
+{"template": "plain.template", "cases": [
+{"name": "fr_assign", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    var w = xs[0:]\n    x = 5\n    print(w[0])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "fr_augment", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    var w = xs[0:]\n    x += 1\n    print(w[0])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "fr_augment_outer", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[0:]\nfor ref x in xs:\n    x += 1\nprint(w[0])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "fr_augment_ref", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    ref y = xs[1]\n    x += 1\n    print(y)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "fr_swap", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar z = 7\nfor ref x in xs:\n    var w = xs[0:]\n    swap(x, z)\n    print(w[0])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "fr_append", "statements": ["var ls: List[List[Int]] = [[1], [2]]\nfor ref x in ls:\n    var w = ls[0:]\n    x.append(3)\n    print(len(w[0]))"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'ls[\"element\"]'"},
+{"name": "fr_field", "statements": ["var ps: List[Tuple[Int, Int]] = [(1, 2), (3, 4)]\nfor ref p in ps:\n    var w = ps[0:]\n    p[0] = 5\n    print(w[0][0])"], "outcome": "finished", "stdout": ["5", "5"]},
+{"name": "fr_ref", "statements": ["var xs: List[Int] = [3, 1, 2]\nref x = xs[0]\nvar w = xs[0:]\nx += 1\nprint(w[0])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "fr_slice", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs[0:2]:\n    var w = xs[0:]\n    x += 1\n    print(w[0])"], "outcome": "finished", "stdout": ["4", "4"]},
+{"name": "fr_other_way", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    var w = xs[0:]\n    w[0] = 5\n    print(x)"], "outcome": "finished", "stdout": ["5", "1", "2"]},
+{"name": "fr_read", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    var w = xs[0:]\n    print(x, w[0])\n    x = 1"], "outcome": "finished", "stdout": ["3 3", "1 1", "2 1"]},
+{"name": "fr_inner_slice", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    for y in xs[0:2]:\n        x = 5\n        print(y)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "fr_inner_list", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor ref x in xs:\n    for y in xs:\n        x = 5\n        print(y)"], "outcome": "finished", "stdout": ["5", "1", "2", "5", "5", "2", "5", "5", "5"]}
+]}

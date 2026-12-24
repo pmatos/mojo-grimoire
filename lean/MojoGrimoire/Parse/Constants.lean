@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Lines
+import MojoGrimoire.Check.PreludeNames
 
 /-!
 The parsing of parameters in brackets, of the claims after `where`, and of
@@ -94,9 +95,13 @@ def plainTypeParams? (ps : List CtParam) : Option (List (Name × List Name)) :=
     some (ps.map fun p => (p.name, p.bounds))
   else none
 
-/-- Reads the claims after `where`, if it is next. -/
+/-- Reads the claims after `where`, if it is next. A text after `else` is for
+the message of an error. -/
 def ctClaims (fuel : Nat) : P (List Expr) := do
-  if ← acceptKw "where" then return [← expr fuel] else return []
+  unless ← acceptKw "where" do return []
+  let c ← expr fuel
+  if ← acceptKw "else" then let _ ← expr fuel
+  return [c]
 
 /-- Records the signature `sig` of the declaration `key`, if it has one. -/
 def addSignature (key : Name) (sig : CtSig) : P Unit := do
@@ -127,6 +132,18 @@ def lineDocstring : P Unit := do
   if (← peek) matches some (.str _) then
     let _ ← next
 
+/-- Reads what follows the bound `t` of a type that a trait promises: the other
+bounds, joined by `&`. They stay one name, `Copyable & Deinitable`. Those that
+are no traits of the prelude are outside the subset. -/
+def joinedBounds : Nat → Ty → P Ty
+  | n + 1, .struct k => do
+    unless (k.splitOn " & ").all Check.preludeTraits.contains && (← atSym "&") do return .struct k
+    let _ ← next
+    let l ← declName
+    unless Check.preludeTraits.contains l do fail s!"outside the subset: `& {l}` in the bounds of a member"
+    joinedBounds n (.struct s!"{k} & {l}")
+  | _, t => pure t
+
 /-- Reads a constant of the file, or of the struct or trait `owner`, after
 its `comptime`, which stands after `before` other declarations or members,
 and records it. A string literal alone on the line after it is its docstring,
@@ -138,6 +155,7 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let claims ← if params.isEmpty then pure [] else ctClaims fuel
   let line ← curLine
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
+  let ty ← if required then pure ty else joinedBounds fuel ty
   let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
   let c : CtConst := { owner, name := x, sig := { params, claims }, ty, value, before }

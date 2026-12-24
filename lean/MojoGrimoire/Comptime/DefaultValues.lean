@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.AddedInits
 import MojoGrimoire.Comptime.FunctionTraits
+import MojoGrimoire.Comptime.LiteralType
 
 /-!
 The default values of parameters, which are computed as constants are (#1689,
@@ -27,7 +28,8 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
   if literalDefault p.ty e then return e
   let read (t : Ty) : M Expr := do
     match ← r.meaning sc t e with
-    | .value e _ => pure e
+    -- A `DType` is made for the running program, as each use of one is.
+    | .value e' u => if u == dtypeTy then r.expr sc e else pure e'
     | .type _ | .traits _ => reject sc (.typeMismatch p.ty .unknown)
     | _ => reject sc (.arityMismatch p.name 0 0)
   let words := (Print.tyText p.ty).splitToList fun c => !(c.isAlphanum || c == '_')
@@ -62,12 +64,29 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
     checks ++ [.ifElse (.call "Bool" [.bool false]) (st.extra ++ stubBody) []] }
   return e
 
+/-- The signature of the function `fd` in the scope of the names `names`, with
+a stub for its body. A type may ask for the type of a parameter before it
+(`typeOfMeaning`). It is the declaration `site` of the program. -/
+def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
+  let after (params : List Param) : Scope :=
+    { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true }
+  let params ← fd.params.foldlM (init := []) fun (ps : List Param) p => do
+    pure (ps ++ [{ p with ty := ← noting site p.name do storedType (← r.ty (after ps) p.ty) }])
+  let result ← noting site "" do storedType (← r.ty (after params) fd.result)
+  let raises ← match fd.raises with
+    | .error t => do pure (.error (← noting site "" (r.ty (after params) t)))
+    | raises => pure raises
+  pure { fd with params, result, raises, body := stubBody }
+
 /-- Copies the decorators of `key`, and the default values and the markers of its
 parameters `ps`, to `key'`, in the scope of `names`. A default value is computed there as a
 constant is (`defaultValue`), so it may name no parameter before its own. `place`
-gives the name in the program for `key'`. -/
+gives the name in the program for `key'`. What it needs is noted as a part of the
+declaration `site`, if that is given. -/
 def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List (Name × Meaning))
-    (own : Bool := false) (place : Program → Name := (countedKey · key')) : M Unit := do
+    (own : Bool := false) (site : Option Site := none) (place : Program → Name := (countedKey · key')) :
+    M Unit := do
+  let noted {α : Type} (x : Name) (read : M α) : M α := site.elim read fun s => noting s (defaultPart x) read
   let source := (← get).source
   let out := (← get).out
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
@@ -76,12 +95,25 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
     modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
   let some ds := source.defaults.lookup key | pure ()
   if own && (namedByDefaults source 1000 [] ds).contains (baseName key) then
-    addExtra (.expr (.call (← marked (.recursiveStruct key)) []))
+    noted ((ds.head?).elim "" (·.1)) do addExtra (.expr (.call (← marked (.recursiveStruct key)) []))
     return
   let ds ← ds.mapM fun (x, e) => do
     let some p := ps.find? (·.name == x) | pure (x, e)
-    let before := (ps.takeWhile (·.name != x)).map fun q => (q.name, Meaning.dynamic)
-    pure (x, ← defaultValue r { names := before ++ names, within := declScope key, static := true } p e own)
+    let earlier := ps.takeWhile (·.name != x)
+    let sc : Scope := { names := earlier.map (fun q => (q.name, .dynamic)) ++ names, within := declScope key, static := true }
+    noted x do
+      -- The type of `p` may ask for that of a parameter before it.
+      let typed ← if asksForType (.list p.ty []) then (·.params) <$> stub r names { sc.within with params := earlier } else pure []
+      pure (x, ← defaultValue r { sc with within := { sc.within with params := typed } } p e own)
   modify fun st => { st with out := { st.out with defaults := st.out.defaults ++ [(place st.out, ds)] } }
+
+/-- The declaration of the struct `sd` whose default values have the key
+`key`. -/
+def memberSite (sd : StructDecl) (key : Name) : Site :=
+  let named (x : Name) (n : Nat) : Bool := key == sd.name ++ "." ++ overloadName x n
+  match sd.methods.zipIdx.find? fun (fd, j) =>
+      named fd.name ((sd.methods.take j).countP (·.name == fd.name)) with
+  | some (_, j) => .method sd.name j
+  | none => .init sd.name (((List.range sd.replacedInits.length).find? (named "__init__")).elim 0 (· + 1))
 
 end MojoGrimoire.Comptime

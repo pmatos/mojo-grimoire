@@ -53,10 +53,12 @@ def copyingText : Copying → String
   | .implicit => "(ImplicitlyCopyable)"
 
 /-- The conformances of the struct `sd`: the traits it declares, in their
-order, or, for a struct that records none, the one its copying and
+order, and then those that hold under a condition, `conditions`; or, for a
+struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
-def conformanceText (sd : StructDecl) : String :=
-  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
+  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The default values and the markers of the parameters of the declaration
@@ -103,7 +105,8 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++
+          funLines 1 fd (signatureOf prog (signatureKey sd.name "__deinit__" i))
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
@@ -121,10 +124,13 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` and `std.reflection` that `prog`
+imports, one text for each module that declares them. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  ((used.map questionModule).eraseDups.map fun m =>
+    [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
+    if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []
 
 /-- Whether the text `s` has the name of the generic type `g` with no brackets
 after it, which leaves its parameters open, and no call. A blank after such a name marks one
@@ -163,7 +169,7 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
         | some t => if t.union then "union " else "enum "
         | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
-       else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
+       else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Calls
+import MojoGrimoire.Comptime.TypeOf
 
 /-!
 What an expression of compile-time code is: a value, a type, a combination of
@@ -89,39 +90,25 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   pure (.value (if u == dtypeTy then namedDType e else e) (settledTy u))
 
 /-- What the name `x` with no brackets is, if that is known at compile time,
-where `sc` holds the names in scope. A constant is not computed. -/
-def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
+where `sc` holds the names in scope. A constant is not computed. Of the functions
+of a name, brackets after it, `applied`, mean one that takes them. -/
+def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (Option Meaning) := do
   if let some m := sc.names.lookup x then
     let .nested g := m | return some m
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
+  if isTypeOf x then return some (← typeOfMeaning r sc x)
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
     if sd.trait then return some (.traits [x])
-    if (signature? p x).isSome then return some (.family x [] [])
-    return some (.type (.struct (← requestStruct r x [])))
+    if (signature? p x).any (!·.params.isEmpty) then return some (.family x [] [])
+    return some (.type (.struct (← reachStruct r sc x [])))
   let cs ← candidates x
-  if cs.isEmpty then return none
-  if cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
+  if cs.isEmpty then
+    return if x == reflectWord || (p.imported.contains x && x == "Reflected") then some (.family reflectWord [] []) else none
+  let open_ := applied && cs.any fun (_, _, sig) => sig != {}
+  if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x [] [])
-
-/-- What the member `k` of the declaration `m` is, some of whose parameters are
-open: a parameter that has a value, or a constant that needs none that is
-open. -/
-def openMember (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
-  let .family g given closed := m | pure none
-  let p := (← get).source
-  let sig := parametersOf p g
-  if let some q := sig.params.find? (·.name == k) then
-    if let some m := given.lookup k then return some m
-    let some e := q.default.filter fun _ => closed.contains k | reject sc (.arityMismatch g sig.params.length given.length)
-    let own : Scope := { sc with names := given ++ [("Self", m)], static := true }
-    if (openFrom sig (given, closed)).any fun q => Expr.names q.name e then reject sc (.arityMismatch g sig.params.length given.length)
-    return some (← argumentFor r own own q e)
-  if !p.structs.any (·.name == g) then return none
-  match ← constantOf (some g) (meaningText (← get).table m ++ ".") [("Self", m)] k with
-  | some m => some <$> force r sc m
-  | none => pure none
 
 /-- The declaration of the member `k` of the type `t`, whatever the arguments of
 the type are. -/
@@ -142,9 +129,21 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if m matches .type _ then
     if let some m := libraryMember? (← get) t k then return some m
   match m with
-  | .type t => match ← memberOf t k with
-    | some m => some <$> forceOf r sc (← memberKey t k) m
-    | none => pure none
+  | .handle t =>
+    if k == "T" then return some (.type t)
+    let known := ["name", "base_name", "is_struct", "field_count", "field_names", "field_types", "field_index",
+      "field_offset", "field_ref", "Field", "field", "FieldAt"]
+    if known.contains k then return some (.question t k)
+    reject sc (.unknownAttribute "Reflected" k)
+  | .fieldTypes t =>
+    if k == "length" then return some (.value (← fieldCount sc t) .int)
+    reject sc (.unknownAttribute "TypeList" k)
+  | .type t => match ← memberOf t k, t with
+    | some m, _ => some <$> forceOf r sc (← memberKey t k) m (← isGiven sc t)
+    | none, .array _ n =>
+      if k == "length" then return some (.value ((← get).sizeValue n) .int)
+      pure none
+    | none, _ => if isLiteralType t then reject sc (.unknownAttribute (Print.tyText t) k) else pure none
   | .value e t =>
     if t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType then reject sc (.unknownAttribute "DType" k)
     if let some m ← memberOf t k then return some (← forceOf r sc (← memberKey t k) m)
@@ -170,12 +169,20 @@ def placeTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do
   -- A type of the library whose arguments are not read yet is `$indexType`.
   let isRead (t : Ty) (st : State) : Bool := t != hiddenTy "$indexType" && (Ty.structNames t).all fun s =>
     (findStruct st.out s).isSome || match nameParts s with
-      | none => !isOpened s
+      | none => !isOpened s && !isTypeOf s
       | some (h, _) => (parametersOf st.source h).params.isEmpty || s.startsWith "SIMD[DType." || appliesKnown st s
   if let some t ← typeOf sc (.place (← r.place { sc with static := false } p)) then
     if isRead t (← get) then return some t
   let .var x := p | return none
   (sc.within.params.find? (·.name == x)).mapM fun a => r.ty { sc with static := true } a.ty
+
+/-- The list of the types of the fields that the call `e` gives, if it is
+`reflect[T].field_types()`. -/
+def fieldTypes? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let .method p "field_types" [] := e | pure none
+  match ← r.known sc p with
+  | some (.handle t) => pure (some (.fieldTypes t))
+  | _ => pure none
 
 /-- One step of finding what a place is at compile time. -/
 def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
@@ -185,7 +192,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let some m ← headOf r sc x | pure none
       some <$> force r sc m
     | some (h, parts) => do
-      let start ← headOf r sc h
+      let start ← headOf r sc h (parts.head? matches some (.brackets _))
       let first ← match start, parts with
         | none, .brackets args :: rest =>
           if opensLibrary (← get).source h args then pure (some (.family h [] [], parts)) else
@@ -195,7 +202,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
             match ← r.meaning { sc with static := true } .int n with
             | .value e _ => match (plainNorm e).int? with
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))
-              | none => pure (some (Meaning.type (.array t (← sizeOf e)), rest))
+              | none =>
+                if ← isCheck e then addExtra (.expr e)
+                pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
           | "StaticTuple", [(_, t), (_, n)] => do
             let .type t ← r.meaning sc .unknown t | notType sc t
@@ -233,8 +242,22 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           match ← memberMeaning r sc m k with
           | some m => pure (some m)
           | none => reject sc (.unknownAttribute h k)
+        | some (.question t "field_types"), .called => pure (some (.fieldTypes t))
+        | some _, .called => outside "a call in a type"
         | none, _ => pure none
-  | .field q k => match ← r.known sc q with
+  | .deref _ (.method q "__getitem__" []) => match ← r.known sc q with
+    | some m@(.family ..) => some <$> applied r sc m []
+    | _ => pure none
+  | .deref _ e => fieldTypes? r sc e
+  | .field q k =>
+    -- `reflect[T].Field[name="x"]` is one text after the point.
+    if let some (k, args) := bracketed? (.var k) then
+      match ← r.known sc q with
+      | some m@(.handle _) =>
+        let some m ← memberMeaning r sc m k | return none
+        return some (← applied r sc m args)
+      | _ => pure ()
+    match ← r.known sc q with
     | some .dynamic | some (.held _) | none =>
       if !(openLibrary.any (·.2.any (·.1 == k)) || (← isMemberName k)) then pure none else
       match ← placeTy r sc q with
@@ -245,23 +268,22 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       if found.isNone && m matches .family .. then
         if !(← get).source.structs.any fun sd => sd.methods.any (·.name == k) then reject sc (.unknownAttribute (placeRoot q) k)
       pure found
-  | .deref _ (.method q "__getitem__" []) => match ← r.known sc q with
-    | some m@(.family ..) => some <$> applied r sc m []
-    | _ => pure none
-  | .index (.var "Scalar") i => match ← headOf r sc "Scalar" with
-    | some _ => pure none
-    | none => some <$> .type <$> vectorApplied r sc "Scalar" [(none, i)]
-  | .index q i => match ← r.known sc q with
-    | some m@(.family ..) => some <$> applied r sc m [(none, i)]
-    | some _ => pure none
-    | none => match q with
-      | .var g => if ["Dict", "Optional"].contains g && (libraryParams? (← get).source g).isSome then
-          some <$> applied r sc (.family g [] []) [(none, i)] else pure none
+  | .index (.var g) i => match ← if (nameParts g).isSome then r.known sc (.var g) else headOf r sc g true with
+    | some m => match ← force r sc m with
+      | m@(.family ..) | m@(.fieldTypes _) => some <$> applied r sc m (indexArgs i)
       | _ => pure none
+    | none =>
+      if g == "Scalar" then some <$> .type <$> vectorApplied r sc g [(none, i)] else
+      if ["Dict", "Optional"].contains g && (libraryParams? (← get).source g).isSome then
+        some <$> applied r sc (.family g [] []) [(none, i)]
+      else pure none
+  | .index q i => match ← r.known sc q with
+    | some m@(.family ..) | some m@(.question ..) | some m@(.fieldTypes _) => some <$> applied r sc m (indexArgs i)
+    | _ => pure none
   | _ => pure none
 
 /-- One step of finding what an expression is at compile time, where the type
-`t` is expected of it. -/
+`t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   let e := match e with
@@ -286,9 +308,11 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m
+  if let some m ← fieldTypes? r sc e then return m
   let library := (← get).source
   match e with
   | .method q "__getitem__" [] =>
+    -- `P[]` gives no argument, and is no element of a value.
     if let some m@(.family ..) ← r.known sc q then return ← applied r sc m []
   | .call "$type" [.list t []] =>
     if let some (g, args) := openApplied? t then return ← applied r sc (.family g [] []) args
@@ -301,8 +325,16 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
       if let some (.traits ks) ← typeOrTraits? r sc a then
         if let .traits ls ← r.meaning sc .unknown b then return .traits (ks ++ ls)
   | .place p => match ← r.known sc p with
-    | some m@(.value _ u) => if t == .unknown || t == u then return m
-    | some m@(.family ..) => return m
+    | some m@(.value v u) =>
+      if ← isCheck v then
+        let st ← get
+        -- An unknown value has nothing to check, and its type may not say how to destroy it.
+        let known := (Expr.callNames v).any fun f => (st.table f).isSome
+        unless known do addExtra (.expr v)
+        return m
+      if (markIn? [v]).isSome then return m
+      if t == .unknown || t == u then return m
+    | some m@(.family ..) | some m@(.handle _) | some m@(.question ..) | some m@(.fieldTypes _) => return m
     | some .dynamic | some (.held _) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x =>
@@ -329,17 +361,17 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family ..) => reject sc (.invalidType t)
-    | some (.value ..) => reject sc (.valueAsType s)
+    | some (.value e _) => .struct <$> markedUse sc e (.valueAsType s)
     | none => if (libraryParams? (← get).source s).isSome then reject sc (.invalidType t) else pure t
     | _ => pure t
-  | .list u => .list <$> elementTy r sc u
-  | .array u n => (.array · n) <$> elementTy r sc u
+  | .list u => .list <$> ordinaryType <$> elementTy r sc u
+  | .array u n => (.array · n) <$> ordinaryType <$> elementTy r sc u
   | .listIter u k => (.listIter · k) <$> r.ty sc u
   | .fn ps u effect => do
     let read := if (appliedGeneric? u).isSome then elementTy r sc else r.ty sc
     if let some params := (appliedGeneric? u).bind (openLibrary.lookup ·) then
       if ps.toList.length < params.length then reject sc (.arityMismatch "" params.length ps.toList.length)
-    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ← read t)
+    let ps ← ps.toList.mapM fun (x, c, t) => do pure (x, c, ordinaryType (← read t))
     pure (.fn (.ofList ps) (← r.ty sc u) effect)
   | t => pure t
 

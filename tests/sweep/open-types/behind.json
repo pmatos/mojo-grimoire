@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/open-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "open-types/al_arg_dup_kw": 2052,
-    "open-types/al_dict_missing": 2052,
     "open-types/al_dots_first": 2052,
     "open-types/al_dots_twice": 2052,
     "open-types/ar_list_elem": 2052,

@@ -708,4 +708,22 @@ def main():
 "
   "unknownVariable"
 
+#guard prints "struct W[a: Int, b: Int](Movable):
+    def __init__(out self):
+        pass
+    def big(self) -> Int where Self.b > 2:
+        return Self.b
+def f(x: W[_, 3]):
+    print(x.big(), reflect[type_of(x)].base_name())
+def main():
+    f(W[1, 3]())
+    print(reflect[P[3, _][4]].base_name())
+"
+  ["3 W", "P"]
+
+#guard rejected "def main():
+    print(reflect[P[3, _]].base_name())
+"
+  "typeMismatch"
+
 end MojoGrimoireTest.Comptime.OpenTypes

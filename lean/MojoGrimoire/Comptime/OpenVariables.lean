@@ -18,10 +18,6 @@ def ownerOf (sc : Scope) : M (Option Name) := do
   | some (.type (.struct x)) => pure (((← get).structs.lookup x).map (·.1))
   | _ => pure none
 
-/-- The name under which a scope keeps the constant `x` of a block as it is
-written, where what it is stands under its own. -/
-def writtenName (x : Name) : Name := "$written " ++ x
-
 /-- The type that `m`, a constant that is not computed yet, is written as. -/
 def Meaning.written? : Meaning → Option Expr
   | .later _ _ e .. => (writtenType? e).map fun _ => e
@@ -31,8 +27,7 @@ def Meaning.written? : Meaning → Option Expr
 `sc` are written as, which come before those of the file. -/
 def sourceWithLocals (sc : Scope) : M Program := do
   let p := (← get).source
-  let named (x : Name) : Name := ((x.dropPrefix? (writtenName "")).map (·.toString)).getD x
-  let locals := sc.names.filterMap fun (x, m) => m.written?.map fun e => ⟨none, named x, {}, .unknown, some e, 0⟩
+  let locals := sc.names.filterMap fun (x, m) => m.written?.map fun e => ⟨none, x, {}, .unknown, some e, 0⟩
   pure { p with constants := locals ++ p.constants }
 
 /-- The head `h` of a function inside the one around `sc`, where the types of the

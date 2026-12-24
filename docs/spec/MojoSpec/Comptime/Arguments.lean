@@ -34,11 +34,10 @@ names the parameter, such as `X()`, tells nothing of it.
 until `f` is known to be a declaration with parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.literalText?
-*Definition: types and texts.* An argument in brackets is a type, a
-vector type among them, or some traits when it is written as one, or when it names a constant or a parameter that is
-one. A string literal, or several joined with `+`, is a value of `StaticString`,
-and no computed string is one.
+:::readable MojoGrimoire.Comptime.typeOrTraits?
+*Definition: types as arguments.* An argument in brackets is a type, a
+vector type among them, or some traits when it is written as one, or when it
+names a constant or a parameter that is one.
 :::
 
 :::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
@@ -72,20 +71,19 @@ value. A parameter that has none of them is `arityMismatch`. A parameter before 
 may also come from the type of the value of a later one: `f[Float64(2.2)]()` gives
 `dt` for `def f[dt: DType, //, v: Scalar[dt]]()`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
-values, or be proved from the claims that are known where the call stands. A
+values, or be proved from the claims that are known where the call stands. It may ask for
+the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 :::
 
 ```pins
 MojoGrimoire.Comptime.libraryName 12153364278985541004
 
-MojoGrimoire.Comptime.literalText? 6004532326584160982
-
 MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
 
 MojoGrimoire.Comptime.inferFrom 2767926014875197573
 
-MojoGrimoire.Comptime.bracketed? 15595283724232416787
+MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
 MojoGrimoire.Comptime.filledBy 10468265160238593189
 
@@ -95,11 +93,11 @@ MojoGrimoire.Comptime.paramTy 11225805325053522373
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 17897476031755624107
+MojoGrimoire.Comptime.checkBounds 8186311420032819205
 
-MojoGrimoire.Comptime.argumentFor 15200066070957448027
+MojoGrimoire.Comptime.argumentFor 13543548026390769616
 
-MojoGrimoire.Comptime.bindParams 16815346109292848003
+MojoGrimoire.Comptime.bindParams 7417956778976211998
 
 MojoGrimoire.Comptime.inferDefaults 9311882428155651342
 
@@ -113,5 +111,5 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 889835187536462063
+MojoGrimoire.Comptime.givenValues 13380245709478532508
 ```

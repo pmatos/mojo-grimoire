@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.LiteralType
 
 /-!
 The calls that create a value of a struct of the program.
@@ -49,8 +50,9 @@ def initOpen (r : Reader) (sc : Scope) (x call : Name) (brackets : List BracketA
       pure (taggedCall x tag (args ++ (← hiddenArgs (x ++ "." ++ tag))))
 
 /-- Creates a value of the type `t` with the arguments `args`. `call` is the text
-of the call. -/
+of the call. A literal type has one value (`madeLiteral`). -/
 def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Expr) : M Expr :=
+  if isLiteralType t then madeLiteral sc t args else
   match t with
   | .struct x => initOpen r sc x call [] args
   | t => pure (construct t args)
@@ -58,6 +60,23 @@ def constructed (r : Reader) (sc : Scope) (t : Ty) (call : Name) (args : List Ex
 /-- The scope of the declarations in the struct `s`, whose parameters have no
 values. -/
 def structScope (s : Name) : Scope := { names := [("Self", .family s [] [])], within := declScope s }
+
+/-- The call with the arguments `args` of `m`, named `x`, whose text is `call`: a
+type creates a value (`constructed`), and a function is called with the variables
+that the closures among its arguments refer to (`hiddenArgs`). Any other value is called as one of the
+running program is, so that a type with no `__call__` is an error after those
+of the arguments. -/
+def callOf (r : Reader) (sc : Scope) (x call : Name) (m : Meaning) (args : List Expr) : M Expr := do
+  let prog := (← get).out
+  match m with
+  | .type t => constructed r sc t call args
+  | .value (.place (.var g)) _ => do pure (.call g (args ++ (← hiddenArgs g)))
+  | .value e t =>
+    let callable : Bool := match t with
+      | .struct s => isStaticType s || (findStruct prog s).any (·.methods.any (·.name == "__call__"))
+      | _ => false
+    pure (.callValue .unknown (← if callable then use r sc x m else pure e) args)
+  | m => use r sc x m
 
 /-- The initializers of the struct `s` as written, by their names in
 `Program.defaults` with their parameters: its fields for the one that
@@ -79,7 +98,10 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (call : N
     let .ok given := filledBy source init.1 init.2 args | reject sc (.noMatchingInit (.struct s))
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom r sc (structScope s) given f >>= inferDefaults r init.1 init.2 [] args)
       (some (.noMatchingInit (.struct s))) start
-    initOpen r sc (← requestStruct r s params) call [] args
-  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+    initOpen r sc (← reachStruct r sc s params) call [] args
+  let made := firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+  -- Without brackets, a `where` that does not hold leaves no initializer.
+  if !brackets.isEmpty then return ← made
+  caught made fun e => reject sc (if e matches .violatedConstraint .. then .noMatchingInit (.struct s) else e)
 
 end MojoGrimoire.Comptime

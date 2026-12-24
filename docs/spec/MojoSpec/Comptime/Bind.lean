@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Suffix MojoGrimoire.Comptime.suffixes MojoGrimoire.Comptime.nameParts MojoGrimoire.Comptime.isRest MojoGrimoire.Comptime.isOpen MojoGrimoire.Comptime.leftOpen
+:::readable MojoGrimoire.Comptime.Suffix MojoGrimoire.Comptime.suffixes MojoGrimoire.Comptime.nameParts MojoGrimoire.Comptime.indexArgs MojoGrimoire.Comptime.isRest MojoGrimoire.Comptime.isOpen MojoGrimoire.Comptime.leftOpen
 *Definition: open arguments.* In `P[3, _]` the `_` leaves its parameter
 open, `b=_` does so by name, and `...` leaves open all that nothing else gives. Without
 either, only the parameters before `//` stay open. A name such as `P[3].T` is read from
@@ -32,19 +32,21 @@ of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Suffix 1107022202462447702
+MojoGrimoire.Comptime.Suffix 2910184356665964195
 
-MojoGrimoire.Comptime.suffixes 5713529761497055282
+MojoGrimoire.Comptime.suffixes 988256095915814605
 
-MojoGrimoire.Comptime.nameParts 3432347147251375020
+MojoGrimoire.Comptime.nameParts 454637558781904558
 
 MojoGrimoire.Comptime.isOpen 6821160156977755075
 
 MojoGrimoire.Comptime.assignArgs 8983944475514652934
 
-MojoGrimoire.Comptime.meaningText 17522861183664165248
+MojoGrimoire.Comptime.meaningText 2813474522743141366
 
 MojoGrimoire.Comptime.settledTy 216217444116525697
+
+MojoGrimoire.Comptime.indexArgs 9951400967890006161
 
 MojoGrimoire.Comptime.isRest 3606526062406978202
 

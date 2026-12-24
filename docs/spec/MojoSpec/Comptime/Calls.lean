@@ -22,7 +22,7 @@ A closure has no method that the program can name, and a member of one is a vari
 captures by `var`.
 :::
 
-:::readable MojoGrimoire.Comptime.rebound?
+:::readable MojoGrimoire.Comptime.reboundNumber MojoGrimoire.Comptime.rebindCall?
 *Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
 declaration use what is known of a parameter: below
 `comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
@@ -43,27 +43,29 @@ declaration, or of the C function, that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
 A function of the library that stands behind a name, such as the one that gives
 `stderr`, is reached like any other.
-`N^`, for a constant or a type `N`, is `transferFromConstant`.
+`N^`, for a constant or a type `N`, is `transferFromConstant`, and
+`conforms_to(T, S)` for a struct `S` is `traitConformance`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 7345459493372772446
+MojoGrimoire.Comptime.staticOpen 9913442196563872460
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 4723779074585903199
+MojoGrimoire.Comptime.methodCall 14597518630924093866
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 1036670134553790055
+MojoGrimoire.Comptime.callStep 6885473959630540640
 
-MojoGrimoire.Comptime.exprStep 316965547902620286
+MojoGrimoire.Comptime.exprStep 14307388810692571167
 
-MojoGrimoire.Comptime.rebound? 5396950023555855006
-
+MojoGrimoire.Comptime.rebindCall? 5252697553009210680
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
 
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
 MojoGrimoire.Comptime.methodsOf 7106894086152585599
+
+MojoGrimoire.Comptime.reboundNumber 2043002136714030451
 ```

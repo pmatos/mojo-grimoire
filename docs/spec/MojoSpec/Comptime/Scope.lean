@@ -13,9 +13,9 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.Meaning MojoGrimoire.Comptime.Meaning.isVariable
 *Definition: meanings.* A name of compile-time code stands for a value with
 its type, a type, a combination of traits, a constant that is computed when it
-is first used, or a declaration that still needs arguments in brackets, such
-as `Box` or `P[3, _]`, with the values that its parameters have so far. Every other
-name in a function is a variable of the running program,
+is first used, a declaration that still needs arguments in brackets, such
+as `Box` or `P[3, _]`, with the values that its parameters have so far, or
+`reflect[T]` and what it can be asked. Every other name in a function is a variable of the running program,
 which is $`\mathsf{dynamic}`. In a function inside another, a variable that it
 captures is $`\mathsf{held}` by the closure or its caller, and any other
 variable around it is $`\mathsf{uncaptured}`.
@@ -78,9 +78,9 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Meaning 13464692223623658563
+MojoGrimoire.Comptime.Meaning 15127028519933657478
 
-MojoGrimoire.Comptime.Scope 14405319129587302397
+MojoGrimoire.Comptime.Scope 10249371466412311407
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -90,7 +90,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 10445896041682197670
+MojoGrimoire.Comptime.State 7028419911111577303
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -112,7 +112,7 @@ MojoGrimoire.Comptime.marked 17567583268410997368
 
 MojoGrimoire.Comptime.caught 14858946255744907168
 
-MojoGrimoire.Comptime.unmarked 11623576918570153003
+MojoGrimoire.Comptime.unmarked 1773313991697702806
 
 MojoGrimoire.Comptime.markIn? 931305280952561744
 
@@ -120,11 +120,11 @@ MojoGrimoire.Comptime.State.table 17338511939829355688
 
 MojoGrimoire.Comptime.unknownNorm 326316939614879340
 
-MojoGrimoire.Comptime.symbolFor 7055509603171326300
+MojoGrimoire.Comptime.symbolFor 16231575112277644186
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 8539687919168789551
+MojoGrimoire.Comptime.boundedType 11769782121651207944
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 

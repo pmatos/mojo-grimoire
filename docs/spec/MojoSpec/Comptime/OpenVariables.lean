@@ -25,7 +25,7 @@ with what the value has: for `struct Z[a: Int, b: Int = a + 1]`,
 argument, `Z[_]` does not take a `Z[3, 9]`.
 :::
 
-:::readable MojoGrimoire.Comptime.writtenName MojoGrimoire.Comptime.Meaning.written? MojoGrimoire.Comptime.sourceWithLocals MojoGrimoire.Comptime.openedHead
+:::readable MojoGrimoire.Comptime.Meaning.written? MojoGrimoire.Comptime.sourceWithLocals MojoGrimoire.Comptime.openedHead
 *Rule: open types inside a function.* A constant of a block may name an open type, as
 one of the file may: after `comptime Q = P[3, _]`, `var x: Q = e` takes the rest from
 `e`. A function inside another, a closure too, may take arguments of open types. What
@@ -43,11 +43,9 @@ MojoGrimoire.Comptime.completedTy 16112126834718353244
 
 MojoGrimoire.Comptime.openVariable 5502024887506581926
 
-MojoGrimoire.Comptime.writtenName 7268777432795135077
-
 MojoGrimoire.Comptime.Meaning.written? 4546431754456500310
 
-MojoGrimoire.Comptime.sourceWithLocals 9972137258151009592
+MojoGrimoire.Comptime.sourceWithLocals 5733309898792447321
 
 MojoGrimoire.Comptime.openedHead 6828195435880682997
 ```

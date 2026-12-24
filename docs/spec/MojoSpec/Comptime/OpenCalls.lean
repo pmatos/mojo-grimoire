@@ -20,9 +20,9 @@ elements from the first argument.
 :::
 
 ```pins
-MojoGrimoire.Comptime.calleeParts 14279428244442753077
+MojoGrimoire.Comptime.calleeParts 40152550270060130
 
-MojoGrimoire.Comptime.openCallee 5995005628701853427
+MojoGrimoire.Comptime.openCallee 7972768601262378897
 
 MojoGrimoire.Comptime.inferThrough 5588332463026169502
 

@@ -42,7 +42,7 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 7597429976786301951
+MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
@@ -51,6 +51,7 @@ MojoGrimoire.Comptime.usesComptime 9127428805107980392
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
+
 
 MojoGrimoire.Comptime.plainTrait 16035422874630850979
 

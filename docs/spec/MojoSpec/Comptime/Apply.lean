@@ -23,6 +23,17 @@ for a declaration with nothing open. The value of a constant may not need the
 constant itself, whatever the arguments (`recursiveStruct`).
 :::
 
+:::readable MojoGrimoire.Comptime.reflected
+*Rule: the handle of a type.* `reflect[T]` takes one type, of which its members tell
+something. A value there is a `typeMismatch`.
+:::
+
+:::readable MojoGrimoire.Comptime.openMember
+*Rule: members of an open type.* A member of an open type is known when it needs
+nothing that is open: with `comptime Q = P[3, _]`, `Q.a` is `3` and `Q.b` is
+`arityMismatch`.
+:::
+
 :::readable MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.candidates
 *Definition: the declarations of a name.* A name in brackets, `f[3]`, that is no call
 is the first function of the name that takes these brackets.
@@ -37,10 +48,13 @@ MojoGrimoire.Comptime.libraryWith 10572330646489495236
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 10949275766339029034
+MojoGrimoire.Comptime.applied 6260962850597776508
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
+MojoGrimoire.Comptime.reflected 14350339553179039792
+
+MojoGrimoire.Comptime.openMember 2563034425130855678
 ```
