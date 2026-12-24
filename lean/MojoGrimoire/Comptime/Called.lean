@@ -19,7 +19,7 @@ def calledStruct? (r : Reader) (sc : Scope) (p : Place) : M (Option StructDecl) 
     if !(m matches .dynamic) then return none
   let some (.struct s) ← typeOf sc (.place (← r.place sc p)) | return none
   if ((← get).closures.lookup s).isSome then return none
-  let some sd ← sourceStruct? ((decodeInstance s).elim s (·.1)) | return none
+  let some sd ← instanceDecl? s (((← get).structs.lookup s).elim s (·.1)) | return none
   pure (if sd.methods.any (baseName ·.name == "__call__") then some sd else none)
 
 /-- The place, the brackets and the arguments of the method call that the call

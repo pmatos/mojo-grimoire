@@ -93,6 +93,8 @@ structure TyEnv where
   localRefs : List Name := []
   counters : List Name := []
   readParams : List Name := []
+  /-- The names that loops give to views, which no assignment changes (#1820). -/
+  loopViews : List Name := []
   /-- The places that references are bound to, and whether each may change
   what it is bound to (#1822). -/
   origins : List (Name × PointerOrigin × PointerKind) := []

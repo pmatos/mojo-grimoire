@@ -28,7 +28,14 @@ def fieldWrites (env : Env) (args : List Expr) (params : List Param) : List Ref 
 /-- The caller's cells containing the mutable arguments. The path
 restriction on struct cells is additional to this cell restriction. -/
 def writtenCells (env : Env) (writes : List Ref) : Env :=
-  env.filter fun b => writes.any fun r => b.2.ref.loc == r.loc
+  (named env).filter fun b => writes.any fun r => b.2.ref.loc == r.loc
+
+/-- Each cell that a mutable argument may change belongs to a variable. -/
+theorem named_written {env : Env} {writes : List Ref} : named (writtenCells env writes) = writtenCells env writes := by
+  simp only [named, writtenCells, List.filter_filter]
+  congr 1
+  funext b
+  cases isMark b <;> simp
 
 variable {prog : Program} {vars : List VarState} {env inner : Env} {base store : Array Value}
   {args : List Expr} {params : List Param}
@@ -39,10 +46,23 @@ theorem FieldOrigin.writable {a p r} (origin : FieldOrigin prog vars env (a, p) 
     (pair : (a, p) ∈ args.zip params) (writable : p.conv = .mutable) :
     r ∈ fieldWrites env args params ∧ ∃ c ∈ writtenCells env (fieldWrites env args params), c.2.ref.loc = r.loc := by
   cases origin with
-  | @direct q prm v root steps path found access lookup mode borrow change =>
+  | @direct q prm v root steps path _ found access lookup bound mode borrow change =>
     have mem : (⟨root.loc, root.path ++ steps⟩ : Ref) ∈ fieldWrites env args params := by
       exact List.mem_filterMap.mpr ⟨_, pair, by simp [writable, path, lookup, partBinding, guard]⟩
-    refine ⟨mem, _, List.mem_filter.mpr ⟨lookup_mem lookup, List.any_eq_true.mpr ⟨_, mem, ?_⟩⟩, rfl⟩
+    refine ⟨mem, _, List.mem_filter.mpr ⟨bound, List.any_eq_true.mpr ⟨_, mem, ?_⟩⟩, rfl⟩
     exact beq_self_eq_true _
+
+/-- Every path that the body may change is a mutable argument in
+the caller. In particular a fresh scalar copy cannot grant permission. -/
+theorem FieldBindings.writable (bound : FieldBindings prog vars env base args params inner store)
+    {r} (mem : r ∈ parameterWrites params inner) :
+    r ∈ fieldWrites env args params ∧ ∃ c ∈ writtenCells env (fieldWrites env args params), c.2.ref.loc = r.loc := by
+  obtain ⟨⟨p, b⟩, pair, atRef⟩ := List.mem_filterMap.mp mem
+  by_cases writable : p.conv = .mutable <;> simp [writable] at atRef
+  subst r
+  rcases bound.sources p b pair with ⟨read, -⟩ | ⟨a, arg, origin, -⟩
+  · rw [writable] at read
+    cases read
+  · exact origin.writable arg writable
 
 end MojoGrimoire.Soundness

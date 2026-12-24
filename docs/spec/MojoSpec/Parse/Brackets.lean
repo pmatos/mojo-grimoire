@@ -14,10 +14,11 @@ open MojoSpecSite
 *Definition: arguments in brackets.*
 $$`\begin{array}{lcl}
 \mathit{args} & ::= & [\,] \mid [\mathit{arg}~(,~\mathit{arg})^*~,^?] \\
-\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *) \mid *e
+\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *) \mid *e \mid {\ldots}
 \end{array}`
 An argument is a value or a type. What reads as both is a value. `_` leaves
-out one argument, and `*` those that are left. `*ns` passes on all that a
+out one argument, `*` those that are left, and `...` all that no other argument
+gives. Every argument after `...` has a name. `*ns` passes on all that a
 parameter `*ns` stands for. An argument may follow the
 name of its parameter and `=`. No name may be given twice.
 :::
@@ -41,6 +42,13 @@ program declares, or none, although the program may have such values. The
 same holds for a name inside the brackets of another, as in `Box[Set[Int]]`.
 Where the text of a name is read again, what it applies tells which of these
 names its file imports.
+:::
+
+:::readable MojoGrimoire.Parse.spelledGenerics MojoGrimoire.Parse.spelledOut
+*Rule: library types with named arguments.* The arguments of a generic type of the
+library may follow the names of its parameters, and `...` leaves the others open:
+`Array[length=3, T=Int]`, `Dict[V=Int, ...]`. `List` takes its argument by position
+alone.
 :::
 
 :::readable MojoGrimoire.Parse.typeOfWord MojoGrimoire.Parse.isTypeOf MojoGrimoire.Parse.typeOfArgs MojoGrimoire.Parse.typeOfText MojoGrimoire.Parse.atTypeOf
@@ -69,9 +77,9 @@ MojoGrimoire.Parse.BracketArg 12919917359110622083
 
 MojoGrimoire.Parse.wholeArg 18066781991054506675
 
-MojoGrimoire.Parse.bracketArg 5553357322781719328
+MojoGrimoire.Parse.bracketArg 17560503366759122049
 
-MojoGrimoire.Parse.bracketArgs 9645783215740791762
+MojoGrimoire.Parse.bracketArgs 11380890855474006445
 
 MojoGrimoire.Parse.spellToken 13374410079166916822
 
@@ -97,7 +105,7 @@ MojoGrimoire.Parse.spelledNames 8864213504672124606
 
 MojoGrimoire.Parse.appliesIn 15329167045907834686
 
-MojoGrimoire.Parse.textState 90807930533321451
+MojoGrimoire.Parse.textState 11208697086007342065
 
 MojoGrimoire.Parse.ownName 10680956091985693565
 
@@ -118,4 +126,8 @@ MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 MojoGrimoire.Parse.appliesHere 11055070640883273546
 
 MojoGrimoire.Parse.appliedArgumentLine 6450200167069116119
+
+MojoGrimoire.Parse.spelledGenerics 5717085764547358798
+
+MojoGrimoire.Parse.spelledOut 2426861626165185533
 ```

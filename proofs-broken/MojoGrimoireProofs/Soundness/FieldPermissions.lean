@@ -11,13 +11,6 @@ argument paths. The block needs effects at its own parameter paths.
 namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
-/-- A direct field chain is a plain expression. In particular it has
-no contextual list literal to validate during assignment. -/
-theorem FieldSource.plain {prog vars e v t} (source : FieldSource prog vars e v t) :
-    Untouched.plainExpr e = true := by
-  cases source with
-  | place path => exact Untouched.placeRoot_plain _ _ (placeRoot_of_fieldSteps path)
-
 variable {prog : Program} {fd : FunDecl} {m : Machine} {env : Env}
   {vars : List VarState} {allowed : List Ref}
 
@@ -41,29 +34,6 @@ theorem ParamCellsAt.permissions {store}
   · rw [paramState_read read] at writable
     cases writable
   · exact List.mem_filterMap.mpr ⟨_, paired, by simp [change]⟩
-
-/-- A statement that changes only the initialization information of
-variables preserves the environment and its permissions for the rest
-of the block. The tail may introduce locals or return early. -/
-theorem execFieldStep {mid after stmt body res live} {n : Nat}
-    (permit : FieldPermissions vars env allowed) (less : ScalarWeaker vars mid)
-    (first : Executes (execStmt prog n false env stmt) m
-      (ScopePostAt true allowed prog vars mid env m.store))
-    (rest : ∀ s : Machine, ScalarFrameAt true prog s.store mid env → FieldPermissions mid env allowed →
-      Executes (execBlock prog n false env body) s
-        (fun result store => live = true ∧ ScopePostAt true allowed prog mid after env s.store result store)
-        (ReturnPostAt allowed prog res env s.store)) :
-    Executes (execBlock prog (n + 1) false env (stmt :: body)) m
-      (fun result store => live = true ∧ ScopePostAt true allowed prog vars after env m.store result store)
-      (ReturnPostAt allowed prog res env m.store) := by
-  refine execBlock_cons (midLive := true) (first.noReturn.weaken fun _ _ done => ⟨rfl, done⟩) ?_
-  intro inner state _ done
-  obtain ⟨locals, eq, len⟩ := done.locals
-  have count : mid.length = vars.length := by simpa using congrArg List.length less.names
-  have nil : locals = [] := List.length_eq_zero_iff.mp (by omega)
-  rw [nil, List.nil_append] at eq
-  subst inner
-  exact rest state done.frame (permit.weaken less)
 
 /-- After a nested call statement the caller has the same variables.
 Each field the call changed is covered by a mutable binding of this
@@ -98,7 +68,7 @@ theorem checkedFieldCall {s out : Check.State} {callee : Name} {args : List Expr
     have smaller : FieldBlock prog fd k := fun n hn => body n (Nat.lt_trans hn lt)
     refine (evalCall_fields true accepted free found origin run fields each frame smaller).weaken ?_
     rintro _ _ ⟨none, -, restored, effect⟩
-    have writes : OverwritesAt allowed env m.store _ := (effect.within covered).mono (fun _ mem => (List.mem_filter.mp mem).1)
+    have writes : OverwritesAt allowed env m.store _ := (effect.within covered).mono (fun _ mem => (List.mem_filter.mp (mem_of_named mem)).1)
     exact ⟨none rfl, ScopePost.same restored rfl (Confined.ofOverwrites writes)⟩
   rw [same]
   refine (execDiscardedCall discard).weaken ?_

@@ -30,13 +30,18 @@ def systemResult (f : Name) (args : List Value) (s : System) : Answer (Value × 
     | some (.literal x) => slept x
     | _ => .outside "a `sleep` for no number of seconds"
   | "sleep whole", [v] => match v.toInt with
-    | some n => .done (.none, s.wait n)
+    | some n => waited n
     | none => .outside "a `sleep` for no number of seconds"
   | _, _ => .outside s!"a call of `{f}` on such arguments"
 where
-  /-- A wait for so many seconds. -/
+  /-- A wait for so many seconds. A thread runs to its end before the others go
+  on (#2069), so one that waits for them would never end. -/
+  waited (seconds : Rat) : Answer (Value × System) :=
+    match s.foreign.sleeps with
+    | some 0 => .outside "a thread that waits for another one"
+    | left => .done (.none, { s.wait seconds with foreign.sleeps := left.map (· - 1) })
   slept : FloatNumber → Answer (Value × System)
-    | .finite q => .done (.none, s.wait q)
+    | .finite q => waited q
     | .negativeZero | .infinity true => .done (.none, s)
     | _ => .outside "a `sleep` with no end"
 

@@ -68,7 +68,7 @@ def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ stringText text ++ ")"
+  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
@@ -97,6 +97,12 @@ def tyText : Ty → String
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
+  | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
+  | .listIter .noneType (.pointer k o) =>
+    (match k with
+      | .changing => "Mut"
+      | .reading => "Imm"
+      | _ => "") ++ s!"OpaquePointer[{originText k o}]"
   | .listIter t (.pointer k o) =>
     (match k with
       | .changing => "MutPointer["

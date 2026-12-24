@@ -125,17 +125,40 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
 
 /-- The imports of the names of `std.sys` and `std.reflection` that `prog`
-imports, one text for each module that declares them. -/
+imports, one text for each module that declares them, and of each of its names
+of `smallNames` but the two functions that every file has. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
+  let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint"].contains x
   ((used.map questionModule).eraseDups.map fun m =>
     [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
-    if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []
+    (if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []) ++
+    small.map fun (x, m) => [s!"from {m} import {x}"]
+
+/-- The imports of the names that `prog` imports of `std.itertools`, of test
+suites and of the functions that hold a value back, each as one text. -/
+def helperImports (prog : Program) : List (List String) :=
+  [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
+    ("std.benchmark", heldBackFunctions ++ benchmarkNames)].filterMap fun (m, names) =>
+      let used := prog.imported.filter names.contains
+      if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
+
+/-- Whether the text `s` has the name of the generic type `g` with no brackets
+after it, which leaves its parameters open, and no call. A blank after such a name marks one
+that is not imported (`MojoGrimoire.Parse.withUnknownTypes`). -/
+def namedAlone (g : Name) (s : String) : Bool :=
+  let word (c : Char) := c.isAlphanum || c == '_'
+  let parts := s.splitOn g
+  (parts.zip (parts.drop 1)).any fun (before, after) =>
+    !(before.toList.getLast?.any fun c => word c || c == '.') && !(after.toList.head?.any fun c => word c || c == '[' || c == '(') &&
+      (!after.startsWith " " || after.startsWith " =")
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
-imports of the generic types of the library that they use: apply, or call as
-the callee beside its name. A type that the program declares needs none. -/
+imports of `helperImports` and of the generic types of the library that they
+use: apply, or call as the callee beside its name. A type that the program
+declares needs none. -/
 def withGenericImports (prog : Program) (decls : List (List String)) : List (List String) :=
+  let decls := helperImports prog ++ decls
   let text := "\n".intercalate decls.flatten
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
@@ -146,7 +169,7 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
     ("IndexList", "$IndexList", "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
     ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
-    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || namedAlone g text || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
   used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the

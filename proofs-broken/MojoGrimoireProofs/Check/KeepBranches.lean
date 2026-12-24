@@ -25,7 +25,7 @@ theorem checkIf_keeps_visible (prog : Program) (sig : FunDecl) (test : Expr)
     Keeps x (checkStmt prog sig (.ifElse test yes no)) := by
   have getState (s : State) : (get : CheckM State).run s = .ok (s, s) := rfl
   have restore (a b : State) : (restoreKeeping a).run b =
-      .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues}) := rfl
+      .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues, failures := b.failures}) := rfl
   intro s result out ran
   rw [checkStmt] at ran
   obtain ⟨_, afterTest, testRan, rest⟩ := bind_success ran

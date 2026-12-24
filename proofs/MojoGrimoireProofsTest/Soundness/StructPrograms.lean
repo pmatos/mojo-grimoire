@@ -234,12 +234,12 @@ def genProgram : G Program := do
     if fs.contains f then
       let env := start known ps
       let body ← block (some r) env 2 (← between 1 4)
-      funs := funs ++ [⟨f, ps, r, body ++ [.ret (some (← value env r 2))], none, .plain⟩]
+      funs := funs ++ [⟨f, ps, r, body ++ [.ret (some (← value env r 2))], none, .none⟩]
       known := known ++ [f]
   let inner := if ← chance 1 2 then known.filter (fun f => f != "i" && f != "j") else []
   let struct (s : Name) (init : Option FunDecl) : StructDecl :=
     { name := s, fields := fields s, copying := .none, fieldwiseInit := init.isNone, init, deinit := none, methods := [] }
-  let mut init : FunDecl := ⟨"__init__", ⟨.out, "self", .struct "C"⟩ :: made "C", .noneType, [], none, .plain⟩
+  let mut init : FunDecl := ⟨"__init__", ⟨.out, "self", .struct "C"⟩ :: made "C", .noneType, [], none, .none⟩
   -- The first of some initializers that the elaboration leaves as it is, as the fragment asks.
   for _ in List.range 30 do
     let body ← initializer { start inner (made "C") with inside := true }

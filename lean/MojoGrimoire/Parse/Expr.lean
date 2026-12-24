@@ -222,8 +222,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let f ← memberName
       if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
         let u ← simdArguments "Scalar"
-        expectSym "("
-        expectSym ")"
+        noArguments
         return ← trailers n (.expr (.call u.name [t.toExpr]))
       let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
       if Check.castMethods.contains f && (← atSym "[") then
@@ -334,17 +333,18 @@ def primary (fuel : Nat) : P Term :=
         | args =>
           return .expr (.listInit t args)
       if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
-      if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if (← appliesHere x) && (← bracketsFollow x) then
         let t ← annotation n
         return ← appliedTerm x t (exprList n ")") (argList n)
-      if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
         return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
-      if let some m := Check.layoutMethods.lookup x then
-        if (← get).imports.contains x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
-          return .expr (← layoutQuestion m (annotation n))
-      if x == "Span" && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
+      if let some m := Check.typedMethods.lookup x then
+        if (← get).imports.contains x && (← bracketsFollow x) then
+          return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
+      if x == "Span" && (← bracketsFollow x) then
         if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
-      if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+      if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))
       pure (.place (.var (← name)))

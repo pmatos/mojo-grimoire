@@ -5,8 +5,10 @@ a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
 - Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
-  the types that leave a parameter out, such as `SIMD[_, 4]`, the functions of
-  `std.math`, and the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+  the functions of `std.math`, and the hash
+  ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+- A constant with parameters inside a function, and a bare `Tuple` as the type
+  of an argument ([#2052](https://github.com/pmatos/mojo-grimoire/issues/2052)).
 - Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
@@ -80,6 +82,14 @@ be unrecognized.
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
+- Of `std.testing`, `discover_tests` of every function anywhere but in
+  `main`, and `assert_raises` with a type or a value of an error
+  ([#2053](https://github.com/pmatos/mojo-grimoire/issues/2053)); a call of
+  `vectorize` that is not a line by itself or whose function is not a name
+  ([#2054](https://github.com/pmatos/mojo-grimoire/issues/2054)); and
+  `Bench.bench_function` of a closure that owns what it captured and takes no
+  `Bencher`, and `Bencher.iter` in a function that cannot raise
+  ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
 - Of a loop over a struct of the program with an iterator of its own: a

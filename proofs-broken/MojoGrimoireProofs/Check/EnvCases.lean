@@ -1,3 +1,5 @@
+import MojoGrimoireProofs.Check.OrdinaryCallee
+import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Check.Cycles
 
 /-!

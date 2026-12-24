@@ -37,8 +37,8 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
     | _ => false
 
 /-- Whether `p^` leaves the value of type `t` in `p` usable: one used by
-value, and a view, which is copied and never moved (#1225). -/
-def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t
+value, and a view (#1225), but no iterator (#1820). -/
+def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t && !isTextIter t
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -51,7 +51,7 @@ def typeName : Ty → Name
   | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
   | .list _ => "List"
   | .listIter (.struct "$text") (.view _) => "StringSpan"
-  | .listIter _ (.view _) => "Span"
+  | t@(.listIter _ (.view _)) => (textIter? t).elim "Span" (·.typeName)
   | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
@@ -199,7 +199,7 @@ def equatable (prog : Program) : Ty → Bool
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
-  | _ => false
+  | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
@@ -281,13 +281,14 @@ mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
 a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
-type, #1333), a list or an array of such values but traits,
-or a function type with unnamed parameters before distinct named ones,
-whose parameter types and whose result are such types (#418), and whose `abi`, if any, names conventions (#1907). -/
+type, #1333), what a text for C points to (#1907), a list or an array of such
+values but traits, or a function type of such types with unnamed parameters
+before distinct named ones (#418), and a known `abi` (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ | .noneType => true
-  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ => true
+  | .struct s =>
+    Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

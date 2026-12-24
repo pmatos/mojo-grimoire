@@ -25,12 +25,13 @@ a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, as one of a variable that may does, and an
 $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
 transfer, a call that returns a reference being a place, which may
-change when what it points into may, and a subscript of a struct that
+change when what it points into may, unless it gives a view, which is a value,
+and a subscript of a struct that
 declares a setter being a place, which may change when its receiver may
 (`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
 `h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits,
-whether it is a constant (`constantArg`), and the types that it converts to:
+whether it is a constant (`constantArg`), as `None` is, and the types that it converts to:
 those of optional values that hold it, structs with an `@implicit`
 initializer that takes it, and vectors that it fills. When each argument
 has a type, the call names the declaration that
@@ -64,7 +65,7 @@ the setter, or is the reference that a getter with no setter returns.
 `None`, and a value of the type $`T`, fit a parameter of the type
 `Optional[T]` by a conversion, so a declaration that takes a $`T` fits better.
 A method that is an operation on vectors has one declaration, by the section on
-expressions with vectors.
+expressions with vectors, and so has a method of a pointer that is made of others.
 :::
 
 ```pins
@@ -74,15 +75,15 @@ MojoGrimoire.Parse.TyEnv.knownLeaves 10668272936315030910
 
 MojoGrimoire.Parse.TyEnv.knownLeavesAll 4079804601524022496
 
-MojoGrimoire.Parse.constantArg 2506521597989654545
+MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 11720375496926176969
+MojoGrimoire.Parse.TyEnv.resArg 17299971943105701361
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
-MojoGrimoire.Parse.TyEnv.overloadCall 8951425927711003362
+MojoGrimoire.Parse.TyEnv.overloadCall 16826530918238271448
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 11296927756219689164
 
@@ -94,7 +95,7 @@ MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
 MojoGrimoire.Parse.vectorMark 9525331593954097670
 
-MojoGrimoire.Parse.valueCandidates 10114131705910993402
+MojoGrimoire.Parse.valueCandidates 5309221699744878063
 
-MojoGrimoire.Parse.vectorMethodCall 14695074720169594331
+MojoGrimoire.Parse.vectorMethodCall 6456352363854097675
 ```

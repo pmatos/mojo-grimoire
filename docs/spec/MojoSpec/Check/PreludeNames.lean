@@ -63,6 +63,12 @@ and as the element type of a list, which give the error of its kind
 and have no kind here.
 :::
 
+:::readable MojoGrimoire.Check.collectionGenerics
+*Definition: generic types that need an import.* `BinaryHeap`, `BitSet`,
+`Counter`, `Deque`, `IndexList`, `LinkedList`, `Set` and `StaticTuple` are generic
+types as those of the prelude are, in a file that imports them.
+:::
+
 :::readable MojoGrimoire.Check.preludeStructs
 *Definition: the structs of the prelude.* Some types of the prelude are structs of
 their own, such as `String` and `List`. The others are other names for a type:
@@ -111,6 +117,13 @@ with more than three it has three, so that a wrong number of arguments is
 rejected against them.
 :::
 
+:::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits
+*Table: the traits of types of the prelude.* Every number type, `Bool`, `String`, `Error` and `StaticString`
+can be copied implicitly, moved, destroyed and printed. All but `Error` can be compared for equality, hashed,
+tested as a condition and made without arguments. Numbers, `Bool` and `String` have an order too. Numbers and `Bool`
+convert to `Int`, and a number can be an index.
+:::
+
 ```pins
 MojoGrimoire.Check.preludeTraits 16782847692877957887
 
@@ -136,5 +149,17 @@ MojoGrimoire.Check.preludeDynamic 11727196893481145418
 
 MojoGrimoire.Check.rangeParams 2093361510422822175
 
+MojoGrimoire.Check.collectionGenerics 7829976781977749263
+
 MojoGrimoire.Check.preludeStructs 18237303522838464356
+
+MojoGrimoire.Check.intTraits 13516554495937027151
+
+MojoGrimoire.Check.boolTraits 9705158589051177863
+
+MojoGrimoire.Check.stringTraits 2448157315219330688
+
+MojoGrimoire.Check.errorTraits 18312651608359429847
+
+MojoGrimoire.Check.staticStringTraits 15819012429600606402
 ```

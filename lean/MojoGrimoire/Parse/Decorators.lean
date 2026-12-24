@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Parser
+import MojoGrimoire.Parse.Constants
 
 /-!
 Reading decorators (#1819).
@@ -45,6 +45,22 @@ def decoratorArgs : Nat → P (List DecoratorArg)
     expectSym ")"
     return [a]
 
+/-- Reads the arguments of `@inline` after its `(`, up to its `)`: each a string, a
+level as `decoratorArg` reads one, or an expression whose value is a level. -/
+def levelArgs (fuel : Nat) : Nat → P (List DecoratorArg)
+  | 0 => fail "too many arguments of a decorator"
+  | n + 1 => do
+    if ← acceptSym ")" then return []
+    let st ← get
+    let ends : P Bool := do pure ((← atSym ")") || (← atSym ","))
+    let short := (do let a ← decoratorArg; if ← ends then pure a else fail "").run st
+    let a ← match short with
+      | .ok (.number _, _) | .error _ => do pure (.value (← memberValue (.struct "InlineLevel") (expr fuel) fuel))
+      | .ok (a, st) => do set st; pure a
+    if ← acceptSym "," then return a :: (← levelArgs fuel n)
+    expectSym ")"
+    return [a]
+
 /-- The decorators that change more than how a declaration is compiled: which
 values must be destroyed by a call, and which functions may be used. They are
 outside the model. -/
@@ -59,7 +75,9 @@ def decorators : Nat → P (List (Nat × Decorator))
   | n + 1 => do
     let line ← curLine
     unless ← acceptSym "@" do return []
-    let d : Decorator := { name := ← name, args := ← (do if ← acceptSym "(" then some <$> decoratorArgs n else pure none) }
+    let x ← name
+    let args ← if ← acceptSym "(" then some <$> (if x == "inline" then levelArgs n n else decoratorArgs n) else pure none
+    let d : Decorator := { name := x, args }
     if d == { name := "always_inline", args := some [.text "builtin"] } then fail "`@always_inline(\"builtin\")`"
     if outsideDecorators.contains d.name then fail s!"`@{d.name}`"
     unless (← peek) == some .newline do fail "a decorator must be on a line of its own"

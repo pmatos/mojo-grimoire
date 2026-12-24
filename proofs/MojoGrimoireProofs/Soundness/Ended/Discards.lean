@@ -23,7 +23,7 @@ theorem Own.unwind {step : EvalM Env} {P : Env → St → Prop} (own : Own t ste
   · exact this
   · intro r m e
     rcases this with ⟨m, e'⟩ | ⟨a, st, e', -⟩ <;> rw [e'] at e <;> cases e
-  · intro r m e
+  · intro r u m e
     rcases this with ⟨m, e'⟩ | ⟨a, st, e', -⟩ <;> rw [e'] at e <;> cases e
 
 /-- What the explicit run does alone where all that it leaves is known: `x` from `s` runs out of its budget, or gives `a` and
@@ -81,7 +81,7 @@ theorem Leaves.unwind {step : EvalM Env} {e : Env} {s' : St} (leaves : Leaves t 
   · exact this
   · intro r m e
     rcases this with ⟨m, e'⟩ | e' <;> rw [e'] at e <;> cases e
-  · intro r m e
+  · intro r u m e
     rcases this with ⟨m, e'⟩ | e' <;> rw [e'] at e <;> cases e
 
 theorem Sim.unwindLeft {step : EvalM Env} {y : Nat → EvalM β} {Q : Post Env β} {R : RetPost} (sim : Sim t T step y s S Q)
@@ -93,13 +93,13 @@ theorem Sim.unwindLeft {step : EvalM Env} {y : Nat → EvalM β} {Q : Post Env �
   refine ⟨K, ?_⟩
   generalize e : step.run (s.at t d) = p at run
   cases run with
-  | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]; exact .fuel
+  | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)]; exact .fuel
   | stuck h => exact .stuck h
-  | ok g k h => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ h; cases h)]; exact .ok g k h
+  | ok g k h => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)]; exact .ok g k h
   | returned _ k => exact k.elim
   | @hard x _ k h =>
-    have no : (∀ r, x ≠ .returned r) ∧ ∀ r, x ≠ .raised r := by cases x <;> first | exact k.elim | simp
-    rw [run_unwind_else e (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ h; cases h; exact no.2 _ rfl)]
+    have no : (∀ r, x ≠ .returned r) ∧ ∀ r u, x ≠ .raised r u := by cases x <;> first | exact k.elim | simp
+    rw [run_unwind_else e (by intro _ _ h; cases h; exact no.1 _ rfl) (by intro _ _ _ h; cases h; exact no.2 _ _ rfl)]
     exact .hard k h
 
 omit [NoCopies q] in

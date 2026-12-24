@@ -99,6 +99,7 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "sqrt" | "floor" | "ceil" | "trunc" => same 1 t (float || integer)
   | "copysign" => same 2 t (float || integer)
   | "remainder" => same 2 t float
+  | "exp" | "log" | "sin" | "cos" => same 1 t float
   | "ceildiv" => same 2 t (float || integer)
   | "align_up" | "align_down" => same 2 t integer
   | "fma" | "clamp" => same 3 t (float || integer)
@@ -129,6 +130,35 @@ def TyEnv.assertCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : Li
     guard (t matches .num (.float _))
     callFor prog env f ([t, t, .string] ++ mathSig.closeness) rs .noneType
   | _ => none
+
+/-- The call of the function `f` of `blockFunctions` on the inferred arguments
+`rs`, the first of the type `t`, when they fit: pointers to values of one type,
+the first of which may change them unless `f` compares, a byte, and how many
+values. -/
+def TyEnv.blockCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
+    Option (Expr × Option Ty) := do
+  let .listIter u (.pointer k _) := t | none
+  let changes := k != .reading
+  let to := rs.head?.toList.map (borrowedTransfer ·.1)
+  let number (r : TypedArg) := argumentFor prog env .int r
+  let call (es : List Expr) (v : Ty) := (.call (functionName f [Print.tyText u]) (to ++ es), some v)
+  match f, rs.drop 1 with
+  | "unsafe_memcpy", [q, n] | "unsafe_memmove", [q, n] | "unsafe_memcmp", [q, n] => do
+    let some (.listIter v (.pointer ..)) := materialized q.1 q.2 | none
+    guard (u == v && (changes || f == "unsafe_memcmp"))
+    pure (call [borrowedTransfer q.1, ← number n] (if f == "unsafe_memcmp" then .int else .noneType))
+  | "unsafe_uninit_move_n", [q, n, b] | "unsafe_uninit_copy_n", [q, n, b] => do
+    let some (.listIter v (.pointer l _)) := materialized q.1 q.2 | none
+    guard (u == v && changes && (l != .reading || f == "unsafe_uninit_copy_n"))
+    guard (f == "unsafe_uninit_move_n" || copyingOf prog u != .none)
+    pure (call [borrowedTransfer q.1, ← number n, ← argumentFor prog env .bool b] .noneType)
+  | "unsafe_memset", [x, n] => do
+    guard changes
+    pure (call [← argumentFor prog env (.num (.int .uint8)) x, ← number n] .noneType)
+  | "unsafe_memset_zero", [n] | "unsafe_destroy_n", [n] => do
+    guard changes
+    pure (call [← number n] .noneType)
+  | _, _ => none
 
 /-- The call of the function `f` of the prelude on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them. -/
@@ -168,6 +198,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     | .listIter (.num u) (.pointer ..) =>
       some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
     | _ => none
+  | "forget_deinit", 1 => rs.head?.map fun r => (.call (functionName f [Print.tyText t]) [r.1], some .noneType)
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
   | "alloc", 1 | "dealloc", 1 => rs.head?.bind (memoryCall prog f t)
   | "hex", 2 | "bin", 2 | "oct", 2 => do
@@ -176,7 +207,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | .num (.int _), rs => some (t, rs)
       | _, _ => none
     callFor prog env f [t, .string] rs .string
-  | _, _ => env.mathCall prog f t rs <|> env.assertCall prog f t rs
+  | _, _ => env.blockCall prog f t rs <|> env.mathCall prog f t rs <|> env.assertCall prog f t rs
 
 /-- The call of the function `f` of `std.os` or `std.time` on the inferred
 arguments `rs`, when a declaration takes them (#1906). A parameter that owns
@@ -234,8 +265,12 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
-  guard (unfitSig f).isNone
-  pure (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
+  if (unfitSig f).isSome then
+    guard (iterationFunctions.contains f)
+    return (.call f (rs.map (borrowedTransfer ·.1)), none)
+  -- An iterator among the arguments is no value, but what it walks is.
+  let values := if (iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
+  pure (.call (noMatchName f) (values.map borrowedTransfer), none)
 
 /-- The functions of the prelude whose one type a call may write in
 brackets. -/

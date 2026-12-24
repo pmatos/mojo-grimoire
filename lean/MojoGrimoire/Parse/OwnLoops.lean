@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.Raised
 import MojoGrimoire.Parse.TextLoops
+import MojoGrimoire.Parse.ViewTuples
 
 /-!
 Loops over the iterators of a program (#2047,
@@ -92,7 +93,7 @@ def TyEnv.ownLoop? (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t 
 
 /-- The loop over `source`, whose calls are bound, with the name that holds each
 element: over a struct of the program (`ownLoop?`), or over what the library has
-(`forLoop`). -/
+(`libraryLoop`). -/
 def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b : LoopBinding)
     (body : List Stmt) : Name × ForLoop :=
   let (inferred, t) := env.loopSource prog source
@@ -101,7 +102,7 @@ def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b 
   | some found => found
   | none =>
     let (x, b) := env.loopTuple prog x inferred t b body
-    (x, env.forLoop prog x inferred t b)
+    (x, env.libraryLoop prog x inferred t b)
 
 /-- Whether the model covers the loop over `source`, of the type `t` of a struct of
 the program: what `__iter__` gives must be such a struct too, with a `__next__` that

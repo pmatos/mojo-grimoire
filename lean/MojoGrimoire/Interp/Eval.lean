@@ -12,7 +12,7 @@ The big-step evaluation of elaborated programs.
 
 A method callee `S.m` takes its receiver first (#191); `and`/`or`
 give the deciding operand, and `not`/`truth` destroy a temporary once
-tested (`testedResult`, #187). Evaluation order and fuel:
+tested (`testedResult`, #187). Order and fuel:
 `semantics-interpreter.md`.
 -/
 
@@ -143,9 +143,11 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
+  | n + 1 => nested 1 <| ps.forM fun p => do
+    let r ← placeRef prog n env p
+    unless ← nothingAt prog r do destroyRef r (destroy prog n)
 
-/-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
+/-- The operand `e`, located or evaluated as `Operand` says. A `standing` literal is built
 (`standingOperand`), and an element of an `Int` read (`lateElem`). -/
 def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := false) :
     EvalM Operand :=
@@ -244,8 +246,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- The functions of evaluation that a method call and the copy and move
-initializers use (`Evaluators`). -/
+/-- What a method call and the copy and move initializers use (`Evaluators`). -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel

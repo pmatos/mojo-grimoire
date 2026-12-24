@@ -46,6 +46,9 @@ by keyword (`keywordArg`). -/
 def keywordName? (f : Name) : Option Name :=
   if f.startsWith keywordPrefix then some (f.drop keywordPrefix.length).toString else none
 
+/-- The name of the parameter `x` that takes its argument in brackets. -/
+def inBrackets (x : Name) : Name := "[" ++ x ++ "]"
+
 /-- The name that the argument `e` gives, if it is one given by keyword,
 and its value. -/
 def splitKeyword : Expr → Option Name × Expr

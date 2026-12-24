@@ -7,7 +7,7 @@ rejected program. Some limits depend on the values reached during a run.
 def main():
     var r = range(3)
     var it = reversed(r)    # a reversed iterator
-    var n = "a b".codepoints()   # a member of a literal not yet defined
+    var n = "a b".as_string_slice()   # a member of a literal not yet defined
 ```
 
 - A `for` loop over anything other than a range value
@@ -57,19 +57,21 @@ def main():
   ([#911](https://github.com/pmatos/mojo-grimoire/issues/911),
   [#912](https://github.com/pmatos/mojo-grimoire/issues/912)).
 - A call of a member of `String` that the specification does not define
-  yet, such as `s.reserve_bytes(8)`. A method named
+  yet, such as `s.resize(8)`. A method named
   without a call is rejected. A name that
   `String` lacks, such as `s.nosuch()`, is `unknownAttribute`
   ([#243](https://github.com/pmatos/mojo-grimoire/issues/243)). The same
-  holds for a member of a quoted literal, such as `"ab".codepoints()` outside the header of a loop; a name
+  holds for a member of a quoted literal, such as `"ab".as_string_slice()`; a name
   that the literal lacks, such as `"ab".replace(…)`, is `unknownAttribute`
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - A t-string with a hole that a list, a tuple or an Optional holds, or that `raise`
-  gives inside a `try`; an import of `TString`; `s.codepoints()` and the other iterators over a text outside the
-  header of a loop, `Codepoint.from_u32`, and a method
-  of a constant such as `String.digits.find("3")`. Of the views of a text: a change,
-  a copy or a literal of a list of them, one as a value of a conditional expression,
-  `String(from_utf8_lossy=b)`, and bytes given as a list literal
+  gives inside a `try`; an import of `TString`. Of an iterator over a text:
+  `s.grapheme_indices()`, `nth`, `count` and `bounds`, and `next()` of one that gives views.
+  Of the views of a text: a change or a copy of a list of them, a list literal of them
+  followed by a use of their text, one in a tuple that is not taken apart at once, in a set or in a
+  dictionary, the result of a generic function that gives one back, one as a value of a
+  conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
+  Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
 - A struct that `join` or `format` writes, by its own writer or, with
   `{!r}`, as its representation, such as `",".join([P(1)])` for a

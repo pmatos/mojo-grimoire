@@ -12,19 +12,6 @@ namespace MojoGrimoire.Check.TypeCleanup
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallInput
 
-theorem indexed_reads (p : Program) (q : Place) (s : State) : ∃ b, (intIndexed p q).run s = .ok (b,s) := by
-  unfold intIndexed
-  cases h : (shapeOf p q).run s with
-  | error e =>
-    refine ⟨false,?_⟩
-    show tryCatch ((shapeOf p q >>= fun x => pure (x.2.contains .intElem)).run s) _ = _
-    rw [StateT.run_bind,h]; rfl
-  | ok pair =>
-    obtain ⟨sh,out⟩ := pair
-    have same : out = s := shape_readonly p q s out sh h
-    subst same
-    exact ⟨_,indexed_shape p q out sh h⟩
-
 /-- The rerun of the indices, with every check on, fails in a later phase
 than the current one, and not by an out-of-bounds constant index into a
 place of type `Int`. -/

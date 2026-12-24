@@ -68,11 +68,12 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       let [t, n] ← appliedArguments prog s | none
       let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
       pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
-    else if isTupleName s || isOptionalName s || isVariantName s || genericOf? s == some sharedOwner then do
+    else if isTupleName s || isOptionalName s || isVariantName s || ownsValue s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
         else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
-        else namedInModule depth "std.memory.arc_pointer" sharedOwner
+        else if genericOf? s == some sharedOwner then namedInModule depth "std.memory.arc_pointer" sharedOwner
+        else namedInModule depth "std.memory.owned_pointer" singleOwner
       pure s!"{g}[{", ".intercalate args}]"
     else if isKeywordDictTy (.struct s) then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
@@ -83,6 +84,8 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       pure (tableText depth m g args)
     else if s == staticName then
       some (namedInModule depth "std.collections.string.string_span" "StringSpan" ++ "[{}, {}]")
+    else if s == codepointName then
+      some (namedInModule depth "std.collections.string.codepoint" "Codepoint")
     else do
       guard (depth ≤ 1 || (findStruct prog s).isSome)
       let name := prog.shownName s
@@ -120,7 +123,7 @@ def F(x: T) -> String:
     return \"{!r}\".format(x)
 "
 
-/-- `repr` of a `StaticString`, by that of its text. -/
+/-- `repr` of a `StaticString` or a view of a text, by that of its text. -/
 def reprStaticSource : String := "
 def F(x: T) -> String:
     return R0(String(x))
@@ -248,6 +251,7 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     (s!"R{k}", Ty.struct (functionName "repr" [Print.tyText u]))
   match t with
   | .list u | .array u _ => pure (reprListSource head, parts [u])
+  | .listIter (.struct "$text") (.view _) => pure (reprStaticSource, parts [.string])
   | .struct s =>
     if let some v := VectorTy.ofName? s then return (reprVectorSource v.name v.length, [])
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
@@ -272,7 +276,7 @@ def F(x: T) -> String:
         parts (if isKeywordDictTy t then .string :: args else args))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
-    else if genericOf? s == some sharedOwner then
+    else if ownsValue s then
       pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s

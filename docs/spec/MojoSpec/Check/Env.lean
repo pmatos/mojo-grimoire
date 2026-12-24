@@ -120,7 +120,7 @@ The methods of a pointer have the signatures that the section on them gives, and
 :::
 
 :::readable MojoGrimoire.Check.equatable MojoGrimoire.Check.fieldEquality
-*Equality of fields and elements.* The number types, `Bool` and `String` conform to `Equatable`.
+*Equality of fields and elements.* The number types, `Bool`, `String` and a view of a text conform to `Equatable`.
 A function value does not. A struct conforms if it declares `Equatable` or `Comparable`. A list or an
 array conforms if its element type does. The internal
 operation `fieldEquality` compares the fields of a pair of struct values.
@@ -153,10 +153,11 @@ $`?` is never copied.
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
-trait, of the program or the prelude, a
+trait, of the program or the prelude, the target of a text for a C function, a
+pointer to a value of no known type, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
-have distinct names, whose parameters have such types
+have distinct names, whose parameters have such types,
 whose result is one, and whose `abi`, if any, names
 conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
@@ -201,7 +202,7 @@ MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 4404053807430594616
+MojoGrimoire.Check.typeName 16441361753950961861
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -213,7 +214,7 @@ MojoGrimoire.Check.methodSig 10472824553504934753
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 5574098569240332081
+MojoGrimoire.Check.validTy 14012955056899622132
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -225,7 +226,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 8806868057305850712
+MojoGrimoire.Check.equatable 12649481667866217920
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -235,7 +236,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 1634616406187346239
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Check.keptByTransfer 11712107525016448614
+MojoGrimoire.Check.keptByTransfer 14634347513381568848
 ```

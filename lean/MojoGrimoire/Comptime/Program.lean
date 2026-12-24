@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.Made
+import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Check.Instantiate
 
 /-!
@@ -65,60 +66,6 @@ def reached (r : Reader) : M Program := do
   drain r 1000000
   pure (← get).out
 
-/-- The function `fd` with the signature `sig`, where the types of its
-arguments name the struct `b` with no brackets: the parameters of `b` are
-parameters of `fd` then, which only its arguments give. So is the type of an
-argument declared `Some[K]`. `k` tells apart those of each argument. -/
-def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :=
-  let step := fun ((ps, qs) : List Param × List CtParam) ((a, k) : Param × Nat) =>
-    match a.ty with
-    | .struct s =>
-      if let some bounds := someBounds? s then
-        (ps ++ [{ a with ty := .struct s!"_{k}_Some" }], qs ++ [{ kind := .inferred, name := s!"_{k}_Some", bounds }]) else
-      match p.structs.any (·.name == s), (signature? p s).filter (!·.params.isEmpty) with
-      | true, some own =>
-        let name (x : Name) := s!"_{k}_{x}"
-        let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }
-        let args := own.params.map fun q => (if q.kind == .keyword then q.name ++ "=" else "") ++ name q.name
-        (ps ++ [{ a with ty := .struct (instanceName s args) }], qs ++ new)
-      | _, _ => (ps ++ [a], qs)
-    | _ => (ps ++ [a], qs)
-  let (ps, qs) := fd.params.zipIdx.foldl step ([], [])
-  ({ fd with params := ps }, { sig with params := qs ++ sig.params })
-
-/-- The declarations `fds` of the struct `owner`, or of the file, with the
-parameters that `openedParams` finds, and the new signatures. The receiver of
-a method is of its own struct. -/
-def openedDecls (p : Program) (owner : Option Name) (fds : List FunDecl) :
-    List FunDecl × List (Name × CtSig) :=
-  let step (acc : List FunDecl × List (Name × CtSig)) (fd : FunDecl) : List FunDecl × List (Name × CtSig) :=
-    let key := signatureKey owner fd.name (acc.1.countP fun (g : FunDecl) => g.name == fd.name)
-    let (self, others) := fd.params.partition fun (a : Param) => a.name == "self"
-    let sig := (signature? p key).getD {}
-    let (fd', sig') := openedParams p { fd with params := others } sig
-    if sig' == sig then (acc.1 ++ [fd], acc.2)
-    else (acc.1 ++ [{ fd' with params := self ++ fd'.params }], acc.2 ++ [(key, sig')])
-  fds.foldl step ([], [])
-
-/-- Whether a function or a method of the program has an argument declared
-`Some[K]`. -/
-def takesSome (p : Program) : Bool :=
-  let takes (fd : FunDecl) : Bool := fd.params.any fun a => match a.ty with
-    | .struct s => (someBounds? s).isSome
-    | _ => false
-  p.funs.any takes || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any takes
-
-/-- The program with the parameters that `openedDecls` finds. -/
-def withOpened (p : Program) : Program :=
-  if !takesSome p && p.structs.all fun (sd : StructDecl) => (signature? p sd.name).isNone then p else
-  let (funs, new) := openedDecls p none p.funs
-  p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
-    fun (q : Program) (sd : StructDecl) =>
-      let (methods, new) := openedDecls p (some sd.name) sd.methods
-      let (inits, more) := openedDecls p (some sd.name) (writtenInits sd)
-      { q with structs := q.structs ++ [withWrittenInits { sd with methods } inits]
-               signatures := more ++ new ++ q.signatures }
-
 /-- The program `source` with each struct given the methods that it takes from
 its traits. -/
 def withDefaults (source : Program) : Program :=
@@ -161,19 +108,22 @@ def unresolvedRepeat (key : Name) (sig : CtSig) : Bool :=
   | _ => false
 
 /-- Whether the program declares a constant, a parameter in brackets that
-is no plain type parameter bounded by traits, an argument of the type
-`Some[K]`, a static method with type parameters, whose calls name no
+is no plain type parameter bounded by traits, an argument whose type leaves
+parameters open, a static method with type parameters, whose calls name no
 receiver that says which struct's it is, a function or a method with type
 parameters among several of its name whose calls the model resolves
 (`resolvedName`), or a default value that must be computed, gives type
 parameters to a method (`givesMethodTypes`), or declares a struct that conforms
 to one of `iterationTraits`. -/
 def usesComptime (p : Program) : Bool :=
+  -- The text of a helper of the library has parameters in brackets (#2053).
+  if p.imported.any helperNames.contains then true else
   -- A question about the build has an answer at compile time (#1947).
-  if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
+  if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
   if p.structs.any isLibraryDType then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesSome p || givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
+  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
+    givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
     p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
     isStaticMethod p key || tps.any (fun (_, bs) => bs.isEmpty || !bs.all isTrait) || p.funs.countP (·.name == key) > 1 ||
       p.structs.any fun sd => sd.methods.countP (fun fd => sd.name ++ "." ++ fd.name == key && resolvedName (some sd.name) fd.name) > 1

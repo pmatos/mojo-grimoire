@@ -1,5 +1,4 @@
-import MojoGrimoireProofs.Check.RefWrites
-import MojoGrimoireProofs.Soundness.ScalarAssignCheck
+import MojoGrimoireProofs.Soundness.RefAssignEntry
 
 /-!
 `refAssign_entry` applies to the state that `var x: Int = 1` and

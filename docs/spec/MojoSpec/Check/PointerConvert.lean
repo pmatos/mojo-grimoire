@@ -50,9 +50,9 @@ parameter's type $`T` fits these parameters, with these conversions:
 - `MutPointer[T, _]`, or the bound `MutOrigin`: a pointer that can change its
   target, with none;
 - `ImmPointer[T, _]`, or the bound `ImmOrigin`: any pointer, with none when it
-  only reads and one when it can change its target;
+  only reads and two when it can change its target;
 - a pointer type with a named origin: a pointer of that type, with none, and one
-  that converts to it, with one.
+  that converts to it, with two.
 
 The first form binds two parameters more, the origin and whether the target can
 change. The next two bind one more, the origin. Several pointers with one origin
@@ -107,7 +107,7 @@ MojoGrimoire.Check.pointerMismatch 8764981985643965570
 
 MojoGrimoire.Check.joinPointers 1413397589796443335
 
-MojoGrimoire.Check.pointerCost 17758308374549592239
+MojoGrimoire.Check.pointerCost 6016463715274759632
 
 MojoGrimoire.Check.pointerBindings 16501908046661946599
 ```

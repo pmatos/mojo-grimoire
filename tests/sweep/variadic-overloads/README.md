@@ -15,14 +15,18 @@ candidates that can take the call, compare these in order. The first that
 differs decides, the lower one wins, and candidates equal in all of them make
 the call `ambiguousCall`.
 
-1. The number of implicit conversions. A candidate whose `*xs` and `**k` all stay
-   empty has one more for each of them.
+1. The number of implicit conversions, where that of a literal counts once and
+   that of any other value twice ([overload-costs](../overload-costs/README.md)).
+   A candidate whose `*xs` and `**k` all stay empty has one more for each of them,
+   as much as the conversion of a literal (`hv_*`).
 2. A candidate none of whose `*xs` and `**k` receives an argument comes before one
    where one of them does.
 3. The sum of the costs of the arguments, by the table.
 4. A candidate without a `*xs` comes before one with it. A `**k` does not count here.
 5. The number of parameters in brackets, with or without a default value. A
    variadic one, `*Ts` or `*ns`, counts as two, and so does each `ref` parameter.
+   A view with an open origin counts too
+   ([text-overloads](../text-overloads/README.md)).
 
 | Argument | read | `var` | generic | `ref` | `*xs` |
 | --- | --- | --- | --- | --- | --- |

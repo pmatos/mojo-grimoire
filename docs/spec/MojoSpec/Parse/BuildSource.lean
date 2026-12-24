@@ -10,12 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.withBuildSources MojoGrimoire.Parse.buildSource MojoGrimoire.Parse.standingFlags MojoGrimoire.Parse.isOneOf
+:::readable MojoGrimoire.Parse.withBuildSources MojoGrimoire.Parse.buildLibrary MojoGrimoire.Parse.buildSource MojoGrimoire.Parse.standingFlags MojoGrimoire.Parse.isOneOf
 *Rule: a question about the build is a call.* The names that a file imports from
 `std.sys` are declared as functions of the program are. Each gives an answer
 that is fixed for the build, so it may be called while the program is compiled
 or while it runs:
-
 ```
 from std.sys import is_defined
 
@@ -70,7 +69,6 @@ and `llvm_intrinsic[t, R](…)` take any number of arguments of any types and gi
 an `R`, which must be a type that is passed in registers and copied bit by bit.
 A call is checked for its names and types like any other, wherever it stands,
 but nothing is said of the texts `t` and `c`:
-
 ```
 from std.sys import CompilationTarget, inlined_assembly
 
@@ -87,14 +85,14 @@ holds one in a branch that is not chosen, or in a function that is never called,
 has a meaning; one that reaches it has none here.
 :::
 
-:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.argumentCount
+:::readable MojoGrimoire.Parse.callCounts MojoGrimoire.Parse.methodCounts MojoGrimoire.Parse.argumentCount MojoGrimoire.Parse.withLogNames
 *Definition: the calls of a file.* There is one declaration of these two
-functions for each number of arguments that the file calls it with.
+functions, and of each method of a `Logger`, for each number of arguments that
+the file calls it with.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.withBuildSources 4332424635109564078
+MojoGrimoire.Parse.withBuildSources 12088482220822550798
 
 MojoGrimoire.Parse.buildSource 15006416444451766883
 
@@ -111,6 +109,12 @@ MojoGrimoire.Parse.machineSource 16458982344007670980
 MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
+
+MojoGrimoire.Parse.buildLibrary 16809418102439937707
+
+MojoGrimoire.Parse.methodCounts 9702337105849305654
+
+MojoGrimoire.Parse.withLogNames 598952076430168654
 
 MojoGrimoire.Parse.layoutQuestionSource 4677401879587936401
 

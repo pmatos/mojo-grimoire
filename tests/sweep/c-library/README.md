@@ -136,6 +136,7 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
       (`typeMismatch`). `ErrNo.ENOENT` and the others are constants, and
       `ErrNo.SUCCESS` is 0. Any other name is `unknownAttribute`.
     - `print` leaves the number as it is (`errno_kept`).
+    - What it is before any call has failed is open: some runs start with 11.
 
 **The environment.**
 
@@ -161,6 +162,12 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
       machine by a register that says that floats follow. Without it the text
       shows what happens to be there. Whole numbers and texts need no
       `num_fixed_args`.
+    - **Calls with `num_fixed_args=n` agree on the first `n` arguments only**,
+      on `n` and on the result, not on what follows (`va_kinds`, `va_more`).
+      A call that gives another `n`, or none, is `conflictingSignature`
+      (`va_fixed_two`, `va_exact_none`), and so is one whose fixed arguments
+      or result are of other kinds (`va_fixed_part`, `va_result`). `n` may be
+      0 (`va_zero`) or all of them (`va_all`), and not more.
     - `sscanf(text, format, …)` reads numbers the same way (`sscanf_two`).
 18. `puts(text)`, `putchar(c)` and `printf(format, …)` write to the output of C,
     which has a buffer of its own. What they write comes out when the program
@@ -218,4 +225,6 @@ an address, an `Optional[Pointer[NoneType, …]]` too (`malloc_opaque`,
 ## Status
 
 Steps 1 to 3 are done, and `behind.json` lists what the model does not agree
-on. The model comes after the memory with addresses (#1903).
+on. Step 4 is the model of this folder and of c-texts, which stands on the
+memory with addresses (#1903). Step 5 compared 45 random programs with 2,500
+results, texts, numbers from texts, formats and numbers: all agree.

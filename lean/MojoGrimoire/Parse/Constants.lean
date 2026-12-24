@@ -52,18 +52,21 @@ def twoStars : String := "cannot have two '*' markers in the same parameter list
 /-- Reads parameters in brackets after their `[`, up to their `]`. After `*`
 they take their arguments by name only, and the ones before `//` only from
 the arguments of the call. -/
-def ctParams : Nat → CtKind → P (List CtParam)
-  | 0, _ => fail "a parameter list too long"
-  | n + 1, kind => do
+def ctParams (n : Nat) (kind : CtKind) (before : Nat := 0) (slash := false) : P (List CtParam) :=
+  match n with
+  | 0 => fail "a parameter list too long"
+  | n + 1 => do
     if ← acceptSym "]" then return []
     if ← acceptSym "//" then
+      if before == 0 then fail "`//` must follow at least one parameter"
+      if slash then fail "only one `//` in a parameter list"
       unless (← acceptSym ",") || (← atSym "]") do fail "expected `]`"
-      return ← ctParams n kind
+      return ← ctParams n kind before true
     if (← atSym "*") && (← peek2) == some (.sym ",") then
       let _ ← next
       let _ ← next
       if kind == .keyword then fail twoStars
-      return ← ctParams n .keyword
+      return ← ctParams n .keyword before slash
     let variadic ← acceptSym "*"
     if variadic && kind == .keyword then fail twoStars
     let x ← name
@@ -80,7 +83,7 @@ def ctParams : Nat → CtKind → P (List CtParam)
     let more ← acceptSym ","
     unless more || (← atSym "]") do fail "expected `]`"
     let inferred := more && (← atSym "//")
-    let rest ← ctParams n (if variadic then .keyword else kind)
+    let rest ← ctParams n (if variadic then .keyword else kind) (before + 1) slash
     return (if inferred then { p with kind := .inferred } else p) :: rest
 
 /-- The parameters `ps` with those before the last one that is `inferred`
@@ -98,13 +101,19 @@ def plainTypeParams? (ps : List CtParam) : Option (List (Name × List Name)) :=
     some (ps.map fun p => (p.name, p.bounds))
   else none
 
-/-- Reads the claims after `where`, if it is next. A text after `else` is for
-the message of an error. -/
-def ctClaims (fuel : Nat) : P (List Expr) := do
-  unless ← acceptKw "where" do return []
-  let c ← expr fuel
-  if ← acceptKw "else" then let _ ← expr fuel
-  return [c]
+/-- Reads the claims after each `where` that is next. A claim may stand in
+parentheses with a message, a string literal, and a text may stand after `else`:
+only the message of an error shows them. -/
+def ctClaims : Nat → P (List Expr)
+  | 0 => fail "too many claims"
+  | n + 1 => do
+    unless ← acceptKw "where" do return []
+    let c ← match ← expr n with
+      | .call "$tuple" [c, .str _] => pure c
+      | .call "$tuple" _ => fail "the message in a 'where' clause must be a string literal"
+      | c => pure c
+    if ← acceptKw "else" then let _ ← expr n
+    return c :: (← ctClaims n)
 
 /-- Records the signature `sig` of the declaration `key`, if it has one. -/
 def addSignature (key : Name) (sig : CtSig) : P Unit := do
@@ -121,6 +130,19 @@ def constValue (fuel : Nat) : P Expr := do
   | .error e => match (annotation fuel).run st with
     | .ok (t, st') => if whole st' then set st'; return typeValue t else throw e
     | .error _ => throw e
+
+/-- Reads a value of the type `t` with `value`, or in a form that leaves `t`
+out: `.x` for its member `t.x`, also as the first value of `.x if c else e`. -/
+def memberValue (t : Ty) (value : P Expr) : Nat → P Expr
+  | 0 => value
+  | n + 1 => do
+    let .struct s := t | value
+    unless ← acceptSym "." do return ← value
+    let e := Expr.place (.field (.var s) (← memberName))
+    unless ← acceptKw "if" do return e
+    let c ← expr n
+    unless ← acceptKw "else" do fail "expected `else`"
+    return .call condCall [c, e, ← memberValue t value n]
 
 /-- Reads the names of `comptime a, b = e` after the first, `x`, and gives
 them all as one name. -/
@@ -158,9 +180,10 @@ def constDecl (owner : Option Name) (before fuel : Nat) (required := true) : P U
   let line ← curLine
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   let ty ← if required then pure ty else joinedBounds fuel ty
-  let value ← if ← acceptSym "=" then some <$> constValue fuel else pure none
+  let claims ← ctClaims fuel
+  let value ← if ← acceptSym "=" then some <$> memberValue ty (constValue fuel) fuel else pure none
   if required && value.isNone then throw ⟨line, "only traits may contain a comptime member without an initializer"⟩
-  let c : CtConst := { owner, name := x, sig := { params }, ty, value, before }
+  let c : CtConst := { owner, name := x, sig := { params, claims }, ty, value, before }
   unless ((← get).originNames.lookup x).isSome do
     modify fun st => { st with constants := st.constants ++ [c] }
   if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
@@ -174,7 +197,7 @@ def ctConstant (fuel : Nat) : P Stmt := do
   if ← atSym "[" then fail "outside the subset: a constant with parameters in a block"
   let ty ← if ← acceptSym ":" then annotation fuel else pure .unknown
   expectSym "="
-  let value ← constValue fuel
+  let value ← memberValue ty (constValue fuel) fuel
   lineDocstring
   return .decl (constMark ++ x) ty (some value)
 

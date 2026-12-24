@@ -28,6 +28,7 @@ import MojoSpec.Core.FloatPowerInt
 import MojoSpec.Core.FloatPowerLog
 import MojoSpec.Core.FloatPowerExp
 import MojoSpec.Core.FloatPower
+import MojoSpec.Core.Sine
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
@@ -95,6 +96,9 @@ import MojoSpec.Parse.Assignment
 import MojoSpec.Parse.PatternSyntax
 import MojoSpec.Parse.Block
 import MojoSpec.Parse.Import
+import MojoSpec.Parse.LibraryFiles
+import MojoSpec.Parse.LibraryPackages
+import MojoSpec.Parse.Vectorize
 import MojoSpec.Parse.OriginMembers
 import MojoSpec.Parse.FunDecl
 import MojoSpec.Parse.Decorators
@@ -106,8 +110,10 @@ import MojoSpec.Parse.Stmt
 import MojoSpec.Parse.StructMembers
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
+import MojoSpec.Parse.OpenTypeLines
 import MojoSpec.Parse.Subset
 import MojoSpec.Parse.OutsideMembers
+import MojoSpec.Parse.OutsidePointers
 import MojoSpec.Parse.OutsideKeywords
 import MojoSpec.Parse.LibraryKeywords
 import MojoSpec.Parse.FileWrites
@@ -193,6 +199,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.FloatPowerExp "Exponentials for powers" MojoSpec.Core.FloatPowerExp (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPower "Floating-point exponents" MojoSpec.Core.FloatPower (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Sine "Exponentials and sines" MojoSpec.Core.Sine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 
@@ -332,6 +340,10 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Import "The syntax of imports" MojoSpec.Parse.Import (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.LibraryPackages "All modules of the library" MojoSpec.Parse.LibraryPackages (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LibraryFiles "The modules of the library that are files" MojoSpec.Parse.LibraryFiles (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.OriginMembers "Members that are the same for every origin" MojoSpec.Parse.OriginMembers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Decorators "The syntax of decorators" MojoSpec.Parse.Decorators (level := 1)}
@@ -352,9 +364,13 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Declaration "Declarations: signatures and validity" MojoSpec.Parse.Declaration (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.OpenTypeLines "Types that need compile-time code" MojoSpec.Parse.OpenTypeLines (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Subset "What the subset leaves out" MojoSpec.Parse.Subset (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideMembers "Members not specified yet" MojoSpec.Parse.OutsideMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.OutsidePointers "Pointers outside the subset" MojoSpec.Parse.OutsidePointers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OutsideKeywords "Keywords outside the subset" MojoSpec.Parse.OutsideKeywords (level := 1)}
 
@@ -385,3 +401,5 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Handlers "Handlers and raise" MojoSpec.Parse.Handlers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Vectorize "Calls of vectorize" MojoSpec.Parse.Vectorize (level := 1)}

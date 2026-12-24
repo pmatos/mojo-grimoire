@@ -102,14 +102,16 @@ def sameValue : Name := "$is"
 
 /-- `a is b`, or `a is not b` when `full` holds, on the inferred operands.
 An optional value has the operator, and only `None` fits it. Two shared owners
-have it, which tells whether they own the same value. -/
+have it, which tells whether they own the same value. An operand whose type is one of optional
+values that no declaration has yet stays, so that inference finds the type
+(`programTuples`). -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := noneTest prog full false a b then r
   else if let some (s, _) := declaredMethod prog a.2 sameValue then
     let same := .call (methodCallee s sameValue) [borrowedTransfer a.1, borrowedTransfer b.1]
     (if full then .unary .not same else same, some .bool)
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)
-  else (.call isNotCall [], some .bool)
+  else (.call isNotCall (if a.2.any isOptionalTy then [a.1] else []), some .bool)
 
 /-- The operation `op`, `==` or `!=`, on the inferred operands `a` and `b`,
 of which one is an optional value: a test for `None` (`noneTest`), or the

@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Callees
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TemplateParts
 
 /-!
@@ -53,6 +54,9 @@ def TyEnv.early (prog : Program) (env : TyEnv) : Expr → Early
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => .late
   | .place p | .transfer p =>
     if indexFree p && (inferExpr prog env .unknown (.place p)).2.isSome then .late else .effect
+  | .method p m es =>
+    if givesPointer (inferExpr prog env .unknown (.place p)).2 m && indexFree p &&
+      (earlyAll prog env es).all (· != .effect) then .pure else .effect
   | .list _ es => if (earlyAll prog env es).all (· == .late) then .late else .effect
   | e@(.unary _ a) => if scalar e && env.early prog a != .effect then .pure else .effect
   | e@(.binary _ a b) =>
@@ -62,6 +66,12 @@ def TyEnv.early (prog : Program) (env : TyEnv) : Expr → Early
 where
   /-- Whether `e` has a number type, `Bool` or a literal's. -/
   scalar (e : Expr) : Bool := (inferExpr prog env .unknown e).2.any fun t => t.isNum || t == .bool
+  /-- Whether the method `m` of a value of the type `t` only gives a pointer. -/
+  givesPointer (t : Option Ty) (m : Name) : Bool :=
+    match t with
+    | some (.list _) | some (.array ..) | some (.listIter _ (.view _)) => m == "unsafe_ptr"
+    | some (.listIter _ (.pointer ..)) => m == "unsafe_offset"
+    | _ => false
   /-- Whether the place `p` holds no subscript and no call. -/
   indexFree : Place → Bool
     | .var _ => true
@@ -189,22 +199,18 @@ def copyOrMove (prog : Program) (env : TyEnv) (sd : StructDecl) (x : Name) (e : 
     if (inferPlace prog env p).ty == some t then some (.transfer p) else none
   | _, _ => none
 
-/-- The place and the method that the call `p.m(…)` calls: when `m` is a field whose struct has a `__call__`
-that takes any number of arguments, that method of `p.m` (#1917). -/
-def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place × Name :=
-  let same := (p, m)
-  if (boundName? m).isSome || !prog.structs.any (·.fields.any (·.1 == m)) then same else
-  match (inferPlace prog env p).ty with
-  | some t@(.struct s) =>
-    if (declaredMethod prog (some t) m).isSome || (viewCallees prog [] s m).length != 0 then same else
-    match declaredMethod prog (fieldOf prog t m).toOption "__call__" with
-    | some (u, fd) => if fd.params.any (isPack ·.name) || ((prog.markers.lookup (u ++ ".__call__")).bind (·.keywords)).isSome then
-        (.field p m, "__call__") else same
-    | none => same
-  | _ => same
+/-- The function that the call `f(args)` of a library's function on paths runs:
+its form that takes texts (`textForm`) if one of the arguments is a place that
+holds a `String` and none is a path. -/
+def pathCallee (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Name :=
+  if !prog.funs.any (·.name == textForm f) || (env.lookup f).isSome then f else
+  let kinds := args.map fun e => (e, (inferExpr prog env .unknown (splitKeyword e).2).2)
+  let place := kinds.any fun (e, t) => t == some .string && (splitKeyword e).2 matches .place _
+  let path := kinds.any fun (_, t) => t matches some (.struct _)
+  if place && !path then textForm f else f
 
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
-`Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
+`Codepoint(t)`, or `Codepoint.from_u32(n)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
 method of a value; or of a value that a field holds. A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
@@ -218,6 +224,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | _ => none
   if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
     .call "Codepoint" values else
+  if p == .var "Codepoint" && m == "from_u32" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
+    .call (stringCallee (textFunctionName m)) values else
   match unbound with
   | some s =>
     let cs := viewCallees prog views s m
@@ -234,6 +242,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
       if let some e := writeText? prog env s p m names values then e else
+      if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1, receiver := false }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else
@@ -254,6 +263,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
+      if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
+        .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
       if plain then .method p m (if textTy t then env.writerArgs m args else args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then bindSplit names values
@@ -292,9 +303,10 @@ callee that nothing declares takes the values alone, and the checker
 reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
+  let f := pathCallee prog env f args
   let (names, values) := (args.map splitKeyword).unzip
-  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
-  if let some e := (allocationCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !(builtinName prog f || prog.imported.contains f)) args then e else
+  if let some e := (ownerCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
@@ -331,7 +343,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       let cs := funCallees prog f
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
-        if plain then (env.templateWriter f args).getD (.call f args) else
+        if plain && !namesArguments f then (env.templateWriter f args).getD (.call f args) else
         if f == "print" && names.contains (some keywordsMark) then .call (misboundCallee .extra) values else
         if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim

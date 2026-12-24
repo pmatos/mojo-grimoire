@@ -49,7 +49,7 @@ assignment whose indices have effects.
 ```pins
 MojoGrimoire.Parse.resultUnused 14011089129997185233
 
-MojoGrimoire.Parse.foreignOutside 14648047046722609099
+MojoGrimoire.Parse.foreignOutside 8402103634051297619
 
 MojoGrimoire.Parse.outsideKeyword 8959849993281521316
 

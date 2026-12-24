@@ -56,7 +56,7 @@ theorem hasFun_eq (prog : Program) (f : Name) : hasFun prog f = prog.funs.any (Â
 
 /-- `nameKind`, for a run. -/
 def quickNameKind (prog : Program) (s : Name) : NameKind :=
-  if Ty.struct s == errorTy prog then .type else
+  if Ty.struct s == errorTy prog || .struct s == foreignText then .type else
   match findStruct prog s with
   | some sd => if sd.trait then .trait else .type
   | none =>
@@ -64,7 +64,7 @@ def quickNameKind (prog : Program) (s : Name) : NameKind :=
     else if hasFun prog (overloadName s 1) then .overloaded
     else if hasFun prog s then .function
     else if preludeTraits.contains s then .trait
-    else if preludeGenerics.contains s then .generic
+    else if preludeGenerics.contains s || collectionGenerics.contains s then .generic
     else if preludeValues.contains s then .value
     else if preludeOverloaded.contains s then .overloaded
     else if preludeFunctions.contains s then .function

@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.ScalarArgCheck
+import MojoGrimoireProofs.Soundness.CallFinish
 import MojoGrimoireProofs.Check.PrintCases
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoireProofs.Soundness.StructFragment
@@ -15,6 +16,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 namespace ScalarStmtCheck
 open ScalarCheck
+
+/-- Rechecking the places of operands, at any marks, only reads the state. -/
+theorem printRecheck (prog : Program) (s : Check.State) (args : List Expr) (ks : List Nat) :
+    CheckReads (recheckPlaces prog args ks) s (fun _ => True) := by
+  rw [Check.recheckPlaces_eq]
+  exact CheckReads.bind (CheckReads.ofReadOnly (Check.CallInput.readonly_mapM _ (fun ⟨e, k⟩ =>
+    (Check.lateLocs_readonly prog e).bind fun _ => Check.CallInput.Preserves.pure _) _) s) fun _ _ => recheckLocsReads prog s _
 
 /-- A print argument of the fragment contains no literal storage that
 needs a delayed check. -/
@@ -72,6 +80,62 @@ theorem printDrops (prog : Program) {P : List (Name × Ty)} (args : List Expr)
     change checkPrintLiteralDrops prog a >>= (fun _ => t.forM (checkPrintLiteralDrops prog)) = pure ()
     rw [ha, pure_bind]
     exact ih (fun b mem => fields b (.tail _ mem))
+
+/-- A print argument of the fragment is no literal that is built late. -/
+theorem printGroups_none {prog : Program} {P : List (Name × Ty)} {args : List Expr}
+    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) : args.flatMap printGroups = [] := by
+  rw [List.flatMap_eq_nil_iff]
+  intro a mem
+  rcases fields a mem with arg | ⟨text, rfl⟩
+  · have forms := opArg_forms arg
+    cases a with
+    | withDrops inner pre early post => exact absurd rfl (forms.2.2.2.2.1 _ _ _ _)
+    | list t es => exact absurd rfl (forms.2.2.1 _ _)
+    | _ => rw [printGroups] <;> (intros; contradiction)
+  · rw [printGroups] <;> (intros; contradiction)
+
+/-- The check of pointers that reach one place reads the state. -/
+theorem pointerAccess_readonly (prog : Program) (es : List Expr) : CallInput.ReadOnly (checkPointerAccess prog es) := by
+  have shapeOne (q : Place) : CallInput.ReadOnly (placeShape prog q) := by
+    unfold placeShape
+    exact CallInput.readonly_try ((Check.CallInput.shape_readonly prog q).bind fun _ => CallInput.Preserves.pure _)
+      fun _ => CallInput.Preserves.pure _
+  unfold checkPointerAccess
+  refine CallInput.Preserves.get.bind fun s => ?_
+  dsimp only
+  split
+  · exact CallInput.Preserves.pure _
+  · exact (CallInput.readonly_mapM _ (fun _ => (shapeOne _).bind fun _ => CallInput.Preserves.pure _) _).bind
+      fun _ => exclusive_readonly _
+
+/-- Once its arguments are checked, `print` in a program of the fragment
+reads the state: its places again, with no literal to build and no getter
+that waits. -/
+theorem finishTextReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {args : List Expr}
+    (fields : ∀ e ∈ args, opArg prog P e = true ∨ ∃ text, e = .str text) (idle : s.deferred.size ≤ s.slotFrom)
+    (ks : List Nat) : CheckReads (finishText prog false args ks) s (fun _ => True) := by
+  have layout : splitLayout args = (none, args) := by
+    cases args with
+    | nil => rfl
+    | cons a rest =>
+      rcases fields a (.head _) with arg | ⟨text, rfl⟩
+      · have forms := opArg_forms arg
+        cases a <;> first | rfl | exact absurd rfl (forms.2.1 _)
+      · rfl
+  unfold finishText checkLayout finishPrint settleOperands checkPrintMoves
+  rw [layout, printLiterals prog args ks fields, printGroups_none fields, printDrops prog args fields,
+    Check.finishGetterLoads_clean prog _ _ (printGettersCleanup prog args fields)]
+  simp only [pure_bind, bind_assoc, List.all_nil, ite_true]
+  apply CheckReads.bind (CheckReads.ofReadOnly (pointerAccess_readonly prog args) s)
+  intro _ _
+  apply CheckReads.bind (printRecheck prog s args ks)
+  intro _ _
+  apply CheckReads.bind (settleStill (fun a mem => ?_) _ idle)
+  · intro _ _
+    exact CheckReads.bind (claimReads prog idle) fun _ _ => CheckReads.pure s trivial
+  · rcases fields a mem with arg | ⟨text, rfl⟩
+    · exact (actualStill (.inl arg)).2
+    · exact ⟨by rw [getterOperand] <;> first | rfl | (intros; contradiction), fun _ _ eq => by cases eq⟩
 
 end ScalarStmtCheck
 end MojoGrimoire.Soundness

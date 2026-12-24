@@ -219,6 +219,7 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.tuples.isEmpty then 0 else 2, unpackStmt env sh),
     (if env.tuples.isEmpty then 0 else 1, swapStmt env),
     (if env.features.views then 12 else 0, viewStmt env (genE env · sh.exprDepth)),
+    (if env.features.library then 5 else 0, libraryStmt env (varTypes env)),
     (2, foldStmt env sh),
     (3, do pure (some (← printStmt env sh))),
     (1, pure (some [.pass]))]

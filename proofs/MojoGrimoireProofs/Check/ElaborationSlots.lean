@@ -70,4 +70,6 @@ theorem checkBlock_append (p : Program) (sig : FunDecl) (a b : List Stmt) :
   | nil => simp [checkBlock]
   | cons st tail ih => simp only [List.cons_append, checkBlock, ih, bind_assoc]
 
+open MojoGrimoire.Elab
+
 end MojoGrimoire.Check.SlotPreservation

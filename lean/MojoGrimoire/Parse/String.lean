@@ -1,5 +1,7 @@
+import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Check.HashCalls
 import MojoGrimoire.Check.SpanMembers
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.TextValues
 
@@ -97,10 +99,21 @@ def textWriterName (prog : Program) (m : Name) (args : List Expr) (ts : List (Op
   let fits := (args.zip ts).mapM fun (e, t) => t.filter (textWriterFits prog m e)
   (fits.bind (textWriterMethod m)).getD m
 
-/-- The inferred text `r` as a `String`: a copy of a view, and what a
-`StaticString` holds. -/
+/-- The inferred text `r` as a `String`: a copy of a view or of a text for
+C, and what a `StaticString` holds. -/
 def ownText (r : Expr × Option Ty) : Expr × Option Ty :=
-  if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf r
+  if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf (writtenForeign r)
+
+/-- Whether the text `e` is a literal that asks `format` for no `repr`. -/
+def plainFormat (e : Expr) : Bool :=
+  match e with
+  | .str s => (s.splitOn "!r").length == 1
+  | _ => false
+
+/-- The name of the operation that the method `m` of a receiver of the type `t`
+is, when that is an iterator over a text, which a place may have `held`. -/
+def iterMember? (t : Option Ty) (m : Name) (held := true) : Option Name :=
+  ((t.bind textIter?).bind (·.member held m)).map (·.method)
 
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
@@ -111,11 +124,14 @@ the text is a literal or a `StaticString` itself, and one that cuts it a list
 of them (#1820). -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
+  if m.startsWith "format$" && ts.any (·.any isForeignText) && !plainFormat receiver then
+    (.call unnamedRepr [receiver], some .string) else
   let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
-  let m := if textTy t && t != some .string && (PieceOp.ofMethod m).isSome then m ++ lastingMark else m
+  let m := if textTy t && t != some .string && ((PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome) then m ++ lastingMark
+    else (iterMember? t m (receiver matches .place _)).getD m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
@@ -137,9 +153,9 @@ def unkeptPieces : Expr → Expr
   | e => e
 
 /-- Whether the method `m` of a receiver of the type `t` is an operation on
-its text. -/
+its text, or on an iterator over one. -/
 def textMethod (t : Option Ty) (m : Name) : Bool :=
-  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m || (iterMember? t m).isSome
 
 /-- The subscript with the one index `i` of the receiver of the type `t`, a
 text: which unit it counts is not said. A view has no message for that. -/

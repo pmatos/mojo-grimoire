@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
-owners comes after that of what they share, and `Allocation[T]` after `Layout[T]`.
+owners comes after that of what they share. `Allocation[T]` and `ThinAllocation[T]`, whose
+methods name each other, come after `Layout[T]`.
 It declares each type `Atomic[T]` that it uses too. A type of vectors is
 declared once, and so is one of static tuples or of another collection. A
 counter is declared after the type of a key with its count.
@@ -26,9 +27,9 @@ of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
-MojoGrimoire.Parse.libraryDecl 10369504296670957040
+MojoGrimoire.Parse.libraryDecl 8585517752033404840
 
-MojoGrimoire.Parse.libraryParts 16363178832480416213
+MojoGrimoire.Parse.libraryParts 15601395888095039365
 
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

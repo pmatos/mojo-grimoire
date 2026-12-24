@@ -215,9 +215,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
     let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
-    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone) ||
+      m == "unsafe_ptr" && (pt == some staticText || pt.any isTextSpan)
     if !pointer && (textMethod pt m || getter.isSome) then
-      let m := textWriterName prog m args (typed.get.map (·.2))
+      let m := textWriterName prog m args (typed.get.map shownTy)
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
     else
@@ -258,7 +259,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map (·.1)
+    let args' : List Expr := (inferList prog env [] args).map fun r => (iterPieces true r).1
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre early post =>

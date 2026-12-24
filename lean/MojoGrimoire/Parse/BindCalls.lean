@@ -111,6 +111,20 @@ def askedMethod? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : 
   guard (conformsTo prog t (if f == "next" then "Iterator" else "Iterable"))
   return bindMethod prog env (iteratedPlace ("$ref$" ++ f) a) (if f == "next" then "__next__" else "__iter__") []
 
+/-- The place and the method that the call `p.m(…)` calls: when `m` is a field whose struct has a `__call__`
+that takes any number of arguments, that method of `p.m` (#1917). -/
+def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place × Name :=
+  let same := (p, m)
+  if (boundName? m).isSome || !prog.structs.any (·.fields.any (·.1 == m)) then same else
+  match (inferPlace prog env p).ty with
+  | some t@(.struct s) =>
+    if (declaredMethod prog (some t) m).isSome || (viewCallees prog [] s m).length != 0 then same else
+    match declaredMethod prog (fieldOf prog t m).toOption "__call__" with
+    | some (u, fd) => if fd.params.any (isPack ·.name) || ((prog.markers.lookup (u ++ ".__call__")).bind (·.keywords)).isSome then
+        (.field p m, "__call__") else same
+    | none => same
+  | _ => same
+
 /-- The call of the value `c`, whose own calls are bound, as are those of its
 arguments `args`: of the method `__call__` when its struct has several, one with
 parameters in brackets, or one that may be left an argument (#2047), and else of

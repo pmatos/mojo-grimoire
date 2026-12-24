@@ -51,23 +51,22 @@ and not to those of the function that the value holds.
 the library gives its parameters.
 :::
 
-:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
+:::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindReceiver
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
-arguments. A method called on its struct takes its receiver as an argument like
+arguments. So does `Codepoint.from_u32(n)`. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
-writes one text (`writeText?`, `printToFile`).
-`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
+writes one text (`writeText?`, `printToFile`). A call of a library's function on
+paths that is given a place of the type `String` runs its form for texts. The stack trace of an
+error (`stackTraceSource`) is a function of the error.
+`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back, and the other owners of memory
+have such forms too (`keyedOwner`). The arguments of a method that only gives a pointer
+are calls with no effect.
 A call of a variable whose `__call__` takes
 `*xs` or `**k` is a call of that method, and so is a call of any other value of
 such a struct that gives an argument by name or leaves one out.
-:::
-
-:::readable MojoGrimoire.Parse.calledField
-*Rule: a field that is called.* `p.m(…)`, where `m` is a field and not a method, calls the value of the field. When
-that value takes any number of arguments, the call binds its arguments as one of the `__call__` of `p.m`.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -88,7 +87,7 @@ MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 10207698667604094375
+MojoGrimoire.Parse.TyEnv.early 12619197329501626284
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
@@ -96,11 +95,11 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 1843238809269539177
+MojoGrimoire.Parse.bindCall 11988029375486892639
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 18141285135566031430
+MojoGrimoire.Parse.bindMethod 6485850196763787130
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
@@ -110,5 +109,5 @@ MojoGrimoire.Parse.bindValueCall 3425837097351954175
 
 MojoGrimoire.Parse.bindReceiver 3262679153101725356
 
-MojoGrimoire.Parse.calledField 7421387775655761971
+MojoGrimoire.Parse.pathCallee 18265186450101834812
 ```

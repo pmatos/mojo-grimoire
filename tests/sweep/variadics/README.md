@@ -236,14 +236,13 @@ lists the probes on which the model disagrees, by cause:
   some errors;
 - all the arguments of a pack given on as one value (`pk_a_pass`), the text
   of a tuple's type among the types of a pack
-  (`pk_b_list`), `S[]` before a static method (`sb_b4`), and `in` or `List(…)` on
-  values in brackets (`vp_v20`, `vp_v23`);
-- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`, `vl_b30`), a parameter in
+  (`pk_b_list`), and `in` or `List(…)` on values in brackets (`vp_v20`, `vp_v23`);
+- of function values: an overloaded function as a value (`vl_a43` to `vl_a45`, `vl_b29`), a parameter in
   brackets that is one (`vl_a28`), a pack in a function type (`vl_b40`), the names of two functions that differ in a list
   (`vl_j13`, `vl_j15`), a loop variable that is called, which is an error (`vl_b13`), the conversions
   of rule 14 where there is `**k` alone (`vl_d14`, `vl_d15`, `vl_d19`, `vl_d24`), the move of rule 15 in a function whose type is a
   parameter, which the model makes (`vl_e19`), and the class of some errors (`vl_random*`);
-- comprehensions and `in` on `xs` (`ty_compr`, `ty_in`), `consume_elements`
+- comprehensions on `xs` (`ty_compr`), `consume_elements`
   (`lt_consume`), and `ref [xs.origin]` (`rt_ref2`);
 - `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
   parameters fits the number of elements (`sp_unp_*`);

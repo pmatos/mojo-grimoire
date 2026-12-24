@@ -145,18 +145,27 @@ tests. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    -- A literal takes the type of the parameter, such as a `StaticString`.
+    let a := match a.2, fd.params with
+      | some (.str _), [_, p] => (elements [p.ty]).headD a
+      | _, _ => a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
+    (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
       let [a, b] := elements [t, row] | none
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with
-  | .list t => search (.list t) t
+  | .list t =>
+    if isTextSpan t then pure (.call (stringCallee GatherOp.has.method) [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
+    else search (.list t) t
   | .array t n => search (.array t n) t
-  | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+  | .string => pure (textIn a b)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
+    if viewsText (some t) then return textIn a b
     guard (isTupleTy t)
     let u ← materialized a.1 a.2
     let [a, b] := elements [u, t] | none
@@ -193,6 +202,7 @@ parameters by `passed`. -/
 def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → List (Expr × Option Ty))
     (passed : List Param → List Expr) : Option (Expr × Option Ty) :=
   if (ownedBy? prog layoutOwner t).isSome then some (layoutValue t (typed (List.replicate n .int))) else
+  if let some r := ownerOf? prog t (.mk fun _ => typed (List.replicate n .unknown)) then some r else
   if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))

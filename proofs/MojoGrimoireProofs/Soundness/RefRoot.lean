@@ -61,7 +61,7 @@ theorem ScalarFrame.refCell {prog : Program} {store : Array Value} {vars : List 
   obtain ⟨b, w, bound, origin, root, plain, ty⟩ := frame.refRoot found access
   have nameW : w.name = y := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == y) root)
   have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun u : VarState => u.name == x) found)
-  obtain ⟨loc, cell, held, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
+  obtain ⟨loc, cell, ⟨_, held⟩, slot, ok⟩ := frame.lookup (List.mem_of_find?_eq_some root) plain (ty ▸ scalar)
   rw [nameW] at held
   have notPlain : ¬ ScalarAccess v.access := fun h => h.notAlias _ _ _ _ access
   obtain ⟨b', bound', extra⟩ := frame.refBindings v (List.mem_of_find?_eq_some found) notPlain

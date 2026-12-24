@@ -174,7 +174,7 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
   | _, [] => pure []
   | sc, s :: rest => do
     let before ← takeExtra
-    let read ← caught (do
+    let (read, places) ← withPlaces <| caught (do
         match ← declaredStep r sc s with
         | some read => pure read
         | none => stmtStep r sc s)
@@ -189,6 +189,6 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
           | _ => pure []
         pure { out := [error], scope := sc.dynamics bound }
     let extra ← takeExtra
-    pure (before ++ extra ++ read.out ++ (← declaredBlock r read.scope rest))
+    pure (before ++ extra ++ places ++ read.out ++ (← declaredBlock r read.scope rest))
 
 end MojoGrimoire.Comptime

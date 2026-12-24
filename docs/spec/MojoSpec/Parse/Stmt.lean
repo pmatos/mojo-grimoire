@@ -126,7 +126,9 @@ with it (`addFun`), those of a later function of its name apart from those of
 the first (`plainSig`), and a
 generic method's with its struct, as `S.m` (`addStruct`), in the same way. The default values of parameters and the decorators
 are recorded with the program once its last declaration is read (`decls`), and
-so are the questions about the build that it imports (`withBuildImports`).
+so are the questions about the build that it imports (`withBuildImports`). Before
+all this, the uses of a test suite are read (`suiteTokens`), and each call of `vectorize` becomes the loops that it stands for
+(`vectorizeTokens`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
@@ -153,11 +155,11 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 1718885969809196420
 
-MojoGrimoire.Parse.decls 16692900632285877164
+MojoGrimoire.Parse.decls 16655929280518116866
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 14566175117174318809
+MojoGrimoire.Parse.parseTokens 4629735437257009616
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 

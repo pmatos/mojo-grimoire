@@ -97,7 +97,7 @@ private theorem enterPair {m : Machine} {r : Ref} (caller : Name) {fs}
     (held : partAt m.store r = some original) (named : r.loc = 0) :
     Executes (bindParams pairs 1 change.params [.place r]) m
       (fun env store => ScalarFrameAt true pairs store (funStart pairs change .flow).vars env) := by
-  let source : Env := [("source", ⟨⟨0, []⟩, false, .struct caller, false⟩)]
+  let source : Env := [("source", ⟨⟨0, []⟩, false, .struct caller, false, none⟩)]
   have root : StructRoot m.store r := ⟨caller, fs, by rw [named]; exact slot⟩
   have typed : ∀ p a, (p, a) ∈ change.params.zip [.place r] → ArgAt pairs source m.store p a true := by
     intro p a mem
@@ -111,12 +111,12 @@ private theorem enterPair {m : Machine} {r : Ref} (caller : Name) {fs}
 
 /-- A mutable struct borrow keeps the caller's root when passed whole. -/
 example : ScalarFrameAt true pairs #[original] (funStart pairs change .flow).vars
-    [("p", ⟨⟨0, []⟩, false, .struct "Pair", false⟩)] := by
-  let m : Machine := ⟨#[original], #[], 0⟩
+    [("p", ⟨⟨0, []⟩, false, .struct "Pair", false, none⟩)] := by
+  let m : Machine := (atStore #[original])
   let root : Ref := ⟨0, []⟩
-  have entry := (enterPair (m := m) (r := root) "Pair" rfl rfl rfl).run
+  have entry := (enterPair (m := m) (r := root) "Pair" rfl rfl rfl).run rfl
   have result : (bindParams pairs 1 change.params [.place root]).run m =
-      (.ok [("p", ⟨root, false, .struct "Pair", false⟩)], m) := rfl
+      (.ok [("p", ⟨root, false, .struct "Pair", false, none⟩)], m) := rfl
   rw [result] at entry
   exact entry.2
 
@@ -125,18 +125,18 @@ caller's enclosing value is incomplete. A write through that path
 preserves the callee frame and cleanup leaves the new field intact. -/
 example (ok : checkProgram pairs = .ok ()) (fuel : Nat) :
     ∃ after, FieldWrite pairs "Pair" left ["a"] (.int 7) #[container] after ∧
-      Executes (destroyOwned pairs fuel borrowed) ⟨after, #[], 0⟩
+      Executes (destroyOwned pairs fuel borrowed) (atStore after)
         (fun _ store => partAt store first = some (.int 7) ∧ Borrowed pairs borrowed store) := by
-  let m : Machine := ⟨#[container], #[], 0⟩
+  let m : Machine := (atStore #[container])
   have root : StructRoot m.store left := ⟨"Outer", _, rfl⟩
-  have entry := (enterPair (m := m) (r := left) "Outer" rfl rfl rfl).run
+  have entry := (enterPair (m := m) (r := left) "Outer" rfl rfl rfl).run rfl
   have result : (bindParams pairs 1 change.params [.place left]).run m = (.ok borrowed, m) := rfl
   rw [result] at entry
   obtain ⟨after, write⟩ := originalWhole.writeField ok root rfl firstField (.scalar (.int 7))
   have effect : OverwritesAt [first] borrowed m.store after :=
     write.overwrites root rfl originalWhole ⟨_, .head _, rfl⟩ (.head _)
   have frame := entry.2.overwrite effect (.inr ok)
-  refine ⟨after, write, (destroyOwnedScalar (m := ⟨after, #[], 0⟩) frame fuel).weaken ?_⟩
+  refine ⟨after, write, (destroyOwnedScalar (m := (atStore after)) frame fuel).weaken ?_⟩
   rintro _ store ⟨bindings, confined⟩
   obtain ⟨_, _, slot⟩ := write.root
   have same := (confined.structs slot).unchanged (by simp)
@@ -271,7 +271,7 @@ example (ok : checkProgram pairs = .ok ()) {m : Machine} (slot : m.store[0]? = s
       simp [RefApart, second, left, Diverge, List.cons_prefix_cons])⟩
   · intro n _
     have read : ReadOnly (evalExpr pairs n borrowed (.int 7)) m (.intLit 7) :=
-      fun depth => readInt pairs n borrowed 7 {m with depth}
+      fun depth => readInt pairs n borrowed 7 {m with depth, deferred := []}
     apply read.executes.weaken
     rintro _ _ ⟨rfl, rfl⟩
     exact ⟨⟨rfl, rfl⟩, .scalar (.intLit 7), ⟨_, _, slot⟩, original,
