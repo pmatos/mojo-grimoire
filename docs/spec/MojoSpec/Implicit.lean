@@ -31,6 +31,7 @@ import MojoSpec.Parse.OptionalValues
 import MojoSpec.Parse.Hashing
 import MojoSpec.Parse.AssertSource
 import MojoSpec.Parse.TestingSource
+import MojoSpec.Parse.BenchmarkSource
 import MojoSpec.Parse.SuiteTokens
 import MojoSpec.Parse.BitSource
 import MojoSpec.Parse.FunctionSource
@@ -185,6 +186,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.AssertSource "The asserts of std.testing" MojoSpec.Parse.AssertSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TestingSource "Test suites and values held back" MojoSpec.Parse.TestingSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.BenchmarkSource "Measuring how long a function takes" MojoSpec.Parse.BenchmarkSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SuiteTokens "The functions of a test suite" MojoSpec.Parse.SuiteTokens (level := 1)}
 

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.SystemCalls
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.Stmt
@@ -137,9 +138,12 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
   | .error _ => prog
   | .ok own =>
     let prog := if helpers.isEmpty then prog else mapFuns prog (FunDecl.mapIn id (bindDiscovery toks))
-    -- A suite reads the arguments of the program.
+    -- A suite reads the arguments of the program, and what measures a function
+    -- the clock, which the program itself need not import.
     let own := mapFuns own (FunDecl.mapIn id fun
       | .call "_arguments" [] => .call argumentsVar []
+      | .call "perf_counter_ns" [] => .call (Check.systemCallee "perf_counter_ns") []
+      | .call "sleep" [e] => .call (Check.systemCallee "sleep") [e]
       | e => e)
     let shifted := own.order.map fun
       | .struct i ms => Decl.struct (i + prog.structs.length) ms
@@ -151,6 +155,7 @@ def withBuildSources (toks : List Token) (prog : Program) : Program :=
       generics := prog.generics ++ own.generics
       defaults := prog.defaults ++ own.defaults
       markers := prog.markers ++ own.markers
-      signatures := prog.signatures ++ own.signatures }
+      signatures := prog.signatures ++ own.signatures
+      constants := prog.constants ++ own.constants.filter (·.owner.isSome) }
 
 end MojoGrimoire.Parse

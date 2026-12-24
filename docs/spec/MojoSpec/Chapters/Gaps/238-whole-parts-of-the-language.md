@@ -55,9 +55,10 @@ be unrecognized.
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
 - Of `std.testing`, `discover_tests` of every function anywhere but in
   `main`, and `assert_raises` with a type or a value of an error
-  ([#2053](https://github.com/pmatos/mojo-grimoire/issues/2053)); `vectorize`
-  ([#2054](https://github.com/pmatos/mojo-grimoire/issues/2054)); and what
-  `std.benchmark` measures
+  ([#2053](https://github.com/pmatos/mojo-grimoire/issues/2053)); a call of
+  `vectorize` that is not a line by itself or whose function is not a name
+  ([#2054](https://github.com/pmatos/mojo-grimoire/issues/2054)); and
+  `Bench.bench_function` of a function that takes no `Bencher`
   ([#2055](https://github.com/pmatos/mojo-grimoire/issues/2055)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).

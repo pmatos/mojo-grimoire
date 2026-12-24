@@ -130,7 +130,7 @@ def buildImports (prog : Program) : List (List String) :=
 suites and of the functions that hold a value back, each as one text. -/
 def helperImports (prog : Program) : List (List String) :=
   [("std.itertools", iterationFunctions), ("std.testing.suite", suiteNames), ("std.testing", ["assert_raises"]),
-    ("std.benchmark", heldBackFunctions)].filterMap fun (m, names) =>
+    ("std.benchmark", heldBackFunctions ++ benchmarkNames)].filterMap fun (m, names) =>
       let used := prog.imported.filter names.contains
       if used.isEmpty then none else some ["from " ++ m ++ " import " ++ ", ".intercalate used]
 

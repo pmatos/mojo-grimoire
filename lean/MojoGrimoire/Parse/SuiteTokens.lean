@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Brackets
+import MojoGrimoire.Parse.BenchmarkSource
 import MojoGrimoire.Parse.TestingSource
 
 /-!
@@ -208,8 +209,8 @@ def helperSources (toks : List Token) (prog : Program) : List String :=
   let parts := if asked.any (suiteParts.contains ·) || suite then [testResultSource, testReportSource, suiteReportSource] else []
   let more := (discoveredLists toks).zipIdx.map fun (which, k) => discoverSource prog which k
   let sources := parts ++ (if suite then [suiteSource (String.join more)] else []) ++
-    (asked.filter fun x => x != "TestSuite" && !suiteParts.contains x).map fun x =>
-      if x == "assert_raises" then assertRaisesSource else heldBackSource x
+    ((asked.filter fun x => x != "TestSuite" && !suiteParts.contains x && !benchmarkNames.contains x).map fun x =>
+      if x == "assert_raises" then assertRaisesSource else heldBackSource x) ++ benchmarkSources asked
   -- A type that the program declares itself hides the one of the library.
   suiteParts.foldl (init := sources) fun texts x =>
     if prog.structs.any (·.name == x) then texts.map (·.replace x ("_" ++ x)) else texts

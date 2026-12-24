@@ -229,8 +229,20 @@ def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSui
 (#2055), which a text of the library declares too. -/
 def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
 
+/-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
+is made of. -/
+def measuringNames : List Name := ["run", "Report", "Unit", "Batch"]
+
+/-- The names of `std.benchmark.bencher` (#2055): `Bench` and its settings. -/
+def benchNames : List Name :=
+  ["Bench", "BenchConfig", "BenchId", "Bencher", "BenchMetric", "BenchmarkInfo", "Format", "Mode", "ThroughputMeasure"]
+
+/-- The names of `std.benchmark` that measure functions, which a text of the
+library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
+def benchmarkNames : List Name := measuringNames ++ benchNames
+
 /-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
-def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions
+def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
 
 /-- The functions of `std.sys` that run instructions of the machine, which the
 model does not have. A program that calls one only where it is not reached is

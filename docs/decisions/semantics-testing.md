@@ -1,10 +1,12 @@
-# Current decisions: test suites and values held back
+# Current decisions: test suites and measurements
 
 This page continues [semantics.md](semantics.md) with `TestSuite` and
-`assert_raises` of `std.testing` (#2053), and `keep`, `black_box` and
-`clobber_memory` of `std.benchmark` (#2055). The rules and their probes are in
-[tests/sweep/test-suites](../../tests/sweep/test-suites/README.md) and
-[tests/sweep/hold-back](../../tests/sweep/hold-back/README.md).
+`assert_raises` of `std.testing` (#2053), and `keep`, `black_box`,
+`clobber_memory`, `run` and `Bench` of `std.benchmark` (#2055). The rules and
+their probes are in
+[tests/sweep/test-suites](../../tests/sweep/test-suites/README.md),
+[tests/sweep/hold-back](../../tests/sweep/hold-back/README.md) and
+[tests/sweep/benchmark](../../tests/sweep/benchmark/README.md).
 
 ## Texts in the language
 
@@ -37,8 +39,18 @@ agree on the times. The model writes `?` for the path, as the asserts do, and
 lets each test take one microsecond, the least that a report can show. The
 probes take both out of a report before they print it.
 
+How often `run` and `Bench` call a function depends on the times that they
+measure. In the model a call takes a tenth of a millisecond, for which the text
+sleeps (`MojoGrimoire.Parse.benchmarkSources`). It cannot take no time: a run
+with a least time would never end. It cannot take much more either, since the
+probes make up to 5000 calls in less than a second. A plain `run(f)`, which
+goes on for up to a minute on a machine, makes 68,886 calls, which take the
+model some seconds.
+
 ## What waits
 
+- `bench_function` of a function without a `Bencher`: a choice between two
+  methods with parameters in brackets (#1917).
 - A suite that is neither run nor abandoned is accepted. The compiler rejects
   it (`missingExplicitDestruction`), which needs types that do not die by
   themselves.

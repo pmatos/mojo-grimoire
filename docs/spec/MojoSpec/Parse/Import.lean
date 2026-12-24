@@ -31,13 +31,14 @@ library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
 `pack_bits`, `ArcPointer`, `Allocation`, `Layout`, `alloc` and `dealloc` of
 `std.memory`, `vectorize` of `std.algorithm` and of
 `std.algorithm.functional`, the test suites and `assert_raises` of `std.testing`, the
-functions of `std.benchmark` that hold a value back, the names of `std.ffi` that the section on C
+functions of `std.benchmark` that hold a value back or measure a function, the names of `std.ffi` that the section on C
 functions lists, and the questions about the build of `std.sys`, which the
 chapter on compile-time code describes. Those stand in inner modules of
 `std.sys` too, `exit` in `std.sys.terminate`, `prefetch` in
 `std.sys.intrinsics`, `size_of` and `align_of` in `std.sys.info`, and the names
 for tests and for values held back in `std.testing.suite` and
-`std.benchmark.compiler`. For files
+`std.benchmark.compiler`, and those that measure a function in
+`std.benchmark.benchmark` and `std.benchmark.bencher`. For files
 and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
@@ -81,7 +82,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 2701474005570814399
+MojoGrimoire.Parse.importable 3882012578355867951
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
