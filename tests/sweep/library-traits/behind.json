@@ -1,11 +1,9 @@
 {
   "note": "Probes of tests/sweep/library-traits/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "library-traits/at_dt": 1813,
     "library-traits/bb_method": 1331,
     "library-traits/bd_none": 1333,
     "library-traits/bd_reset_kept": 1333,
-    "library-traits/be_dt": 1813,
     "library-traits/bi_method": 1331,
     "library-traits/bm_bool": 1331,
     "library-traits/bm_int": 1331,

@@ -73,7 +73,6 @@
     "struct-lifecycle/q_own_move_field": 2051,
     "struct-lifecycle/q_static_m": 2051,
     "struct-lifecycle/r_generic_bound": 2051,
-    "struct-lifecycle/r_generic_trivial_bound": 2051,
     "struct-lifecycle/r_init_partial": 2051,
     "struct-lifecycle/r_not_deinitable": 2051,
     "struct-lifecycle/r_not_deinitable_field": 2051,

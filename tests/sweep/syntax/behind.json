@@ -45,7 +45,6 @@
     "syntax/as_type_arr_trail": 1600,
     "syntax/as_type_if": 1600,
     "syntax/ce_noeq_paren": 1600,
-    "syntax/ch_k4": 1600,
     "syntax/cm_local_deeper_str": 1600,
     "syntax/cm_local_same_str": 1600,
     "syntax/cm_struct_deeper_str": 1600,
