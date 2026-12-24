@@ -343,7 +343,11 @@ def primary (fuel : Nat) : P Term :=
         return .expr e
       let _ ← next
       pure (.expr (.list .unknown (← exprList n "]")))
-    | some (.sym "{") => let _ ← next; .expr <$> braces n [] []
+    | some (.sym "{") =>
+      if let some e ← comprehension? (expr n) (do orRest n (← andExpr n)) n then
+        return .expr e
+      let _ ← next
+      .expr <$> braces n [] []
     | some (.sym "t\"") => .expr <$> .call templateCall <$> templateParts n ""
     | some (.indent _) => fail "a line at the column of no statement"
     | _ => fail "expected an expression"

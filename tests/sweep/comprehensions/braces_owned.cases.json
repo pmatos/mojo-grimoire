@@ -1,0 +1,18 @@
+{"template": "braces.template", "cases": [
+{"name": "br_K", "statements": ["var s = {K(x) for x in range(3)}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 0", "new 1", "new 2", "del 1", "del 2", "del 0", "-- 3"]},
+{"name": "br_K_dup", "statements": ["var s = {K(1) for x in range(2)}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 1", "new 1", "del 1", "del 1", "-- 1"]},
+{"name": "br_K_key", "statements": ["var d = {K(x): x for x in range(2)}\nprint(\"--\", len(d))"], "outcome": "finished", "stdout": ["new 0", "new 1", "del 1", "del 0", "-- 2"]},
+{"name": "br_K_key_dup", "statements": ["var d = {K(1): x for x in range(2)}\nprint(\"--\", len(d))"], "outcome": "finished", "stdout": ["new 1", "new 1", "del 1", "del 1", "-- 1"]},
+{"name": "br_K_val", "statements": ["var d = {x: K(x) for x in range(2)}\nprint(\"--\", len(d))"], "outcome": "finished", "stdout": ["new 0", "new 1", "del 1", "del 0", "-- 2"]},
+{"name": "br_K_both", "statements": ["var d = {K(x): K(x + 10) for x in range(2)}\nprint(\"--\", len(d))"], "outcome": "finished", "stdout": ["new 0", "new 10", "new 1", "new 11", "del 1", "del 11", "del 0", "del 10", "-- 2"]},
+{"name": "br_K_copy", "statements": ["var a = K(1)\nvar s = {a for x in range(2)}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 1", "copy 1", "copy 1", "del 101", "del 1", "del 101", "-- 1"]},
+{"name": "br_K_copy_key", "statements": ["var a = K(1)\nvar b = K(2)\nvar s = {a: b for x in range(2)}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 1", "new 2", "copy 1", "copy 2", "copy 1", "copy 2", "del 101", "del 102", "del 2", "del 1", "del 101", "del 102", "-- 1"]},
+{"name": "br_K_iter", "statements": ["var l = [K(1), K(2)]\nprint(\"--\")\nvar s = {k for k in l}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 1", "new 2", "--", "copy 1", "copy 2", "del 1", "del 2", "del 101", "del 102", "-- 2"]},
+{"name": "br_K_var", "statements": ["var l = [K(1), K(2)]\nprint(\"--\")\nvar s = {k^ for var k in l}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 1", "new 2", "--", "copy 1", "copy 2", "del 1", "del 2", "del 101", "del 102", "-- 2"]},
+{"name": "br_K_unused", "statements": ["_ = {K(x) for x in range(1)}\nprint(\"--\")"], "outcome": "finished", "stdout": ["new 0", "del 0", "--"]},
+{"name": "br_K_mixed_iter", "statements": ["var l = [K(1), K(2)]\nprint(\"--\")\nvar s = {k: k.n for k in l if k.n > 1}\nprint(\"--\", len(s))"], "outcome": "finished", "stdout": ["new 1", "new 2", "--", "copy 2", "del 1", "del 2", "del 102", "-- 1"]},
+{"name": "br_K_loop", "statements": ["for k in {K(x) for x in range(2)}:\n    print(k.n)\nprint(\"--\")"], "outcome": "finished", "stdout": ["new 0", "new 1", "0", "del 0", "1", "del 1", "--"]},
+{"name": "br_K_ret_len", "statements": ["print(len({K(x): K(x) for x in range(2)}))\nprint(\"--\")"], "outcome": "finished", "stdout": ["new 0", "new 0", "new 1", "new 1", "del 1", "del 1", "del 0", "del 0", "2", "--"]},
+{"name": "br_K_get", "statements": ["print({x: K(x) for x in range(2)}[1].n)\nprint(\"--\")"], "outcome": "finished", "stdout": ["new 0", "new 1", "1", "del 1", "del 0", "--"]},
+{"name": "br_K_two", "statements": ["print(len({K(1) for x in range(1)}), len({K(2) for x in range(1)}))\nprint(\"--\")"], "outcome": "finished", "stdout": ["new 1", "del 1", "new 2", "del 2", "1 1", "--"]}
+]}

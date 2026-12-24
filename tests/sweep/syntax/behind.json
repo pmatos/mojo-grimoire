@@ -150,7 +150,6 @@
     "syntax/mo_deco_pass": 1600,
     "syntax/mo_field_ct": 1600,
     "syntax/mo_sameline_var": 1600,
-    "syntax/nl_bracecomp": 1600,
     "syntax/nl_def_brackets": 1600,
     "syntax/nl_def_params": 1600,
     "syntax/nl_typeof_comma": 1600,
