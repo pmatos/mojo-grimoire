@@ -317,7 +317,7 @@ theorem execInitializerWhile
   | succ n ih =>
     have smaller := calls.mono (Nat.le_succ n)
     rw [execWhile]
-    unfold loopTest
+    rw [loopTest_eq]
     apply (test input calls.ordinary n (Nat.lt_succ_self _)).noReturn.bind
     rintro _ state ⟨⟨b, rfl, taken⟩, grown⟩
     have post := input.post grown

@@ -45,7 +45,7 @@ def genFeatures : G Features := do
          numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
          tuples := ← chance 1 2, optionals := ← chance 1 2, conditionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2,
          keywords := ← chance 1 2, views,
-         library := ← chance 1 2, comprehensions := ← chance 1 2 }
+         library := ← chance 1 2, comprehensions := ← chance 1 2, dicts := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -145,6 +145,18 @@ def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
     if (heldTy? v.ty).isSome && v.minLen == 0 && (← lift (chance 1 2)) then
       let body := folds { v with minLen := 1 }
       return if body.isEmpty then [] else [.ifElse (.place (.var v.name)) body []]
+    if let some (k, u) := pairTys? v.ty then
+      if isScalar u && (← lift (chance 1 2)) then return [.print [.place (.var v.name)]]
+      let (i, x) ← lift do pure (← fresh "i", ← fresh "x")
+      let loop (t : Ty) (source : Expr) (body : List Stmt) : Stmt :=
+        Head.loop { binding := .plain, source, bound := [{ name := x, ty := t }] } body
+      if ← lift (chance 1 2) then
+        let keys ← lift (pick [.place (.var v.name), .method (.var v.name) "keys" []] (.int 0))
+        return [loop k keys (fold sh.verbose (.place (.var x)) k),
+          loop u (.method (.var v.name) "values" []) (folds { name := x, ty := u })]
+      let body := fold sh.verbose (.place (.field (.var i) "key")) k ++
+        .refDecl x (.place (.field (.var i) "value")) :: folds { name := x, ty := u }
+      return [Head.loop { binding := .plain, source := .method (.var v.name) "items" [], bound := [{ name := i, ty := u }] } body]
     let some u := rowTy? v.ty | pure (folds v)
     if !env.features.fors || env.copying (.list u) == .none || (← lift (chance 1 2)) then return folds v
     let x ← lift (fresh "x")
@@ -226,6 +238,11 @@ def genProgram (sh : Shape := {}) : G Program := do
     let ts := env.structs.map (.struct ·.name) ++ env.tuples ++ env.optionals
     if !ts.isEmpty then
       env := { env with elems := (← (List.range 2).mapM fun _ => pick ts .int).eraseDups }
+  if features.dicts then
+    let keys := [Ty.int, .int] ++ (features.numbers.filter (·.isInt)).map .num ++ if features.strings then [.string, .string] else [.bool]
+    let owned := ((env.structs.map fun si => Ty.struct si.name) ++ env.tuples ++ env.optionals).filter (env.copying · != .none)
+    let ts ← (List.range (← between 1 2)).mapM fun _ => do pure (dictTy (← pick keys .int) (← pick (env.scalars ++ owned ++ owned) .int))
+    env := { env with dicts := ts.eraseDups }
   let nf ← if features.calls then between 1 4 else pure 0
   let mut funs : List FunDecl := []
   for i in List.range nf do

@@ -55,7 +55,7 @@ theorem evalListMethod {prog : Program} {env : Env} {m : Machine} {x name : Name
         rw [root]
         have notPointer : (name == Check.pointerMaker) = false := by rcases plain with rfl | rfl <;> rfl
         simp only [notPointer, Bool.false_eq_true, ite_false]
-        have notBuffer : (name == "unsafe_ptr" || name == "unsafe_ptr_mut") = false := by
+        have notBuffer : ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains name = false := by
           rcases plain with rfl | rfl <;> rfl
         simp only [notBuffer, Bool.false_eq_true, ite_false]
         apply (readListRoot slot).bindExec

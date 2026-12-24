@@ -106,6 +106,7 @@ theorem writeInitializerParam {name : Name} {loc fuel : Nat} {m : Machine} {p : 
     intro _ state stored
     have written := grown.trans (Overwrites.setCell target slot held (typed.toScalar scalar).narrow)
     have full := (WholeValue.scalar (prog := prog) held).notEmpty
+    refine Executes.unlessKeptOver (fun _ => stored ▸ written) ?_
     simp only [full]
     exact (destroyScalar held prog k state).executes.weaken fun _ _ ⟨_, same⟩ => by rw [same, stored]; exact written
 
