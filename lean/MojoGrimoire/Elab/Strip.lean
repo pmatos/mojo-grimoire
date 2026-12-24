@@ -284,7 +284,7 @@ theorem stripExpr_ite_clearEarly (c : Prop) [Decidable c] (e : Expr) :
 /-- Elaborating an assignment only inserts drops. -/
 theorem stripBlock_elabAssign (ctx : Ctx) (p : Place) (e : Expr) (after : List Place) :
     stripBlock (elabAssign ctx p e after) = stripStmt (.assign p e) := by
-  simp only [elabAssign]
+  simp only [elabAssign, elabAssignWith]
   split <;> simp [stripBlock, stripStmt, stripBlock_dropsAfter, stripExpr_beforeStore, stripExpr_dropsLast,
     stripExpr_buildInPlace,
     stripExpr_ite_clearEarly, stripExpr_elabExpr, stripPlace_elabPlace]

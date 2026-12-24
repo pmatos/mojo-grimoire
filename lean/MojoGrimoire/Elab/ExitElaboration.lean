@@ -144,9 +144,9 @@ theorem lateIndexSlots_exits (g : Bool) (p : Place) :
   have typed (q : Place) : placeTyOf (ctx.withExits x).prog (ctx.withExits x).env q = placeTyOf ctx.prog ctx.env q := rfl
   induction p using lateIndexSlots.induct (ctx := ctx) (getters := g) <;> simp_all only [lateIndexSlots] <;> rfl
 
-theorem elabAssign_exits (p : Place) (e : Expr) (after : List Place) :
-    elabAssign (ctx.withExits x) p e after = elabAssign ctx p e after := by
-  simp only [elabAssign, mayRefer_exits, replacesField_exits, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, buildPlaces_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
+theorem elabAssignWith_exits (old : List Place) (p : Place) (e : Expr) (after : List Place) :
+    elabAssignWith (ctx.withExits x) old p e after = elabAssignWith ctx old p e after := by
+  simp only [elabAssignWith, mayRefer_exits, replacesField_exits, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, buildPlaces_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
     storedSlots_exits, keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]
   rfl

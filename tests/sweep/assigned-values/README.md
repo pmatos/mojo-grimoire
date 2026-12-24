@@ -60,7 +60,14 @@ it.
    replaces only later is still needed if the call raises, so it dies after
    the call, not before it (`rd_*`, `rs_mut`, `rs_mut_field`, `rs_field`).
    That holds for every statement with such a call, not only for assignments
-   (`rd_stmt`, `rd_var`).
+   (`rd_stmt`, `rd_var`). The call may read that value itself. In
+   `a = f(a)`, `a` keeps its value while `f` runs when any part of it is read
+   after an error, by the handler, a cleanup, the caller or a later statement:
+   a `var` parameter then gets a copy, not `a` itself (`ko_after_*`,
+   `ko_handler_*`, `ko_finally_*`, `ko_mut_*`, `ko_part`, `ko_int*`). When
+   nothing reads it after an error, `a` moves there (`ko_unread_*`,
+   `ko_again_*`). A field is always copied, since its variable must die whole
+   (`ko_field*`, `ko_out_*`).
 
 80 random programs with such assignments to variables, fields and elements,
 in branches, loops and `mut` parameters, gave rules 5 and 7. Before
@@ -81,11 +88,12 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
 - `rs_*`: a call that may raise. `ru_*`: the same for a variable declared
   without a value, and with several arguments that die.
 - `rd_*`: what is replaced after a call that may raise.
+- `ko_*`: a call that may raise and reads what it replaces.
 - `ss_*`: a place assigned to itself.
 
 ## Status
 
-The model agrees with 154 of the 162 probes. The other 8 are in
+The model agrees with 178 of the 192 probes. The other 14 are in
 `behind.json`, by cause:
 
 - Rule 4, the last use of `p` as the argument of a `var` parameter: the model
