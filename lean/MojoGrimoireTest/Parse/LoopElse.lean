@@ -22,7 +22,10 @@ private def pre : List String :=
    "def e(n: Int) -> Int:", "    print(\"e\", n)", "    return n",
    "def leave(b: Bool):", "    var t = T(1)", "    for i in range(2):", "        if b:",
    "            break", "    else:", "        print(\"e\")", "        print(t.n)", "        return",
-   "    print(\"after\")"]
+   "    print(\"after\")",
+   "struct Q:", "    var t: T", "    def __init__(out self):", "        self.t = T(5)",
+   "    def __getitem__(self, i: Int) -> T:", "        print(\"get\", i)", "        return self.t",
+   "    def __setitem__(mut self, i: Int, v: T):", "        print(\"set\", i, v.n)"]
 
 /-- The source of `pre` and a `main` whose body is `body`. -/
 private def source (body : List String) : String :=
@@ -88,6 +91,10 @@ private def printsBack (body : List String) : Bool :=
   some (.finished ["e 1", "7", "e 1", "8"])
 #guard runMain ["var xs: List[Int] = [5, 6]", "for xs[e(1)] in range(5):", "    if xs[1] == 1:", "        break",
     "    continue"] == some (.finished ["e 1", "e 1"])
+
+-- Of a place that a setter stores back, only the index runs before the loop goes on.
+#guard runMain ["var q = Q()", "for q[e(1)].n in range(1):", "    pass", "print(\"x\")"] ==
+  some (.finished ["e 1", "get 1", "set 1 0", "del 0", "e 1", "del 5", "x"])
 
 -- A value is no place that a loop can assign to.
 #guard rejected ["for e(1) in range(2):", "    pass"] matches some (.immutablePlace _)

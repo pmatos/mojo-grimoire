@@ -37,6 +37,13 @@ def testedLoop (first : List Stmt) (test : Expr) (body : List Stmt) : Stmt :=
   if first.isEmpty then .whileLoop test body
   else .whileLoop (.bool true) (first ++ .ifElse test [] [.loopExit .breakLoop] :: body)
 
+/-- Infers the statement `s`, which is no loop and no `if`, before the statements `rest`
+of its block, once the calls in it are bound (`bindCalls`, #1740). -/
+def BodyScope.inferStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+    List Stmt × TyEnv :=
+  (sc.caseStmt env s rest).getD
+    (sc.inferSimple env (bindCalls sc.prog env (env.entering sc.prog s)) rest)
+
 mutual
 /-- Infers inside the statements of a block, in order, each simple one as
 `BodyScope.inferSimple` says, once the calls in it are bound (`bindCalls`,
@@ -97,9 +104,18 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     let inner := if c == .call "$try" [] then { env with guarded := true } else env
     first ++ .ifElse (inferCond prog env c) (inferBlock prog result out inner a)
       (inferBlock prog result out env b) :: inferBlock prog result out env rest
+  | .refDecl x (.place p) :: .assign q e :: rest =>
+    match storedLate prog env x p e with
+    | some found =>
+      let (here, env) := found.foldl (init := (([] : List Stmt), env)) fun (ss, env) s =>
+        let (here, env) := BodyScope.inferStmt { prog, result, out } env s rest
+        (ss ++ here, env)
+      here ++ inferBlock prog result out env rest
+    | none =>
+      let (here, env) := BodyScope.inferStmt { prog, result, out } env (.refDecl x (.place p)) (.assign q e :: rest)
+      here ++ inferBlock prog result out env (.assign q e :: rest)
   | s :: rest =>
-    let (here, env) := (BodyScope.caseStmt { prog, result, out } env s rest).getD
-      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
+    let (here, env) := BodyScope.inferStmt { prog, result, out } env s rest
     here ++ inferBlock prog result out env rest
 
 /-- What inference makes of the block of each case of a `match`, whose

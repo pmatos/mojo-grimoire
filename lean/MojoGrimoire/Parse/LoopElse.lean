@@ -92,7 +92,7 @@ def loopParts (byCase : Bool) (c : Expr) (body : List Stmt) : List Stmt × Expr 
     | _ => false
   let (first, rest) := body.span (!exits ·)
   let hidden := hidden || first.any fun
-    | .refDecl x _ => x.startsWith placeName
+    | .refDecl x _ | .decl x _ _ => x.startsWith placeName
     | _ => false
   match c, hidden, rest with
   | .bool true, true, .ifElse test _ _ :: rest => (first, test, rest)

@@ -72,6 +72,16 @@ def keptTarget (prog : Program) (env : TyEnv) (h : Name) (k : Nat) (p : Place) :
   | p => if hasIndex prog env p && !(env.lateField prog p && env.ofValue prog p) then
       ([.refDecl kept (.place p)], .var kept) else ([], p)
 
+/-- What a `for` that assigns the value `e` to the place `p` runs in each round, where a
+setter stores that place back (`storedTarget`, #1819): only what the indices run is
+kept, in variables whose names start with `x`, and the place is found when the value
+is assigned to it. -/
+def storedLate (prog : Program) (env : TyEnv) (x : Name) (p : Place) (e : Expr) : Option (List Stmt) :=
+  if x.startsWith placeName && env.locatedLast prog p then
+    let (ss, p) := keptPart prog env x p
+    some (ss ++ [.assign p e])
+  else none
+
 /-- What the places that the pattern `ms` assigns to keep, in the order of
 the text. -/
 def keptTargets (prog : Program) (env : TyEnv) (ms : List Stmt) : List Stmt :=

@@ -24,7 +24,7 @@ no block are the section before.
 A function that returns a reference borrows a returned
 $`p\,\hat{}`: it is the place $`p\,\hat{}` (`borrowReturned`).
 
-:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.testedLoop
+:::readable MojoGrimoire.Parse.inferBlock MojoGrimoire.Parse.inferCases MojoGrimoire.Parse.BodyScope.inferStmt MojoGrimoire.Parse.testedLoop
 *Definition: statements and blocks.*
 The header of `for x in r:` takes a range value in the enclosing
 scope. It declares a private cursor initialized with a copy of that

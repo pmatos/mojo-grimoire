@@ -166,9 +166,10 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
     let inner := if b == .plain then outer.counter x element else outer.push x element
     ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
 
-/-- Whether the statement `s` binds the place that a loop assigns to (`placeName`). -/
+/-- Whether the statement `s` binds the place that a loop assigns to (`placeName`), or
+an index of it. -/
 def bindsPlace : Stmt → Bool
-  | .refDecl x _ => x.startsWith placeName
+  | .refDecl x _ | .decl x _ _ => x.startsWith placeName
   | _ => false
 
 /-- The loop `loop` with the body `body`. A body that first finds the place that each
@@ -177,11 +178,10 @@ and so once more than there are elements, when the iterator gives values. One th
 gives references to them is asked first. -/
 def ForLoop.run (loop : ForLoop) (body : List Stmt) : Stmt :=
   let (before, rest) := body.span (!bindsPlace ·)
-  match rest with
-  | found :: rest =>
-    if loop.next.any (· matches .refDecl ..) then .whileLoop loop.more (loop.next ++ body) else
-    .whileLoop (.bool true) (before ++ found :: .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
-  | [] => .whileLoop loop.more (loop.next ++ body)
+  let (found, rest) := rest.span bindsPlace
+  if found.isEmpty || loop.next.any (· matches .refDecl ..) then .whileLoop loop.more (loop.next ++ body) else
+  .whileLoop (.bool true)
+    (before ++ found ++ .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
 
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/

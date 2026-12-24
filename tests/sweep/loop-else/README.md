@@ -81,6 +81,13 @@ which 25 are recorded (`r_*`).
     (`ti_list`, `ti_dict_keys`, `ti_set`, `ti_span`, `ti_rev_list`). The place is
     then found once for each element.
 
+  A field of a subscript that a setter stores back, as in `for q[f()].n in xs`, is no
+  place to find: only the calls in its index run at that time, and getter,
+  assignment and setter all run when the value is assigned (`ts_range`,
+  `ts_nested`, `ts_elem`, `ts_own`). So at the end of a range the index is
+  computed once more, but the getter is not called (`ts_empty`, `ts_const_empty`),
+  and a variable in the index is read when the value is assigned (`ts_var`).
+
   `break` skips the last time (`tf_oob_break`, `tf_call_break_else`), and `continue` does not
   (`tf_call_continue`). A field of a variable needs nothing found.
 - The value stays after the loop (`t_break_elem`), and an empty loop assigns
@@ -89,7 +96,7 @@ which 25 are recorded (`r_*`).
   not converted: an `Int` for a `Float64` element is `typeMismatch`
   (`t_conv`).
 - A subscript with a setter is not such a place (`immutablePlace`,
-  `t_getter`), nor is a value (`t_lit`, `t_call`) or a borrowed one
+  `t_getter`, `ts_whole`), nor is a value (`t_lit`, `t_call`) or a borrowed one
   (`t_readonly`).
 
 ## Where the compiler is likely wrong
@@ -129,13 +136,14 @@ is accepted. It has a draft report (#177).
 `T` prints when it is made, copied and destroyed. `w_*` and `f_*` are `while`
 and `for` with an `else`, `x_*` where values die and what is initialized
 around it, and `t_*` the targets. `tf_*` are more forms
-of targets, over a range or a list, and `ti_*` the kinds of iterators. In both `e`
+of targets, over a range or a list, `ti_*` the kinds of iterators, and `ts_*`
+subscripts with a setter. In these `e`
 prints its argument and returns it, so it shows when the target is evaluated.
 
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 26
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 27
 probes on which it is behind:
 
 - several targets of which one is a place, such as `for (e(1), xs[0]) in …`
@@ -145,7 +153,7 @@ probes on which it is behind:
 - a field of a value, which it assigns to (`tf_val_call_field`);
 - a target whose call can raise (`tf_raise*`, see above);
 - a source of which it does not know the type (`tf_ty_src_first`), and iterators
-  that the program declares (`ti_own*`, #2047);
+  that the program declares (`ti_own*`, `ts_own`, #2047);
 - moves into an array literal, which are missing without a target too
   (`tf_call_T_lit`, `tf_ref_fn_T_copyvar`), and a copy of a place into itself
   (`tf_call_T_same`).
