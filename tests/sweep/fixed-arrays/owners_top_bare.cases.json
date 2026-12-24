@@ -1,0 +1,5 @@
+{"template": "owners_top_bare.template", "cases": [
+{"name": "am_param_T", "statements": ["def f[T: Writable & Copyable, n: Int](a: Array[T, n]):\n    print(n, a)\n\n\ndef main():\n    var a: Array[String, 2] = [\"x\", \"y\"]\n    f(a)"], "outcome": "finished", "stdout": ["2 [x, y]"]},
+{"name": "ow_ar_default_gen", "statements": ["def f[T: Defaultable & Movable & Deinitable, n: Int]() -> Int:\n    var a = Array[T, n]()\n    return len(a)\n\n\ndef main():\n    print(f[Int, 3]())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "ow_ar_fw_order", "statements": ["def f(i: Int) -> T:\n    return T(i)\n\n\ndef main():\n    var a = Array[T, 3](fill_with=f)\n    print(\"--\")\n    print(a[2].n)"], "outcome": "finished", "stdout": ["new 0", "new 1", "new 2", "--", "2", "del 0", "del 1", "del 2"]}
+]}

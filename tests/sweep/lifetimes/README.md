@@ -76,5 +76,6 @@ wrong.
 
 ## Status
 
-Every probe is recorded, and the rule explains each result. The model does not
-know `exit` or pointers, so it is behind on all 246 (`behind.json`).
+Every probe is recorded, and the rule explains each result. The model has rule
+1 ([exit](../exit/README.md) has more probes of it). The
+probes in `behind.json` need pointers.

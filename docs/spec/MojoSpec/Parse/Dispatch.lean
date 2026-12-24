@@ -63,11 +63,14 @@ called on a place: the method's call with the place first, as `self`,
 then the other arguments, and the method's result as its type.
 :::
 
-:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.otherParam
+:::readable MojoGrimoire.Parse.declaredMethod MojoGrimoire.Parse.otherParam MojoGrimoire.Parse.operatorCall
 *Definition: the methods an operator may call.* A struct type declares a
 method by its name. The reflected method of a binary operator, called on
 its right operand, is `MojoGrimoire.Check.reflectedMethod`. The parameter that takes a binary operator's other operand is
-the single operand after `self`. The `out` result does not count
+the single operand after `self`. `__pow__` may have a third parameter, with a
+default. In the body of a trait's own method the operand is a value that
+implements the trait, and the operator is a call of the method on that value.
+The `out` result does not count
 when choosing between a forward and a reflected operator, including
 an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
@@ -91,11 +94,13 @@ excluded constructs. A call of the prelude `String` gives a String
 regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
-subscript of a list is not. It keeps, too, the structs that the
-program's declarations resolve in their order (`resolvedInOrder`), the
-places that each reference is bound to, and
-what a `raise` means there: the type that the function raises, whether a handler
-is around it, and the variable of the handler that it stands in.
+subscript of a list is not. A pointer made to a value that no variable holds has
+a type of its own, so what it points to has one too. Inference keeps, too, the
+structs that the program's declarations resolve in their order
+(`resolvedInOrder`), the places that each reference is bound to,
+what a `raise` means there, that is, the type that the function raises, whether a
+handler is around it, and the variable of the handler that it stands in, and, in a
+case of a `match`, the parts that the names of its pattern stand for.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -104,11 +109,13 @@ For a returned reference, this depends on the mutability of its origins.
 An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
-or `ref` ones passed what may change. Only what may change is passed to a
+or `ref` ones passed what may change. A name of a pattern without `ref`
+names what may not. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
 So may a subscript of a struct with a setter, which stores the changed
 value back.
-The target of a pointer may change when the pointer may change it.
+The target of a pointer may change when the pointer may change it. The value of
+a shared owner may always change.
 :::
 
 :::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -118,11 +125,11 @@ fits its parameter, else the reflected method of $`b`'s struct when $`a`
 fits its parameter, whatever $`a`'s type, its own included, else the
 method of $`a`'s struct, whose misfit validation reports; with no
 method of $`a`'s struct and no reflected method that fits, the operator
-stays as it is. A comparison default and a differently shaped source
-method compete before each direction is tested. When the forward
-method is ambiguous, a unique reflected match wins. A reflected overload
-with no candidate reports `noMatchingMethod` if there is no forward
-method. The two inputs exclude an `out` result, even if it is written
+stays as it is. The overloads of a method, the default of a comparison
+among them, compete before each direction is tested. When the forward
+method is ambiguous, or none of its overloads fits, a unique reflected match
+wins. When neither direction has one method that fits, the error is that of
+the forward one. The two inputs exclude an `out` result, even if it is written
 first. A function operand may fit through the same conversions as a
 function argument. A method fits only when its receiver and its other
 operand can be passed with their conventions: a `mut` parameter, `self`
@@ -198,35 +205,34 @@ MojoGrimoire.Parse.callOfCallable 751034221165176112
 
 MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
-MojoGrimoire.Parse.otherParam 7688086069475894208
+MojoGrimoire.Parse.otherParam 14677978631574399620
 
-MojoGrimoire.Parse.TyEnv 16530552510780658981
-
+MojoGrimoire.Parse.TyEnv 10805201356292539304
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
 MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 1564816188920539553
+MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
-MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
+MojoGrimoire.Parse.TyEnv.mutableAt 13146614005395981679
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
+MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 
-MojoGrimoire.Parse.chooseBinary 8542944342238075348
+MojoGrimoire.Parse.chooseBinary 2536118881008998199
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Parse.borrowedTransfer 2851006482523123299
 
-MojoGrimoire.Parse.toBool 17654887495682290899
+MojoGrimoire.Parse.toBool 436326567360570212
 
 MojoGrimoire.Parse.borrowedOperand 14513279245883313952
 
@@ -245,6 +251,8 @@ MojoGrimoire.Check.subscriptType 15409164397495447654
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
+
+MojoGrimoire.Parse.operatorCall 1349059559253874890
 
 MojoGrimoire.Parse.ErrorScope 8923418619991769966
 ```

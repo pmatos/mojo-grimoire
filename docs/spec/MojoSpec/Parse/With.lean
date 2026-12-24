@@ -56,12 +56,14 @@ manager.
   every other way out to the plain one.
 :::
 
-:::readable MojoGrimoire.Parse.errorExit? MojoGrimoire.Parse.takesError MojoGrimoire.Parse.TyEnv.errorExitAt?
+:::readable MojoGrimoire.Parse.errorExit? MojoGrimoire.Parse.takesError MojoGrimoire.Parse.neverExit MojoGrimoire.Parse.TyEnv.errorExitAt?
 *Definition: the `__exit__` for errors.* It is chosen before the type of the
 error is known: it is the only `__exit__` that can be called with one
 argument by position, whatever type its parameter has. One that takes the
 error `mut` or by keyword only, or that needs another argument, is none. When
-two of them fit, neither is called, and the plain one runs on an error too.
+two of them fit, neither is called, and the plain one runs on an error too. One
+with parameters in brackets is not called when a bound is a trait such as
+`Writable`, which not every error has, or beside one that fits without them.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.errorHandler MojoGrimoire.Parse.exitErrorTy
@@ -97,7 +99,7 @@ MojoGrimoire.Parse.structOf 13980478851819239508
 
 MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
 
-MojoGrimoire.Parse.TyEnv.entering 1820076797104982076
+MojoGrimoire.Parse.TyEnv.entering 4069412629534967746
 
 MojoGrimoire.Parse.TyEnv.entersInRegisters 17166591056399310258
 
@@ -120,4 +122,6 @@ MojoGrimoire.Parse.TyEnv.enteringBody 7854777682139254076
 MojoGrimoire.Parse.TyEnv.errorExitAt? 15293538017442139118
 
 MojoGrimoire.Parse.exitErrorTy 18072822236811147166
+
+MojoGrimoire.Parse.neverExit 17656419039097270386
 ```

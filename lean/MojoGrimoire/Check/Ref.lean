@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Expr
 import MojoGrimoire.Check.ShownSteps
 import MojoGrimoire.Core.Conditional
+import MojoGrimoire.Core.TextTemplate
 
 /-!
 The checking of references: what a `ref` binding or a returned reference may
@@ -60,6 +61,18 @@ def returnsPart : Expr → Bool
   | .withDrops e _ _ _ => returnsPart e
   | _ => false
 
+/-- Whether the expression `e` is a call that cuts a text into a list: the
+list shows what the text holds, whatever its elements are (#1820). -/
+def cutsText : Expr → Bool
+  | .call f _ => (stringOp f matches some (.pieces ..))
+  | .withDrops e _ _ _ => cutsText e
+  | _ => false
+
+/-- Whether `t` is the type of an iterator over a list of views. -/
+def iteratesViews : Ty → Bool
+  | .listIter t _ => isView t
+  | _ => false
+
 /-- Install the origins and lifetime of an explicit binding or a call
 that supplies a place, without evaluating any operands. A reference that
 a call returns points to a part of its origins that only the callee knows
@@ -67,7 +80,7 @@ a call returns points to a part of its origins that only the callee knows
 def bindReference (prog : Program) (x : Name) (e : Expr) (t : Ty) (origins : List Place)
     (m : Bool) : CheckM Unit := do
   let shapes ← refShapes prog e
-  let shapes ← if isView t then viewShapes prog e shapes x
+  let shapes ← if isView t || iteratesViews t || cutsText e then viewShapes prog e shapes x
     else if returnsPart e then do
       let steps ← shownSteps prog false x e
       pure (shapes.map fun (y, s) => (y, s ++ steps ++ [.part x]))
@@ -172,7 +185,7 @@ can name when a function or an initializer returns it: `Int`, `Bool` and a
 register-passable struct are returned in registers (#1594). -/
 def registerValue (prog : Program) : Ty → Bool
   | .num _ | .bool => true
-  | .struct s => (findStruct prog s).any passedInRegisters
+  | .struct s => isTemplateName s || (findStruct prog s).any passedInRegisters
   | _ => false
 
 /-- The type, origins and mutability of the reference that `e` names, in
@@ -235,6 +248,11 @@ def refTarget (prog : Program) (fn : Name) (e : Expr) (expected : Option Ty := n
     let t ← typeArg prog e (atOnce := true)
     if registerValue prog t then throw (CheckError.escapingReference fn)
     throw CheckError.notAReference
+
+/-- Whether `e` is an element that a pattern takes out of its tuple. -/
+def patternPart : Expr → Bool
+  | .place (.field (.var h) _) => isUnpacked h
+  | _ => false
 
 /-- The type of the reference that the returned expression `e` gives, in
 the function `fn`, and the location it names once the result type is

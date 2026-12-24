@@ -36,7 +36,8 @@ module, and does nothing.
 :::readable MojoGrimoire.Parse.blockWords MojoGrimoire.Parse.catchesType MojoGrimoire.Parse.renameCompound MojoGrimoire.Parse.renameLine MojoGrimoire.Parse.renameLine.renameLineIn
 *Rule: blocks.* A nested function is bound in the block that holds it, and its
 parameters in its body. The variables of `for`, of `except e` and of
-`with x as y` are bound in the body alone. In `except n:`, `n` is the type to
+`with x as y` are bound in the body alone. The names of a pattern are bound in the block of its case. In
+`except n:`, `n` is the type to
 catch when it is the bare name of a struct, and a new variable otherwise.
 :::
 
@@ -62,15 +63,15 @@ MojoGrimoire.Parse.renameHeader 11322856496654507817
 
 MojoGrimoire.Parse.importError 2732816346610835139
 
-MojoGrimoire.Parse.renameImport 14465511371953495262
+MojoGrimoire.Parse.renameImport 11722598785566339201
 
 MojoGrimoire.Parse.renameSimple 2007580872942164346
 
-MojoGrimoire.Parse.blockWords 15683331582637472776
+MojoGrimoire.Parse.blockWords 12330602894032063945
 
 MojoGrimoire.Parse.catchesType 13251855601290983070
 
-MojoGrimoire.Parse.renameCompound 18181083653648508458
+MojoGrimoire.Parse.renameCompound 12887549061460867190
 
 MojoGrimoire.Parse.renameLine 9841346698406309349
 
@@ -78,7 +79,7 @@ MojoGrimoire.Parse.renameLine.renameLineIn 903623871929288724
 
 MojoGrimoire.Parse.renameDeclared 11354686202883187808
 
-MojoGrimoire.Parse.renameLines 10228811882138390654
+MojoGrimoire.Parse.renameLines 14119502878584381516
 
 MojoGrimoire.Parse.renameItem 4532340580368881597
 ```

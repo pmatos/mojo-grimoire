@@ -43,7 +43,7 @@ on the system.
 :::readable MojoGrimoire.Interp.writeText
 *Rule: writing.* What is written to the standard output is printed, in order with
 what `print` prints. What is written to the standard error output is kept
-apart. What a program writes to a file that it opened only to read is lost, and
+apart, and is lost at compile time. What a program writes to a file that it opened only to read is lost, and
 nothing is raised.
 :::
 
@@ -83,7 +83,7 @@ MojoGrimoire.Interp.readBytes 15935822166934749630
 
 MojoGrimoire.Interp.seekFrom 13532178605413533755
 
-MojoGrimoire.Interp.writeText 8419846020114480410
+MojoGrimoire.Interp.writeText 10929985735030661056
 
 MojoGrimoire.Interp.inputLine 6845825747945579981
 

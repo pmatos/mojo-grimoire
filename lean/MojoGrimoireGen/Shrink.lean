@@ -149,7 +149,8 @@ when nothing else was recorded. -/
 def programShrinks (prog : Program) : List Program :=
   let reorder (p : Program) : Program := { p with order := { p with order := [] }.declOrder }
   let withFuns (fs : List FunDecl) : Program :=
-    { prog with funs := fs, generics := prog.generics.filter fun (f, _) => fs.any (·.name == f) }
+    let kept (f : Name) := fs.any (·.name == f)
+    { prog with funs := fs, generics := prog.generics.filter (kept ·.1), markers := prog.markers.filter (kept ·.1) }
   let funs := (List.range prog.funs.length).map (fun i => withFuns (prog.funs.eraseIdx i)) ++
     (replaceEach prog.funs funShrinks).map fun fs => { prog with funs := fs }
   let structs := (List.range prog.structs.length).map (fun i =>

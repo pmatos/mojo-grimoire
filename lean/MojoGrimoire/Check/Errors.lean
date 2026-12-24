@@ -67,8 +67,15 @@ bound does not give `Deinitable`, left where it would be destroyed: the
 human ruled on 2026-12-16 that both are classes of their own (#1333).
 `unexpectedKeyword` is an argument given by the keyword `name` that fills
 no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
+`invalidPattern` is a pattern that is none, or that no value of its type
+fits, `invalidCase` the declaration of a case that its type cannot have,
+`caseWithoutType` a case `.c` where no type is expected, and
+`guardFallsThrough` the block of a `guard` that a way leaves at its end: they
+are classes of their own (#1810).
 `conflictingSignature` is a second call of the C function `name` that passes or
 takes values of other kinds than the first one, a class of its own (#1907).
+`badUnpack` is `*e` in a call that does not take any number of arguments in
+its place (#1917).
 `consumingManager` is a `with` on a value of the type `struct`, whose
 `__enter__` consumes it although an `__exit__` waits for it (#1821).
 The next five are errors that only compile-time code has (#1814).
@@ -83,7 +90,11 @@ one with no default value after one that has one.
 `invalidDecorator` is the decorator `name` on a declaration that cannot have
 it, with arguments that it does not take, or beside one that contradicts it,
 and `inlinedRecursion` is the function `callee`, which is always inlined and
-calls itself (#1819). -/
+calls itself (#1819).
+The last two are errors of what a function inside another uses (#937). `invalidCapture`
+is an entry of a capture list that names no variable, or says `^` without
+`var`, and `notCaptured` is a use of `name`, a variable of the function around
+it that it does not capture, or the function itself. -/
 inductive CheckError where
   | unknownVariable (name : Name)
   | unknownStruct (name : Name)
@@ -136,7 +147,12 @@ inductive CheckError where
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
+  | invalidPattern (what : String)
+  | invalidCase (type : Name) (what : String)
+  | caseWithoutType
+  | guardFallsThrough
   | conflictingSignature (name : Name)
+  | badUnpack
   | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)
   | notMaterializable (ty : Ty)
@@ -145,6 +161,8 @@ inductive CheckError where
   | invalidParameter (name : Name)
   | invalidDecorator (name : Name)
   | inlinedRecursion (callee : Name)
+  | invalidCapture (entry : String)
+  | notCaptured (name : Name)
   deriving BEq
 
 /-- A rejection: the error, and the declaration it was found in, a function,
@@ -154,5 +172,14 @@ structure Rejection where
   decl : Name
   error : CheckError
   deriving BEq
+
+/-- The error that a program with the fault is rejected for. -/
+def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
+  | .pattern what => .invalidPattern what
+  | .member t x => .unknownAttribute t x
+  | .value x => .valueAsType x
+  | .type x => .invalidType (.struct x)
+  | .untyped => .caseWithoutType
+  | .unreferable => .escapingReference "ref"
 
 end MojoGrimoire.Check

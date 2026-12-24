@@ -1,6 +1,6 @@
 import MojoGrimoireGen.Scalar
 import MojoGrimoireGen.Full.Program
-import MojoGrimoireGen.Mutations
+import MojoGrimoireGen.RejectCases
 import MojoGrimoireGen.Variants
 import MojoGrimoireGen.Shrink
 import MojoGrimoireGen.Statements.Errors
@@ -162,9 +162,9 @@ def main (args : List String) : IO UInt32 := do
             for ((kind, v), i) in (Variants.variants p).zip (List.range 100) do
               writeProgram out s!"{fragment.name}_{s}_{kind}_{i}" v o
         else
-          for (cls, mutate) in Reject.mutations do
+          for (cls, mutate) in Reject.allMutations do
             let q := mutate p
-            match Reject.rejection? q with
+            match Reject.rejectionWithCases? q with
             | some r =>
               if CheckError.className r.error == cls && q.roundTrips then
                 writeProgram out s!"{cls}_{s}" q (.rejected r)

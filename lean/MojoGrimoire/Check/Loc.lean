@@ -71,15 +71,10 @@ A `ref` parameter does not. -/
 def passedMutable (p : Place) : CheckM Bool := do
   pure ((← placeMutable p) && !throughTransfer p)
 
-/-- Whether a reference that a callee returns through a parameter of
-convention `c` may be changed, when its argument `m` may be: a `mut` or
-`var` parameter gives a mutable reference, a `ref` parameter one as mutable
-as its argument, and a `read` parameter an immutable one. -/
-def passOn (c : Conv) (m : Bool) : Bool :=
-  match c with
-  | .mutable | .owned => true
-  | .ref => m
-  | _ => false
+/-- What `passOn` gives for the receiver of a method whose result has the
+origin `os`: what several owners share may always be changed. -/
+def receiverPassesOn (os : List Name) (c : Conv) (m : Bool) : Bool :=
+  os.contains sharedOrigin || passOn c m
 
 mutual
 /-- Whether `e` is a subscript that Mojo reads late (`lateGetter`), or a
@@ -146,7 +141,7 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     | some s =>
       if os.contains s.name && !receiverByCopy p s then
         let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-        pure (some (resolve (← get).vars target ++ rest, passOn s.conv (← mutableOf p) && mr))
+        pure (some (resolve (← get).vars target ++ rest, receiverPassesOn os s.conv (← mutableOf p) && mr))
       else pure (some (rest, mr))
     | none => pure (some (rest, mr))
   | .withDrops e _ _ _ => locOfAs prog strict e mutableOf
@@ -178,13 +173,13 @@ def originsOf (prog : Program) (strict : Bool) (os : List Name) (params : List P
         else
           let some (qs, mq) ← locOfAs prog strict a mutableOf
             | do pure (if strict then none else some (rest, false))
-          pure (some (qs ++ rest, m && passOn prm.conv mq))
+          pure (some (qs ++ rest, m && prm.passOn mq))
       else
         let some (qs, mq) ← locOfAs prog strict a mutableOf
           | do pure (if strict then none else some (rest, false))
-        pure (some (qs ++ rest, m && passOn prm.conv mq))
+        pure (some (qs ++ rest, m && prm.passOn mq))
     else pure (some (rest, m))
-  | _, _ => pure (some ([], true))
+  | _, _ => pure (some ([], !readsUntracked os))
 end
 
 /-- The origins of the located operand `e`, and whether it may be changed
@@ -229,7 +224,9 @@ def tempOrigin (prog : Program) (direct : Bool) : Expr → CheckM Bool
     let sig ← tryCatch (do pure (methodSig prog (← placeTy prog p) m args.length).toOption)
       fun _ => pure none
     let some ⟨self, params, _, some os, _⟩ := sig | pure direct
-    if self.any (fun s => os.contains s.name && !receiverByCopy p s) && (← throughTemp p) then return true
+    -- What a pointer names is no part of the pointer (#1822).
+    let pointer := pointeeMethod m && self.any (isPointer ·.ty)
+    if !pointer && self.any (fun s => os.contains s.name && !receiverByCopy p s) && (← throughTemp p) then return true
     tempArgs prog direct os params args
   | .withDrops e _ _ _ => tempOrigin prog direct e
   | _ => pure direct

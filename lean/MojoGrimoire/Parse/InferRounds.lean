@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
@@ -19,11 +20,16 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The function named `f` that returns a reference to one of two places, if
 it is one (`pickName`): `def f(c: Bool, ref a: T, ref b: T) -> ref [a, b] T`,
-which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. -/
+which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` ones when what it returns may not change. The
+function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
+  let typed (s : String) : Option Ty := if prog.structs.any (·.name == s) then some (.struct s)
+    else (appliedArguments prog (tupleName [s])).bind (·.head?)
+  if let some s := fixedArg? f then
+    return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
+      some [fixedParam], false⟩
   let (fixed, s) ← pickArg? f
-  let t ← if prog.structs.any (·.name == s) then some (.struct s)
-    else (← appliedArguments prog (tupleName [s])).head?
+  let t ← typed s
   let conv : Conv := if fixed then .read else .ref
   let give (x : Name) : List Stmt := [.ret (some (.place (.var x)))]
   pure ⟨f, [⟨.read, "c", .bool⟩, ⟨conv, "a", t⟩, ⟨conv, "b", t⟩], t,
@@ -35,14 +41,17 @@ def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
     else appliedArguments prog (tupleName [inner])
-  FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f) else functionDecl f g ts
+  FunDecl.withTuples prog <$> if g == "repr" then ts.head?.bind (reprDecl prog f)
+    else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 
 /-- The program `prog` with the function named `f` declared after its other
 declarations, if it returns a reference to one of two places (`pickDecl?`) or
-is one of the prelude's (`functionDecl?`). -/
-def declarePick (prog : Program) (f : Name) : Program :=
+is one of the prelude's (`functionDecl?`). `q` is what inference made of the
+program, which also declares the types that stand for the type parameters of the
+copies of a function with a parameter `*xs`. -/
+def declarePick (q prog : Program) (f : Name) : Program :=
   if prog.funs.any (·.name == f) then prog else
-  match pickDecl? prog f <|> functionDecl? prog f with
+  match pickDecl? prog f <|> functionDecl? prog f <|> functionDecl? q f with
   | none => prog
   | some fd => { prog with
       funs := prog.funs ++ [fd]
@@ -61,7 +70,7 @@ def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program
   | fuel + 1 =>
     let q := infer prog
     let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
-    let next := (programCallNames q).foldl declarePick next
+    let next := (programCallNames q).foldl (declarePick q) next
     if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel
 

@@ -24,7 +24,15 @@ parameter of the method that it calls is not filled.
 
 :::readable MojoGrimoire.Parse.bindPlace MojoGrimoire.Parse.bindExpr MojoGrimoire.Parse.bindList MojoGrimoire.Parse.bindCalls MojoGrimoire.Parse.bindsIndex
 *Rule: nested calls.* The calls within the arguments of a call bind before it
-does, and those within a subscript before the subscript.
+does, and those within a subscript before the subscript. A field or a method
+that the struct of its value lacks is then an attribute that `__getattr__`
+answers, if the struct declares it, and what the attribute gives is called.
+:::
+
+:::readable MojoGrimoire.Parse.bindCalled
+*Rule: calls of a value of a struct.* A call of a value whose struct has
+several `__call__`, one with a type parameter, or one with a default value is
+the call of that method by its name, and is resolved as such.
 :::
 
 :::readable MojoGrimoire.Parse.bracketsOf MojoGrimoire.Parse.bindSort
@@ -49,9 +57,11 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 2504218784981348193
+MojoGrimoire.Parse.bindPlace 4390513363716360384
 
-MojoGrimoire.Parse.bindExpr 12804461056439905454
+MojoGrimoire.Parse.bindExpr 13447931798601696209
+
+MojoGrimoire.Parse.bindCalled 16452209243019611361
 
 MojoGrimoire.Parse.bindList 106387392243689538
 

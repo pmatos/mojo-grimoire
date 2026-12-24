@@ -82,7 +82,6 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (!op.isArithmetic) a
-    if op == .not && builtinTested ta then rejectFolded
     checkedUnaryTy prog op a ta
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
     checkBinaryTemps prog original fun delayed right =>
@@ -99,7 +98,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         checkArgs prog .call literalCallee .operand (es.map fun _ => ⟨.owned, "value", u⟩) es
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
-  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e)
+  | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e) e
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
@@ -289,6 +288,7 @@ index, or at the parameter `p^` is passed to, or a struct's getter
 (`subscriptTransfer`). -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
+  if constantPlace p then throw (CheckError.transferFromConstant p)
   if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
   termination_by (sizeOf p, 1)
 

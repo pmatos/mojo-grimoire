@@ -5,6 +5,7 @@ import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
@@ -78,20 +79,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
 
-/-- Whether a call of `f` is a subscript `p[i]` that Mojo reads late: a
-call of the `__getitem__` of a struct that also declares `__setitem__`,
-whose subscript is a place of its own, read, as a place operand is, once
-every operand of its operation is evaluated, when the getter is called.
-With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191), and as a call whose arguments have
-turns is (`turnedCallee`). A name that does not end in `.__getitem__` is told
-apart without splitting it. -/
-def lateGetter (prog : Program) (f : Name) : Bool :=
-  f.endsWith ".__getitem__" && (calleeTurns f).1.isEmpty && match calleeMethod f with
-  | some (s, "__getitem__", false) =>
-    (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
-  | _ => false
-
 /-- An operator lowered to a function call is still a method call when
 no overload fits. Distinguish that case from the static call `S.m(...)`,
 whose overload resolution reports a function error. -/
@@ -132,16 +119,18 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
-  if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if f == fromAddress then pure fromAddressSig else
+  if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
   if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
+  if let some fault := caseFault? f then throw fault.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   if let some (unproven, m) := unmetMethod? f then
     throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else
@@ -208,11 +197,6 @@ def equatable (prog : Program) : Ty → Bool
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
   | _ => false
 
-/-- The error for a member `m` of the struct type `t`, which declares nothing: an
-`Error` has none of that name (#1918), and any other type is not there. -/
-def missingMember (prog : Program) (t : Ty) (m : Name) : CheckError :=
-  if t == errorTy prog then .unknownAttribute "Error" m else .unknownStruct (typeName t)
-
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
 struct, whose first input takes the receiver. Copyable data types have `copy`
@@ -234,12 +218,15 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
+  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
+        throw (.noMatchingMethod m)
+      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with
@@ -253,7 +240,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (missingMember prog t m)
+    let some sd := dataStruct prog s | throw (missingMember prog s m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
@@ -314,7 +301,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (missingMember prog t f)
+    let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)
@@ -328,21 +315,20 @@ def fieldNames (prog : Program) : Ty → List Name
 
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-a number type, `Bool`, `String`, a struct of the program, a trait (`isTraitName`,
+a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
 type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
-whose parameter types are such types and whose result is
-one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
+whose parameter types and whose result are such types (#418), and whose `abi`, if any, names conventions (#1907). -/
 def validTy (prog : Program) : Ty → Bool
-  | .num _ | .bool | .string | .str _ => true
+  | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
   | .listIter (.struct "$text") _ => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
-      validParams prog ps && (r == .noneType || validTy prog r)
-  | .noneType | .unknown => false
+      validParams prog ps && validTy prog r
+  | .unknown => false
 
 /-- Whether each parameter of a function type has a type that a parameter
 may be declared with (`validTy`). -/

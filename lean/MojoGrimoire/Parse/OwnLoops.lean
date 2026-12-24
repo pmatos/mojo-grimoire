@@ -1,9 +1,11 @@
 import MojoGrimoire.Check.ErrorTypes
+import MojoGrimoire.Core.LoopNames
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.DictLoops
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.Raised
+import MojoGrimoire.Parse.TextLoops
 
 /-!
 Loops over the iterators of a program (#2047,
@@ -32,10 +34,6 @@ gives up: a hidden variable holds it until the name of the loop takes it. A
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- What starts the name of the variable that holds what `__next__` gives, until
-the name of the loop takes it. No program can write it. -/
-def nextName : Name := "$next"
 
 /-- A declaration that is rejected with the error `err`: its type stands for
 it (`indexErrorType`). -/
@@ -95,7 +93,7 @@ element: over a struct of the program (`ownLoop?`), or over what the library has
 (`forLoop`). -/
 def TyEnv.loopOver (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (b : LoopBinding)
     (body : List Stmt) : Name × ForLoop :=
-  let (inferred, t) := inferExpr prog env .unknown source
+  let (inferred, t) := env.loopSource prog source
   let t := t.getD .unknown
   match env.ownLoop? prog x source t b body with
   | some found => found

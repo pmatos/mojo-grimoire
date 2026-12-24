@@ -12,6 +12,9 @@ down, out of the method. `insert` moves the elements from its index on one
 place up, the last first. To exchange two elements moves the first, the
 second and the first again.
 
+An array that is made from nothing or by a function (#2060) has each element
+built in its place (`$build`), which moves none.
+
 A move of an element shows only when its type, or a part of it, declares a
 move initializer. A list that is an element moves as a whole, and none of
 its own elements does.

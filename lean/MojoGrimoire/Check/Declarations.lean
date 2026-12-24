@@ -47,13 +47,13 @@ def overloadKind : Conv → Conv
 /-- What tells the initializer `fd` of the struct `s`, which `n` others
 precede, from another of its struct: the type and the kind of the
 convention of each of its parameters but the `out` ones, which are its
-result, and the name of each that only its name gives an argument
-(#1740). -/
+result, the name of each that only its name gives an argument
+(#1740), and which takes any number of them (#1917). -/
 def initSignature (prog : Program) (s : Name) (n : Nat) (fd : FunDecl) :
     List (Ty × Conv × Option Name) :=
   let m := methodMarkers prog s (overloadName "__init__" n)
   (fd.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
-    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else none)
+    (p.ty, overloadKind p.conv, if m.keywordOnly i then some p.name else if isPack p.name then some "*" else none)
 
 /-- Rejects the struct `sd` when one of its conformances is not a trait of
 the standard library's prelude (`preludeTraits`) or of the program

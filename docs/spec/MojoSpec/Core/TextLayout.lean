@@ -20,7 +20,8 @@ when the Lean changes under it.
 :::readable MojoGrimoire.Core.TextLayout MojoGrimoire.Core.layoutPrefix MojoGrimoire.Core.TextLayout.mark MojoGrimoire.Core.isLayout MojoGrimoire.Core.splitLayout
 *Definition: a layout.* It says which of the arguments of a `print` or a `String`
 are `sep` and `end`, since they are evaluated among the values, in the order of the
-text. It stands first among them, under a name that no program can write.
+text. It stands first among them, under a name that no program can write. It also says
+which arguments are parts of a t-string that go on the one before, and which are holes.
 :::
 
 :::readable MojoGrimoire.Core.TextLayout.fileMark MojoGrimoire.Core.writesOnce
@@ -29,7 +30,7 @@ writes its part once. For a `String` a value writes its part twice, since the
 first time only counts the bytes.
 :::
 
-:::readable MojoGrimoire.Core.TextLayout.outputMark MojoGrimoire.Core.directMark MojoGrimoire.Core.writesDirectly MojoGrimoire.Core.splitOutput
+:::readable MojoGrimoire.Core.TextLayout.outputMark MojoGrimoire.Core.TextLayout.directMark MojoGrimoire.Core.writesDirectly MojoGrimoire.Core.splitOutput
 *Definition: a text that goes to an output.* Its layout says that the last
 argument names the output, `stdout` or `stderr`. It also says whether the text
 goes there as one, as for `print`, or value by value, as for `write`.
@@ -38,22 +39,27 @@ goes there as one, as for `print`, or value by value, as for `write`.
 :::readable MojoGrimoire.Core.TextLayout.text
 *Rule: the text written.* The values are written in order with `sep` between two of
 them and `end` after the last. By default `print` separates with a space and ends
-the line, and `String` does neither.
+the line, and `String` does neither. The parts of a t-string have nothing between them.
+:::
+
+:::readable MojoGrimoire.Core.TextLayout.single MojoGrimoire.Core.isHole
+*Rule: a t-string alone.* `String` writes its arguments twice, first to find the length
+of the text. A t-string that is its only argument is written once.
 :::
 
 ```pins
 
-MojoGrimoire.Core.TextLayout 7431460214135474695
+MojoGrimoire.Core.TextLayout 4204422380656418962
 
 MojoGrimoire.Core.layoutPrefix 2364081229379918010
 
-MojoGrimoire.Core.TextLayout.mark 9531468640658455022
+MojoGrimoire.Core.TextLayout.mark 126534433086593455
 
 MojoGrimoire.Core.isLayout 12468844148260729927
 
-MojoGrimoire.Core.splitLayout 9359665801491390148
+MojoGrimoire.Core.splitLayout 7122455607984600949
 
-MojoGrimoire.Core.TextLayout.text 14793130381037822868
+MojoGrimoire.Core.TextLayout.text 2680502883276073860
 
 MojoGrimoire.Core.TextLayout.fileMark 11943398694416723649
 
@@ -61,9 +67,13 @@ MojoGrimoire.Core.writesOnce 11572709620060695817
 
 MojoGrimoire.Core.TextLayout.outputMark 9000620011151651517
 
-MojoGrimoire.Core.directMark 9646888859483036368
+MojoGrimoire.Core.TextLayout.directMark 1731725632212431574
 
-MojoGrimoire.Core.writesDirectly 3518334093694409349
+MojoGrimoire.Core.writesDirectly 9490028184696077539
 
 MojoGrimoire.Core.splitOutput 16785273013712167426
+
+MojoGrimoire.Core.TextLayout.single 11171623326539164188
+
+MojoGrimoire.Core.isHole 13869469021616622705
 ```

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.ownLoop? MojoGrimoire.Parse.nextName MojoGrimoire.Parse.TyEnv.loopOver
+:::readable MojoGrimoire.Parse.TyEnv.ownLoop? MojoGrimoire.Parse.TyEnv.loopOver
 *Rule: the loop.* `for x in r: b`, where $`r` is a struct of the program, is
 
 ```
@@ -50,9 +50,7 @@ and its `__next__` a value and no reference. It may raise `StopIteration` only.
 ```pins
 MojoGrimoire.Parse.TyEnv.ownLoop? 8423872314021609908
 
-MojoGrimoire.Parse.nextName 16100637789658366374
-
-MojoGrimoire.Parse.TyEnv.loopOver 9634610532352034550
+MojoGrimoire.Parse.TyEnv.loopOver 17482867819071884621
 
 MojoGrimoire.Parse.notAsked? 15687874943692254977
 

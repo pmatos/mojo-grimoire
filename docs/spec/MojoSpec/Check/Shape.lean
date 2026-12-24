@@ -43,7 +43,7 @@ An unnamed parameter after a named one gives `invalidType`.
 :::readable MojoGrimoire.Check.memberParam MojoGrimoire.Check.memberParams
 *Rule: a member's parameters.* Each parameter must have a declarable
 type. If it is passed `deinit`, that type must be the enclosing struct
-itself, or the error is `invalidSelf`. Methods and destructors check
+itself, or the error is `invalidSelf`, as it is for `deinit *xs`. Methods and destructors check
 these two requirements before checking the name for repetition, one
 parameter at a time. Thus an unknown type on the first parameter
 precedes a repeated name on a later one.
@@ -87,7 +87,7 @@ MojoGrimoire.Check.checkConventions 6960344558851238152
 
 MojoGrimoire.Check.checkParamOrder 9849725628267514875
 
-MojoGrimoire.Check.memberParam 11740767501413871920
+MojoGrimoire.Check.memberParam 16504482472786332016
 
 MojoGrimoire.Check.memberParams 7867842345021935132
 

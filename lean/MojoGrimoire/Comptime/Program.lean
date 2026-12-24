@@ -57,8 +57,9 @@ def reached (r : Reader) : M Program := do
   let source := (← get).source
   modify fun st => { st with out :=
     { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
-      modules := source.modules, imported := source.imported } }
+      modules := source.modules, imported := source.imported, cases := source.cases } }
   requestPlain r "main"
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
   drain r 1000000
@@ -114,7 +115,9 @@ def withOpened (p : Program) : Program :=
   p.structs.foldl (init := { p with funs, structs := [], signatures := new ++ p.signatures })
     fun (q : Program) (sd : StructDecl) =>
       let (methods, new) := openedDecls p (some sd.name) sd.methods
-      { q with structs := q.structs ++ [{ sd with methods }], signatures := new ++ q.signatures }
+      let (inits, more) := openedDecls p (some sd.name) (writtenInits sd)
+      { q with structs := q.structs ++ [withWrittenInits { sd with methods } inits]
+               signatures := more ++ new ++ q.signatures }
 
 /-- The program `source` with each struct given the methods that it takes from
 its traits. -/
@@ -134,17 +137,46 @@ def iterationTraits : List (Name × Name × Name) :=
   [("Iterable", "IteratorType", "__iter__"), ("IterableOwned", "IteratorOwnedType", "__iter__"),
    ("Iterator", "Element", "__next__")]
 
+/-- Whether a call of the program gives a method its type parameters in brackets,
+as in `a.m[T](x)`, or in `a[T](x)`, which calls `__call__` (#2047): some method
+has type parameters, and the program has a call of something at an index that is
+no function. -/
+def givesMethodTypes (p : Program) : Bool :=
+  let mark : Expr → Expr
+    | .callValue t (.place (.index (.var f) i)) args =>
+      if (findFun p f).isSome then .callValue t (.place (.index (.var f) i)) args else .int 0
+    | .callValue _ (.place (.index ..)) _ => .int 0
+    | e => e
+  let marked (fd : FunDecl) : Bool := FunDecl.mapIn id mark fd != fd
+  p.generics.any (·.1.contains '.') &&
+    (p.funs.any marked || p.structs.any fun sd => (sd.methods ++ sd.init.toList ++ sd.replacedInits).any marked)
+
+/-- Whether the signature `sig`, kept under `key`, has only the type parameters
+of a method that repeats a name whose calls the model does not resolve
+(`resolvedName`), such as an operator. -/
+def unresolvedRepeat (key : Name) (sig : CtSig) : Bool :=
+  match key.splitOn "." with
+  | [s, m] => m.contains '#' && !resolvedName (some s) ((m.splitOn "#").headD m) &&
+      (plainTypeParams? sig.params).isSome && sig.claims.isEmpty
+  | _ => false
+
 /-- Whether the program declares a constant, a parameter in brackets that
 is no plain type parameter bounded by traits, an argument of the type
 `Some[K]`, a static method with type parameters, whose calls name no
-receiver that says which struct's it is, a default value that must be
-computed, or a struct that conforms to one of `iterationTraits`. -/
+receiver that says which struct's it is, a function or a method with type
+parameters among several of its name whose calls the model resolves
+(`resolvedName`), or a default value that must be computed, gives type
+parameters to a method (`givesMethodTypes`), or declares a struct that conforms
+to one of `iterationTraits`. -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
+  if p.structs.any isLibraryDType then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
-  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesSome p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
-    isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait
+  !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesSome p || givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||
+    p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
+    isStaticMethod p key || tps.any (fun (_, bs) => bs.isEmpty || !bs.all isTrait) || p.funs.countP (·.name == key) > 1 ||
+      p.structs.any fun sd => sd.methods.countP (fun fd => sd.name ++ "." ++ fd.name == key && resolvedName (some sd.name) fd.name) > 1
 
 /-- The rejection of the program `prog`, some of whose default values stand for
 the errors `marks` (`defaultValue`), if a call uses one of these. -/

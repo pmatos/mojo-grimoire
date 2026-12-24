@@ -39,7 +39,7 @@ of the file. A method's name may be a
 keyword, `_`, `None` or `__is_run_in_comptime_interpreter` (`memberName`).
 A free function or a parameter may have none of these names
 (`nonDiscardName`). Each parameter is in scope in the types of later
-parameters, the result and the body. For example, in
+parameters, the result and the body, `*xs` as `xs`. For example, in
 `def f(List: Int, x: List[1])` the first parameter hides `List`
 in the type of the second, so the brackets denote a subscript.
 A function or a method may take type parameters, each a name with the
@@ -80,7 +80,7 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 12369004065872516514
+MojoGrimoire.Parse.funDecl 3244758095809213046
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 

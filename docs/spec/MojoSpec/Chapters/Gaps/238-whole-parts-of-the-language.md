@@ -4,13 +4,28 @@ These parts of Mojo are missing from the specification. Most uses give
 a syntax error. A name with the form of an ordinary call can instead
 be unrecognized.
 
-- `DType` as a value, and of `SIMD` vectors the types whose element type or
-  number of lanes is inferred or computed, the functions of `std.math`, and
-  the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
+- Of `DType` the static methods, such as `mantissa_width`, and of `SIMD` vectors
+  the types that leave a parameter out, such as `SIMD[_, 4]`, the functions of
+  `std.math`, and the hash ([#1813](https://github.com/pmatos/mojo-grimoire/issues/1813)).
 - Of `Dict` the
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- Of `Variant` the methods `deinit_with` and `is_type_supported`, the
+  constructors with `copy=`, `move=` and `init_with=`, the type without its
+  arguments, and a constant or a default value that is one
+  ([#2059](https://github.com/pmatos/mojo-grimoire/issues/2059)).
+- Of an array the methods `repeat` and `deinit_with`, the constructors with
+  `copy=` and `fill_with_unrolled=`, and a size that is left out, `_`. Of a
+  static tuple or a list of indices a constant or a default value that is one,
+  an assignment to a part of an element, `t[0].x = 1`, an `element_type`, and
+  the hash. `StaticTuple[T, n]()` for an element that is no number and no `Bool`
+  ([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
+- Of a deque and a linked list the method `deinit_with`. A reference to an element of a linked list or
+  of a heap stays usable after the collection has changed, which is an error in Mojo. `Counter(xs)` of an array.
+  Of `BitSet` the method `test_range`, the constructor from a vector, `truncate_set_bits`, and
+  a size below 0
+  ([#2061](https://github.com/pmatos/mojo-grimoire/issues/2061)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop
@@ -23,28 +38,37 @@ be unrecognized.
   ([#1379](https://github.com/pmatos/mojo-grimoire/issues/1379)).
 - An `else` block after a `for` or `while` loop
   ([#1376](https://github.com/pmatos/mojo-grimoire/issues/1376)).
-- The statements `match` and `assert`.
+- The statement `assert`.
 - Some forms of `with`
   ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): an
   `__exit__` for errors that is generic or takes an error of the program's
   own type in a function declared `raises T`, a static `__enter__` or
   `__exit__`, and a type where the body starts, as in `with M as x: Int:`.
+- An `enum` or a `union` with parameters, `comptime match`, and a list
+  pattern or a struct pattern in an assignment or a `for` loop
+  ([#1810](https://github.com/pmatos/mojo-grimoire/issues/1810)).
 - Of files and input
   ([#1821](https://github.com/pmatos/mojo-grimoire/issues/1821)): the type
   `IOError` of the error that opening a file raises, the order of the names in
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Closures, nested functions and function types that are not `thin`
-  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
-  overloaded operators and the other overloaded methods that the
+- Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
   with a call among the indices, and names in backticks with other characters than
   letters, digits and `_`
-  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
-  variadic parameters.
+  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
+- Of the parameters that take any number of arguments
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): packs of
+  several types, `[*Ts: Copyable](*xs: *Ts)`, values in brackets,
+  `[*ns: Int]`, keywords, `var **k: Int`, and such a function used as a value.
+- A conversion by an `@implicit` initializer with parameters of its own in brackets,
+  `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
+  that have the same parameters for one type, such as `f(self, x: Int)` and
+  `f(self, x: Self.T)` in `Box[Int]`
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
 - A default value of a second index, as in `s[1]` for
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal

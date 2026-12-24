@@ -17,7 +17,8 @@ The other exclusions need only the syntax and names in scope. The model
 checks those on the parsed program before inference rewrites `p += e`
 and a `print` statement that is a call into other forms. The program is
 outside the subset wherever the construct stands, whatever other error
-it has. A syntax error anywhere comes first.
+it has. A syntax error anywhere comes first, unless an error of types stands
+before it ([order](conformance-parse-order.md)).
 
 For those exclusions the driver prints `outside the subset: line N: MESSAGE` on
 standard error and exits with 3. `N` is the line where the statement that

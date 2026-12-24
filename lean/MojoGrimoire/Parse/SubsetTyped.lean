@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ComprehensionTypes
 import MojoGrimoire.Parse.OutsideExpressions
+import MojoGrimoire.Parse.TypeOf
 
 /-!
 The statements of a body that hold a construct outside the subset which only
@@ -39,9 +40,10 @@ def inOperatorResult : Place → Bool
   | .field p _ | .index p _ | .transferred p => inOperatorResult p
   | _ => false
 
-/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`). -/
+/-- The exclusion of a write to the place `p`, if any (`outsideOperatorWrite`).
+The whole result of an operator is no place that a statement can write. -/
 def writeOutside (p : Place) : Option String :=
-  if inOperatorResult p then some outsideOperatorWrite else none
+  if !(p matches .deref ..) && inOperatorResult p then some outsideOperatorWrite else none
 
 /-- The first construct outside the subset in the inferred statement `st`,
 but in the blocks it holds. -/
@@ -79,13 +81,49 @@ def foundTyped (k : Nat) : Option String → Except (Nat × TypedExclusion) Unit
   | some m => throw (k, .expression m)
   | none => pure ()
 
+/-- The variable that stands for the subject of a `match` during this walk
+alone. -/
+def subjectName : Name := "$subject"
+
+/-- The types in scope with the parts of the subject that the pattern `p`
+names, each with its type. -/
+def TyEnv.withParts (env : TyEnv) (prog : Program) (p : Expr) : TyEnv :=
+  let t := (env.lookup subjectName).getD .unknown
+  match (patternMeaning prog env (.var subjectName) t false p).run 0 with
+  | .ok (m, _) =>
+    let typed (part : Part) : Part := match part.rest with
+      | some r => { part with ty := (inferExpr prog env .unknown (r.value part.place)).2.getD .unknown }
+      | none => part
+    { env with parts := (m.names.head?.getD {}).parts.map typed }
+  | .error _ => { env with parts := [] }
+
+/-- The types in scope in the first block of the `if` or the loop of the
+condition `c`, which may be the head of a statement that takes a pattern. -/
+def TyEnv.matching (env : TyEnv) (prog : Program) (c : Expr) : TyEnv :=
+  let subject (e : Expr) : TyEnv :=
+    env.push subjectName ((inferExpr prog env .unknown (bindExpr prog env e)).2.getD .unknown)
+  match c with
+  | .call "$match" [e] => subject e
+  | .call "$of" [p] => env.withParts prog p
+  | .call "$ifcase" [p, e] | .call "$guardcase" [p, e] => (subject e).withParts prog p
+  | _ => env
+
+/-- The name that the statement `st` gives a part of a subject, with the type
+of the part, if it is such a statement. -/
+def TyEnv.namedPart? (env : TyEnv) : Stmt → Option (Name × Ty)
+  | .decl x _ (some (.call f [.int (.ofNat i)])) | .refDecl x (.call f [.int (.ofNat i)]) => do
+    guard (BindingKind.all.any (·.part == f))
+    let p ← env.parts.find? (·.index == i)
+    pure (x, p.ty)
+  | _ => none
+
 /-- What the walk of a comprehension needs of an expression `e` in it: `walk`
 finds nothing in the comprehensions that `e` holds itself, and `e` is given
 with a typed variable for each (`BodyScope.typedStandIn`). -/
 def TypedScope.withoutComps (sc : TypedScope) (walk : TyEnv → Expr → Except TypedExclusion Unit)
     (env : TyEnv) (e : Expr) : Except TypedExclusion (Expr × TyEnv) := do
   (Stmt.comprehensions (.discard e)).forM (walk env)
-  pure ((Expr.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) e).run env)
+  pure ((Expr.visit (BodyScope.typedStandIn { prog := sc.prog, result := sc.result, out := none }) e).run env)
 
 /-- Fails with the construct `found`, if any. -/
 def foundWithin : Option String → Except TypedExclusion Unit
@@ -119,7 +157,7 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
     if iteratorFunctions.contains f && args.any fun a =>
         (inferExpr sc.prog env .unknown a).2.any fun t =>
           (ownIterable? sc.prog t).isSome && Check.conformsTo sc.prog t "Iterable" then throw .loopHeader
-  let (source, t) := inferExpr sc.prog env .unknown source
+  let (source, t) := env.loopSource sc.prog source
   if (ownIterable? sc.prog (t.getD .unknown)).isSome then
     unless env.ownWalkable sc.prog raw (t.getD .unknown) do throw .loopHeader
     foundWithin (Expr.typedOutside sc env source)
@@ -129,9 +167,10 @@ def TypedScope.iterableOutside (sc : TypedScope) (env : TyEnv) (x : Name) (b : L
 /-- Walks the clauses of a comprehension as the loops and tests that they
 stand for (#1826). The number bounds how many it walks. -/
 def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Except TypedExclusion Unit
-  | n + 1, env, .call "$each" [e] => do
-    let (e, env) ← sc.withoutComps (sc.clausesOutside n) env e
-    foundWithin (Expr.typedOutside sc env (inferExpr sc.prog env .unknown (bindExpr sc.prog env e)).1)
+  | n + 1, env, .call "$each" es | n + 1, env, .call "$member" es | n + 1, env, .call "$pair" es =>
+    es.forM fun e => do
+      let (e, env) ← sc.withoutComps (sc.clausesOutside n) env e
+      foundWithin (Expr.typedOutside sc env (inferExpr sc.prog env .unknown (bindExpr sc.prog env e)).1)
   | n + 1, env, .call "$when" [c, e] => do
     let (c, inner) ← sc.withoutComps (sc.clausesOutside n) env c
     foundWithin (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
@@ -150,16 +189,16 @@ whose index is `k`, and gives `s` with a typed variable for each, and the
 types in scope with these. -/
 def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
     Except (Nat × TypedExclusion) (Stmt × TyEnv) := do
-  if !Stmt.names listCompCall s then return (s, env)
+  if !Stmt.names compCall s then return (s, env)
   let (s, _) := (Stmt.visit (freshTargets clauseDepth) s).run env.vars.length
   ((Stmt.comprehensions s).forM (sc.clausesOutside clauseDepth env)).mapError (k, ·)
-  pure ((Stmt.visit (BodyScope.typedStandIn ⟨sc.prog, sc.result, none⟩) s).run env)
+  pure ((Stmt.visit (BodyScope.typedStandIn { prog := sc.prog, result := sc.result, out := none }) s).run env)
 
 /-- The expression `e` that the statement with the index `k` evaluates before
 its blocks, as `Stmt.compsOutside` gives those of a statement. -/
 def TypedScope.headOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (e : Expr) :
     Except (Nat × TypedExclusion) (Expr × TyEnv) := do
-  if !Expr.names listCompCall e then return (e, env)
+  if !Expr.names compCall e then return (e, env)
   let (s, env) ← Stmt.compsOutside sc env k (.discard e)
   pure (if let .discard e := s then (e, env) else (e, env))
 
@@ -177,13 +216,16 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
   | .ifElse c a b => do
     let (c, inner) ← sc.headOutside env k c
     foundTyped k (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
-    let k' ← Stmt.blockTypedOutside sc env (k + 1) a
-    pure (← Stmt.blockTypedOutside sc env k' b, env)
+    let inner := env.matching sc.prog c
+    let k' ← Stmt.blockTypedOutside sc inner (k + 1) a
+    pure (← Stmt.blockTypedOutside sc env k' b, if c matches .call "$guardcase" _ then inner else env)
   | .whileLoop c body => do
     let (c, inner) ← sc.headOutside env k c
     foundTyped k (Expr.typedOutside sc inner (inferCond sc.prog inner (bindExpr sc.prog inner c)))
-    pure (← Stmt.blockTypedOutside sc env (k + 1) body, env)
+    pure (← Stmt.blockTypedOutside sc (env.matching sc.prog c) (k + 1) body, env)
   | st => do
+    if let some (x, t) := env.namedPart? st then return (k + 1, env.push x t)
+    if let .decl _ t _ := st then foundTyped k (env.typeOfOutside sc.prog t)
     let (st, env) ← Stmt.compsOutside sc env k st
     let st := bindCalls sc.prog env (env.entering sc.prog st)
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
@@ -208,6 +250,35 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     Stmt.blockTypedOutside sc env' k' rest
 end
 
+mutual
+/-- The statements `body` with each loop over one of the parameters `*xs`, `xs`,
+or over another name of it, as a plain loop over `xs`. -/
+def packLoops (xs : List Name) : List Stmt → List Stmt
+  | [] => []
+  | .refDecl y (.place (.var x)) :: rest =>
+    .refDecl y (.place (.var x)) :: packLoops (if xs.contains x then y :: xs else xs) rest
+  | s :: rest => packLoop xs s :: packLoops xs rest
+
+/-- The statement `s` with its loops as `packLoops` gives them. -/
+def packLoop (xs : List Name) : Stmt → Stmt
+  | .ifElse c a b => .ifElse c (packLoops xs a) (packLoops xs b)
+  | .whileLoop c body =>
+    let c := match c with
+      | .call f [.place (.var y)] | .call f [.transfer (.var y)] =>
+        if (loopBinding? f).isSome && xs.contains y then .call forHeader [.place (.var (xs.getLastD y))] else c
+      | c => c
+    .whileLoop c (packLoops xs body)
+  | s => s
+end
+
+/-- The function `fd` with each `*xs: X` read as a list of `X`, which
+holds the same elements for this walk (#1917). -/
+def FunDecl.packsAsLists (fd : FunDecl) : FunDecl :=
+  let xs := fd.params.filterMap (packOf? ·.name)
+  if xs.isEmpty then fd else
+    { fd with body := packLoops xs fd.body, params := fd.params.map fun p =>
+        if isPack p.name then { p with name := bareName p.name, ty := .list p.ty } else p }
+
 /-- The first construct outside the subset that the types find in the body
 of the function `d`, as declared in the program `raw`, which inference
 reads as `prog`, at the line where its statement starts: `lines` gives
@@ -219,12 +290,13 @@ variables renamed, and with the structs that the declarations resolve in their o
 def Declared.typedOutside (raw prog : Program) (resolved : List Name)
     (d : Declared) (lines : List Nat)
     : Option (Nat × TypedExclusion) :=
-  let fd := FunDecl.mapIn id (explicitCall raw) d.decl
+  let fd := FunDecl.mapIn id (explicitCall raw) (FunDecl.packsAsLists d.decl)
   let fd := FunDecl.markHidden (FunDecl.bindBuiltin raw fd)
   let fd := FunDecl.withTuples prog (FunDecl.unshadow (d.owner.elim fd (FunDecl.withSelf · fd)))
   let (result, _, env) := FunDecl.inferStart prog resolved fd
   let env := { env with invalidRange := some invalidRangeResult }
-  match Stmt.blockTypedOutside ⟨prog, result⟩ env 0 fd.body with
+  let inSignature := (foundTyped 0 (FunDecl.typeOfOutside prog (FunDecl.unshadow d.decl))).map fun _ => 0
+  match inSignature *> Stmt.blockTypedOutside ⟨prog, result⟩ env 0 fd.body with
   | .error (k, reason) => some (lines.getD k 0, reason)
   | .ok _ => none
 
@@ -235,8 +307,8 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
-  let prog := supplyComparisons (supplyTraitMethods (renameOverloads
-    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1))
+  let prog := withPacks (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads
+    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 

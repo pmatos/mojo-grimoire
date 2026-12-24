@@ -49,10 +49,10 @@ def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
   if badParamOrder fd.result then throw (.invalidType fd.result)
 
 /-- Resolve a member parameter's type before checking that a `deinit`
-parameter has the enclosing struct's type (#1019). -/
+parameter has the enclosing struct's type (#1019), which no `*xs` has. -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
   unless validTy prog q.ty do throw (typeError prog q.ty)
-  if q.conv == .deinit && q.ty != .struct s then throw (.invalidSelf fn)
+  if q.conv == .deinit && (q.ty != .struct s || standsForPack q.name) then throw (.invalidSelf fn)
 
 /-- A method or destructor resolves each parameter before checking its
 name against the ones seen so far. Initializers also record the declarations

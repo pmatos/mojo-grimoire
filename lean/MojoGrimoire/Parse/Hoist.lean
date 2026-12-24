@@ -52,14 +52,14 @@ def BodyScope.hoistPlace (sc : BodyScope) : Place → LowerM Place
     let q ← sc.hoistPlace p
     let env := (← get).env
     let i' ← sc.hoist i
-    let i' ← if (constInt i).isSome || lateBase sc.prog env p || !(i' matches .place _) then pure i'
+    let i' ← if fixedIndex i || lateBase sc.prog env p (getterOf i) || !(i' matches .place _) then pure i'
       else sc.save i'
     let env := (← get).env
-    if env.lateField sc.prog q && !lateBase sc.prog env q then
+    if env.lateField sc.prog q && !lateBase sc.prog env q (getterOf i) then
       let h ← hiddenName
       sc.emit (.refDecl h (.place (.index q i')))
       pure (.var h)
-    else if getterSubscript sc.prog env (.index q i') && !lateBase sc.prog env q then
+    else if getterSubscript sc.prog env (.index q i') && !lateBase sc.prog env q (getterOf i) then
       match ← sc.save (.place (.index q i')) with
       | .place p => pure p
       | .transfer p => pure (.transferred p)
@@ -104,12 +104,10 @@ def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
     pure (e :: (← sc.hoistAll es))
 end
 
-/-- The elements `es` of a literal, with each place read now, in its turn, when
-one is a field of a subscript read late (`TyEnv.mixedElems`), whose getter is
-called in its turn too. -/
+/-- The elements `es` of a literal, with each place read now, in its turn, and
+the getter of a field of a subscript read late called in its turn too. -/
 def BodyScope.loadElems (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   let env := (← get).env
-  if !env.mixedElems sc.prog es then return es
   es.mapM fun a => do
     let h ← hiddenName
     match a with
@@ -117,17 +115,30 @@ def BodyScope.loadElems (sc : BodyScope) (es : List Expr) : LowerM (List Expr) :
       if env.lateField sc.prog p then
         sc.emit (.refDecl h a)
         return .place (.var h)
-    | .transfer _ => pure ()
+    | .transfer _ | .call .. => pure ()
     | _ => return a
     sc.emit (.decl h .unknown (some a))
     sc.heldValue h
 
-/-- The literal `e` with its elements evaluated, and then read as `loadElems`
+/-- The elements `es` of a literal as `loadElems` gives them, with the
+fields of the subscripts read late then read in their order. -/
+def BodyScope.loadTuple (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
+  let env := (← get).env
+  (es.zip (← sc.loadElems es)).mapM fun (raw, e) => do
+    let late := match raw with
+      | .place p => env.lateField sc.prog p
+      | _ => false
+    if !late then return e
+    let h ← hiddenName
+    sc.emit (.decl h .unknown (some e))
+    sc.heldValue h
+
+/-- The literal `e` with its elements evaluated, and then read as `loadTuple`
 says. -/
 def BodyScope.loadLiteral (sc : BodyScope) (e : Expr) : LowerM Expr := do
   if !(← get).env.mixedLiteral sc.prog e then return e
   match ← sc.hoist e with
-  | .list t es => do pure (.list t (← sc.loadElems es))
+  | .list t es => do pure (.list t (← if (← get).env.mixedElems sc.prog es then sc.loadTuple es else pure es))
   | e => pure e
 
 /-- The place `p`, a part of a value that a pointer keeps, with that value in
@@ -178,10 +189,25 @@ or a getter of one waits for another (`TyEnv.waits`). -/
 def BodyScope.beforeConversions (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.waits sc.prog e then sc.loadFirst e (← sc.hoistAll es) else pure es
 
+/-- The operator `op` on the operands `a` and `b`, evaluated now where a
+conversion waits for them (`beforeConversions`, #2047). -/
+def BodyScope.lowerOperands (sc : BodyScope) (op : BinOp) (a b : Expr) : LowerM Expr := do
+  match ← sc.beforeConversions (.binary op a b) [a, b] with
+  | [a, b] => pure (.binary op a b)
+  | _ => pure (.binary op a b)
+
 /-- The operands `es` of an operation, each evaluated now when the getter of
 one waits for another (`TyEnv.gettersWait`). -/
 def BodyScope.beforeGetters (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.gettersWait sc.prog es then sc.hoistAll es else pure es
+
+/-- The callee `f` and its arguments `es`, once they are evaluated, in the
+order of the parameters, whatever the order of the text (`calleeTurns`). -/
+def inParamOrder (f : Name) (es : List Expr) : Name × List Expr :=
+  match boundName? f with
+  | some g => let (ts, g) := calleeTurns g
+    (boundCallee g, inTurn ts es)
+  | none => (f, es)
 
 /-- The arguments `es` of a call that gives a pointer: those with a parameter
 in `made` in hidden variables, those before them evaluated now. When what the
@@ -241,6 +267,7 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
       if order == List.range es.length then (boundCallee g, es)
       else (boundCallee (turnedCallee order g), order.filterMap (es[·]?))
     | none => (f, es)
+  if f == tupleCall && (← get).env.mixedTuple sc.prog es then return .call f (← sc.loadTuple es)
   pure (.call f (← sc.loadFirst (.call f es) es))
 
 /-- The two uses of the operand `e` that two comparisons of a chain borrow,

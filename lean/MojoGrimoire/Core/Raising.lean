@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Syntax
+import MojoGrimoire.Core.Library
 
 /-!
 The types of errors (#1918).
@@ -31,7 +31,7 @@ def builtinErrorType : Ty := .struct "Error$builtin"
 
 /-- The type that `raises Never` names. A function declared so raises
 nothing. -/
-def neverType : Ty := .struct "Never"
+def neverType : Ty := .struct neverName
 
 /-- Whether a function declared so may raise. -/
 def Raising.any : Raising → Bool

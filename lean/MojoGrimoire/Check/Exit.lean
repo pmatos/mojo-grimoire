@@ -100,16 +100,27 @@ def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
     flowThrowAt .ends (CheckError.missingExplicitDestruction name)
   else pure ()
 
+/-- Whether a field of `v` still holds memory of the program's own, which must be
+given away (`givenAway`, #1822). -/
+def holdsMemory (prog : Program) (v : VarState) : Bool :=
+  match v.ty with
+  | .struct s => (findStruct prog s).any fun sd =>
+      sd.fields.any fun (f, t) => givenAway t && initialized v.uninit [f]
+  | _ => false
+
 /-- Rejects the owned variable `v` where its value would be destroyed, when
-it holds one (`requireDeinitable`). -/
+it holds one (`requireDeinitable`), and the `self` of a destructor that has
+not given away the memory in its fields (`holdsMemory`). -/
 def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
   if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  else if v.access == .dying && holdsMemory prog v then
+    flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
   else pure ()
 
 /-- Rejects a variable that cannot end in its present state. Each direct
-field of destructor `self` may end independently. An owned value of a type
-parameter must be one that may be destroyed (`checkAbandoned`). A tuple
-taken apart ends with the elements left in it (`movesApart`). -/
+field of destructor `self` may end independently. An owned value must be one
+that may be destroyed (`checkAbandoned`). A tuple
+taken apart ends with the elements left (`movesApart`). -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
@@ -118,8 +129,8 @@ def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
-and every variable must be allowed to end, checked after, as the compiler
-reports a parameter left uninitialized first: the `mut` parameters in
+and every variable must be allowed to end. A parameter left uninitialized is
+reported first: the `mut` parameters in
 their order, then the `self` of `__init__`. The caller uses a `mut`
 parameter whole, so the compiler reports one that is itself built field by
 field as a use of it. -/
@@ -248,17 +259,18 @@ def joinWithEdge (s : State) : Option LoopEdge → State
   | none => s
   | some (vs, st) => joinStates s { s with vars := vs, stale := st, live := true }
 
-/-- Checks the `break` or `continue` statement `k`. Inside a loop, the
+/-- Checks the jump `k`, a `break` or a `continue` for the most part. Inside a loop, the
 variables of the scopes it leaves end there, and what it leaves joins what
 the loop's other statements of its kind leave: a `break` for the loop's
 exit, a `continue` for its next test. The point after it cannot be
 reached. Outside any loop it changes nothing: the point after it can
-still be reached, and the function's body reports it (`exitOutside`). -/
+still be reached, and the function's body reports it (`exitOutside`). The
+failure of a case leaves it for the cases after it in the same way. -/
 def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
   let s ← get
   if !s.live then return
   if s.phantom then return ← set { s with live := false }
-  match s.loop with
+  match if k == .nextCase then s.next else s.loop with
   | none => pure ()
   | some n =>
     let ended := s.vars.take (s.vars.length - n)
@@ -269,6 +281,7 @@ def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
     match k with
     | .breakLoop => set { s with breaks := some (joinEdge s.breaks edge), live := false }
     | .continueLoop => set { s with continues := some (joinEdge s.continues edge), live := false }
+    | .nextCase => set { s with failures := some (joinEdge s.failures edge), live := false }
 
 mutual
 /-- Whether the statement `s` holds a `break` or a `continue` of the loop
@@ -319,10 +332,13 @@ end
 
 mutual
 /-- The first reachable exit outside a loop and, if there is none,
-whether the statement always leaves the block. Inside a loop only a reachable break can leave
+whether the statement always leaves the block. The failure of a case goes on
+with the cases after it, so only the end of one of them can reach the
+statement after a `match`. Inside a loop only a reachable break can leave
 the loop. A continue ends its path just as a return does. -/
 def stmtExitFrom (s : Stmt) (inside : Bool) : Option LoopExit × Bool :=
   match s with
+  | .loopExit .nextCase => (none, true)
   | .loopExit k => if inside && k == .continueLoop then (none, true) else (some k, false)
   | .ret _ => (none, true)
   | .ifElse c yes no =>

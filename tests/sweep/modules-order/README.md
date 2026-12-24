@@ -88,10 +88,12 @@ This rule explains the recorded result of every probe in the folder.
 
 `random_*` are forty-five programs from the generator that
 [modules](../modules/README.md#rule) describes, with more errors of the last
-kind.
+kind. `random_syntax_*` are 26 of 900 random programs with syntax errors among
+the errors of types, whose first error is one of types. A syntax error has the
+place in this order that it has [in one file](../syntax/README.md).
 
 ## Status
 
-All 433 probes are recorded and explained. The model agrees on 401 of them.
+All 459 probes are recorded and explained. The model agrees on 427 of them.
 What the others need, and the state of the feature, is in
 [modules](../modules/README.md#status).

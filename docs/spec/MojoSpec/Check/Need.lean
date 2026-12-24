@@ -115,11 +115,11 @@ MojoGrimoire.Check.passedNeeds 659221633131222713
 
 MojoGrimoire.Check.soughtName 9265087179436972522
 
-MojoGrimoire.Check.Expr.needs 4058746063814727035
+MojoGrimoire.Check.Expr.needs 5723101365824324333
 
 MojoGrimoire.Check.Expr.argNeeds 7655575195586310610
 
-MojoGrimoire.Check.Place.needs 9192623721791890933
+MojoGrimoire.Check.Place.needs 4236511529713876790
 
 MojoGrimoire.Check.Stmt.needs 15964279189533466527
 

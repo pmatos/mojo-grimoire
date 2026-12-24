@@ -1,5 +1,4 @@
-import MojoGrimoire.Check.PreludeNames
-import MojoGrimoire.Parse.FunDecl
+import MojoGrimoire.Parse.CaseMember
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
 import MojoGrimoire.Parse.OriginMembers
@@ -78,8 +77,17 @@ says whether one follows. -/
 def memberEnd : P Bool := do
   let more ← lineEnd
   if more then
-    unless (← atKw "var") || (← atKw "pass") do fail "expected a field or `pass` after `;`"
+    let case := (← get).caseType.isSome && (← atKw "case")
+    unless case || (← atKw "var") || (← atKw "pass") || (← atSym "...") do fail "expected a field or `pass` after `;`"
   pure more
+
+/-- Skips the docstring of a field or a case: a string literal alone on the
+line after it. -/
+def memberDocstring : P Unit := do
+  if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
+    let _ ← next
+    let _ ← next
+    if (← peek2) == some (.sym ";") then let _ ← next
 
 /-- Reads a field or a `pass` of a struct, after the members `ms` of `sd`,
 and, when `docs` holds, the field's docstring: a string literal alone on
@@ -88,19 +96,18 @@ string literal there is a bare expression. -/
 def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
-  | some (.ident "pass") => let _ ← next; pure (sd, ms)
-  | some (.sym "...") => let _ ← next; pure (sd, ms)
+  | some (.ident "pass") | some (.sym "...") => let _ ← next; pure (sd, ms)
+  | some (.ident "case") =>
+    let r ← caseMember n sd ms
+    if docs then memberDocstring
+    pure r
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
     if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
-    if docs then
-      if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
-        let _ ← next
-        let _ ← next
-        if (← peek2) == some (.sym ";") then let _ ← next
+    if docs then memberDocstring
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"
   | _ => fail "expected a field or a method"
@@ -113,13 +120,18 @@ def lineMembers : Nat → StructDecl → List Member → P (StructDecl × List M
     let (sd, ms) ← simpleMember false n sd ms
     if ← memberEnd then lineMembers n sd ms else pure (sd, ms)
 
+/-- The signature in brackets of the type parameters `tps`. -/
+def plainSig (tps : List (Name × List Name)) : CtSig :=
+  { params := tps.map fun (x, bs) => { name := x, bounds := bs } }
+
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and the fields' docstrings, and gives their order in the
 source after the order `ms` of those before them. A second `__deinit__`
 replaces the first, and stands where it is written. All the initializers of a
 struct stand where the first one is written, as overloads do. A
 generic method's type parameters wait in `PState.memberGenerics`, under
-`S.m`, unless a method of its name comes first. A method after
+`S.m`, and go to `PState.signatures` when a method of its name comes first, as
+an initializer's do at once. A method after
 `@staticmethod` is static, and an initializer after `@implicit` a conversion
 (`methodDecorators`); `@staticmethod` says nothing of an initializer. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
@@ -146,6 +158,8 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
+        let tps := (← get).typeParams
+        unless tps.isEmpty do addSignature (signatureKey (some s) "__init__" (sd.earlierInits.length + sd.init.toList.length)) (plainSig tps)
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
           (if ms.contains .init then ms else ms ++ [.init])
       | "__deinit__" | "__del__" => do
@@ -155,7 +169,9 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
           (ms.filter (· != .deinit) ++ [.deinit])
       | _ =>
         let tps := (← get).typeParams
-        unless tps.isEmpty || sd.methods.any (·.name == fd.name) do
+        let again := sd.methods.countP (·.name == fd.name)
+        if again > 0 then addSignature (signatureKey (some s) fd.name again) (plainSig tps)
+        else unless tps.isEmpty do
           modify fun st => { st with memberGenerics := st.memberGenerics ++ [(s ++ "." ++ fd.name, tps)] }
         members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ =>
@@ -175,6 +191,7 @@ only the docstring is "body must not be empty", unless the file ends after
 it (`docstringOnly`, #980). -/
 def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (StructDecl × List Member) := do
   let s ← nonDiscardName
+  modify fun st => { st with caseType := st.caseType.map ({ · with name := s }) }
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
@@ -207,6 +224,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.
+  modify fun st => { st with caseTypes := st.caseTypes ++ st.caseType.toList, caseType := none }
   pure ({ sd with replacedInits :=
       (sd.replacedInits.filter fun fd => fd.name != "__deinit__" && fd.name != "__del__") ++
       sd.deinitDecls }, ms)
@@ -289,8 +307,7 @@ def addFun (prog : Program) (fd : FunDecl) (tps : List (Name × List Name) := []
   { prog with funs := prog.funs ++ [fd], order := prog.order ++ [.func prog.funs.length],
               generics := if tps.isEmpty || again > 0 then prog.generics else prog.generics ++ [(fd.name, tps)]
               signatures := if tps.isEmpty || again == 0 then prog.signatures else
-                prog.signatures ++ [(signatureKey none fd.name again,
-                  { params := tps.map fun (x, bs) => { name := x, bounds := bs } })] }
+                prog.signatures ++ [(signatureKey none fd.name again, plainSig tps)] }
 
 /-- Reads a declaration at file scope, with the decorators before it, and adds
 it to the program `prog`. -/
@@ -306,6 +323,11 @@ def declaration (n : Nat) (prog : Program) : P Program := do
     checkFieldwise all
     let sd := if implicit then
         { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
+    return addStruct prog sd ms (← takeMemberGenerics)
+  | some (.ident "enum") | some (.ident "union") =>
+    let union := (← next) == .ident "union"
+    modify fun st => { st with caseType := some { name := "", union } }
+    let (sd, ms) ← structDecl false n ds
     return addStruct prog sd ms (← takeMemberGenerics)
   | some (.ident "trait") =>
     let _ ← next
@@ -337,7 +359,9 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
+        imported := ("Atomic" :: importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners).filter fun f =>
+          st.imports.contains f && !declared f
+        cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
       unless bareLine (← get).toks do fail "expected a struct or a function"
@@ -345,14 +369,6 @@ def decls : Nat → Program → P Program
       decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
-
-/-- The names that a handler takes for a type when they stand alone: those of
-the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. -/
-def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
-    | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
-    | _ => none
 
 /-- Parses the tokens `toks` of a program, before inference, and gives each
 function, method, initializer and destructor in the order of the file, as
@@ -365,7 +381,9 @@ def parseTokens (toks : List Token) :
   let toks := setCalls (withoutOrigins toks)
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports, structs := structNames imports toks }
+    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports
+      structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))
+      ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

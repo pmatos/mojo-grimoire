@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.memoryMismatches MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.originBindings MojoGrimoire.Check.boundParams MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.packRank MojoGrimoire.Check.defaultArg MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -39,6 +39,7 @@ constant \mathsf{constant}
 integer  \mathsf{integer}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
+inMemory \mathsf{inMemory}
 ```
 
 
@@ -52,6 +53,7 @@ fd       \mathsf{fd}
 ```grammar MojoGrimoire.Check.Score
 s
 conversions  \mathsf{conversions}
+pack         \mathsf{pack}
 mismatches   \mathsf{mismatches}
 bindings     \mathsf{bindings}
 ```
@@ -93,15 +95,18 @@ parameter, which takes it in memory; by one more when it is a temporary
 passed to a `ref` parameter; by two when it is a place passed to a `var`
 parameter, which copies it; and by one when it is a temporary passed to
 a `read` parameter, but a constant used by value, made of literals and
-operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. A list literal with no type of its
+operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. Such a constant
+mismatches a `ref` parameter by one only, and one of type `Bool` a `var` parameter
+as a place does. A list literal with no type of its
 own mismatches a `read` or `ref` parameter by one, and a `var` one by
 one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `mut`
 parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
-parameters, each `ref` one twice, since it binds an origin of its own:
+parameters, each `ref` one three times, since it binds an origin of its own:
 so `mut` fits a place better than `ref`, and `read` better than both.
-The candidate with the fewest conversions, then the fewest mismatches,
+The candidate with the fewest conversions, then one without `*xs`, then one whose
+`*xs` takes an argument, then the fewest mismatches,
 then the fewest bound parameters runs; none that fits is no matching
 call, and a tie on the best score is ambiguous. A method's receiver is
 its first argument. The candidates of a call of a free function are its
@@ -111,6 +116,14 @@ more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate.
+An argument for `*xs`, or for a parameter whose type is a parameter in brackets
+that may be any type, is taken in memory (`memoryMismatches`). It mismatches a
+`read` one by nothing when it is a place of a type that is not used by value, by
+two when it is a temporary used by value but no constant, and otherwise by one.
+When a call binds its arguments (`pickBound`), a default value that it uses
+mismatches as a variable of that type would (`defaultArg`). The last count is then
+the number of parameters in brackets, a variadic one counted twice, and two for
+each `ref` parameter. The number of the other parameters does not count.
 A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
 step, but not for a `mut` parameter.
 :::
@@ -118,27 +131,27 @@ step, but not for a `mut` parameter.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 13563003286193197847
+MojoGrimoire.Check.ResArg 13318894692403135180
 
 MojoGrimoire.Check.Candidate 762262179298920394
 
-MojoGrimoire.Check.Score 14156634775943543667
+MojoGrimoire.Check.Score 13397836074924919445
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 1484564232751279371
+MojoGrimoire.Check.argConversions 5650924214178559937
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 12446244493020532690
+MojoGrimoire.Check.argMismatches 18089680561751492491
 
-MojoGrimoire.Check.boundCount 9235614058488611390
+MojoGrimoire.Check.boundCount 1707506541647821488
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 4858267274476235963
+MojoGrimoire.Check.candidateScore 10648360716982639919
 
-MojoGrimoire.Check.Score.better 7717919698454973506
+MojoGrimoire.Check.Score.better 3480102203650605704
 
 MojoGrimoire.Check.pickOverload 16098608983132872711
 
@@ -154,5 +167,15 @@ MojoGrimoire.Check.convertedMismatches 3725021511266973158
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 6460052767683215408
+MojoGrimoire.Check.pickBound 14501754219111396715
+
+MojoGrimoire.Check.packRank 10564326551093952155
+
+MojoGrimoire.Check.memoryMismatches 10619299175959420704
+
+MojoGrimoire.Check.defaultArg 17333043125230652461
+
+MojoGrimoire.Check.boundParams 1978717908002995374
+
+MojoGrimoire.Check.originBindings 11234495055935394458
 ```

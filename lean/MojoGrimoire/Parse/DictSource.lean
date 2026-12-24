@@ -54,11 +54,18 @@ struct Pairs:
         if _tableCrowded(self._table):
             var moves = _tableMoves(self._table)
             for i in range(len(moves)):
-                self._entries.append(self._entries.pop(moves[i]))
+                var entry = self._entries._take(i)
+                var moved = entry^
+                var placed = moved^
+                self._entries._put(i, placed^)
+            for i in range(len(moves)):
+                var entry = self._entries._take(moves[i])
+                self._entries._put(len(self._entries), entry^)
             self._table = _tableRebuilt(self._table)
 
-    def _add(mut self, var key: K, var value: V, hash: Int):
-        self._entries.insert(_tablePlace(self._table, hash), Entry(key^, value^))
+    def _add(mut self, var entry: Entry, hash: Int):
+        var placed = entry^
+        self._entries._put(_tablePlace(self._table, hash), placed^)
         self._table = _tableAdded(self._table, hash)
 
     def __setitem__(mut self, var key: K, var value: V):
@@ -66,12 +73,13 @@ struct Pairs:
         self._store(key^, value^, hash)
 
     def _store(mut self, var key: K, var value: V, hash: Int):
+        var entry = Entry(key^, value^)
         self._makeRoom()
-        var i = self._find(key, hash)
+        var i = self._find(entry.key, hash)
         if i < 0:
-            self._add(key^, value^, hash)
+            self._add(entry^, hash)
         else:
-            self._entries[i] = Entry(key^, value^)
+            self._entries[i] = entry^
 
     def __getitem__(ref self, key: K) raises -> ref [self] V:
         var i = self._find(key, self._hash(key))
@@ -93,13 +101,14 @@ struct Pairs:
         var hash = self._hash(key)
         var i = self._find(key, hash)
         if i < 0:
-            self._add(key^, default^, hash)
+            self._add(Entry(key^, default^), hash)
             i = _tableAt(self._table, len(self._entries) - 1)
         return self._entries[i].value
 
     def _take(mut self, i: Int) -> Entry:
         self._table = _tableRemoved(self._table, i)
-        return self._entries.pop(i)
+        var entry = self._entries._take(i)
+        return entry^
 
     def pop(mut self, key: K) raises -> V:
         var i = self._find(key, self._hash(key))
@@ -118,18 +127,22 @@ struct Pairs:
     def popitem(mut self) raises -> Entry:
         if len(self._entries) == 0:
             raise Error(\"EmptyDictError()\")
-        return self._take(_tableAt(self._table, len(self._entries) - 1))
+        var entry = self._take(_tableAt(self._table, len(self._entries) - 1))
+        return entry^
 
     def insert(mut self, var key: K, var value: V) -> MaybeEntry:
         self._makeRoom()
         var hash = self._hash(key)
-        var i = self._find(key, hash)
+        var entry = Entry(key^, value^)
+        var i = self._find(entry.key, hash)
         if i < 0:
-            self._add(key^, value^, hash)
+            self._add(entry^, hash)
             return None
-        var old = self._entries.pop(i)
-        self._entries.insert(i, Entry(key^, value^))
-        return old^
+        var old = self._entries._take(i)
+        var taken = old^
+        var placed = entry^
+        self._entries._put(i, placed^)
+        return taken^
 
     def clear(mut self):
         self._entries.clear()

@@ -244,8 +244,8 @@ the handler or the cleanup uses dies at another time, which a plain `try`
 shows too (#1593). The probes still in `behind.json` need something other
 than `with`:
 
-- an `__exit__` that is generic or takes `Some[…]`, with `Error` as the type
-  argument (`x_g_*`, `x_gen*`, `x_some*`, `x_three_*`, `x_oopsgen_*`);
+- an `__exit__` that is generic or takes `Some[…]` and that rule 6 takes, with
+  `Error` as the type argument (`x_g_IC_*`, `x_g_De_*`, `x_gen_*`, `x_someA_*`);
 - static methods (`ent_static`, `x_static_*`) and a trait's method in a generic
   function (`gen_trait_err`);
 - when the old value of an outer variable dies that an inner block assigns

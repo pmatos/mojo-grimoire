@@ -44,10 +44,10 @@ fits. Every class of the file is reached:
   whose type parameter's bound is only `Writable`, that returns its `var`
   parameter with `^` or leaves it;
 - `consumingManager` by a `with` on a struct of its own;
-- the classes of compile-time code and `conflictingSignature` by code of its
-  own (`MojoGrimoireGen.Mutations`);
+- the classes of compile-time code and of closures, and
+  `conflictingSignature`, by code of its own (`MojoGrimoireGen.Mutations`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`);
+  (`decorated`), and `badUnpack` by `*0` in a call (`unpacked`);
 - `unhandledError` and `noCommonError` by a `try` whose handlers do not fit
   the errors of its body (`mishandled`).
 
@@ -106,10 +106,12 @@ def callOf (prog : Program) (fd : FunDecl) (change : List Expr → List Expr) : 
   let call := Expr.call fd.name (change (parts.map (·.2)))
   parts.flatMap (·.1) ++ [if fd.result == .noneType then .expr call else .discard call]
 
-/-- The functions of the program but `main` and the generic ones, whose
-parameters may be of no type that has a value. -/
+/-- The functions of the program but `main`, the generic ones, whose
+parameters may be of no type that has a value, and those with a parameter
+that only a keyword reaches. -/
 def funsOf (prog : Program) : List FunDecl :=
-  prog.funs.filter fun fd => fd.name != "main" && (prog.generics.lookup fd.name).isNone
+  prog.funs.filter fun fd => fd.name != "main" && (prog.generics.lookup fd.name).isNone &&
+    (prog.markers.lookup fd.name).all (·.star.isNone)
 
 /-- `var x: List[Int] = [1]`. -/
 def oneList (x : Name) : Stmt := .decl x (.list .int) (some (.list .unknown [.int 1]))

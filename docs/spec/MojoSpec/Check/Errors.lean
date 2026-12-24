@@ -61,7 +61,8 @@ of these classes, each with the names or types it concerns:
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a call with the wrong number of
   arguments (`arityMismatch`), an argument given by a keyword that fills
-  no parameter (`unexpectedKeyword`), a call of a C function that passes or
+  no parameter (`unexpectedKeyword`), `*e` in a call that cannot take it
+  (`badUnpack`), a call of a C function that passes or
   takes values of other kinds than an earlier one (`conflictingSignature`), and
   an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
@@ -123,6 +124,10 @@ of these classes, each with the names or types it concerns:
   an element of a list after the list changed (`invalidatedReference`);
 * loops: a `break` or a `continue` that no loop holds (`notInLoop`, one
   class for both, named by its keyword);
+* pattern matching: a pattern that is none or that fits no value of its type
+  (`invalidPattern`), a case that its type cannot declare (`invalidCase`), a case
+  `.c` where no type is expected (`caseWithoutType`), and the block of a `guard`
+  whose end can be reached (`guardFallsThrough`);
 * compile-time code: a `where` clause that nothing at the call shows to hold
   (`unprovenConstraint`), a use in the running program of a constant that is
   not copied implicitly (`notMaterializable`), code that fails when it runs at
@@ -131,7 +136,11 @@ of these classes, each with the names or types it concerns:
   no default value after one that has one (`invalidParameter`);
 * decorators: one that its declaration cannot have, whose arguments it does
   not take, or that contradicts another (`invalidDecorator`), and a function
-  that is always inlined and calls itself (`inlinedRecursion`).
+  that is always inlined and calls itself (`inlinedRecursion`);
+* functions inside functions: an entry of a capture list that names no
+  variable, or says `^` without `var` (`invalidCapture`), and a use of a
+  variable of the function around it that a function does not capture, or of
+  the function itself (`notCaptured`).
 :::
 
 :::readable MojoGrimoire.Check.Rejection
@@ -141,8 +150,18 @@ initializer `S.__init__`, a destructor `S.__deinit__`, a struct `S` for
 its fields, or nothing for an error about the whole program.
 :::
 
+:::readable MojoGrimoire.Core.CaseFault.error
+*Definition: the errors of patterns and cases.* A pattern that is none or fits
+no value of the type is `invalidPattern`, a case or a field that the type lacks
+`unknownAttribute`, a value written for the type of a pattern `valueAsType`, and an
+unknown name there `invalidType`. A case with no type is `caseWithoutType`, and a
+reference to a new value used by value `escapingReference`.
+:::
+
 ```pins
-MojoGrimoire.Check.CheckError 18005578798740525710
+MojoGrimoire.Core.CaseFault.error 16421899882076073151
+
+MojoGrimoire.Check.CheckError 9075068372575410617
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

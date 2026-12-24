@@ -40,7 +40,8 @@ until no new declaration is needed.
 
 :::readable MojoGrimoire.Parse.joinFiles MojoGrimoire.Parse.JoinedFiles.errorOf MojoGrimoire.Parse.JoinedFiles.parse
 The joined program has the meaning, the errors and the subset of a program of
-one file.
+one file. A syntax error in a declaration of another file is thus reported only
+where something needs this declaration.
 :::
 
 ```pins
@@ -63,13 +64,13 @@ MojoGrimoire.Parse.joinMain 8266392724933015338
 
 MojoGrimoire.Parse.OtherFiles 4851218308505766848
 
-MojoGrimoire.Parse.joinOthers 16176543829236566492
+MojoGrimoire.Parse.joinOthers 11806785654381385787
 
 MojoGrimoire.Parse.joinFiles 1210167577941607946
 
 MojoGrimoire.Parse.JoinedFiles.errorOf 2644771169377808811
 
-MojoGrimoire.Parse.JoinedFiles.parse 1839430482364997919
+MojoGrimoire.Parse.JoinedFiles.parse 12214114876153305188
 
 MojoGrimoire.Parse.importTurn 16744580148340136044
 ```

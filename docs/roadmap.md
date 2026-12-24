@@ -100,7 +100,7 @@ Phases 0 to 5 take us to a sound, conformance-tested Lean model of Mojo's runtim
 
 ### Throughout: engagement with Modular
 
-- Share the decision log as questions for the language team; track the enum and pattern-matching proposals.
+- Share the decision log as questions for the language team; track the enum and pattern-matching proposals. Pattern matching is in the model since December 2026 (#1810, [decisions](decisions/semantics-pattern-matching.md)).
 - Write-up after G2 (workshop paper or blog), then a pitch to contribute conformance tests once compiler contributions open.
 
 ## Timeline

@@ -1,0 +1,66 @@
+import VersoManual
+import MojoGrimoire.Core.Pack
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Parameters that take any number of arguments: readable blocks" =>
+
+:::moduleDocs
+:::
+
+The names of `*xs`, and of the copies of a function that has it.
+
+:::readable MojoGrimoire.Core.packName MojoGrimoire.Core.packOf? MojoGrimoire.Core.bareName MojoGrimoire.Core.packCopy MojoGrimoire.Core.standsForPack MojoGrimoire.Core.isPack
+*Notation: a copy for each number of arguments.* A function `f` with `*xs`
+stands for the functions `f*0`, `f*1`, `f*2` and so on, where `f*n` has the $`n`
+parameters `xs*0` to `xs*(n-1)` in the place of `*xs`.
+:::
+
+:::readable MojoGrimoire.Core.packFirst
+*Rule: the order of a call's steps.* The arguments of a call are evaluated in
+the order of the text. Then those for `*xs` are converted and copied, in their
+order, and after them the others, in the order of the parameters. Only a
+receiver comes before them:
+
+```
+def f(l: A, *xs: A): ...
+
+f(1, 7, A(8), 9)  # makes A(8), then A(7), A(9), and last A(1)
+```
+:::
+
+:::readable MojoGrimoire.Core.gatherName MojoGrimoire.Core.isGather MojoGrimoire.Core.elementName MojoGrimoire.Core.packHeadCall MojoGrimoire.Core.packTypeName MojoGrimoire.Core.unpackCall
+*Notation: helpers.* The names that the body of a copy uses: of the functions
+that refer to all the arguments as one array and to one of them, of the type of
+`xs`, `VariadicList`, and of `*e` in a call.
+:::
+
+```pins
+MojoGrimoire.Core.packName 5327705738439532417
+
+MojoGrimoire.Core.packOf? 3093698749349895946
+
+MojoGrimoire.Core.bareName 4777630226613079453
+
+MojoGrimoire.Core.packCopy 17382308228421048027
+
+MojoGrimoire.Core.standsForPack 601980567633389730
+
+MojoGrimoire.Core.isPack 8571401206382355792
+
+MojoGrimoire.Core.packFirst 9364333919272035215
+
+MojoGrimoire.Core.gatherName 7128263627819505471
+
+MojoGrimoire.Core.isGather 700059286061199613
+
+MojoGrimoire.Core.elementName 10198434328223922805
+
+MojoGrimoire.Core.packHeadCall 10231512047337172588
+
+MojoGrimoire.Core.packTypeName 1911976766942893577
+
+MojoGrimoire.Core.unpackCall 14139926300881468070
+```

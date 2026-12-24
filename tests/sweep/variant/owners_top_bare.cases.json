@@ -1,0 +1,3 @@
+{"template": "owners_top_bare.template", "cases": [
+{"name": "none_as_T", "statements": ["def f[T: AnyType](x: T):\n    print(reflect[T].name())\n\n\ndef main():\n    f(None)\n    f(NoneType())"], "outcome": "finished", "stdout": ["std.builtin._stubs.__MLIRType[<unprintable>]", "std.builtin.none.NoneType"]}
+]}

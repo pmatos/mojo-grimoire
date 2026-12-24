@@ -87,7 +87,7 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
     (typed : FieldPath prog t path u)
     (distinct : ∀ sd ∈ prog.structs, (sd.fields.map Prod.fst).Nodup) :
     ∀ {v w}, InitializerValue prog t v → WholeValue prog u w →
-      ∃ v', v.set path w = some v' ∧ InitializerValue prog t v' := by
+      ∃ v', v.put path w = some v' ∧ InitializerValue prog t v' := by
   induction typed with
   | nil =>
     intro v w _ whole
@@ -106,8 +106,8 @@ theorem InitializerValue.setField {prog : Program} {t u : Ty} {path : List Step}
         InitializerFields.modify (fun _ field => ih field whole) fields
           declared (distinct sd found.mem)
       refine ⟨_, ?_, .struct found updatedFields⟩
-      simp only [Value.set, lookup]
-      change (old.set rest w).bind _ = _
+      simp only [Value.put, lookup]
+      change (old.put rest w).bind _ = _
       rw [updatedField]
       rfl
 

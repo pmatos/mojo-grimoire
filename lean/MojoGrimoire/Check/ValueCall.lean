@@ -26,9 +26,9 @@ namespace MojoGrimoire.Check
 open MojoGrimoire.Core
 
 /-- Leaves by the error edge of a `raise` of an error of the type `t`. -/
-def leaveRaise (t : Ty) : CheckM Unit := do
+def leaveRaise (prog : Program) (t : Ty) : CheckM Unit := do
   modify fun s => { s with raising := true, errorKind := t }
-  leaveEdge
+  leaveEdge prog
   modify fun s => { s with live := false }
 
 /-- Raises the error of the type `t` that the hidden variable `x` holds
@@ -37,19 +37,19 @@ def checkThrow (prog : Program) (t : Ty) (x : Name) (take : CheckM Unit) : Check
   checkRaises true
   take
   markMoved prog (.var x)
-  leaveRaise (errorKind prog t)
+  leaveRaise prog (errorKind prog t)
   pure .noneType
 
 /-- A message can be made from a writable value, including a literal
 string. With no operand, `raise` forwards the current exception. A
 `raise` leaves by its error edge once its message is made. -/
-def checkErrorCall (f : Name) (args : List Expr) (message : CheckM Unit) : CheckM Ty := do
+def checkErrorCall (prog : Program) (f : Name) (args : List Expr) (message : CheckM Unit) : CheckM Ty := do
   if f == "$raise" then
     checkRaises true
     if args.isEmpty && !(← get).handling then throw .raisingCall
   message
   if f == "$raise" then
-    leaveRaise builtinErrorType
+    leaveRaise prog builtinErrorType
   pure (if f == "$raise" then .noneType else .struct "Error")
 
 /-- The callee that the errors and records of the call of a value name:

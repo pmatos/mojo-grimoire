@@ -11,12 +11,12 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 
 /-- A permitted outcome of running an accepted program. The program can
-finish, propagate an unhandled error, or encounter a resource or bounds
-error or a negative exponent. -/
+finish, end itself with a code other than 0, propagate an unhandled error, or
+encounter a resource or bounds error or a negative exponent. -/
 def Allowed : Outcome → Prop
   | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
-  | .failed .negativePower _ => True
-  | .rejected _ | .outside .. | .failed (.stuck _) _ => False
+  | .failed .negativePower _ | .failed (.exited _) _ => True
+  | .rejected _ | .outside .. | .failed (.stuck _) _ | .failed (.noValueAt ..) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted
 outcome for every amount of fuel at the driver's default depth. -/
@@ -223,6 +223,11 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
   subst fd
   exact ⟨by simp [scalarFun, scalar], blockFree_nil structs _⟩
 
+/-- Elaboration leaves the empty main as it is. -/
+theorem elabProgram_emptyMain (order : List Decl) (raises : Core.Raising) :
+    let prog : Program := { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order }
+    elabProgram prog = prog := rfl
+
 /-- The empty main satisfies the soundness statement at every fuel.
 This base case runs the actual elaborated function, including cleanup. -/
 theorem soundEmptyMain : SoundOn (fun p =>
@@ -230,6 +235,7 @@ theorem soundEmptyMain : SoundOn (fun p =>
   intro prog mem _ fuel
   obtain ⟨order, raises, h⟩ := mem
   subst prog
+  rw [elabProgram_emptyMain]
   cases fuel with
   | zero => trivial
   | succ fuel =>
