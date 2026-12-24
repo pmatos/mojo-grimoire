@@ -32,6 +32,21 @@ that of its parent, breaks a rule of a declared trait too, so its three
 messages have the class `traitConformance`
 ([the rule](../../tests/sweep/conditional-conformance/README.md#rule)).
 
+A list may also opt out of a trait, `not K` (#2051). A list that names a
+trait and opts out of it or of a parent it needs, that opts out of one
+twice, or that writes `not` where it has no meaning, breaks the same rule,
+so its eight messages are `traitConformance`. So is "cannot synthesize move
+constructor because field 'F' has non-movable and non-implicitly-copyable
+type 'T'": the struct conforms to `Movable`, by default, and cannot. A name
+in `not K` that is no trait keeps the class of any unknown name. The errors
+of `@explicit_destroy`, a decorator with a wrong argument or on a struct
+that is `Deinitable`, are `invalidDecorator`
+([the rule](../../tests/sweep/explicit-destruction/README.md#rule)).
+
+A struct that declares a copy or move initializer of its own beside
+`TrivialRegisterPassable`, or a move initializer beside `RegisterPassable`,
+is a `traitConformance` too (#2051).
+
 `TrivialRegisterPassable` sets two rules on a declaration, which the pin
 reports where it resolves the struct, as errors of its parse phase:
 
