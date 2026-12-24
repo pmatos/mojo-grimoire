@@ -154,24 +154,38 @@ theorem News.rest {k : Nat} {s : Array Value} {r : Ref} {rs : List Ref} {w : Val
   obtain ⟨p, le, v, cell, rest⟩ := all r' (.tail _ hr)
   exact ⟨p, le, v, by rw [get_set, ite_eq_right fun h => no r' hr h.1.symm]; exact cell, rest⟩
 
+/-- Whether the end of the value `v` at `r` is left out is known before the run: the types that need no end and the
+locations of lists do not change. -/
+theorem sureKept (r : Ref) (v : Value) : ∃ b, Sure T (keepsBytes r v) S b S := by
+  cases v with
+  | struct s fs => exact ⟨S.book.arrays.contains r.loc && T.get.contains s, .ofStep fun _ => rfl⟩
+  | _ => exact ⟨false, .ofStep fun _ => rfl⟩
+
 theorem ownEndNews (n k : Nat) : ∀ {rs : List Ref} {s : St}, News q k s.store rs →
     Own t (rs.forM fun r => destroyRef r (destroy q n)) s fun _ s' => Erased k s.store s'.store
   | [], _, _ => .pure .refl
   | r :: rs, s, news => by
     obtain ⟨path, le, v, cell, is, whole⟩ := news.2 r (.head _)
     rw [forM_first]
-    have one : Own t (destroyRef r (destroy q n)) s fun _ s' => s'.store = s.store.set! r.loc v.blank := by
+    have one : Own t (destroyRef r (destroy q n)) s fun _ s' => s'.store = s.store ∨ s'.store = s.store.set! r.loc v.blank := by
       unfold destroyRef
       rw [whole_direct path]
       refine (detInspect path cell).own.and fun a st eq => ?_
       obtain ⟨rfl, eq⟩ := eq
       cases (congrArg St.store eq : st = _)
       simp only [Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
-      refine (detWrite path cell a.blank).own.and fun _ st eq => ?_
-      have eq : st = s.store.set! r.loc a.blank := congrArg St.store eq.2
-      exact (whole.ownDestroy n).weaken fun _ s' e => by rw [e]; exact eq
+      obtain ⟨b, kept⟩ := sureKept (T := t) (S := s) r a
+      refine kept.own.and fun b' st eq => ?_
+      obtain ⟨rfl, eq⟩ := eq
+      cases (congrArg St.store eq : st = _)
+      cases b'
+      · refine (detWrite path cell a.blank).own.and fun _ st eq => ?_
+        have eq : st = s.store.set! r.loc a.blank := congrArg St.store eq.2
+        exact (whole.ownDestroy n).weaken fun _ s' e => by rw [e]; exact .inr eq
+      · exact .pure (.inl rfl)
     refine one.and fun _ st eq => ?_
-    cases (eq : st = _)
+    rcases (eq : st = _ ∨ st = _) with rfl | rfl
+    · exact ownEndNews n k ⟨(List.pairwise_cons.mp news.1).2, fun r' hr => news.2 r' (.tail _ hr)⟩
     cases v with
     | struct c fs => exact (ownEndNews n k (s := { s with store := s.store.set! r.loc _ }) news.rest).weaken fun _ _ e => (Erased.set le).trans e
     | _ => cases is
@@ -181,11 +195,25 @@ theorem detEndNews (k : Nat) : ∀ {rs : List Ref} {S : St}, News q k S.store rs
   | [], S, _ => ⟨S.store, .pure, .refl⟩
   | r :: rs, S, news => by
     obtain ⟨path, le, v, cell, is, whole⟩ := news.2 r (.head _)
+    obtain ⟨b, kept⟩ := sureKept (T := T) (S := S) r v
+    cases b with
+    | true =>
+      have one : Det T (fun n => destroyRef r (destroy (stripProgram q) n)) S () S := by
+        unfold destroyRef
+        rw [whole_direct path]
+        refine (detInspect path cell).det.bind ?_
+        simp only [Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
+        exact kept.det.bind .pure
+      obtain ⟨st, det, e⟩ := detEndNews k (S := S) ⟨(List.pairwise_cons.mp news.1).2, fun r' hr => news.2 r' (.tail _ hr)⟩
+      exact ⟨st, by simp only [forM_first]; exact one.bind det, e⟩
+    | false =>
     have one : Det T (fun n => destroyRef r (destroy (stripProgram q) n)) S () { S with store := S.store.set! r.loc v.blank } := by
       unfold destroyRef
       rw [whole_direct path]
       refine (detInspect path cell).det.bind ?_
       simp only [Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
+      refine kept.det.bind ?_
+      simp only [Bool.false_eq_true, ite_false]
       exact (detWrite path cell v.blank).det.bind whole.detDestroy
     obtain ⟨st, det, e⟩ := detEndNews k (S := { S with store := S.store.set! r.loc v.blank }) news.rest
     refine ⟨st, by simp only [forM_first]; exact one.bind det, ?_⟩

@@ -72,7 +72,7 @@ whether or not it holds a value. -/
 theorem inspectRun {m : Machine} {r : Ref} {w : Value} (part : partAt m.store r = some w) :
     (inspectRef r).run m = (.ok w, m) := by
   obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
-  have state : (MonadState.get : EvalM Machine) m = (.ok m, m) := rfl
+  have state : (MonadState.get : StepM Machine) m = (.ok m, m) := rfl
   simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get get]
   rfl
 
@@ -82,9 +82,9 @@ theorem writeRun {m : Machine} {r : Ref} {v v' w : Value} (slot : m.store[r.loc]
     (set : v.put r.path w = some v') (writable : Writable m) :
     (writeRef r w).run m = (.ok (), {m with store := m.store.set! r.loc v'}) := by
   unfold writeRef
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [slot, Value.put_set set]
   rfl
 
@@ -110,9 +110,9 @@ theorem writeStuck {m : Machine} {r : Ref} {v w : Value} (only : FieldsOnly r.pa
     (set : v.put r.path w = none) (writable : Writable m) :
     (writeRef r w).run m = (.error (.error (.stuck "no such part")), m) := by
   unfold writeRef
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [slot, show v.set r.path w = none from replace_fields only set, missingPart]
   split
   · next eq =>
@@ -136,7 +136,7 @@ theorem writePart {m : Machine} {r : Ref} {u : Value} (part : partAt m.store r =
   have lt := (getElem?_eq_some_iff.mp slot).choose
   suffices written : partAt (m.store.set! r.loc v') r = some w ∧ Spares [r] m.store (m.store.set! r.loc v') by
     intro depth writable
-    rw [writeRun (m := {m with depth, deferred := []}) slot set writable]
+    rw [runLift, writeRun (m := {m with depth, deferred := []}) slot set writable]
     exact ⟨⟨rfl, rfl, writable⟩, written⟩
   refine ⟨?_, by simp, fun q x old away => ?_⟩
   · simp [partAt, lt, get_set w r.path only set]
@@ -153,10 +153,11 @@ from any state and changes no part of the store. -/
 def Destroys (destroy : Value → EvalM Unit) (v : Value) : Prop :=
   v.empty = false ∧ ∀ s : Machine, Executes (destroy v) s (fun _ store => Spares [] s.store store)
 
-/-- The places `rs` hold nothing in the store `new`, which spares every
-part of `old` apart from them. -/
+/-- The places `rs` have ended in the store `new`: each holds nothing, or a
+struct whose end runs nothing, which stays in memory with addresses
+(`keepsBytes`). The store spares every part of `old` apart from them. -/
 structure Cleared (rs : List Ref) (old new : Array Value) : Prop where
-  empty : ∀ r ∈ rs, ∃ w, partAt new r = some w ∧ w.empty = true
+  empty : ∀ r ∈ rs, ∃ w, partAt new r = some w ∧ (w.empty = true ∨ ∃ s fs, w = .struct s fs)
   spares : Spares rs old new
 
 /-- The place `r`, reached through fields alone, may be destroyed: it holds a value that `destroy`
@@ -178,14 +179,15 @@ theorem destroyDue {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {ifP
     Executes (destroyRef r destroy ifPresent) m (fun _ store => Cleared [r] m.store store) := by
   obtain ⟨only, w, part, ok⟩ := due
   unfold destroyRef
-  refine ReadOnly.bindExec (fun depth => .inl (inspectRun (m := {m with depth, deferred := []}) part)) ?_
+  refine ReadOnly.bindExec (.ofStep fun depth => inspectRun (m := {m with depth, deferred := []}) part) ?_
   rcases ok with ⟨present, safe⟩ | ⟨rfl, empty⟩
   · simp only [present, Bool.and_false, Bool.false_eq_true, ite_false]
+    refine Executes.unlessKept (fun kept => ⟨by simpa using ⟨w, part, .inr kept⟩, Spares.refl _ _⟩) ?_
     refine (writePart part only (by rintro rfl; cases present) w.blank).bind fun _ s ⟨now, spares⟩ => ?_
     refine (safe s).weaken fun _ store kept => ⟨?_, (spares.trans kept)⟩
-    simpa using ⟨w.blank, kept.parts r _ now (by simp), blank_empty w⟩
+    simpa using ⟨w.blank, kept.parts r _ now (by simp), .inl (blank_empty w)⟩
   · simp only [empty]
-    exact Executes.pure ⟨by simpa using ⟨w, part, empty⟩, Spares.refl _ _⟩
+    exact Executes.pure ⟨by simpa using ⟨w, part, .inl empty⟩, Spares.refl _ _⟩
 
 /-- A path of fields leads through no bytes. -/
 theorem fields_throughBytes {r : Ref} (only : FieldsOnly r.path) : r.throughBytes = false := by
@@ -195,16 +197,19 @@ theorem fields_throughBytes {r : Ref} (only : FieldsOnly r.path) : r.throughByte
   obtain ⟨f, rfl⟩ := only s mem
   simp
 
-/-- A strict destruction of a place that holds nothing is stuck once there
-is fuel for it, so a run that is never stuck makes no such destruction. -/
+/-- A strict destruction of a place that holds nothing, outside of memory with
+addresses, is stuck once there is fuel for it, so a run that is never stuck makes no such destruction. -/
 theorem destroyed_once {prog : Program} {fuel : Nat} {m : Machine} {r : Ref} {w : Value} (writable : Writable m)
+    (unnoted : m.book.arrays[r.loc]? = none)
     (only : FieldsOnly r.path) (part : partAt m.store r = some w) (empty : w.empty = true) :
     ∃ what, ((destroyRef r (destroy prog (fuel + 1))).run m).1 = .error (.error (.stuck what)) := by
   unfold destroyRef
-  rw [runReadBind, inspectRun part]
+  rw [runReadBind, runLift, inspectRun part]
   simp only [fields_throughBytes only, Bool.or_false, Bool.false_and, Bool.false_eq_true, ite_false]
   obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
-  rw [runReadBind]
+  rw [runReadBind, runLift, keepsBytes_unnoted unnoted]
+  simp only [Bool.false_eq_true, ite_false]
+  rw [runReadBind, runLift]
   cases set : v.put r.path w.blank with
   | none => exact ⟨_, by rw [writeStuck only slot set writable]⟩
   | some v' =>
@@ -218,6 +223,7 @@ address of its location, so a run that is never stuck reads no place after a
 destruction has emptied it. -/
 theorem read_destroyed {m : Machine} {r : Ref} {w : Value} (only : FieldsOnly r.path)
     (unplaced : m.book.places[r.loc]? = none) (unnoted : m.book.arrays[r.loc]? = none)
+    (unbuffered : m.book.entries.find? (fun e => e.buffer && e.home.loc == r.loc) = none)
     (part : partAt m.store r = some w) (empty : w.empty = true) (elements : Bool) :
     ((readRef r elements).run m).1 =
       .error (.error (.stuck "reading an uninitialized or destroyed value")) := by
@@ -225,22 +231,22 @@ theorem read_destroyed {m : Machine} {r : Ref} {w : Value} (only : FieldsOnly r.
   have gone : (goneAt r).run m = (.ok (), m) := by
     unfold goneAt inMemory
     simp only [bind_assoc, pure_bind]
-    rw [runReadBind, runGet]
-    simp only [unplaced, Option.bind_none]
-    rw [runReadBind, runGet]
+    rw [runStepBind, runStepGet]
+    simp only [unplaced, Option.bind_none, unbuffered, show ((none : Option AddressEntry) <|> none) = none from rfl]
+    rw [runStepBind, runStepGet]
     simp only [unnoted, Bool.false_and, Bool.false_eq_true, ite_false]
     rfl
   have fails : (readValue w).run m = (.error (.error (.stuck "reading an uninitialized or destroyed value")), m) := by
     simp only [readValue, unread, Bool.false_eq_true]
     rfl
   unfold readRef
-  rw [runReadBind, inspectRun part]
+  rw [runStepBind, inspectRun part]
   simp only [fields_throughBytes only, Bool.and_false, Bool.false_eq_true, ite_false, unread]
   cases w with
   | list es => cases empty
   | _ =>
     simp only [Bool.and_false, Bool.false_eq_true, ite_false]
-    rw [runReadBind, gone]
+    rw [runStepBind, gone]
     simp only [fails]
 
 /-- Clearing some places and then others clears both, when they are apart. -/
@@ -284,6 +290,33 @@ theorem destroyEach {α : Type} {destroy : Value → EvalM Unit} {act : α → E
       (fun b mem => (due b (.tail _ mem)).spared first.spares (by simpa using apart.1 b mem))).weaken
       fun _ _ rest => first.cons rest apart.1
 
+/-- A place reached by fields holds nothing only as other variables do: it does
+not lie in memory with a number of places. -/
+theorem nothingAt_fields {prog : Program} {m : Machine} {r : Ref} {w : Value} (only : FieldsOnly r.path)
+    (part : partAt m.store r = some w) : ReadOnly (nothingAt prog r) m false := by
+  have look : ReadOnly (inspectRef r) m w := .ofStep fun depth => inspectRun (m := {m with depth, deferred := []}) part
+  have held : (w.empty && (m.store[r.loc]? matches some (.list ..))) = false := by
+    obtain ⟨v, slot, get⟩ := Option.bind_eq_some_iff.mp part
+    rw [slot]
+    cases v with
+    | list es cap =>
+      cases path : r.path with
+      | nil => rw [path] at get; cases get; rfl
+      | cons s rest =>
+        obtain ⟨f, rfl⟩ := only s (path ▸ .head _)
+        rw [path] at get
+        cases get
+    | _ => simp
+  unfold nothingAt
+  refine look.bind ?_
+  refine ReadOnly.bind (a := (m.book.arrays[r.loc]? matches some (.array ..)) &&
+    (m.store[r.loc]? matches some (.list ..))) (.ofStep (x := inMemory r) fun _ => rfl) ?_
+  have none : (w.empty && ((m.book.arrays[r.loc]? matches some (.array ..)) &&
+      (m.store[r.loc]? matches some (.list ..)))) = false := by
+    rw [Bool.and_left_comm, held, Bool.and_false]
+  simp only [none, Bool.false_eq_true, ite_false]
+  exact ReadOnly.pure _ _
+
 /-- The drops that an operation makes, `dropAll`: the values of places that
 share no part, each due, are destroyed in order. -/
 theorem dropAllDue {prog : Program} {fuel : Nat} {env : Env} {m : Machine} {ref : Place → Ref} {ps : List Place}
@@ -296,7 +329,10 @@ theorem dropAllDue {prog : Program} {fuel : Nat} {env : Env} {m : Machine} {ref 
   | succ n =>
     rw [dropAll]
     exact (destroyEach (ifPresent := fun _ => false) ps apart
-      (fun p mem s due => (located p mem n s).bindExec (destroyDue due)) m (due n rfl)).nested 1
+      (fun p mem s due => (located p mem n s).bindExec (by
+        obtain ⟨only, w, part, -⟩ := id due
+        refine (nothingAt_fields only part).bindExec ?_
+        exact destroyDue due)) m (due n rfl)).nested 1
 
 /-- Visiting a list and acting on the elements that a test selects acts on
 the selected ones in order. -/

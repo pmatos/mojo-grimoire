@@ -162,19 +162,19 @@ decreasing_by subst_vars; simp only [Value.list.sizeOf_spec]; have := Value.size
 /-- Looking at a whole cell. -/
 theorem detInspect {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) :
     Sure T (inspectRef r) S v S := by
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  refine .ofStep fun D => ?_
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold inspectRef
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [St.at, cell, path, Value.get_nil]
   rfl
 
 /-- No location is memory with a number of places. -/
 theorem detInMemory (r : Ref) : Sure T (inMemory r) S false S := by
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  refine .ofStep fun D => ?_
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold inMemory
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [St.at]
   split
   · rename_i e; exact absurd e (S.quiet.arrays _ _ _)
@@ -182,23 +182,33 @@ theorem detInMemory (r : Ref) : Sure T (inMemory r) S false S := by
 
 /-- No location has an address. -/
 theorem detGone (r : Ref) : Sure T (goneAt r) S () S := by
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
-  have none : (S.at T D).book.places[r.loc]?.bind ((S.at T D).book.entries[·]?) = none := by
+  refine .ofStep fun D => ?_
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  have none : ((S.at T D).book.places[r.loc]?.bind ((S.at T D).book.entries[·]?) <|>
+      (S.at T D).book.entries.find? fun e => e.buffer && e.home.loc == r.loc) = none := by
     simp only [St.at, S.quiet.entries]
     cases S.book.places[r.loc]? <;> rfl
   unfold goneAt
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [none]
-  rw [runReadBind, detInMemory r D]
+  rw [runStepBind, (detInMemory r).step D]
   rfl
+
+/-- A whole cell is no memory without a value: that is memory with a number of places. -/
+theorem sureSomething {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (prog : Program) :
+    Sure T (nothingAt prog r) S false S := by
+  unfold nothingAt
+  refine (detInspect path cell).bind ((detInMemory r).bind ?_)
+  simp only [Bool.and_false, Bool.false_eq_true, ite_false]
+  exact .pure
 
 /-- Reading a place whose value is there. -/
 theorem sureRead {r : Ref} (look : Sure T (inspectRef r) S v S) (whole : v.initialized = true) (el : Bool) :
     Sure T (readRef r el) S v S := by
   unfold readRef
+  rw [lift_bind]
   refine look.bind ?_
-  have read : (readValue v : EvalM Value) = Pure.pure v := by simp [readValue, whole]
+  have read : (readValue v : StepM Value) = Pure.pure v := by simp [readValue, whole]
   rw [read]
   cases v <;> first | (simp [Value.initialized] at whole; done) | (simp only [whole, ite_true, Bool.false_and, Bool.false_eq_true, ite_false]; split <;> exact .pure)
 
@@ -208,15 +218,15 @@ theorem detRead {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v)
 /-- Writing to a place. -/
 theorem sureWrite {r : Ref} {u v' : Value} (cell : S.store[r.loc]? = some v) (set : v.set r.path u = some v') :
     Sure T (writeRef r u) S () { S with store := S.store.set! r.loc v' } := by
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
+  refine .ofStep fun D => ?_
+  have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   have may : (S.at T D).book.readOnly.contains r.loc = false := by
     change S.book.readOnly.contains r.loc = false
     rw [S.quiet.readOnly]; rfl
   unfold writeRef
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [may, Bool.false_eq_true, ite_false]
-  rw [runReadBind, state]
+  rw [runStepBind, state]
   simp only [St.at, cell, set]
   rfl
 
@@ -262,6 +272,7 @@ theorem detNote (l : Nat) (u : Ty) (no : NoArray u) : Sure T (noteArray l u) S (
 theorem detAllocAs (u : Ty) (no : NoArray u) (w : Value) :
     Sure T (allocAs u w) S ⟨S.store.size, []⟩ (St.noted { S with store := S.store.push w } S.store.size u no) := by
   unfold allocAs
+  simp only [lift_bind, lift_pure]
   exact (detAlloc w).bind ((detNote _ u no).bind .pure)
 
 theorem get_set (a : Array Value) (l k : Nat) (w : Value) :
@@ -285,6 +296,13 @@ theorem cleared_set {s : Array Value} {l : Nat} : Cleared s (s.set! l .uninit) l
     obtain ⟨lt, -⟩ := Array.getElem?_eq_some_iff.mp h
     rw [get_set]; simp [lt]
   rest k h := by rw [get_set]; simp [h]
+
+/-- The end of a value that is no struct is never left out. -/
+theorem sureKeeps {v : Value} (no : isStruct v = false) (r : Ref) : Sure T (keepsBytes r v) S false S := by
+  refine .ofStep fun D => ?_
+  cases v <;> first | rfl | cases no
+
+theorem Flat.notStruct (h : Flat v) : isStruct v = false := by cases v <;> first | rfl | (simp [Flat] at h; done)
 
 theorem whole_direct {r : Ref} (path : r.path = []) : r.throughBytes = false := by simp [Ref.throughBytes, path]
 
@@ -314,6 +332,11 @@ theorem ownDestroyRef {r : Ref} (path : r.path = []) (cell : s.store[r.loc]? = s
       · rcases h with rfl | h
         · simp [Value.empty] at e
         · exact h
+    refine (sureKeeps flat.notStruct r).own.and fun a st eq => ?_
+    obtain ⟨rfl, eq⟩ := eq
+    have eq : st = s.store := congrArg St.store eq
+    subst eq
+    simp only [Bool.false_eq_true, ite_false]
     rw [flat.blank]
     refine (detWrite path cell .uninit).own.and fun a st eq => ?_
     obtain ⟨-, eq⟩ := eq
@@ -346,6 +369,8 @@ theorem detDestroyRef {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = s
         · exact h
     refine ⟨S.store.set! r.loc .uninit, (detInspect path cell).det.bind ?_, cleared_set⟩
     simp only [ite_eq_right e, flat.blank]
+    refine (sureKeeps flat.notStruct r).det.bind ?_
+    simp only [Bool.false_eq_true, ite_false]
     exact (detWrite path cell .uninit).det.bind (flat.detDestroy prog)
 
 /-! # Operators -/

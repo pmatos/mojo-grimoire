@@ -105,6 +105,9 @@ def constructs : List (String × String) := [
   ("a quotient with its rest", "divmod("), ("a test of all elements", "all("), ("a test of any element", "any("),
   ("a sorted list", "sort("), ("a list from its end", "reversed("), ("counted elements", "enumerate("),
   ("two lists side by side", "zip("),
+  ("a dictionary", ": Dict["), ("a dictionary literal", "] = {"), ("a value or one instead", ".get("),
+  ("an entry taken out", ".pop("), ("entries added", ".update("), ("two dictionaries joined", " |"),
+  ("a loop over entries", ".items()"), ("a loop over values", ".values()"), ("a key in a dictionary", " in d"),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/

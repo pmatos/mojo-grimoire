@@ -112,16 +112,17 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
       apply (placeRef_fields (prog := prog) lookup m p _ n path.declared path.steps).bindExec
       have read : ReadOnly (readRef r) m old := by
         unfold readRef readValue
+        rw [lift_bind]
         refine (inspectPart (r := r) slot part).bind ?_
         simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
         exact ReadOnly.pure _ _
       have writes {s : Machine} {v v' u : Value} (at_ : s.store[loc]? = some v) (put : v.put r.path u = some v') :
           Executes (writeRef r u) s (fun _ store => store = s.store.setIfInBounds loc v') := by
         intro depth writable
-        rw [writeRun (r := r) (m := {s with depth, deferred := []}) at_ put writable]
+        rw [runLift, writeRun (r := r) (m := {s with depth, deferred := []}) at_ put writable]
         exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
       have steps : Executes (do writeRef r (← take r)) m (fun _ store => store = m.store.setIfInBounds loc next) := by
-        simp only [take, bind_assoc, pure_bind]
+        simp only [take, lift_bind, lift_pure, bind_assoc, pure_bind]
         apply read.bindExec
         apply (writes slot gone).bind
         intro _ mid cleared
@@ -148,15 +149,18 @@ theorem writeReceiverField {e : Expr} {rest : Env} (ok : checkProgram prog = .ok
     have writes : Executes (writeRef r w.narrow) mid
         (fun _ store => Overwrites rest (m.store.setIfInBounds loc next) store) := by
       intro depth writable
-      rw [writeRun (r := r) (m := {mid with depth, deferred := []}) preserved set writable]
+      rw [runLift, writeRun (r := r) (m := {mid with depth, deferred := []}) preserved set writable]
       exact ⟨⟨rfl, rfl, writable⟩, grown.setReceiver loc next⟩
     apply writes.bind
     intro _ state held
     have done := ready.set set built whole.narrow
+    rw [← bind_assoc]
+    refine Executes.bind (q := fun _ store => store = state.store) (Executes.unlessKeptOver (fun _ => rfl) ?_)
+      fun _ _ same => Executes.pure ⟨rfl, next, same ▸ held, done⟩
     rcases oldField typed part prior with empty | scalar
     · simp only [empty]
-      exact Executes.pure ⟨rfl, next, held, done⟩
+      exact Executes.pure rfl
     · simp only [(WholeValue.scalar (prog := prog) scalar).notEmpty]
-      exact (destroyScalar scalar prog k state).bindExec (Executes.pure ⟨rfl, next, held, done⟩)
+      exact (destroyScalar scalar prog k state).executes.weaken fun _ _ h => h.2
 
 end MojoGrimoire.Soundness

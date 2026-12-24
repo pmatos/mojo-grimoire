@@ -97,7 +97,7 @@ theorem lentPart {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store S
       obtain ⟨b, r, look, l, own, det, named, way⟩ := lentPart sc k
       have step (prog : Program) (p : Place) : fieldStep prog env p f = Pure.pure (.field f) := by simp [fieldStep, no]
       refine ⟨b, _, look, l.get e, fun n => ?_, ?_, named, by rw [way]; simp [onward, steps]⟩
-      · simp only [partAt, placePart, step, pure_bind]
+      · simp only [partAt, placePart, step]
         cases n with
         | zero => exact Own.fuel
         | succ n =>
@@ -106,7 +106,7 @@ theorem lentPart {t' : Thunk (List Name)} {prog : Program} (sc : Scope s.store S
           subst e
           exact .pure ⟨rfl, e'⟩
       · rw [stripPlace]
-        simp only [partAt, placePart, step, pure_bind]
+        simp only [partAt, placePart, step]
         refine Det.succ ?_
         simp only [placeResult_succ]
         exact (Det.nested 1 det).bind .pure

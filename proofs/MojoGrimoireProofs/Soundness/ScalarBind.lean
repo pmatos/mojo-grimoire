@@ -64,13 +64,15 @@ theorem allocRoot (w : Value) (m : Machine) :
 theorem noteRuns (loc : Nat) (t : Ty) (m : Machine) :
     Executes (noteArray loc t) m (fun _ store => store = m.store) := by
   intro depth writable
+  rw [runLift]
   unfold noteArray
   split <;> exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- A cell allocated for a value of a type is the next one too. -/
 theorem allocAsRoot (t : Ty) (w : Value) (m : Machine) :
-    Executes (allocAs t w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) :=
-  (allocRoot w m).bind fun r s ⟨at_, stored⟩ => (noteRuns r.loc t s).bind fun _ _ same =>
+    Executes (allocAs t w) m (fun r store => r = ⟨m.store.size, []⟩ ∧ store = m.store.push w) := by
+  simp only [allocAs, lift_bind, lift_pure]
+  exact (allocRoot w m).bind fun r s ⟨at_, stored⟩ => (noteRuns r.loc t s).bind fun _ _ same =>
     Executes.pure ⟨at_, same.trans stored⟩
 
 /-- A parameter receives a fresh cell for an argument passed by value,
@@ -197,6 +199,7 @@ theorem readStructPart {prog : Program} {m : Machine} {r : Ref} {S : Name} {w : 
   have initialized := typed.initialized
   obtain ⟨s, fs, rfl⟩ := typed.structShape
   unfold readRef readValue
+  rw [lift_bind]
   refine (inspectPart slot inner).bind ?_
   simp only [initialized]
   exact ReadOnly.pure _ _

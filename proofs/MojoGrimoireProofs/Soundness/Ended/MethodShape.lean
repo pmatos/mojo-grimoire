@@ -51,7 +51,7 @@ def onReceiver (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
       (copied prog fuel ev) (if ownsInits prog false then some (moved prog fuel ev) else none)
       dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do give (← pointerCall (Interp.placeTy prog env p) target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev, blank := blankOf prog fuel })
+      { destroy := ev.destroy, move := moved prog fuel ev, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])
@@ -82,11 +82,12 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
         (Interp.finishCall (destroy prog (n + 1)) (dropAll prog (n + 1) env) early [] d hid [] 0 [] · [])) ∧
       ∀ r v, Flat v → (∀ es cap, v ≠ .list es cap) → F r v = stuck "a method call on a value that is not a struct" := by
   have facts : boundRangeMethod m = false ∧ (m == "__init__") = false ∧ (m == "$takeFirst") = false ∧ (m == "$move_at") = false ∧
-      (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧ (m == "unsafe_ptr") = false ∧ (m == "unsafe_ptr_mut") = false ∧ BinOp.ofMethod m = none := by
+      (m == "$swap_at") = false ∧ (m == pointerMaker) = false ∧
+      ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m = false ∧ BinOp.ofMethod m = none := by
     rcases listMethod_cases is with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
-  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₉, f₇⟩ := facts
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    · exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  obtain ⟨f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₇⟩ := facts
   have place : Interp.placeTy prog env (.var x) = some (.list u) := by rw [Interp.placeTy, look, Option.map_some, ty]
   have writes : Interp.writesBack prog env (.method (.var x) m args) = false := by
     unfold Interp.writesBack
@@ -102,7 +103,7 @@ theorem evalCall_method [NoCopies prog] (moves : ownsInits prog false = false) {
     (.method (.var x) m args) early [] post d hid
   refine ⟨hid, onReceiver prog env (n + 1) (evaluators prog (n + 1) env) ends (dropAll prog (n + 1) env pre) (.var x) m args, none, ?_, ?_, ?_⟩
   · rw [evalCall]
-    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, f₉, seq, Bool.false_eq_true, ite_false,
+    simp only [writes, keep, lateDrops, methodCallWith, builtinMethod, f₁, f₂, f₃, f₄, f₅, f₆, f₈, seq, Bool.false_eq_true, ite_false,
       Bool.false_and, Bool.or_false, pure_bind, bind_assoc]
     rfl
   · intro r es cap
@@ -159,8 +160,9 @@ theorem evalCall_len {a : Expr} (plain : plainCallee prog "len" = true)
   have none₆ : Check.inputSig "len" = none := by rfl
   have none₇ : Check.tableSig "len" = none := Option.isNone_iff_eq_none.mp (by decide +kernel)
   have none₈ : Check.systemCall? "len" = none := by decide +kernel
+  have none₉ : Check.foreignSig "len" = none := by decide +kernel
   rw [evalCall]
-  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈,
+  simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, builtinResult, none₁, none₂, none₃, none₄, none₅, none₆, none₇, none₈, none₉,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
   congr 1
   split
