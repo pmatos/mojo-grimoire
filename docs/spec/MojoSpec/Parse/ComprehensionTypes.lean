@@ -31,7 +31,11 @@ expressions that no other of them holds, in the order of the text.
 :::
 
 ```pins
-MojoGrimoire.Parse.BodyScope.typedStandIn 8856177903635690071
+MojoGrimoire.Parse.standIn 13801021897882737845
+
+MojoGrimoire.Parse.BodyScope.typedStandIn 16828041797905237038
+
+MojoGrimoire.Parse.Stmt.makesLists 11804980923223922130
 
 MojoGrimoire.Parse.Stmt.comprehensions 2507953995303506544
 ```

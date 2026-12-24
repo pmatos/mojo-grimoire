@@ -41,7 +41,7 @@ something of its own.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.newList 7559205915374101081
+MojoGrimoire.Parse.TyEnv.newList 13012721227527680724
 
 MojoGrimoire.Parse.arrayKeywords 14005794219305241800
 

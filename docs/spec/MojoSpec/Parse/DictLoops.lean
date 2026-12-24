@@ -27,7 +27,7 @@ it is an implicit copy, so a pair, which has none, is `implicitCopy`, and so
 is a key or a value whose type has none.
 :::
 
-:::readable MojoGrimoire.Parse.callRoot? MojoGrimoire.Parse.foundOnce MojoGrimoire.Parse.TyEnv.holdPlace
+:::readable MojoGrimoire.Parse.callRoot? MojoGrimoire.Parse.TyEnv.holdPlace
 *Rule: the dictionary or the set is found once.* What the loop visits is evaluated once,
 before the first round. A loop over `xs[f()].values()` calls $`f` once, and
 one over `xs[i]` stays on the same dictionary when $`i` changes. When a call

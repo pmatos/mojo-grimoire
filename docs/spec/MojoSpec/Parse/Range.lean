@@ -62,9 +62,9 @@ error. A name the range lacks gives `unknownAttribute`.
 :::
 
 ```pins
-MojoGrimoire.Parse.foundOnce 0
+MojoGrimoire.Parse.foundOnce 3170126890652523442
 
-MojoGrimoire.Parse.lengthOf? 0
+MojoGrimoire.Parse.lengthOf? 3546642710463688487
 MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
@@ -81,7 +81,7 @@ MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
 MojoGrimoire.Parse.InferredPlace 6583239085789386852
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 6607758067334113305
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
