@@ -3,8 +3,6 @@
   "behind": {
     "finally/q_deinit_assigns": 1592,
     "finally/q_deinit_moved_field": 1592,
-    "finally/q_deinit_whole_moved": 1592,
-    "finally/v_cc_f_a": 1594,
-    "finally/v_rp_f_a": 1594
+    "finally/q_deinit_whole_moved": 1592
   }
 }

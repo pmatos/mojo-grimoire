@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Moves
 import MojoGrimoire.Interp.Operators
 import MojoGrimoire.Check.LoadOrder
 import MojoGrimoire.Check.Places
@@ -61,7 +62,8 @@ values in `pre` once the index is read and those in `early` then `post`
 once the element is; a literal `literal os`,
 whose elements `os` are evaluated but which is built only when the
 operand is read; a place that a transfer moves, `moved r named`, `named`
-when `r` is a variable moved at its last use; or a place, `last r drops`, whose copy is the last use of `drops`, which die right
+when `r` is a variable or field moved at its last use; a field that moves into
+a temporary first, `apart r` (`Core.movedApart`); or a place, `last r drops`, whose copy is the last use of `drops`, which die right
 after it (`Core.dyingAfter`). -/
 inductive Operand where
   | loc (r : Ref)
@@ -71,6 +73,7 @@ inductive Operand where
   | literal (os : List Operand) (drops : List Place)
   | moved (r : Ref) (named : Bool)
   | last (r : Ref) (drops : List Place)
+  | apart (r : Ref)
 
 /-- An argument before the operands passed by value are read: `load o` is
 read into a value when the call is made, `copy o` too, for a `var`
@@ -172,7 +175,7 @@ field of `MojoGrimoire.Check.copiedField`, is read: a place is copied as a subsc
 called, `1`, in operand order (#1148), and any other as `Operand.rank`
 says. -/
 def Operand.copyRank : Operand → Nat
-  | .loc _ | .last .. => 1
+  | .loc _ | .last .. | .apart _ => 1
   | o => o.rank
 
 /-- When the pending argument `p` is read among its call's: a copy into a
@@ -293,10 +296,11 @@ def lateElem (prog : Program) (env : Env) :
   | _ => none
 
 /-- Whether the operand `e` is read late: a subscript whose getter is called
-then (`lateCall`), an element of an `Int` (`lateElem`), or a part copied
-right before the variable that holds it dies (`Core.dyingAfter`). -/
+then (`lateCall`), an element of an `Int` (`lateElem`), a part copied
+right before the variable that holds it dies (`Core.dyingAfter`), or a field
+that moves into a temporary (`Core.movedApart`). -/
 def lateOperand (prog : Program) (env : Env) (e : Expr) : Bool :=
-  e.dyingAfter?.isSome || (lateCall prog e).isSome || (lateElem prog env e).isSome
+  e.dyingAfter?.isSome || e.movedApart?.isSome || (lateCall prog e).isSome || (lateElem prog env e).isSome
 
 /-- The located operand `o`, whose copy is the last use of `drops`
 (`Core.dyingAfter`): they die once it is copied, or now for a value. -/

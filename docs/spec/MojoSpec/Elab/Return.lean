@@ -63,6 +63,13 @@ instead. In both cases the type must be implicitly copyable: `return x^`
 moves any variable.
 :::
 
+:::readable MojoGrimoire.Elab.movable
+*Definition: a value that can move.* A variable, or a field of one, can move at
+its last use unless the variable is hidden, its copy is a bit copy of a struct
+that is not register-passable, or its type needs no destruction, where a copy
+and a move cannot be told apart.
+:::
+
 :::readable MojoGrimoire.Elab.elabReturn
 *Definition: the value of a return.* A call that returns a reference is
 read once it is done, so the values it points into that the function owns and
@@ -74,7 +81,8 @@ subscript read late keeps only what its getter's reference points into. A
 `return` of a field of a parameter that dies field by field, named
 directly or through a reference, copies it, and the field dies once it is
 read, and so does a variable the function owns that `return x` copies
-(`copiedVar`), outside a function that returns a reference. In an
+(`copiedVar`), outside a function that returns a reference. A field that the cleanup
+on the way out assigns before anything reads it moves into the result instead. In an
 initializer, the value of `return e` replaces `self`, which is not kept
 through it: `self` dies at its last use in $`e`, before what follows it
 in $`e` runs.

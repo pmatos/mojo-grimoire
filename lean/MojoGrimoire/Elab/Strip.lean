@@ -249,7 +249,7 @@ theorem stripExpr_elabReturn (ctx : Ctx) (e : Expr) :
   unfold elabReturn
   simp only
   split <;> simp only [apply_ite stripExpr] <;>
-    simp [unmadeOf, last, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
+    simp [unmadeOf, movedOf, last, stripExpr, stripPlace_elabPlace, stripExpr_elabExpr]
 
 /-- Destroying the old value an assignment replaces in place only inserts
 drops. -/

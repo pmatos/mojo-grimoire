@@ -187,69 +187,9 @@ def tempName (k : Nat) : Name := "%" ++ toString k
 /-- Whether `x` is the hidden variable of a temporary (`tempName`). -/
 def isTempName (x : Name) : Bool := x.startsWith "%"
 
-/-- The variable `x` moved out at its last use, which only elaboration
-writes: the value of `x`, with `x` dying as it is read, which the
-destination takes instead of a copy (#1594). -/
-def movedOf (x : Name) : Expr := .withDrops (.place (.var x)) [.var x] [] []
-
-/-- The variable that `e` moves out at its last use (`movedOf`). -/
-def Expr.movedVar? : Expr → Option Name
-  | .withDrops (.place (.var x)) [.var y] [] [] => if x == y then some x else none
-  | _ => none
-
-theorem movedVar?_movedOf (x : Name) : (movedOf x).movedVar? = some x := by
-  simp [Expr.movedVar?, movedOf]
-
 /-- The name of the variable that holds the value of a `return` while the
 cleanups on its way out of the function run (#1460). -/
 def resultName : Name := "$result"
-
-/-- The operand `e`, a place or a call that returns a reference, copied in
-its turn among the operands of an operation, a copy right after which `drops`
-die: only elaboration writes it, where the copy is the last use of the
-variables that hold what it reads. No other expression names a death twice. -/
-def dyingAfter (e : Expr) (drops : List Place) : Expr :=
-  .withDrops (.withDrops e [] [] drops) [] [] drops
-
-/-- What `e` copies before the places that then die (`dyingAfter`). -/
-def Expr.dyingAfter? : Expr → Option (Expr × List Place)
-  | .withDrops (.withDrops e [] [] (d :: ds)) [] [] (_ :: _) => some (e, d :: ds)
-  | _ => none
-
-/-- The place `x^` at the head of the places that die once the operands of a
-call of a method are read: the receiver, the variable `x`, does not die but
-moves into the call's `self`. Only elaboration writes it, where the call is
-the last use of `x`. -/
-def takenReceiver (x : Name) : Place := .transferred (.var x)
-
-/-- Whether the place `p` is the whole of the hidden variable `x` that holds
-the value a call returns. -/
-def Place.heldIn (p : Place) (x : Name) : Bool :=
-  match p with
-  | .var y | .deref _ (.temp y _) => x == y
-  | _ => false
-
-/-- The variable that the call of a method `e`, which destroys the places
-`pre` once its operands are read, moves into its `self` (`takenReceiver`),
-the call with `x^` as its receiver, and what is left of `pre`. The receiver
-may be the hidden variable that holds a value (`Place.heldIn`). -/
-def Expr.takenReceiver? (e : Expr) (pre : List Place) : Option (Expr × List Place) :=
-  match e, pre with
-  | .method p m es, .transferred (.var y) :: ds =>
-    if p.heldIn y then some (.method (.transferred p) m es, ds) else none
-  | _, _ => none
-
-/-- The expression `e`, but a variable moved out at its last use
-(`movedOf x`) as the transfer `x^`, and a receiver that moves there
-(`takenReceiver`) as one too, which they are evaluated as. -/
-def Expr.asTransfer (e : Expr) : Expr :=
-  match e with
-  | .withDrops (.place (.var x)) [.var y] [] [] => if x == y then .transfer (.var x) else e
-  | .withDrops op pre early post =>
-    match op.takenReceiver? pre with
-    | some (op, pre) => .withDrops op pre early post
-    | none => e
-  | e => e
 
 /-- A raw `for` head, containing its iterable. -/
 @[match_pattern] def forHeader : Name := "$for"

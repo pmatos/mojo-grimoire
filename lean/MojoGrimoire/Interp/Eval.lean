@@ -159,8 +159,8 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
     | none => match e.asTransfer with
     | .place p => do pure (.ofResult (← placeResult prog n env p))
     | .list .int [e] => do standingOperand standing (loadOperand prog n env) (← evalOperand prog n env e)
-    | .transfer p => do pure (.moved (← placeRef prog n env p) e.movedVar?.isSome)
-    | e => match lateCall prog e with
+    | .transfer p => do pure (.moved (← placeRef prog n env p) e.moved?.isSome)
+    | e => if let some p := e.movedApart? then return .apart (← placeRef prog n env p) else match lateCall prog e with
       | some (f, args, pre, early, post) => do
         let some fd := findCallee prog f | stuck s!"unknown function {f}"
         pure (.getter fd (← evalArgs prog n env fd.params args [] f) pre early post)
@@ -184,6 +184,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
     | .val v => pure v
     | .literal os drops => literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os <* dropAll prog n env drops
     | .moved r _ => take r
+    | .apart r => do moved prog n (evaluators prog n env) (← take r)
     | .last r drops => loadOperand prog n env (.loc r) <* dropAll prog n env drops
     | .getter fd args pre early post => do
       (← loadGetter prog n env fd args pre early post).read

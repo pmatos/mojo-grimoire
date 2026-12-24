@@ -106,14 +106,12 @@ The model follows rules 1 to 4 and 7 since #1460, and rule 5 since the
 [ends around a statement that may raise](../raised-ends/README.md) (#1593).
 Three programs were held back until then, since what became of them with the
 ends of their values did not pass its own check: `e_handler_value_used_return`,
-`e_handler_value_used_break` and `r_test_after_finally`. It is behind on 5 probes
+`e_handler_value_used_break` and `r_test_after_finally`. It is behind on 3 probes
 (`behind.json`):
 
 - Rule 6, when the cleanup or a handler gives a field of the `deinit`
   parameter a new value or uses a field that another way does not
   (`q_deinit_*`, 3 probes, #1592).
-- `v_cc_f_a` and `v_rp_f_a`: a field is copied where its last use before an
-  assignment should move it. It is the same without a `finally` (#1594).
 
 A program crashes the compiler, so it has no recorded result: the body of an
 inner `try` always returns, its cleanup raises, and an outer `except` in the

@@ -44,9 +44,10 @@ first, and `del 1` would be printed before `in 1` and after it.
 
 :::readable MojoGrimoire.Elab.bindsAfter MojoGrimoire.Elab.movedCopy? MojoGrimoire.Elab.fuseMove MojoGrimoire.Elab.moveCond MojoGrimoire.Elab.moveStmt MojoGrimoire.Elab.moveBlock
 *Rule: moves into bindings and assignments.* A `var` binding or an
-assignment whose value is a variable that dies right after it moves the
-variable, also when the old value of the target dies first, when the
-variable can move and the assignment's target does not start from it.
+assignment whose value is a variable or a field that dies right after it moves
+that value, also when the old value of the target dies first, when it can move
+and the assignment's target shares no part with it. So in
+`var k = h.t`, `h.t = h.u`, `h.u = k`, one after the other, nothing is copied.
 A copy that nothing reads is not made. Every statement of a block moves as these rules say,
 each with the types of the variables declared before it.
 :::
@@ -65,7 +66,7 @@ all operands are read, with those that die there already after them.
 
 :::readable MojoGrimoire.Elab.unmovePlace MojoGrimoire.Elab.unmoveExpr MojoGrimoire.Elab.unmoveExprs MojoGrimoire.Elab.unmoveStmt MojoGrimoire.Elab.unmoveBlock MojoGrimoire.Elab.unmoveFun MojoGrimoire.Elab.unmoveStruct MojoGrimoire.Elab.unmoveProgram
 *Definition: moves written as transfers.* Every move of an explicit
-program can be written as the transfer `x^` of its variable, a receiver that
+program can be written as the transfer `p^` of its variable or field, a receiver that
 moves into its method too; a temporary whose value moves into a method
 is written as dying once the operands are read. The type
 and ownership rules read an explicit program that way, so a variable

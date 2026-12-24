@@ -141,7 +141,7 @@ variables, is read late: the base, the index and the drops. An operand
 read late is such an element, a subscript read late, or a place, or a call
 that returns a reference, whose copy is the last use of the variables that
 hold what it reads. Those die right after the copy, or at once when the
-operand is a value already.
+operand is a value already. A field that moves into a temporary is read late too.
 :::
 
 :::readable MojoGrimoire.Interp.literalValue
@@ -158,7 +158,8 @@ literal.
 three rounds, each in order. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
 the copies into `var` parameters and into the struct fields of a
-`@fieldwise_init` construction that `copiedField` selects. The second has the other operands, and
+`@fieldwise_init` construction that `copiedField` selects, with the fields
+that move into a temporary there. The second has the other operands, and
 the third the places that transfers move. In a call of a reflected
 operator each round starts with the right operand. So in `f([a], w[i])` the literal
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
