@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Comptime.Inferred
 import MojoGrimoire.Comptime.Questions
 import MojoGrimoire.Comptime.LiteralType
 import MojoGrimoire.Core.TypeLayout

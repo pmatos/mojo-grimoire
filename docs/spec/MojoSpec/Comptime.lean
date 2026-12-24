@@ -13,7 +13,9 @@ import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Match
+import MojoSpec.Comptime.TypeArguments
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.Inferred
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
@@ -131,9 +133,13 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Match "What the type of an argument tells" MojoSpec.Comptime.Match (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.TypeArguments "Types as arguments" MojoSpec.Comptime.TypeArguments (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.StaticTuple "The types of static tuples" MojoSpec.Core.StaticTuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Inferred "What arguments tell of parameters" MojoSpec.Comptime.Inferred (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 

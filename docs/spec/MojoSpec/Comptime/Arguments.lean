@@ -10,35 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.inferFrom
-*Rule: arguments tell parameters.* The arguments of a call are taken in order, each
-with the type of the parameter that it fills, and each tells what its type tells.
-For `*a: *Ts`, each argument gives `*Ts` one more type.
-:::
-
-:::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
-*Rule: conversion to an open type.* An argument whose own type tells nothing may
-convert, when that determines all that is open: `3` to an `Optional`, `[1, 2]` to
-a `SIMD[_, 2]`, a `Deque` or a `LinkedList`, `[4]` to a `Scalar`, and any value by an `@implicit` initializer of the struct.
-:::
-
-:::readable MojoGrimoire.Comptime.inferDefaults
-*Rule: inference from default values.* A parameter in brackets that neither the
-brackets nor the arguments of the call fix takes what the type of a default
-value that the call uses tells: with `def f[X: Copyable](a: X = 5)`, the call
-`f()` has `X` equal to `Int`, and `f("a")` has `String`. A default value that
-names the parameter, such as `X()`, tells nothing of it.
-:::
-
 :::readable MojoGrimoire.Comptime.bracketed?
 *Definition: a single argument.* `f[3](x)` reads as a call of an element
 until `f` is known to be a declaration with parameters.
-:::
-
-:::readable MojoGrimoire.Comptime.typeOrTraits?
-*Definition: types as arguments.* An argument in brackets is a type, a
-vector type among them, or some traits when it is written as one, or when it
-names a constant or a parameter that is one.
 :::
 
 :::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
@@ -88,10 +62,6 @@ kind stands for where the call is. This must then be all: `g[5, *ns]` is
 ```pins
 MojoGrimoire.Comptime.libraryName 12153364278985541004
 
-MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
-
-MojoGrimoire.Comptime.inferFrom 4905230098194480372
-
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
 MojoGrimoire.Comptime.filledBy 5485096787225968947
@@ -108,13 +78,7 @@ MojoGrimoire.Comptime.argumentFor 16826311374605384814
 
 MojoGrimoire.Comptime.bindParams 1324607291473343222
 
-MojoGrimoire.Comptime.inferDefaults 8297682441976373095
-
-MojoGrimoire.Comptime.matchConverted 18300958310086966932
-
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
-
-MojoGrimoire.Comptime.matchOrConvert 9677277047574349666
 
 MojoGrimoire.Comptime.Start 13856510872568250594
 

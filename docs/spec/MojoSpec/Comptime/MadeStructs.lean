@@ -24,7 +24,14 @@ one: `print(dt)` in `def f[dt: DType]()` prints `int8` for the call
 `f[DType.int8]()`.
 :::
 
+:::readable MojoGrimoire.Comptime.shownField?
+*Definition: a field of a value.* A value of compile time that shows its fields
+gives each of them.
+:::
+
 ```pins
+MojoGrimoire.Comptime.shownField? 16134918015088402652
+
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122

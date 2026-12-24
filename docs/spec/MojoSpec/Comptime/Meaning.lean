@@ -10,11 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.shownField?
-*Definition: a field of a value.* A value of compile time that shows its fields
-gives each of them.
-:::
-
 :::readable MojoGrimoire.Comptime.unknownValue MojoGrimoire.Comptime.valueOf
 *Definition: the value of an expression.* The value of `e` where the type `t`
 is expected is what evaluation gives, converted to `t` as an initializer of a
@@ -57,8 +52,6 @@ struct are kept as written, beside the instance that its other arguments choose.
 :::
 
 ```pins
-MojoGrimoire.Comptime.shownField? 16134918015088402652
-
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 15489646729635910200

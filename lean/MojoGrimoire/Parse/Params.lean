@@ -1,6 +1,5 @@
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.WriteTo
-import MojoGrimoire.Parse.PointerSyntax
 
 /-!
 The parsing of the parameters of a function: their conventions, their types

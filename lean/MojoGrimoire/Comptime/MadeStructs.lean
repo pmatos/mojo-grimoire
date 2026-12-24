@@ -71,4 +71,17 @@ def runningDType (r : Reader) (e : Expr) : M Expr := do
   | some t => makeStruct x [(dtypeField, .num (dtypeCodeValue t))]
   | none => symbolFor (norm (← get).table false e) dtypeTy
 
+/-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/
+def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr × Ty) := do
+  let .struct x := t | none
+  let .call f args := e | none
+  guard (f == x)
+  let sd ← findStruct prog x
+  let args := match args with
+    | .call m [] :: rest => if m == madeMark then rest else args
+    | args => args
+  guard (args.length == sd.fields.length)
+  let i ← sd.fields.findIdx? (·.1 == k)
+  pure (← args[i]?, (← sd.fields[i]?).2)
+
 end MojoGrimoire.Comptime

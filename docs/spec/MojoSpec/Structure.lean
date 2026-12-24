@@ -17,22 +17,7 @@ import MojoSpec.Core.Comprehension
 import MojoSpec.Core.Dict
 import MojoSpec.Core.Decorator
 import MojoSpec.Core.Chain
-import MojoSpec.Core.Integer
-import MojoSpec.Core.IntegerOps
-import MojoSpec.Core.Number
-import MojoSpec.Core.Float
-import MojoSpec.Core.FloatRound
-import MojoSpec.Core.FloatNumeric
-import MojoSpec.Core.FloatOps
 import MojoSpec.Core.FloatRange
-import MojoSpec.Core.FloatPowerInt
-import MojoSpec.Core.FloatPowerLog
-import MojoSpec.Core.FloatPowerExp
-import MojoSpec.Core.FloatPower
-import MojoSpec.Core.Sine
-import MojoSpec.Core.FloatPrint
-import MojoSpec.Core.FloatSpecial
-import MojoSpec.Core.FloatOperands
 import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
 import MojoSpec.Core.Unmade
@@ -65,16 +50,14 @@ import MojoSpec.Core.Pack
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
-import MojoSpec.Core.BitFunctions
-import MojoSpec.Core.NumberFunctions
 import MojoSpec.Core.ParameterText
-import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Core.Way
 import MojoSpec.Parse.Words
 import MojoSpec.Parse.Parser
+import MojoSpec.Parse.ViewSyntax
 import MojoSpec.Parse.Operators
 import MojoSpec.Parse.Brackets
 import MojoSpec.Parse.CollectionArguments
@@ -86,6 +69,7 @@ import MojoSpec.Parse.RefCalls
 import MojoSpec.Parse.Slices
 import MojoSpec.Parse.SliceTypes
 import MojoSpec.Parse.PointerSyntax
+import MojoSpec.Parse.Orderings
 import MojoSpec.Parse.StructSlices
 import MojoSpec.Parse.NamedCalls
 import MojoSpec.Parse.Unpacking
@@ -180,36 +164,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Chain "Chained comparisons" MojoSpec.Core.Chain (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Integer "Scalar integer types and conversions" MojoSpec.Core.Integer (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.IntegerOps "Scalar integer operations" MojoSpec.Core.IntegerOps (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Number "Number types" MojoSpec.Core.Number (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Float "Floating-point values" MojoSpec.Core.Float (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatRound "Rounding and numeric conversions" MojoSpec.Core.FloatRound (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatNumeric "Floating-point signs and comparisons" MojoSpec.Core.FloatNumeric (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatOps "Floating-point arithmetic" MojoSpec.Core.FloatOps (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatPowerInt "Integer powers of floating-point numbers" MojoSpec.Core.FloatPowerInt (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatPowerLog "Logarithms for powers" MojoSpec.Core.FloatPowerLog (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatPowerExp "Exponentials for powers" MojoSpec.Core.FloatPowerExp (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatPower "Floating-point exponents" MojoSpec.Core.FloatPower (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Sine "Exponentials and sines" MojoSpec.Core.Sine (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatSpecial "Four-bit and exponent-only floating-point values" MojoSpec.Core.FloatSpecial (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.FloatOperands "Choosing floating-point operands" MojoSpec.Core.FloatOperands (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.Callees "Callees that name a method" MojoSpec.Core.Callees (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
@@ -277,12 +231,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.TypeLayout "The layout of each type" MojoSpec.Core.TypeLayout (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.BitFunctions "Functions of the bits of an integer" MojoSpec.Core.BitFunctions (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ParameterText "Numbers in the name of a struct" MojoSpec.Core.ParameterText (level := 1)}
@@ -296,6 +244,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Words "Names and keywords" MojoSpec.Parse.Words (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Parser "The syntax of types" MojoSpec.Parse.Parser (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ViewSyntax "The syntax of views" MojoSpec.Parse.ViewSyntax (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Operators "Operators and scalar types" MojoSpec.Parse.Operators (level := 1)}
 
@@ -318,6 +268,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.SliceTypes "The type Slice" MojoSpec.Parse.SliceTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.PointerSyntax "The syntax of pointer types" MojoSpec.Parse.PointerSyntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Orderings "The syntax of orderings" MojoSpec.Parse.Orderings (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.StructSlices "Slices of structs, and lists indexed by a Slice" MojoSpec.Parse.StructSlices (level := 1)}
 

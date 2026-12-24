@@ -41,15 +41,13 @@ that operand's type when it fits (`Compared`). Where none is expected, it is an
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
 which tells it from a literal that initializes an expected type (#46). Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
-element's type, which this rule gives when that element is such a literal; an
-empty literal, or one whose first element is, has none (#341). What inference
+element's type; an empty literal, or one whose first element is, has none
+(#341). What inference
 cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^`. A call of a value, such
-as one of a variable that hides a function, is in `InferFn`. A method call
-whose receiver is no variable in scope but names a struct of the program is the call of the method as a function,
-`S.m`, with the receiver as the first argument (#387); `Self` in a struct's own
-methods is its name (`resolveSelf`).
+`ref`, which borrows `p^`. Calls of values are in `InferFn`. A method call
+whose receiver names a struct and no variable in scope is a call of the function
+`S.m` (#387); `Self` in a struct's own methods is its name (`resolveSelf`).
 
 An operator, a subscript, an in-place operator and a call whose operand is a
 struct that declares the method become calls of the method, as `Dispatch`

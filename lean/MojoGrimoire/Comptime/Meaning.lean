@@ -14,19 +14,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/
-def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr × Ty) := do
-  let .struct x := t | none
-  let .call f args := e | none
-  guard (f == x)
-  let sd ← findStruct prog x
-  let args := match args with
-    | .call m [] :: rest => if m == madeMark then rest else args
-    | args => args
-  guard (args.length == sd.fields.length)
-  let i ← sd.fields.findIdx? (·.1 == k)
-  pure (← args[i]?, (← sd.fields[i]?).2)
-
 /-- The value of the expression `e` in the pass that checks every declaration,
 which computes nothing: what its normal form tells of it. A statement of the
 program checks the expression where it stands. -/
