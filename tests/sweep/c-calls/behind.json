@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/c-calls/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "c-calls/abi_const": 1907,
-    "c-calls/abi_generic_t": 1907,
     "c-calls/abi_name": 1907,
     "c-calls/abi_nested": 1907,
     "c-calls/abi_variadic": 1907,
