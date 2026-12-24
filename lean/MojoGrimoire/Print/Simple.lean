@@ -132,7 +132,8 @@ def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) 
   | .decl "$unlist" t (some e), rest => some (line d (unpackText (patternSplit rest).1 sequenceName t e))
   | .decl "$typed" t (some e), .assign p _ :: _ =>
     some (line d (placeText p ++ ": " ++ tyText t ++ " = " ++ exprText 0 e))
-  | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _ => some []
+  | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _
+  | .refDecl "$place" _, _ => some []
   | s, _ => (patternOwner? s).map fun _ => []
 
 end MojoGrimoire.Print

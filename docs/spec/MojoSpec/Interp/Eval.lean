@@ -150,7 +150,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the arguments are destroyed, and those in $`r^*` once $`e` is done,
   but the hidden variables among them made in a call's arguments, which
   die with its temporaries (`madeBy`); for
-  an operation that is not a call, all three once it is done, in order. $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
+  an operation that is not a call, all three once it is done, in order.
+  With a second $`\mathsf{drops}` around $`e`, what is in $`q^*` was kept for an
+  error alone, and dies only if it is still there (`endHeld`). $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
   is a list of the same elements: values are trees, so this copies each
   element; a temporary argument is destroyed first.
   $`\mathsf{List}[u](e^+)` with more arguments, which validation always
@@ -268,22 +270,21 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 14977793501555007661
+MojoGrimoire.Interp.evalExpr 4037489673087269712
 
-
-MojoGrimoire.Interp.evalResult 12886486967357565809
+MojoGrimoire.Interp.evalResult 1215152040187017633
 
 MojoGrimoire.Interp.dropAll 14429407888186397248
 
-MojoGrimoire.Interp.evalOperand 13565468931438761427
+MojoGrimoire.Interp.evalOperand 7337900788352792527
 
-MojoGrimoire.Interp.loadOperand 13227085840077091194
+MojoGrimoire.Interp.loadOperand 7631740125068184432
 
 MojoGrimoire.Interp.loadGetter 6738697720365926269
 
 MojoGrimoire.Interp.loadArgs 5438733524306867090
 
-MojoGrimoire.Interp.loadArg 5910732563539671768
+MojoGrimoire.Interp.loadArg 8595968033702607881
 
 MojoGrimoire.Interp.evalLogic 12520126890713791872
 
@@ -297,7 +298,7 @@ MojoGrimoire.Interp.evalListArg 16010487382337151689
 
 MojoGrimoire.Interp.evalRef 6228574430758133362
 
-MojoGrimoire.Interp.execStmt 15950918478105745091
+MojoGrimoire.Interp.execStmt 2107947092848025270
 
 MojoGrimoire.Interp.evalReturn 15292984062511642417
 

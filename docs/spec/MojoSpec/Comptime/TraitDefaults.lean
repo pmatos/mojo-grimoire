@@ -10,11 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.inheritedKeys MojoGrimoire.Comptime.withInherited
-*Rule: inherited methods.* A struct that takes a method from a trait takes its
-default values too, with `Self` the struct.
-:::
-
 :::readable MojoGrimoire.Comptime.traitGives MojoGrimoire.Comptime.filledFrom MojoGrimoire.Comptime.withTraitValues
 *Rule: calls through a type parameter.* A body that takes a type parameter
 `X: Tr` is checked once, against `Tr`. So a call `x.f()` or `X.f()` in it may
@@ -25,14 +20,30 @@ is `arityMismatch`. A call on a value of the struct itself takes the struct's
 own default values.
 :::
 
+:::readable MojoGrimoire.Comptime.fitsTwo
+*Rule: default values of two traits.* When `P` asks for `h(self, a: Int)` and `Q`
+for `h(self, a: Int, b: Int = 3)`, the call `x.h(1)` for `x` of the type `X: P & Q`
+is `ambiguousCall`.
+:::
+
+:::readable MojoGrimoire.Comptime.mixesStatic MojoGrimoire.Comptime.viaTraitName
+*Rule: static methods through a trait.* A struct may have a static method and an
+ordinary one of the same name. Where `x` has the type `X: Tr`, the call `x.f()`
+runs the static one if `Tr` asks for a static `f`, and the other one if it does
+not, whichever a call on a value of the struct itself runs. If `X` has two traits,
+one that asks for each, `x.f()` runs the one that is not static.
+:::
+
 ```pins
-MojoGrimoire.Comptime.inheritedKeys 14187575059118668823
-
-MojoGrimoire.Comptime.withInherited 3772104167687922349
-
 MojoGrimoire.Comptime.traitGives 3785093060603504028
+
+MojoGrimoire.Comptime.mixesStatic 6952704636535166683
+
+MojoGrimoire.Comptime.viaTraitName 1498520722923136330
 
 MojoGrimoire.Comptime.filledFrom 3603307059324128900
 
-MojoGrimoire.Comptime.withTraitValues 8460108044820507499
+MojoGrimoire.Comptime.withTraitValues 4320514557337467538
+
+MojoGrimoire.Comptime.fitsTwo 9350815492837373265
 ```

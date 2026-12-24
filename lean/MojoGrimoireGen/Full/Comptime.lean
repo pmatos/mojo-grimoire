@@ -91,7 +91,7 @@ def fileConsts : GC (List CtConst) := do
     let t ← lift (pick [Ty.int, .int, .bool] .int)
     let (e, small) ← constValue t
     declareConst s!"C{i}" t small
-    pure ⟨none, s!"C{i}", {}, t, some e, 0⟩
+    pure { owner := none, name := s!"C{i}", sig := {}, ty := t, value := some e, before := 0 }
 
 /-- The callee `f[e, …]` of a function with the values `vs` in brackets. -/
 def withValues (f : Name) (vs : List (Name × Ty)) (args : List Expr) : GC Expr := do

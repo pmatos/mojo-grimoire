@@ -15,7 +15,7 @@ open MojoSpecSite
 until `f` is known to be a declaration with parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
+:::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit MojoGrimoire.Comptime.noBrackets
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
 their types.
@@ -74,9 +74,9 @@ MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 4315657985592516433
 
-MojoGrimoire.Comptime.argumentFor 16826311374605384814
+MojoGrimoire.Comptime.argumentFor 17565723141421037212
 
-MojoGrimoire.Comptime.bindParams 1324607291473343222
+MojoGrimoire.Comptime.bindParams 10843689717971193456
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 
@@ -87,4 +87,6 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
 MojoGrimoire.Comptime.givenValues 2655983684306048800
+
+MojoGrimoire.Comptime.noBrackets 5651061183947958534
 ```

@@ -44,6 +44,6 @@ This rule explains the recorded result of every probe in the folder.
 
 ## Status
 
-All 85 probes are recorded and explained. The model agrees on 82 of them. The
-other 3 use a nested function (#937) or a default value that the model lacks. The state of
+All 85 probes are recorded and explained. The model agrees on 83 of them. The
+other 2 use a nested function (#937) or a default value that the model lacks. The state of
 the feature is in [modules](../modules/README.md#status).

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Scope
+import MojoGrimoire.Check.HeldTypes
 
 /-!
 The origins in the types that stand for type parameters (#1822).
@@ -17,37 +18,9 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The origins in the type `t`, each with what its pointer may do, in the
-order in which `closedTy` finds them. A view tells none. -/
-def originsIn : Ty → List HeldOrigin
-  | .listIter t (.pointer k o) | .listIter t (.held k o) => (k, o) :: originsIn t
-  | .listIter t (.view _) => (.inferred, .open) :: originsIn t
-  | .struct s => (heldParts s).2
-  | .list t | .array t _ | .listIter t _ => originsIn t
-  | _ => []
-
 /-- The name of the origin parameter of number `k` that the type parameter `x`
 brings. -/
 def broughtName (x : Name) (k : Nat) : Name := s!"{x}_origin{k}"
-
-/-- The origin parameter `o` as the type of a pointer names it: the pointer may
-do what the one that the caller has may. -/
-def broughtOrigin (o : Name) : HeldOrigin := (.same [openRoot o], .parts [⟨openRoot o, []⟩])
-
-/-- The type `t` with an origin parameter in the place of each origin, which
-`name` names, from the number `k` on. -/
-def closedTy (name : Nat → Name) (k : Nat) : Ty → Ty
-  | .listIter t (.pointer ..) =>
-    let (l, o) := broughtOrigin (name k); .listIter (closedTy name (k + 1) t) (.pointer l o)
-  | .listIter t (.held ..) | .listIter t (.view _) =>
-    let (l, o) := broughtOrigin (name k); .listIter (closedTy name (k + 1) t) (.held l o)
-  | .struct s =>
-    let (b, os) := heldParts s
-    .struct (heldName b (os.zipIdx.map fun (_, i) => broughtOrigin (name (k + i))))
-  | .list t => .list (closedTy name k t)
-  | .array t n => .array (closedTy name k t) n
-  | .listIter t l => .listIter (closedTy name k t) l
-  | t => t
 
 /-- The values `params` of the parameters of a declaration, as its copy knows
 them: with origin parameters in the place of origins, named after `owner`,

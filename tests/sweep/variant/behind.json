@@ -16,7 +16,6 @@
     "variant/gen_copy_unproven": 2059,
     "variant/gen_eq_unproven": 2059,
     "variant/gen_make": 2059,
-    "variant/gen_not_deinit": 2059,
     "variant/gen_pack": 2059,
     "variant/get_list_paren": 2059,
     "variant/get_value_expr": 2059,

@@ -33,7 +33,8 @@ the same transfer rule.
 The receiver is copied for `var self` or `deinit self` when it is
 not transferred, loaded if it is passed by value, and otherwise borrowed.
 A transferred receiver that is the whole value of a call is moved out of
-the temporary that holds it.
+the temporary that holds it. A field written `p^^` moves into a temporary in
+the turn of a copy.
 :::
 
 :::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
@@ -66,7 +67,7 @@ of a borrowed operand, or the value moved out of a transferred place.
 *Definition: preparing an argument.* Preparing each argument preserves
 its evaluation order. For an owned or `deinit` argument, a place is
 located, a late getter stays pending, and a transfer `p^` waits as
-`move p`, and so does a variable moved out at its last use. Any other argument yields its result directly in the argument
+`move p`, and so does a variable or field moved out at its last use. Any other argument yields its result directly in the argument
 evaluator's frame. A returned reference becomes a located operand, and a
 value becomes an immediate operand. Both stay marked for copying at the
 usual load point. Such an argument is copied, or its transfer moved, when
@@ -121,7 +122,7 @@ are supplied by the caller.
 :::
 
 ```pins
-MojoGrimoire.Interp.receiverPending 2472999331293980919
+MojoGrimoire.Interp.receiverPending 2784048197820675503
 
 MojoGrimoire.Interp.methodParams 5032657929539045284
 
@@ -153,7 +154,7 @@ MojoGrimoire.Interp.Result.read 11173268804495183915
 
 MojoGrimoire.Interp.loadElem 3510665910798578435
 
-MojoGrimoire.Interp.loadArgWith 12379466409095443460
+MojoGrimoire.Interp.loadArgWith 14477672530473532433
 
 MojoGrimoire.Interp.baseResult 10261201773000080295
 
@@ -167,5 +168,5 @@ MojoGrimoire.Interp.writesBack 4413474292020949594
 
 MojoGrimoire.Interp.backsIn 10549459628679171743
 
-MojoGrimoire.Interp.prepareCallArg 17355460777647896227
+MojoGrimoire.Interp.prepareCallArg 10240503403693325155
 ```

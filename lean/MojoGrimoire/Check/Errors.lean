@@ -92,7 +92,8 @@ that has one.
 `invalidDecorator` is the decorator `name` on a declaration that cannot have
 it, with arguments that it does not take, or beside one that contradicts it,
 and `inlinedRecursion` is the function `callee`, which is always inlined and
-calls itself (#1819).
+calls itself. `unavailableFunction` is a use of the function `callee`, which is
+`@unavailable` (#1819).
 The last two are errors of what a function inside another uses (#937). `invalidCapture`
 is an entry of a capture list that names no variable, or says `^` without
 `var`, and `notCaptured` is a use of `name`, a variable of the function around
@@ -164,6 +165,7 @@ inductive CheckError where
   | invalidParameter (name : Name)
   | invalidDecorator (name : Name)
   | inlinedRecursion (callee : Name)
+  | unavailableFunction (callee : Name)
   | invalidCapture (entry : String)
   | notCaptured (name : Name)
   deriving BEq

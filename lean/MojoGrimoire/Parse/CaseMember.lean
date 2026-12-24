@@ -34,7 +34,7 @@ def caseMember (n : Nat) (sd : StructDecl) (ms : List Member) : P (StructDecl ×
   let fd : FunDecl := ⟨c, ps, .struct sd.name, makerBody t.cases.length (ps.map (·.name)), none, false⟩
   modify fun st => { st with
     caseType := some { t with cases := t.cases ++ [(c, parens)] }
-    declared := ⟨some sd.name, line, fd, false, {}⟩ :: st.declared }
-  pure ({ sd with methods := sd.methods ++ [fd], statics := sd.statics ++ [c] }, ms ++ [.method sd.methods.length])
+    declared := { owner := some sd.name, line, decl := fd, raises := false, static := true } :: st.declared }
+  pure ({ sd with methods := sd.methods ++ [fd], statics := sd.statics ++ [sd.nextName c] }, ms ++ [.method sd.methods.length])
 
 end MojoGrimoire.Parse

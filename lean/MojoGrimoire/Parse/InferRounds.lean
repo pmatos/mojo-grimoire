@@ -26,7 +26,7 @@ which returns `a` when `c` holds, and `b` otherwise. Its parameters are `read` o
 function of `fixedName` returns a reference to the only place that it takes. -/
 def pickDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let typed (s : String) : Option Ty := if prog.structs.any (·.name == s) then some (.struct s)
-    else (appliedArguments prog (tupleName [s])).bind (·.head?)
+    else (appliedArguments prog (tupleName [s])).bind (·.head?.map plainViews)
   if let some s := fixedArg? f then
     return ⟨f, [⟨.ref, fixedParam, ← typed s⟩], ← typed s, [.ret (some (.place (.var fixedParam)))],
       some [fixedParam], false⟩
@@ -42,14 +42,13 @@ library declares (`functionDecl`, #1824). -/
 def functionDecl? (prog : Program) (f : Name) : Option FunDecl := do
   let (g, inner) ← libraryFunction? f
   let ts ← if (rangeType? (.struct inner)).isSome then some [.struct inner]
-    else if inner == Print.tyText textSpan then some [textSpan] -- No tuple holds a view.
-    else appliedArguments prog (tupleName [inner])
+    else (appliedArguments prog (tupleName [inner])).map (·.map plainViews)
   FunDecl.withTuples prog <$> if g == "repr" || g == reprWriter then ts.head?.bind (reprDecl prog f · (g == "repr"))
     else if allocationFunctions.contains g then ts.head?.bind (memoryDecl prog f g) else functionDecl f g ts
 
 /-- The program `prog` with the function named `f` declared after its other
-declarations, if it returns a reference to one of two places (`pickDecl?`) or
-is one of the prelude's (`functionDecl?`). `q` is what inference made of the
+declarations, if it returns a reference to one of two places (`pickDecl?`) is
+one of the prelude's (`functionDecl?`) or stands for a method (`methodValueDecl?`). `q` is what inference made of the
 program, which also declares the types that stand for the type parameters of the
 copies of a function with a parameter `*xs`. -/
 def declarePick (q prog : Program) (f : Name) : Program :=
@@ -61,7 +60,7 @@ def declarePick (q prog : Program) (f : Name) : Program :=
       order := if prog.order.isEmpty then [] else
         prog.order ++ [.struct prog.structs.length (typeValueDecl x).defaultMembers] }
   else
-  match pickDecl? prog f <|> functionDecl? prog f <|> functionDecl? q f with
+  match pickDecl? prog f <|> functionDecl? prog f <|> functionDecl? q f <|> methodValueDecl? prog f with
   | none => prog
   | some fd => { prog with
       funs := prog.funs ++ [fd]

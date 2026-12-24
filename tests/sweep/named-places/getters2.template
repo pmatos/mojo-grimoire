@@ -1,0 +1,171 @@
+struct K(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct C(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("delC", self.n)
+
+    def __getitem__(self, i: Int) -> Int:
+        print("get", self.n, i)
+        return i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("set", i, v)
+
+
+struct R(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(ref self, i: Int) -> ref [self] Int:
+        print("rget", i)
+        return self.n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("rset", i, v)
+
+
+struct O(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("oget", i)
+        return i
+
+
+struct D(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, k: K) raises -> K:
+        print("dget", k.n)
+        if k.n > 5:
+            raise Error("big")
+        return K(k.n + 10)
+
+    def __setitem__(mut self, k: K, v: K):
+        print("dset", k.n, v.n)
+
+
+struct V(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, var k: K) -> K:
+        print("vget", k.n)
+        return K(k.n + 10)
+
+    def __setitem__(mut self, var k: K, v: K):
+        print("vset", k.n, v.n)
+
+
+struct U(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: K, j: K) -> Int:
+        print("uget", i.n, j.n)
+        return 1
+
+    def __setitem__(mut self, i: K, j: K, v: Int):
+        print("uset", i.n, j.n, v)
+
+
+struct G(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, ref i: K) -> Int:
+        print("gget", i.n)
+        return 1
+
+    def __setitem__(mut self, ref i: K, v: Int):
+        print("gset", i.n, v)
+
+
+struct KK(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: K) -> K:
+        print("kget", i.n)
+        return K(i.n + 10)
+
+    def __setitem__(mut self, i: K, v: K):
+        print("kset", i.n, v.n)
+
+
+struct KU(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: K) -> U:
+        print("kuget", i.n)
+        return U(1)
+
+    def __setitem__(mut self, i: K, v: U):
+        print("kuset", i.n)
+
+
+struct SO(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("soset", i)
+
+
+def ix(i: Int) -> Int:
+    print("ix", i)
+    return i
+
+
+def mkk(i: Int) -> K:
+    print("mkk", i)
+    return K(i)
+
+
+def mkg(i: Int) -> G:
+    print("mkg", i)
+    return G(i)
+
+
+#each
+$body
+#end

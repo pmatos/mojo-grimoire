@@ -26,8 +26,7 @@ expressions are walked, the target of an assignment included, but not
 the blocks it holds. A target is
 walked as `assigned` says. A write, augmented or not, to a field or an
 element of an operator's result lies outside the subset
-(`inOperatorResult`), and so does a transfer out of a member of a value
-that a call returns (`TyEnv.valueRooted`).
+(`inOperatorResult`).
 A declaration can lie outside it for the pointers that its variable holds.
 :::
 
@@ -65,7 +64,8 @@ for after a `*`.
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
 each `for` with what it may bind, each condition, and then the element, or
-the key and the value. In the rest of the statement it is a value of its type. A loop over a struct of the program
+the key and the value. In the rest of the statement it is a value of its type, and so is a
+list that a loop makes of an iterable. A loop over a struct of the program
 is outside the subset where `TyEnv.ownWalkable` says so, and `enumerate`, `zip`,
 `map` and `filter` of such a struct are too when it conforms to `Iterable`.
 :::
@@ -131,7 +131,7 @@ MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
 
 
-MojoGrimoire.Parse.inferExpr 575792163600843821
+MojoGrimoire.Parse.inferExpr 1358909916134408924
 
 MojoGrimoire.Parse.TypedScope.loopOutside 4007370212155813225
 
@@ -141,9 +141,9 @@ MojoGrimoire.Parse.TypedScope.clausesOutside 14986739107377276361
 
 MojoGrimoire.Parse.TypedScope.withoutComps 15151651413569288012
 
-MojoGrimoire.Parse.Stmt.compsOutside 16026953878207032855
+MojoGrimoire.Parse.Stmt.compsOutside 8931505460159640854
 
-MojoGrimoire.Parse.TypedScope.headOutside 7168167409157645502
+MojoGrimoire.Parse.TypedScope.headOutside 17496672018160483698
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
 

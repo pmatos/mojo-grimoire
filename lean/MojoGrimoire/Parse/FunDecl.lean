@@ -1,6 +1,10 @@
+import MojoGrimoire.Parse.UnfitBody
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
+import MojoGrimoire.Parse.Shadows
+import MojoGrimoire.Core.StaticMethods
+import MojoGrimoire.Print.Type
 
 /-!
 The parsing of a function's declaration: its name, its type parameters
@@ -25,6 +29,26 @@ def keywordInit (selfTy : Option Ty) (ps : List Param) : Name :=
   | [⟨.out, "self", _⟩, ⟨.read, "copy", u⟩] => if own u then copyInitName else "__init__"
   | [⟨.out, "self", _⟩, ⟨.deinit, "move", u⟩] => if own u then moveInitName else "__init__"
   | _ => "__init__"
+
+/-- The parameters `ps` of an initializer, or of a destructor, and their markers
+`m`, with the one that it makes or destroys, whose convention is `own`, first and
+under the name `self`, and what this does to the body: only the name that the
+program gives the value is known there (#1599). Another parameter may have the name
+`self` then, which it gives up. They stay as they are when no parameter has that
+convention, or more than one, or when another has its name. -/
+def receiverFirst (own : Conv) (m : Markers) (ps : List Param) : List Param × Markers × (List Stmt → List Stmt) :=
+  let same := (ps, m, id)
+  match ps.partition (·.conv == own) with
+  | ([made], others) =>
+    if ps.head? == some made && made.name == "self" || others.any (·.name == made.name) then same else
+    let kept (x : Name) : Name := if x == "self" then "self__name" else x
+    let place := (ps.findIdx? (·.conv == own)).getD 0
+    -- A marker that stood before the parameter counts it now.
+    let moved (k : Nat) : Nat := if k ≤ place then k + 1 else k
+    let renamed := (made.name, "self") :: others.map (fun p => (p.name, kept p.name)) ++ [("self", "self__name")]
+    ({ made with name := "self" } :: others.map (fun p => { p with name := kept p.name }),
+      { m with slash := m.slash.map moved, star := m.star.map moved }, fun body => (Stmt.blockUnshadow [renamed] 0 (fun x _ => x) body).1)
+  | _ => same
 
 /-- Takes the origin parameters, `[o: Origin]`, from the parameters in
 brackets `ps`, and records what a pointer with each may do
@@ -54,11 +78,25 @@ def withShared (refs : List (Name × List OriginPart)) (os : List OriginPart) : 
       let access := (within.findSome? (·.canChange?)).toList.map .mut
       return ⟨x, access⟩)
 
+mutual
+/-- The places that the pointers in the type `t` name, as a program writes it:
+also those in the arguments of a type of tuples or of optional values. -/
+def writtenParts : Ty → List OriginPart
+  | .fn ps _ _ => FnParams.writtenParts ps
+  | .list t | .array t _ => writtenParts t
+  | t => Check.originParts t
+
+/-- The places that the pointers in the types of `ps` name (`writtenParts`). -/
+def FnParams.writtenParts : FnParams → List OriginPart
+  | .nil => []
+  | .cons _ _ t ps => writtenParts t ++ FnParams.writtenParts ps
+end
+
 /-- The parameters among `ps` with each origin parameter, from their origins
 `refs`, for the origin parameters that no pointer among `ps` has
 (`PState.sharedParams`). -/
 def sharedParams (refs : List (Name × List OriginPart)) (ps : List Param) : List (Name × List Name) :=
-  let pointed := ps.flatMap fun p => (Check.originParts p.ty).map (·.root)
+  let pointed := ps.flatMap fun p => (writtenParts p.ty).map (·.root)
   let roots := ((refs.flatMap (·.2)).map (·.root)).eraseDups.filter fun o => isOpenRoot o && !pointed.contains o
   roots.filterMap fun o => (originName? o).map fun x =>
     (x, (refs.filter (·.2.any (·.root == o))).map (·.1))
@@ -110,12 +148,16 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let shared := sharedParams m.refs (ps.filter (·.conv != .out))
   modify fun s => { s with sharedParams := shared }
   let ps := ps.map fun p => if p.conv == .out then { p with ty := withPlaces shared p.ty } else p
-  let named := (m.refs.flatMap (·.2) ++ ps.flatMap (Check.originParts ·.ty)).map (·.root)
+  let named := (m.refs.flatMap (·.2) ++ ps.flatMap (writtenParts ·.ty)).map (·.root)
   unless ps.any (·.ty matches .listIter _ (.view _)) do
     for (o, _) in (← get).originParams do
       unless named.contains (openRoot o) || (← get).ownOrigins.any (·.1 == o) do fail s!"the origin parameter `{o}`, which no parameter has"
-  let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (bareName ·.name)
+  let (ps, m, inBody) := match selfTy, f with
+    | some _, "__init__" => receiverFirst .out m ps
+    | some _, "__deinit__" | some _, "__del__" => receiverFirst .deinit m ps
+    | _, _ => (ps, m, id)
+  let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let raises ← raising fuel
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
@@ -150,10 +192,15 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then
     modify fun s => { s with typeParams := [] }
     addSignature (signatureKey owner f earlier) { params := ctps, claims }
-  let body ← withLocals names (block true fuel)
+  -- Outside a trait, whether the body is `...` matters only here.
+  let dots := (← get).ellipsis
+  if dots.isNone then modify fun s => { s with ellipsis := some false }
+  let body := inBody (← withLocals names (block true fuel))
+  let ds := markUnfit ds body ((← get).ellipsis == some true)
+  if dots.isNone then modify fun s => { s with ellipsis := none }
   modify fun s => { s with sharedParams := [] }
   let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), raises⟩
-  let d : Declared := ⟨owner, line, fd, raises, m⟩
+  let d : Declared := { owner, line, decl := fd, raises, markers := m }
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }
@@ -165,6 +212,12 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   unless m == {} || f == copyInitName || f == moveInitName do
     modify fun s => { s with markers := s.markers ++ [(key, m)] }
   pure fd
+
+/-- Records that the method just read is static. -/
+def markStatic : P Unit :=
+  modify fun s => { s with
+    declared := s.declared.modifyHead ({ · with static := true })
+    bodies := s.bodies.modifyHead fun (d, ls) => ({ d with static := true }, ls) }
 
 /-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
 holds, where the method is no `__init__` that one positional argument can

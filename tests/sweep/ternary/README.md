@@ -267,11 +267,9 @@ probes alone.
 ## The model
 
 The model follows this rule. Of the 705 probes here and in
-`ternary-types/`, it misses 6, which `behind.json` lists under #1753:
+`ternary-types/`, it misses those that `behind.json` lists under #1753:
 
-- A field assigned again later is copied at its last use before that instead
-  of moved (#1594: `so_field_last`, `so_set_field`, `r_3_7`).
+- A variable that the condition uses last dies before the fields that only
+  the other branch reads; the model ends those first (`r_3_7`).
 - Not read yet: a type that is a conditional (`tc_type`), and a result that
   refers to a field, `ref[self.a]` (`pd_rgetter`).
-- An argument that converts to an `Optional` is read before a later argument
-  instead of after it (`cv_opt_after`).

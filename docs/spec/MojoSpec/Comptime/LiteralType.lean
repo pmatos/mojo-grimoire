@@ -52,7 +52,7 @@ MojoGrimoire.Comptime.ordinaryType 14483926394885413187
 
 MojoGrimoire.Comptime.storedType 17778087605337458279
 
-MojoGrimoire.Comptime.unknownType 2853947193867797370
+MojoGrimoire.Comptime.unknownType 1674734005570223888
 
 MojoGrimoire.Comptime.asksForType 4684370237881404331
 

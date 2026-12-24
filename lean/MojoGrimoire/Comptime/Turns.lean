@@ -31,6 +31,19 @@ def setTurn (f : Name) (turn : Turn) : M Unit := modify fun st =>
   let turns := st.checks.turns.filter (·.1 != f) ++ [(f, turn)]
   { st with checks := { st.checks with turns } }
 
+/-- Gives the function `f`, which stands for a part of the body that is read, its
+turn when that is the body of a method: after the signature of the method. One
+in a function has its turn by its place, before the function. -/
+def turnInMethod (f : Name) : M Unit := do
+  let st ← get
+  let site? : Option Site := match st.reading.head? with
+    | some (.method i k) => (st.out.structs[i]?).map fun sd => .method sd.name k
+    | some (.func i) => if (st.out.funs[i]?).any (isDefaultName ·.name) then some (.func i) else none
+    | _ => none
+  if let some site := site? then
+    setTurn f .used
+    modify fun st => { st with checks := { st.checks with needed := st.checks.needed ++ [((site, ""), [f])] } }
+
 /-- Whether `e` calls a function that checks compile-time code. -/
 def isCheck (e : Expr) : M Bool := do
   pure ((← get).checks.turns.any (e == .call ·.1 []))

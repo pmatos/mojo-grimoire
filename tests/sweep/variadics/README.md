@@ -231,8 +231,7 @@ Steps 1 to 3 of #1917 are done, and rules 1 to 16 are modelled
 lists the probes on which the model disagrees, by cause:
 
 - of `**k`: a call of it for a constant, which is an error (`kc_ctime`), its private
-  members (`ko__insert`, `ko_dictkw`), `enumerate(k)` and `List(k.keys())` (`ko_enumerate`,
-  `ko_listk`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
+  members (`ko__insert`, `ko_dictkw`), `enumerate(k)` (`ko_enumerate`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
   some errors;
 - all the arguments of a pack given on as one value (`pk_a_pass`), the text
   of a tuple's type among the types of a pack
@@ -247,7 +246,4 @@ lists the probes on which the model disagrees, by cause:
 - `*e` with an unknown name, in `List[T](*e)`, and where a candidate with fixed
   parameters fits the number of elements (`sp_unp_*`);
 - a value of the wrong type assigned to a subscript with several indices, and a
-  member of one (`in_x_*`, `in_t*`, #1740);
-- a conversion beside a copy into a `var` parameter, which run in the order of
-  the parameters, where the model converts first (`co_a15`, `co_a16`, `co_lit_*`,
-  `co_pack_*`, #1753).
+  member of one (`in_x_*`, `in_t*`, #1740).

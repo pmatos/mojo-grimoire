@@ -21,7 +21,8 @@ it has a type for its elements. It is met only in the head of a `for`.
 *Definition: what an iterator does with its argument.* An owned list or array
 that is only read is kept until the loop ends. A place that is to be owned
 is taken by the iterator. `reversed` keeps a list or an array that no place
-holds in the same way, and walks it by reference.
+holds in the same way, and walks it by reference. `reversed` of a view walks
+what the view shows, and keeps nothing.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.valueLoop MojoGrimoire.Parse.TyEnv.leafSteps MojoGrimoire.Parse.iterated? MojoGrimoire.Parse.TyEnv.steps
@@ -47,6 +48,14 @@ those it was made from.
   first. The range keeps its start and its step, so
   `reversed(range(1, 10, 3))` gives 7, 4 and 1.
 - The functions of `std.itertools` have the steps of the section before.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.coveredBinding
+*Definition: the loops a binding covers.* `for var` and `for ref` are in
+the subset over a range, `for var` over a list or an array, and `for ref`
+over a list or an array that the loop borrows, a place or a reference that a
+call returns.
+A view is one of these: `for ref` goes through the elements that it shows.
 :::
 
 :::readable MojoGrimoire.Parse.lacksIter MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
@@ -110,7 +119,7 @@ MojoGrimoire.Parse.reversingMethod 903202648463551642
 
 MojoGrimoire.Parse.typedArgument 11543560207119734629
 
-MojoGrimoire.Parse.TyEnv.valueLoop 5679065238119333826
+MojoGrimoire.Parse.TyEnv.valueLoop 2683457437546544407
 
 MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
@@ -131,7 +140,10 @@ MojoGrimoire.Parse.TyEnv.sharedPlace? 17361598562592137377
 
 MojoGrimoire.Parse.TyEnv.walkable 2657024058965550292
 
-MojoGrimoire.Parse.TyEnv.bindable 13038136775785112919
+MojoGrimoire.Parse.TyEnv.bindable 8941681142615342199
+
+MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
+
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 

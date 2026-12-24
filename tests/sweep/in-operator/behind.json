@@ -5,7 +5,6 @@
     "in-operator/in_empty_lit": 1770,
     "in-operator/in_items": 1770,
     "in-operator/in_noeq": 1770,
-    "in-operator/in_prec_cmp": 1770,
     "in-operator/in_struct_iter_only": 1770,
     "in-operator/in_values": 1770
   }

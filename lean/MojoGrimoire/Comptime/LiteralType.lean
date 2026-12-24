@@ -71,7 +71,7 @@ def isValueOf (e : Expr) (t : Ty) : Bool :=
 def unknownType (key : String) : M Ty := do
   let st ← get
   if let some x := st.instances.lookup key then return .struct x
-  let sd := boundedType st.out "reflect" s!"field{st.instances.length}" []
+  let sd := archetype st.out "reflect" s!"field{st.instances.length}" []
   set { st with instances := (key, sd.name) :: st.instances
                 out := { st.out with structs := st.out.structs ++ [sd] } }
   return .struct sd.name

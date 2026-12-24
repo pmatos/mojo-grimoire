@@ -31,6 +31,11 @@ var p: Pointer[T, origin_of(a, b)] = Pointer(to=a)
 Making a pointer without an annotation uses only the place that it is made of.
 :::
 
+:::readable MojoGrimoire.Elab.makesEmpty
+*Rule: an empty value.* An empty list and an `Optional` made of `None` hold no pointer,
+so making one uses none of the places that its type names.
+:::
+
 :::readable MojoGrimoire.Elab.openedBy MojoGrimoire.Elab.partOrigin
 *Definition: an origin parameter in a result.* A result `ref [o] T`, where a
 pointer that the function takes has the origin $`o`, points to what that pointer
@@ -60,7 +65,7 @@ MojoGrimoire.Elab.originEnv 910893602689847653
 
 MojoGrimoire.Elab.Slots.pointed 14700415703028821235
 
-MojoGrimoire.Elab.pointedBy 10361495398584217684
+MojoGrimoire.Elab.pointedBy 8072289656935786644
 
 MojoGrimoire.Elab.givenPointed 15390133923597872578
 
@@ -71,4 +76,6 @@ MojoGrimoire.Elab.Slots.pointers 1240138359878620847
 MojoGrimoire.Elab.aliasName 17014450240126534770
 
 MojoGrimoire.Elab.pointeeSlots 3473334808920764730
+
+MojoGrimoire.Elab.makesEmpty 8230193005726520147
 ```

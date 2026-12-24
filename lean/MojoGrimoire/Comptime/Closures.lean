@@ -50,6 +50,7 @@ def addHeadCopy (sc : Scope) (last : List Stmt) : M Unit := do
     out := { st.out with
       funs := st.out.funs ++ [{ asFree sc.within with name, body := sc.wrap last }]
       order := st.out.order ++ [.func st.out.funs.length] } }
+  turnInMethod name
 
 /-- Runs `x`, which gives a declaration inside the function around `sc`. In the
 pass that checks every declaration, it and what checks it come before that
@@ -276,6 +277,7 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
         headCopies := name :: st.headCopies
         out := { st.out with
           funs := st.out.funs ++ [{ asFree body with name }], order := st.out.order ++ [.func st.out.funs.length] } }
+      turnInMethod name
       -- A variable that this body may only read, and a closure in it changes.
       if cs.any fun v => v.way == .imm && taken.any fun t => t.target == target v.place && t.conv == .mutable then
         let (apart, refs) ← takenBy sc cs true

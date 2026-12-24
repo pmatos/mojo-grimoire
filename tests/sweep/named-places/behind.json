@@ -1,0 +1,13 @@
+{
+  "note": "Probes of tests/sweep/named-places/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "named-places/np_ch": 1582,
+    "named-places/np_two": 1582,
+    "named-places/np_u2": 1582,
+    "named-places/np_u2c": 1582,
+    "named-places/np_u2n": 1582,
+    "named-places/np_u2o": 1582,
+    "named-places/np_u2v": 1582,
+    "named-places/np_u2vl": 1582
+  }
+}

@@ -5,6 +5,9 @@ import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Origins
+import MojoSpec.Comptime.Members
+import MojoSpec.Comptime.DefaultMethods
+import MojoSpec.Comptime.Promises
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
@@ -33,6 +36,7 @@ import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
 import MojoSpec.Comptime.CasePatterns
+import MojoSpec.Comptime.Clauses
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
@@ -61,6 +65,7 @@ import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
 import MojoSpec.Comptime.Conformance
+import MojoSpec.Comptime.Requirements
 import MojoSpec.Comptime.Captures
 import MojoSpec.Comptime.CaptureList
 import MojoSpec.Comptime.Closures
@@ -121,6 +126,12 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Origins "Types that name places" MojoSpec.Comptime.Origins (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Members "The members that a trait asks for" MojoSpec.Comptime.Members (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.DefaultMethods "Default methods" MojoSpec.Comptime.DefaultMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Promises "What the bounds of a type parameter promise" MojoSpec.Comptime.Promises (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Turns "Checks of compile-time code and their turns" MojoSpec.Comptime.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
@@ -178,6 +189,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.CasePatterns "Patterns for the cases of a type with parameters" MojoSpec.Comptime.CasePatterns (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Clauses "The clauses of a comprehension" MojoSpec.Comptime.Clauses (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
@@ -224,6 +237,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Conformance "What a struct owes its traits" MojoSpec.Comptime.Conformance (level := 1)}
 {includeReadable "." MojoGrimoire.Comptime.Declaration "The constants of a declaration" MojoSpec.Comptime.Declaration (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Requirements "What a struct gives its traits" MojoSpec.Comptime.Requirements (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 

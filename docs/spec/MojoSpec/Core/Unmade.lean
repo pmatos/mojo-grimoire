@@ -18,9 +18,9 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 :::readable MojoGrimoire.Core.unmadeOf MojoGrimoire.Core.unreadOf MojoGrimoire.Core.Expr.unmade? MojoGrimoire.Core.Stmt.unmade?
 *Definition: a copy that is not made.* A declaration or an assignment that
-copies a value into a variable that dies at once is written `unmadeOf y e`.
-What $`e` reads to find the value still runs, and the variable $`y` is left
-with no value. So is a `return` whose value no caller reads, since a cleanup
+copies a value into a variable that dies at once, or into a field that is
+assigned again before anything reads it, is written `unmadeOf y e`.
+What $`e` reads to find the value still runs, and $`y` is left with no value. So is a `return` whose value no caller reads, since a cleanup
 on its way always leaves another way.
 
 *Definition: a result that is not read.* A declaration whose call gives its
@@ -30,11 +30,11 @@ $`y` is left with no value.
 :::
 
 ```pins
-MojoGrimoire.Core.unmadeOf 3331402479040854487
+MojoGrimoire.Core.unmadeOf 3816214148590925959
 
-MojoGrimoire.Core.unreadOf 15363150987015618820
+MojoGrimoire.Core.unreadOf 15446335122249885443
 
-MojoGrimoire.Core.Expr.unmade? 3387164226220976371
+MojoGrimoire.Core.Expr.unmade? 1001384139353666514
 
-MojoGrimoire.Core.Stmt.unmade? 8122224204665548306
+MojoGrimoire.Core.Stmt.unmade? 16334720044097869362
 ```

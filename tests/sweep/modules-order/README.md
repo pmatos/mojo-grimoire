@@ -94,6 +94,6 @@ place in this order that it has [in one file](../syntax/README.md).
 
 ## Status
 
-All 459 probes are recorded and explained. The model agrees on 427 of them.
+All 459 probes are recorded and explained. The model agrees on 431 of them.
 What the others need, and the state of the feature, is in
 [modules](../modules/README.md#status).

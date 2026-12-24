@@ -155,7 +155,7 @@ def target (n : Nat) : P ChainLink := do
   if ← acceptKw "var" then namesTarget .var n
   else if ← acceptKw "ref" then namesTarget .ref n
   else if ← startsElements then
-    let e ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n pure
+    let e ← targetPattern (fun t => t == .sym "=" || t == .sym ":") n (placed := pure)
     return { target := .value e, ty := ← if ← acceptSym ":" then annotation n else pure .unknown }
   else
     let e ← exprs n

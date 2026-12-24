@@ -69,13 +69,25 @@ def inferFrom (r : Reader) (sc own : Scope) (filled : List (Ty × Expr)) (f : Fo
     if let some t := packTyName? p then
       f := f.addToPack (paramName t) (((← typeOf sc e).map settledTy).getD .unknown)
       continue
-    if f.names.all fun x => (f.got.lookup x).isSome then continue
+    let left := f.names.filter fun x => (f.got.lookup x).isNone
+    if left.isEmpty then continue
+    -- The arguments are read in turn: one whose type is a member of a type
+    -- parameter comes after the one that gives the parameter.
+    if (Ty.structNames p).any fun s => left.any fun x => s.startsWith (x ++ ".") then
+      reject sc (.typeMismatch p .unknown)
     if let some u ← typeOf sc e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with
         | .list _, .list .unknown _, .array u _ => .list u
         | _, _, u => u
+      let before := f
       f ← matchOrConvert r own p u e f
+      if let (.struct x, .method q m _) := (p, e) then
+        if (before.got.lookup (paramName x)).isNone then
+          if let some (.struct a) ← typeOf sc (.place q) then
+            let st ← get
+            if let some sd := (findStruct st.out a).filter (·.archetype) then
+              f := { f with hidden := (paramName x, hiddenBounds st.source sd m) :: f.hidden }
   pure f
 
 /-- What the default values that a call with the arguments `args` of the

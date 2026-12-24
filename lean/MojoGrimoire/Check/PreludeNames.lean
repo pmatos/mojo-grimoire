@@ -191,13 +191,6 @@ def rangeParams (n : Nat) (elem : Ty := .int) : List Param :=
     | 2 => ["start", "end"]
     | _ => ["start", "end", "step"]).map (⟨.read, ·, elem⟩)
 
-/-- The traits that the trait `k` of the prelude inherits: `Comparable` is
-`Equatable`, and a `KeyElement` can be moved, hashed and compared for
-equality. -/
-def preludeParents (k : Name) : List Name :=
-  if k == "Comparable" then ["Equatable"]
-  else if k == "KeyElement" then ["Movable", "Hashable", "Equatable"] else []
-
 /-- Whether a pointer or a view of kind `l`, whose elements have the type `u`,
 meets the trait `k`; `elements` says whether these do. A pointer is a number to
 its traits, whatever it points to, and a view has the traits that its elements
@@ -211,32 +204,5 @@ def refConforms (u : Ty) (l : ListTraversal) (elements : Bool) (k : Name) : Bool
     if u == .struct "$text" then compared.contains k else
       ["Sized", "Iterable"].contains k || (compared.contains k && elements)
   | _ => false
-
-/-- The traits of the prelude that `Int` and the other number types conform to. -/
-def intTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
-   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
-   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized"]
-
-/-- The traits of the prelude that `Bool` conforms to. -/
-def boolTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
-   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Defaultable",
-   "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
-
-/-- The traits of the prelude that `String` conforms to. -/
-def stringTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
-   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement", "Writer"]
-
-/-- The traits of the prelude that `Error` conforms to. -/
-def errorTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
-
-/-- The traits of the prelude that `StaticString`, the type of a text of the
-compiler, conforms to. -/
-def staticStringTraits : List Name :=
-  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Equatable", "Hashable",
-   "Boolable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 end MojoGrimoire.Check

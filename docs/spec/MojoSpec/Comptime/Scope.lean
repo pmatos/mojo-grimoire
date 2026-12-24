@@ -72,13 +72,24 @@ string literal known at compile time is a `StaticString`.
 known by its literal.
 :::
 
-:::readable MojoGrimoire.Comptime.boundedType MojoGrimoire.Comptime.addExtra MojoGrimoire.Comptime.takeExtra
+:::readable MojoGrimoire.Comptime.boundedType
 *Definition: archetypes.* A type parameter `T: K & L` stands as a type of
 which only the bounds are known: it has the members that `K` and `L` promise. A
-value of it is copied, moved or destroyed only when a bound says so.
+value of it is copied, moved or destroyed only when a bound says so. It is made
+as the initializers say that `K` and `L` ask for, and with no argument when a
+bound is `Defaultable`. Where `K` and `L` ask for methods of one name with other
+types of parameters, it has them all.
+:::
+
+:::readable MojoGrimoire.Comptime.addExtra MojoGrimoire.Comptime.takeExtra
+*Definition: checks beside a statement.* A statement whose types depend on
+parameters can bring statements of its own, which only check what it says and
+stand before it.
 :::
 
 ```pins
+MojoGrimoire.Comptime.boundedType 14125065862314160906
+
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
 MojoGrimoire.Comptime.Scope 10249371466412311407
@@ -91,11 +102,11 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 9660188351806850318
+MojoGrimoire.Comptime.State 9616646588340471359
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
-MojoGrimoire.Comptime.stubBody 16887421511641601506
+MojoGrimoire.Comptime.stubBody 7156809465459939583
 
 MojoGrimoire.Comptime.setBody 3154066961541491113
 
@@ -124,8 +135,6 @@ MojoGrimoire.Comptime.unknownNorm 326316939614879340
 MojoGrimoire.Comptime.symbolFor 16231575112277644186
 
 MojoGrimoire.Comptime.staticString 987384480723446131
-
-MojoGrimoire.Comptime.boundedType 11769782121651207944
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 

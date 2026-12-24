@@ -131,10 +131,8 @@ private def circle (a b : List String) (call : String) : List String :=
 #guard rejection ["@export(\"a\")", "def f1():", "    pass", "@export(\"a\")", "def f2():", "    pass",
   "def main():", "    print(1)"] == some (.duplicate "a")
 
--- Left outside: the evaluator's form, and decorators that change what may be
--- used or destroyed.
-#guard ["@always_inline(\"builtin\")", "@unavailable(\"a\")", "@stable(since=\"1.0\")"].all fun d =>
-  verdict (onFunction [d]) matches .unread
+-- The decorator that changes how a value is destroyed needs a text.
+#guard rejection (onStruct ["@explicit_destroy"]) matches some (.invalidDecorator _)
 
 /-- Whether the program of the lines `ls` prints as those lines, and comes
 back from its text. -/

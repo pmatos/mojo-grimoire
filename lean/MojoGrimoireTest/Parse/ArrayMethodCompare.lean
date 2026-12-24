@@ -120,11 +120,10 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
 #guard rejects ["var a = [1]", "print(a.__cmp__([2]))"] (.unknownAttribute "Array" "__cmp__")
 #guard rejects ["var xs: List[Int] = [1]", "var ys: List[Int] = [2]",
   "print(xs.__lt__(ys))"] (.unknownAttribute "List" "__lt__")
--- The receiver may be a literal or a new list (#1600). A call that gives a
--- number is outside the subset (#206).
+-- The receiver may be a literal or a new list (#1600), or a call that gives a
+-- number.
 #guard prints ["print([1].__lt__([2]))"] ["True"]
 #guard prints ["print(List[Int]().__eq__(List[Int]()))"] ["True"]
-#guard parseSubset ("\n".intercalate (pre ++ ["def main():", "    var a = [1]",
-  "    print(len(a).__lt__(1))"])) matches .error (.outside _)
+#guard prints ["var a = [1]", "print(len(a).__lt__(1))"] ["False"]
 
 end MojoGrimoireTest.Parse.ArrayMethodCompare

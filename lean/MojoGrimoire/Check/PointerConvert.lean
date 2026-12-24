@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Core.Held
 import MojoGrimoire.Core.TextView
 
@@ -176,7 +177,18 @@ the target may change what it points to, or neither origin names a place. -/
 def pointerMismatch (actual expected : Ty) : Bool :=
   match pointerTy? actual, pointerTy? expected with
   | some (t, _, a), some (u, l, b) => t != u || l == .changing || (a.places ++ b.places).isEmpty
+  | none, none => match actual, expected with
+    -- A tuple is made of another one by converting each element.
+    | .struct s, .struct v => !(isTupleName s && heldStruct s == heldStruct v && (heldParts v).2.all (·.1 == .reading))
+    | _, _ => true
   | _, _ => true
+
+/-- Whether `t` and `u` are both the types of pointers, or types of one struct, which
+may differ in the origins that they name. -/
+def samePointers (t u : Ty) : Bool :=
+  match t, u with
+  | .struct s, .struct v => heldStruct s == heldStruct v
+  | _, _ => isPointer t && isPointer u
 
 /-- The pointer type that values of the pointer types `t` and `u` both
 have. -/

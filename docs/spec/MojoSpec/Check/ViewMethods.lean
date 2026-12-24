@@ -39,6 +39,8 @@ strided one. It has the methods `__len__`, `__bool__`, `__getitem__` and
   show the same elements.
 - `fill`, `reverse`, `copy_from` and `swap_elements`, which change the
   elements and not the view, so they take it `read`.
+- The two steps of `sort`, which move and exchange elements, for a view that
+  can change them.
 
 It has no method that changes a length, such as `append`. The view
 `Span(a)` of a view `a` only reads its elements.
@@ -57,6 +59,6 @@ MojoGrimoire.Check.changesView 9447403350436129210
 
 MojoGrimoire.Check.searchesView 4261180911739914284
 
-MojoGrimoire.Check.viewMethod 362567128010232795
+MojoGrimoire.Check.viewMethod 6377464239292990305
 
 ```

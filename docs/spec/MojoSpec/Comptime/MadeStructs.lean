@@ -30,8 +30,6 @@ gives each of them.
 :::
 
 ```pins
-MojoGrimoire.Comptime.shownField? 16134918015088402652
-
 MojoGrimoire.Comptime.madeInit 7272636663410961749
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
@@ -41,4 +39,6 @@ MojoGrimoire.Comptime.makeStruct 18100595637264436820
 MojoGrimoire.Comptime.runningDType 16248444654724472454
 
 MojoGrimoire.Comptime.makeCase 6213704347016544331
+
+MojoGrimoire.Comptime.shownField? 16134918015088402652
 ```

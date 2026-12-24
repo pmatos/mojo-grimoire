@@ -28,6 +28,12 @@ may have members that only its traits supply; they have no place in the text
 and change nothing for the others.
 :::
 
+:::readable MojoGrimoire.Check.defaultName MojoGrimoire.Check.isDefaultName MojoGrimoire.Check.defaultOf?
+*Definition: a default method on its own.* The default method of a trait is
+checked as a function that takes any type with the trait as `self`. It has a
+name that no program can write.
+:::
+
 :::readable MojoGrimoire.Check.typeOrder_perm
 *Theorem: every declaration is visited.* Grouping preserves every
 declaration and the number of times it occurs, also when the program
@@ -59,7 +65,14 @@ MojoGrimoire.Check.storedOrder 9398282115563228246
 MojoGrimoire.Check.matchingFuns 17408498475462709413
 
 MojoGrimoire.Check.namedFuns 11903765801474996702
+
 MojoGrimoire.Check.overloadsTogether 15053569582728283521
 
 MojoGrimoire.Check.turnOrder 2731017384249798898
+
+MojoGrimoire.Check.defaultName 18312337142053872174
+
+MojoGrimoire.Check.isDefaultName 7340659086007302499
+
+MojoGrimoire.Check.defaultOf? 15139620622509583583
 ```

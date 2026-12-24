@@ -25,10 +25,10 @@ def seqElem : Ty → Bool
   | _ => false
 
 /-- Whether the elements of the type `t` of a list or an array, or what they
-hold when they are lists or arrays too, are structs or views of a text, whose
-own `__ne__` compares them (#166, #1820). -/
+hold when they are lists or arrays too, are views of a text, whose own `__ne__`
+compares them (#1820). -/
 def holdsCompared : Ty → Bool
-  | .list u | .array u _ => holdsCompared u || u matches .struct _ || isTextSpan u
+  | .list u | .array u _ => holdsCompared u || isTextSpan u
   | _ => false
 
 /-- Whether the method `m` compares two lists, and whether for equality. -/
@@ -256,6 +256,7 @@ def arrayMethod (t : Ty) (k : Nat) (m : Name) : Option Signature :=
   else if m == "$reverse" then some ⟨some self, [], .listIter t .backward, some ["self"], false⟩
   else if m == "$intoIter" then
     some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
+  else if m == "$takeFirst" then some ⟨some { self with conv := .mutable }, [], t, none, false⟩
   else match concatLength m, m, listMethod t m 1 with
   | some j, _, _ => some ⟨some ⟨.owned, "self", .array t k⟩, [⟨.owned, "rhs", .array t j⟩],
       .array t (k + j), none, false⟩

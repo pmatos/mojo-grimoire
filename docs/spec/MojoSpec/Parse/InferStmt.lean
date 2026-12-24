@@ -76,6 +76,8 @@ type of the place it is assigned to, and a returned value the function's
 result. The target of a `ref` binding, and the value a function that
 returns a reference returns, keep a place as it is (`inferTarget`), so a
 subscript of a user struct there is not read through its getter.
+`ref x = s[i]` binds what the `__getitem__` of the struct of $`s` gives: its
+reference, or a temporary that holds its value.
 A range subscript gives an element without a memory origin. The name
 of a function of the program there is the function as a value, which has no
 location to bind.
@@ -151,7 +153,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 15222794580010979220
+MojoGrimoire.Parse.inferSimpleStmt 1761455629384433441
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -164,5 +166,4 @@ MojoGrimoire.Check.bindsSourceName 11252559561738792655
 MojoGrimoire.Parse.askedVariable 211798190777868617
 
 MojoGrimoire.Parse.TyEnv.viewNameChange? 3925273076549725082
-
 ```

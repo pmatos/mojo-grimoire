@@ -37,28 +37,51 @@ parameter; and of the function type, for a function value. The receiver of a
 method that is not static comes before every other argument.
 :::
 
+:::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
+*Definition: methods called through a value.* The receiver fills the first
+parameter of a method, and none of a static one. A place is found freely when
+it is a variable or a field of one, for then finding it runs nothing.
+:::
+
+:::readable MojoGrimoire.Parse.valueFormals MojoGrimoire.Parse.fieldFormals MojoGrimoire.Parse.bindsValue
+*Definition: the parameters of a function value.* The type of a function value
+gives the names, the kinds and the default values of its parameters, also
+where a field holds the value. A call of it by position alone is bound too when a
+parameter takes only its name, or is left its default value.
+:::
+
 ```pins
+MojoGrimoire.Parse.valueFormals 6668176122797691294
+
+MojoGrimoire.Parse.fieldFormals 12124479058673480172
+
+MojoGrimoire.Parse.bindsValue 5527565460325080314
+
 MojoGrimoire.Parse.Callee 7445134333403788140
 
 MojoGrimoire.Parse.formalParams 16003541989995627599
 
 MojoGrimoire.Parse.marked 16672704268649250000
 
-MojoGrimoire.Parse.funCallees 3095134327148630867
+MojoGrimoire.Parse.funCallees 12195300917816633222
 
-MojoGrimoire.Parse.methodCallees 2674387695801276528
+MojoGrimoire.Parse.methodCallees 12893045392879961489
 
-MojoGrimoire.Parse.viewCallees 4279885200588883929
+MojoGrimoire.Parse.viewCallees 11700231691068077770
 
 MojoGrimoire.Parse.initCallees 16540439676453424418
 
 MojoGrimoire.Parse.computedValue 14423657968909081613
 
-MojoGrimoire.Parse.Callee.spread 5053954793306074730
+MojoGrimoire.Parse.Callee.spread 11066277895808283819
 
 MojoGrimoire.Parse.Callee.packFirst 6874174503541211217
 
 MojoGrimoire.Parse.onDeclared 8193509183163086013
 
-MojoGrimoire.Parse.Callee.spreadPack 18121293286068735540
+MojoGrimoire.Parse.Callee.spreadPack 16490052412200579969
+
+MojoGrimoire.Parse.throughValue 12032849623448828833
+
+MojoGrimoire.Parse.foundFreely 12497585955435726106
 ```

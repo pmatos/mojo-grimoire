@@ -27,6 +27,14 @@ and one that is itself a part of such a subscript keeps what its own indices
 compute. Of several indices, each is kept in this way.
 :::
 
+:::readable MojoGrimoire.Parse.storedLate
+*Rule: a loop that assigns through a setter.* In `for s[f()].n in xs`, where the
+struct of `s` has a setter, no reference can stand for the place. Each round runs the
+calls in the indices where it would find another place, and gets, changes and stores
+the element when it assigns the value. So with a range, `f` is called once more than
+there are values, but the getter is not.
+:::
+
 ```pins
 MojoGrimoire.Parse.keptTargets 10040974918292933859
 
@@ -43,4 +51,6 @@ MojoGrimoire.Parse.keptIndex 4001929001626381458
 MojoGrimoire.Parse.foundPlace 15639293478454536573
 
 MojoGrimoire.Parse.keptIndices 10701775829404564070
+
+MojoGrimoire.Parse.storedLate 3145517534469916355
 ```

@@ -47,12 +47,12 @@ comes a constant that a trait declares twice, or beside a method of its name:
 for the trait itself, and for each struct that has it.
 :::
 
-:::readable MojoGrimoire.Check.secondRound
+:::readable MojoGrimoire.Check.resolveDefaults MojoGrimoire.Check.secondRound
 *Rule: the second round.* Next, each struct and each trait has its members
 looked at, the signature of each before its body, and then the signatures of
 what its traits require, with the types of the constants that these promise.
 An unused constant of a function has its turn in this round, where the function
-stands. So an error in the body of any function comes before
+stands. The body of a default method is looked at after the signature of the method. So an error in the body of any function comes before
 one in the body of any method.
 :::
 
@@ -80,9 +80,9 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 15219049210463985621
+MojoGrimoire.Check.firstRound 11272010660965562473
 
-MojoGrimoire.Check.secondRound 13256273058109767498
+MojoGrimoire.Check.secondRound 16143877770475068573
 
 MojoGrimoire.Check.lastRound 468445035735886453
 
@@ -97,4 +97,6 @@ MojoGrimoire.Check.checkRunner 14572018089783225056
 MojoGrimoire.Check.runTurns 13593833788481576225
 
 MojoGrimoire.Check.traitCycle 8853469873068423163
+
+MojoGrimoire.Check.resolveDefaults 14997182852227959567
 ```

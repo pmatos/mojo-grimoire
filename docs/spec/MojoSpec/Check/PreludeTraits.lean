@@ -1,0 +1,53 @@
+import VersoManual
+import MojoGrimoire.Check.PreludeTraits
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders
+`MojoGrimoire.Check.PreludeTraits` (ADR-2026-11-15-2030). Each block explains
+declarations of that module and pins their fingerprint; the build fails
+when the Lean changes under it.
+-/
+
+#doc (Manual) "Traits of the prelude: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.preludeParents
+*Definition: what the traits of the prelude inherit.* `Comparable` inherits
+`Equatable`, `Copyable` and `RegisterPassable` inherit `Movable`, and
+`ImplicitlyCopyable` inherits `Copyable`. An `Iterator` is also `Movable` and
+`Deinitable`. `TrivialRegisterPassable` inherits `ImplicitlyCopyable`,
+`RegisterPassable` and `Deinitable`. `KeyElement` is another name for
+`Equatable & Hashable & Movable`.
+:::
+
+:::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits
+*Rule: the traits of the prelude's types.* All of these types can be copied
+implicitly, moved, destroyed and written. All but `Error` are also `Equatable`,
+`Hashable`, `Boolable` and `Defaultable`, and so `KeyElement`. Numbers, `Bool` and
+`String` are `Comparable`. A number is also `Intable`, an `Indexer`, `Absable`,
+`Roundable` and `Sized`, with the length 1, and a `Bool` is `Intable` and
+`Floatable`. A `String` is not `Sized`. It is `IntableRaising` and
+`FloatableRaising`, since a conversion of a text to a number may raise. Numbers,
+`Bool` and `StaticString` are `TrivialRegisterPassable`.
+:::
+
+```pins
+
+MojoGrimoire.Check.preludeParents 9842795713309622639
+
+MojoGrimoire.Check.intTraits 44470397403367119
+
+MojoGrimoire.Check.boolTraits 5628433282628884940
+
+MojoGrimoire.Check.stringTraits 12556299054792791993
+
+MojoGrimoire.Check.errorTraits 18312651608359429847
+
+MojoGrimoire.Check.staticStringTraits 15819012429600606402
+```

@@ -69,23 +69,24 @@ def ordersValues (u : Ty) : Ty → Bool
   | _ => false
 
 /-- The call of `sort` on the inferred arguments `rs`, the first of the type
-`t`: a list or an array in a place that can change, a function that orders the
-elements, which `<` orders otherwise, and at last whether equal elements keep
-their order. -/
+`t`: a list or an array in a place that can change, or a view of elements that
+can, a function that orders the elements, which `<` orders otherwise, and at last
+whether equal elements keep their order. -/
 def TyEnv.sortCall (prog : Program) (env : TyEnv) (t : Ty) (rs : List TypedArg) : Option (Expr × Option Ty) := do
-  let (.place p, _) :: rest := rs | none
+  let (e, _) :: rest := rs | none
   let order := rest.dropLast
   let stable := rest.getLast?.any (·.1 matches .bool true)
-  let u ← match t with
-    | .list u | .array u _ => some u
-    | _ => none
-  guard (env.freePlace prog p && copyingOf prog u != .none)
+  let (row, u) ← match t, e with
+    | .list u, .place p | .array u _, .place p => if env.freePlace prog p then some (t, u) else none
+    | .listIter u (.view _), _ => if env.mutableAt prog e then some (.listIter u (.view .inferred), u) else none
+    | _, _ => none
+  guard (copyingOf prog u != .none)
   let texts ← match order with
     | [] => if comparedAndCopied prog u then some [] else none
     | (_, some f) :: _ => if ordersValues u f then some [Print.tyText f] else none
     | _ => none
   let name := if stable then "sort_stable" else "sort"
-  pure (.call (functionName name (Print.tyText t :: texts)) (rs.dropLast.map (borrowedTransfer ·.1)), some .noneType)
+  pure (.call (functionName name (Print.tyText row :: texts)) (rs.dropLast.map (borrowedTransfer ·.1)), some .noneType)
 
 /-- The call of the function `f` of `std.math` on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them. -/
@@ -173,12 +174,21 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       guard (conformsTo prog t "Absable")
       let (_, fd) ← declaredMethod prog (some t) "__abs__"
       callFor prog env f [t] rs fd.result
-  | "round", n => if number && n ≤ 2 then callFor prog env f ([t, .int].take n) rs t else none
+  | "round", n =>
+    if number && n ≤ 2 then callFor prog env f ([t, .int].take n) rs t else do
+      guard (n == 1 && conformsTo prog t "Roundable")
+      let (_, fd) ← declaredMethod prog (some t) "__round__"
+      callFor prog env f [t] rs fd.result
   | "divmod", 2 => do
     guard number
     callFor prog env f [t, t] rs (.struct (tupleName [Print.tyText t, Print.tyText t]))
   | "pow", 3 => if t matches .num (.int _) then callFor prog env f [t, t, t] rs t else none
-  | "swap", 2 => some (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+  | "swap", 2 => do
+    guard (!lacksBound prog t "Movable")
+    pure (.call (functionName f [Print.tyText t]) (rs.map (borrowedTransfer ·.1)), some .noneType)
+  | "deinit", 1 => do
+    guard (conformsTo prog t "Deinitable" || t matches .num _ | .bool | .string)
+    pure (.call (functionName f [Print.tyText t]) (rs.map (·.1)), some .noneType)
   | "chr", 1 => if t == .int then callFor prog env f [t] rs .string else none
   | "any", 1 | "all", 1 =>
     if number || walksTruths prog t then callFor prog env f [t] rs .bool else none

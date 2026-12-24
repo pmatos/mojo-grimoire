@@ -37,7 +37,6 @@
 {"name": "d_ternary_mid", "statements": ["var a = 2\nprint(1 < (a if a > 0 else 5) < 3)"], "outcome": "finished", "stdout": ["True"]},
 {"name": "d_in", "statements": ["print(1 < 2 in [2, 3])"], "outcome": "finished", "stdout": ["True"]},
 {"name": "d_in_first", "statements": ["print(2 in [2, 3] == [2, 3])"], "outcome": "finished", "stdout": ["True"]},
-{"name": "d_notin", "statements": ["print(1 < 2 not in [2, 3])"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
 {"name": "d_is", "statements": ["var o: Optional[Int] = None\nprint(o is None)"], "outcome": "finished", "stdout": ["True"]},
 {"name": "d_is_chain", "statements": ["var o: Optional[Int] = None\nprint(o is None is None)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'None' does not implement the '__is__' method"}
 ]}

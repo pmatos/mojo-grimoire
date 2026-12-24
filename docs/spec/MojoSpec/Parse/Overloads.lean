@@ -109,13 +109,13 @@ MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
 MojoGrimoire.Parse.resolvedName 1029533585399195862
 
-MojoGrimoire.Parse.supportedOverloads 12204191816112982094
+MojoGrimoire.Parse.supportedOverloads 5993220464848462232
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
-MojoGrimoire.Parse.groupOf 3012262113869843045
+MojoGrimoire.Parse.groupOf 8646421967222858058
 
-MojoGrimoire.Parse.overloadGroups 4630393462055891425
+MojoGrimoire.Parse.overloadGroups 5759898817441931864
 
 MojoGrimoire.Parse.renameDecls 2936343014872744319
 

@@ -10,13 +10,12 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.originsIn MojoGrimoire.Comptime.paramOrigins
-*Definition: the origins that a type brings.* The type of a pointer, of a view or of a
-struct that holds one names the places that it may point into. A list or an
-array of such values brings the origins of its elements.
+:::readable MojoGrimoire.Comptime.paramOrigins
+*Definition: the origins of type arguments.* Each type argument brings its origins (`originsIn`), in the
+order of the type parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.broughtName MojoGrimoire.Comptime.broughtOrigin MojoGrimoire.Comptime.closedTy MojoGrimoire.Comptime.closedParams
+:::readable MojoGrimoire.Comptime.broughtName MojoGrimoire.Comptime.closedParams
 *Rule: a type argument with an origin.* With `def f[T: Copyable](x: T) -> T`, the
 call `f(Pointer(to=a))` does what a call of
 `def f[o: Origin](x: Pointer[Int, o]) -> Pointer[Int, o]` does. Its result points
@@ -40,15 +39,9 @@ origin to the argument.
 
 ```pins
 
-MojoGrimoire.Comptime.originsIn 8699890816621875810
-
 MojoGrimoire.Comptime.paramOrigins 4541364146078053858
 
 MojoGrimoire.Comptime.broughtName 9368159875766085542
-
-MojoGrimoire.Comptime.broughtOrigin 9002202953568939743
-
-MojoGrimoire.Comptime.closedTy 6615011716514037240
 
 MojoGrimoire.Comptime.closedParams 7442247709542319854
 

@@ -136,7 +136,8 @@ argument, takes the array and an array of $`j` elements of type $`t`, both
 `deinit`, and gives an array of $`k + j` elements of type $`t`. A `for`
 over an array goes through its elements as one over a list does: it borrows
 an array in a place, and takes any other array. `reversed` borrows it to go
-through it from its last element.
+through it from its last element. `deinit_with` takes out its elements one by
+one, the first one first.
 A contiguous slice of an array gives a view, and it has no strided slice.
 :::
 
@@ -166,9 +167,9 @@ $`t` takes its receiver `read` and gives a $`t`; it takes nothing else.
 :::
 
 :::readable MojoGrimoire.Check.holdsCompared MojoGrimoire.Check.listEquality?
-*Definition: `==` of lists whose elements compare themselves.* A list of tuples, optional values, characters,
-texts, structs or lists has `==` and `!=` when its elements have. The elements are compared in order, up to
-the first pair that differs. The elements of any other list are numbers, whose lists the operators compare as one value.
+*Definition: `==` of lists of views of a text.* A list of such views, or of lists of them,
+has `==` and `!=`. The elements are compared in order, up to the first pair that
+differs. How other lists are compared, the section on the operations of lists says.
 :::
 
 ```pins
@@ -193,7 +194,7 @@ MojoGrimoire.Check.listMethodName 676142662835736493
 MojoGrimoire.Check.listMethod 4818014993128367550
 
 
-MojoGrimoire.Check.arrayMethod 16626535127687182997
+MojoGrimoire.Check.arrayMethod 16402134994939403432
 
 MojoGrimoire.Check.listInitElem 13576042242949269723
 
@@ -215,7 +216,7 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
-MojoGrimoire.Check.holdsCompared 8006664917358206604
+MojoGrimoire.Check.holdsCompared 970140086634946424
 
 MojoGrimoire.Check.listEquality? 12654575975683306315
 ```

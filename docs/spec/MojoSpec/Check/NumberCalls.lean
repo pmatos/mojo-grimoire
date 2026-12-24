@@ -26,7 +26,7 @@ standard library are written with them.
 
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
-`divmod`, `swap` and `hash` have one declaration each, for every type that has
+`divmod`, `swap`, `hash` and `deinit` have one declaration each, for every type that has
 what it needs, `chr` has one that takes an `Int`, and `dealloc` one that takes an
 `Allocation`. So have `count` and
 `repeat` of `std.itertools`, for two numbers and for a value that can be copied
@@ -80,5 +80,5 @@ MojoGrimoire.Check.mathSig.number 17023348537823621228
 
 MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 
-MojoGrimoire.Check.codepointSig 11726289668495644609
+MojoGrimoire.Check.codepointSig 15826896385169256377
 ```

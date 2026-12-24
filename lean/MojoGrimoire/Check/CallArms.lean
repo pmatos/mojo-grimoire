@@ -48,7 +48,7 @@ def builtinCall (prog : Program) (f : Name) (args : List Expr) (err : CheckError
     flowThrowAt .ends (.partiallyDestroyed x)
     pure .noneType
   | "Error", _, .unknownVariable _ | "$raise", _, .unknownVariable _ =>
-    checkErrorCall prog f args (operation printing (finishPrint prog args))
+    checkErrorCall f args (operation printing (finishPrint prog args))
   | "iter", _, .unknownVariable _ | "next", _, .unknownVariable _ =>
     checkIteration prog f args owning check
   | "range", es, .unknownVariable _ => do

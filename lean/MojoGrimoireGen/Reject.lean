@@ -46,8 +46,8 @@ fits. Every class of the file is reached:
 - `consumingManager` by a `with` on a struct of its own;
 - the classes of compile-time code and of closures, and
   `conflictingSignature`, by code of its own (`MojoGrimoireGen.Mutations`);
-- `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`), and `badUnpack` by `*0` in a call (`unpacked`);
+- `invalidDecorator`, `inlinedRecursion` and `unavailableFunction` by a function
+  with a decorator (`decorated`), and `badUnpack` by `*0` in a call (`unpacked`);
 - `unhandledError` and `noCommonError` by a `try` whose handlers do not fit
   the errors of its body (`mishandled`).
 

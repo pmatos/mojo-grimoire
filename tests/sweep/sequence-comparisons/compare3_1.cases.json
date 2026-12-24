@@ -1,0 +1,3 @@
+{"template": "compare3.template", "cases": [
+{"name": "sc_gennoeq", "statements": ["def main() raises:\n    var x = [1]\n    print(bad(x))"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to '__eq__': lacking evidence to prove correctness"}
+]}

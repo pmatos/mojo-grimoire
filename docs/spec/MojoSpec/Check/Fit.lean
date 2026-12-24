@@ -56,7 +56,8 @@ type mismatch, a wrong number of arguments, a value that is not a place or
 a place that may not change passed `mut`. When the parameter is mutable only by
 its origin, `[o: MutOrigin]`, such a value or place is a type mismatch. An initializer of the type $`t`
 reports every such misfit as `noMatchingInit` $`t`, since Mojo
-tries every initializer and reports only that none fits. For a struct,
+tries every initializer and reports only that none fits. A view for an `Optional` of
+views with another origin is a `typeMismatch`, since it is converted first. For a struct,
 the error names the declared type even when the argument fails to
 convert after selection of the fieldwise initializer. A method
 or an operator $`m` with several overloads reports it, a wrong number of
@@ -164,7 +165,7 @@ MojoGrimoire.Check.extendParams 11275979340126317544
 
 MojoGrimoire.Check.extendConversion 15014488049660313828
 
-MojoGrimoire.Check.Fit.misfit 5031404354520068730
+MojoGrimoire.Check.Fit.misfit 10491800967813019388
 
 MojoGrimoire.Check.literalCallee 8810500980489681930
 

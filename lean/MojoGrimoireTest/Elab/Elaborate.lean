@@ -237,14 +237,15 @@ private def firstBody (b : List Stmt) (params : List Param) : List Stmt :=
     ⟨"f", params, .noneType, b, none, false⟩).body
 
 -- A `var` that copies a value from a reference a call returns keeps the
--- parameter it points into until the copy: `p` dies after `l`, the local
--- variable the call last uses (#422).
+-- parameter it points into until the copy: `p` dies after it (#422), and `l`,
+-- the local variable the call last uses, before it (#1594).
 #guard firstBody
     [newRes "l" 7, .decl "y" res (some (.call "cfirst" [.place (v "p"), .place (v "l")])),
       .expr (.call "see" [.place (v "y")])]
     [⟨.owned, "p", res⟩] ==
-  [newRes "l" 7, .decl "y" res (some (.call "cfirst" [.place (v "p"), .place (v "l")])),
-    .drop (v "l"), .drop (v "p"), .expr (.call "see" [.place (v "y")]), .drop (v "y")]
+  [newRes "l" 7,
+    .decl "y" res (some (.withDrops (.call "cfirst" [.place (v "p"), .place (v "l")]) [] [] [v "l"])),
+    .drop (v "p"), .expr (.call "see" [.place (v "y")]), .drop (v "y")]
 
 -- The assignment form behaves the same, and the value it replaces dies
 -- right after its declaration (#191, #422).
@@ -254,8 +255,8 @@ private def firstBody (b : List Stmt) (params : List Param) : List Stmt :=
       .expr (.call "see" [.place (v "y")])]
     [⟨.owned, "p", res⟩] ==
   [newRes "l" 7, newRes "y" 3, .drop (v "y"),
-    .assign (v "y") (.call "cfirst" [.place (v "p"), .place (v "l")]),
-    .drop (v "l"), .drop (v "p"), .expr (.call "see" [.place (v "y")]), .drop (v "y")]
+    .assign (v "y") (.withDrops (.call "cfirst" [.place (v "p"), .place (v "l")]) [] [] [v "l"]),
+    .drop (v "p"), .expr (.call "see" [.place (v "y")]), .drop (v "y")]
 
 -- A `ref` binding only locates the reference, so the slots die in the
 -- order of the owned slots, the parameter first (#523).
@@ -265,16 +266,17 @@ private def firstBody (b : List Stmt) (params : List Param) : List Stmt :=
   [newRes "l" 7, .refDecl "r" (.call "cfirst" [.place (v "p"), .place (v "l")]),
     .drop (v "p"), .drop (v "l"), .pass]
 
--- A local variable a returned reference may point into dies after the
--- statement's other values too, and after the parameter (#422).
+-- A local variable a returned reference may point into dies after the copy
+-- too, and after the parameter (#422).
 #guard firstBody
     [newRes "l" 7, newRes "x" 8,
       .decl "y" res (some (.call "cthree" [.place (v "p"), .place (v "x"), .place (v "l")])),
       .expr (.call "see" [.place (v "y")])]
     [⟨.owned, "p", res⟩] ==
   [newRes "l" 7, newRes "x" 8,
-    .decl "y" res (some (.call "cthree" [.place (v "p"), .place (v "x"), .place (v "l")])),
-    .drop (v "l"), .drop (v "p"), .drop (v "x"), .expr (.call "see" [.place (v "y")]),
+    .decl "y" res (some (.withDrops
+      (.call "cthree" [.place (v "p"), .place (v "x"), .place (v "l")]) [] [] [v "l"])),
+    .drop (v "p"), .drop (v "x"), .expr (.call "see" [.place (v "y")]),
     .drop (v "y")]
 
 -- Erasing the drops of an elaborated body gives the body back.
