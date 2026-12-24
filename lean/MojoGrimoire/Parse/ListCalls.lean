@@ -63,12 +63,53 @@ def TyEnv.listOperation (prog : Program) (env : TyEnv) (inPlace : Bool) (op : Bi
   | .mul, true => run "listRepeat" "__imul__" false .int
   | _, _ => none
 
+/-- The comparison whose method is named `m`, if it is one. -/
+def comparison? (m : Name) : Option BinOp :=
+  [.eq, .ne, .lt, .le, .gt, .ge].find? (binaryMethod · == m)
+
+/-- Whether a comparison of values of the type `t` walks what they hold: the
+elements of a list or an array, down to those with a comparison of their own or
+that can differ from themselves. -/
+def walked (t : Ty) : Bool :=
+  match t with
+  | .list u | .array u _ => match innermost u with
+    | .struct _ | .num (.float _) => true
+    | _ => false
+  | _ => false
+
+/-- The comparison `a op b` of two lists or arrays of one type, when it walks
+them (`walked`): `!=` is no `==`, and an array is before another by the first
+elements that differ. A list has no order. A literal with no type takes that of
+the other operand, whose operator is asked when the literal stands first. -/
+def TyEnv.sequenceComparison (prog : Program) (env : TyEnv) (op : BinOp) (a b : TypedArg) :
+    Option (Expr × Option Ty) := do
+  let typed (r : TypedArg) := if (untypedList r.1).isSome then none else
+    match r.1 with | .list t _ => some t | _ => r.2
+  let t ← typed a <|> typed b <|> a.2
+  guard (compares op && walked t && [a, b].all fun r => (typed r).all (· == t))
+  let reflected := (typed a).isNone && (typed b).isSome
+  let op ← if reflected then comparison? (reflectedMethod op) else some op
+  let answer (negated : Bool) (g : Name) (u : Ty) (needs : Bool) (more : List Bool) :=
+    let (e, _) := env.listFunction prog (if reflected then g ++ "Reflected" else g) (binaryMethod op) u [] needs .bool
+      ([a, b].map ((false, t, ·)) ++ more.map fun same => (false, .bool, (.bool same, some .bool)))
+    some (if negated then .unary .not e else e, some Ty.bool)
+  match t, op with
+  | .list u, .eq | .list u, .ne => answer (op == .ne) "listEqual" u (equatable prog t) []
+  | .array .., .eq | .array .., .ne => answer (op == .ne) "arrayEqual" t (equatable prog t) []
+  | .array .., .lt | .array .., .ge => answer (op == .ge) "arrayBefore" t (conformsTo prog t "Comparable") [false]
+  | .array .., .le | .array .., .gt => answer (op == .gt) "arrayBefore" t (conformsTo prog t "Comparable") [true]
+  | _, _ => none
+
 /-- The call `p.m(args)` of a method of a list, of the type `pt`, that a text
-of the library declares, on the inferred arguments. -/
+of the library declares, on the inferred arguments. A comparison that walks
+the elements is a method of an array too. -/
 def TyEnv.listMethodCall (prog : Program) (env : TyEnv) (pt : Option Ty) (p : Place) (m : Name)
     (args : Thunk (List TypedArg)) : Option (Expr × Option Ty) := do
-  let some (.list t) := pt | none
   let self : TypedArg := (match p with | .transferred q => .transfer q | p => .place p, pt)
+  if let some op := comparison? m then
+    let [other] := args.get | none
+    return ← env.sequenceComparison prog op self other
+  let some (.list t) := pt | none
   match m with
   | "__add__" | "__mul__" | "__iadd__" | "__imul__" =>
     let op := if m == "__add__" || m == "__iadd__" then .add else .mul
