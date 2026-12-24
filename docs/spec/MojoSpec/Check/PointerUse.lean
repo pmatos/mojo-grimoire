@@ -26,6 +26,13 @@ on like a reference with the origins of `p`. It can be changed when `p` can
 change its target.
 :::
 
+:::readable MojoGrimoire.Check.openedPlaces
+*Rule: the origin of a pointer argument in a result.* When the result is a
+reference with an origin parameter, or with the origin `p.origin`, it points
+into the places that the pointers in the argument point to. It can change them
+when each of these pointers can and the origin does not say otherwise.
+:::
+
 :::readable MojoGrimoire.Check.sharedPointer MojoGrimoire.Check.checkSharedAccess
 *Rule: pointers in one literal.* A literal of two or more pointers that can
 change their targets is `argumentExclusivity`, because each could change what
@@ -47,6 +54,8 @@ used.
 :::
 
 ```pins
+MojoGrimoire.Check.openedPlaces 14010433413725186403
+
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
 MojoGrimoire.Check.scopeOrigins 16605914842850291495

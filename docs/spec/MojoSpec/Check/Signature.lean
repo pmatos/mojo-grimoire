@@ -54,7 +54,18 @@ the function's decorators that Mojo knows (`decoratorErrors`).
 naming a register-passable `mut` or `var` parameter is
 `escapingReference`. This includes a `read` parameter of a struct
 declaring `RegisterPassable` (`registerOrigin`). The rule applies at a
-use and at a declaration whose predecessors resolve cleanly.
+use and at a declaration whose predecessors resolve cleanly. A parameter
+with an origin of its own, `ref [o] a: T`, has a place whatever its type.
+:::
+
+:::readable MojoGrimoire.Check.partsPresent MojoGrimoire.Check.refsPresent
+*Rule: the parts in an origin.* A part that an origin names must be there. In
+`ref [a.x] T` the type of `a` has a field `x`, or the declaration is
+`unknownAttribute`. In `ref [a[0]] T` it is a list, since an array has no
+place for its elements alone. `ref [a[]] T` needs a pointer, and is
+`noMatchingMethod` for a list. The origin before a parameter names only
+parameters that come before it; any other name is `unknownVariable`. A
+parameter that is passed by value there is `escapingReference`.
 :::
 
 :::readable MojoGrimoire.Check.checkOrigin
@@ -155,7 +166,11 @@ other type has none.
 :::
 
 ```pins
-MojoGrimoire.Check.registerOrigins 17736200209017178927
+MojoGrimoire.Check.partsPresent 14730786198676293983
+
+MojoGrimoire.Check.refsPresent 5133350945642556425
+
+MojoGrimoire.Check.registerOrigins 12356715890839215817
 
 MojoGrimoire.Check.resolveReached 3205681743779236478
 
@@ -165,11 +180,11 @@ MojoGrimoire.Check.resolveParams 2857138001897648109
 
 MojoGrimoire.Check.resolveSignature 6670339811718997281
 
-MojoGrimoire.Check.checkOrigin 8518499984250578250
+MojoGrimoire.Check.checkOrigin 17556974012022278939
 
 MojoGrimoire.Check.originNames 9876735308171453155
 
-MojoGrimoire.Check.methodSignature 18227530861200327316
+MojoGrimoire.Check.methodSignature 3709124954484731043
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
@@ -177,7 +192,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.methodResolution 8386552603133521402
 
-MojoGrimoire.Check.funResolution 17515352728907814038
+MojoGrimoire.Check.funResolution 13271468830473597170
 
 MojoGrimoire.Check.calleeResolution 2909343551510868380
 
@@ -197,7 +212,7 @@ MojoGrimoire.Check.subscriptCallee 1639832414866707903
 
 MojoGrimoire.Check.methodResolution_inOrder 17426086143513272265
 
-MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
+MojoGrimoire.Check.funResolution_inOrder 4312980031820380728
 
 MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 

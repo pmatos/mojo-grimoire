@@ -186,7 +186,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
     pure (ss ++ folds ++ [checkpoint name] ++ ret, result)
   let ((stmts, result), _) ← body.run ctx
   let origin := refResult.map fun a => [a]
-  pure (⟨name, params, result, stmts, origin, raises⟩, { name, params, result, origin, raises, bounds })
+  pure (⟨name, params, result, stmts, origin.map (·.map fun a => { root := a }), raises⟩, { name, params, result, origin, raises, bounds })
 
 /-- A program over the whole subset, of the shape `sh`. -/
 def genProgram (sh : Shape := {}) : G Program := do

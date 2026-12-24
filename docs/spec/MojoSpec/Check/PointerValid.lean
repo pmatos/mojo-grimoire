@@ -51,7 +51,7 @@ expected, as in `Pointer[Int, x]`, is `valueAsType`.
 :::
 
 ```pins
-MojoGrimoire.Core.OriginPart.shape 1116600131225694102
+MojoGrimoire.Core.OriginPart.shape 6848258549898030710
 
 MojoGrimoire.Check.originShapes 13554539721301911640
 

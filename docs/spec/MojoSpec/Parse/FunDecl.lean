@@ -31,7 +31,7 @@ without a result returns $`\mathsf{None}`. The effects `raises` and `abi(s)`
 are written as in a function type, but never `thin`, and are part of the
 function's type. A call that may raise requires a surrounding handler or a
 function that declares `raises`. A result `ref [a, b] T` is a reference with the origins of the
-parameters named; it names at least one. In either kind of result,
+parameters named, or of parts of them, such as `ref [a.x]`; it names at least one. In either kind of result,
 `lambda:` starts a `lambda`, which is no type. The syntax
 error falls at the first token of its body or, if absent, at the end
 of the file. A method's name may be a
@@ -61,7 +61,24 @@ that is a view.
 :::readable MojoGrimoire.Parse.takeOrigins
 *Rule: origin parameters.* A function that takes `[o: Origin]`,
 `[o: MutOrigin]` or `[o: ImmOrigin]` names by $`o` the origin of a pointer that
-it is passed. A call does not write it, and it makes no function generic.
+it is passed, or of what it is passed for a parameter `ref [o] a: T`. A call
+does not write it, and it makes no function generic. At least one parameter
+must have the origin $`o`. The list `[m: Bool, //, o: Origin[mut=m]]` means
+the same as `[o: Origin]`.
+:::
+
+:::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withShared
+*Definition: what an origin parameter stands for.* When no pointer that the
+function takes has the origin $`o`, then in the type of the result and in the
+body, $`o` stands for the places passed for the parameters `ref [o] a: T`. So in
+
+```
+def f[o: Origin](ref [o] a: T) -> Pointer[T, o]:
+```
+
+the result points to what is passed for `a`. A result `ref [b] T`, where the
+parameter `b` is written `ref [a, c] b: T`, is a reference into both `a` and
+`c`, whichever of them the call passes for `b`.
 :::
 
 :::readable MojoGrimoire.Parse.keywordInit
@@ -79,12 +96,15 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
+MojoGrimoire.Parse.sharedParams 10814870316490536135
 
-MojoGrimoire.Parse.funDecl 15660076654871912451
+MojoGrimoire.Parse.withShared 9742951312511623976
+
+MojoGrimoire.Parse.funDecl 17787360608969295431
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
 
-MojoGrimoire.Parse.takeOrigins 8123338890909628738
+MojoGrimoire.Parse.takeOrigins 2104089059553650287
 ```

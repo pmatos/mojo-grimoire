@@ -39,6 +39,16 @@ where
   /-- Whether the caller decides whether the variable `y` may change. -/
   byCaller (y : Name) : Bool := vars.any fun w => w.name == y && w.access == .refParam
 
+/-- What the argument `a`, passed to the parameter `prm`, gives to an origin
+`os` that names an origin parameter or `p.origin`: the places that the pointers in
+it point to, and whether each lets them change (#1822). -/
+def openedPlaces (prog : Program) (os : List OriginPart) (prm : Param) (a : Expr) (vars : List VarState) :
+    List Place × Bool :=
+  if !holdsPointer prm.ty || !os.any (isOpenRoot ·.root) then ([], true) else
+  let given := (((exprTyAt prog (scopeOrigins vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
+    (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k != .reading && part.canChange? != some false)
+  (given.flatMap (·.1), given.all (·.2))
+
 /-- The signature `sig` as a call that passes `args`, with the receiver
 `self`, meets it (`Signature.settled`). -/
 def settledSig (prog : Program) (sig : Signature) (self : Option Place) (args : List Expr) :

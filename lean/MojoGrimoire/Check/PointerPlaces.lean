@@ -68,12 +68,22 @@ def passedKind (c : Conv) (l : Option Located) : PointerKind :=
   | .read => .reading
 
 /-- The reference that a call of the signature `sig` gives, whose origin names
-the parameters `os`, when it passes `passed`. -/
-def referred (sig : Signature) (os : List Name) (passed : List PassedOrigin) : Option Located :=
+the parts `os` of the parameters, or what the pointers passed for them point to,
+when it passes `passed`. -/
+def referred (sig : Signature) (os : List OriginPart) (passed : List PassedOrigin) : Option Located :=
   let t := substOrigins sig.allParams passed sig.result
-  match passed.filter (os.contains ·.name) with
+  let opened := passed.flatMap fun a =>
+    ((sig.allParams.find? (·.name == a.name)).map fun p => bindOpen p.ty a.ty).getD []
+  let located (o : OriginPart) : Option Located := do
+    let (ps, k) ← match opened.lookup o.root, passed.find? (·.name == o.root) with
+      | some (q, k), _ => some (q.places, k)
+      | none, some a => some (a.places, a.kind)
+      | none, none => none
+    return ⟨t, .of (ps.map fun q => { q with steps := q.steps ++ o.bare.steps }),
+      if o.canChange? == some false then .reading else k⟩
+  match os.filterMap located with
   | [] => none
-  | a :: as => some (as.foldl (fun l a => l.join ⟨t, .of a.places, a.kind⟩) ⟨t, .of a.places, a.kind⟩)
+  | l :: ls => some (ls.foldl .join l)
 
 mutual
 /-- The place `p`, if its type is known. -/
@@ -186,6 +196,7 @@ def _root_.MojoGrimoire.Core.OriginPart.resolve (prog : Program) (env : OriginEn
     | .field f => (fieldOf prog l.ty f).toOption.map (l.below s)
     | .index => l.element
     | .pointee | .origin => if isPointer l.ty then l.element else none
+    | .mut can => some { l with kind := if can then l.kind else .reading }
     | .element => match l.ty with
       | .list t => some (l.below s t)
       | _ => none

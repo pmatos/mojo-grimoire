@@ -26,12 +26,15 @@ structure Signature where
   self : Option Param
   params : List Param
   result : Ty
-  origin : Option (List Name)
+  origin : Option (List OriginPart)
   generic : Bool
 
 /-- The parameters of a signature, its receiver's first. -/
 def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
+
+/-- The parameters that the reference a call returns may point into. -/
+def Signature.originNames (sig : Signature) : List Name := originRoots (sig.origin.getD [])
 
 /-- Whether a value of type `t` is a view (#1225). -/
 def isView : Ty → Bool
@@ -42,7 +45,7 @@ def isView : Ty → Bool
 the result has, `s.origin`, gives the result what it can do to its elements,
 as a `ref` parameter does. -/
 def originParam (fd : FunDecl) (prm : Param) : Param :=
-  if isView prm.ty && fd.origin.any (·.contains prm.name) then { prm with conv := .ref } else prm
+  if isView prm.ty && fd.originNames.contains prm.name then { prm with conv := .ref } else prm
 
 /-- The signature of a function or method. Remove the `out` result
 (`FunDecl.resultOut`) before separating the receiver from a method's

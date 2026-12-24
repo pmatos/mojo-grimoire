@@ -21,9 +21,10 @@ types and origins, and when they are valid. It has none of these
 - A pointer with an origin of any value, such as `MutAnyOrigin`, in a function
   with a variable whose destruction runs code. Each use of the pointer keeps
   every variable in scope alive.
-- A parameter `ref [o] a: T` with an origin that the function names, an
-  origin parameter `[o: Origin[mut=m]]`, and a parameter of the type `Pointer`
-  with no argument in brackets.
+- A parameter of the type `Pointer` with no argument in brackets.
+- An index in an origin that is no number, as in `ref [self.xs[i]] T`, and a
+  reference with an origin of any value, `ref [MutUnsafeAnyOrigin] T`.
+- An origin that the call writes, as in `f[origin_of(x)](x)`.
 - An index into what a call or an operator gives, such as `(p + 1)[]` and
   `[1, 2][0]` ([#206](https://github.com/pmatos/mojo-grimoire/issues/206)).
 - The origin of a literal, `origin_of(3)`, which the compiler rejects as

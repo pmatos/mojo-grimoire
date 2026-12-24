@@ -56,10 +56,16 @@ def typeOrigins : Ty → List (Name × PointerKind)
   | .list t | .array t _ | .listIter t _ => typeOrigins t
   | _ => []
 
-/-- The parameters in brackets of the function `fd` that its types name as
-origins, `[o: Origin]`, which only those types record (#1822). -/
-def originParams (fd : FunDecl) : List CtParam :=
-  let named := (fd.params.map (·.ty) ++ [fd.result]).flatMap typeOrigins
+/-- The parameters in brackets of the function `fd` that its types and the
+origins `refs` of its parameters and of its result name as origins, `[o:
+Origin]`, which only those record (#1822). -/
+def originParams (fd : FunDecl) (refs : List OriginPart) : List CtParam :=
+  let kind (p : OriginPart) : PointerKind := match p.canChange? with
+    | some true => .changing
+    | some false => .reading
+    | none => .inferred
+  let named := refs.filterMap (fun p => (originName? p.root).map (·, kind p)) ++
+    (fd.params.map (·.ty) ++ [fd.result]).flatMap typeOrigins
   (named.map (·.1)).eraseDups.map fun o =>
     { name := o, bounds := [match named.lookup o with
         | some .changing => "MutOrigin"
@@ -70,14 +76,17 @@ def originParams (fd : FunDecl) : List CtParam :=
 origin parameters names them first (`originParams`), but those that it
 already names. -/
 def withOriginParams (prog : Program) : Program :=
-  let add (fd : FunDecl) (key : Name) : Option (Name × CtSig) :=
+  let add (fd : FunDecl) (owner : Option Name) (i : Nat) : Option (Name × CtSig) :=
+    let key := signatureKey owner fd.name i
     let sig := signatureOf prog key
-    let os := (originParams fd).filter fun o => !sig.params.any (·.name == o.name)
+    let marks := prog.markers.lookup (overloadName (owner.elim fd.name (· ++ "." ++ fd.name)) i)
+    let refs := (marks.map (·.refs.flatMap (·.2))).getD [] ++ fd.origin.getD []
+    let os := (originParams fd refs).filter fun o => !sig.params.any (·.name == o.name)
     if os.isEmpty then none else some (key, { sig with params := os ++ sig.params })
   let named (owner : Option Name) (fs : List FunDecl) := fs.zipIdx.filterMap fun (fd, i) =>
-    add fd (signatureKey owner fd.name ((fs.take i).countP (·.name == fd.name)))
+    add fd owner ((fs.take i).countP (·.name == fd.name))
   let inits (sd : StructDecl) := (sd.earlierInits ++ sd.init.toList).zipIdx.filterMap fun (fd, i) =>
-    add fd (signatureKey sd.name "__init__" i)
+    add fd sd.name i
   let methods := prog.structs.flatMap fun sd => inits sd ++ named sd.name sd.methods
   { prog with signatures := named none prog.funs ++ methods ++ prog.signatures }
 

@@ -35,6 +35,27 @@ def originBound? (o : Name) : List Name → Option PointerKind
   | ["ImmOrigin"] => some .reading
   | _ => none
 
+/-- What the bound `Origin[mut=m]` of the origin parameter `o`, read as the
+type `t`, says that a pointer may do, and the parameter `m` that it names
+beside `True` and `False`. -/
+def mutBound? (o : Name) (t : Ty) : Option (PointerKind × Option Name) :=
+  match t with
+  | .struct s =>
+    if !(s.startsWith "Origin[mut=" && s.endsWith "]") then none else
+    match ((s.drop 11).dropEnd 1).toString with
+    | "True" => some (.changing, none)
+    | "False" => some (.reading, none)
+    | m => if Name.isIdentifier m then some (.same [openRoot o], some m) else none
+  | _ => none
+
+/-- The place that the origin parameter `o` stands for, with what its bound
+says of changes to it. -/
+def paramPlace (o : Name) (kind : PointerKind) : OriginPart :=
+  ⟨openRoot o, match kind with
+    | .changing => [.mut true]
+    | .reading => [.mut false]
+    | _ => []⟩
+
 /-- Reads the path of a place in an origin, after the variable it starts
 from: fields, elements at constant indices, the place that a pointer names,
 `[]`, and the origin of a pointer, `.origin`. -/
@@ -66,8 +87,32 @@ def pointerPlaces : Nat → P (List OriginPart)
     expectSym ")"
     return ps
 
+/-- Reads the places of the origin of a reference, `ref [a, b.x]`, after its `[`
+and up to its `]`. The origin of a view `s`, among the names `views`, is
+written `s.origin`: `s` itself is the place of the view, which the model does
+not follow (#1225). -/
+def refPlaces (views : List Name) : Nat → P (List OriginPart)
+  | 0 => fail "an origin too long"
+  | fuel + 1 => do
+    let .ident x ← next | fail "an origin that is no name"
+    if (namedOrigin? x).isSome then fail s!"the origin `{x}` of a reference"
+    let ps ← if x == "origin_of" && (← atSym "(") then do
+        expectSym "("
+        pointerPlaces fuel
+      else if views.contains x then do
+        expectSym "."
+        expectKw "origin"
+        pure [⟨x, []⟩]
+      else if let some kind := (← get).originParams.lookup x then pure [paramPlace x kind]
+      else do pure [⟨x, ← pointerPath fuel⟩]
+    if ← acceptSym "," then return ps ++ (← refPlaces views fuel)
+    expectSym "]"
+    return ps
+
 /-- Reads an origin, and what a pointer that has it may do as far as the
-origin alone tells. -/
+origin alone tells. An origin parameter that no pointer among the function's
+parameters has stands for the places passed for the parameters with it
+(`PState.sharedParams`). -/
 def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
   let .ident x ← next | fail "an origin that is no name"
   if x == "_" then return (.inferred, .open)
@@ -76,8 +121,11 @@ def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
     return if ps.isEmpty then (.reading, .untracked) else (.inferred, .parts ps)
   if let some o := namedOrigin? x then return o
   if ← atSym "." then return (.inferred, .parts [⟨x, ← pointerPath fuel⟩])
-  let kind := ((← get).originParams.lookup x).getD .inferred
-  return (kind, .parts [⟨openRoot x, []⟩])
+  let { originParams, sharedParams, .. } ← get
+  let kind := (originParams.lookup x).getD .inferred
+  match sharedParams.lookup x with
+  | some ps => return (if kind matches .same _ then .inferred else kind, .parts (ps.map (⟨·, []⟩)))
+  | none => return (kind, .parts [⟨openRoot x, []⟩])
 
 /-- Reads the arguments of a pointer type after its `[` and up to its `]`:
 `inner` reads the type of the target, and `written` says what the pointer's

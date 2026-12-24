@@ -20,5 +20,10 @@
 {"name": "of_ptr_u", "statements": ["var x = 5\nvar p = Pointer(to=x)\nvar i = 0\np[unsafe_offset=i] = Int(UInt32(i))\nprint(x)"], "outcome": "finished", "stdout": ["0"]},
 {"name": "of_ptr_w", "statements": ["var x = T(5)\nvar p = Pointer(to=x)\nvar i = 0\np[unsafe_offset=i] = T(g(i))\nprint(x.n)"], "outcome": "finished", "stdout": ["g 0", "del 5", "0", "del 0"]},
 {"name": "of_ptr_wm", "statements": ["var x = T(5)\nvar p = Pointer(to=x)\nvar i = 0\np[unsafe_offset=i] = T(m(i))\nprint(x.n)"], "outcome": "finished", "stdout": ["del 5", "10", "del 10"]},
-{"name": "of_ptr_x", "statements": ["var x = 5\nvar p = Pointer(to=x)\nvar i = 0\np[unsafe_offset=i] = p[unsafe_offset=i] + g(i)\nprint(x)"], "outcome": "finished", "stdout": ["g 0", "5"]}
+{"name": "of_ptr_x", "statements": ["var x = 5\nvar p = Pointer(to=x)\nvar i = 0\np[unsafe_offset=i] = p[unsafe_offset=i] + g(i)\nprint(x)"], "outcome": "finished", "stdout": ["g 0", "5"]},
+{"name": "of_call_a", "statements": ["var l: List[Int] = [1, 1, 1]\nvar i = 1\nat(l, i) += g(i)\nprint(l[0], l[1], l[2])"], "outcome": "finished", "stdout": ["at 1", "g 1", "1 11 1"]},
+{"name": "of_call_am", "statements": ["var l: List[Int] = [1, 1, 1]\nvar i = 1\nat(l, i) += m(i)\nprint(l[0], l[1], l[2])"], "outcome": "finished", "stdout": ["at 1", "1 21 1"]},
+{"name": "of_call_g", "statements": ["var l: List[Int] = [1, 1, 1]\nvar i = 1\nat(l, i) = g(i)\nprint(l[0], l[1], l[2])"], "outcome": "finished", "stdout": ["at 1", "g 1", "1 10 1"]},
+{"name": "of_call_m", "statements": ["var l: List[Int] = [1, 1, 1]\nvar i = 1\nat(l, i) = m(i)\nprint(l[0], l[1], l[2])"], "outcome": "finished", "stdout": ["at 1", "1 20 1"]},
+{"name": "of_call_u", "statements": ["var l: List[Int] = [1, 1, 1]\nvar i = 1\nat(l, i) = Int(UInt32(i))\nprint(l[0], l[1], l[2])"], "outcome": "finished", "stdout": ["at 1", "1 1 1"]}
 ]}

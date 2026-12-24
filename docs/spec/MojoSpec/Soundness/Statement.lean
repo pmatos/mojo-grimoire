@@ -92,7 +92,7 @@ MojoGrimoire.Soundness.ScalarFunctions 11858077962467577966
 
 MojoGrimoire.Soundness.scalarParam_parts 14538799793629850790
 
-MojoGrimoire.Soundness.scalarFun_parts 16297564266138025198
+MojoGrimoire.Soundness.scalarFun_parts 9411381434039231831
 
 MojoGrimoire.Soundness.structFree_nil 10022798209715642854
 
@@ -106,5 +106,5 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 16755837175965274695
+MojoGrimoire.Soundness.soundEmptyMain 1186829052438023856
 ```

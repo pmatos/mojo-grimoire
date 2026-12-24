@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.WriteTo
 
 /-!
@@ -29,6 +30,21 @@ def conv : P (Option Conv) := do
     if c?.isSome then let _ ← next
     pure c?
   | _, _ => pure none
+
+/-- Reads the convention of a parameter (`conv`), `read` when none is written,
+and for `ref [o]` the places of the origin `o` (#1822). A `ref` whose origin may
+be changed, `[o: MutOrigin]`, is passed as `mut` is. The origin `_` says
+nothing. -/
+def refConv (fuel : Nat) : P (Conv × List OriginPart) := do
+  unless (← atKw "ref") && (← peek2) == some (.sym "[") do return ((← conv).getD .read, [])
+  let _ ← next
+  let _ ← next
+  if (← atKw "_") && (← peek2) == some (.sym "]") then
+    let _ ← next
+    let _ ← next
+    return (.ref, [])
+  let os ← refPlaces [] fuel
+  pure (if os.all (·.canChange? == some true) then .mutable else .ref, os)
 
 /-- Reads the marker `/` or `*` that stands where a parameter may start, if
 one does, and the comma after it, and records it (`PState.paramMarkers`,
@@ -66,8 +82,10 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     marker
     if (← atSym "/") || (← atSym "*") then marker
     if ← acceptSym ")" then return []
-    let c := (← conv).getD .read
+    let (c, os) ← refConv n
     let x ← nonDiscardName
+    unless os.isEmpty do
+      modify fun s => { s with paramMarkers := { s.paramMarkers with refs := s.paramMarkers.refs ++ [(x, os)] } }
     let receiver := first && !init && c != .out
     let t ← if ← acceptSym ":" then do
         match ← someType with

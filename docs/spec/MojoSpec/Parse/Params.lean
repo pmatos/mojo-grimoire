@@ -14,7 +14,7 @@ open MojoSpecSite
 *Definition: parameters.*
 $$`\begin{array}{lcl}
 \mathit{param} & ::= & \mathit{conv}^?~x~(:~\mathit{type})^?~(=~e)^? \\
-\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit}
+\mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref}~([\mathit{origin}^+])^? \mid \mathsf{out} \mid \mathsf{deinit}
 \end{array}`
 
 `imm` is $`\mathsf{read}`, as is a parameter without a convention, and
@@ -32,6 +32,13 @@ too; the program records the values with the function. The parameters of a
 `lambda` may leave out their types.
 :::
 
+:::readable MojoGrimoire.Parse.refConv
+*Rule: a reference with an origin.* In `ref [o] a: T` the origin says which
+places a call may pass for `a`. The parameter is passed as `ref a: T` is, or as
+`mut a: T` when $`o` is a parameter `[o: MutOrigin]`. The origin `_` says
+nothing.
+:::
+
 :::readable MojoGrimoire.Parse.marker
 *Rule: the markers.* A `/` after a parameter makes those before it
 positional-only, and a `*` before one makes those after it keyword-only. A
@@ -40,9 +47,11 @@ or end with `*`.
 :::
 
 ```pins
+MojoGrimoire.Parse.refConv 10046207471975969466
+
 MojoGrimoire.Parse.conv 12668797923672966700
 
-MojoGrimoire.Parse.params 4851785710594943518
+MojoGrimoire.Parse.params 9188331400229677978
 
 MojoGrimoire.Parse.originNames 1063137056581222404
 

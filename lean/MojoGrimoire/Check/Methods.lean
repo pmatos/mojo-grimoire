@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.SliceMisfit
+import MojoGrimoire.Check.SharedOrigin
 import MojoGrimoire.Check.ArgOrder
 import MojoGrimoire.Check.Ownership
 import MojoGrimoire.Check.Operation
@@ -175,7 +176,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
   if let some err := structMisfit prog (← get).resolved t m then throw err
   rejectMisfit (← seqCallMisfit prog t m args) typing
   let some self := sig.self | throw (CheckError.invalidSelf m)
-  let fit := callFit t m
+  let fit := boundFit prog (methodKey t m) sig.params (callFit t m)
   let consumed := consumedReceiver self.conv p
   let isRange := (rangeType? t).isSome
   let reads := receiverEvaluated p m || !isRange
@@ -188,7 +189,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
           pure [{ ← passedPlace prog (if changes then .mutable else .read) p with
             misfit := receiverMisfit t m changes }]
         else do pure [← passedPlace prog self.conv p]
-  let locs := recv ++ (← methodArgLocs prog t m sig.params args)
+  let locs := (← sharedLocs prog (methodKey t m) ((methodSig prog t m args.length).toOption.getD sig) p args) ++ recv ++
+    (← methodArgLocs prog t m sig.params args)
   callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do
     if reads && consumed.isNone then
       let c := if held && (self.conv == .owned || self.conv == .deinit) then .read else self.conv

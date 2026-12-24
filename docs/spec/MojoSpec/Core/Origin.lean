@@ -20,7 +20,9 @@ list. The position of the element is not recorded, so every element of a list
 has the same place. An element of an array has the place of the array itself.
 
 A program may also write a subscript, the target of a pointer, `p[]`, and the
-origin of a pointer, `p.origin`. They stand for the places that they lead to.
+origin of a pointer, `p.origin`. They stand for the places that they lead to. An
+origin parameter `[o: MutOrigin]` or `[o: ImmOrigin]` also says whether the place
+may change.
 :::
 
 :::readable MojoGrimoire.Core.PointerKind
@@ -39,6 +41,13 @@ target is. The origin `ImmStaticOrigin` is that of values that live as long as
 the program. A pointer with one of the origins `MutAnyOrigin` and
 `ImmAnyOrigin` may point to any value. In a type, `_` leaves the origin to the
 value.
+:::
+
+:::readable MojoGrimoire.Core.OriginPart.bare MojoGrimoire.Core.OriginPart.canChange? MojoGrimoire.Core.originRoots
+*Definition: a place without its access.* A place in an origin belongs to one
+variable, the root of its path. What an origin says about changes
+to a place is no part of the place. Two origins name the same place when their
+variables and their paths are the same, whatever they say of changes.
 :::
 
 :::readable MojoGrimoire.Core.OriginPart.within
@@ -68,11 +77,17 @@ untracked origin adds no place.
 :::
 
 ```pins
-MojoGrimoire.Core.OriginStep 14201740781095598316
+MojoGrimoire.Core.originRoots 8103913034186189651
+
+MojoGrimoire.Core.OriginPart.bare 12522660784760601060
+
+MojoGrimoire.Core.OriginPart.canChange? 9173197553304299761
+
+MojoGrimoire.Core.OriginStep 7562854415361761873
 
 MojoGrimoire.Core.OriginPart 15714029345098818717
 
-MojoGrimoire.Core.OriginStep.key 11179020165804175593
+MojoGrimoire.Core.OriginStep.key 11427540333008030416
 
 MojoGrimoire.Core.OriginPart.key 6045108802078651259
 

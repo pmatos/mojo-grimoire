@@ -76,7 +76,7 @@ MojoGrimoire.Check.stmtsNames 15254862841039576399
 
 MojoGrimoire.Check.isMethod 6986849476294064154
 
-MojoGrimoire.Check.resolvedBefore 5076273053420428553
+MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
 MojoGrimoire.Check.paramsStructs 10690751548979719722
 ```

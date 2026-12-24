@@ -34,9 +34,14 @@ structure FunDecl where
   params : List Param
   result : Ty
   body : List Stmt
-  origin : Option (List Name) := none
+  origin : Option (List OriginPart) := none
   effect : Effect := .plain
   deriving BEq
+
+/-- The parameters whose values the reference that the function returns may
+point into. -/
+def FunDecl.originNames (fd : FunDecl) : List Name :=
+  (originRoots (fd.origin.getD [])).filter (!isOpenRoot ·)
 
 /-- Whether the function is declared `raises`. -/
 def FunDecl.raises (fd : FunDecl) : Bool := fd.effect == .mayRaise

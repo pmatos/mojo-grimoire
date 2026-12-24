@@ -40,9 +40,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
-    | .ok sig =>
-      let sig ← literalResult prog f sig args
-      checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
+    | .ok declared =>
+      let sig ← literalResult prog f declared args
+      checkInvocation prog f sig args.length (ownArgs prog args)
+        (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
         (fun fit => do
           misfitsInTurn f sig.params <| args.attach.map fun ⟨a, _⟩ p => do
             unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)

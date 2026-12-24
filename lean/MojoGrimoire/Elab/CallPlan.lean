@@ -32,7 +32,7 @@ structure OperandPlan (ctx : Ctx) (es : List Expr) where
 def OperandPlan.call {ctx : Ctx} {args : List Expr} (f : Name) (plan : OperandPlan ctx args) :
     CallPlan ctx (.call f args) :=
   { slots := match callSig ctx.prog f with
-      | .ok sig => union (plan.origins (sig.origin.getD []) sig.params)
+      | .ok sig => union (plan.origins sig.originNames sig.params)
           (givenPointed ctx.prog ctx.sl ctx.env sig (.call f args))
       | .error _ => []
     run := fun top after =>
@@ -63,7 +63,7 @@ def CallPlan.cons {ctx : Ctx} {e : Expr} {rest : List Expr} (p : CallPlan ctx e)
             | .owned, .transfer q => ctx.sl.of q
             | .owned, _ => if isView prm.ty then p.slots else []
             | _, _ => p.slots) next
-        else next
+        else union ((openedBy ctx.prog ctx.sl ctx.env os prm e).flatMap fun q => ctx.sl.of q.place) next
     direct := fun ms =>
       let next := tail.direct ms.tail
       match (generalizing := false) e with

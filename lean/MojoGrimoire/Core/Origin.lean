@@ -20,13 +20,16 @@ or an element of a list. A program may
 write three more, which the types of its variables replace by those
 (`MojoGrimoire.Check.OriginEnv`): `index` is a subscript of a list or an
 array, `pointee` the place that a pointer names, `p[]`, and `origin` the
-origin of a pointer or a view, `p.origin`. -/
+origin of a pointer or a view, `p.origin`. `mut can` leads to no part: it is
+the same place, which may be changed only when `can` holds, as the bound of an
+origin parameter says (`Origin[mut=True]`). -/
 inductive OriginStep where
   | field (name : String)
   | element
   | index
   | pointee
   | origin
+  | mut (can : Bool)
   deriving DecidableEq, Repr
 
 /-- One place of an origin: a part of the variable `root`. -/
@@ -34,6 +37,9 @@ structure OriginPart where
   root : String
   steps : List OriginStep := []
   deriving DecidableEq, Repr
+
+/-- The name of a variable stands for the whole of it. -/
+instance : Coe String OriginPart := ⟨fun x => { root := x }⟩
 
 /-- Whether a pointer may change what it points to: `changing` is Mojo's
 `MutPointer`, `reading` its `ImmPointer`. `same xs` leaves it to what the
@@ -64,6 +70,7 @@ def OriginStep.key : OriginStep → String
   | .index => "[i]"
   | .pointee => "[*]"
   | .origin => ".origin"
+  | .mut can => if can then ".mut" else ".imm"
 
 /-- The text that puts the places of an origin in order. -/
 def OriginPart.key (p : OriginPart) : String := p.root ++ String.join (p.steps.map (·.key))
@@ -86,6 +93,17 @@ def PointerOrigin.places : PointerOrigin → List OriginPart
 def OriginPart.within (p q : OriginPart) : Bool :=
   p.root == q.root && q.steps.isPrefixOf p.steps &&
     (p.steps.drop q.steps.length).all (· matches .field _)
+
+/-- The place `p` as its origin names it, with nothing said of its changes. -/
+def OriginPart.bare (p : OriginPart) : OriginPart :=
+  { p with steps := p.steps.filter fun s => !(s matches .mut _) }
+
+/-- What the origin itself says of changes to the place `p`, if anything. -/
+def OriginPart.canChange? (p : OriginPart) : Option Bool :=
+  p.steps.findSome? fun | .mut can => some can | _ => none
+
+/-- The variables that the places `ps` are parts of. -/
+def originRoots (ps : List OriginPart) : List String := ps.map (·.root)
 
 /-- The name that stands for the origin of what is passed for the parameter
 `x`, or for the origin parameter `x`. No variable has it. -/

@@ -124,7 +124,7 @@ def inPlace (fd : FunDecl) (ps : List Param) (args : List Expr) : List Param :=
   match fd.origin with
   | none => ps
   | some os => (ps.zip args).map fun (prm, a) =>
-    if prm.conv == .owned && os.contains prm.name && a matches .transfer _ then { prm with conv := .ref }
+    if prm.conv == .owned && (originRoots os).contains prm.name && a matches .transfer _ then { prm with conv := .ref }
     else prm
 
 /-- The parameters of a call of the function `fd` that take its arguments
@@ -146,7 +146,7 @@ value of a call, or taken in place when `fd`'s origin names a `var` `self`
 otherwise, but loaded when it is used by value. -/
 def receiverPending (prog : Program) (fd : FunDecl) (self : Param) (p : Place) (r : Ref) : Pending :=
   match consumedReceiver self.conv p with
-  | some q => if self.conv == .owned && (fd.origin.getD []).contains self.name then .arg (.place r)
+  | some q => if self.conv == .owned && fd.originNames.contains self.name then .arg (.place r)
     else .move (match q with | .deref _ (.temp x _) => .var x | q => q)
   | none => if self.conv == .owned || self.conv == .deinit then .copy (.loc r)
     else if passedByValue prog self then .load (.loc r) else .arg (.place r)

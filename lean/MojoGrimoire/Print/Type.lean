@@ -47,7 +47,8 @@ def originPartText (p : OriginPart) : String :=
     | .field f => "." ++ f
     | .element | .index => "[0]"
     | .pointee => "[]"
-    | .origin => ".origin")
+    | .origin => ".origin"
+    | .mut _ => "")
 
 /-- The origin of a pointer type, as Mojo writes it. One that is left to what
 is passed for a parameter (`MojoGrimoire.Core.originName?`) is written by

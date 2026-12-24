@@ -83,13 +83,44 @@ or a reference may point into, and is a part of its type:
      of what it passed, and can change it when that could
      (`si_ptr_ret*`, `si_self*`, `si_unbound_ptr`).
    - `ref [o] a: T, ref [o] b: T` needs two arguments of one origin; others
-     are `typeMismatch` (`si_param_reuse*`, `si_ref_other*`).
+     are `typeMismatch` (`si_param_reuse*`, `si_ref_other*`). See rule 8.
    - `origin_of(a)` of a `read` parameter of type `Int` is
      `escapingReference`: it is passed as a value (`si_ptr_ret_int`). So is
      `origin_of(3)`. For a `var` parameter the caller gets a pointer to a value
      that is gone: `uninitializedUse` (`si_ptr_ret_var`).
    - An undefined name in `origin_of` is `unknownVariable`, and a variable in
      the place of an origin is `valueAsType` (`si_origin_*`).
+
+7. **Parts in a signature.** `ref [self.x] T` and `ref [a[0]] T` give a
+   reference into that part of the argument alone (`pa_r_*`, `pa_c_*`).
+   - The body may return any place in one of the parts. Another place is
+     `escapingReference`, and a part that the type does not have is an error of
+     the declaration. All elements of a list count as one part, and they are not
+     in the list, as in rule 3.
+   - The caller may hold one part and change another. Two parts that overlap,
+     one of them passed `mut`, are `argumentExclusivity` (`pa_x_*`, `pa_k_*`).
+8. **Parameters with an origin.** What `[o: Origin](ref [o] a: T)` means
+   depends on the bound of `o` (`op_one_*`, `oq_ch_*`):
+
+   | Bound | The parameter `ref [o] a: T` |
+   |---|---|
+   | `Origin`, or `Origin[mut=m]` with `m: Bool` | is `ref a: T` |
+   | `MutOrigin`, `Origin[mut=True]` | is `mut a: T`, but a place that cannot change is `typeMismatch` |
+   | `ImmOrigin`, `Origin[mut=False]` | only reads, and gives a result that only reads |
+
+   - The first argument with `o` says what `o` is: the place that is passed, or
+     what the pointer that is passed points to. Every later one must be that
+     place, a field in it, or a pointer to one of these; else it is
+     `typeMismatch` (`op_two_*`, `oq_pt_*_two3`). Two that can change one place
+     are `argumentExclusivity`.
+   - `ref [a.x] b: T` takes only the part `x` of what is passed for `a`, and only
+     when `a` is a `ref` parameter. With a `mut` or `read` one the call is
+     `typeMismatch` (`op_twr_*`, `oq_pp_*`).
+   - A result `ref [b] T` with `ref [a, c] b: T` keeps both `a` and `c` alive,
+     whichever was passed (`oq_pp_7_ref`).
+   - An origin parameter that no parameter of the function has is
+     `arityMismatch` in a call (`op_unused`). A name that is not declared yet is
+     `unknownVariable` (`op_later`, `op_undef`).
 
 ## Not recorded
 
@@ -111,6 +142,9 @@ under `pointers/`.
 ## Probes
 
 - `ty_`: origins; `si_`: signatures; `un_`: unions and mixes.
+- `pa_`: parts in a signature. `op_`, `oq_`: origin parameters. These are a
+  sample of 757 programs that were run: where several programs with one form
+  have the same result, two of them are kept.
 - `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
   program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and

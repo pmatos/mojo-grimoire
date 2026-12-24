@@ -50,9 +50,9 @@ MojoGrimoire.Elab.CallPlan 15449074200743505271
 
 MojoGrimoire.Elab.OperandPlan 1589940211414289270
 
-MojoGrimoire.Elab.OperandPlan.call 5316859086961758698
+MojoGrimoire.Elab.OperandPlan.call 14254142801209745318
 
-MojoGrimoire.Elab.CallPlan.cons 4835019903693668224
+MojoGrimoire.Elab.CallPlan.cons 10087635815483971421
 
 
 MojoGrimoire.Elab.CallPlan.binary 15572142606381336225

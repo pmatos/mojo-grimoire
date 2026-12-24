@@ -30,7 +30,18 @@ var p: Pointer[T, origin_of(a, b)] = Pointer(to=a)
 Making a pointer without an annotation uses only the place that it is made of.
 :::
 
+:::readable MojoGrimoire.Elab.openedBy MojoGrimoire.Elab.partOrigin
+*Definition: an origin parameter in a result.* A result `ref [o] T`, where a
+pointer that the function takes has the origin $`o`, points to what that pointer
+points to. So the target of the pointer stays alive while the reference is
+used.
+:::
+
 ```pins
+MojoGrimoire.Elab.openedBy 8944046358804599676
+
+MojoGrimoire.Elab.partOrigin 9152887431437697268
+
 MojoGrimoire.Elab.originEnv 910893602689847653
 
 MojoGrimoire.Elab.Slots.pointed 14700415703028821235
@@ -39,7 +50,7 @@ MojoGrimoire.Elab.pointedBy 10361495398584217684
 
 MojoGrimoire.Elab.givenPointed 15390133923597872578
 
-MojoGrimoire.Elab.pointeeOrigins 9734155185319547723
+MojoGrimoire.Elab.pointeeOrigins 11679490267005208339
 
 MojoGrimoire.Elab.Slots.pointers 8810030249546584974
 ```

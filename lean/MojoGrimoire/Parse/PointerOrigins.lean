@@ -32,9 +32,10 @@ def paramLocated (p : Param) : Located :=
     | _ => .changing⟩
 
 /-- Whether the function `fd` has a pointer in the type of a parameter or of its
-result, so that its signature may name origins. -/
+result, or gives a reference to a part of a parameter, so that its signature
+names origins to resolve. -/
 def FunDecl.namesPointer (fd : FunDecl) : Bool :=
-  holdsPointer fd.result || fd.params.any (holdsPointer ·.ty)
+  holdsPointer fd.result || fd.params.any (holdsPointer ·.ty) || (fd.origin.getD []).any (!·.steps.isEmpty)
 
 /-- The function `fd` with the origins in the types of its parameters and of
 its result resolved, each by the parameters before it. -/
@@ -43,7 +44,10 @@ def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=
   let env (ps : List Param) : OriginEnv := fun x => (ps.find? (·.name == x)).map paramLocated
   let params := fd.params.foldl (init := []) fun ps p =>
     ps ++ [{ p with ty := openOrigins p.name (resolveOrigins prog (env ps) p.ty) }]
-  { fd with params, result := resolveOrigins prog (env params) fd.result }
+  let origin := fd.origin.map (·.flatMap fun o =>
+    (o.resolve prog (env params)).elim [o] fun l => if l.origin.places.isEmpty then [o]
+      else l.origin.places.map fun q => { q with steps := q.steps ++ o.canChange?.toList.map .mut })
+  { fd with params, origin, result := resolveOrigins prog (env params) fd.result }
 
 /-- The program `prog` with the origins in every signature resolved
 (`FunDecl.origins`). -/

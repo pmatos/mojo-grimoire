@@ -26,7 +26,7 @@ are to a list, so a call that may change the text invalidates the view.
 
 MojoGrimoire.Check.viewSteps 16572374665486274592
 
-MojoGrimoire.Check.shownSteps 12630622454556666565
+MojoGrimoire.Check.shownSteps 18181382278489061085
 
 MojoGrimoire.Check.argSteps 7006682977429613535
 

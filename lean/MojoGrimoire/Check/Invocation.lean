@@ -45,7 +45,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (vectorFault f).forM instThrow
     finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
-    else textFit f
+    else boundFit prog f sig.params (textFit f)
   let locs ← locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
     let s ← get

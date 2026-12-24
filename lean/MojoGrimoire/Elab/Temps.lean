@@ -138,7 +138,7 @@ mutual
 order Mojo evaluates them, including those in its indices. -/
 def tempExpr (prog : Program) (env : TyEnv) (acc : Temps) (e : Expr) : Expr × Temps :=
   let ps := match refCallee prog env e with
-    | some (⟨_, params, _, some os, _⟩, _) => tempParams os params
+    | some (⟨_, params, _, some os, _⟩, _) => tempParams (originRoots os) params
     | _ => []
   match e with
   | .call f args =>

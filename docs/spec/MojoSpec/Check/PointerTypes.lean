@@ -27,9 +27,10 @@ a `ref` parameter can change its target when the argument can change.
 `ImmPointer` can only read it, and `Pointer` is either.
 :::
 
-:::readable MojoGrimoire.Core.OriginPart.place
+:::readable MojoGrimoire.Core.OriginPart.place MojoGrimoire.Core.OriginPart.below
 *Definition: the place that an origin names.* It is the variable and its
-fields. An element stands for every element of its list.
+fields. An element stands for every element of its list. When a call passes a
+place for the variable, the same path leads on from that place.
 :::
 
 :::readable MojoGrimoire.Check.pointerConv
@@ -38,7 +39,22 @@ that changes the target, unless the pointer or the type of the parameter only
 reads.
 :::
 
+:::readable MojoGrimoire.Check.refOrigins MojoGrimoire.Check.methodKey MojoGrimoire.Check.namedParts
+*Definition: the parts that an origin names.* An origin `a.x` in the result of a
+function stands for the field `x` of what is passed for `a`, and `a[0]` for
+the elements of what is passed. The origins written before the parameters,
+`ref [o] a: T`, belong to the function or the method that the call names.
+:::
+
 ```pins
+MojoGrimoire.Core.OriginPart.below 10837457500243891253
+
+MojoGrimoire.Check.refOrigins 15151197226096174991
+
+MojoGrimoire.Check.methodKey 7125085187828260984
+
+MojoGrimoire.Check.namedParts 2374227566469455708
+
 MojoGrimoire.Check.PassedOrigin 4426855026316526903
 
 MojoGrimoire.Check.bindOpen 7886247242409551871
@@ -47,7 +63,7 @@ MojoGrimoire.Check.substOrigins 7972774821327206512
 
 MojoGrimoire.Check.pointerNames 13576386518436498827
 
-MojoGrimoire.Core.OriginPart.place 4998682186714796816
+MojoGrimoire.Core.OriginPart.place 7023206841056085162
 
 MojoGrimoire.Check.pointerConv 10582296006097098365
 ```

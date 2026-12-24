@@ -31,9 +31,9 @@ MojoGrimoire.Parse.openOrigins 15524240340080369870
 
 MojoGrimoire.Parse.paramLocated 7626915950940145768
 
-MojoGrimoire.Parse.FunDecl.namesPointer 10518332509717274127
+MojoGrimoire.Parse.FunDecl.namesPointer 17907113187422270450
 
-MojoGrimoire.Parse.FunDecl.origins 11008882474883344846
+MojoGrimoire.Parse.FunDecl.origins 6036582202890490173
 
 MojoGrimoire.Parse.declaredOrigins 5310568283354459746
 ```

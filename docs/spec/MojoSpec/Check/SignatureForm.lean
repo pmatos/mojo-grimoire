@@ -18,11 +18,11 @@ positional argument too many are `arityMismatch`, and a keyword that fills no
 parameter is `unexpectedKeyword`.
 :::
 
-:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.funSig MojoGrimoire.Check.isView MojoGrimoire.Check.originParam
+:::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.Signature.originNames MojoGrimoire.Check.funSig MojoGrimoire.Check.isView MojoGrimoire.Check.originParam
 *Definition: signatures.* What a call needs to know of what it calls is
 its signature: the parameter that takes a method's receiver, absent for a
 function or a construction; its other parameters; its result; for a result
-that is a reference, the parameters it points into; and whether the result
+that is a reference, the parameters, or the parts of them, that it points into; and whether the result
 has a generic type, which Mojo builds in place whatever type it stands
 for. An `out` result has no origin. Remove it from the parameters
 before assigning the first remaining parameter to a method's receiver.
@@ -34,9 +34,11 @@ can change.
 :::
 
 ```pins
+MojoGrimoire.Check.Signature.originNames 15598595201139807371
+
 MojoGrimoire.Core.Misbinding.error 12220258167237038533
 
-MojoGrimoire.Check.Signature 2300470404853162033
+MojoGrimoire.Check.Signature 17599457398887411969
 
 MojoGrimoire.Check.Signature.allParams 4962188173421032999
 
@@ -44,5 +46,5 @@ MojoGrimoire.Check.funSig 1549491303206443590
 
 MojoGrimoire.Check.isView 14946929481013389413
 
-MojoGrimoire.Check.originParam 884071956602415000
+MojoGrimoire.Check.originParam 9980993111176958180
 ```

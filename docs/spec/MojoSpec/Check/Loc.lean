@@ -62,10 +62,11 @@ promises read-only access, so it passes on no such reference. The rule
 is a function of the variables in scope (`canChangeIn`).
 :::
 
-:::readable MojoGrimoire.Check.passOn
+:::readable MojoGrimoire.Check.passOn MojoGrimoire.Check.passOnAs
 *Definition: mutability through a parameter.* A reference that a callee
 returns through a `mut` or `var` parameter may be changed; through a `ref`
 parameter, when its argument may be; through a `read` parameter, never.
+An origin parameter `[o: ImmOrigin]` gives a reference that only reads.
 :::
 
 :::readable MojoGrimoire.Check.lateCall MojoGrimoire.Check.lateArgs MojoGrimoire.Check.locOfAs MojoGrimoire.Check.placeOf MojoGrimoire.Check.originsOf MojoGrimoire.Check.locOf MojoGrimoire.Check.calledOn
@@ -168,6 +169,8 @@ changes one, as the rule of argument exclusivity says.
 :::
 
 ```pins
+MojoGrimoire.Check.passOnAs 2471579413350838058
+
 MojoGrimoire.Check.Access.canEnd 15013854624204019060
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
@@ -180,15 +183,15 @@ MojoGrimoire.Check.passedMutable 3454926414331759720
 
 MojoGrimoire.Check.passOn 9943099988669365418
 
-MojoGrimoire.Check.lateCall 18377012750233574639
+MojoGrimoire.Check.lateCall 16870320471292765071
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
 
-MojoGrimoire.Check.locOfAs 10543856790717765117
+MojoGrimoire.Check.locOfAs 13389593996060853339
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 17095825289270445488
+MojoGrimoire.Check.originsOf 17209531725501989871
 
 MojoGrimoire.Check.locOf 18007300832153335549
 
@@ -196,7 +199,7 @@ MojoGrimoire.Check.calleeOf 5228546419338785958
 
 MojoGrimoire.Check.throughTemp 8761477873838695882
 
-MojoGrimoire.Check.tempOrigin 5977305183324937535
+MojoGrimoire.Check.tempOrigin 17141635898563137627
 
 MojoGrimoire.Check.tempArgs 6150110935341984626
 
@@ -215,9 +218,9 @@ MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
 MojoGrimoire.Check.refShapes 289506485003089563
 
-MojoGrimoire.Check.originPlaces 2277920007340892151
+MojoGrimoire.Check.originPlaces 5405397758965855398
 
-MojoGrimoire.Check.argPlaces 8334383648821701106
+MojoGrimoire.Check.argPlaces 12700685916425137862
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 

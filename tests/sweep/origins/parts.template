@@ -1,0 +1,27 @@
+struct In(Copyable, Movable):
+    var n: Int
+    var m: Int
+    def __init__(out self, n: Int):
+        self.n = n
+        self.m = n + 1
+
+struct S(Movable):
+    var a: Int
+    var b: Int
+    var xs: List[Int]
+    var ys: List[Int]
+    var i: In
+    var arr: Array[Int, 2]
+    var ll: List[List[Int]]
+    def __init__(out self):
+        self.a = 1
+        self.b = 2
+        self.xs = [10, 20]
+        self.ys = [30, 40]
+        self.i = In(5)
+        self.arr = [7, 8]
+        self.ll = [[1, 2], [3, 4]]
+
+#each
+$body
+#end

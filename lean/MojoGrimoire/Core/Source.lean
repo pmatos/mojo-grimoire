@@ -100,7 +100,7 @@ body. Resolved method names may contain the qualification used by the parser. -/
 def FunDecl.sourceSyntax (fd : FunDecl) : Bool :=
   !isTempName fd.name && fd.result.sourceNames &&
   fd.params.all (fun p => !isTempName p.name && p.ty.sourceNames) &&
-  fd.origin.all (·.all (!isTempName ·)) && sourceBlock fd.body
+  fd.originNames.all (!isTempName ·) && sourceBlock fd.body
 
 /-- All the recorded parts of a source struct are source, including
 earlier initializer declarations retained for diagnosis. A struct is bound

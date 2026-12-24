@@ -51,7 +51,7 @@ takes. It may stand where the name of a trait does, as in
 
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 17095309857095477525
+MojoGrimoire.Core.NestedHead 16479668300433266913
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 

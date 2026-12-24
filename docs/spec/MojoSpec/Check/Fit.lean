@@ -53,7 +53,8 @@ of parameters, the call reports the mismatch according to its fit.
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
-a place that may not change passed `mut`. An initializer of the type $`t`
+a place that may not change passed `mut`. When the parameter is mutable only by
+its origin, `[o: MutOrigin]`, such a value or place is a type mismatch. An initializer of the type $`t`
 reports every such misfit as `noMatchingInit` $`t`, since Mojo
 tries every initializer and reports only that none fits. For a struct,
 the error names the declared type even when the argument fails to
@@ -154,7 +155,7 @@ An origin in a type that names no variable in scope is `unknownVariable` too.
 ```pins
 MojoGrimoire.Check.arityMisfit 183623437602831817
 
-MojoGrimoire.Check.Fit 11003472406119733517
+MojoGrimoire.Check.Fit 3562491815330964113
 
 MojoGrimoire.Check.extendShape 16716996214855975815
 
@@ -162,7 +163,7 @@ MojoGrimoire.Check.extendParams 11275979340126317544
 
 MojoGrimoire.Check.extendConversion 15014488049660313828
 
-MojoGrimoire.Check.Fit.misfit 6631206886960503701
+MojoGrimoire.Check.Fit.misfit 5031404354520068730
 
 MojoGrimoire.Check.literalCallee 8810500980489681930
 

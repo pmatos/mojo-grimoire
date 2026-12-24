@@ -36,6 +36,7 @@ import MojoSpec.Check.PointerValid
 import MojoSpec.Check.PointerUse
 import MojoSpec.Check.PassedLoc
 import MojoSpec.Check.Loc
+import MojoSpec.Check.SharedOrigin
 import MojoSpec.Check.GenericLocs
 import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Check.Fit
@@ -198,6 +199,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PassedLoc "Argument exclusivity" MojoSpec.Check.PassedLoc (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SharedOrigin "Parameters with an origin of their own" MojoSpec.Check.SharedOrigin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.GenericLocs "Locations passed to a generic parameter" MojoSpec.Check.GenericLocs (level := 1)}
 

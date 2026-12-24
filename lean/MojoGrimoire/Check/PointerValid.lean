@@ -21,7 +21,7 @@ def _root_.MojoGrimoire.Core.OriginPart.shape (p : OriginPart) : Shape :=
   (p.root, p.steps.flatMap fun
     | .field f => [.field f]
     | .element | .index => [.listElem]
-    | .pointee | .origin => [])
+    | .pointee | .origin | .mut _ => [])
 
 /-- The shapes of the places that the pointers in a value of type `t` may
 point to. -/

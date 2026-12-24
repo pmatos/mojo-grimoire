@@ -64,13 +64,34 @@ def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty 
       | o => o
     (k, o)) t
 
-/-- The place that the part `p` of an origin is. For an element it is the
-first, which stands for each. -/
-def _root_.MojoGrimoire.Core.OriginPart.place (p : OriginPart) : Place :=
+/-- The place that the part `p` of an origin is, when its variable is the place
+`q`. For an element it is the first, which stands for each. -/
+def _root_.MojoGrimoire.Core.OriginPart.below (p : OriginPart) (q : Place) : Place :=
   p.steps.foldl (fun q s => match s with
     | .field f => .field q f
     | .element | .index => .index q (.int 0)
-    | .origin | .pointee => q) (.var p.root)
+    | .origin | .pointee | .mut _ => q) q
+
+/-- The place that the part `p` of an origin is. -/
+def _root_.MojoGrimoire.Core.OriginPart.place (p : OriginPart) : Place := p.below (.var p.root)
+
+/-- The parts of the places `ps`, passed for the parameter `x`, that the origin
+`os` of a result names. -/
+def namedParts (os : List OriginPart) (x : Name) (ps : List Place) : List Place :=
+  let parts := (os.filter (·.root == x)).eraseDups
+  ps.flatMap fun p => parts.map (·.below p)
+
+/-- The origins written before the parameters of the function that the program
+keeps under `key`, `S.m` for a method. -/
+def refOrigins (prog : Program) (key : Name) : List (Name × List OriginPart) :=
+  ((prog.markers.lookup key).map (·.refs)).getD []
+
+/-- The name that the program keeps the method `m` of a value of the type `t`
+under. -/
+def methodKey (t : Ty) (m : Name) : Name :=
+  match t with
+  | .struct s => s ++ "." ++ m
+  | _ => m
 
 /-- The convention that a pointer argument counts as an access of its
 target by: one that may change it does, unless the parameter's type says that

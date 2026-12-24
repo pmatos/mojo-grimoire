@@ -23,7 +23,8 @@ name.
 
 :::readable MojoGrimoire.Core.Markers MojoGrimoire.Core.Markers.keywordOnly
 *Definition: the markers.* A parameter list may hold one `/` and, after it, one
-`*`. Every parameter after `*` takes an argument by its name alone.
+`*`. Every parameter after `*` takes an argument by its name alone. A parameter
+that is a reference may have an origin before its name, `ref [o] a: T`.
 :::
 
 :::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
@@ -61,7 +62,7 @@ the call names, after the others, and with their names.
 
 ```pins
 
-MojoGrimoire.Core.Markers 10958678841450048335
+MojoGrimoire.Core.Markers 16310796833739681366
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 

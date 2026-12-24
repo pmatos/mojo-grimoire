@@ -27,17 +27,24 @@ untracked, static or of any value. The name says whether the pointer can change
 its target: `MutAnyOrigin` can, `ImmAnyOrigin` only reads.
 :::
 
-:::readable MojoGrimoire.Parse.originBound?
+:::readable MojoGrimoire.Parse.originBound? MojoGrimoire.Parse.mutBound? MojoGrimoire.Parse.paramPlace
 *Definition: origin parameters.* A function takes an origin with
 `[o: Origin]`, `[o: MutOrigin]` or `[o: ImmOrigin]`. A pointer with the origin
 $`o` can then change its target when the caller's pointer can, always or
-never.
+never. The bounds `Origin[mut=True]` and `Origin[mut=False]` are the last two,
+and `Origin[mut=m]`, with a parameter `m: Bool`, is the first.
 :::
 
 :::readable MojoGrimoire.Parse.pointerPath MojoGrimoire.Parse.pointerPlaces MojoGrimoire.Parse.pointerOrigin
 *Definition: written origins.* `origin_of()` with no place, and one that names
 only untracked origins, is untracked. An index in an origin must be a constant,
 and its value has no meaning, since all elements have one origin.
+:::
+
+:::readable MojoGrimoire.Parse.refPlaces
+*Definition: the origin of a reference.* The places in `ref [x, y.f, zs[0]] T`
+are separated by commas. Each is a parameter or a part of one, an origin
+parameter, or `origin_of(…)` with such places.
 :::
 
 :::readable MojoGrimoire.Parse.pointerArgs MojoGrimoire.Parse.pointerApplied
@@ -47,6 +54,12 @@ nowhere else.
 :::
 
 ```pins
+MojoGrimoire.Parse.mutBound? 5005030129648347289
+
+MojoGrimoire.Parse.paramPlace 4855404300177655166
+
+MojoGrimoire.Parse.refPlaces 14358147522872270835
+
 MojoGrimoire.Parse.namedOrigin? 15026830487540578729
 
 MojoGrimoire.Parse.originBound? 7183903736984859640
@@ -55,7 +68,7 @@ MojoGrimoire.Parse.pointerPath 11257653208464581926
 
 MojoGrimoire.Parse.pointerPlaces 7610346083448225915
 
-MojoGrimoire.Parse.pointerOrigin 16120360052908901867
+MojoGrimoire.Parse.pointerOrigin 6340554764781142676
 
 MojoGrimoire.Parse.pointerArgs 11899159192229463895
 

@@ -124,7 +124,7 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
         · rename_i recv
           split
           · let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-            exact Stable.read (fun v => do pure (some (resolve v target ++ rest, passOn recv.conv (← m q) && mr)))
+            exact Stable.read (fun v => do pure (some (namedParts os recv.name (resolve v target) ++ rest, passOnAs os recv (← m q) && mr)))
               fun _ => (hm _).bind fun _ => .ret _
           · exact .ret _
         · exact .ret _
@@ -135,7 +135,7 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     | .list .. | .listInit .. | .temp .. | .funRef _ | .callValue .. => by unfold locOfAs; exact .ret _
 
 theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
-    (hm : ∀ q, Stable (m q)) (os : List Name) :
+    (hm : ∀ q, Stable (m q)) (os : List OriginPart) :
     (ps : List Param) → (es : List Expr) → Stable (originsOf p strict os ps es m)
   | prm :: prms, a :: args => by
     unfold originsOf
@@ -144,7 +144,7 @@ theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     · rename_i rest b
       split
       · exact Stable.read (fun v => pure (some (match a with
-          | .transfer q => resolvePlace v q ++ rest | _ => rest, b))) fun _ => .ret _
+          | .transfer q => namedParts os prm.name (resolvePlace v q) ++ rest | _ => rest, b))) fun _ => .ret _
       · split
         · split
           · refine (element p _).bind fun x => ?_
@@ -154,7 +154,8 @@ theorem argsStable (p : Program) (strict : Bool) {m : Place → CheckM Bool}
               split <;> exact .ret _
           · refine (location p strict hm a).bind fun _ => ?_
             split <;> exact .ret _
-        · exact .ret _
+        · exact Stable.read (fun v => pure (some ((openedPlaces p os prm a v).1 ++ rest,
+            b && (openedPlaces p os prm a v).2))) fun _ => .ret _
     · exact .ret _
   | [], _ => by unfold originsOf; exact .ret _
   | _ :: _, [] => by unfold originsOf; exact .ret _

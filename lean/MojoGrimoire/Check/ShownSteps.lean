@@ -27,7 +27,7 @@ def shownSteps (prog : Program) (view : Bool) (x : Name) : Expr → CheckM (List
   | .method p _ _ =>
     if view then tryCatch (do pure (viewSteps x (← placeTy prog p))) fun _ => pure [] else pure []
   | .call f args => match callSig prog f with
-    | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x os params args
+    | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x (originRoots os) params args
     | _ => pure []
   | .withDrops e _ _ _ => shownSteps prog view x e
   | _ => pure []

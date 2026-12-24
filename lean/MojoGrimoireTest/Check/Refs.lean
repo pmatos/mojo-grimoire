@@ -253,7 +253,7 @@ private def functionOrigin (c : Conv) : Option CheckError :=
 -- `struct P(Copyable, RegisterPassable)`, `def sr(a: P) -> ref [a] P`.
 -- The restriction on an explicit RegisterPassable applies after the last
 -- name, even for a read. A ref argument supplies its own origin.
-private def registerResult (conv : Conv) (os : List Name := ["a"]) : Option CheckError :=
+private def registerResult (conv : Conv) (os : List OriginPart := ["a"]) : Option CheckError :=
   let ty := Ty.struct "P"
   let sd : StructDecl := ⟨"P", [("n", .int)], .explicit, true, none, none, [], [], false,
     ["Copyable", "RegisterPassable"], false, [], false, [], []⟩

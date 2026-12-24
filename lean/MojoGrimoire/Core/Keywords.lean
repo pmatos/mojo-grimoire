@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Equality
+import MojoGrimoire.Core.Origin
 
 /-!
 Keyword arguments (#1740): how a call names the parameter that an argument
@@ -16,10 +17,12 @@ namespace MojoGrimoire.Core
 
 /-- Where the markers `/` and `*` stand in a parameter list, by the number
 of parameters written before each: those before `/` take no name, and those
-after `*` take nothing else. -/
+after `*` take nothing else. `refs` holds the origin of each parameter written
+with one, `ref [o] x: T`: the places that its argument is one of (#1822). -/
 structure Markers where
   slash : Option Nat := none
   star : Option Nat := none
+  refs : List (Name × List OriginPart) := []
   deriving BEq, Repr
 
 /-- Whether the parameter at the index `i` stands after `*`, so that only

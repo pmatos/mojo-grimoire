@@ -164,10 +164,11 @@ $`\mathsf{escapingReference}`.
 :::readable MojoGrimoire.Check.withinOrigin MojoGrimoire.Check.returnsHeld
 *Rule: a returned reference.* A function that returns a reference returns
 one within its origin: each origin of the returned location is a
-parameter the origin names, or a part of one through fields and elements
-of arrays, at any depth. An element of a list has an origin of its own,
-the list's interior, so returning one, or anything under one, is
-$`\mathsf{escapingReference}`.
+parameter or a part of one that the origin names, or a part of these through
+fields and elements of arrays, at any depth. An element of a list has an origin
+of its own, the list's interior, so returning one, or anything under one, is
+$`\mathsf{escapingReference}`, unless the origin names the elements, as
+`ref [xs[0]]` does.
 What an optional value or a dictionary holds is within the origin that names
 the value.
 :::
@@ -199,7 +200,7 @@ MojoGrimoire.Check.refReturn 11924931323558428988
 
 MojoGrimoire.Check.structMisfit 6465541099249038405
 
-MojoGrimoire.Check.withinOrigin 10733436545980443988
+MojoGrimoire.Check.withinOrigin 8450871972615060368
 
 MojoGrimoire.Check.refAccess 17772608628296474983
 

@@ -42,16 +42,29 @@ def givenPointed (prog : Program) (sl : Slots) (env : List (Name × Ty)) (sig : 
     List Place :=
   if holdsPointer sig.result then pointedBy prog sl env e else []
 
+/-- The places of the origins `os` that the pointers in the argument `a`, passed
+to the parameter `prm`, give: those of an origin parameter and of `p.origin`. -/
+def openedBy (prog : Program) (sl : Slots) (env : List (Name × Ty)) (os : List Name) (prm : Param) (a : Expr) :
+    List OriginPart :=
+  if !holdsPointer prm.ty || !os.any isOpenRoot then [] else
+  let given := ((exprTyAt prog (originEnv sl env) a).map (bindOpen prm.ty)).getD []
+  (given.filter (os.contains ·.1)).flatMap (·.2.1.places) |>.filter fun p =>
+    !isOpenRoot p.root && p.root != consumedRoot
+
+/-- The place `q` of an origin, as one that a reference may point into. -/
+def partOrigin (q : OriginPart) : Origin :=
+  { place := q.place, steps := (q.steps.filterMap fun
+    | .field f => some (.field f)
+    | .element => some .element
+    | _ => none).reverse }
+
 /-- The places that the method `m` of the pointer in `p` gives, as origins; none
 for any other method. -/
 def pointeeOrigins (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : Place) (m : Name) :
     Option (List Origin) := do
   guard (pointeeMethod m)
   let (_, _, o) ← pointerTy? (← placeAt prog (originEnv sl env) p).ty
-  return o.places.map fun q => { place := q.place, steps := (q.steps.filterMap fun
-    | .field f => some (.field f)
-    | .element => some .element
-    | _ => none).reverse }
+  return o.places.map partOrigin
 
 /-- The aliases of the variables `vars`, those that hold a pointer. -/
 def Slots.pointers (sl : Slots) (vars : List (Name × Ty)) : List (Name × List Place) :=

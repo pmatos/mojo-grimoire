@@ -18,6 +18,10 @@ struct T(ImplicitlyCopyable, Movable):
 def tv(t: T) -> Int:
     return t.n * 10
 
+def at(mut l: List[Int], i: Int) -> ref [l[0]] Int:
+    print("at", i)
+    return l[i]
+
 def id(ref x: Int) -> ref [x] Int:
     return x
 

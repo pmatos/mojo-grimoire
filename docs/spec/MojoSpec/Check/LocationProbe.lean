@@ -64,7 +64,7 @@ MojoGrimoire.Check.Probe.element 6765496763037489809
 
 MojoGrimoire.Check.Probe.location 5155460983339809180
 
-MojoGrimoire.Check.Probe.argsStable 17641839703958211597
+MojoGrimoire.Check.Probe.argsStable 3697055462035393845
 
 MojoGrimoire.Check.Probe.compareVars 2782485182648681043
 

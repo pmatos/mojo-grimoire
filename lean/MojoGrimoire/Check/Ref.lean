@@ -271,13 +271,14 @@ def valueReturn (prog : Program) : Expr → CheckM Bool
   | e => do pure !(← refCall prog e)
 
 /-- Whether a returned reference to a place of shape `o` stays within the
-origin `os`: `o` is a parameter that `os` names, or a part of one through
-fields and elements of arrays, named or not. An element of a list has an
-origin of its own, the list's interior, also through a part that is not
-named. The origin of a view is that interior, `origin_of(xs[0])`, so its
-elements are `interior` to it (#1225). -/
-def withinOrigin (os : List Name) (interior : Bool) (o : Shape) : Bool :=
-  os.contains o.1 && (interior || !o.2.contains .listElem)
+origin `os`: `o` is a place that `os` names, or a part of one through fields
+and elements of arrays, named or not. An element of a list has an origin of
+its own, the list's interior, also through a part that is not named, so only
+`xs[0]` in the origin names those of `xs`. The origin of a view is that
+interior, `origin_of(xs[0])`, so its elements are `interior` to it (#1225). -/
+def withinOrigin (os : List OriginPart) (interior : Bool) (o : Shape) : Bool :=
+  os.any fun p => p.root == o.1 && (stepRests (inPlace p.shape.2) (inPlace o.2)).any fun rest =>
+    interior || !rest.contains .listElem
 
 /-- Whether `e` is what the optional value `self` holds (`heldPlace`), which
 its members return a reference to. -/

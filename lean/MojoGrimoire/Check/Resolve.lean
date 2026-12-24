@@ -119,7 +119,7 @@ def resolvedBefore (prog : Program) (f : Option Name × Name) :
     | some _ => order
   let funText (fd : FunDecl) : List Name :=
     fd.params.flatMap (fun prm => prm.name :: tyStructs prm.ty) ++ tyStructs fd.result ++
-      stmtsNames fd.body ++ fd.origin.getD []
+      stmtsNames fd.body ++ fd.originNames
   let mut funs := before.filterMap funAt
   let mut structs := (before.filterMap structAt).map (·.name)
   let mut methods : List (Name × FunDecl) := []

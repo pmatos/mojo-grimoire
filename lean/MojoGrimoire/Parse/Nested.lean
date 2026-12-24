@@ -84,6 +84,7 @@ def nestedHead (value : Nat → P Expr) (type : Nat → P Ty) (brackets : Nat �
   expectSym "("
   let params ← params value type none false (untyped := false) n true
   let { paramDefaults := defaults, paramMarkers := markers, .. } ← get
+  unless markers.refs.isEmpty do fail "a `ref` with an origin in a nested function"
   let h ← nestedRest value type { name, brackets, params, defaults, markers } n
   let claims ← if ← acceptKw "where" then do pure [← value n] else pure []
   pure { h with claims }

@@ -208,27 +208,42 @@ def stmtsLines (d : Nat) : List Stmt → List String
 termination_by ss => (sizeOf ss, 0)
 end
 
+/-- The text of the place `o` of an origin: an origin parameter by its name. -/
+def refPartText (o : OriginPart) : String :=
+  match originName? o.root with
+  | some x => if o.bare.steps.isEmpty then x else x ++ ".origin"
+  | none => originPartText o
+
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
 `deinit` or `read` is written with `imm` to distinguish its name
 from a convention (including the removed `read`). A missing annotation on a later method parameter
-stays absent so that it remains an invalid type. -/
-def paramText (p : Param) : String :=
-  paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
+stays absent so that it remains an invalid type. One whose reference has an
+origin of its own, in `refs`, is written `ref [o] x: T`. -/
+def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
+  ((refs.lookup p.name).elim (paramConvText p.conv p.name) fun os =>
+    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
 
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
 view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
-one that returns `None`, and `-> T` otherwise. -/
-def resultText (fd : FunDecl) : String :=
+one that returns `None`, and `-> T` otherwise. The parameters of an origin
+that have a part of the rest for their own, in `refs`, are not written. -/
+def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :=
   let view (o : Name) := fd.params.any fun p => p.name == o && p.ty matches .listIter _ (.view _)
-  match fd.origin, fd.result with
+  let given (o : OriginPart) := if o.steps.isEmpty && view o.root then o.root ++ ".origin" else
+    match originName? o.root with
+    | some x => if fd.params.any (·.name == x) then x ++ ".origin" else x
+    | none => originPartText o
+  let shared (os : List OriginPart) (o : OriginPart) := (refs.lookup o.root).any
+    (·.all fun p => os.any fun q => q.root != o.root && p.bare.within q.bare)
+  let origin := fd.origin.map fun os => os.filter (!shared os ·)
+  match origin, fd.result with
   | some os, .listIter (.struct "$text") _ =>
-    let places := os.map fun o => o ++ if view o then ".origin" else "[0]"
+    let places := os.map fun o => if view o.root then given o else o.root ++ "[0]"
     " -> StringSpan[origin_of(" ++ ", ".intercalate places ++ ")]"
   | some os, .listIter t (.view _) =>
-    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
-  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
-      if view o then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
+    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (·.root ++ "[0]")) ++ ")]"
+  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map given) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
 /-- The lines of a function at the depth `d`, with its parameters in brackets
@@ -244,10 +259,10 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
   let star := if special then some 1 else m.star
   let ps := fd.params.zipIdx.flatMap fun (p, i) =>
     (if star == some i then ["*"] else []) ++
-      [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
+      [paramText m.refs p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    effectText fd.effect ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    effectText fd.effect ++ resultText m.refs fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

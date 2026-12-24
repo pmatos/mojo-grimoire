@@ -55,6 +55,7 @@ inductive Fit where
   | index
   | init (t : Ty)
   | overload (m : Name)
+  | bound
 
 mutual
 /-- Whether a collection argument reaches conversion in an `extend`
@@ -88,6 +89,8 @@ def extendConversion (m : Name) (expected actual : Ty) : Bool :=
 /-- The error that a call of fit `fit` reports for the misfit `e`. -/
 def Fit.misfit : Fit → CheckError → CheckError
   | .call, e | .index, e => e
+  | .bound, .immutablePlace _ => .typeMismatch .unknown .unknown
+  | .bound, e => e
   | .init (.struct s), _ => .noMatchingInit (.struct (baseName s))
   | .init t, _ => .noMatchingInit t
   | .overload m, .typeMismatch t u =>
