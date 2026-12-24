@@ -323,11 +323,12 @@ theorem typePlace_field (prog : Program) (p : Place) (f : Name) :
     typePlace prog (.field p f) = typeField prog p f (typePlace prog p) := by
   simp only [typePlace]
 
-/-- Typing a place that is a subscript types the place it indexes, rejects
+/-- Typing a place that is a subscript rejects one of a type, types the place it indexes, rejects
 a receiver whose type has a setter and no getter, then checks its index and
 gives the type of the element read. -/
 theorem typePlace_index (prog : Program) (p : Place) (i : Expr) :
     typePlace prog (.index p i) = (do
+      rejectLackedMember prog p typeSubscript
       typePlace prog p
       let t ← placeTy prog p
       rejectMissingGetter prog (some t)
@@ -351,6 +352,7 @@ A constant index that is negative or past the last element is rejected once
 the index is evaluated. -/
 theorem indicesOf_index (prog : Program) (typed : Bool) (p : Place) (i : Expr) :
     indicesOf prog typed (.index p i) = (do
+      rejectLackedMember prog p typeSubscript
       indicesOf prog typed p
       (if typed then do
         let t ← placeTy prog p
@@ -372,3 +374,20 @@ theorem indicesOf_transferred (prog : Program) (typed : Bool) (p : Place) :
       indicesOf prog typed p
       let _ ← requireTransferable prog p) := by
   simp only [indicesOf]
+
+/-- A variable in scope lacks no member that the check of a type's name rejects. -/
+theorem rejectLackedMember_found (prog : Program) {s : State} {x : Name} {v : VarState} (m : Name)
+    (found : s.vars.find? (·.name == x) = some v) :
+    (rejectLackedMember prog (.var x) m).run s = .ok ((), s) := by
+  rw [rejectLackedMember_run]
+  simp only [found, Option.isNone_some, Bool.false_eq_true, ↓reduceIte]
+
+/-- Rejecting the member of a type's name fails, or passes and changes nothing. -/
+theorem rejectLackedMember_cases (prog : Program) (s : State) (x m : Name) :
+    (∃ err, (rejectLackedMember prog (.var x) m).run s = .error err) ∨
+      (rejectLackedMember prog (.var x) m).run s = .ok ((), s) := by
+  rw [rejectLackedMember_run]
+  dsimp only
+  split
+  · exact .inl ⟨_, rfl⟩
+  · exact .inr rfl

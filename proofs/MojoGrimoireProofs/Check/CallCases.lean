@@ -216,19 +216,20 @@ theorem checkPrintArg_place (prog : Program) (p : Place) :
       let t ← readPlace prog p
       unless printable prog t do throw (CheckError.notPrintable t)
       checkWriters prog t) := by
-  rw [checkPrintArg] <;> first | (simp [unresolvedPrint]; done) | (intros; contradiction)
+  rw [checkPrintArg] <;> first | (simp [unresolvedPrint, unsettled]; done) | (intros; contradiction)
 
-/-- `print` checks any other value but a string or a literal by reference. -/
+/-- `print` checks any other value but a string, a literal or a function by reference. -/
 theorem checkPrintArg_value (prog : Program) {e : Expr} (notPlace : ∀ p, e ≠ .place p) (notStr : ∀ t, e ≠ .str t)
-    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) (notList : ∀ t es, e ≠ .list t es) :
+    (notDrops : ∀ inner pre early post, e ≠ .withDrops inner pre early post) (notList : ∀ t es, e ≠ .list t es)
+    (notFun : ∀ f, e ≠ .funRef f) :
     checkPrintArg prog e = (do
       let t ← checkExprAs prog true e true
       unless printable prog t do throw (CheckError.notPrintable t)
       checkWriters prog t) := by
   cases e <;> first
     | exact absurd rfl (notPlace _) | exact absurd rfl (notStr _) | exact absurd rfl (notDrops _ _ _ _)
-    | exact absurd rfl (notList _ _)
-    | (rw [checkPrintArg] <;> first | (simp [unresolvedPrint]; done) | (intros; contradiction))
+    | exact absurd rfl (notList _ _) | exact absurd rfl (notFun _)
+    | (rw [checkPrintArg] <;> first | (simp [unresolvedPrint, unsettled]; done) | (intros; contradiction))
 
 theorem printable_int (prog : Program) : printable prog .int = true := by simp [printable, printableIn]
 theorem printable_bool (prog : Program) : printable prog .bool = true := by simp [printable, printableIn]

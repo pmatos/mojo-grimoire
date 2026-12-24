@@ -93,18 +93,9 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
       instRecordReads mode.phase _)
     intro _ _
     refine (CheckReads.forIn_unit args _ fun a _ => ?_).weaken fun _ _ => typed
-    have type := Check.operandTy_readonly prog a
-    have ends : ∀ t, Check.CallInput.ReadOnly (requireDeinitable prog t "(expression temporary)") := fun t => by
-      unfold requireDeinitable
-      split
-      · exact Check.TypeCleanup.throw_readonly _ _
-      · exact Check.CallInput.Preserves.pure _
-    refine CheckReads.ofReadOnly ?_ s
-    split
-    · refine type.bind fun t => ?_
-      split
-      · exact (ends _).bind fun _ => Check.CallInput.Preserves.pure _
-      · exact Check.CallInput.Preserves.pure _
-    · exact Check.CallInput.Preserves.pure _
+    refine CheckReads.bind (CheckReads.ofReadOnly (Check.operandTy_readonly prog a) s) fun t _ => ?_
+    cases t with
+    | none => exact CheckReads.pure _ trivial
+    | some t => exact CheckReads.bind (requireDroppableReads prog a t s) fun _ _ => CheckReads.pure _ trivial
 
 end MojoGrimoire.Soundness

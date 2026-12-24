@@ -131,12 +131,13 @@ theorem OrdinaryCallee.stringSig {f : Name} (h : OrdinaryCallee f) : stringSig f
 /-- A call of a `@fieldwise_init` struct that declares no `__init__` calls
 its fieldwise initializer, which takes each field `var`. -/
 theorem callSig_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (ordinary : OrdinaryCallee f)
-    (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true) :
+    (found : findStruct prog f = some sd) (init : sd.init = none) (fieldwise : sd.fieldwiseInit = true)
+    (values : sd.fields.any (isTypeValueTy ·.2) = false) :
     callSig prog f = .ok ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩ := by
   simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
     ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, Bool.or_false,
-    ordinary.struct, found, init, fieldwise, ite_true, Bool.false_eq_true, ite_false]
+    ordinary.struct, found, init, fieldwise, values, ite_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a struct that declares an `__init__` takes its parameters

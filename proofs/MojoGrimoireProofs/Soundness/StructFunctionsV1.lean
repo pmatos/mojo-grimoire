@@ -121,7 +121,7 @@ theorem constructorCall_ops {prog f} (shape : SourceShape prog) (source : source
   cases eq : sd.init with
   | none =>
     simp only [eq, Bool.and_eq_true] at init
-    exact constructs_fieldwise shape.plain source found eq init.1 init.2
+    exact constructs_fieldwise shape.plain shape.members source found eq init.1 init.2
   | some fd =>
     simp only [eq] at init
     have ordinary := sourceCallee_ordinary source

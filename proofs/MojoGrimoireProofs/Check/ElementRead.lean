@@ -92,6 +92,10 @@ theorem checkIndices_elem {prog : Program} {s s' : State} {x : Name} {v : VarSta
   rw [throughGetter_index_var prog x i s caught (by simp [hasMethod]) (by simp [hasMethod])] at tg
   cases tg
   rw [indicesOf_index, indicesOf_atVar] at ok
+  obtain ⟨_, _, lacked, ok⟩ := bind_success ok
+  rw [rejectLackedMember_run] at lacked
+  simp only [found, Option.isNone_some, Bool.false_eq_true, ↓reduceIte] at lacked
+  cases lacked
   simp only [pure_bind, Bool.not_false, ↓reduceIte] at ok
   obtain ⟨_, s2, typedRun, ok⟩ := bind_success ok
   have typedOk : ((do
@@ -272,6 +276,10 @@ theorem checkIndices_missing {prog : Program} {s md : State} {x : Name} {i : Exp
   rw [throughGetter_index_var prog x i s caught rfl rfl] at tg
   cases tg
   rw [indicesOf_index, indicesOf_atVar] at indices
+  obtain ⟨_, _, lacked, indices⟩ := bind_success indices
+  rw [rejectLackedMember_run] at lacked
+  dsimp only at lacked
+  split at lacked <;> cases lacked
   simp only [pure_bind, Bool.not_false, ↓reduceIte] at indices
   obtain ⟨_, _, typedRun, _⟩ := bind_success indices
   rw [StateT.run_bind, fails] at typedRun

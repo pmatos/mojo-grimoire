@@ -72,7 +72,7 @@ theorem checkExprAs_listRoot {prog : Program} {s : State} {x name : Name} {v : V
     rfl
   rw [checkExprAs]
   unfold checkMethodCall
-  rw [checkIndices_var, pure_bind, bind_value t, init]
+  rw [bind_value (rejectLackedMember_found prog name found), checkIndices_var, pure_bind, bind_value t, init]
   simp only [resolved, after, pure_bind, id]
   simp only [bind_pure]
   rfl
@@ -146,11 +146,14 @@ theorem changedArgs_readOwned (prog : Program) :
 /-- A list method of an absent variable fails when resolving its receiver. -/
 theorem checkExprAs_methodVarMissing {prog : Program} {s : State} {x name : Name} (ref : Bool) (args : List Expr)
     (missing : s.vars.find? (·.name == x) = none) :
-    (checkExprAs prog ref (.method (.var x) name args)).run s = .error (unknownName x) := by
+    ∃ err, (checkExprAs prog ref (.method (.var x) name args)).run s = .error err := by
   rw [checkExprAs]
   unfold checkMethodCall
-  rw [checkIndices_var, pure_bind, placeTy_var, bind_assoc, StateT.run_bind, lookup_run, missing]
-  rfl
+  rcases rejectLackedMember_cases prog s x name with ⟨err, h⟩ | h
+  · exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
+  · refine ⟨unknownName x, ?_⟩
+    rw [bind_value h, checkIndices_var, pure_bind, placeTy_var, bind_assoc, StateT.run_bind, lookup_run, missing]
+    rfl
 
 
 /-- A list method of known result signature returns no reference when

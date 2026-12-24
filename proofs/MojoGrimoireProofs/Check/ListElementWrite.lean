@@ -115,8 +115,11 @@ theorem rejectSubscriptTarget_found {prog : Program} {s : State} {x : Name} {v :
   have root : indexRoot (.index (.var x) i) = some x := by simp [indexRoot]
   unfold rejectSubscriptTarget
   simp only [root]
-  rw [bind_value find, found]
-  rfl
+  split
+  · rw [bind_value find, found]
+    rfl
+  · rw [bind_value (rejectLackedMember_found prog _ found), bind_value find, found]
+    rfl
 
 /-- When the root of a subscript is a list, the assignment uses
 the ordinary place path and begins by checking the index. -/
@@ -191,29 +194,30 @@ theorem checkSimple_listElemMissing {prog : Program} {s : State} {x : Name}
   change ∃ err, (checkAssign prog (.index (.var x) i) e).run s = _
   rw [checkAssign_eq]
   dsimp only
-  cases builtin : builtinName prog x with
-  | true =>
-    have reject : ∃ err, (rejectSubscriptTarget prog (.index (.var x) i)).run s = .error err := by
-      unfold rejectSubscriptTarget
-      simp only [root]
+  have target : (∃ err, (rejectSubscriptTarget prog (.index (.var x) i)).run s = .error err) ∨
+      (rejectSubscriptTarget prog (.index (.var x) i)).run s = .ok ((), s) := by
+    unfold rejectSubscriptTarget
+    simp only [root]
+    split
+    rotate_left
+    rcases rejectLackedMember_cases prog s x typeSubscript with ⟨err, h⟩ | h
+    · exact .inl ⟨err, by rw [StateT.run_bind, h]; rfl⟩
+    rw [bind_value h]
+    all_goals
       rw [bind_value find]
-      simp only [Option.isNone_none, builtin, Bool.and_self, ↓reduceIte]
-      cases unsubscriptablePreludeNames.lookup x with
-      | some t => exact ⟨_, rfl⟩
-      | none =>
-        cases h : (checkIndexExprs prog (.index (.var x) i)).run s with
-        | error err => exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
-        | ok r => exact ⟨_, by rw [StateT.run_bind, h]; rfl⟩
-    obtain ⟨err, h⟩ := reject
-    exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
-  | false =>
-    have reject : (rejectSubscriptTarget prog (.index (.var x) i)).run s = .ok ((), s) := by
-      unfold rejectSubscriptTarget
-      simp only [root]
-      rw [bind_value find]
-      simp only [Option.isNone_none, builtin, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
-      rfl
-    refine ⟨unknownName x, ?_⟩
+      simp only [Option.isNone_none, Bool.true_and, Bool.false_eq_true, ↓reduceIte]
+      split
+      · left
+        cases unsubscriptablePreludeNames.lookup x with
+        | some t => exact ⟨_, rfl⟩
+        | none =>
+          cases h : (checkIndexExprs prog (.index (.var x) i)).run s with
+          | error err => exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
+          | ok r => exact ⟨_, by rw [StateT.run_bind, h]; rfl⟩
+      · exact .inr rfl
+  rcases target with ⟨err, h⟩ | reject
+  · exact ⟨err, by rw [StateT.run_bind, h]; rfl⟩
+  · refine ⟨unknownName x, ?_⟩
     rw [bind_value reject, bind_value setter, StateT.run_bind, valueSubscript_varMissing i missing]
     rfl
 

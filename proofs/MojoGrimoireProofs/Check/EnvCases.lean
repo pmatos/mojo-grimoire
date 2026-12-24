@@ -158,6 +158,21 @@ theorem PlainStructs.declares {prog : Program} (plain : PlainStructs prog) {s : 
     rw [plain.single decl (List.mem_of_find?_eq_some first) k] at selected
     cases selected
 
+/-- The fields of a struct of the program are no values of the names of types,
+if no struct is the type of one. -/
+theorem PlainStructs.noTypeValues {prog : Program} (plain : PlainStructs prog)
+    (names : ∀ sd ∈ prog.structs, typeValue? sd.name = none) {sd : StructDecl} (mem : sd ∈ prog.structs) :
+    ∀ d ∈ sd.fields, isTypeValueTy d.2 = false := by
+  rintro ⟨f, t⟩ field
+  cases t with
+  | struct s =>
+    obtain ⟨sd', found⟩ := Option.isSome_iff_exists.mp (plain.known sd mem f s field)
+    have declared := plain.declares found
+    have none := names sd' declared.mem
+    rw [declared.name] at none
+    simp [isTypeValueTy, typeValueOf?, none]
+  | _ => rfl
+
 /-- Structs are plain when none is a tuple type, names a method as an
 initializer, or asks for a fieldwise initializer beside its own. -/
 theorem plainStructs_of {prog : Program}

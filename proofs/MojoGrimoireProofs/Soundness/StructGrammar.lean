@@ -30,9 +30,12 @@ theorem constructSig {prog : Program} {f : Name} (cons : constructs prog f = tru
   | none =>
     rw [init] at parts
     have signature := Check.callSig_fieldwise ordinary found.found init (Bool.and_eq_true_iff.mp parts).1
+      (List.any_eq_false.mpr fun d mem => by
+        have kind := List.all_eq_true.mp (Bool.and_eq_true_iff.mp parts).2 d mem
+        simpa using (Bool.and_eq_true_iff.mp kind).2)
     rw [found.name] at signature
     refine .inl ⟨rfl, fun d mem => ?_, signature⟩
-    have kind := List.all_eq_true.mp (Bool.and_eq_true_iff.mp parts).2 d mem
+    have kind := (Bool.and_eq_true_iff.mp (List.all_eq_true.mp (Bool.and_eq_true_iff.mp parts).2 d mem)).1
     revert kind
     cases d.2 <;> simp [isView, holdsPointer]
   | some fd =>

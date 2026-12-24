@@ -46,6 +46,8 @@ theorem accepted_phases {prog : Program} (plain : PlainStructs prog) (h : checkP
   · next types =>
     cases decls
     obtain ⟨_, typed, more⟩ := except_bind types
+    split at more
+    · cases more
     obtain ⟨_, _, last⟩ := except_bind more
     cases last
     exact typed
@@ -186,8 +188,6 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
       (∀ e, r = some e → ⟨fd.name, e⟩ ∈ missing) ∧ (fd.name = "main" → fd.params = []) := by
   unfold checkTypes at h
   obtain ⟨_, _, h⟩ := except_bind h
-  split at h
-  · cases h
   obtain ⟨last, loop, h⟩ := except_bind h
   obtain ⟨out, structs, h⟩ := except_bind h
   cases h

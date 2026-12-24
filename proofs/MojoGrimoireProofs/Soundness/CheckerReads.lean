@@ -386,4 +386,21 @@ theorem copyLast {α : Type} {x : CheckM α} {s} {Q} (h : CheckDoes x s Q) :
 
 end CheckDoes
 
+/-- Whether a value may end where its statement does is read from the state. -/
+theorem requireDroppableReads (prog : Program) (e : Expr) (t : Ty) (s : Check.State) :
+    CheckReads (requireDroppable prog e t) s (fun _ => True) := by
+  have gate : CheckReads (requireDeinitable prog t "(expression temporary)") s (fun _ => True) := by
+    unfold requireDeinitable
+    split
+    · exact CheckReads.ofReadOnly (Check.TypeCleanup.throw_readonly _ _) s
+    · exact CheckReads.pure _ trivial
+  unfold requireDroppable
+  split
+  · unfold returnsRef
+    simp only [ite_true, pure_bind]
+    split
+    · exact CheckReads.pure _ trivial
+    · exact gate
+  · exact CheckReads.pure _ trivial
+
 end MojoGrimoire.Soundness

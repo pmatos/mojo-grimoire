@@ -225,8 +225,9 @@ theorem source_ops {prog : Program} (shape : SourceShape prog) {name : Name} {ps
           (by simpa using (eq_of_beq count).symm) (List.mem_map_of_mem mem)
         rcases atom_type (atoms _ paired) with type | type <;> simp only at type <;> simp [type]
       simp only [fieldwiseStruct, len, ordinary.named, ordinary.noMethod, reg, print, own, init, field,
-        Option.isNone_none, Bool.and_self]
-      exact tys
+        Option.isNone_none, Bool.and_self, Bool.true_and, List.all_eq_true, Bool.and_eq_true, Bool.not_eq_true']
+      exact fun d mem => ⟨List.all_eq_true.mp tys d mem, shape.plain.noTypeValues
+        (fun sd mem => typeValue_of_own (shape.members sd mem)) (shape.plain.declares found).mem d mem⟩
     | _ => cases h
 
 /-- Each return in the public grammar is bare or constructs a replacement. -/

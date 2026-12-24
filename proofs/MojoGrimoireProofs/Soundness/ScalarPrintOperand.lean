@@ -44,7 +44,7 @@ theorem constructs_notRange {prog : Program} {S : Name} (h : constructs prog S =
     rangeType? (.struct S) = none := by
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true, Bool.not_eq_true'] at h
   obtain ⟨-, sd, -, ⟨-, -, own⟩, -⟩ := h
-  exact Option.isSome_eq_false_iff.mp ((Bool.or_eq_false_iff.mp own).2) |> Option.isNone_iff_eq_none.mp
+  exact Option.isSome_eq_false_iff.mp ((Bool.or_eq_false_iff.mp (Bool.or_eq_false_iff.mp own).1).2) |> Option.isNone_iff_eq_none.mp
 
 /-- The only value of the fragment's expressions that has a length is an `Int`. -/
 theorem lenMisfit_typed {prog : Program} {strict : Prop} {vars : List VarState} {a : Expr} {t : Ty}
@@ -188,7 +188,8 @@ theorem printArgReads {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     · have notStr : ∀ t, a ≠ .str t := fun t h => hstr ⟨t, h⟩
       have notWrapped : ∀ t es pre early post, a ≠ .withDrops (.list t es) pre early post :=
         fun t es pre early post h => hw ⟨t, es, pre, early, post, h⟩
-      rw [Check.printArg_value prog notStr notWrapped]
+      have notFun : ∀ f, a ≠ .funRef f := fun f h => by subst h; simp [opArg, opExpr] at fields
+      rw [Check.printArg_value prog notStr notFun notWrapped]
       rw [ScalarCheck.scalarExprModes fields true true none false]
       exact writableReads fields (check true)
 

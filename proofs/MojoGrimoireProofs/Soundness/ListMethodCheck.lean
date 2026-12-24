@@ -170,7 +170,8 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
   cases found : s.vars.find? (·.name == x) with
   | none =>
     intro c t s' ok
-    rw [Check.checkExprAs_methodVarMissing ref args (s := {s with changes := c}) found] at ok
+    obtain ⟨err, fails⟩ := Check.checkExprAs_methodVarMissing (prog := prog) (name := name) ref args (s := {s with changes := c}) found
+    rw [fails] at ok
     cases ok
   | some v =>
     have nameV : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)

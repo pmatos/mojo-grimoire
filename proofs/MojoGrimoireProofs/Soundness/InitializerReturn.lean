@@ -97,6 +97,13 @@ theorem copyVarReads {w : VarState} (found : s.vars.find? (·.name == x) = some 
   · unfold rejectNoneCopy
     apply CheckReads.bind (P := fun _ => True)
     · refine CheckReads.ofRun (a := ()) (fun c => ?_) trivial
+      show ((do if (← findVar x).isNone && namesType prog x && copyingOf prog (namedTy x) != .none then
+        throw (.arityMismatch "copy" 1 0)) : CheckM Unit).run _ = _
+      rw [ScalarCheck.bindOk (a := some w) _ (by rw [← found' c]; rfl)]
+      rfl
+    intro _ _
+    apply CheckReads.bind (P := fun _ => True)
+    · refine CheckReads.ofRun (a := ()) (fun c => ?_) trivial
       rw [Check.rejectLackedMember_run]
       simp [found]
     intro _ _

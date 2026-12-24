@@ -18,7 +18,7 @@ def constructs (prog : Program) (f : Name) : Bool :=
   (f != "len" && ordinaryName f) && (calleeMethod f).isNone && (prog.structs.find? (·.name == f)).any fun sd =>
     !sd.registerPassable && (!printable prog (.struct f) && !ownMembers f) && match sd.init with
     | none => sd.fieldwiseInit &&
-        sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)
+        sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2
     | some fd => initializerEligible prog sd fd
 
 /-- Only ordinary functions and explicit initializers take forwarded borrows.

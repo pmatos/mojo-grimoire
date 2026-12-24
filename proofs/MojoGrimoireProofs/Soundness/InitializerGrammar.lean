@@ -83,7 +83,7 @@ printed: what `constructs` asks of a struct with no initializer. -/
 def fieldwiseStruct (prog : Program) (f : Name) (sd : StructDecl) : Bool :=
   (f != "len" && ordinaryName f) && (calleeMethod f).isNone && !sd.registerPassable &&
     (!printable prog (.struct f) && !ownMembers f) && sd.init.isNone && sd.fieldwiseInit &&
-    sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)
+    sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2
 
 /-- A source other than a scalar expression can construct a struct field
 when the receiver is known empty. Only fieldwise construction from atoms

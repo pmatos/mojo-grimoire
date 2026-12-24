@@ -189,6 +189,7 @@ theorem readsField_eq {prog : Program} (source : SourceShape prog) (P : List (Na
 /-- A struct that a call of source text constructs and whose fields are integers,
 Booleans and structs is one that the proof's grammar constructs field by field. -/
 theorem constructs_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (plain : PlainStructs prog)
+    (names : ∀ sd ∈ prog.structs, ownMembers sd.name = false)
     (source : sourceCallee prog f = true) (found : findStruct prog f = some sd) (init : sd.init = none)
     (field : sd.fieldwiseInit = true)
     (tys : (sd.fields.all fun d => d.2 == .int || d.2 == .bool || d.2 matches .struct _) = true) :
@@ -198,8 +199,9 @@ theorem constructs_fieldwise {prog : Program} {f : Name} {sd : StructDecl} (plai
   simp only [sourceCallee, found, Bool.and_eq_true] at source
   obtain ⟨-, ⟨⟨len, reg⟩, print⟩, own⟩ := source
   simp only [constructs, len, ordinary.named, ordinary.noMethod, first, reg, print, own, init, field, Option.isNone_none,
-    Option.any_some, Bool.true_and]
-  exact tys
+    Option.any_some, Bool.true_and, List.all_eq_true, Bool.and_eq_true, Bool.not_eq_true']
+  exact fun d mem => ⟨List.all_eq_true.mp tys d mem, plain.noTypeValues (fun sd mem => typeValue_of_own (names sd mem))
+    (List.mem_of_find?_eq_some first) d mem⟩
 
 mutual
 theorem fieldExpr_ops {prog : Program} (source : SourceShape prog) (P : List (Name × Ty)) :
@@ -237,7 +239,7 @@ theorem fieldArg_ops {prog : Program} (source : SourceShape prog) (P : List (Nam
         simpa only [sourceExpr, Bool.and_eq_true] using calls
       simp only [construction, Bool.and_eq_true, Option.any_eq_true, Option.isNone_iff_eq_none] at ctor
       obtain ⟨-, sd, found, ⟨⟨⟨field, init⟩, -⟩, tys⟩⟩ := ctor
-      have cons : constructs prog f = true := constructs_fieldwise source.plain callee.1 found init field tys
+      have cons : constructs prog f = true := constructs_fieldwise source.plain source.members callee.1 found init field tys
       have params : borrowParams prog f = [] := by simp [borrowParams, found, init]
       simp [opArg, cons, h.1, params, noElementMut, opActuals_nil, fieldArgs_ops source P args h.2 callee.2]
     · simp [fieldArg, ctor] at h

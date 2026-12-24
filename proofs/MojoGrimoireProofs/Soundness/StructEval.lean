@@ -127,7 +127,7 @@ theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List Var
   have fieldTys := (Bool.and_eq_true_iff.mp part).2
   have tys : ∀ d ∈ sd.fields, (d.2 = .int ∨ d.2 = .bool) ∨ ∃ S', d.2 = .struct S' := by
     intro d mem
-    have := List.all_eq_true.mp fieldTys d mem
+    have := (Bool.and_eq_true_iff.mp (List.all_eq_true.mp fieldTys d mem)).1
     simp only [Bool.or_eq_true, beq_iff_eq] at this
     rcases this with (h | h) | h
     · exact .inl (.inl h)

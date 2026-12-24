@@ -85,12 +85,8 @@ theorem checkedScalarExprStmt {prog : Program} {sig : FunDecl} {s : Check.State}
     intro t hty
     apply CheckReads.bind (tempOrigin_call (s := s) fragment ordinary (opExpr_free h) fits)
     rintro _ rfl
-    simp only [Bool.false_eq_true, ite_false, ite_true]
-    have gate : CheckReads (requireDeinitable prog t "(expression temporary)") s (fun _ => True) := ?_
-    · intro log r mid ok
-      exact ⟨(gate log r mid ok).1, t, hty⟩
-    unfold requireDeinitable
-    exact ScalarAssign.endGateReads _ _ s
+    simp only [Bool.false_eq_true, ite_false]
+    exact (requireDroppableReads prog _ t s).weaken fun _ _ => ⟨t, hty⟩
   cases e <;> first
     | exact (call ⟨_, _, rfl⟩).elim
     | exact absurd rfl (place _)

@@ -260,6 +260,11 @@ functions seen, the structs whose members wait, the structs resolved, and
 whether the main file is not over. -/
 abbrev Acc := List Rejection × List Name × List (StructDecl × List Member) × List Name × Bool
 
+/-- A program whose names pass their check declares each struct once. -/
+theorem fileNames_ok (p : Program) : Ok (checkFileNames p) fun _ => (p.structs.map (·.name)).Nodup := by
+  unfold checkFileNames
+  exact Ok.bind (fun u h => EntryPreservation.distinct_of_check _ (by cases u; exact h)) fun _ distinct _ _ => distinct
+
 /-- The structs of a program that passes the type phase have distinct
 names, and each is resolved. -/
 theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
@@ -268,10 +273,7 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
         ∃ sd', findStruct p sd.name = some sd' ∧ Fine p sd' := by
   unfold checkTypes
   dsimp only
-  refine Ok.bind (Ok.mapError (P := fun _ => (p.structs.map (·.name)).Nodup)
-    fun u h => EntryPreservation.distinct_of_check _ (by cases u; exact h)) fun _ distinct => ?_
-  split
-  · exact Ok.failBind _ _
+  refine Ok.bind (Ok.mapError (fileNames_ok p)) fun _ distinct => ?_
   let D (d : Decl) (b : Acc) : Prop := ∀ i ms sd, d = .struct i ms → p.structs[i]? = some sd → sd.name ∈ b.2.2.2.1
   refine Ok.bind (Ok.forIn_each (P := fun b : Acc => Resolved p [] [] b.2.2.2.1) (D := D) ?_ _
     ⟨List.nil_subset _, nofun⟩) fun out ⟨kept, all, _⟩ => ?_

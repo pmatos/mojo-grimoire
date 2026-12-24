@@ -38,6 +38,7 @@ theorem memberTy_declared {prog : Program} {s f : Name} {sd : StructDecl} {u : T
     (declared : declaredTy sd f = some u) (own : ownMembers s = false) :
     memberTy prog f (.struct s) = .ok u := by
   simp only [ownMembers, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at own
+  replace own := own.1
   have field := Check.fieldOf_found found.found (Check.fieldTy_declared declared)
   unfold memberTy
   split

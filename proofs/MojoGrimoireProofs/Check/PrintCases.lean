@@ -50,12 +50,13 @@ theorem printArg_wrapped (prog : Program) (t : Ty) (es : List Expr)
     printArg prog (.withDrops (.list t es) pre early post) = printArg prog (.list t es) := by
   simp [printArg]
 
-/-- `print` checks any other value but a string by reference. -/
+/-- `print` checks any other value but a string and a function by reference. -/
 theorem printArg_value (prog : Program) {e : Expr} (notStr : ∀ t, e ≠ .str t)
-    (notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post) :
+    (notFun : ∀ f, e ≠ .funRef f) (notWrapped : ∀ t es pre early post, e ≠ .withDrops (.list t es) pre early post) :
     printArg prog e = writableArg prog false e (checkExprAs prog true e true) := by
   rw [printArg]
   · exact notStr
+  · exact notFun
   · exact notWrapped
 
 /-- `print` checks no arguments when it is given none. -/
@@ -75,13 +76,13 @@ call must be one that may end there. -/
 theorem checkSimple_print (prog : Program) (sig : FunDecl) (args : List Expr) :
     checkSimple prog sig (.print args) = (do
       rejectCalledVar prog "print" (typeArgs prog args)
-      operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
+      operation (deferMatch? (some fun _ => pure ())
+          ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
         (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
         (finishText prog false args)
       recordPrint
       for a in args do
-        if a matches .call .. then
-          if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)") := by
+        if let some t ← operandTy prog a then requireDroppable prog a t) := by
   rw [checkSimple.eq_def]
   rfl
 
@@ -99,13 +100,13 @@ theorem checkSimple_print_plain (prog : Program) (sig : FunDecl) {args : List Ex
     (plain : (splitLayout args).1 = none) :
     checkSimple prog sig (.print args) = (do
       rejectCalledVar prog "print" (typeArgs prog args)
-      operation (deferMatch? (some fun _ => pure ()) (args.forM (argOwn prog) *> checkPointerAccess prog args)
+      operation (deferMatch? (some fun _ => pure ())
+          ((args.forM fun e => unless unsettled e do argOwn prog e) *> checkPointerAccess prog args)
         (args.attach.mapM fun ⟨e, _⟩ => do checkPrintArg prog e; mark) <* checkViewAccess prog args)
         (finishText prog false args)
       recordPrint
       for a in args do
-        if a matches .call .. then
-          if let some t ← operandTy prog a then requireDeinitable prog t "(expression temporary)") := by
+        if let some t ← operandTy prog a then requireDroppable prog a t) := by
   have none (i : Nat) : isHole args i = false := by simp [isHole, plain]
   rw [checkSimple_print, mapM_zipIdx (g := fun ⟨e, _⟩ => do checkPrintArg prog e; mark)
     (fun a i => by simp only [none])]
