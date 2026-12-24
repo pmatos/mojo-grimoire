@@ -34,10 +34,11 @@ open MojoGrimoire.Core MojoGrimoire.Check
 not raise itself, whatever its operands do: it builds its result where the
 result goes, so a result that a new variable takes and that dies at once dies
 as the call ends (`unreadOf`). What a case of a `union` gives away
-(`$takeFirst`) moves into its variable all the same. -/
+(`$takeFirst`), and the error that a handler takes (`$caught`), move into
+their variables all the same. -/
 def buildsResult (prog : Program) : Expr → Bool
   | .withDrops e .. => buildsResult prog e
-  | .call f _ => !callRaises prog f
+  | .call f _ => !callRaises prog f && f != caughtCall
   | .method _ "$takeFirst" _ => false
   | .method _ m _ => !methodRaises prog m
   | .callValue (.fn _ _ effect) _ _ => effect != .mayRaise

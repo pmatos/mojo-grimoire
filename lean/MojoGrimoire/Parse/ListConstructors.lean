@@ -36,7 +36,7 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let formals := ps.map fun p => (p, Formal.mk p.name .keyword none)
     match bindArgs (formals.map (·.2)) names with
     | .ok filled =>
-      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) formals filled values
+      let (g, vs) := boundTo prog env (functionName g [Print.tyText t]) (formals.zip filled) values
       .call (boundCallee g) vs
     | .error _ => unfit
   let copies (t : Ty) := copyingOf prog t != .none
@@ -93,7 +93,9 @@ def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option 
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a
 constructor of a list of elements of the type `t`, when it is written
-(`TyEnv.newList`), or what `other` makes of any other call. -/
+(`TyEnv.newList`), or what `other` makes of any other call. No constructor
+makes a list from numbers, truth values or texts, not even from the characters
+of a text. -/
 def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args : List Expr)
     (other : List Expr → Expr) : Expr :=
   let list := f == "List" && (t.isSome ||
@@ -101,6 +103,12 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
   let (names, values) := (args.map splitKeyword).unzip
   let typed := Thunk.mk fun _ => values.map (inferExpr prog env .unknown)
   if let some e := filledArray prog env f names args typed then e else
-  if list then (env.newList prog t names values typed).getD (other args) else other args
+  let scalar (r : TypedArg) : Bool := (materialized r.1 r.2).any fun u =>
+    isTextSpan u || u matches .num _ | .bool | .string
+  if !list then other args else
+  (env.newList prog t names values typed).getD <|
+    if t.isNone && !values.isEmpty && names.all (·.isNone) && typed.get.all scalar then
+      .call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))
+    else other args
 
 end MojoGrimoire.Parse

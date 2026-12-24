@@ -1,7 +1,7 @@
 import MojoGrimoireProofs.Check.PartsLinked
 import MojoGrimoireProofs.Check.PartSplit
 import MojoGrimoireProofs.Check.ElaborationFrame
-import MojoGrimoireProofs.Check.ElaborationReceiverAccepted
+import MojoGrimoireProofs.Check.AcceptedStructs
 
 /-!
 A transfer out of a part keeps the invariant `PartsLinked` of the record
@@ -104,5 +104,43 @@ theorem PartsLinked.moved {prog : Program} {start : Nat} {v : VarState} {q : Pat
         simp
         omega
       exact Or.inr (Or.inl ⟨q, List.mem_cons_self .., cq, by omega⟩)
+
+/-- A variant of a struct has the fields of the struct. -/
+theorem variant_fields {sd decl : StructDecl} {k : Nat} (h : sd.variant k = some decl) : decl.fields = sd.fields := by
+  unfold StructDecl.variant at h
+  split at h
+  · cases h; rfl
+  · split at h <;> cases h; rfl
+
+/-- In an accepted program each type names each of its fields once, as
+`PartsLinked.moved` and `PartsLinked.assigned` require. -/
+theorem accepted_fields_distinct {prog : Program} (ok : checkProgram prog = .ok ()) (t : Ty) :
+    (fieldNames prog t).Nodup := by
+  have own {sd : StructDecl} (mem : sd ∈ prog.structs) : (sd.fields.map (·.1)).Nodup :=
+    (StructsAccepted.accepted_struct ok mem).2.1
+  cases t with
+  | struct s =>
+    cases found : dataStruct prog s with
+    | none => simp [fieldNames, found]
+    | some sd =>
+      simp only [fieldNames, found, Option.elim]
+      unfold dataStruct at found
+      cases declared : findStruct prog s with
+      | none =>
+        simp only [declared, HOrElse.hOrElse, OrElse.orElse, Option.orElse, Option.map_eq_some_iff] at found
+        obtain ⟨r, -, rfl⟩ := found
+        simp only [RangeType.decl, RangeType.fields]
+        split <;> simp
+      | some decl =>
+        simp only [declared, HOrElse.hOrElse, OrElse.orElse, Option.orElse, Option.some.injEq] at found
+        subst found
+        unfold findStruct at declared
+        split at declared
+        · next first => cases declared; exact own (List.mem_of_find?_eq_some first)
+        · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at declared
+          obtain ⟨k, _, base, first, selected⟩ := declared
+          rw [variant_fields selected]
+          exact own (List.mem_of_find?_eq_some first)
+  | _ => simp [fieldNames]
 
 end MojoGrimoire.Check

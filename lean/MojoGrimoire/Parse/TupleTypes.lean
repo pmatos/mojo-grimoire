@@ -33,6 +33,8 @@ def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
+  -- A pointer to what no variable holds says in its text all that it may point to (#2086).
+  | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
@@ -50,14 +52,15 @@ def undeclaredIn (prog : Program) (t : Ty) : Bool :=
 
 mutual
 /-- The type `t` with each tuple type written in it as the struct that it
-names (`tupleName`), when all its arguments are types, and with `Slice` and
-`StaticString` as the prelude's (`sliceTy`, `staticText`). -/
+names (`tupleName`), when all its arguments are types, and with `Slice`,
+`StaticString` and `Codepoint` as the prelude's (`sliceTy`, `staticText`, `codepointTy`). -/
 def Ty.withTuples (prog : Program) : Ty → Ty
   | .list t => .list (Ty.withTuples prog t)
   | .array t n => .array (Ty.withTuples prog t) n
   | .listIter t k => .listIter (Ty.withTuples prog t) k
   | .struct "Slice" => if builtinName prog "Slice" then sliceTy else .struct "Slice"
   | .struct "StaticString" => if builtinName prog "StaticString" then staticText else .struct "StaticString"
+  | .struct "Codepoint" => if builtinName prog "Codepoint" then codepointTy else .struct "Codepoint"
   | .fn ps r effect =>
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
@@ -194,7 +197,8 @@ def declareTuple : Nat → Program → Name → Program
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
-      if isStaticTupleName s && (libraryDecl prog s ts).isNone then prog else
+      -- Two types may name each other.
+      if prog.structs.any (·.name == s) || isStaticTupleName s && (libraryDecl prog s ts).isNone then prog else
       let sd := if isOptionalName s then
           let sd := optionalDecl prog s (ts.headD .unknown)
           if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
@@ -207,7 +211,7 @@ def declareTuple : Nat → Program → Name → Program
 /-- The names of the types of tuples in the declarations and the bodies of
 the program. -/
 def programTuples (prog : Program) : List Name :=
-  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
+  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
   -- A static call `T.m(…)` names the type `T`, and `Array[E, n]()` the type `E`.

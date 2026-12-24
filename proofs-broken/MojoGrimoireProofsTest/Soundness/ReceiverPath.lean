@@ -44,7 +44,7 @@ example (ok : checkProgram nestedProgram = .ok ()) {m : Machine} (slot : m.store
   rintro _ _ ⟨read, ⟨next, nextSlot, ready⟩, spares⟩
   have old : partAt m.store ⟨0, [.field "inner", .field "second"]⟩ = some .uninit := by
     simpa only [partAt, slot, Option.bind_some] using
-      (show nestedBlank.get [.field "inner", .field "second"] = some .uninit from rfl)
+      (show nestedBlank.part [.field "inner", .field "second"] = some .uninit from rfl)
   have stays := spares.parts _ _ old (fun r mem => by
     simp only [List.mem_singleton] at mem
     subst r

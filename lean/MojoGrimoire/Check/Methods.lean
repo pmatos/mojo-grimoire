@@ -6,6 +6,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
 import MojoGrimoire.Check.GenericIndex
 import MojoGrimoire.Check.OperandTy
+import MojoGrimoire.Check.ShownSteps
 
 /-!
 The methods that operators and calls need, and errors found from the types
@@ -58,7 +59,7 @@ and lacks `m`, or `violatedConstraint` when what it holds rules `m` out
 def lacks (prog : Program) (m : Name) : Option Ty → Option CheckError
   | some t => if hasMethod prog t m then none
     else if constrainedMethod t m then some (.violatedConstraint t m)
-    else some (.missingMethod t m)
+    else some (lackedMethod prog t m)
   | none => none
 
 
@@ -168,7 +169,8 @@ initializer needs only the type of a plain receiver.
 The arguments pass the locations of `methodArgLocs`, and an argument
 stored back is checked again once the call is done, as a function's is
 (`recheckIntElemArgs`). A method that changes what a view shows counts as an
-access that changes it, and changes its elements, not the view (#1225). -/
+access that changes it, and changes its elements, not the view (#1225). Two lists
+of views have one type only when they show one text (`showsSame`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
     (held : Bool := false) : CheckM Ty := do
@@ -195,12 +197,14 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m c t p)
     let k ← mark
     pure (k, ← check fit)) fun (k, ks) => do
+    if let (true, [e]) := (isView t && (listEquality? m).isSome && t matches .list _, args) then
+      unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
     if elementMisfit prog t m || changing && !changes then throw (.violatedConstraint t m)
     if isRange then checkRaises (m == "__next__")
     else if t matches .list _ then checkRaises (listMethodName m == "index")
     else if changing then checkRaises (m == "swap_elements")
     else if let .struct s := t then
-      checkRaises (((findStruct prog s).bind (findMethod · m)).any (·.raises))
+      checkCallee prog ((findStruct prog s).bind (findMethod · m))
     recheckLocs prog (if readAgain reads t m then ([p], k) :: ks else ks)
     recheckLiterals prog args (ks.map (·.2))
     if gettersHaveCleanup prog args then
@@ -241,20 +245,6 @@ then, whatever the convention of the method's `self` (#191). -/
 def requireInPlace (f : Name) (args : List Expr) : CheckM Unit := do
   if let (true, .place p :: _) := (inPlaceCall f, args) then
     requireMutable p
-
-/-- Whether a value of the type `t` has no attributes, not even
-`.copy()`: `None`, and a function value (#418). -/
-def noAttributes (t : Ty) : Bool := t == .noneType || t matches .fn ..
-
-/-- Look up the type without visiting any index. Reject a missing member on a
-struct name first. Among typed receivers `None` and function values lack
-`.copy()` here (#131). In that case type the place before reporting
-the missing attribute. Otherwise leave its indices to `checkIndices`
-so a copy nested in an index is checked just once (#815). -/
-def rejectNoneCopy (prog : Program) (p : Place) (typing : CheckM Unit) : CheckM Unit := do
-  rejectLackedMember prog p "copy"
-  let t ← tryCatch (placeTy prog p) fun _ => pure .unknown
-  rejectMisfit (if noAttributes t then some (.unknownAttribute (typeName t) "copy") else none) typing
 
 /-- Rejects a call of `f` when a variable in scope of that name hides the
 function, `len`, `range`, `print` or the struct `f`, and its type has no

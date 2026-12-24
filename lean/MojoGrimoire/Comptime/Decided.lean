@@ -3,7 +3,6 @@ import MojoGrimoire.Core.Program
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Comptime.Scope
 import MojoGrimoire.Comptime.Matching
-import MojoGrimoire.Comptime.Redeclared
 
 /-!
 Which conditions are known before anything is computed.
@@ -48,16 +47,15 @@ def numberBlock : List Stmt → StateM Nat (List Stmt)
 end
 
 /-- The program with a number for each condition of an `if` or a `while`, once
-the patterns of its compile-time code are conditions (`withoutPatterns`), and
-a constant that shares its name is an error (`onceDeclared`). -/
+the patterns of its compile-time code are conditions (`withoutPatterns`). -/
 def numbered (p : Program) : Program :=
-  let read (args : List Param) (b : List Stmt) := numberBlock (onceDeclared (args.map (·.name, false)) (withoutPatterns p.cases b))
-  let fn (fd : FunDecl) : StateM Nat FunDecl := do pure { fd with body := ← read fd.params fd.body }
+  let read (b : List Stmt) := numberBlock (withoutPatterns p.cases b)
+  let fn (fd : FunDecl) : StateM Nat FunDecl := do pure { fd with body := ← read fd.body }
   let read : StateM Nat Program := do
     let funs ← p.funs.mapM fn
     let structs ← p.structs.mapM fun sd => do pure { sd with
       init := ← sd.init.mapM fn, methods := ← sd.methods.mapM fn
-      replacedInits := ← sd.replacedInits.mapM fn, deinit := ← sd.deinit.mapM (read []) }
+      replacedInits := ← sd.replacedInits.mapM fn, deinit := ← sd.deinit.mapM read }
     pure { p with funs, structs }
   (read.run 0).1
 
@@ -94,7 +92,7 @@ def ends : Nat → List Stmt → Bool
   | 0, _ => false
   | n + 1, ss => match ss.getLast? with
     | some (.ret _) | some (.loopExit _) => true
-    | some (.expr (.call f _)) => f == "$raise"
+    | some (.expr (.call f _)) => raisingCallee f
     | some (.ifElse (.call f _) a b) =>
       if f == "$finally" then ends n a || ends n b else ends n a && ends n b
     | some (.ifElse (.bool true) a _) => ends n a

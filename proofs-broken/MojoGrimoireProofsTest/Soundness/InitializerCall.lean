@@ -41,7 +41,7 @@ example {prog : Program} {name : Name} {loc fuel : Nat} {m : Machine} {val : Val
     | zero => exact ReadOnly.out _ _
     | succ k =>
       have lookup : (receiverEnv name loc []).lookup "self" =
-          some ⟨⟨loc, []⟩, false, .struct name, false⟩ := rfl
+          some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩ := rfl
       exact ReadOnly.nested 1 ((readVariableRef lookup prog k state).bind
         (readReceiver (by rw [same]; exact slot) whole))
   exact Gives.exec ⟨_, whole, read⟩
@@ -124,7 +124,7 @@ orders. The syntax includes no explicit premise about receiver safety. -/
 example (ok : checkProgram (loops false) = .ok ()) (src : (loops false).IsSource) (fuel : Nat) :
     SafeInitializerBody (loops false) (looping false) (loopInit []) fuel := by
   have field : ReceiverField (loops false) (looping false).name (.field (.var "self") "n") .int :=
-    ⟨by simp [fieldSteps]; rfl, by simp, by simp [typeOfPath]; rfl⟩
+    ⟨by simp [fieldSteps]; rfl, by simp, by simp [pathTy]; rfl⟩
   refine safeSourceInitializerWrites (params := [other, repeatLoop, replaceNow])
     ⟨loops false, src⟩ ok rfl rfl rfl rfl ?_ ?_ ?_ fuel
   · intro p mem
@@ -165,7 +165,7 @@ example {m : Machine} {env : Env} {vars : List VarState} {n : Nat}
       (fun r store => (∃ v, r = .value v ∧ WholeValue sample (.struct "Flag") v) ∧
         Overwrites env m.store store) := by
   have field : ReceiverField sample flagDecl.name (.field (.var "self") "set") .bool :=
-    ⟨by simp [fieldSteps]; rfl, by simp, by simp [typeOfPath]; rfl⟩
+    ⟨by simp [fieldSteps]; rfl, by simp, by simp [pathTy]; rfl⟩
   exact evalInitializerWrites (sd := flagDecl) (fd := flagInit) (params := []) ok rfl rfl rfl rfl
     (by simp) (.cons field (.atom (.bool true)) .nil)
     ⟨rfl, by simp, by simp, by simp, .nil, by simp [MutChangeable, mutNames]⟩ calls frame

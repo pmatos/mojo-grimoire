@@ -76,12 +76,12 @@ theorem params_ins : ∀ {ps : List Param} {g : Held}, Ended.params q ps = some 
 
 theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m) (F :
     FunOk q n) : CallOk q (n + 1) := by
-  intro env h h' e pre early post s S t T d acc g sc
+  intro env h h' e pre early post s S t T d D acc g sc
   unfold calls at acc
   split at acc
   rotate_left
   · rw [stripExpr, stripPlace]
-    exact Sim.succ (Sim.succ (methodStep (fun m le => (oks m le).2.2.1) d acc g sc))
+    exact Sim.succ (Sim.succ (methodStep (fun m le => (oks m le).2.2.1) d D acc g sc))
   · cases acc
   rename_i f args
   rw [stripExpr]
@@ -98,7 +98,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
     · rename_i is
       have is : f = "len" := by simpa using is
       subst is
-      exact lenStep plain k temps d acc g sc
+      exact lenStep plain k temps d D acc g sc
     split at acc
     · cases acc
     · rename_i is
@@ -112,7 +112,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       obtain ⟨h₄, k₄, k₅⟩ := Option.bind_eq_some_iff.mp k₄
       obtain ⟨hid, no, e⟩ := evalCall_print (env := env) plain (written_unmarked k₁).1 pre early post (.inl temps) k d n
       obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_print (env := env) (args := stripExprs args) (strip_plain plain) (written_unmarked k₁).2 [] [] [] (.inr rfl)
-        (by rw [strip_findFun, k]; rfl) d N
+        (by rw [strip_findFun, k]; rfl) D N
       rw [e]
       simp only [fun N => (right N).2]
       refine Sim.level ?_
@@ -126,10 +126,10 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       refine Sim.bindLeft (ownDropAll m.scope k₃ n) fun _ st f₁ => ?_
       refine Sim.bindRight detDropNone ?_
       refine Sim.bind ((finishSim (s₀ := { s'' with store := st }) (S₀ := S'') (f₁.good g rfl rfl).size f₁.scope (f₁.good g rfl rfl) (.refl f₁.scope) k₄
-        (w := .none) flat_none d no (fun N => (right N).1) .nil .nil .nil)) fun _ _ s'' S'' g m' => ?_
+        (w := .none) flat_none d D no (fun N => (right N).1) .nil .nil .nil)) fun _ _ s'' S'' g m' => ?_
       refine Sim.bindLeft (ownDropAll m'.scope k₅ n) fun _ st f₂ => ?_
       refine Sim.bindRight detDropNone ?_
-      exact .pure (f₂.good g rfl rfl) ⟨.none, rfl, rfl, flat_none, (m.trans (f₁.moves.trans m')).trans f₂.moves⟩
+      exact .pure (f₂.good g rfl rfl) ⟨.none, .none, .none, by cases d <;> rfl, by cases D <;> rfl, .same flat_none, .same flat_none, flat_none, (m.trans (f₁.moves.trans m')).trans f₂.moves⟩
   | some fd =>
     rw [k] at acc
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at acc
@@ -149,7 +149,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
         exact good.1.1.1 fd mem
       have parts := fine
       simp only [function, Bool.and_eq_true] at parts
-      obtain ⟨origin, body⟩ := parts
+      obtain ⟨⟨origin, _⟩, body⟩ := parts
       obtain ⟨g₀, params⟩ : ∃ g₀, Ended.params q fd.params = some g₀ := by
         cases e : Ended.params q fd.params with
         | none => rw [e] at body; cases body
@@ -158,7 +158,7 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       have origin : fd.origin = none := by simpa using origin
       obtain ⟨hid, raised, no, e⟩ := evalCall_fun (env := env) plain pre early post (.inl temps) k origin ins (backs_none k₁ q env).1 d n
       obtain ⟨hid', right⟩ := Classical.skolem.mp fun N => evalCall_fun (env := env) (prog := stripProgram q) (fd := stripFun fd) (args := stripExprs args)
-        (strip_plain plain) [] [] [] (.inr rfl) (by rw [strip_findFun, k]; rfl) origin ins (backs_none k₁ (stripProgram q) env).2 d N
+        (strip_plain plain) [] [] [] (.inr rfl) (by rw [strip_findFun, k]; rfl) origin ins (backs_none k₁ (stripProgram q) env).2 D N
       obtain ⟨raised', right⟩ := Classical.skolem.mp right
       rw [e]
       simp only [fun N => (right N).2]
@@ -174,16 +174,13 @@ theorem callStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       have m' := m.trans (f₁.trans f₂).moves
       refine Sim.bind (Q := RessQ h h₅ env s S) ((F fine (given.grown f₂.grown .refl) all nodup (f₂.good g₁ rfl rfl) f₂.scope
         fun w s'' S'' f g m'' => ?_)) fun r r' s'' S'' g ⟨w, e, e', f, m''⟩ => ?_
-      · refine (finishSim start.size sc g (m'.trans m'') k₅ f d no (fun N => (right N).1)
+      · refine (finishSim start.size sc g (m'.trans m'') k₅ f d D no (fun N => (right N).1)
           (given.grown (f₂.grown.trans m''.grown) m''.grown') (ys.imp fun _ _ _ y => y.goes) (Ys.imp fun _ _ _ y => y.goes)).weaken
           fun _ _ s₁ S₁ _ m₁ => ?_
         exact ⟨w.narrow, rfl, rfl, f.narrow, m₁⟩
       · subst e e'
         refine Sim.bindLeft (ownDropAll m''.scope k₆ n) fun _ st f₃ => ?_
         refine Sim.bindRight detDropNone ?_
-        refine .pure (f₃.good g rfl rfl) ?_
-        cases d with
-        | false => exact ⟨w, rfl, rfl, f, m''.trans f₃.moves⟩
-        | true => exact ⟨.none, rfl, rfl, flat_none, m''.trans f₃.moves⟩
+        exact .pure (f₃.good g rfl rfl) ⟨_, _, w, by cases d <;> rfl, by cases D <;> rfl, .dropped f, .dropped f, f, m''.trans f₃.moves⟩
 
 end MojoGrimoire.Soundness.Ended

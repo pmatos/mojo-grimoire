@@ -30,7 +30,7 @@ lists. A type that $`v` does not list is the error that `v[T]` gives.
 
 ```pins
 
-MojoGrimoire.Parse.typeOperand? 6275615992100085639
+MojoGrimoire.Parse.typeOperand? 8663217641892209338
 
 MojoGrimoire.Parse.variantPlace? 3770543289730095143
 

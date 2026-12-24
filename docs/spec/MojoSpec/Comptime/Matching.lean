@@ -65,7 +65,7 @@ it.
 
 MojoGrimoire.Comptime.PatternStop 12639557237681367573
 
-MojoGrimoire.Comptime.outsideCall 166401113459735868
+MojoGrimoire.Comptime.outsideCall 15193307636279146454
 
 MojoGrimoire.Comptime.PatternStop.stmt 17000059141957639131
 

@@ -173,6 +173,19 @@ compared with what it predicts:
   1,500 pairs each, all right but for the least integer divided by -1.
 - `pow` of a negative exponent and a modulus: 150 of 150 right.
 
+## Found by generated programs
+
+The programs are in `generated.cases.json`. The model is behind on two things
+(`behind.json`, #1824):
+
+- `any` and `all` of a slice or a view (`br_any_view`);
+- `pow` of two literals, whose result the model takes as an exact literal in
+  a further `%` or `//`, and the compiler as an `Int` (`pw_literal_rest`).
+
+It was behind on two more until 2026-12-24: `any` and `all` of a list of numbers
+or texts beside an `if False:` (`an_folded_false`), and `swap` of a name that a
+pattern binds, `var a, b = …` (`sw_pattern*`).
+
 ## Not recorded
 
 - `min` and `max` of `0.0` and `-0.0`: which zero comes out depends on the

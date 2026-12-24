@@ -52,7 +52,7 @@
 {"name": "nm_const_len", "statements": ["comptime n = reflect[PW].base_name()\ncomptime k = n.byte_length()\nprint(k)"], "outcome": "finished", "stdout": ["2"]},
 {"name": "nm_handle", "statements": ["comptime r = reflect[PW]\nprint(r.base_name(), r.field_count())"], "outcome": "finished", "stdout": ["PW 2"]},
 {"name": "nm_handle_ty", "statements": ["comptime r = reflect[PW]\nvar y: r.T = PW(1, True)\nprint(y)"], "outcome": "finished", "stdout": ["PW(x=1, y=True)"]},
-{"name": "nm_handle_val", "statements": ["var r = reflect[PW]"], "outcome": "rejected", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
+{"name": "nm_handle_val", "statements": ["var r = reflect[PW]"], "outcome": "rejected", "class": "typeAsValue", "diagnostic": "dynamic type values not permitted yet; try creating a 'comptime' instead of a 'var'"},
 {"name": "nm_struct", "statements": ["print(reflect[PW].name(), reflect[PW].base_name())"], "outcome": "finished", "stdout": ["nm_struct.PW PW"]},
 {"name": "nm_trait", "statements": ["print(reflect[K].name())"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'Reflected' parameter 'T' has 'AnyType' type, but value has type 'AnyTrait[K]'"},
 {"name": "nm_two_calls", "statements": ["print(reflect[PW].base_name(), reflect[SK].base_name(), reflect[T].base_name())"], "outcome": "finished", "stdout": ["PW SK T"]},

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Equality
 import MojoGrimoire.Core.Quick.Names
 
 /-!
@@ -11,22 +12,23 @@ wrong one, or two that disagree, is an error.
 namespace MojoGrimoire.Core
 
 /-- An argument of a decorator: a string literal; an integer; a member of
-`InlineLevel`, `.never`; or, by name, a string, a truth value or the name of a
-declaration. -/
+`InlineLevel`, `.never`; any other expression, whose value at compile time is one
+(#2048); or, by name, a string, a truth value or the name of a declaration. -/
 inductive DecoratorArg where
   | text (s : String)
   | number (n : Int)
   | level (x : Name)
+  | value (e : Expr)
   | keyText (k : Name) (s : String)
   | keyBool (k : Name) (b : Bool)
   | keyName (k x : Name)
-  deriving DecidableEq, Repr
+  deriving BEq
 
 /-- A decorator: its name, and its arguments when it has parentheses. -/
 structure Decorator where
   name : Name
   args : Option (List DecoratorArg) := none
-  deriving DecidableEq, Repr
+  deriving BEq
 
 /-- How much a function is inlined into its callers: as the compiler sees
 fit; always; always, and without a trace for a debugger; or never. -/

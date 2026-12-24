@@ -38,17 +38,18 @@ constructors are outside the subset.
 :::readable MojoGrimoire.Parse.bindNewList
 *Definition: which calls these are.* A call of `List`, with its type written
 or not, is one of these unless the program gives the name `List` to
-something of its own.
+something of its own. A call of `List` with no written type on numbers, truth values or texts
+only is `noMatchingInit`: `List("abc")` is no list of characters.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.newList 7559205915374101081
+MojoGrimoire.Parse.TyEnv.newList 8953598470445783671
 
 MojoGrimoire.Parse.arrayKeywords 14005794219305241800
 
 MojoGrimoire.Parse.filledArray 16452021696528793040
 
-MojoGrimoire.Parse.bindNewList 16573575179141668755
+MojoGrimoire.Parse.bindNewList 9283894554059678816
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

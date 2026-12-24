@@ -46,5 +46,4 @@ Steps 1 to 4 of the loop are done, and the model follows the rule but for what
 a struct and for a list (`cn_opt`, `cn_unionmiss`, `cn_structpat`, `cm_union`,
 `co_list`), which are outside the model; names of `|` with an `if` in a
 `comptime guard` (`co_orguard`), or of different types (`co_ortypes`); a list
-type after `==` (`cu_generic`, #1814); and a few errors about names
-(`cs_generic`, `ct_nestedarg`) and missing returns (`cr_tupbool`).
+type after `==` (`cu_generic`, #1814); and an error about a missing return (`cr_tupbool`).

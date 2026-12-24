@@ -36,7 +36,7 @@ Taking a missing element raises `indexOutOfBounds`. A `for` loop always
 tests for the element first.
 :::
 
-:::readable MojoGrimoire.Interp.iterate MojoGrimoire.Interp.loopTest
+:::readable MojoGrimoire.Interp.iterate MojoGrimoire.Interp.loopTest MojoGrimoire.Interp.loopTest_eq
 *Definition: a loop's steps.* A loop's test is evaluated; when it gives
 $`\mathsf{True}`, the body runs once, in a scope of its own, and then the
 test runs again, until it gives $`\mathsf{False}`. A $`\mathsf{break}`
@@ -80,7 +80,7 @@ value of $`e`; a bare `return` leaves it with no value.
 :::readable MojoGrimoire.Interp.completion MojoGrimoire.Interp.runCleanup MojoGrimoire.Interp.Signal.way? MojoGrimoire.Interp.holdingResult MojoGrimoire.Interp.runHandler MojoGrimoire.Interp.runCases MojoGrimoire.Interp.runBranches
 *Handling errors.* A `try` runs its body first. On an error it skips
 the rest of that body and transfers control to `except`, binding the
-error if the clause names it. On normal completion it runs `else`, if
+error if the clause names it, with its type. On normal completion it runs `else`, if
 present. An error in either clause propagates outward. Effects before
 the error, including output, remain visible.
 
@@ -116,17 +116,17 @@ MojoGrimoire.Interp.readCursor 14359296742855638920
 
 MojoGrimoire.Interp.rangeProgression 17174149239844120784
 
-MojoGrimoire.Interp.unwindStep 5058331880888974676
+MojoGrimoire.Interp.unwindStep 14384037389091556724
 
 MojoGrimoire.Interp.protectedEnv 13634367684228876818
 
 MojoGrimoire.Interp.runBranches 2202469888017549876
 
-MojoGrimoire.Interp.runHandler 933824760380598681
+MojoGrimoire.Interp.runHandler 12274264589405373511
 
 MojoGrimoire.Interp.iterate 10065702915195399555
 
-MojoGrimoire.Interp.loopTest 4299607820331683898
+MojoGrimoire.Interp.loopTest 8710241517441070391
 
 MojoGrimoire.Interp.rangeStep 2281086885268958234
 
@@ -148,7 +148,7 @@ MojoGrimoire.Interp.floatRangeHasNext 18107128456720170497
 
 MojoGrimoire.Core.FloatRange.element 3072847740567748215
 
-MojoGrimoire.Interp.Signal.way? 18008736146215496669
+MojoGrimoire.Interp.Signal.way? 15527144293660987763
 
 MojoGrimoire.Interp.holdingResult 11405247087998122624
 
@@ -167,4 +167,6 @@ MojoGrimoire.Interp.completion 1116431021177563688
 MojoGrimoire.Interp.runCleanup 3027225114796857302
 
 MojoGrimoire.Interp.runCases 15874745916410871483
+
+MojoGrimoire.Interp.loopTest_eq 7121328529393542751
 ```

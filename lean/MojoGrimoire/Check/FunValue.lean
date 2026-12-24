@@ -14,22 +14,33 @@ open MojoGrimoire.Core
 /-- The type of the function `f` of the program used as a value
 (`funTy`), which instantiates `f` as a call of it does. The layout of a
 `print`, which is no function, stands for a literal (`TextLayout.mark`). A C
-function has no type but where it is called (#1907). -/
+function has no type but where it is called (#1907). The name of several
+functions, none of which is chosen (`ambiguousName`), is `ambiguousCall`. -/
 def funRefTy (prog : Program) (f : Name) : CheckM Ty := do
   if isLayout f then return .str ""
   if (foreignFunction? f).isSome then return .unknown
+  if isAmbiguousName f then throw (.ambiguousCall (markedBaseName f))
   let some fd := findFun prog f | throw (.unknownVariable f)
   instCall prog f
   pure (funTy prog fd)
 
+/-- Whether `e` is the name of several functions, none of which is chosen: as
+an argument it has no error of its own, since its parameter's type may choose
+one. -/
+def unsettled : Expr → Bool
+  | .funRef f => isAmbiguousName f
+  | _ => false
+
 /-- The type of the value `e` where a value of the type `t` is expected,
 given `value`, its check: a function of the program named as a value
-converts to `t` when its type converts to it (`nameConverts`), and any
-other value has the type `value` gives. A C function is of the type of the call
+converts to `t` when its type converts to it (`nameConverts`), one of several
+functions of a name, none of which is chosen, fits no `t`, and any other
+value has the type `value` gives. A C function is of the type of the call
 of it. -/
 def valueAt (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : CheckM Ty :=
   match e with
   | .funRef f => do
+    if isAmbiguousName f && !(t matches .unknown) then throw (.typeMismatch t .unknown)
     let u ← funRefTy prog f
     pure (if nameConverts u t || (foreignFunction? f).isSome then t else u)
   | _ => value

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ForeignTexts
 import MojoGrimoire.Check.LibraryNames
 import MojoGrimoire.Core.TextLayout
 import MojoGrimoire.Core.Types
@@ -22,10 +23,11 @@ def leading (filled : List (Option Nat)) : Option (List Nat) :=
 
 /-- The arguments that fill the parameters `ps`, by the place of each in the
 text (`bindArgs`), and the names of the parameters that the last of them fill
-where the function has some that only a keyword reaches. Any other function has
-values only for its first parameters (`leading`). -/
+where the function has some that only a keyword reaches, or is `count`, which
+has a value for each. Any other function has values only for its first
+parameters (`leading`). -/
 def fillers (ps : List Formal) (filled : List (Option Nat)) : Option (List Nat × List Name) :=
-  if !ps.any (·.kind == .keyword) then (leading filled).map (·, []) else
+  if !ps.any (·.kind == .keyword) && ps.map (·.name) != ["start", "step"] then (leading filled).map (·, []) else
   let given := filled.zip ps
   let front := given.takeWhile fun (i, p) => i.isSome && p.kind != .keyword
   let rest := (given.drop front.length).filterMap fun (i, p) => i.map (·, p.name)
@@ -45,7 +47,7 @@ def bindLibrary (cs : List (List Formal)) (f : Name) (names : List (Option Name)
   | _, (ps, filled) :: _ => do
     let (order, given) ← fillers ps filled
     guard (!turned order)
-    some (givenCallee given f, order.filterMap (values[·]?))
+    some (if blockFunctions.contains f then f else givenCallee given f, order.filterMap (values[·]?))
   | [ps], [] => match bindArgs ps names with
     | .error why => some (misboundCallee why, values)
     | .ok _ => none
@@ -72,19 +74,31 @@ def bindSplit (names : List (Option Name)) (values : List Expr) : Option (Name �
     return if isNone s then (splitMethod false true, [m]) else (splitMethod true true, [s, m])
   | _, _ => return (splitMethod false false, values)
 
+/-- What stands for `StaticString` called with bytes for the keyword `x`. -/
+def staticBytes (x : Name) : Name := "$static_" ++ x
+
 /-- The callee and the arguments of a call of `print` or `String`, `f`, whose
 arguments `values` are given by the names `names`: the arguments in the order
 of the text, after the layout that says which are `sep` and `end`. A
 literal `flush` changes nothing that a program sees, and any other is
 outside the subset, which none stands for. `String(unsafe_from_utf8=b)` is a
-conversion of the bytes `b` (#1820). -/
+conversion of the bytes `b`, and so is that of `StringSpan`, which takes no
+other keyword (#1820), and `String(unsafe_from_utf8_ptr=p)` one of the bytes at
+the pointer `p` up to a zero one (#2086). -/
 def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     Option (Name × List Expr) := do
+  if f == "StringSpan" || f == "StringSlice" then
+    let [some x] := names | return (noMatchName f, values)
+    return if decodeKeywords.contains x then (stringCallee (shownBytes x), values) else (noMatchName f, values)
+  if let ("StaticString", [some x], [e]) := (f, names, values) then
+    -- What the bytes of a variable are taken from, its type does not say.
+    guard (decodeKeywords.contains x && !(e matches .place _))
+    return (staticBytes x, values)
   guard (f == "print" || f == "String")
-  if let ("String", [some x], [e]) := (f, names, values) then
-    if decodeKeywords.contains x || x == "from_utf8_lossy" then
-      guard (x != "from_utf8_lossy" && !(e matches .list ..))
-      return (stringCallee (textFunctionName x), values)
+  if let ("String", [some "unsafe_from_utf8_ptr"], [e]) := (f, names, values) then
+    return (foreignString, [.method (heldForeign e) bytesAtMethod []])
+  if let ("String", [some x]) := (f, names) then
+    if decodeKeywords.contains x || x == lossyKeyword then return (stringCallee (textFunctionName x), values)
   let known := if f == "print" then ["sep", "end", "flush"] else ["sep", "end"]
   if let some x := names.findSome? fun n => n.filter (!known.contains ·) then
     return (if f == "print" then misboundCallee (.unexpected x) else noMatchName f, values)

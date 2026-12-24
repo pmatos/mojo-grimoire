@@ -30,7 +30,6 @@ at a `return`, a `raise`, a `break` or a `continue`.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.numberCall 687307081912778877
 
 MojoGrimoire.Comptime.numberCondition 10022352584991037170
@@ -39,7 +38,7 @@ MojoGrimoire.Comptime.numberStmt 3690157205816566711
 
 MojoGrimoire.Comptime.numberBlock 7433855911310834657
 
-MojoGrimoire.Comptime.numbered 8466293067877042806
+MojoGrimoire.Comptime.numbered 2296793480510253985
 
 MojoGrimoire.Comptime.numberOf 15901108997155299207
 
@@ -51,7 +50,7 @@ MojoGrimoire.Comptime.Stmt.breaks 1552219251954337812
 
 MojoGrimoire.Comptime.Stmt.blockBreaks 11491601670878797153
 
-MojoGrimoire.Comptime.ends 14040813629968114457
+MojoGrimoire.Comptime.ends 17799868920208187737
 
 MojoGrimoire.Comptime.Stmt.readsFirst 6421726017305559172
 

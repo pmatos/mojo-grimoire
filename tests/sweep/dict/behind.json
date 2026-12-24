@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/dict/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "dict/er_field": 1770,
     "dict/er_noraise_vs_type": 1770,
     "dict/er_typed_raises_fn": 1770,
     "dict/er_typed_raises_mismatch": 1770,
@@ -17,8 +16,6 @@
     "dict/im_type_use": 1770,
     "dict/im_use_value": 1770,
     "dict/kt_dict": 1770,
-    "dict/kt_type_infer_param": 1770,
-    "dict/l_bare_type": 1770,
     "dict/l_ctor_bare": 1770,
     "dict/l_ctor_kw": 1770,
     "dict/l_one_param": 1770,
@@ -38,7 +35,6 @@
     "dict/ow_listctor_dict": 1770,
     "dict/ow_return_ref": 1770,
     "dict/ow_setctor_dict": 1770,
-    "dict/rp_dict_list_dict": 1770,
     "dict/rp_format": 1770,
     "dict/rp_format_set": 1770,
     "dict/rp_opt_dict": 1770,
@@ -55,8 +51,6 @@
     "dict/so_iter_print": 1770,
     "dict/so_keep_if": 1770,
     "dict/so_slice": 1770,
-    "dict/sy_type_kw": 1770,
-    "dict/sy_type_partial": 1770,
     "dict/sy_type_three": 1770,
     "dict/t_capacity": 1770,
     "dict/t_capctor": 1770,

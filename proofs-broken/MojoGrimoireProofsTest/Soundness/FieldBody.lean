@@ -145,7 +145,7 @@ private theorem chain (caller : FunDecl) {vars : List VarState} (entry : vars = 
   refine .place (steps := [.field side, .field name]) (by rw [paramState_name]; rfl)
     (by rw [entry]; simp only [List.find?, paramState_name]; rfl)
     (.inr (.inr (paramState_mutable rfl))) (.inl ⟨"Outer", paramState_ty p⟩) ?_
-  simp [paramState_ty, p, field, typeOfPath, one, two, Except.toOption]
+  simp [paramState_ty, p, field, pathTy, one, two, Except.toOption]
 
 /-- An accepted body copies between nested fields and then forwards
 two siblings in the same cell. The callee's block is proved above. -/

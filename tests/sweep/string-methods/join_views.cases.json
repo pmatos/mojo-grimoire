@@ -1,0 +1,4 @@
+{"template": "plain.template", "cases": [
+{"name": "join_slice", "statements": ["var ss: List[String] = [\"a\", \"b\", \"c\"]\nprint(\"-\".join(ss[1:]))"], "outcome": "finished", "stdout": ["b-c"]},
+{"name": "join_view", "statements": ["var ss: List[String] = [\"a\", \"b\", \"c\"]\nvar w = ss[1:]\nprint(\"-\".join(w))"], "outcome": "finished", "stdout": ["b-c"]}
+]}

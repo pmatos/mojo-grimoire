@@ -204,7 +204,7 @@ unknown attribute of the struct's name. An operator, a
 subscript read as a value and a call whose operand is a struct that
 has the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
-`__getitem__`, its index expected to have the type of the getter's
+the `__getitem__` that fits best (`TyEnv.getterCall`), its index expected to have the type of the getter's
 parameter; an
 operand that is a literal is inferred as an argument of the method's
 other parameter, as `inferArg` passes it (`literalArg`), so that one
@@ -315,13 +315,13 @@ MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
 MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
+MojoGrimoire.Parse.TyEnv.binary 5705963541922769298
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.getterSubscript 11985858839109925788
+MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 14959148175049193593
+MojoGrimoire.Parse.inferOwn 1966793427427509022
 
 MojoGrimoire.Parse.inferBase 14921306669373274883
 ```

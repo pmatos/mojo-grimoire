@@ -23,8 +23,8 @@ the `read` default wins on a variable. Two equally good candidates give
 `ambiguousCall` unless the operator has a unique reflected match. For
 example, with a `mut self` overload, comparing two mutable variables
 is ambiguous but comparing one to a temporary on the right can use the
-reflected default. A named call has no reflected alternative. The subset's boundary for multiple source declarations
-of a special method stays in place (#417).
+reflected default. A named call has no reflected alternative. A struct may
+declare several overloads of a comparison (#2047).
 
 - `Equatable` supplies equality by comparing fields in declaration order
   until the first unequal pair. An empty struct compares equal. The

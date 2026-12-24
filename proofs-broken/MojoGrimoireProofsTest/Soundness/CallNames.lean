@@ -8,7 +8,7 @@ with one argument, which runs the standard library's `len` when the
 program declares no function of that name, and a function named like the
 test of a struct by its `__bool__`, `S.__bool__`. Each covered program is
 in the fragment `ScalarFunctions`, is source syntax, is accepted, and
-elaborates to itself, so the soundness theorem covers it. The parsed
+elaborates to itself but for the ends of its values. The parsed
 programs' outcomes and rejections are the reference compiler's. No
 source text declares a function named `S.__bool__`, so that program is
 built by hand, and its outcome is the model's alone.

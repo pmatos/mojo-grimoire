@@ -11,8 +11,6 @@
     "comptime-match/co_orguard": 1810,
     "comptime-match/co_ortypes": 1810,
     "comptime-match/cr_tupbool": 1810,
-    "comptime-match/cs_generic": 1810,
-    "comptime-match/ct_nestedarg": 1810,
     "comptime-match/ct_tuplevar": 1810,
     "comptime-match/cu_generic": 1814,
     "comptime-match/cu_types2": 1810

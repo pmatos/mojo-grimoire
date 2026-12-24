@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Conditional
+import MojoGrimoireGen.Full.Functions
 
 /-!
 Expressions of every type of the subset, nested at most a given depth
@@ -48,6 +48,10 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
   | d + 1 => do
     if env.optionals.contains (optionalTy t) && (← lift (chance 1 5)) then
       if let some e ← attempt (heldOf env t d) then return e
+    if env.features.views && (← lift (chance 1 5)) then
+      if let some e ← attempt (viewValue env t) then return e
+    if env.features.library && (← lift (chance 1 6)) then
+      if let some e ← attempt (libraryValue env t (genE env · d)) then return e
     if env.features.conditionals && (← lift (chance 1 7)) then
       if let some e ← attempt (conditionalOf env t d) then return e
     let calls := if env.features.calls then 2 else 0
@@ -190,7 +194,9 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let lists := env.scalars.eraseDups.map Ty.list
           let some r ← if ← lift (chance 1 2) then receiver env 0 else
             (some ∘ valuePlace) <$> lift textLit | pure none
-          let some p ← firstOf (lists.map (readPlace env)) | pure none
+          let some p ← firstOf (lists.map (readPlace env)) | do
+            let es ← lift ((List.range 2).mapM fun _ => textLit)
+            return some (.method r "join" [.list .unknown es])
           let c ← get
           let roots (q : Place) := Place.root q :: ((c.var? (Place.root q)).map (·.roots)).getD []
           if (roots r).any (roots p).contains then return none
@@ -217,6 +223,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (calls, callOf env t d)]
     | .list u => orLeaf env t [
         (1, pure none),
+        (if env.features.comprehensions then 8 else 0, comprehensionOf env u (genE env · d)),
         (2, transferOf env t),
         (2, copyOf env t),
         (1, do
@@ -351,7 +358,9 @@ termination_by (d, 2)
 both. -/
 def chosenPlace (env : Env) (t : Ty) (d : Nat) (places : Ctx → List (Place × Var)) : GC (Option Expr) := do
   let some (e, vs) ← conditionalPlace t (condition env d) places | pure none
-  for v in vs do markPassed v
+  for v in vs do
+    markPassed v
+    if v.ty == t then endViews v.name
   pure (some e)
 termination_by (d, 2)
 
@@ -365,6 +374,7 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
     if c.busy.contains accName || c.locked.contains accName then return none
     markLocked accName
     return some (.place acc)
+  if isView p.ty then return ← viewArg p.ty (genE env · d)
   if env.isArchetype p.ty && (p.conv == .read || p.conv == .owned) then
     if p.conv == .owned then return ← archetypeOf env p.ty
     return (← readPlace env p.ty).map .place
@@ -397,6 +407,7 @@ def genArg (env : Env) (p : Param) (d : Nat) : GC (Option Expr) := do
     let c ← get
     let some (q, v) ← choose? ((mutablePlaces env c t).filter fun (_, v) => passable c v) | pure none
     markPassed v
+    if v.ty == t then endViews v.name
     pure (some (.place q))
   | _, _ => pure none
 termination_by (d, 3)

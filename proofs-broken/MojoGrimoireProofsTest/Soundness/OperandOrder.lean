@@ -34,7 +34,7 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
     exact ⟨⟨.int, .loc slot rfl (.int k), .inl rfl⟩, ⟨.int, .val (ScalarValue.int j).valueOf, .inl rfl⟩⟩
   · rintro _ _ ob s ⟨rfl, -⟩ hq
     obtain ⟨⟨k, slot⟩, j, rfl⟩ := ints ob s hq
-    simp only [operandValue, slot, Option.bind_some, Value.get, Option.getD_some]
+    simp only [operandValue, slot, Option.bind_some, Value.part, Option.getD_some]
     exact RunsAs.pure ⟨_, k, j, hq, slot, rfl, rfl⟩
 
 /-- `x and e` reads the `Bool` that `x` holds before `e` runs: when it
@@ -51,12 +51,12 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
   · rintro _ _ ⟨rfl, rfl⟩
     exact ⟨.bool, .loc slot rfl (.bool c), .inr rfl⟩
   · rintro _ _ ⟨rfl, rfl⟩ truth
-    simp only [operandValue, slot, Option.bind_some, Value.get, Option.getD_some, truthOf,
+    simp only [operandValue, slot, Option.bind_some, Value.part, Option.getD_some, truthOf,
       Option.some.injEq] at truth
     subst truth
-    simp [operandValue, slot, Value.get]
+    simp [operandValue, slot, Value.part]
   · rintro _ _ ⟨rfl, rfl⟩ truth
-    simp only [operandValue, slot, Option.bind_some, Value.get, Option.getD_some, truthOf,
+    simp only [operandValue, slot, Option.bind_some, Value.part, Option.getD_some, truthOf,
       Option.some.injEq] at truth
     exact right.weaken fun _ _ h => .inr ⟨by simpa using truth, h⟩
 
@@ -105,7 +105,7 @@ example {prog : Program} {env : Env} {f x : Name} {fd : FunDecl} {q : Param} {e 
   · rintro _ s ⟨p, rfl, h⟩
     obtain ⟨_, k, slot⟩ := loads p s h
     simp only [List.map_cons, List.map_nil, pendingValue, operandValue, slot, Option.bind_some,
-      Value.get, Option.getD_some]
+      Value.part, Option.getD_some]
     exact call p s k h slot
   · intro r s h
     simpa using h
@@ -156,6 +156,6 @@ example {prog : Program} {env : Env} {x : Name} {l : Nat} {owned : Bool} {ty : T
     · exact ⟨.int, .val (ScalarValue.int j).valueOf⟩
   · rintro _ s ⟨out, k, j, slot, rfl⟩
     refine ⟨rfl, k, j, slot, ?_⟩
-    simp [partText, operandValue, slot, out, Value.get, Value.narrow]
+    simp [partText, operandValue, slot, out, Value.part, Value.narrow]
 
 end MojoGrimoireTest.Soundness.OperandOrder

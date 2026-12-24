@@ -27,7 +27,7 @@ inductive PatternStop where
   | outside (what : String)
 
 /-- The callee of a statement that stands for a construct outside the subset. -/
-def outsideCall : Name := "$outside"
+def outsideCall : Name := "$beyond"
 
 /-- The statement that stands for a pattern that has no condition. -/
 def PatternStop.stmt : PatternStop → Stmt

@@ -6,6 +6,9 @@ namespace MojoGrimoireTest.Soundness.FieldCall
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Soundness
 
+example : fieldWrites borrowed args params =
+    [⟨0, [.field "left", .field "a"]⟩, ⟨0, [.field "left", .field "b"]⟩] := by rfl
+
 private def pairs : Program :=
   ⟨[⟨"Pair", [("a", .int), ("b", .int)], .none, true, none, none, [], [], false, []⟩,
     ⟨"Outer", [("left", .struct "Pair"), ("right", .struct "Pair")], .none, true, none, none, [], [], false, []⟩],
@@ -16,6 +19,7 @@ private def start := funStart pairs caller .flow
 #guard structFree pairs "stamp"
 #guard (checkExprAs pairs false (.call "stamp" pairArgs)).run start matches .ok (.noneType, _)
 #guard (checkExprAs pairs false (.call "relay" pairArgs)).run start matches .ok (.int, _)
+example : fieldWrites outer pairArgs pairParams = [left] := by rfl
 
 /-- Prove the block premise for a real assignment at every smaller fuel.
 The write to q.a is within the permission for q, even below a borrow. -/
@@ -33,7 +37,7 @@ private theorem stamps (ok : checkProgram pairs = .ok ()) (fuel : Nat) : FieldBl
     obtain ⟨name, base, v, eq, held, value, path⟩ := firstCell
     have whole : WholeValue pairs (.struct "Pair") v := value.whole (by simp)
     have root : StructRoot m.store base := path.elim (fun h => .ofRoot h held whole) (·.2.2)
-    have find : (head :: tail).lookup "q" = some ⟨base, false, .struct "Pair", false⟩ := by
+    have find : (head :: tail).lookup "q" = some ⟨base, false, .struct "Pair", false, none⟩ := by
       obtain ⟨x, b⟩ := head
       change x = "q" at name
       subst x

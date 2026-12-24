@@ -29,7 +29,12 @@ and move initializers; Mojo synthesizes those it leaves out.
 name $`x` and a type $`t`.
 :::
 
-:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.raises
+:::readable MojoGrimoire.Core.Markers.written
+*Definition: the markers of parameters.* The parameters after `*` take their
+arguments only by name. So do those after `*xs`, which stands without another `*`.
+:::
+
+:::readable MojoGrimoire.Core.FunDecl MojoGrimoire.Core.FunDecl.error MojoGrimoire.Core.FunDecl.effect
 *Definition: functions.* A function
 $`\mathsf{def}~f(c_1~x_1 : t_1, \dots, c_n~x_n : t_n) \to t : s^*` has a
 name $`f`, parameters, a result type $`t` and a body $`s^*`. A function that
@@ -40,8 +45,9 @@ whose values the reference may point into.
 
 An instance method takes its receiver as its first input, conventionally
 named $`\mathsf{self}`. An initializer starts with $`\mathsf{out}~\mathsf{self}`.
-Its effect $`\epsilon` says whether it is declared $`\mathsf{raises}` or
-$`\mathsf{abi}(\text{"C"})`, and its type as a value has the same effect.
+A function says whether it is declared $`\mathsf{raises}`, with the type of its
+errors when it names one, or $`\mathsf{abi}(\text{"C"})` (`Raising`), and its type
+as a value has the same effect.
 :::
 
 :::readable MojoGrimoire.Core.FunDecl.resultOut
@@ -231,7 +237,7 @@ declares `TrivialRegisterPassable` or `RegisterPassable`.
 :::
 
 :::readable MojoGrimoire.Core.trivialType MojoGrimoire.Core.trivialStructs
-*Trivial destruction.* A number, a Boolean, a function or `None` needs
+*Trivial destruction.* A number, a Boolean, a function, a pointer or `None` needs
 no destruction. An array inherits this property from its element type.
 A struct needs no destruction if it has no destructor and each field
 needs none. A String and a list each own their storage. A moved element has already left
@@ -239,17 +245,14 @@ its slot.
 :::
 
 ```pins
-MojoGrimoire.Core.FunDecl.raises 6662490243834020992
-
 MojoGrimoire.Core.Index 16821419063443864100
 
 MojoGrimoire.Core.declaresInit 16580581977765240897
 
 MojoGrimoire.Core.repeats 13509520608891842315
-
 MojoGrimoire.Core.Param 15254264730588750988
 
-MojoGrimoire.Core.FunDecl 14878663229391555261
+MojoGrimoire.Core.FunDecl 850146024005725832
 
 MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
@@ -281,7 +284,7 @@ MojoGrimoire.Core.deinitDecl 13754138487372944589
 
 MojoGrimoire.Core.passedInRegisters 8058881798932440226
 
-MojoGrimoire.Core.trivialType 10008899507486201881
+MojoGrimoire.Core.trivialType 4586787222835037754
 
 MojoGrimoire.Core.trivialStructs 7781105027673827858
 
@@ -322,4 +325,10 @@ MojoGrimoire.Core.importedCheck 9008065754612252462
 MojoGrimoire.Core.isImportedCheck 4411764662930284658
 
 MojoGrimoire.Core.isImported 1938566622513857265
+
+MojoGrimoire.Core.FunDecl.effect 1555164082444417809
+
+MojoGrimoire.Core.FunDecl.error 5047227934822532230
+
+MojoGrimoire.Core.Markers.written 16445696680147194531
 ```

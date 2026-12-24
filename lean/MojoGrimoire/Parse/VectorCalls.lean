@@ -96,8 +96,8 @@ def vectorToNumber (f : Name) (t : NumTy) (args : List Operand) : Option Operand
 
 /-! # Arguments in brackets -/
 
-/-- An argument in brackets of an operation on vectors: a number, or the name
-of a member of `DType`. -/
+/-- An argument in brackets of an operation on vectors: a number, which also
+stands for a truth value, or the name of a member of `DType`. -/
 inductive LaneArg where
   | int (n : Int)
   | dtype (t : NumTy)
@@ -106,6 +106,8 @@ inductive LaneArg where
 def laneArg? : List Tok → Option LaneArg
   | [.int n] => some (.int n)
   | [.sym "-", .int n] => some (.int (-n))
+  | [.ident "True"] => some (.int 1)
+  | [.ident "False"] => some (.int 0)
   | [.ident "DType", .sym ".", .ident t] | [.sym ".", .ident t] => (NumTy.ofDType? t).map .dtype
   | _ => none
 
@@ -228,11 +230,10 @@ def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Oper
     | "unsafe_store", [x] => some (none, some x)
     | "unsafe_store", [k, x] => some (some k, some x)
     | _, _ => none
-  let p := place (at_.elim self.1 fun k => .method (place self.1) "unsafe_offset" [(given .int k).1])
+  let p := place (at_.elim self.1 fun k => .method (place self.1) "unsafe_offset" [intIndex .int (given .int k)])
   let named := ["width", "alignment", "volatile", "invariant", "non_temporal"]
   if args.any (fun (x, a) => x.any (!named.contains ·) || a matches .dtype _) || (args.drop 1).any (·.1.isNone) then
     return misfit
-  if args.any fun (x, _) => (named.drop 2).any (some · == x) then return outside
   let some w := laneNumber args 0 "width" (some ((value.bind lanesOf).elim 1 (·.length))) | return outside
   let to := { v with length := w.toNat }
   if !to.wellFormed || (v.lane == .bool && to.length != 1) then return outside
@@ -243,6 +244,32 @@ def pointerLanes (m : Name) (self : Operand) (rest : List Operand) : Option Oper
     let (e, u) := given to.ty x
     if u != some to.ty then return misfit
     pure (.method p name [borrowedTransfer e], some .noneType)
+
+/-- The call of the method `m` in `MojoGrimoire.Check.helperMethods` of the pointer
+`self` with the inferred arguments `rest`. `write` takes values that end without
+running anything, `$writeCopy` and `$writeMade` stand for `unsafe_write(copy=x)`
+and `unsafe_write(init_with=f)`, and `unsafe_deinit_pointee_with(f)` gives the value
+to `f` where it lies. -/
+def pointerHelper (prog : Program) (m : Name) (self : Operand) (rest : List Operand) : Option Operand := do
+  let .listIter t (.pointer ..) ← self.2 | none
+  guard (helperMethods.contains m)
+  let p : Place := match self.1 with
+    | .place p => p
+    | e => .deref "$refPointer" e
+  let write (e : Expr) : Operand := (.method p "$write" [e], some .noneType)
+  let unmet : Operand := (.call (unmetCallee false m) (self.1 :: rest.map (·.1)), none)
+  match m, rest with
+  | "write", [x] => pure <| if trivialType (trivialStructs prog.structs) t then write (given t x).1 else unmet
+  | "$writeCopy", [(.place q, _)] => pure <| match copyingOf prog t with
+    | .none => unmet
+    | .explicit => write (.copy q)
+    | .implicit => write (.place q)
+  | "$writeCopy", [x] => pure (write (given t x).1)
+  | "$writeMade", [(f, some u)] => pure (write (.callValue u f []))
+  | "unsafe_deinit_pointee_with", [(f, some u)] => pure (.callValue u f [.method p "$take" []], some .noneType)
+  | "swap_pointees", [q] | "unsafe_write_move_from", [q] =>
+    pure (.call (functionName m [Print.tyText t]) [borrowedTransfer self.1, borrowedTransfer q.1], some .noneType)
+  | _, _ => pure (.method p (noMatchName m) (rest.map (·.1)), none)
 
 /-- The call of the function `f` of the prelude or of `std.math` on the
 inferred arguments `rs`, the first of them a vector. The arguments of

@@ -318,7 +318,7 @@ fragment leaves its structs as they are. The program's declaration order
 is preserved for every representation of that order. -/
 theorem elabProgram_struct (prog : Program) (h : OpFunctions prog)
     (slots : ∀ fd ∈ prog.funs, declaredBlock fd.body = []) : elabProgram prog = prog := by
-  obtain ⟨structs, funs⟩ := id h
+  obtain ⟨structs, funs, -⟩ := id h
   have same : prog.funs.map (elabFun prog) = prog.funs := by
     conv => rhs; rw [← List.map_id prog.funs]
     apply List.map_congr_left

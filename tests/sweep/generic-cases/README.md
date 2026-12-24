@@ -25,5 +25,4 @@ Part of the feature of #1810
 
 Steps 1 to 4 of the loop are done, and the model follows the rule but for what
 `behind.json` lists: a payload that names a parameter without `Self.`, which
-the model accepts (`gu_unq`), and empty brackets where every parameter has a
-default, `B[].full(3)` (`gu_default`).
+the model accepts (`gu_unq`).

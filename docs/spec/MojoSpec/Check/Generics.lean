@@ -25,7 +25,8 @@ type parameters too: it is then a generic method.
 *Definition: the archetype of a type parameter.* Each type parameter of a
 generic function stands, in that function, for a type of its own, named
 after the parameter and the function, or the struct and the method, so
-that two functions' parameters of one name stay apart. A function named as an instance of a generic
+that two functions' parameters of one name stay apart, as do those of the copies of
+a function with `*xs`. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -36,18 +37,21 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
-*Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+*Rule: a type that meets a bound.* The type of a type's name used as a value
+(`typeValueName`) meets no bound. Every other type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. The
+`Movable` and `Deinitable` unless it is marked as not so. A struct that is
+`TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
+around, and one that is `Comparable` is also `Equatable`. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
-`Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
+`Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
 made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are. A `String` is not `Sized`.
+its elements are. A `String` is not `Sized`. The traits of a view are those of `viewConforms`.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound MojoGrimoire.Check.lacksWithin
@@ -63,7 +67,8 @@ holds does. A concrete type lacks neither, except memory that must be given away
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
 *Definition: a type argument.* A type argument is a type's name: a number
 type's, `Bool`, `String`, or a struct's or an archetype's; or it is
-`List[A]` or `Array[A, n]` of a type argument $`A`. A literal or a trait
+`List[A]`, `Array[A, n]` or `Span[A]` of a type argument $`A`, or `StringSpan[_]`. A view as an
+argument keeps no permission to change its elements. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -125,25 +130,19 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 12491828172452399332
+MojoGrimoire.Check.archetypeName 625419714501270164
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
+MojoGrimoire.Check.tyKey 12107539151270095902
+
 MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.intTraits 9714002451989986552
-
-MojoGrimoire.Check.boolTraits 9705158589051177863
-
-MojoGrimoire.Check.stringTraits 14380346994831778134
-
-MojoGrimoire.Check.conformsTo 16458503550669006417
+MojoGrimoire.Check.conformsTo 3662162760088715069
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
-
-MojoGrimoire.Check.tyKey 7031344349770645019
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -155,7 +154,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 13973383825184755516
+MojoGrimoire.Check.genericCall 4455457580894645008
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -181,11 +180,14 @@ MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
 
+MojoGrimoire.Check.lacksWithin 2036882384181940522
+
 MojoGrimoire.Check.variantTypes? 6001181936901989265
 
-MojoGrimoire.Check.lacksWithin 4221163602228432521
-
-MojoGrimoire.Check.typeTextTy 14800537991817139521
+MojoGrimoire.Check.typeTextTy 15249924115222325508
 
 MojoGrimoire.Check.typeNameTy 342476938732280691
+
+
+
 ```

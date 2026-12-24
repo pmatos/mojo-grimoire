@@ -48,7 +48,7 @@ def viewValue (op : ViewOp) (text : String) (vs : List Value) : EvalM Value := d
     | some s => pure (.string s)
     | none => fail .indexOutOfBounds
   match op, vs with
-  | .whole, [] => pure (.string text)
+  | .whole, [] | .decode _, [] => pure (.string text)
   | .strip left right false, [] => pure (.string (textStrip asciiSpace left right text))
   | .strip left right true, [.string gone] =>
     pure (.string (textStrip (gone.toList.contains ·) left right text))
@@ -83,22 +83,60 @@ def cutText (op : PieceOp) (text : String) (vs : List Value) : EvalM (List Strin
     pure (if back then parts.reverse else parts)
   | _, _ => stuck "unexpected arguments to the parts of a text"
 
+/-- The `Codepoint` of the character with the number `n`. -/
+def characterValue (n : Nat) : Value := .struct codepointName [("$code", .num (.ofInt (.int .uint32) n))]
+
 /-- The list of the parts that the operation `op` cuts `text` into: views, or
 each a `StaticString` when they are parts of what never dies, or the values
 of its codepoints or bytes. -/
 def pieceValues (op : PieceOp) (lasting : Bool) (text : String) (vs : List Value) : EvalM Value := do
   if let .values bytes := op then
-    let number (t : IntKind) (n : Nat) := Value.num (.ofInt (.int t) n)
-    let parts := if bytes then text.toUTF8.toList.map fun b => number .uint8 b.toNat
-      else text.toList.map fun c => .struct codepointName [("$code", number .uint32 c.toNat)]
+    let parts := if bytes then text.toUTF8.toList.map fun b => Value.num (.ofInt (.int .uint8) b.toNat)
+      else text.toList.map fun c => characterValue c.toNat
     return .list (.ofList parts) parts.length
   let parts ← cutText op text vs
   let piece (s : String) : Value := if lasting then .struct staticName [(staticField, .string s)] else .string s
   pure (.list (.ofList (parts.map piece)) parts.length)
 
+/-- The first part of `text` that an iterator over the parts `op` gives, and the
+rest of the text after it. -/
+def firstPart (op : PieceOp) (text : String) : Option (String × String) :=
+  let chars := text.toList
+  match op with
+  | .units .grapheme back =>
+    let parts := graphemes text
+    if back then parts.getLast?.map (·, String.join parts.dropLast) else parts.head?.map (·, String.join parts.tail)
+  | .units _ true => chars.getLast?.map (·.toString, String.ofList chars.dropLast)
+  | _ => chars.head?.map (·.toString, String.ofList chars.tail)
+
+/-- What the operation `op` on an iterator that shows `text` gives, or the
+message of the error that it raises. A part that it takes leaves the iterator
+with the rest of the text, which `put` stores. -/
+def iterValue (op : IterOp) (text : String) (put : String → EvalM Unit) : EvalM (Except String Value) := do
+  let value (s : String) : EvalM Value := do
+    let .list es _ ← pieceValues op.pieces op.lasting s [] | stuck "the parts of a text are no list"
+    pure (es.toList.headD .uninit)
+  let optional (vs : List Value) : Value := .struct (optionalName op.partName) [(heldField, .packed vs)]
+  match op.step with
+  | .make | .rest => pure (.ok (.string text))
+  | .length => do
+    let .list es _ ← pieceValues op.pieces false text [] | stuck "the parts of a text are no list"
+    pure (.ok (.int es.length))
+  | .next | .stray =>
+    let some (s, rest) := firstPart op.pieces text | return .error "StopIteration"
+    put rest
+    pure (.ok (← value s))
+  | .maybe =>
+    let some (s, rest) := firstPart op.pieces text | return .ok (optional [])
+    put rest
+    pure (.ok (optional [← value s]))
+  | .peek =>
+    let some (s, _) := firstPart op.pieces text | return .ok (optional [])
+    pure (.ok (optional [← value s]))
+
 /-- The result of a call that gave `v`: a view, or a list of views, is a value
 of its own, in a new place. -/
 def viewResult (op : StringOp) (v : Value) : EvalM Result :=
-  if op matches .view _ | .pieces _ false then do pure (.ref (← alloc v)) else pure (.value v)
+  if op.signature.origin.isSome then do pure (.ref (← alloc v)) else pure (.value v)
 
 end MojoGrimoire.Interp

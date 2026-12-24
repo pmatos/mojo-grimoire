@@ -74,7 +74,7 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
     rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
     · simp only [StateT.run_bind,hs,ht]
       dsimp only [bind,Except.bind]
-      cases indexedOf ty
+      cases elementOf p ty
       · exact .inr ⟨_,rfl,rfl⟩
       · exact .inl ⟨_,rfl,rfl⟩
     · rw [StateT.run_bind,StateT.run_bind,hs,ht]; exact .inr ⟨_,rfl,rfl⟩
