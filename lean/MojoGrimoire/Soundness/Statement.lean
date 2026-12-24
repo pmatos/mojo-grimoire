@@ -224,7 +224,7 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
   exact ⟨by simp [scalarFun, scalar], blockFree_nil structs _⟩
 
 /-- Elaboration leaves the empty main as it is. -/
-theorem elabProgram_emptyMain (order : List Decl) (raises : Effect) :
+theorem elabProgram_emptyMain (order : List Decl) (raises : Core.Raising) :
     let prog : Program := { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order }
     elabProgram prog = prog := rfl
 
