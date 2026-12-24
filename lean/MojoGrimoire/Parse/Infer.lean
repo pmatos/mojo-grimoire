@@ -156,6 +156,7 @@ borrowed places (`borrowProgram`, #1594). -/
 def inferDeclared (prog : Program) : Program :=
   let renamed := supplied prog
   let infer := fun (p : Program) =>
+    let p := p.indexed
     let resolved := resolvedInOrder p
     borrowProgram
       { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) }

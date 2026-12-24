@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Binding
-import MojoGrimoire.Check.TypeNames
+import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Print.Type
 
 /-!

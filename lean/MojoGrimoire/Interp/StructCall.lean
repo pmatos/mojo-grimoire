@@ -87,7 +87,7 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat â†’ Value â†
 /-- Whether the program declares a copy initializer, or a move
 initializer: without one, a copy or a move is the value itself. -/
 def ownsInits (prog : Program) (copy : Bool) : Bool :=
-  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
+  declaresInit prog copy
 
 /-- `copyValue` as deep as the fuel, when the program has a copy initializer. -/
 def copied (prog : Program) (fuel : Nat) (ev : Evaluators) (v : Value) : EvalM Value :=

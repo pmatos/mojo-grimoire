@@ -23,7 +23,7 @@ open MojoGrimoire.Core
 /-- The second free function named `name` in the order of the
 declarations, if the program declares one. -/
 def laterDecl (prog : Program) (name : Name) : Option FunDecl :=
-  (matchingFuns prog (· == name))[1]?
+  if repeats prog name then (matchingFuns prog (· == name))[1]? else none
 
 /-- What Mojo reports for a later free function of the name `name`, which
 it checks where the first of that name stands, once the first one's

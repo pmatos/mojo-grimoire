@@ -155,6 +155,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   match checkedElaboration program with
   | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
   | .ok ir =>
+    let ir := ir.indexed
     let some fd := findFun ir valueName | reject sc .failedEvaluation
     let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none⟩
     match (callFun ir evalFuel fd []).run machine with
