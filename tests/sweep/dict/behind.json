@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/dict/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "dict/er_field": 1770,
     "dict/er_noraise_vs_type": 1770,
     "dict/er_typed_raises_fn": 1770,
     "dict/er_typed_raises_mismatch": 1770,

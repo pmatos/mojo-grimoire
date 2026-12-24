@@ -112,8 +112,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
     firstOf (reject sc (.unknownVariable g)) one (← candidates g)
 
 /-- What the name `x` with no brackets is, if that is known at compile time,
-where `sc` holds the names in scope. A constant is not computed. -/
-def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
+where `sc` holds the names in scope. A constant is not computed. Of the functions
+of a name, brackets after it, `applied`, mean one that takes them. -/
+def headOf (r : Reader) (sc : Scope) (x : Name) (applied : Bool := false) : M (Option Meaning) := do
   if let some m := sc.names.lookup x then
     let .nested g := m | return some m
     return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g))
@@ -125,7 +126,8 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
     return some (.type (.struct (← requestStruct r x [])))
   let cs ← candidates x
   if cs.isEmpty then return none
-  if cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
+  let open_ := applied && cs.any fun (_, _, sig) => sig != {}
+  if !open_ && cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x)
 
 /-- The declaration of the member `k` of the type `t`, whatever the arguments of
@@ -167,7 +169,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let some m ← headOf r sc x | pure none
       some <$> force r sc m
     | some (h, parts) => do
-      let start ← headOf r sc h
+      let start ← headOf r sc h (parts.head? matches some (.brackets _))
       let first ← match start, parts with
         | none, .brackets args :: rest => match h, args with
           | "Array", [(_, t), (_, n)] => do
@@ -213,7 +215,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       | some t => memberMeaning r sc (.type t) k
       | none => pure none
     | some m => memberMeaning r sc m k
-  | .index (.var g) i => match ← headOf r sc g with
+  | .index (.var g) i => match ← headOf r sc g true with
     | some m => match ← force r sc m with
       | m@(.family _) => some <$> applied r sc m [(none, i)]
       | _ => pure none

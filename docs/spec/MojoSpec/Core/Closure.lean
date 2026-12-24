@@ -41,10 +41,9 @@ what the marks hold.
 :::
 
 ```pins
-
 MojoGrimoire.Core.Capture 15691905324836400777
 
-MojoGrimoire.Core.NestedHead 17095309857095477525
+MojoGrimoire.Core.NestedHead 15943073455068938065
 
 MojoGrimoire.Core.nestedCall 3532559523427033026
 

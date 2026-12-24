@@ -119,13 +119,18 @@ def lineMembers : Nat → StructDecl → List Member → P (StructDecl × List M
     let (sd, ms) ← simpleMember false n sd ms
     if ← memberEnd then lineMembers n sd ms else pure (sd, ms)
 
+/-- The signature in brackets of the type parameters `tps`. -/
+def plainSig (tps : List (Name × List Name)) : CtSig :=
+  { params := tps.map fun (x, bs) => { name := x, bounds := bs } }
+
 /-- Reads the members of a struct up to the dedent that ends them: fields,
 methods, `pass` and the fields' docstrings, and gives their order in the
 source after the order `ms` of those before them. A second `__deinit__`
 replaces the first, and stands where it is written. All the initializers of a
 struct stand where the first one is written, as overloads do. A
 generic method's type parameters wait in `PState.memberGenerics`, under
-`S.m`, unless a method of its name comes first. A method after
+`S.m`, and go to `PState.signatures` when a method of its name comes first, as
+an initializer's do at once. A method after
 `@staticmethod` is static, and an initializer after `@implicit` a conversion
 (`methodDecorators`); `@staticmethod` says nothing of an initializer. -/
 def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl × List Member)
@@ -152,6 +157,8 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
       match fd.name with
       | "__init__" =>
+        let tps := (← get).typeParams
+        unless tps.isEmpty do addSignature (signatureKey (some s) "__init__" (sd.earlierInits.length + sd.init.toList.length)) (plainSig tps)
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
           (if ms.contains .init then ms else ms ++ [.init])
       | "__deinit__" | "__del__" => do
@@ -161,7 +168,9 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
           (ms.filter (· != .deinit) ++ [.deinit])
       | _ =>
         let tps := (← get).typeParams
-        unless tps.isEmpty || sd.methods.any (·.name == fd.name) do
+        let again := sd.methods.countP (·.name == fd.name)
+        if again > 0 then addSignature (signatureKey (some s) fd.name again) (plainSig tps)
+        else unless tps.isEmpty do
           modify fun st => { st with memberGenerics := st.memberGenerics ++ [(s ++ "." ++ fd.name, tps)] }
         members s n { sd with methods := sd.methods ++ [fd] } (ms ++ [.method sd.methods.length])
     | _ =>
@@ -297,8 +306,7 @@ def addFun (prog : Program) (fd : FunDecl) (tps : List (Name × List Name) := []
   { prog with funs := prog.funs ++ [fd], order := prog.order ++ [.func prog.funs.length],
               generics := if tps.isEmpty || again > 0 then prog.generics else prog.generics ++ [(fd.name, tps)]
               signatures := if tps.isEmpty || again == 0 then prog.signatures else
-                prog.signatures ++ [(signatureKey none fd.name again,
-                  { params := tps.map fun (x, bs) => { name := x, bounds := bs } })] }
+                prog.signatures ++ [(signatureKey none fd.name again, plainSig tps)] }
 
 /-- Reads a declaration at file scope, with the decorators before it, and adds
 it to the program `prog`. -/
@@ -373,7 +381,7 @@ def parseTokens (toks : List Token) :
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports
-      originNames := originConstants (toks.map (·.tok))
+      structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))
       ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,

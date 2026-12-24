@@ -121,8 +121,9 @@ def checkDiscardDecl (prog : Program) (t : Ty) : Option Expr → CheckM Unit
 /-- Checks the declaration of the variable `x`, of the type `t`, with an
 optional initializer, and introduces its slot. A value from `$rangeNext`, or from
 `$takeFirst` of a list that is no field of a `union` (`isHeldField`),
-is the binding of one iteration of a `for` (#1029). The name of a type is no
-value of a variable (`typeAsValue`). -/
+is the binding of one iteration of a `for` (#1029), and the current error may be
+missing (`State.holding`, #1918). The name of a type is no value of a variable
+(`typeAsValue`). -/
 def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM Unit := do
   if isTypeValueTy t then throw (.typeAsValue x)
   checkDeclInput prog x t init
@@ -138,7 +139,10 @@ def checkDecl (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : CheckM
   let access ← match init with
     | some e => if iteratorArray t then iteratorArrayAccess t e else pure access
     | none => pure access
-  modify fun s => { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
+  let caught := init matches some (.call "$caught" _)
+  modify fun s =>
+    let s := { s with vars := ⟨x, t, access, us, [], hs, [], []⟩ :: s.vars }
+    if caught then s.holding else s
 
 /-- Whether `e` is a list literal whose element type is not known yet: a
 value that no initializer of a struct takes. -/

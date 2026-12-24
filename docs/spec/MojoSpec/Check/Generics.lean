@@ -25,7 +25,8 @@ type parameters too: it is then a generic method.
 *Definition: the archetype of a type parameter.* Each type parameter of a
 generic function stands, in that function, for a type of its own, named
 after the parameter and the function, or the struct and the method, so
-that two functions' parameters of one name stay apart. A function named as an instance of a generic
+that two functions' parameters of one name stay apart, as do those of the copies of
+a function with `*xs`. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -40,7 +41,8 @@ inferred. An argument can hold brackets and commas of its own, as in
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. The
+`Movable` and `Deinitable` always, and `RegisterPassable` when it is
+`TrivialRegisterPassable`. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
@@ -125,7 +127,7 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 12491828172452399332
+MojoGrimoire.Check.archetypeName 625419714501270164
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
@@ -137,9 +139,9 @@ MojoGrimoire.Check.intTraits 9714002451989986552
 
 MojoGrimoire.Check.boolTraits 9705158589051177863
 
-MojoGrimoire.Check.stringTraits 14380346994831778134
+MojoGrimoire.Check.stringTraits 2448157315219330688
 
-MojoGrimoire.Check.conformsTo 16458503550669006417
+MojoGrimoire.Check.conformsTo 4283642490287462312
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

@@ -10,7 +10,7 @@
   "reproducer": "def a() raises Never -> Int:\n    return 4\n\ndef b() -> Int:\n    return 4\n\ndef main():\n    print(a(), b())\n    var g: def() thin -> Int = b\n    print(g())\n    var h: def() thin -> Int = a\n    print(h())\n",
   "compiler": "rejects `h`: cannot implicitly convert 'def a() raises Never thin -> Int' value to 'def() thin -> Int' in 'var' initializer; without the last two lines it prints 4 4 and 4",
   "fixed": "proposed, not ruled: accepts it, and prints 4 4, 4 and 4",
-  "model": "has no typed errors yet; the probe `ft_never` of tests/sweep/typed-errors/ is recorded with the rejection",
+  "model": "takes `raises Never` for a function that raises nothing, so it accepts the probe `ft_never` of tests/sweep/typed-errors/, which is recorded with the rejection and listed in behind.json",
   "upstream": {
     "status": "unfiled",
     "draft": null,

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.DefaultValues
+import MojoGrimoire.Comptime.Reach
 
 /-!
 The structs and functions of the program that a run needs.
@@ -29,11 +30,6 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
   let st ← get
   pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
 
-/-- Whether the language calls the method `m` without its name in the
-program. -/
-def calledByLanguage (m : Name) : Bool :=
-  m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
-
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
 none to read. -/
@@ -49,7 +45,11 @@ a stub for its body. It is the declaration `site` of the program. -/
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
   let sc : Scope := { names, within := { fd with body := [] }, static := true }
   let params ← fd.params.mapM fun p => do pure { p with ty := ← noting site p.name (r.ty sc p.ty) }
-  pure { fd with params, result := ← noting site "" (r.ty sc fd.result), body := stubBody }
+  let result ← noting site "" (r.ty sc fd.result)
+  let raises ← match fd.raises with
+    | .error t => do pure (.error (← noting site "" (r.ty sc t)))
+    | raises => pure raises
+  pure { fd with params, result, raises, body := stubBody }
 
 /-- The signature of the function `fd`, called `key` (`stub`), with a parameter
 for each variable that the closures among its arguments refer to. It is an
@@ -97,6 +97,15 @@ def requestPlain (r : Reader) (x : Name) : M Unit := do
       if (signature? p (signatureKey none x earlier)).isNone then
         let _ ← requestFun r i []
 
+/-- The declaration `fd` of the struct `s` with the type `self` for each
+parameter of the type `s`, such as the receiver. -/
+def withSelf (s : Name) (fd : FunDecl) (self : Name := "Self") : FunDecl :=
+  { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct self } else p }
+
+/-- The name of the type of the receiver where the names `env` surround the
+struct `x`: `Self`, but in a closure that is the struct around it. -/
+def selfName (env : Env) (x : Name) : Name := if (env.names.lookup "Self").isSome then x else "Self"
+
 /-- How the program calls the values whose types the struct `x` was given in
 brackets (`calledNames`). -/
 def calledIn (x : Name) : M (List (Name × Meaning)) := do
@@ -105,19 +114,14 @@ def calledIn (x : Name) : M (List (Name × Meaning)) := do
     | some (s, params) => calledNames ((signature? st.source s).getD {}) params
     | none => [])
 
-/-- Puts the declaration `sd` in the place of the struct of index `i` of the
-program. -/
-def setStruct (i : Nat) (sd : StructDecl) : M Unit :=
-  modify fun st => { st with out := { st.out with structs := st.out.structs.set i sd } }
-
 /-- Puts the method of index `k` of the struct that the struct `x` of the program
 is into `x`, and gives the task of its body. -/
 def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let some (s, _) := (← get).structs.lookup x | return none
   let some sd ← sourceStruct? s | return none
   let some fd := sd.methods[k]? | return none
-  let fd := { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
   let env ← envOf s
+  let fd := withSelf s fd (selfName env x)
   let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
   let sig ← signature r names (x ++ "." ++ fd.name) fd
   let i := (← get).out.structs.findIdx (·.name == x)
@@ -145,7 +149,7 @@ def mostInstances : Nat := 400
 there. Its other methods stand there once something calls them
 (`callMethod`), but for those that a trait promises or that the language calls,
 the cases of an `enum` or a `union` (#1810), and those with parameters of their
-own (`requestMethod`). -/
+own (`requestMethod`, `requestInit`). -/
 def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M Name := do
   let key ← instanceKey s params
   if let some x := (← get).instances.lookup key then return x
@@ -157,24 +161,31 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   unless params.isEmpty do
     let name := (printedName (← get).out s params).getD ""
     modify fun st => { st with out := { st.out with shown := (x, name) :: st.out.shown } }
+  let (sd, inits) := withPlainInits source sd
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
       [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [] }] } }
-  let names := (← calledIn x) ++ (← envOf s).names ++ [("Self", Meaning.type (.struct x))]
-  let plain (m : Name) (earlier : Nat) := (signature? source (signatureKey (some s) m earlier)).isNone
-  let self (fd : FunDecl) : FunDecl :=
-    { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
+  let env ← envOf s
+  let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
+  let own (fd : FunDecl) := withSelf s fd (selfName env x)
+  let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
   let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   setStruct i done
-  let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ self)
-  let replacedInits ← (sd.replacedInits.map self).mapM (stub r names)
+  let init ← sd.init.mapM (signature r names (x ++ ".__init__") ∘ own)
+  let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
-  let methods := sd.methods.zipIdx.filter fun (fd, k) => plain fd.name ((sd.methods.take k).countP (·.name == fd.name))
+  let several (m : Name) := sd.methods.countP (·.name == m) > 1
+  let signatureAt (fd : FunDecl) (k : Nat) := bracketsOf fd.name ((sd.methods.take k).countP (·.name == fd.name))
+  let (methods, opened) := sd.methods.zipIdx.partition fun (fd, k) => (signatureAt fd k).isNone
+  -- An operator or a `with` calls the one that fits best, which only a call by name finds.
+  if let some (fd, _) := opened.find? fun (fd, k) => calledByLanguage fd.name && several fd.name &&
+      !(signatureAt fd k).any (neverExit source s fd.name (methods.map (·.1))) then
+    outside s!"one of several `{fd.name}` with parameters in brackets"
   let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
   let (now, later) := methods.partition fun (fd, _) =>
     calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name
@@ -185,12 +196,15 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if let some body := sd.deinit then
     let fd := deinitDecl x body
     addTask ⟨.deinit i, fd, bodyNames fd names, [], []⟩
-  for (fd, k) in (sd.replacedInits.map self).zipIdx.reverse do
+  for (fd, k) in (sd.replacedInits.map own).zipIdx.reverse do
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, [], []⟩
-  if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, [], []⟩
+  if let some fd := sd.init.map own then addTask ⟨.init i, fd, bodyNames fd names, [], []⟩
   for key in declaredKeys source do
     if key == s || key.startsWith (s ++ ".") then
-      copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
+      let own := x ++ (key.drop s.length).toString
+      let own := if baseName key != s ++ ".__init__" then some own else
+        (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
+      if let some own := own then copyDefaults r key own (defaultParams source key).1 names
   pure x
 
 /-- The method of index `k` of the struct that the struct `x` of the program
@@ -207,7 +221,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   let earlier := (sd.methods.take k).countP (·.name == fd.name)
   let written := (signature? (← get).source (signatureKey (some s) fd.name earlier)).getD {}
   let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
-  let fd := { fd with params := fd.params.map fun p => if p.ty == .struct s then { p with ty := .struct x } else p }
+  let fd := withSelf s fd (selfName env x)
   let sig ← signature r names (x ++ "." ++ m) { fd with name := m } (x ++ "." ++ fd.name)
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | outside "a struct that is not there"
@@ -217,6 +231,30 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   addTask { slot := .method i out.methods.length, source := fd, names := bodyNames fd names, refs := env.refs }
   copyDefaults r (s ++ "." ++ overloadName fd.name earlier) (x ++ "." ++ m) fd.params names
   pure m
+
+/-- The initializer at the place `k` of the struct that the struct `x` of the
+program is, with the parameters `params` of its own, by the parameter that tells
+it from the others (`taggedInit`). -/
+def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meaning)) : M Name := do
+  let some (s, _) := (← get).structs.lookup x | outside "a struct that is not there"
+  let some sd ← sourceStruct? s | outside "a struct that is not there"
+  let some fd := (writtenInits sd)[k]? | outside "an initializer that is not there"
+  let key ← instanceKey s!"{x}.__init__#{k}" params
+  if let some tag := (← get).instances.lookup key then return tag
+  let tag := instanceTag (← get).instances.length
+  modify fun st => { st with instances := (key, tag) :: st.instances }
+  let env ← envOf s
+  let written := (signature? (← get).source (signatureKey (some s) "__init__" k)).getD {}
+  let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
+  let fd := withSelf s fd (selfName env x)
+  let slot ← addInit x (← signature r names (x ++ "." ++ tag) (taggedInit tag fd))
+  addTask { slot, source := fd, names := bodyNames fd names, refs := env.refs }
+  let own := overloadName (s ++ ".__init__") k
+  modify fun st =>
+    let m := taggedMarkers fd ((st.source.markers.lookup own).getD {})
+    { st with out := { st.out with markers := st.out.markers ++ [(taggedKey x tag st.out, m)] } }
+  copyDefaults r own "" fd.params names (place := taggedKey x tag)
+  pure tag
 
 /-- Reads the body of the task `t`, in its place. -/
 def readTask (r : Reader) (t : Task) : M Unit := do
@@ -248,33 +286,8 @@ def drain (r : Reader) : Nat → M Unit
     readTask r t
     drain r n
 
-/-- The names that the run of the code that names `names` may call, by the
-bodies of the program `out`: a struct stands for its initializers, its
-destructor and the methods that the language calls. -/
-def mayCall (out : Program) : Nat → List Name → List Name → List Name
-  | 0, seen, _ => seen
-  | n + 1, seen, names =>
-    let new := (names.filter (!seen.contains ·)).eraseDups
-    if new.isEmpty then seen else
-    let next := (out.funs.filter (new.contains ·.name)).flatMap (Stmt.blockCallNames ·.body) ++
-      out.structs.flatMap fun sd =>
-        let whole := new.contains sd.name
-        (if whole then ((sd.init.toList ++ sd.replacedInits).flatMap (Stmt.blockCallNames ·.body)) ++
-          sd.fields.flatMap (Ty.structNames ·.2) else []) ++
-        (sd.methods.filter fun fd => new.contains fd.name || (whole && calledByLanguage fd.name)).flatMap
-          (Stmt.blockCallNames ·.body)
-    mayCall out n (new ++ seen) next
-
-/-- Whether the run of the code that may call `names` may reach the body at
-`slot`. -/
-def Slot.mayRun (out : Program) (names : List Name) : Slot → Bool
-  | .func i => out.funs[i]?.any (names.contains ·.name)
-  | .init s | .deinit s | .replaced s _ => out.structs[s]?.any (names.contains ·.name)
-  | .method s i => out.structs[s]?.any fun sd => sd.methods[i]?.any fun fd =>
-      names.contains fd.name || (names.contains sd.name && calledByLanguage fd.name)
-
 /-- Reads the bodies that a run of the expression `e` may reach. One that is
-still being read cannot run. -/
+still being read cannot run, but its function may be named as a value. -/
 def drainFor (r : Reader) (e : Expr) : Nat → M Unit
   | 0 => outside "a program that never stops growing"
   | n + 1 => do
@@ -286,7 +299,8 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
-    let (now, later) := st.pending.partition (·.slot.mayRun st.out names)
+    let valued := (st.out.funs.map (·.name)).filter (names.contains <| namedValue ·)
+    let (now, later) := st.pending.partition (·.slot.mayRun st.out (valued ++ names))
     if now.isEmpty then return
     set { st with pending := later }
     now.forM (readTask r)

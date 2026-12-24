@@ -26,7 +26,8 @@ statement `print` writes the line and keeps the variables. A `print` that names
 an output of the program writes there. `w.write(…)`
 on a String `w` locates `w`, then appends its arguments' text, with no
 separator, and gives `None`.
-The length of a view is that of the elements that it shows.
+The length of a view is that of the elements that it shows, and the length of
+`xs`, for a parameter `*xs`, is the number of arguments.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
@@ -59,22 +60,23 @@ changes the hasher in its place. The call that ends the program ends it once
 its argument is read, and releases nothing.
 :::
 
-:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
+:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.currentError MojoGrimoire.Interp.errorMessage
 *Error messages.* `Error()` carries the empty message.
 `Error("item ", 3)` joins the text of its arguments in order without
 inserting a separator, giving `item 3`. A handler keeps its error even
 when it binds no name. A nested handler has its own current error, and
-leaving it restores the surrounding one.
+leaving it restores the surrounding one. The current error is a value with its
+type, which the tests that choose a handler read.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 9073612417330776427
 
 MojoGrimoire.Interp.errorMessage 5666844526453403521
 
 MojoGrimoire.Interp.caughtError 4001372996984123526
 
-MojoGrimoire.Interp.lenOf 535338610497926250
+MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
@@ -82,7 +84,7 @@ MojoGrimoire.Interp.writingResult 3422507097810377477
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 10815886924750366515
+MojoGrimoire.Interp.builtinResult 2548396109258192912
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -97,4 +99,6 @@ MojoGrimoire.Interp.numberValue 3097071564593211194
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
 MojoGrimoire.Interp.printLine 1524503029694070141
+
+MojoGrimoire.Interp.currentError 9821998872776261964
 ```

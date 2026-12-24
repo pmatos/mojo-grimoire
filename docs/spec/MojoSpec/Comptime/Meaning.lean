@@ -32,7 +32,9 @@ Arguments in brackets after anything else are an error.
 :::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
-functions of the file. What follows it is read from the left. A field of a
+functions of the file. What follows it is read from the left. When several
+functions share a name, brackets after it name one that has parameters in
+brackets: `f[Int]`. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
 be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
@@ -62,11 +64,11 @@ MojoGrimoire.Comptime.functionValue 13921283171638293354
 
 MojoGrimoire.Comptime.applied 13139205371811452665
 
-MojoGrimoire.Comptime.headOf 5557197975825591304
+MojoGrimoire.Comptime.headOf 4528301552043329904
 
 MojoGrimoire.Comptime.memberMeaning 10557979583023248544
 
-MojoGrimoire.Comptime.knownStep 2934294894673391370
+MojoGrimoire.Comptime.knownStep 14274100587947696081
 
 MojoGrimoire.Comptime.meaningStep 5885946558280838058
 

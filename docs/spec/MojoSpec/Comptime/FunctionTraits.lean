@@ -34,12 +34,11 @@ second, even where the function has another default value or none.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.thinText 6169799324351638182
 
 MojoGrimoire.Comptime.traitType? 11680690473843793066
 
-MojoGrimoire.Comptime.traitOf 6693359355703213977
+MojoGrimoire.Comptime.traitOf 203963315332486222
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 

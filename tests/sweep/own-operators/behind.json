@@ -75,6 +75,7 @@
     "own-operators/random_38": 2047,
     "own-operators/random_39": 2047,
     "own-operators/random_4": 2047,
+    "own-operators/random_40": 2047,
     "own-operators/random_41": 2047,
     "own-operators/random_42": 2047,
     "own-operators/random_43": 2047,
@@ -85,7 +86,6 @@
     "own-operators/random_8": 2047,
     "own-operators/rf_matmul": 2047,
     "own-operators/static_op": 2047,
-    "own-operators/tr_op_default": 2047,
-    "own-operators/variadic_op": 2047
+    "own-operators/tr_op_default": 2047
   }
 }

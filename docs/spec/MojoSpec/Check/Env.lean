@@ -206,7 +206,7 @@ its convention.
 ```pins
 MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 5324369628345262979
+MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -220,7 +220,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 9181452774549476312
 
-MojoGrimoire.Check.methodSig 5622294511398875794
+MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 

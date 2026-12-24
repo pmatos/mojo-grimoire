@@ -25,7 +25,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 the blocks reads. -/
 def usesOf (sc : Scope) (blocks : List (List Stmt)) : List Stmt :=
   let reads (x : Name) := blocks.any fun ss => (Stmt.blockReadsFirst x ss).1
-  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x).map (·.1)
+  let made (x : Name) := sc.within.params.any fun p => p.name == x && p.conv == .out
+  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x && !made x).map (·.1)
   xs.eraseDups.map fun x => .discard (.place (.var x))
 
 /-- A condition that is false, but not known to be before the program runs. -/
@@ -140,6 +141,13 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
   pure (if done.goesOn then { done with out := done.out ++ uses, scope := uses.foldl Scope.after done.scope }
     else { done with out := uses ++ done.out })
 
+/-- The block `ss` of a handler with the variable of its error first, before the
+checks of what the type of the handler needs. -/
+def errorFirst (ss : List Stmt) : List Stmt :=
+  match ss.span fun s => !(s matches .decl _ _ (some (.call "$caught" _))) with
+  | (checks, x :: rest) => x :: checks ++ rest
+  | _ => ss
+
 /-- One step of the reading of a statement. -/
 def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   let simple (s : Stmt) : Read := { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
@@ -234,7 +242,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let block (cond : Expr) (ss : List Stmt) : M (List Stmt) := do
       if ss.isEmpty then return []
       let ss ← r.block (sc.inside fun rest => .ifElse cond rest []) ss
-      pure (if ss.isEmpty then [.pass] else ss)
+      pure (if ss.isEmpty then [.pass] else if c matches .call "$except" _ then errorFirst ss else ss)
     let s : Stmt ← match ← decided? n (plainNorm c' true).truth? with
       | some true => pure (.ifElse (.bool true) (← block c' a) [])
       | some false => pure (.ifElse (.bool true) (← block c' b) [])
