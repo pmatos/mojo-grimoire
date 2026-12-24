@@ -53,9 +53,10 @@ def Parts.struct? : Parts → Option Name
   | .done s => some s
   | .field _ _ r => r.struct?
 
-/-- A struct of the program that values of it need no function to move, copy or end. -/
+/-- A struct of the program that values of it need no function to move, copy or end, and that
+names no origins. -/
 def plainStruct (p : Program) (s : Name) : Option StructDecl := (p.structs.find? (·.name == s)).filter fun sd =>
-  sd.deinit.isNone && sd.copyInit.isNone && sd.moveInit.isNone && !sd.registerPassable
+  sd.deinit.isNone && sd.copyInit.isNone && sd.moveInit.isNone && !sd.registerPassable && !s.endsWith "}"
 
 /-- The fields of the struct `s`, whose parts `of` gives for a type. -/
 def fieldParts (of : Ty → Option Parts) (s : Name) : List (Name × Ty) → Option Parts

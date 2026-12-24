@@ -127,9 +127,9 @@ theorem nestedParamsShare :
     ParamCells nested [⟨.read, "o", .struct "Outer"⟩, ⟨.read, "p", .struct "Inner"⟩]
       #[record] [wholeArg, fieldArg] := by
   have inside : WholeValue nested (.struct "Inner") field :=
-    .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)
+    .struct (sd := inner) ⟨rfl, by decide +kernel⟩ (.cons (.scalar (.int 3)) .nil)
   have outside : WholeValue nested (.struct "Outer") record :=
-    .struct (sd := outer) rfl (.cons inside .nil)
+    .struct (sd := outer) ⟨rfl, by decide +kernel⟩ (.cons inside .nil)
   have tail : ParamCells nested [⟨.read, "p", .struct "Inner"⟩] #[record] [fieldArg] :=
     (ParamCells.nil nested #[record]).cons rfl fieldRef field rfl rfl (.inl inside)
       (.inr ⟨.inl ⟨rfl, "Inner", rfl⟩, by simp, "Outer", [("inner", field)], rfl⟩) (by simp)
@@ -151,7 +151,7 @@ theorem mutableOverlap :
 theorem forwardedField (name : Name) :
     ArgAt nested [wholeArg] #[record] ⟨.read, name, .struct "Inner"⟩ (.place fieldRef) :=
   .inr (.inl ⟨.inl ⟨rfl, "Inner", rfl⟩, ⟨wholeArg, .head _, rfl, List.nil_prefix⟩, ⟨"Outer", [("inner", field)], rfl⟩,
-    field, rfl, .struct (sd := inner) rfl (.cons (.scalar (.int 3)) .nil)⟩)
+    field, rfl, .struct (sd := inner) ⟨rfl, by decide +kernel⟩ (.cons (.scalar (.int 3)) .nil)⟩)
 
 private def pair : List Param :=
   [⟨.read, "p", .struct "Inner"⟩, ⟨.read, "q", .struct "Inner"⟩]

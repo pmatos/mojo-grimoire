@@ -83,7 +83,7 @@ theorem evalCall_print {prog : Program} {ctx : EvalContext prog} {vars : List Va
         (dropAll prog j env []) (Interp.finishCall (destroy prog j) (dropAll prog j env) [] [] discard ⟨[], []⟩ [] 0 [])
         (loadGetter prog j env)) m (fun r store => r = .value .none ∧ OverwritesAt ctx.fields env m.store store) := by
       unfold writingResult
-      have noWrite : ("print" == Check.stringWrite) = false := by decide
+      have noWrite : Check.writesText "print" = false := by decide +kernel
       have noText : ("print" == "String") = false := by decide
       rw [printLine_plain bare]
       simp only [noWrite, noText, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]

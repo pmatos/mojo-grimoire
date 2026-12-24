@@ -9,11 +9,11 @@ namespace MojoGrimoire.Check.TempPrefixPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
-def OriginType (p : Program) (t : Ty) : Prop := ∃ env e, ∃ (sig : Signature), ∃ args os, refCallee p env e = some (sig,args) ∧ sig.origin = some os ∧ ∃ prm ∈ sig.params, prm.name ∈ os ∧ prm.ty = t
+def OriginType (p : Program) (t : Ty) : Prop := ∃ env e, ∃ (sig : Signature), ∃ args os, refCallee p env e = some (sig,args) ∧ sig.origin = some os ∧ ∃ prm ∈ sig.params, prm.name ∈ originRoots os ∧ prm.ty = t
 
 def paramTypes (p : Program) (env : TyEnv) (e : Expr) : List (Option Ty) :=
   match refCallee p env e with
-  | some (⟨_,params,_,some os,_⟩,_) => tempParams os params
+  | some (⟨_,params,_,some os,_⟩,_) => tempParams (originRoots os) params
   | _ => []
 
 theorem paramTypes_permitted (p : Program) (env : TyEnv) (e : Expr) (t : Ty) (mem : some t ∈ paramTypes p env e) : OriginType p t := by
@@ -35,12 +35,13 @@ theorem paramTypes_permitted (p : Program) (env : TyEnv) (e : Expr) (t : Ty) (me
 
 inductive Allocates (prog : Program) (start : Temps) : Temps → Prop where
   | same : Allocates prog start start
-  | issue {n cells} (before : Allocates prog start (n,cells)) (ty : Ty) (allowed : OriginType prog ty) : Allocates prog start (n+1,(n,ty)::cells)
+  | issue {n cells} (before : Allocates prog start (n,cells)) (env : TyEnv) (a : Expr) (ty : Ty) (allowed : OriginType prog ty) :
+      Allocates prog start (n+1,(n,givenTy prog env ty a)::cells)
 
 theorem Allocates.trans {prog : Program} {a b c : Temps} (ab : Allocates prog a b) (bc : Allocates prog b c) : Allocates prog a c := by
   induction bc with
   | same => exact ab
-  | issue _ ty allowed ih => exact ih.issue ty allowed
+  | issue _ env a ty allowed ih => exact ih.issue env a ty allowed
 
 theorem preserves (p : Program) (env : TyEnv) (o : Option Ty) (a next : Expr) (acc : Temps) (permit : ∀ t, o = some t → OriginType p t) :
   Allocates p acc (wrapTemp p env o a next acc).2 := by
@@ -49,7 +50,7 @@ theorem preserves (p : Program) (env : TyEnv) (o : Option Ty) (a next : Expr) (a
   | some t =>
     cases flag : isTempArg p env a
     · simpa only [wrapTemp,flag,Bool.false_eq_true,ite_false] using Allocates.same (prog := p) (start := acc)
-    · simpa only [wrapTemp,flag,ite_true] using Allocates.issue (prog := p) (start := acc) .same t (permit t rfl)
+    · simpa only [wrapTemp,flag,ite_true] using Allocates.issue (prog := p) (start := acc) .same env a t (permit t rfl)
 
 /-- Naming the hidden variables of the subscripts read late allocates only
 origin types of the argument parameters. -/
@@ -81,12 +82,12 @@ theorem tempName_injective {a b : Nat} (h : tempName a = tempName b) : a = b := 
 theorem Allocates.counters {p : Program} {a b : Temps} (h : Allocates p a b) : a.1 ≤ b.1 := by
   induction h with
   | same => exact Nat.le_refl _
-  | issue _ _ _ ih => exact Nat.le_succ_of_le ih
+  | issue _ _ _ _ _ ih => exact Nat.le_succ_of_le ih
 
 theorem Allocates.bounded {p : Program} {start : Nat} {b : Temps} (h : Allocates p (start,[]) b) : ∀ d ∈ b.2, d.1 < b.1 := by
   induction h with
   | same => simp
-  | issue h ty _ ih =>
+  | issue h _ _ ty _ ih =>
     intro d mem
     rcases List.mem_cons.mp mem with rfl | earlier
     · exact Nat.lt_succ_self _

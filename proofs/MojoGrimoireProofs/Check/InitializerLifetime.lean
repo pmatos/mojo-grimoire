@@ -41,9 +41,9 @@ theorem DeclaredPath.valid {prog : Program} {t : Ty} {q : Path}
 /-- Writing a declared part of a receiver preserves the links between
 its uninitialized parts, its held parts and its pieces. -/
 theorem assigned_linked {prog : Program} {v : VarState} {q : Path}
-    (ok : checkProgram prog = .ok ()) (linked : PartsLinked prog 0 v)
-    (path : DeclaredPath prog v.ty q) : PartsLinked prog 0 (receiverAssigned prog v q) :=
-  PartsLinked.assignedRecord (accepted_fields_distinct ok) linked path.valid
+    (ok : checkProgram prog = .ok ()) (named : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false)
+    (linked : PartsLinked prog 0 v) (path : DeclaredPath prog v.ty q) : PartsLinked prog 0 (receiverAssigned prog v q) :=
+  PartsLinked.assignedRecord (accepted_fields_distinct ok named) linked path.valid
 
 /-- A write leaves something held. If any uninitialized part remained,
 it and the held part would prevent the lifetime from ending. -/

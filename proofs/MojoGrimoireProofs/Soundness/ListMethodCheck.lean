@@ -35,7 +35,7 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
   have clean : gettersHaveCleanup prog args = false :=
     scalarGettersCleanup prog
       (opActuals_of_args ((opArgs_eq_all prog P args).trans (List.all_eq_true.mpr fields)) [])
-  rw [Check.methodCall_listRoot prog ref x name args u r params generic typing check plain clean noDrops
+  rw [Check.methodCall_listRoot prog ref x name args u r params generic typing check plain (fragment.2.2.2.refs name) clean noDrops
     (scalarTakenArgs params places)]
   apply CheckReads.bind (CheckReads.ofReadOnly (Check.passedPlace_readonly prog .mutable (.var x)) s)
   intro recv _
@@ -50,14 +50,14 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
     rw [Check.passPlace_mutable]
     have read := listVarReads (s := booked s k) (prog := prog) ⟨mode.phase, mode.quiet⟩ found access
     rw [scalarCheckVariableRead] at read
-    apply passedReads fun t s r h => failsNext (fun _ => Check.expectBound_pointer h (list ▸ whole.plain v
-      (List.mem_of_find?_eq_some found))) s r
+    apply passedReads fun t s r h => failsNext (fun _ => Check.expectBound_pointer (target := .list u) h (list ▸ whole.plain v
+      (List.mem_of_find?_eq_some found)) nofun) s r
     apply CheckReads.bind read
     rintro _ ⟨rfl, init⟩
     apply CheckReads.bind (P := fun _ => v.access.canChange = true)
       ((requireMutableReads (.var x) fit (booked s k)).weaken fun _ change => change v found)
     intro _ change
-    exact (CheckReads.ofReadOnly (Check.RefFacts.expectBound_readonly fit _ _) _).weaken fun _ _ => ⟨canChange_readOnly change, init⟩
+    exact (CheckReads.ofReadOnly (Check.RefFacts.expectBound_readonly prog fit _ _) _).weaken fun _ _ => ⟨canChange_readOnly change, init⟩
   apply CheckReads.operation (P := fun pair => (v.access ≠ .readOnly ∧ (Strict s → initialized v.uninit [] = true)) ∧ Q pair.2)
   · rw [booking]
     apply CheckReads.bind (CheckReads.rejectMisfit _ _ _)
@@ -119,7 +119,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
     (known : methodSig prog (.list u) name args.length =
       .ok ⟨some ⟨.mutable, "self", .list u⟩, params, r, none, generic⟩)
     (result : holdsPointer r = false)
-    (parameter : ∀ prm ∈ params, ArgParam prog prm)
+    (parameter : ∀ prm ∈ params, ArgParam prog prm ∧ ∀ u, prm.ty ≠ .struct u)
     (convention : ∀ prm ∈ params, prm.conv = .read ∨ prm.conv = .owned)
     (fields : ∀ e ∈ args, opArg prog P e = true)
     (typed : ∀ a ∈ args, ∀ k ref, CheckReads (checkExprAs prog ref a) (booked s k) (ScalarTypedAs prog (Strict s) s.vars a))
@@ -129,7 +129,7 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
         ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty) := by
   intro c t s' ok
   rw [Check.checkExprAs_listRoot (s := {s with changes := c}) ref plain found list known,
-    Check.settledSig_plain prog _ _ result fun prm mem => (parameter prm mem).2.2.2, pure_bind] at ok
+    Check.settledSig_plain prog _ _ result fun prm mem => (parameter prm mem).1.2.2.2, pure_bind] at ok
   have changed : changedArgs prog (⟨.mutable, "self", .list u⟩ :: params) (.place (.var x) :: args) =
       pure [.var x] := by
     rw [Check.changedArgs_cons, Check.changedArgs_readOwned prog params args convention]
@@ -142,9 +142,10 @@ theorem checkedListRootMethod {prog : Program} {s : Check.State} {x name : Name}
       ∀ a prm, (a, prm) ∈ args.zip params → ScalarTypedAs prog (Strict s) s.vars a prm.ty ∧
         (prm.conv = .mutable → ∃ x, a = .place (.var x)) ∧ MutArgChangeable s.vars a prm) := fun fit k =>
     ScalarCheck.scalarArguments (s := booked s k) fragment locals fit ordinary .value nofun
-    params.length args.length params args parameter fields noMutable fun a mem k' ref => typed a mem k' ref
+    params.length args.length params args (fun prm mem => (parameter prm mem).1)
+    (fun prm mem => (parameter prm mem).2) fields noMutable fun a mem k' ref => typed a mem k' ref
   have facts := methodCall_listReads (v := v) (r := r) (generic := generic) (ref := ref)
-    mode fragment locals.varOrigins found list access parameter fields changed (ownArgs prog args) check checked plain c t s' ok
+    mode fragment locals.varOrigins found list access (fun prm mem => (parameter prm mem).1) fields changed (ownArgs prog args) check checked plain c t s' ok
   obtain ⟨state, type, init, _, length, argument⟩ := facts
   exact ⟨state, type, init, length, fun a prm mem => (argument a prm mem).1⟩
 
@@ -160,7 +161,7 @@ theorem checkedListMethodLocal {prog : Program} {s : Check.State} {x name : Name
     (known : ∀ u, methodSig prog (.list u) name args.length =
       .ok ⟨some ⟨.mutable, "self", .list u⟩, params u, result u, none, generic⟩)
     (plainResult : ∀ u, (u = .int ∨ u = .bool) → holdsPointer (result u) = false)
-    (parameter : ∀ u, (u = .int ∨ u = .bool) → ∀ prm ∈ params u, ArgParam prog prm)
+    (parameter : ∀ u, (u = .int ∨ u = .bool) → ∀ prm ∈ params u, ArgParam prog prm ∧ ∀ u, prm.ty ≠ .struct u)
     (convention : ∀ u, ∀ prm ∈ params u, prm.conv = .read ∨ prm.conv = .owned)
     (fields : ∀ e ∈ args, opExpr prog P e = true ∧ opListUses prog L R e = true)
     (ordinary : OrdinaryCallee name) (plain : Check.PlainListMethod name) :
@@ -198,7 +199,7 @@ theorem checkedAppend {prog : Program} {s : Check.State} {x : Name} {e : Expr}
     (fun u elem prm mem => ?_)
     (fun u prm mem => ?_) (fun a mem => ?_) append_ordinary Check.append_plain).weaken ?_
   · rw [List.mem_singleton.mp mem]
-    exact .owned rfl (by rcases elem with rfl | rfl <;> exact ⟨rfl, rfl⟩)
+    exact ⟨.owned rfl (by rcases elem with rfl | rfl <;> exact ⟨rfl, rfl⟩), by rcases elem with rfl | rfl <;> exact nofun⟩
   · rw [List.mem_singleton.mp mem]
     exact .inr rfl
   · rw [List.mem_singleton.mp mem]
@@ -236,7 +237,7 @@ theorem checkedPopIndex {prog : Program} {s : Check.State} {x : Name} {e : Expr}
     (fun u elem prm mem => ?_)
     (fun u prm mem => ?_) (fun a mem => ?_) pop_ordinary Check.pop_plain).weaken ?_
   · rw [List.mem_singleton.mp mem]
-    exact .scalar rfl
+    exact ⟨.scalar rfl, nofun⟩
   · rw [List.mem_singleton.mp mem]
     exact .inl rfl
   · rw [List.mem_singleton.mp mem]

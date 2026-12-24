@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.Sequences
+import MojoGrimoireProofs.Soundness.Ended.Writers
 
 /-!
 What `print` writes in both runs.
@@ -130,7 +130,7 @@ theorem written_unmarked {args : List Expr} {ls : List (Option Late)} (k : writt
 theorem printLine_unmarked {operand : Expr → EvalM Operand} {load : Operand → EvalM Value} {args : List Expr} {call : GetterCall}
     (plain : Unmarked args) : printLine operand load args call = (do
       turn
-      let w ← writtenParts operand load args call
+      let w ← writtenParts operand load args call .buffer
       emit (w.1 " " "\n")
       Pure.pure w.2) := by
   have output : splitOutput args = (args, none) := by
@@ -148,45 +148,29 @@ theorem printLine_unmarked {operand : Expr → EvalM Operand} {load : Operand �
 /-- The rank of what `writtenParts` reads. -/
 def partRank : String ⊕ Operand → Nat | .inr o => o.rank | .inl _ => 2
 
-/-- The end of `writtenParts`: the text that the values write, and the temporaries among them. -/
-def writtenEnd (call : GetterCall) (layout : Option TextLayout) (vs : List (String ⊕ (Value × Option Bool))) :
-    EvalM ((String → String → String) × List Value) := do
-  let made (literal : Bool) := vs.filterMap fun
-    | .inr (v, some l) => if l == literal then some v else none
-    | _ => none
-  let parts ← vs.mapM fun
-    | .inl t => Pure.pure t
-    | .inr (v, _) => writeValue call v
-  Pure.pure (fun sep stop => (layout.getD {}).text sep stop parts, made false ++ made true)
+/-- The end of `writtenParts` for `print`: the text that the values write, and the temporaries among them. -/
+def writtenEnd (call : GetterCall) (vs : List Written) : EvalM ((String → String → String) × List Value) := do
+  let parts ← vs.mapM fun v => writtenText call .buffer v.value
+  Pure.pure (fun sep stop => TextLayout.text {} sep stop parts, writtenTemps vs)
 
 theorem writtenParts_eq {operand : Expr → EvalM Operand} {load : Operand → EvalM Value} {args : List Expr} {call : GetterCall}
-    (e : splitLayout args = (none, args)) : writtenParts operand load args call = (do
+    (e : splitLayout args = (none, args)) : writtenParts operand load args call .buffer = (do
       let os ← args.mapM (partOf operand)
       let vs ← loadFirst partRank (shownPart load) os (stage := fun
         | .inr o => do Pure.pure ((← stageWith call o).map Sum.inr)
         | .inl _ => Pure.pure none)
-      writtenEnd call none vs) := by
+      writtenEnd call vs) := by
+  have sink : (Sink.buffer != Sink.text) = true := rfl
   unfold writtenParts
   rw [e]
-  simp only [pure_bind, bind_pure]
+  simp only [sink, ite_true, pure_bind, bind_pure, Interp.writtenArgs, bind_assoc]
   rfl
 
-theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : List Value} (e : Each Shows vs ws) :
-    ∃ made, (∀ call, writtenEnd call none vs =
-      Pure.pure (fun sep stop => TextLayout.text {} sep stop (ws.map fun w => w.narrow.show), made)) ∧ ∀ v ∈ made, Flat v := by
-  have parts (call : GetterCall) : (vs.mapM fun | .inl t => Pure.pure t | .inr (v, _) => writeValue call v : EvalM (List String)) =
-      Pure.pure (ws.map fun w => w.narrow.show) := by
-    induction e with
-    | nil => rfl
-    | cons sh _ ih =>
-      obtain ⟨f, m, rfl⟩ := sh
-      rw [List.mapM_cons, ih]
-      simp only [f.narrow.written, pure_bind, List.map_cons]
-  unfold writtenEnd
-  simp only [parts, pure_bind]
-  refine ⟨_, fun _ => rfl, fun v hv => ?_⟩
+/-- The temporaries among flat values are flat. -/
+theorem writtenTemps_flat {vs : List Written} {ws : List Value} (e : Each Shows vs ws) : ∀ v ∈ writtenTemps vs, Flat v := by
+  intro v hv
   have flat : ∀ m v, Sum.inr (v, m) ∈ vs → Flat v := by
-    clear parts hv
+    clear hv
     induction e with
     | nil => simp
     | cons sh _ ih =>
@@ -195,7 +179,7 @@ theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : Li
       cases hv with
       | head => exact f.narrow
       | tail _ hv => exact ih m' v hv
-  simp only [List.mem_append, List.mem_filterMap] at hv
+  simp only [writtenTemps, List.mem_append, List.mem_filterMap] at hv
   rcases hv with ⟨a, m, e⟩ | ⟨a, m, e⟩ <;>
   · split at e
     · split at e
@@ -203,11 +187,32 @@ theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : Li
       · cases e
     · cases e
 
+omit [NoCopies q] [NoCopies prog] in
+/-- Both runs write the same texts for the same values. -/
+theorem simTexts {vs Vs : List Written} {ws : List Value} (e : Each Shows vs ws) (E : Each Shows Vs ws) (call : GetterCall)
+    (call' : Nat → GetterCall) : ∀ {s S : St}, Good s S → Scope s.store S.store h env →
+    Sim t T (vs.mapM fun v => writtenText call .buffer v.value) (fun N => Vs.mapM fun v => writtenText (call' N) .buffer v.value) s S
+      fun a A s' S' => a = A ∧ Moves h h env s.store S.store s'.store S'.store := by
+  induction e generalizing Vs with
+  | nil => cases E; intro s S g sc; exact .pure g ⟨rfl, .refl sc⟩
+  | cons sh _ ih =>
+    obtain ⟨f, m, rfl⟩ := sh
+    cases E with
+    | cons sh' E =>
+      obtain ⟨-, m', rfl⟩ := sh'
+      intro s S g sc
+      simp only [List.mapM_cons]
+      refine (simText f.narrow g sc call call').bind fun a A s' S' g' ⟨e, e', m₁⟩ => ?_
+      subst e e'
+      refine (ih E g' m₁.scope).bind fun a A s'' S'' g'' ⟨e, m₂⟩ => ?_
+      subst e
+      exact .pure g'' ⟨rfl, m₁.trans m₂⟩
+
 /-- What `print` writes and what it leaves to end. -/
 theorem writtenStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List (Option Late)}
     (k : written q h args = some (h', ls)) (k' : loads ls h' = some h'') (g : Good s S) (sc : Scope s.store S.store h env)
-    (call : GetterCall) (call' : Nat → GetterCall) : Sim t T (writtenParts (evalOperand q n env) (loadOperand q n env) args call)
-      (fun N => writtenParts (evalOperand (stripProgram q) N env) (loadOperand (stripProgram q) N env) (stripExprs args) (call' N)) s S
+    (call : GetterCall) (call' : Nat → GetterCall) : Sim t T (writtenParts (evalOperand q n env) (loadOperand q n env) args call .buffer)
+      (fun N => writtenParts (evalOperand (stripProgram q) N env) (loadOperand (stripProgram q) N env) (stripExprs args) (call' N) .buffer) s S
       fun r r' s' S' => r.1 = r'.1 ∧ (∀ v ∈ r.2, Flat v) ∧ (∀ v ∈ r'.2, Flat v) ∧ Moves h h'' env s.store S.store s'.store S'.store := by
   simp only [writtenParts_eq (written_layout k).1, writtenParts_eq (written_layout k).2]
   refine (operandsStep O (At := fun x o => x = .inr o) args k (fun a _ _ _ _ _ _ acc _ => ⟨⟨_, partOf_operand (operand_plain acc).1.1, fun _ => rfl⟩,
@@ -217,11 +222,10 @@ theorem writtenStep {n : Nat} (O : OperandOk q n) {args : List Expr} {ls : List 
   refine (loadsStep (P := Shows) (P' := Shows) (fun a A g sc p k => by subst a A; exact simPart g sc p k n) ps g m.scope k').bind
     fun vs Vs s'' S'' g₂ ⟨⟨ws, _, _, e, E⟩, e', f⟩ => ?_
   subst e'
-  obtain ⟨made, w, flat⟩ := writtenEnd_flat e
-  obtain ⟨made', w', flat'⟩ := writtenEnd_flat E
-  rw [w call]
-  simp only [w']
-  exact .pure g₂ ⟨rfl, flat, flat', m.trans f.moves⟩
+  unfold writtenEnd
+  refine (simTexts e E call call' g₂ f.scope).bind fun a A s₃ S₃ g₃ ⟨same, m₃⟩ => ?_
+  subst same
+  exact .pure g₃ ⟨rfl, writtenTemps_flat e, writtenTemps_flat E, (m.trans f.moves).trans m₃⟩
 
 theorem destroyWritten_flat {vs : List Value} (flat : ∀ v ∈ vs, Flat v) (call : GetterCall) : destroyWritten call vs = Pure.pure () := by
   unfold destroyWritten

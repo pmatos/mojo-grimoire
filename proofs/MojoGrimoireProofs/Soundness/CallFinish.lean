@@ -60,7 +60,7 @@ theorem calleeErrors {prog : Program} {f : Name} (plain : PlainErrors prog) (ord
   split at found
   · next sd struct =>
     rw [ordinary.struct] at struct
-    unfold findStruct at struct
+    simp only [findStruct] at struct
     split at struct
     · next first =>
       cases struct
@@ -264,7 +264,7 @@ theorem finishReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
     Check.forM_checkArgLiteralDrops_other prog args noDrops, taken, List.forIn_nil,
     scalarBackDrops sig.params args noDrops fun a mem => (actualStill (all a mem)).1,
     Check.refResult_none prog asRef args origin]
-  refine raiseReads mode.quiet (calleeErrors fragment.2.2 ordinary) (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
+  refine raiseReads mode.quiet (calleeErrors fragment.2.2.1 ordinary) (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
   · rw [Check.recheckArgs_eq]
     exact CheckReads.bind (recheckLocsReads prog _ ks) fun _ _ => scalarRecheckLiterals prog _ args _ places
   apply CheckReads.bind (scalarChangedArgs (s := s) fragment sig.params args params places)

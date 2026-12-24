@@ -30,19 +30,61 @@ theorem Value.put_append {v part w next : Value} {path rest : List Step}
         obtain ⟨old, found, sub⟩ := Option.bind_eq_some_iff.mp get
         simp [Value.put, found, ih sub]
 
+/-- Changing a known field of a whole struct keeps the same ordered, typed
+fields when the replacement has the field's type. -/
+theorem WholeFields.modify {prog : Program} {f : Name} {u : Ty} {change : Value → Option Value}
+    (update : ∀ old, WholeValue prog u old → ∃ w, change old = some w ∧ WholeValue prog u w) :
+    {ds : List (Name × Ty)} → {fs : List (Name × Value)} → WholeFields prog ds fs →
+    (ds.find? (·.1 == f)).map (·.2) = some u → (ds.map Prod.fst).Nodup →
+    ∃ old w, fs.lookup f = some old ∧ change old = some w ∧
+      WholeFields prog ds (fs.map fun (g, v) => if g == f then (g, w) else (g, v))
+  | _, _, .nil, declared, _ => by simp at declared
+  | _, _, .cons (x := x) (v := v) (fs := fs) head tail, declared, distinct => by
+    simp only [List.map_cons, List.nodup_cons] at distinct
+    by_cases same : x = f
+    · subst same
+      simp only [List.find?_cons, beq_self_eq_true, Option.map_some, Option.some.injEq] at declared
+      subst declared
+      obtain ⟨w, changed, newHead⟩ := update v head
+      have fresh : x ∉ fs.map Prod.fst := tail.initializerFields.names ▸ distinct.1
+      refine ⟨v, w, by simp [List.lookup], changed, ?_⟩
+      simp only [List.map_cons, beq_self_eq_true, ite_true, preserveOtherFields fs fresh w]
+      exact .cons newHead tail
+    · simp only [List.find?_cons, beq_false_of_ne same] at declared
+      obtain ⟨old, w, look, changed, fields⟩ := WholeFields.modify update tail declared distinct.2
+      refine ⟨old, w, by simp [List.lookup, beq_false_of_ne (Ne.symm same), look], changed, ?_⟩
+      simp only [List.map_cons, beq_false_of_ne same, Bool.false_eq_true, ite_false]
+      exact .cons head fields
+
+/-- Writing a whole value at a declared path of a whole value gives a whole value. -/
+theorem WholeValue.putPath {prog : Program} {t u : Ty} {path : List Step} (typed : FieldPath prog t path u)
+    (distinct : ∀ sd ∈ prog.structs, sd.name.endsWith "}" = false → (sd.fields.map Prod.fst).Nodup) :
+    ∀ {v w}, WholeValue prog t v → WholeValue prog u w → ∃ v', v.put path w = some v' ∧ WholeValue prog t v' := by
+  induction typed with
+  | nil => exact fun _ whole => ⟨_, rfl, whole⟩
+  | @field s sd f t u rest found declared typed ih =>
+    intro v w before whole
+    cases before with
+    | scalar scalar => cases scalar
+    | struct found' fields =>
+      cases found.unique found'
+      obtain ⟨old, updated, lookup, updatedField, updatedFields⟩ :=
+        WholeFields.modify (fun _ field => ih field whole) fields
+          (declaredTy_some.mp declared).1 (distinct sd found.mem (found.name ▸ found.2))
+      refine ⟨_, ?_, .struct found updatedFields⟩
+      simp only [Value.put, lookup]
+      change (old.put rest w).bind _ = _
+      rw [updatedField]
+      rfl
+
 variable {prog : Program} {s : Name} {path : Path} {t : Ty} {v w : Value} {m : Machine} {base : Ref}
 
-/-- A whole value has no pending parts. Filling a declared field with a
-whole value leaves no pending parts, so the result is whole too. -/
+/-- Filling a declared field of a whole struct with a whole value gives a
+whole struct. -/
 theorem WholeValue.setField (before : WholeValue prog (.struct s) v) (ok : checkProgram prog = .ok ())
     (declared : FieldPath prog (.struct s) (path.map Step.field) t) (whole : WholeValue prog t w) :
-    ∃ next, v.put (path.map Step.field) w = some next ∧ WholeValue prog (.struct s) next := by
-  obtain ⟨next, set, typed⟩ :=
-    InitializerValue.setField declared (acceptedFieldsDistinct ok) before.initializerValue whole
-  have ready : ReceiverPathReady prog (.struct s) [] v :=
-    ⟨before.initializerValue, fun _ missing => (initializedPath_not_blank _ _ before.initialized missing).elim⟩
-  have done : ReceiverPathReady prog (.struct s) [] next := ready.set set typed whole
-  exact ⟨next, set, done.whole ok⟩
+    ∃ next, v.put (path.map Step.field) w = some next ∧ WholeValue prog (.struct s) next :=
+  WholeValue.putPath declared (acceptedFieldsDistinct ok) before whole
 
 /-- A machine that has done nothing yet, with the cells `store`. -/
 def freshMachine (store : Array Value) : Machine := ⟨store, #[], 0, .pure [], none, [], none, {}, {}⟩

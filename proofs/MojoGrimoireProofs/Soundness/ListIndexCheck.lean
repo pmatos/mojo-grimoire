@@ -26,7 +26,7 @@ theorem listIndexReads {prog : Program} {s : Check.State} {i : Expr} {Q : Ty →
   · obtain ⟨p, rfl⟩ := place
     rw [checkIndex_place]
     apply CheckReads.misfitBeforeCopies
-    apply ScalarCheck.passedPlace fun t s r h => ScalarCheck.failsFirst (expectArg_pointer h rfl) s r
+    apply ScalarCheck.passedPlace fun t s r h => ScalarCheck.failsFirst (expectArg_pointer (target := .int) h rfl nofun) s r
     apply CheckReads.bind (value true)
     intro t typed
     apply CheckReads.bind (ScalarCheck.expectSame _ .int t (fixed _ typed))
@@ -117,5 +117,32 @@ theorem checkedListElement {prog : Program} {s : Check.State} {L R : List Name} 
       locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
     exact (elemUse mode found access ty scalar list str (fun _ h => ScalarCheck.typed_fixed h) index ref).weaken fun _ ⟨rfl, init, typed⟩ =>
       .elem found access ty scalar init typed
+
+/-- An element of a named list variable holds no pointer. -/
+theorem plainElement {prog : Program} {s : Check.State} {L R : List Name} {P : List (Name × Ty)}
+    {x : Name} {i : Expr} (mode : ScalarMode s) (locals : LocalVars L R P s.vars)
+    (inL : x ∈ L) (notP : P.lookup x = none) (list : ∀ t es, i ≠ .list t es) (str : ∀ a, i ≠ .str a)
+    (index : ∀ ref, CheckReads (checkExprAs prog ref i) s
+      (ScalarTypedAs prog (Strict s) s.vars i)) : ScalarCheck.PlainPlace prog s (.index (.var x) i) := by
+  cases found : s.vars.find? (·.name == x) with
+  | none =>
+    refine ⟨fun c a s' ok => ?_, fun c a s' ok => ?_⟩
+    · exact False.elim (Check.checkIndices_missing (s := {s with changes := c}) found ok)
+    · rw [placeTy_index] at ok
+      obtain ⟨_, _, base, -⟩ := Check.CallInput.bind_success ok
+      rw [placeTy_var] at base
+      obtain ⟨_, _, look, -⟩ := Check.CallInput.bind_success base
+      rw [Check.lookup_run] at look
+      simp only [found] at look
+      cases look
+  | some v =>
+    have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+    obtain ⟨access, u, ty, scalar⟩ :=
+      locals.list (List.mem_of_find?_eq_some found) (name ▸ inL) (by rwa [name])
+    exact ⟨(elemIndicesReads mode found ty list str (fun _ h => ScalarCheck.typed_fixed h) index).weaken fun _ _ => trivial,
+      fun c t s' ok => by
+        rw [Check.placeTy_elem (s := {s with changes := c}) found ty] at ok
+        cases ok
+        exact ⟨rfl, by rcases scalar with rfl | rfl <;> rfl⟩⟩
 
 end MojoGrimoire.Soundness

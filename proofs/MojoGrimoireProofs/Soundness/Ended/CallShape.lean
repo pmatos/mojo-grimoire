@@ -64,7 +64,7 @@ theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = tr
     (k : findFun prog "print" = none) (d : Bool) (n : Nat) :
     ∃ hid, NoTemps hid ∧ evalCall prog (n + 1) env (.call "print" args) pre early post d = nested 1 (do
       turn
-      let w ← writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env)
+      let w ← writtenParts (evalOperand prog n env) (loadOperand prog n env) args (loadGetter prog n env) .buffer
       emit (w.1 " " "\n")
       destroyWritten (loadGetter prog n env) w.2
       dropAll prog n env pre
@@ -84,7 +84,7 @@ theorem evalCall_print {args : List Expr} (plain : plainCallee prog "print" = tr
       (.call "print" args) post).shown).flatten.contains ·) = post := by
     rw [(callTemps_none temps).flat]
     exact List.filter_eq_self.mpr fun _ _ => rfl
-  have noWrite : ("print" == Check.stringWrite) = false := rfl
+  have noWrite : Check.writesText "print" = false := by decide +kernel
   have noString : ("print" == "String") = false := rfl
   rw [evalCall]
   simp only [writes, keep, lateDrops, callEnds, struct, callee, turns, writingResult, noWrite, noString, printLine_unmarked unmarked,

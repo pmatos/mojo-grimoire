@@ -122,12 +122,12 @@ theorem constructRuns {prog : Program} {ctx : EvalContext prog} {vars : List Var
   have parts := cons
   simp only [constructs, Bool.and_eq_true, Option.any_eq_true] at parts
   obtain ⟨-, sd', found', _, part⟩ := parts
-  cases found.unique found'
+  cases found.unique ⟨found', found.2⟩
   rw [noInit] at part
   have fieldTys := (Bool.and_eq_true_iff.mp part).2
   have tys : ∀ d ∈ sd.fields, (d.2 = .int ∨ d.2 = .bool) ∨ ∃ S', d.2 = .struct S' := by
     intro d mem
-    have := (Bool.and_eq_true_iff.mp (List.all_eq_true.mp fieldTys d mem)).1
+    have := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (List.all_eq_true.mp fieldTys d mem)).1).1
     simp only [Bool.or_eq_true, beq_iff_eq] at this
     rcases this with (h | h) | h
     · exact .inl (.inl h)

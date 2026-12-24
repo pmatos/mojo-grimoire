@@ -10,10 +10,10 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- A `read` parameter of a struct type of the program that is not used by
-value. -/
+value and whose name names no origins. -/
 def structParam (prog : Program) (prm : Param) : Bool :=
   prm.conv == .read && match prm.ty with
-    | .struct s => (findStruct prog s).any (!·.registerPassable)
+    | .struct s => !s.endsWith "}" && (findStruct prog s).any (!·.registerPassable)
     | _ => false
 
 /-- The `read` struct parameters of the function `fd`, each with its type. -/
@@ -27,19 +27,24 @@ def placeRoot : Place → Option Name
   | _ => none
 
 /-- Whether `s` is the name of a struct with members of its own beside its
-fields, a type of optional values or the type of a range, or the type of the
-value that the name of a type is. -/
+fields, a type of optional values or the type of a range, the type of the
+value that the name of a type is, or a type that names origins. -/
 def ownMembers (s : Name) : Bool :=
-  isOptionalName s || s == codepointName || (rangeType? (.struct s)).isSome || (typeValue? s).isSome
+  isOptionalName s || s == codepointName || (rangeType? (.struct s)).isSome || (typeValue? s).isSome ||
+    s.endsWith "}"
 
 /-- A struct with no members but its own is no type of the value that a type's name is. -/
 theorem typeValue_of_own {s : Name} (own : ownMembers s = false) : typeValue? s = none := by
   simp only [ownMembers, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at own
-  exact own.2
+  exact own.1.2
+
+/-- A struct with no members but its own names no origins. -/
+theorem ends_of_own {s : Name} (own : ownMembers s = false) : s.endsWith "}" = false :=
+  (Bool.or_eq_false_iff.mp own).2
 
 /-- The type of the place of fields `p` whose variable has the type `t`:
 each field is one that the struct of the type before it declares. An
-element of a tuple is no such field. -/
+element of a tuple is no such field, nor is one that holds a pointer. -/
 def pathTy (prog : Program) (t : Ty) : Place → Option Ty
   | .var _ => some t
   | .field q f => match pathTy prog t q with
@@ -65,14 +70,20 @@ def forwardPlace (prog : Program) (P : List (Name × Ty)) : Expr → Bool
       (pathTy prog t p).any fun u => (u matches .struct _)
   | _ => false
 
-/-- A struct parameter has a struct type. -/
-theorem structParam_ty {prog : Program} {prm : Param} (h : structParam prog prm = true) :
-    ∃ S, prm.ty = .struct S := by
+/-- A struct parameter has a struct type that names no origins. -/
+theorem structParam_own {prog : Program} {prm : Param} (h : structParam prog prm = true) :
+    ∃ S, prm.ty = .struct S ∧ S.endsWith "}" = false := by
   simp only [structParam, Bool.and_eq_true] at h
   have ty := h.2
   split at ty
-  · exact ⟨_, ‹_›⟩
+  · simp only [Bool.and_eq_true, Bool.not_eq_true'] at ty
+    exact ⟨_, ‹_›, ty.1⟩
   · cases ty
+
+/-- A struct parameter has a struct type. -/
+theorem structParam_ty {prog : Program} {prm : Param} (h : structParam prog prm = true) : ∃ S, prm.ty = .struct S :=
+  let ⟨S, ty, _⟩ := structParam_own h
+  ⟨S, ty⟩
 
 /-- A scalar parameter is no struct parameter. -/
 theorem structParam_scalar {prog : Program} {prm : Param} (h : scalarParam prm = true) :
