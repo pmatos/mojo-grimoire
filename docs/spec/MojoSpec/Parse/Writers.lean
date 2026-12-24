@@ -59,9 +59,9 @@ name of one of these methods is `duplicate`.
 ```pins
 MojoGrimoire.Parse.defaultBody 5893673190380344110
 
-MojoGrimoire.Parse.writerDecl 2538867648876508293
+MojoGrimoire.Parse.writerDecl 4829435759674802833
 
-MojoGrimoire.Parse.withWriters 14110839847662659954
+MojoGrimoire.Parse.withWriters 17111894097876365022
 
 MojoGrimoire.Parse.withDefault 6906939044708868177
 ```

@@ -30,7 +30,7 @@ def ownWriter? (prog : Program) (sd : StructDecl) (m : Name := "write_to") : Opt
   sd.methods.find? fun fd => baseName fd.name == m && !fd.raises && fd.result == .noneType && !suppliedRepr fd &&
     match fd.params with
     | [⟨.read, _, .struct s⟩, ⟨.mutable, _, t⟩] =>
-      s == sd.name && t == .struct writerName && !(methodMarkers prog s fd.name).keywordOnly 1
+      heldStruct s == sd.name && t == .struct writerName && !(methodMarkers prog sd.name fd.name).keywordOnly 1
     | _ => false
 
 /-- Whether the struct `sd` declares a method `m` that fits `Writable`'s

@@ -83,7 +83,7 @@ MojoGrimoire.Check.writtenStructs 14487148817243995742
 
 MojoGrimoire.Check.writesUncopyable 12494931878482322875
 
-MojoGrimoire.Check.ownWriter? 11243036664160863087
+MojoGrimoire.Check.ownWriter? 3366014636403671712
 
 MojoGrimoire.Check.suppliedRepr 15509243409238464980
 ```

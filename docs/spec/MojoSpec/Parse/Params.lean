@@ -57,7 +57,7 @@ or end with `*`.
 ```pins
 MojoGrimoire.Parse.conv 14001180501247976811
 
-MojoGrimoire.Parse.params 11811016119465123059
+MojoGrimoire.Parse.params 6842416439297320998
 
 MojoGrimoire.Parse.refConv 15125306067078703035
 

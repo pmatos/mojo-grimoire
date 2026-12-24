@@ -73,6 +73,19 @@ def withDefaults (source : Program) : Program :=
   { withInherited source with structs := source.structs.map fun sd =>
       if sd.trait then sd else StructDecl.withTraitMethods source sd }
 
+/-- The program `p`, in which a writer whose type is a type parameter with the bound
+`Writer` is one of any type (`writesToAny`): each instance of the function
+counts the bytes of a text before it writes them (#2056). -/
+def withAnyWriters (p : Program) : Program :=
+  let one (owner : Option Name) (fd : FunDecl) : FunDecl :=
+    let sig := (signature? p (signatureKey owner fd.name 0)).getD {}
+    let types := (sig.params.filter (·.bounds.contains "Writer")).map fun q => Ty.struct q.name
+    let writers := (fd.params.filter (types.contains ·.ty)).map (·.name)
+    if writers.isEmpty then fd else FunDecl.mapIn id (writesToAny writers) fd
+  { p with
+    funs := p.funs.map (one none)
+    structs := p.structs.map fun sd => if sd.trait then sd else { sd with methods := sd.methods.map (one (some sd.name)) } }
+
 /-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
 def isStaticMethod (p : Program) (key : Name) : Bool :=
   match key.splitOn "." with
