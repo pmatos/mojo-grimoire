@@ -181,7 +181,9 @@ literal, converts the others
 * $`\mathsf{drops}(e; p^*; q^*; r^*)`, which only the destruction of values adds, after
   checking, has the type of $`e`. Its hidden temporary cells are released
   as specified at `endTemps` and `checkBinaryTemps`. A `temp` expression
-  initializes its named cell with the checked value (`checkTemp`).
+  initializes its named cell with the checked value (`checkTemp`). Where
+  $`e` is such an expression itself, $`q^*` was kept for an error alone, and
+  a value in it may be gone already.
 
 In the instantiation phase, each call of a function, an initializer or a
 method that the program declares is recorded once its arguments are

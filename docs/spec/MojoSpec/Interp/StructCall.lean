@@ -74,6 +74,10 @@ store, in these cases:
 - that operation is a call that may raise (`raisesAtTop`), so that $`p` is
   written only when there is a value for it.
 
+What only an error of an operation still needed dies once the operation has
+its result, before that result is stored (`endHeld`). A path may have moved
+such a value away or never made it: then nothing dies.
+
 A value that $`e` takes out of a place always moves. In `a = a`, `a = a^`,
 `h.k = h.k` and `h.k = h.k^` nothing is copied or destroyed: the value moves
 out of its place and back (`assignsSelf`, `storeSelf`).

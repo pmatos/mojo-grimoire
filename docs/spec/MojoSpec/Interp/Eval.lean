@@ -149,7 +149,9 @@ unit at each step; with none left, the run stops with `outOfFuel`.
   the arguments are destroyed, and those in $`r^*` once $`e` is done,
   but the hidden variables among them made in a call's arguments, which
   die with its temporaries (`madeBy`); for
-  an operation that is not a call, all three once it is done, in order. $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
+  an operation that is not a call, all three once it is done, in order.
+  With a second $`\mathsf{drops}` around $`e`, what is in $`q^*` was kept for an
+  error alone, and dies only if it is still there (`endHeld`). $`\mathsf{List}[u](e)` reads its argument as `len` reads its list, and
   is a list of the same elements: values are trees, so this copies each
   element; a temporary argument is destroyed first.
   $`\mathsf{List}[u](e^+)` with more arguments, which validation always
