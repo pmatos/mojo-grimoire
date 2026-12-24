@@ -20,12 +20,6 @@ may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 :::
 
-:::readable MojoGrimoire.Comptime.sameType
-*Rule: equal types.* `T == U` holds when both are one type. For a type parameter
-this is known only when both sides are the same. Otherwise the answer is a
-condition that a claim or a `comptime if` may decide.
-:::
-
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
@@ -49,5 +43,4 @@ MojoGrimoire.Comptime.callStep 3531671544572222467
 
 MojoGrimoire.Comptime.exprStep 16839716886597959474
 
-MojoGrimoire.Comptime.sameType 11876443661277083607
 ```

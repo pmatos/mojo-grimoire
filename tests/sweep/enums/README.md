@@ -80,6 +80,7 @@ says how the new ones were chosen.
 | a value that cannot end | `invalidCase` | case 'a' has non-'Deinitable' payload type ... | `un_ref_payload` |
 | a copy initializer in an enum | `traitConformance` | trivial types must not declare explicit copy constructors; ... | `en_copyinit` |
 | `.a` where no type is known | `caseWithoutType` | cannot resolve inferred member without a contextual type | `en_dot_noctx` |
+| `.a(x)` for a value of a type without cases | `caseWithoutType` | the same; on a `Bool`, `unknownAttribute` | `p_dot_int_held`, `p_dot_bool_held`, `match_dot` |
 | a pattern of another type's case | `invalidPattern` | cannot match value of type 'E' against enum case of type 'K' | `en_pat_other` |
 | a pattern for no case | `unknownAttribute` | 'zz' is not a case of 'E' | `en_pat_unknown`, `un_pat_unknown` |
 | a value for an enum's case | `invalidPattern` | enum case 'a' has no associated value | `en_pat_parens` |

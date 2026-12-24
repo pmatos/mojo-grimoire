@@ -9,7 +9,6 @@ import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
 import MojoSpec.Core.Optional
-import MojoSpec.Core.StaticTuple
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
 import MojoSpec.Core.Comprehension
@@ -125,6 +124,7 @@ import MojoSpec.Parse.Generics
 import MojoSpec.Parse.DefaultValues
 import MojoSpec.Check.Binding
 import MojoSpec.Parse.BoundCalls
+import MojoSpec.Parse.GenericArgs
 import MojoSpec.Parse.Callees
 import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.Subscripts
@@ -163,8 +163,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.StaticTuple "The types of static tuples" MojoSpec.Core.StaticTuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Library "Types that Mojo itself describes" MojoSpec.Core.Library (level := 1)}
 
@@ -377,6 +375,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Binding "Binding arguments to parameters" MojoSpec.Check.Binding (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.GenericArgs "The arguments of a generic call" MojoSpec.Parse.GenericArgs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BoundCalls "The types of bound calls" MojoSpec.Parse.BoundCalls (level := 1)}
 

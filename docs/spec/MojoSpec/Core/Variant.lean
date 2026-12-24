@@ -41,7 +41,7 @@ does not list is a call of a function that fails when it is instantiated.
 
 ```pins
 
-MojoGrimoire.Core.variantField 5476316189002615277
+MojoGrimoire.Core.variantField 11987498694131061655
 
 MojoGrimoire.Core.isVariantName 5774412850560009627
 

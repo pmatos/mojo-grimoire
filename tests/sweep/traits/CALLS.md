@@ -24,7 +24,5 @@ code (#1814). They explain the recorded result of every probe `sz_*`, `sg_*`,
     `sm_no_deinit`), and only the argument gives the type, never the brackets
     of the call (`sm_explicit*` are `arityMismatch`, `sm_with_param`).
 
-13. **Elements that give a type parameter.** A parameter `xs: List[T]` or
-    `Array[T, 2]` takes `T` from the elements of its argument, at any depth
-    (`gl_*`). As in point 6, a second argument must have the type that the
-    first gives (`gl_mismatch`).
+13. **A type parameter inside another type**, as in `List[T]`: see
+    [INSIDE.md](INSIDE.md) (`in_*`, `gl_*`).
