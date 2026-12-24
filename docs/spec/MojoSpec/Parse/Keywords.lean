@@ -49,14 +49,15 @@ and not to those of the function that the value holds.
 the library gives its parameters.
 :::
 
-:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
+:::readable MojoGrimoire.Parse.pathCallee MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
 any other, by position or as `self=x`. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
-writes one text (`writeText?`, `printToFile`).
+writes one text (`writeText?`, `printToFile`). A call of a library's function on
+paths that is given a place of the type `String` runs its form for texts.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -85,7 +86,7 @@ MojoGrimoire.Parse.boundTo 10205437308149437846
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 15294636134169139575
+MojoGrimoire.Parse.bindCall 7317236784436505892
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
@@ -96,4 +97,6 @@ MojoGrimoire.Parse.fieldFormals 12124479058673480172
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
 MojoGrimoire.Parse.bindValueCall 1933071765562248630
+
+MojoGrimoire.Parse.pathCallee 18265186450101834812
 ```

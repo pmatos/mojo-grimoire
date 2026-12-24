@@ -17,6 +17,7 @@ def openMode? : String → Option OpenMode
 
 /-- Why an operation failed, in words. -/
 def FileError.reason : FileError → String
+  | .notPermitted => "Operation not permitted"
   | .noSuchFile => "No such file or directory"
   | .badDescriptor => "Bad file descriptor"
   | .notADirectory => "Not a directory"
@@ -24,6 +25,7 @@ def FileError.reason : FileError → String
   | .invalidArgument => "Invalid argument"
   | .alreadyThere => "File exists"
   | .notEmpty => "Directory not empty"
+  | .tooManyLinks => "Too many levels of symbolic links"
 
 /-- The text of the error `e` of the operation `what`, which names its path if
 it has one. -/

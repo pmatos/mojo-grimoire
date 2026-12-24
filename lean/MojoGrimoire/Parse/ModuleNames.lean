@@ -226,7 +226,10 @@ def lookupName (fuel : Nat) (found : FoundModule) (n : Name) (star : Bool) (seen
   | fuel + 1 => do
     if found.path.head? == some "std" && found.file == found.path then
       if star && n.startsWith "_" then return none
-      return libraryEntity found.path n
+      let e := libraryEntity found.path n
+      if star && e.isNone && inLibraryModule (showPath found.path) n then
+        linkFail found.file 0 s!"an import of `{n}` from `{showPath found.path}`" .outside
+      return e
     if seen.contains (found.file, star) then return none
     let r ← readModule fuel found
     if star && n.startsWith "_" then return none

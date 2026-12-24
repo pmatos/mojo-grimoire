@@ -40,7 +40,8 @@ a program that does not import `Path` or that declares a type of the same name
 itself; and those that `MojoGrimoire.Parse.buildLibrary` declares for another
 name that the program imports. -/
 def hiddenFileTypes : List Name :=
-  ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation"].map (appliedName · [])
+  ["BorrowedFileDescriptor", "FileHandle", "Path", "Level", "SourceLocation", "stat_result", "NamedTemporaryFile",
+   "TemporaryDirectory"].map (appliedName · [])
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"

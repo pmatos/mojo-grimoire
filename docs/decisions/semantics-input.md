@@ -15,10 +15,14 @@ which would make a result depend on the machine.
   has a position of its own, and an error has the number that `errno` would
   have. On 1,500 random sequences, 56,280 operations, the results and the files
   left were those of Linux, except where the operation is outside the subset.
-- **Outside the subset:** a path that starts with `/` or leads out of the
-  directory of the run, a move in standard input or in a directory, and any
-  operation at compile time (`Machine.system` is `none` there). There are no
-  permissions and no links.
+- **Links and names** (#2048, [tests/sweep/file-system](../../tests/sweep/file-system/README.md)):
+  the directory of the run is called `/program`, and `/tmp` is empty, as a machine
+  could have them. A link is a path that lookups follow. The files that are left at the
+  end get their further names back; links and what is in `/tmp` stay in the
+  model.
+- **Outside the subset:** a path that leads out of these two directories, a move
+  in standard input or in a directory, and any operation at compile time
+  (`Machine.system` is `none` there). The rights to a file are not checked.
 - **The library** gets its functions one by one. Each is made of these
   operations through `onSystem` and gives the text of its own errors.
 - **The command line** gives a program only what it names: `--root DIR`,

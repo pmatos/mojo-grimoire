@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable MojoGrimoire.Parse.modelled MojoGrimoire.Parse.memoryOwn
+:::readable MojoGrimoire.Parse.moduleName MojoGrimoire.Parse.importedNames MojoGrimoire.Parse.importLine MojoGrimoire.Parse.importable MojoGrimoire.Parse.modelled MojoGrimoire.Parse.memoryOwn MojoGrimoire.Parse.inLibraryModule
 *Definition: imports.*
 
 $$`\begin{array}{lcl}
@@ -31,8 +31,9 @@ names of `std.ffi` that the section on C functions lists, and the questions
 about the build of `std.sys`, which the chapter on compile-time code describes.
 Those stand in inner modules of `std.sys` too. For files and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
-`std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
-changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. The
+`std.sys.arg`, the functions of `std.os` and `std.os.path` that the sections on
+changing files and on links list, `cwd` of `std.pathlib`, the names of `std.stat`
+and `std.tempfile` of the latter section, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. The
 small functions of the library have their modules in a section of the chapter on
 compile-time code. Each of these names, and each name that every file has, may
 also come from any other module of the library that has it, as the tables of the
@@ -92,7 +93,9 @@ MojoGrimoire.Parse.withBuildImports 14950305697970204310
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
-MojoGrimoire.Parse.modelled 110226694818863217
+MojoGrimoire.Parse.modelled 8916871108626545700
 
 MojoGrimoire.Parse.memoryOwn 515723575813772021
+
+MojoGrimoire.Parse.inLibraryModule 8264882257248499749
 ```

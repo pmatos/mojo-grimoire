@@ -90,6 +90,9 @@ private def main (body : List String) : List String := "def main():" :: body.map
     ("a", ["@fieldwise_init", "struct List:", "    var n: Int", "def g() -> Int:", "    return List(4).n"])] ==
   .prints ["4 0"]
 
+-- A name that a star import could bring from the library is not unknown.
+#guard runFiles [("main", ["from std.os import *"] ++ main ["print(getuid())"])] == .linkError .outside "std/os.mojo" 0
+
 -- What a name imported by the main file says of itself is checked at the
 -- import, before the bodies that follow it, and its body after them
 -- (`imported_turn_*`).

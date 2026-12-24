@@ -68,8 +68,8 @@ same in the value of a constant.
 
 :::readable MojoGrimoire.Parse.unmodelledFileMember
 *Definition: members outside the subset.* These are the members of a path that
-ask for the time or the owner of a file, that give views of its
-parts, and those that write bytes.
+give views of its parts, those of a file that write bytes, and the fields of what
+`stat` gives that tell the time, the owner or the disk.
 :::
 
 ```pins
@@ -95,11 +95,11 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 11923281425228961313
 
-MojoGrimoire.Parse.inputLibrary 6081906474535877505
+MojoGrimoire.Parse.inputLibrary 1226564203541054375
 
-MojoGrimoire.Parse.withInput 5580650620327553510
+MojoGrimoire.Parse.withInput 14469655257722277553
 
-MojoGrimoire.Parse.unmodelledFileMember 4830626237010838826
+MojoGrimoire.Parse.unmodelledFileMember 11822244789277440007
 
 MojoGrimoire.Parse.mapConstants 7701408871155203000
 ```

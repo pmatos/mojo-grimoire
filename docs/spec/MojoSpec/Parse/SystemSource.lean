@@ -15,7 +15,8 @@ open MojoSpecSite
 converts, and raises when the operation fails. `unlink` is `remove`. `makedirs`
 makes the directories on the way too. With `exist_ok=True` a directory that is
 there already is no error. `removedirs` removes the directory, which must be
-empty, and then those around it, until one is not empty.
+empty, and then those around it, until one is not empty. The argument `mode` is
+the rights to a new directory, and not to those on the way to it.
 :::
 
 :::readable MojoGrimoire.Parse.osPathSources MojoGrimoire.Parse.bindJoin
@@ -35,6 +36,12 @@ and `expanduser` put in the values of variables and the home directory.
 `p.joinpath(a).joinpath(b)`. With no text it is a copy of the path.
 :::
 
+:::readable MojoGrimoire.Parse.textForm MojoGrimoire.Parse.withTextForm
+*Definition: texts for paths.* A function on paths has a second form that takes a
+`String` as it is. So what holds the text lives until the call ends: in
+`exists(f.name)` the file handle `f` is still there.
+:::
+
 :::readable MojoGrimoire.Parse.descriptorSource MojoGrimoire.Parse.descriptorSources MojoGrimoire.Parse.stmtDeclares MojoGrimoire.Parse.blockDeclares MojoGrimoire.Parse.bindOutput
 *Rule: `stdout` and `stderr`.* Each is a value of a type that no program can
 name, and can be copied. `print(a, file=stderr)` prints to it. `write` needs a
@@ -43,9 +50,9 @@ written to `stderr` is no part of what the program prints.
 :::
 
 ```pins
-MojoGrimoire.Parse.osSources 14260691057810613348
+MojoGrimoire.Parse.osSources 11065496453443767830
 
-MojoGrimoire.Parse.osPathSources 12553577820546955767
+MojoGrimoire.Parse.osPathSources 786157903339322022
 
 MojoGrimoire.Parse.bindJoin 8336907560417884346
 
@@ -60,4 +67,8 @@ MojoGrimoire.Parse.blockDeclares 17540861021030575688
 MojoGrimoire.Parse.bindOutput 11900506167583899480
 
 MojoGrimoire.Parse.bindJoinPath 6944754864678327591
+
+MojoGrimoire.Parse.textForm 11243027221244560321
+
+MojoGrimoire.Parse.withTextForm 8949549760743408361
 ```

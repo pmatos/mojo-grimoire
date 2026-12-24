@@ -18,7 +18,7 @@ def outputType : Name := appliedName "BorrowedFileDescriptor" []
 /-- Whether `s` is the type of an open file: the library's, not a type of the
 program's own by that name. -/
 def isFileHandle (prog : Program) (s : Name) : Bool :=
-  (s == "FileHandle" || s == "FileHandle[]" || s == outputType) && (findStruct prog s).any (·.fields.any (·.1 == "$file"))
+  (["FileHandle", "FileHandle[]", "NamedTemporaryFile", "NamedTemporaryFile[]", outputType].contains s) && (findStruct prog s).any (·.fields.any (·.1 == "$file"))
 
 /-- Whether `s` is the library's type of paths. -/
 def isLibraryPath (prog : Program) (s : Name) : Bool :=
@@ -83,6 +83,8 @@ def printToFile (prog : Program) (env : TyEnv) (names : List (Option Name)) (val
     | _ => none
   let (sep, stop) := (← layout "sep" " ", ← layout "end" "\n")
   guard (given.all fun (n, e) => n.all (["file", "sep", "end"].contains ·) || (n == some "flush" && e matches .bool _))
+  -- A temporary file is no output of `print`: the file stands for the text.
+  if s.startsWith "NamedTemporaryFile" then return .method p "$print" [.place p]
   let layout : TextLayout := ⟨some plain.length, some (plain.length + 1)⟩
   (unwritten prog env plain).getD <|
     if s == outputType then printToOutput p (plain ++ [sep, stop]) layout.outputMark

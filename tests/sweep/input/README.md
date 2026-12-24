@@ -167,7 +167,7 @@ input and use arguments, and predicted their output. It was right on
    every error is an `Error`, with the same text.
 2. The text methods that nearly every such program calls next, such as
    `split`, are a feature of their own.
-3. **What the model lacks:** `stat`, `lstat`, `parts` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,
+3. **What the model lacks:** `parts` and `write_bytes` of a path, `write_bytes` and `write_all` of a handle,
    `Path()`, `stdin` of `std.sys`, the modules `os` and `os.path` as names
    (`os_module`, `op_path_module`), and a generic parameter that takes `stdout`
    (`se_generic`). They are outside the subset. A list of more than one name in a
@@ -178,9 +178,9 @@ input and use arguments, and predicted their output. It was right on
 4. An element of `argv()` is a `String` in the model, so it can be appended to a
    list of them, which the compiler rejects (`ar_append_element`). It needs the
    views of a string (#1820).
-5. **Outside the subset for good:** a path that starts with `/` or leads out of the
-   directory of the run, `/dev/stdin` with it. Permissions and links do not
-   exist in the model. A line of input that is not UTF-8, and a move in a
+5. **Outside the subset for good:** a path that leads out of the directory of the
+   run and of `/tmp`, `/dev/stdin` with it. The rights to a file are not checked.
+   A line of input that is not UTF-8, and a move in a
    directory, are outside too.
 6. A constant whose value asks for a file or for the arguments, or prints to
    `stderr`, is outside the subset (the probes `ct_value_*` of point 12).

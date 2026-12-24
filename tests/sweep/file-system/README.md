@@ -18,6 +18,9 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
    holds the kind, which `S_ISREG`, `S_ISDIR`, `S_ISLNK` and their like in
    `std.stat` read (`fs_modes`, `fs_stat_dir`). A missing file is
    `stat no: No such file or directory (os error 2)` (`fs_stat_missing`).
+   A directory has the rights that `mkdir(p, mode)` gave it, without the right of
+   others to write; `makedirs` gives them to the last directory only
+   (`fv_dir_modes`). The size of a link is that of its path (`fv_link_stat`).
 2. **Links.** `symlink(target, p)` makes a link at `p`; the target need not
    exist and is read from the directory of the link (`fs_symlink`,
    `fu_file_links`). `link(a, p)` gives a file a second name (`fs_link`).
@@ -27,10 +30,22 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
      directory for `rmdir` (`fs_symlink_dir`).
    - The errors name the new path: `symlink l: File exists (os error 17)`
      (`fs_symlink_exists`, `fs_link_err`). Links that lead to each other do
-     not exist, and opening one gives `os error 40` (`fs_symlink_loop`).
+     not exist, and opening one gives `os error 40` (`fs_symlink_loop`). Forty
+     links on one path are allowed (`fv_loop_40`).
+   - `..` after a link goes up from where the link leads (`fv_link_parts`).
+   - A `/` after the last name asks for a directory. So a link followed by one is
+     followed (`fv_link_stat`), `rmdir` and `unlink` give `os error 20` for it
+     (`fv_slash`), and a new link or name with one is `os error 2`, or 17 if
+     something has the name (`fw_new_slash`). A link that ends in `/` cannot make a
+     file (`fw_open_slash`).
+   - A directory cannot be made where a link leads nowhere: 17 at the link itself,
+     and 2 below it (`fv_dangling`, `fw_link_parent`). What was made before an
+     error stays (`fw_partial`).
+   - A file is there as long as it has a name (`fv_names`).
 3. **`realpath(p)`** gives the absolute path with no link, `.` or `..` in it.
    Every part must exist, or it raises
-   `realpath failed to resolve: No such file or directory` (`fs_realpath`).
+   `realpath failed to resolve: No such file or directory` (`fs_realpath`), or
+   the reason of another error (`fv_realpath_err`).
 4. **The working directory.** `cwd()` (`std.pathlib`) and `Path()` are its
    absolute path. `chdir(p)` changes it, and every later relative path is read
    from there (`fs_cwd`, `fu_chdir_open`); the errors are in `fs_chdir_err`.
@@ -47,15 +62,26 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
    - `mkdtemp(suffix="", prefix="tmp", dir=None)` makes a directory with such
      a name in `dir` and gives `dir/name` (`tf_mkdtemp_lit`, `tf_kw`). If it
      cannot, it raises `Failed to create temporary file` (`tf_mkdtemp_nodir`).
-   - Without `dir` it is in `gettempdir()`.
+     It tries 10000 names before that, whatever the error, and each uses up
+     numbers (`tv_fail_draws`, `tv_taken`).
+   - Without `dir` it is in `gettempdir()`, the first of the directories that
+     `TMPDIR`, `TEMP` and `TMP` name, or else `/tmp` (`tv_tmp`). Each call of
+     it, by a function of the module too, uses up eight numbers
+     (`tv_tempdir_draws`).
 7. **`NamedTemporaryFile(mode="w", name=None, suffix="", prefix="tmp",
    dir=None, delete=True)`** opens such a file. It has `name`, `write`, `read`,
-   `seek` and `close` of a file handle (`tf_named`, `tf_named_bytes`). Reading
-   needs the mode `rw` (`tf_named_noread`).
+   `seek` and `close` of a file handle (`tf_named`, `tf_named_bytes`), but
+   `print(file=f)` does not take it (`tv_print`). Reading needs the mode `rw`
+   (`tf_named_noread`). A missing directory is made, as by `open`
+   (`tv_named_parent`). The name is `dir`, a `/` always, and the rest, where
+   `mkdtemp` adds none after another (`fw_named_slash`, `tv_place`).
    - The file is removed when the value dies, at `close()` and at the end of a
      `with`, an error included, unless `delete` is `False` (`tf_named_drop`,
      `tf_named_close`, `tg_named_raise`, `tf_named_keep`). This holds for a
      file that was there before, too (`tf_named_name`).
+   - `exists(f.name)` sees the file, though `f` is not used again: a function on
+     paths takes a `String` as it is, so what holds it lives until the call
+     ends (`fv_text_lives`, `fw_text_random`).
    - `close` takes the value, so it cannot stand in the `with`
      (`tf_named_closed_in_with`).
 8. **`TemporaryDirectory(suffix="", prefix="tmp", dir=None,
@@ -65,8 +91,9 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
    (`tf_tempdir_local`, `tf_rmtree_links`).
    - Only the `with` removes it: a variable leaves it there (`tf_tempdir_var`,
      `tf_tempdir_var2`).
-   - If it is gone by then, removing raises an error (`tg_gone2`), and an
-     error of the block goes first (`tg_gone3`, `tg_gone4`).
+   - If it is gone by then, removing raises the error of `opendir`
+     (`tg_gone2`, `fw_gone`), and an error of the block goes first (`tg_gone3`,
+     `tg_gone4`).
    - The checker takes the `with` as one that may stop an error, so a
      `return` or `raise` in it does not end the function (`tg_return`,
      `tg_raise2`).
@@ -83,3 +110,19 @@ An error of the system has the text `OPERATION PATH: REASON (os error N)`.
 | `ignore_cleanup_errors=True` when the directory is gone | raises all the same: a likely compiler bug, reported with #177 |
 | `gettempdir()` | `TMPDIR` if files can be made there, else `/tmp`; to find out it makes a file, which draws eight numbers |
 | `std.subprocess.run(command)` | runs the command in a shell and gives its output without the white space at its end; outside the model |
+
+## What is left
+
+The model follows the rule but for these points, each a probe in `behind.json`.
+Where the machine decides, it chooses: the program starts in the directory
+`/program`, `/tmp` is empty, and no file is a terminal.
+
+- `abort` (four probes) needs calls that never return (#1906).
+- `getuid`, and the fields of `stat` for the owner, the time and the disk, are
+  outside the subset, as is the text of a whole result.
+- `write_bytes` takes bytes as a view.
+- After `from std.os import *`, a name of the module that the model lacks is outside
+  the subset even where the run does not reach it (`fv_star_unused`).
+- Also outside, with no probe: the size of a directory and how many names it has,
+  a second name for a link, removing the working directory, and what lies in
+  other directories of the machine.

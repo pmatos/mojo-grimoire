@@ -41,8 +41,8 @@ it. The exceptions are `debug_assert` and `breakpoint`, which every file has.
 *Definition: the hidden types of the library.* A program that uses `open` but does
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
 is read with the library's type under a name that no program can write. So is one
-that imports `Logger` but not `Level`, or `source_location` but not
-`SourceLocation`.
+that imports `Logger` but not `Level`, `source_location` but not
+`SourceLocation`, or `stat` but not `stat_result`.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -124,7 +124,7 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
-MojoGrimoire.Core.hiddenFileTypes 1714852280785822625
+MojoGrimoire.Core.hiddenFileTypes 13335518251177885376
 
 MojoGrimoire.Core.smallNames 5219191890267447341
 

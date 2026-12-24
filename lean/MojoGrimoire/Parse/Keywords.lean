@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Callees
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.SystemSource
 
 /-!
 The binding of a call's arguments to the parameters of its callee (#1740).
@@ -185,11 +186,22 @@ def copyOrMove (prog : Program) (env : TyEnv) (sd : StructDecl) (x : Name) (e : 
     if (inferPlace prog env p).ty == some t then some (.transfer p) else none
   | _, _ => none
 
+/-- The function that the call `f(args)` of a library's function on paths runs:
+its form that takes texts (`textForm`) if one of the arguments is a place that
+holds a `String` and none is a path. -/
+def pathCallee (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Name :=
+  if !prog.funs.any (·.name == textForm f) || (env.lookup f).isSome then f else
+  let kinds := args.map fun e => (e, (inferExpr prog env .unknown (splitKeyword e).2).2)
+  let place := kinds.any fun (e, t) => t == some .string && (splitKeyword e).2 matches .place _
+  let path := kinds.any fun (_, t) => t matches some (.struct _)
+  if place && !path then textForm f else f
+
 /-- The call of `f` with the arguments `args`, whose own calls are bound. A
 callee that nothing declares takes the values alone, and the checker
 reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
+  let f := pathCallee prog env f args
   let (names, values) := (args.map splitKeyword).unzip
   if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)

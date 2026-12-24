@@ -11,15 +11,17 @@ variables, no input and an empty directory. A run is then a function of the
 program and of what surrounds it.
 
 The operations are those that the system offers to every program, and the
-library's own functions are made of them. A path leads from the directory
-where the program runs. One that leads out of it is outside the subset, since
-nothing here says what is there.
+library's own functions are made of them. A path leads from the working
+directory, which is at first the one where the program starts. One that leads
+out of that directory, and not into the directory for temporary files, is
+outside the subset, since nothing here says what is there.
 -/
 
 namespace MojoGrimoire.Core
 
 /-- The ways an operation on a file fails. -/
 inductive FileError where
+  | notPermitted
   | noSuchFile
   | badDescriptor
   | notADirectory
@@ -27,10 +29,12 @@ inductive FileError where
   | invalidArgument
   | alreadyThere
   | notEmpty
+  | tooManyLinks
   deriving DecidableEq, Repr
 
 /-- The number that the system gives the error, which C calls `errno`. -/
 def FileError.number : FileError → Nat
+  | .notPermitted => 1
   | .noSuchFile => 2
   | .badDescriptor => 9
   | .notADirectory => 20
@@ -38,6 +42,7 @@ def FileError.number : FileError → Nat
   | .invalidArgument => 22
   | .alreadyThere => 17
   | .notEmpty => 39
+  | .tooManyLinks => 40
 
 /-- What an operation gives: a result, an error, or nothing where the answer
 depends on what the model does not know. -/
@@ -47,8 +52,22 @@ inductive Answer (α : Type) where
   | outside (what : String)
   deriving DecidableEq, Repr
 
-/-- The names on the way from the directory where the program runs. -/
+/-- Steps that each may fail, one after the other: the first that gives no
+result ends them. -/
+instance instMonadAnswer : Monad Answer where
+  pure := .done
+  bind a f := match a with
+    | .done a => f a
+    | .failed e => .failed e
+    | .outside what => .outside what
+
+/-- The names on the way from the directory where the program starts, or from
+the root of the file system if the first of them is `temporaryRoot`. -/
 abbrev FilePlace := List String
+
+/-- The directory for temporary files, the only one that a program finds beside
+its own. It is one name here, which no file can have. -/
+def temporaryRoot : String := "/tmp"
 
 /-- What an open descriptor stands for: standard input, or a file by its place
 in the list of files, or a directory. -/
@@ -78,14 +97,24 @@ structure OpenFile where
   position : Nat := 0
   deriving DecidableEq, Repr
 
-/-- What surrounds a run. A directory is listed only if it is not the one where
-the program runs. A file with no names is one that was removed: only the open
-files that stand for it still reach it. -/
+/-- What surrounds a run. A directory is listed only if it is neither the one
+where the program starts nor that for temporary files. A file with no names is
+one that was removed: only the open files that stand for it still reach it. -/
 structure System where
   arguments : List String := ["program"]
   environment : List (String × String) := []
   files : Array (FilePlace × ByteArray) := #[]
   directories : List FilePlace := []
+  /-- The files that have more than one name, by each further name. -/
+  names : List (FilePlace × Nat) := []
+  /-- The links, each with the path that it holds. -/
+  links : List (FilePlace × String) := []
+  /-- The rights to the directories that were not made with the usual ones. -/
+  rights : List (FilePlace × Nat) := []
+  /-- The path of the directory where the program starts. -/
+  home : String := "/program"
+  /-- The working directory, which paths lead from. -/
+  current : FilePlace := []
   input : ByteArray := .empty
   /-- The texts written to the standard error output. -/
   errorOutput : Array String := #[]
@@ -119,67 +148,102 @@ def System.unsetVariable (s : System) (x : String) : Option System :=
 
 /-! # Paths -/
 
-/-- What a path leads to. -/
+/-- What a path leads to. A link holds a path of its own. -/
 inductive Entry where
   | file (index : Nat)
   | directory
+  | link (target : String)
   | missing
   deriving DecidableEq, Repr
 
+/-- Whether the names `p` lead to one of the two directories that a program
+finds, which nothing here is around. -/
+def outermost (p : FilePlace) : Bool := p.isEmpty || p == [temporaryRoot]
+
 /-- What the names `p` lead to. -/
 def System.entry (s : System) (p : FilePlace) : Entry :=
-  if p.isEmpty || s.directories.contains p then .directory
-  else match s.files.findIdx? (·.1 == p) with
-    | some i => .file i
-    | none => .missing
+  if outermost p || s.directories.contains p then .directory
+  else match s.links.lookup p, s.files.findIdx? (·.1 == p), s.names.lookup p with
+    | some target, _, _ => .link target
+    | _, some i, _ | _, _, some i => .file i
+    | _, _, _ => .missing
+
+/-- Where the path `path` starts, seen from the directory `at_`, and the names
+that follow. -/
+def System.start (s : System) (at_ : FilePlace) (path : String) : Answer (FilePlace × List String) :=
+  if !path.startsWith "/" then .done (at_, path.splitOn "/")
+  else if path == s.home || path.startsWith (s.home ++ "/") then
+    .done ([], (path.drop s.home.length).toString.splitOn "/")
+  else if path == temporaryRoot || path.startsWith (temporaryRoot ++ "/") then
+    .done ([temporaryRoot], (path.drop temporaryRoot.length).toString.splitOn "/")
+  else .outside "a path from the root of the file system"
 
 /-- Follows the names `rest` from the directory `at_`, and gives the way to
-what they lead to, which may be missing if only its last name is. -/
-def System.follow (s : System) (at_ : FilePlace) : List String → Answer FilePlace
+what they lead to, which may be missing if only its last name is. For a link,
+`next` goes on with the names that it holds and those after it. If the last
+name is a link, that is so only if `last` holds. -/
+def System.walk (s : System) (last : Bool) (next : FilePlace → List String → Answer FilePlace)
+    (at_ : FilePlace) : List String → Answer FilePlace
   | [] => .done at_
   | x :: rest =>
     match s.entry at_ with
     | .missing => .failed .noSuchFile
-    | .file _ => .failed .notADirectory
+    | .file _ | .link _ => .failed .notADirectory
     | .directory =>
-      if x == "" || x == "." then s.follow at_ rest
-      else if x != ".." then s.follow (at_ ++ [x]) rest
-      else if at_.isEmpty then .outside "a path out of the directory of the run"
-      else s.follow at_.dropLast rest
+      if x == "" || x == "." then s.walk last next at_ rest
+      else if x == ".." then
+        if outermost at_ then .outside "a path out of the directory of the run"
+        else s.walk last next at_.dropLast rest
+      else match s.entry (at_ ++ [x]) with
+        | .link target =>
+          if rest.isEmpty && !last then .done (at_ ++ [x]) else do
+            let (base, names) ← s.start at_ target
+            next base (names ++ rest)
+        | _ => s.walk last next (at_ ++ [x]) rest
 
-/-- The way that the text `path` names. -/
-def System.resolve (s : System) (path : String) : Answer FilePlace :=
+/-- Follows the names from a directory (`System.walk`) through fewer than so
+many links. -/
+def System.follow (s : System) (last : Bool) : Nat → FilePlace → List String → Answer FilePlace
+  | 0 => fun _ _ => .failed .tooManyLinks
+  | n + 1 => s.walk last (s.follow last n)
+
+/-- The number of links from which on a path has too many. -/
+def maxLinks : Nat := 41
+
+/-- The way that the text `path` names. If it leads to a link, that is where
+the link leads, unless `last` does not hold. -/
+def System.resolve (s : System) (path : String) (last : Bool := true) : Answer FilePlace := do
   if path.isEmpty then .failed .noSuchFile
-  else if path.startsWith "/" then .outside "a path from the root of the file system"
-  else s.follow [] (path.splitOn "/")
+  let (base, names) ← s.start s.current path
+  s.follow last maxLinks base names
 
 /-- What the text `path` leads to. A path that ends early at a file or at
 nothing leads nowhere. -/
-def System.find (s : System) (path : String) : Answer Entry :=
-  match s.resolve path with
+def System.find (s : System) (path : String) (last : Bool := true) : Answer Entry :=
+  match s.resolve path last with
   | .done p => .done (s.entry p)
   | .failed _ => .done .missing
   | .outside what => .outside what
 
 /-- Makes the directory `path`, and those on the way to it, where they are
-missing. -/
-def System.makeDirectories (s : System) (path : String) : Answer System :=
-  if path.startsWith "/" then .outside "a path from the root of the file system"
-  else go s [] (path.splitOn "/")
+missing, up to the first that cannot be made. -/
+def System.makeDirectories (s : System) (path : String) : Answer System := do
+  let (base, names) ← s.start s.current path
+  go s base names
 where
   /-- Makes the directories `rest` one inside the other, from `at_`. -/
   go (s : System) (at_ : FilePlace) : List String → Answer System
     | [] => .done s
     | x :: rest =>
-      if x == "" || x == "." then go s at_ rest
-      else if x == ".." then
-        if at_.isEmpty then .outside "a path out of the directory of the run" else go s at_.dropLast rest
-      else
-        let p := at_ ++ [x]
+      match s.follow true maxLinks at_ [x] with
+      | .outside what => .outside what
+      | .failed _ => .done s
+      | .done p =>
         match s.entry p with
         | .directory => go s p rest
-        | .file _ => .failed .notADirectory
-        | .missing => go { s with directories := p :: s.directories } p rest
+        | .file _ | .link _ => .done s
+        | .missing =>
+          if p == at_ ++ [x] then go { s with directories := p :: s.directories } p rest else .done s
 
 /-! # Open files -/
 
@@ -188,28 +252,44 @@ def System.freeDescriptor (s : System) : Nat :=
   let used := [1, 2] ++ s.opened.map (·.1)
   ((List.range (used.length + 1)).find? (!used.contains ·)).getD used.length
 
+/-- If the path `path`, seen from the directory `at_`, or the link that it leads
+to ends in `/`, where that path or that of the link starts and its names without
+the last. It asks for a directory. It goes through no more links than `fuel`. -/
+def System.asksDirectory (s : System) (at_ : FilePlace) (path : String) :
+    Nat → Option (Answer (FilePlace × List String))
+  | 0 => none
+  | fuel + 1 =>
+    if path.endsWith "/" then some do
+      let (base, names) ← s.start at_ path
+      return (base, names.dropLast.dropLast)
+    else do
+      let .done (base, names) := s.start at_ path | none
+      let .done p := s.follow false maxLinks base names | none
+      let .link target := s.entry p | none
+      s.asksDirectory p.dropLast target fuel
+
 /-- Opens what `path` names, and gives its descriptor: the lowest number that
-is free. -/
-def System.openFile (s : System) (path : String) (access : OpenMode) : Answer (Nat × System) :=
-  -- To make a file, only what leads to it is followed.
-  let written := path.splitOn "/"
-  let slash := access.creates && !path.isEmpty && written.getLast? == some ""
-  match s.resolve (if slash then "/".intercalate (written.dropLast.dropLast ++ ["."]) else path) with
-  | .failed e => .failed e
-  | .outside what => .outside what
-  | .done p =>
-    let n := s.freeDescriptor
-    let add (s : System) (t : OpenTarget) : Answer (Nat × System) :=
-      .done (n, { s with opened := (n, { target := t, access }) :: s.opened })
-    if slash then .failed .isADirectory else
-    match s.entry p with
-    | .directory => if access.writes || access.creates then .failed .isADirectory else add s .directory
-    | .file i =>
-      if access.truncates then add { s with files := s.files.modify i fun (p, _) => (p, .empty) } (.file i)
-      else add s (.file i)
-    | .missing =>
-      if !access.creates then .failed .noSuchFile
-      else add { s with files := s.files.push (p, .empty) } (.file s.files.size)
+is free. A file cannot be made by a path that asks for a directory, once what
+leads to it is followed. -/
+def System.openFile (s : System) (path : String) (access : OpenMode) : Answer (Nat × System) := do
+  if access.creates then
+    if let some around := s.asksDirectory s.current path maxLinks then
+      let (base, names) ← around
+      let _ ← s.follow true maxLinks base (names ++ ["."])
+      .failed .isADirectory
+  let p ← s.resolve path
+  let n := s.freeDescriptor
+  let add (s : System) (t : OpenTarget) : Answer (Nat × System) :=
+    .done (n, { s with opened := (n, { target := t, access }) :: s.opened })
+  match s.entry p with
+  | .directory => if access.writes || access.creates then .failed .isADirectory else add s .directory
+  | .link _ => .failed .tooManyLinks
+  | .file i =>
+    if access.truncates then add { s with files := s.files.modify i fun (p, _) => (p, .empty) } (.file i)
+    else add s (.file i)
+  | .missing =>
+    if !access.creates then .failed .noSuchFile
+    else add { s with files := s.files.push (p, .empty) } (.file s.files.size)
 
 /-- Closes the descriptor `d`. -/
 def System.closeFile (s : System) (d : Nat) : Answer System :=

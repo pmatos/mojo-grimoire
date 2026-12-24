@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Parse.LibraryFiles
 import MojoGrimoire.Parse.LibraryPackages
+import MojoGrimoire.Parse.TemporarySource
 
 /-!
 The imports of a file (#1770), without which it has no `Set`.
@@ -47,10 +48,12 @@ def modelled : List (String × List Name) :=
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),
-   ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "listdir", "makedirs", "mkdir", "remove", "removedirs", "rmdir", "unlink"]),
+   ("std.os", ["SEEK_CUR", "SEEK_END", "SEEK_SET", "chdir", "isatty", "link", "listdir", "lstat", "makedirs", "mkdir",
+     "remove", "removedirs", "rmdir", "stat", "stat_result", "symlink", "unlink"]),
    ("std.os.path", ["basename", "dirname", "exists", "expanduser", "expandvars", "getsize", "is_absolute", "isdir",
-     "isfile", "join", "normpath", "split", "split_extension", "splitroot"]),
-   ("std.pathlib", ["Path"])]
+     "isfile", "islink", "join", "lexists", "normpath", "realpath", "split", "split_extension", "splitroot"]),
+   ("std.pathlib", ["Path", "cwd"]),
+   ("std.stat", kindSources.map (·.1)), ("std.tempfile", temporaryNames)]
 
 /-- The names that the module `std.memory` declares apart from the
 declarations of the same names that every file has. -/
@@ -67,6 +70,11 @@ def importable : List (String × List Name) :=
   let passed := (libraryPackages ++ libraryFiles).map fun (m, ns) => (m, (ns.splitOn " ").filter known)
   (modelled.map fun (m, ns) => (m, (ns ++ (passed.lookup m).getD []).eraseDups)) ++
     passed.filter fun (m, _) => (modelled.lookup m).isNone
+
+/-- Whether the module `m` of the library has the name `x`, which the model may
+lack. -/
+def inLibraryModule (m : String) (x : Name) : Bool :=
+  (libraryPackages ++ libraryFiles).any fun (n, xs) => n == m && (xs.splitOn " ").contains x
 
 /-- Reads the name of a module, whose parts are joined by dots. -/
 def moduleName : Nat → P String

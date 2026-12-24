@@ -23,10 +23,13 @@ does not say what a program finds there. A run is therefore a function of the
 program and of its *surroundings*. With none given, a program finds an empty
 directory, an empty input, no variables, and no argument but its own name.
 
-:::readable MojoGrimoire.Core.System MojoGrimoire.Core.FilePlace MojoGrimoire.Core.OpenFile MojoGrimoire.Core.OpenTarget MojoGrimoire.Core.OpenMode
+:::readable MojoGrimoire.Core.System MojoGrimoire.Core.FilePlace MojoGrimoire.Core.temporaryRoot MojoGrimoire.Core.OpenFile MojoGrimoire.Core.OpenTarget MojoGrimoire.Core.OpenMode
 *Definition: the surroundings.* The files and the directories stand below the
-directory where the program runs, each named by the way that leads to it, a
-list of names. An open file has a *descriptor*, a number, by which the program
+directory where the program starts, each named by the way that leads to it, a
+list of names. There is one other place for them, the directory for temporary
+files, which is empty at first. A file can have further names, and a *link* is a
+name that holds a path. The *working directory* is the one that paths lead from.
+An open file has a *descriptor*, a number, by which the program
 names it. It stands for standard input, a file or a directory, and it holds
 what the program may do with it and a position, the index of the next byte to
 read or write. Two descriptors of one file have a position each. The number 0
@@ -36,10 +39,11 @@ the standard error output, whose texts are kept with them. The state of the
 random numbers that the program shares is kept here too.
 :::
 
-:::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number
+:::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number MojoGrimoire.Core.instMonadAnswer
 *Definition: answers.* An operation on the surroundings gives a result, or one
 of a few errors, each with a number. Where the surroundings do not say what
-the answer is, the operation is outside the subset.
+the answer is, the operation is outside the subset. Of steps one after the
+other, the first that gives no result says what the whole gives.
 :::
 
 :::readable MojoGrimoire.Core.variableName MojoGrimoire.Core.System.variable? MojoGrimoire.Core.System.setVariable MojoGrimoire.Core.System.unsetVariable
@@ -49,25 +53,31 @@ when the program asks for that. Removing one that does not exist changes
 nothing.
 :::
 
-:::readable MojoGrimoire.Core.Entry MojoGrimoire.Core.System.entry MojoGrimoire.Core.System.follow MojoGrimoire.Core.System.resolve MojoGrimoire.Core.System.find
+:::readable MojoGrimoire.Core.Entry MojoGrimoire.Core.outermost MojoGrimoire.Core.System.entry MojoGrimoire.Core.System.start MojoGrimoire.Core.System.walk MojoGrimoire.Core.System.follow MojoGrimoire.Core.maxLinks MojoGrimoire.Core.System.resolve MojoGrimoire.Core.System.find
 *Definition: paths.* A path is a text, names with `/` between them. It is
-followed from the directory where the program runs, one name after the other.
-An empty name and `.` stay where they are, and `..` goes back by one. Every
-name but the last must lead to a directory. An empty path leads nowhere. A
-path that starts with `/`, or that goes back from the first directory, is
+followed from the working directory, one name after the other. An empty name
+and `.` stay where they are, and `..` goes back by one. Every name but the last
+must lead to a directory. At a link, the path that it holds is followed from the
+directory of the link, and then the rest. More than 40 links are an error. An
+operation says whether it wants the link itself when that is the last name. An
+empty path leads nowhere. A path that starts with `/` must lead to one of the two
+places where files can be. Any other, and one that goes back from such a place, is
 outside the subset.
 :::
 
 :::readable MojoGrimoire.Core.System.makeDirectories MojoGrimoire.Core.System.makeDirectories.go
 *Definition: making directories.* This makes the directory that a path names,
-with every directory missing on the way to it.
+with every directory missing on the way to it, and stops at the first that it
+cannot make.
 :::
 
-:::readable MojoGrimoire.Core.System.freeDescriptor MojoGrimoire.Core.System.openFile MojoGrimoire.Core.System.closeFile
+:::readable MojoGrimoire.Core.System.freeDescriptor MojoGrimoire.Core.System.asksDirectory MojoGrimoire.Core.System.openFile MojoGrimoire.Core.System.closeFile
 *Definition: opening and closing.* A file is opened with the lowest number
 that is free. The program may ask that a missing file is made, though not the
 directory that it stands in, and that the bytes of a file are dropped. A
-directory can be opened only to read, and reading it is then an error.
+directory can be opened only to read, and reading it is then an error. A path
+that ends in `/` asks for a directory, so it cannot make a file, also when it is
+the path of a link.
 Closing a descriptor frees its number.
 :::
 
@@ -93,7 +103,7 @@ takes them at its end, wherever the position is.
 :::
 
 ```pins
-MojoGrimoire.Core.System 11117707021701622506
+MojoGrimoire.Core.System 16865878596974493466
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 
@@ -105,9 +115,9 @@ MojoGrimoire.Core.OpenMode 5883807808255765782
 
 MojoGrimoire.Core.Answer 13096176901483341445
 
-MojoGrimoire.Core.FileError 11268662824269521319
+MojoGrimoire.Core.FileError 13473651327547112789
 
-MojoGrimoire.Core.FileError.number 8237973211511820403
+MojoGrimoire.Core.FileError.number 6918056373163932577
 
 MojoGrimoire.Core.variableName 14642899392740292543
 
@@ -117,23 +127,23 @@ MojoGrimoire.Core.System.setVariable 4718084357759250806
 
 MojoGrimoire.Core.System.unsetVariable 2931959407779354436
 
-MojoGrimoire.Core.Entry 13451626960122503625
+MojoGrimoire.Core.Entry 1583764929844119236
 
-MojoGrimoire.Core.System.entry 3860680645496393832
+MojoGrimoire.Core.System.entry 4725560557582323026
 
-MojoGrimoire.Core.System.follow 3315941113635354093
+MojoGrimoire.Core.System.follow 9064855992266055940
 
-MojoGrimoire.Core.System.resolve 8936482835654901232
+MojoGrimoire.Core.System.resolve 1708185190400424375
 
-MojoGrimoire.Core.System.find 1689587651543457610
+MojoGrimoire.Core.System.find 12404386830352039778
 
-MojoGrimoire.Core.System.makeDirectories 385335651725723609
+MojoGrimoire.Core.System.makeDirectories 18086525364936484616
 
-MojoGrimoire.Core.System.makeDirectories.go 128003558891871305
+MojoGrimoire.Core.System.makeDirectories.go 12792944610973543366
 
 MojoGrimoire.Core.System.freeDescriptor 3626690673922572674
 
-MojoGrimoire.Core.System.openFile 18444239370203072405
+MojoGrimoire.Core.System.openFile 11162665693081263792
 
 MojoGrimoire.Core.System.closeFile 9548633369440385607
 
@@ -154,4 +164,18 @@ MojoGrimoire.Core.System.seek 4531919966630327727
 MojoGrimoire.Core.overwrite 3912827730881489914
 
 MojoGrimoire.Core.System.write 8104431973696040041
+
+MojoGrimoire.Core.temporaryRoot 5212276138012812045
+
+MojoGrimoire.Core.instMonadAnswer 6998031804836495637
+
+MojoGrimoire.Core.outermost 3495100584365022459
+
+MojoGrimoire.Core.System.start 7464782380675914779
+
+MojoGrimoire.Core.System.walk 7981383421833390132
+
+MojoGrimoire.Core.maxLinks 15655357152369929304
+
+MojoGrimoire.Core.System.asksDirectory 5623205950262230703
 ```

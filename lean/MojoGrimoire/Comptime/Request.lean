@@ -161,13 +161,14 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   pure x
 
 /-- The functions of the program named `x` that have no parameters in
-brackets, all of them, since a call chooses among them. -/
+brackets, all of them, since a call chooses among them, that of texts
+(`textForm`) too. -/
 def requestPlain (r : Reader) (x : Name) : M Unit := do
   let p := (← get).source
   for (fd, i) in p.funs.zipIdx do
-    if fd.name == x then
-      let earlier := (p.funs.take i).countP (·.name == x)
-      if (signature? p (signatureKey none x earlier)).isNone then
+    if fd.name == x || fd.name == textForm x then
+      let earlier := (p.funs.take i).countP (·.name == fd.name)
+      if (signature? p (signatureKey none fd.name earlier)).isNone then
         let _ ← requestFun r i []
 
 /-- Puts the declaration `sd` in the place of the struct of index `i` of the

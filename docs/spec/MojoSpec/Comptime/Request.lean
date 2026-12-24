@@ -24,7 +24,8 @@ a `comptime assert` that fails, are errors of reached code alone. Within a
 function they come in the order of the text, then those of what it calls,
 *the last call first*. The methods that the language itself calls, such as
 `write_to`, stand in every struct that is reached. A program that reaches a call
-of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
+of `inlined_assembly` or `llvm_intrinsic` is outside this semantics. With a
+function on paths comes its form for a `String`.
 :::
 
 :::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.isMadeInit MojoGrimoire.Comptime.countedKey MojoGrimoire.Comptime.declaredKeys MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
@@ -72,7 +73,7 @@ MojoGrimoire.Comptime.copyDefaults 5911642526544133810
 
 MojoGrimoire.Comptime.requestFun 6051083459491562848
 
-MojoGrimoire.Comptime.requestPlain 2480256666350284445
+MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
 MojoGrimoire.Comptime.setStruct 13829556814565452560
 

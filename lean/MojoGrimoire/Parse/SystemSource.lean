@@ -12,7 +12,7 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core
 
 /-- The functions of `std.os` on files and directories. The rights that `mode`
-gives have no meaning here. -/
+gives to a directory show only in what `stat` says of it. -/
 def osSources : List (Name × String) := [
   ("remove", "
 def remove(path: Path) raises:
@@ -24,11 +24,11 @@ def unlink(path: Path) raises:
 "),
   ("mkdir", "
 def mkdir(path: Path, mode: Int = 511) raises:
-    _directoryMake(path.path)
+    _directoryMake(path.path, mode)
 "),
   ("makedirs", "
 def makedirs(path: Path, mode: Int = 511, exist_ok: Bool = False) raises:
-    _directoriesMake(path.path, exist_ok)
+    _directoriesMake(path.path, mode, exist_ok)
 "),
   ("rmdir", "
 def rmdir(path: Path) raises:
@@ -48,15 +48,15 @@ def listdir(path: Path) raises -> List[String]:
 def osPathSources : List (Name × String) := [
   ("exists", "
 def exists(path: Path) -> Bool:
-    return path.exists()
+    return _pathIsFile(path.path) or _pathIsDirectory(path.path)
 "),
   ("isfile", "
 def isfile(path: Path) -> Bool:
-    return path.is_file()
+    return _pathIsFile(path.path)
 "),
   ("isdir", "
 def isdir(path: Path) -> Bool:
-    return path.is_dir()
+    return _pathIsDirectory(path.path)
 "),
   ("getsize", "
 def getsize(path: Path) raises -> Int:
@@ -105,6 +105,17 @@ def expandvars(path: Path) -> String:
 def expanduser(path: Path) raises -> String:
     return _pathUser(path.path)
 ")]
+
+/-- The name of the form of the library's function `f` that takes texts in place
+of paths. -/
+def textForm (f : Name) : Name := "$text_" ++ f
+
+/-- The text `source` of a function on paths, followed by its form that takes
+texts (`textForm`). A text is an argument of the function itself: what holds it
+lives until the call ends, as it would not if a path were made of it first. -/
+def withTextForm (source : String) : String :=
+  if !source.contains ": Path" then source else
+  source ++ ((source.replace ": Path" ": String").replace ".path" "").replace "def " "def _text_"
 
 /-- The type of `stdout` and `stderr`. -/
 def descriptorSource : String := "

@@ -140,6 +140,31 @@ def main() raises:
 #guard fails (withPaths "print(p.parts())") "the member `parts` of a file or a path"
 #guard fails (withPaths "print(p.joinpath(p))") "typeMismatch"
 
+-- Links, `stat`, and temporary files (`tests/sweep/file-system/`).
+private def withFiles (s : String) : String := "from std.os import chdir, stat, symlink
+from std.os.path import exists, islink
+from std.pathlib import Path, cwd
+from std.random import seed
+from std.stat import S_ISDIR
+from std.tempfile import NamedTemporaryFile, TemporaryDirectory, mkdtemp
+def main() raises:
+    seed(1)
+    " ++ s ++ "
+"
+
+#guard prints (withFiles "symlink(\"f\", \"l\"); Path(\"l\").write_text(\"abc\"); print(islink(\"l\"), stat(\"f\").st_size, stat(\"f\").st_nlink)") ["True 3 1"]
+#guard prints (withFiles "var d = mkdtemp(dir=\".\"); print(d, S_ISDIR(stat(d).st_mode)); chdir(d); print(cwd().name())") ["./tmpuuvhtgtr True", "tmpuuvhtgtr"]
+#guard fails (withFiles "print(stat(\".\").st_size)") "the size of a directory"
+#guard fails (withFiles "print(stat(\".\").st_uid)") "the member `st_uid` of a file or a path"
+#guard fails (withFiles "print(stat(\".\").uid)") "unknownAttribute"
+-- The file is there until the call that is given its name has ended.
+#guard prints (withFiles "var f = NamedTemporaryFile(name=String(\"k\")); print(exists(f.name)); print(exists(\"k\"))") ["True", "False"]
+#guard fails (withFiles "var f = NamedTemporaryFile(); print(1, file=f)") "typeMismatch"
+#guard prints (withFiles "
+    with TemporaryDirectory(dir=String(\".\"), prefix=\"p\") as d:
+        print(d, exists(d))
+    print(exists(\"puuvhtgtr\"))") ["./puuvhtgtr True", "False"]
+
 -- A struct can have a parameter whose type is declared further down.
 #guard prints "struct S[v: Late]:
     var x: Int
