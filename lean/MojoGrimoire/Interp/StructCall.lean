@@ -289,7 +289,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
       dropPre (fin 0 [] · []) fuel r m args
   | .pointer target => do
     give (← pointerCall (placeTy prog env p) target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev, blank := blankOf prog fuel })
+      { destroy := ev.destroy, move := moved prog fuel ev, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

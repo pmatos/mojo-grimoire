@@ -213,4 +213,31 @@ def main():
 "
   "conflictingSignature"
 
+-- A thread runs to its end when it starts. One that sleeps until another one
+-- has done something is outside the subset.
+private def threaded (body : String) : String := "from std.atomic import Atomic
+from std.ffi import c_int, external_call
+from std.time import sleep
+def w(x: Int) abi(\"C\") -> Int:
+    ref ready = Pointer[Atomic[Int64], MutUntrackedOrigin](unsafe_from_address=x)[]
+" ++ body ++ "    return 7
+def main():
+    var ready = Atomic[Int64](0)
+    var t = UInt64(0)
+    var r = 0
+    print(external_call[\"pthread_create\", c_int](Pointer(to=t), Int(0), w, Int(Pointer(to=ready))))
+    ready.store(1)
+    print(external_call[\"pthread_join\", c_int](t, Pointer(to=r)), r)
+    print(ready.load())
+"
+
+#guard prints (threaded "    for _ in range(3):
+        sleep(0.001)
+    ready.store(2)
+") ["0", "0 7", "1"]
+
+#guard (parseSubset (threaded "    while ready.load() == 0:
+        sleep(0.001)
+")).toOption.map (run · 100000) matches some (.outside "a thread that waits for another one" _)
+
 end MojoGrimoireTest.Interp.Foreign

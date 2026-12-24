@@ -163,7 +163,10 @@ def startThread (prog : Program) (call : FunDecl → List Arg → EvalM Result) 
     pure (.temp (← alloc v))
   let kept ← hide .none
   writeWords tid [kept]
+  let before ← foreignState
+  changeForeign ({ · with sleeps := before.sleeps <|> some threadSleeps })
   let .value v ← call fd args | outside
+  changeForeign ({ · with sleeps := before.sleeps })
   let v ← match ← foreignNumbers prog foreignDepth fd.result v with
     | [.int n] => pure (if n.kind.width == 64 then .intLit n.toInt else .none)
     | _ => pure .none

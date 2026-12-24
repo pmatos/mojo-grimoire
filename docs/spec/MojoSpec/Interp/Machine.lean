@@ -79,7 +79,7 @@ the program carries its value and its type to the nearest enclosing handler. An
 operation of the library raises an `Error` with a text.
 :::
 
-:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
+:::readable MojoGrimoire.Interp.Machine MojoGrimoire.Interp.EvalM MojoGrimoire.Interp.StepM MojoGrimoire.Interp.fail MojoGrimoire.Interp.stuck
 *Definition: the machine.* The machine holds the store, an array of values
 indexed by location, the lines printed so far, and how many more levels
 the function bodies under way may nest. It determines which structs
@@ -88,8 +88,9 @@ stop with a signal; the machine is kept when it does, so a failed run
 still shows what it printed. While an error unwinds, it also records
 the call whose callee raised it, and the values made for an operation
 that never ran, which die once the parameters have died. It holds what
-surrounds the run, or nothing for code that runs at compile time, and the
-address book.
+surrounds the run, or nothing for code that runs at compile time.
+Evaluation can pause between two of its steps (`MojoGrimoire.Interp.Pausing`);
+a step that only reads or changes the machine cannot.
 :::
 
 :::readable MojoGrimoire.Interp.askSystem MojoGrimoire.Interp.onSystem
@@ -199,13 +200,13 @@ list is built.
 :::
 
 ```pins
-MojoGrimoire.Interp.askSystem 4824593905060022062
+MojoGrimoire.Interp.fieldStep 4353495356950614110
 
-MojoGrimoire.Interp.inMemory 10446703874997615453
+MojoGrimoire.Interp.askSystem 6513038592813633786
 
-MojoGrimoire.Interp.fieldStep 11809316958254382367
+MojoGrimoire.Interp.inMemory 12458038007385653799
 
-MojoGrimoire.Interp.missingPart 6661352313074638036
+MojoGrimoire.Interp.missingPart 5332382834375926416
 
 MojoGrimoire.Interp.Binding 7813640023825317684
 
@@ -221,33 +222,33 @@ MojoGrimoire.Interp.Signal 7356458663213822517
 
 MojoGrimoire.Interp.Machine 16787142309571963303
 
-MojoGrimoire.Interp.EvalM 16457598684850865872
+MojoGrimoire.Interp.EvalM 13063557343857447754
 
-MojoGrimoire.Interp.fail 3065834491259899720
+MojoGrimoire.Interp.fail 10951645282497482758
 
-MojoGrimoire.Interp.stuck 16448775404317413052
+MojoGrimoire.Interp.stuck 9711754628633658391
 
-MojoGrimoire.Interp.take 15476577026623410413
+MojoGrimoire.Interp.take 12202285743087399835
 
 MojoGrimoire.Interp.destroyRef 14317075027503483088
 
 MojoGrimoire.Interp.nested 5144075156208119610
 
-MojoGrimoire.Interp.alloc 18417596000884461975
+MojoGrimoire.Interp.alloc 17796966571878691924
 
-MojoGrimoire.Interp.inspectRef 15657005674361574663
+MojoGrimoire.Interp.inspectRef 14503181641922980833
 
-MojoGrimoire.Interp.readValue 7098949112041349641
+MojoGrimoire.Interp.readValue 15278186962442461951
 
-MojoGrimoire.Interp.readRef 1583881493287826863
+MojoGrimoire.Interp.readRef 18164520490268408107
 
-MojoGrimoire.Interp.writeRef 2635318375422508548
+MojoGrimoire.Interp.writeRef 11913427139792628977
 
-MojoGrimoire.Interp.emit 11346800339520605651
+MojoGrimoire.Interp.emit 17375040445110312388
 
-MojoGrimoire.Interp.outResult 13052373445854499619
+MojoGrimoire.Interp.outResult 11251467116978943046
 
-MojoGrimoire.Interp.outResult_none 11501713605856227014
+MojoGrimoire.Interp.outResult_none 2140381578488619135
 
 MojoGrimoire.Interp.placeTy 17413908678805692029
 
@@ -269,13 +270,13 @@ MojoGrimoire.Interp.initBody 3119434447164599529
 
 MojoGrimoire.Interp.initReturns 15461342034378033787
 
-MojoGrimoire.Interp.position 13738350485162581631
+MojoGrimoire.Interp.position 14771360391199187128
 
-MojoGrimoire.Interp.blankOf 11670405968360613386
+MojoGrimoire.Interp.blankOf 13177936306613485544
 
-MojoGrimoire.Interp.emptyStruct 8241165789992550669
+MojoGrimoire.Interp.emptyStruct 10036315414028829846
 
-MojoGrimoire.Interp.rangeList 18330911243531873092
+MojoGrimoire.Interp.rangeList 9076256450522438015
 
 MojoGrimoire.Check.indexedOf 3384130234233135905
 
@@ -287,13 +288,15 @@ MojoGrimoire.Core.IntKind.bounds 14769557542867983223
 
 MojoGrimoire.Interp.integerValue 11109169796499269420
 
-MojoGrimoire.Interp.onSystem 1682504428988820876
+MojoGrimoire.Interp.onSystem 9815218724376934251
 
 MojoGrimoire.Interp.raiseText 10636439389747042117
 
-MojoGrimoire.Interp.noteArray 17069079197530089236
+MojoGrimoire.Interp.StepM 2952041507264651794
 
-MojoGrimoire.Interp.allocAs 2051904462702429978
+MojoGrimoire.Interp.noteArray 5066616175964640631
 
-MojoGrimoire.Interp.goneAt 18411187170441766490
+MojoGrimoire.Interp.allocAs 10484290742642879799
+
+MojoGrimoire.Interp.goneAt 10112762572135303879
 ```

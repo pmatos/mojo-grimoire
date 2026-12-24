@@ -28,7 +28,13 @@ structure ForeignState where
   random : List Nat := []
   /-- The texts of the program that C can read, with their addresses. -/
   texts : List (String × Nat) := []
+  /-- How often the thread that runs may still sleep, if one runs. -/
+  sleeps : Option Nat := none
   deriving DecidableEq
+
+/-- How often a thread may sleep. One that sleeps more waits for another
+thread. -/
+def threadSleeps : Nat := 1000
 
 /-- How many bytes of output C keeps before it writes them. -/
 def outputKept : Nat := 4096
