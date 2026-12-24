@@ -119,7 +119,7 @@ theorem side_eq {load : Operand → EvalM Value} {getter : GetterCall} {o : Oper
 omit [NoCopies q] in
 /-- A program without move initializers has none without its ends. -/
 theorem strip_moves (no : ownsInits q false = false) : ownsInits (stripProgram q) false = false := by
-  simp only [ownsInits, stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, Bool.false_eq_true, ite_false] at no ⊢
+  simp only [ownsInits, declaresInit, stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, Bool.false_eq_true, ite_false] at no ⊢
   intro sd hsd
   have none := no sd hsd
   simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.moveInit,
