@@ -94,13 +94,14 @@ none.
 
 ## Status
 
-The model agrees with every probe but four. In `la_de_top_unread` (#1592),
+The model agrees with every probe but five. In `la_de_top_unread` (#1592),
 `var x = give(n)`, where values that only the handler needed die after `give`
 and nothing uses `x`, moves the value into `x` once more than the model does.
 Values named by a pattern die on the error's path in the opposite order of
 the names, as declared variables do, but the model has the other order when
 one is read on only one path later (`pattern_conditional`, `pattern_branch`,
-`pattern_three`; found by generated programs).
+`pattern_three`; found by generated programs). It has it without an error too, on
+the path that reads none of them (`pattern_if`).
 
 Functions made at random, 2,280 runs in all with no `else`, and 1,080 more
 with `else` clauses, were compared before rule 7 was settled. The runs that

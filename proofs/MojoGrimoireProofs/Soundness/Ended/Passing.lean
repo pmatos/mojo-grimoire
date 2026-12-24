@@ -35,7 +35,8 @@ theorem prepare_frame (plain : calleeMethod callee = none) (conv : prm.conv ≠ 
     prepareCallArg prog env callee rest locate eval opd result copyResult load made prm a =
       (if made.isEmpty then id else releasing (made.forM (dropPendingArg defer)))
         (prepareArg prog env locate opd result copyResult prm a >>= intElemArg prog env prm a) := by
-  have setter : setterCallee callee = false := by unfold setterCallee; rw [plain]; simp
+  have setter : setterCallee callee = false := by
+    simp [setterCallee, Check.pairedCallee_of_none getterFor plain]
   have ref : (prm.conv == .ref) = false := by simpa using conv
   have opd' : assignedOperand false rest eval opd = opd := by funext e; simp [assignedOperand]
   unfold prepareCallArg

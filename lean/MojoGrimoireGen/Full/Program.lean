@@ -45,7 +45,7 @@ def genFeatures : G Features := do
          numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
          tuples := ← chance 1 2, optionals := ← chance 1 2, conditionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2,
          keywords := ← chance 1 2, views,
-         library := ← chance 1 2, comprehensions := ← chance 1 2, dicts := ← chance 1 2 }
+         library := ← chance 1 2, comprehensions := ← chance 1 2, dicts := ← chance 1 2, comptime := ← chance 1 2 }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -166,8 +166,8 @@ def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
   pure each.flatten
 
 /-- The function `f{i}` of the shape `sh`, which may call the functions of
-`env`. -/
-def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
+`env` and takes the values `values` in brackets, unless it has type parameters. -/
+def genFunction (env : Env) (sh : Shape) (values : List (Name × Ty)) (i : Nat) : G (FunDecl × FInfo) := do
   -- A function that returns a reference takes its origin first, as
   -- `ref p0: T` of a scalar type `T`, and returns it: a reference into a field of a `ref`
   -- parameter does not escape a function that is not a method.
@@ -176,6 +176,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
   let others ← (List.range n).mapM fun j => genParam env (j + if returnsRef then 1 else 0)
   let refTy ← pick (.int :: env.scalars) .int
   let bounds ← if returnsRef then pure [] else genBounds env
+  let values := if bounds.isEmpty then values else []
   let generic ← (bounds.zip (List.range bounds.length)).mapM fun ((x, b), j) => genericParam x b (n + j)
   let env := { env with structs := env.structs ++ bounds.map fun (x, b) => b.archetype env x }
   let own := if returnsRef then ⟨.ref, "p0", refTy⟩ :: others else others ++ generic
@@ -186,9 +187,12 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
     | none => pick ([.noneType] ++ env.scalars ++ (varTypes env).filter (!isScalar ·)) .noneType
   let raises ← if env.features.raising then chance 1 2 else pure false
   let ctx : Ctx := { vars := own.reverse.map fun p => { paramVar p with
-      kept := env.isArchetype p.ty || raises && p.conv == .mutable && showsEnd p.ty }, raises }
+      kept := env.isArchetype p.ty || raises && p.conv == .mutable && showsEnd p.ty }, raises,
+                         valued := !values.isEmpty,
+                         consts := values.map (fun (x, t) => { name := x, ty := t, small := true }) ++ env.consts }
   let name := s!"f{i}"
   let body : GC (List Stmt × Ty) := do
+    let consts ← if env.features.comptime && (← lift (chance 1 3)) then localConsts else pure []
     let ss ← genBlock env { sh with nesting := min sh.nesting 1 } (min sh.nesting 1)
     let folds ← foldAll env sh
     newStatement
@@ -203,7 +207,7 @@ def genFunction (env : Env) (sh : Shape) (i : Nat) : G (FunDecl × FInfo) := do
         let e ← if (heldTy? result).isSome then Prod.fst <$> optionalFor env result sh.exprDepth
           else genE env result sh.exprDepth
         pure ([Stmt.ret (some e)], result)
-    pure (ss ++ folds ++ [checkpoint name] ++ ret, result)
+    pure (consts ++ ss ++ folds ++ [checkpoint name] ++ ret, result)
   let ((stmts, result), _) ← body.run ctx
   let origin := refResult.map fun a => [a]
   pure (⟨name, params, result, stmts, origin.map (·.map fun a => { root := a }), raises⟩, { name, params, result, origin, raises, bounds })
@@ -243,20 +247,29 @@ def genProgram (sh : Shape := {}) : G Program := do
     let owned := ((env.structs.map fun si => Ty.struct si.name) ++ env.tuples ++ env.optionals).filter (env.copying · != .none)
     let ts ← (List.range (← between 1 2)).mapM fun _ => do pure (dictTy (← pick keys .int) (← pick (env.scalars ++ owned ++ owned) .int))
     env := { env with dicts := ts.eraseDups }
+  let mut constants : List CtConst := []
+  if features.comptime then
+    let (cs, ctx) ← fileConsts.run {}
+    constants := cs
+    env := { env with consts := ctx.consts }
   let nf ← if features.calls then between 1 4 else pure 0
   let mut funs : List FunDecl := []
   for i in List.range nf do
-    let (fd, fi) ← genFunction env sh i
-    env := { env with funs := env.funs ++ [fi] }
+    let values ← if features.comptime && (← chance 2 3) then
+        pick [[("n0", Ty.int)], [("n0", .int)], [("b0", .bool)], [("n0", .int), ("b0", .bool)]] []
+      else pure []
+    let (fd, fi) ← genFunction env sh values i
+    env := { env with funs := env.funs ++ [{ fi with values := if fi.bounds.isEmpty then values else [] }] }
     funs := funs ++ [fd]
   let main : GC (List Stmt) := do
+    let consts ← if features.comptime && (← lift (chance 1 3)) then localConsts else pure []
     let body ← genBlock env sh sh.nesting
-    pure (accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
+    pure (consts ++ accDecl :: body ++ (← foldAll env sh) ++ [checkpoint "main"])
   let raises ← if features.raising then chance 1 4 else pure false
-  let (body, _) ← main.run { raises }
-  let generics := (env.funs.filter (!·.bounds.isEmpty)).map fun fi =>
-    (fi.name, fi.bounds.map fun (x, b) => (x, b.names))
-  let prog : Program := { structs, generics, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
+  let (body, _) ← main.run { raises, consts := env.consts }
+  let generics := (env.funs.filter fun fi => !fi.bounds.isEmpty || !fi.values.isEmpty).map fun fi =>
+    (fi.name, (fi.bounds.map fun (x, b) => (x, b.names)) ++ fi.values.map fun (x, t) => (x, [if t == .int then "Int" else "Bool"]))
+  let prog : Program := { structs, generics, constants, funs := funs ++ [⟨"main", [], .noneType, body, none, raises⟩] }
   let prog ← if features.keywords then namedProgram prog else pure prog
   pure (keyedProgram { prog with order := prog.declOrder })
 

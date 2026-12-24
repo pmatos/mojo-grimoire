@@ -255,7 +255,7 @@ theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ 
 
 /-- The functions of the standard library that a call finds with a signature
 of their own, when the program declares none of that name. -/
-def unfitNames : List Name := ["abs", "divmod", "swap", "chr", "hash", "dealloc"]
+def unfitNames : List Name := ["abs", "divmod", "swap", "chr", "hash", "dealloc", "count", "repeat"]
 
 /-- A plain name has a signature of its own only when it is one of
 `unfitNames`. -/
@@ -269,7 +269,9 @@ theorem unfitSig_plain {f : Name} (h : plainName f = true) (other : f ∉ unfitN
   · exact absurd rfl other.2.2.1
   · exact absurd rfl other.2.2.2.1
   · exact absurd rfl other.2.2.2.2.1
-  · exact absurd rfl other.2.2.2.2.2
+  · exact absurd rfl other.2.2.2.2.2.1
+  · exact absurd rfl other.2.2.2.2.2.2.1
+  · exact absurd rfl other.2.2.2.2.2.2.2
   · simp [misfit]
 
 /-- A call of a plain name that names no struct finds the function that the

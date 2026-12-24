@@ -34,6 +34,12 @@ theorem binaryTyOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
   · contradiction
   · rcases value with rfl | rfl | rfl <;> exact ok
 
+/-- No value of the scalar functions has the operator `@`. -/
+theorem givenOfMethod {prog : Program} {op : BinOp} {ta tb t : Ty}
+    (value : ValueTy ta) (ok : methodBinaryTy prog op ta tb = .ok t) : op ≠ .matMul := by
+  rintro rfl
+  rcases value with rfl | rfl | rfl <;> cases ok
+
 /-- After both scalar operands have been accepted, at any marks, success
 of the final binary check derives the ordinary binary typing rule. -/
 theorem scalarCheckedBinary {prog : Program} {P : List (Name × Ty)} {s : Check.State} {op : BinOp} {a b : Expr}
@@ -44,7 +50,8 @@ theorem scalarCheckedBinary {prog : Program} {P : List (Name × Ty)} {s : Check.
   have result : CheckReads (Check.lift (methodBinaryTy prog op ta tb)) s
       (ScalarTypedAs prog (Strict s) s.vars (.binary op a b)) :=
     (CheckReads.lift s _).weaken fun _ ok => .binary da db (opExpr_notConstruct ha)
-      (opExpr_notConstruct hb) (binaryTyOfMethod (da.valueTy (opExpr_notConstruct ha)) ok)
+      (opExpr_notConstruct hb) (givenOfMethod (da.valueTy (opExpr_notConstruct ha)) ok)
+      (binaryTyOfMethod (da.valueTy (opExpr_notConstruct ha)) ok)
   unfold checkedBinaryTy
   rcases hbt : boolTest b with _ | ⟨st, e⟩ <;>
     first | simp only [testOperand_none (boolTest_free (opArg_of_expr hb) hbt)] | skip

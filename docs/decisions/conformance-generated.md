@@ -35,7 +35,10 @@ through them, and `extend`; in half of them, `min`, `max`, `abs`, `divmod`,
 `pow`, `any`, `all`, `swap`, `sort` and loops over `reversed`, `enumerate` and
 `zip`; in half of them, list comprehensions with a pattern and a test; in half of
 them, one or two types `Dict[K, V]`, with literals, entries read, stored,
-tested with `in` and taken out, joins, loops and comprehensions; `for` loops over ranges,
+tested with `in` and taken out, joins, loops and comprehensions;
+in half of them, compile-time code: constants of the file and of a function,
+functions with numbers and `Bool`s in brackets, `comptime if` and
+`comptime for`; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
 loop (#1866); in half of the programs, one or two types `Optional[T]`
@@ -136,6 +139,8 @@ defined:
   what is left out, with the probes that show it;
 - a key that a dictionary may lack is read only where an error may be raised,
   and the other gaps are named in `MojoGrimoireGen.Full.Dicts`;
+- compile-time code stays clear of three likely compiler bugs and two gaps of
+  the model (`MojoGrimoireGen.Full.Comptime`);
 - the arguments by keyword of a library function keep the order of its
   parameters, since the model leaves another order outside the subset where
   they have effects (`MojoGrimoireGen.Full.Keywords`);
