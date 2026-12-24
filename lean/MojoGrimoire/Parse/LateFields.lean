@@ -102,12 +102,15 @@ def TyEnv.mixedLiteral (prog : Program) (env : TyEnv) : Expr → Bool
   | _ => false
 
 /-- For each of the operands `es` of the call `e` that stand before the last
-one with a field of a subscript read late, whether it is read in the step in
-which the getters are called: a copy into a `var` parameter, a literal, or such
-a subscript itself. That step takes the operands in their order. -/
-def TyEnv.loadedFirst (prog : Program) (env : TyEnv) (e : Expr) (es : List Expr) : List Bool :=
+one with a field of a subscript read late, or the last one that `kept` tells,
+whether it is read in the step in which the getters are called: a copy into a
+`var` parameter, a literal, or such a subscript itself. That step takes the
+operands in their order. -/
+def TyEnv.loadedFirst (prog : Program) (env : TyEnv) (e : Expr) (es : List Expr) (kept : List Bool := []) :
+    List Bool :=
   if !hasLateSubscripts prog then [] else
-  let rest := (es.reverse.dropWhile (!env.latePart prog ·)).tail.reverse
+  let rest := ((es.zipIdx.reverse.dropWhile fun (a, i) => !env.latePart prog a && !kept.getD i false).tail.map
+    (·.1)).reverse
   if rest.isEmpty then [] else
   let prms := env.operandParams prog e
   rest.zipIdx.map fun (a, i) => match a with

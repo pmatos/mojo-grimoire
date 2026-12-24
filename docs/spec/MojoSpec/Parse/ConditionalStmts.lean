@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.madeInPlace? MojoGrimoire.Parse.storesDirectly
+:::readable MojoGrimoire.Parse.BodyScope.madeInPlace?
 *Rule: a conditional made in place.* The value of a conditional that
 initializes a variable, that is assigned to a place or that is returned is
 made there, with no value in between: `var x = a if c else b` is
@@ -37,11 +37,7 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 ```pins
 
-MojoGrimoire.Parse.valueConditional? 4661564389708029647
-
-MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
-
-MojoGrimoire.Parse.storesDirectly 273079188907167338
+MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
 MojoGrimoire.Parse.BodyScope.lowerStmt 10254401628859689589
 

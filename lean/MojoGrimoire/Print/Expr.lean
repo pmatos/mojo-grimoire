@@ -51,7 +51,7 @@ def binOpPrec : BinOp → Nat
 
 /-- The precedences at which the left and the right operands of a binary
 operator are read. Arithmetic, `and` and `or` associate to the left, so
-their right operand binds tighter; a comparison does not chain, so both of
+their right operand binds tighter; a comparison beside another is a chain, so both of
 its operands bind tighter; `**` takes a postfix form and a unary operand. -/
 def operandPrecs (op : BinOp) : Nat × Nat :=
   if op == .pow then (13, 11)
@@ -134,10 +134,13 @@ def placeText : Place → String
   | .var x => x
   | .field p f => placeText p ++ "." ++ f
   -- The written type is the whole subscript on a local collection
-  -- name. A call or another index can follow this place (#232).
+  -- name. A call or another index can follow this place (#232). The space
+  -- after a name such as `Set` keeps it from needing its import (`usesGeneric`).
   | .index (.var "List") (.list t@(.list _) [])
   | .index (.var "Array") (.list t@(.array ..) []) => tyText t
-  | .index p i => placeText p ++ "[" ++ exprText 0 i ++ "]"
+  | .index p i => placeText p ++ (match p with
+      | .var g => if Parse.importedGenerics.contains g then " " else ""
+      | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref _ e => exprText 13 e
 
@@ -153,13 +156,18 @@ def exprText (ctx : Nat) : Expr → String
   | .place p => placeText p
   | .transfer p => parenIf (ctx > 0) (placeText p ++ "^")
   | .copy p => placeText p ++ ".copy()"
+  | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
+  | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
-    if f == isCall || f == isNotCall then
+    if f == isCall || f == isNotCall || f == inCall || f == notInCall then
       let (l, r) := operandPrecs .eq
       parenIf (ctx > binOpPrec .eq)
-        (exprText l a ++ (if f == isCall then " is " else " is not ") ++ exprText r b)
+        (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
+          else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == setTypeCall then "Set(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts [exprText 0 a, exprText 0 b])
@@ -180,6 +188,8 @@ def exprText (ctx : Nat) : Expr → String
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)
     else if let some s := sliceOf f then ":".intercalate (partTexts s.parts (argTexts args))
@@ -207,6 +217,13 @@ def exprText (ctx : Nat) : Expr → String
     let called := exprText 14 (.place (.field p f))
     (if f.endsWith "]" then called else "(" ++ called ++ ")") ++ "(" ++ argsText args ++ ")"
   | .callValue _ c args => exprText 14 c ++ "(" ++ argsText args ++ ")"
+
+/-- The text of the comparisons `es` of a chain after the first
+(`chainCall`), each without its left operand. -/
+def linksText : List Expr → String
+  | .binary op _ b :: es => " " ++ binOpText op ++ " " ++ exprText (operandPrecs op).2 b ++ linksText es
+  | .call f [_, b] :: es => (if f == inCall then " in " else " is ") ++ exprText (operandPrecs .eq).2 b ++ linksText es
+  | _ => ""
 
 /-- The text of the element of the comprehension whose clauses are `e`, and
 that of its clauses. -/

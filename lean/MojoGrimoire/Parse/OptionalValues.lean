@@ -88,7 +88,7 @@ def noneTest (prog : Program) (full either : Bool) (a b : Expr × Option Ty) :
   else none
 
 /-- `a is b`, or `a is not b` when `full` holds, on the inferred operands.
-Only an optional value has the operator, and only `None` fits it. -/
+An optional value has the operator, and only `None` fits it. -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := noneTest prog full false a b then r
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)

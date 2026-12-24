@@ -1,9 +1,11 @@
+import MojoGrimoire.Core.Chain
 import MojoGrimoire.Check.Members
 import MojoGrimoire.Check.VectorCalls
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
@@ -77,29 +79,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
 
-/-- The method that is the other of the pair of the method `f` of a struct, one
-that reads a part of a value or one that writes it, as `among` tells
-(`setterFor`, `getterFor`): of several, the first that takes the same indices,
-or else the first. -/
-def pairedMethod (prog : Program) (among : Name → Option Name) (f : Name) : Option Name := do
-  let (s, m, other) ← pairedCallee among f
-  let sd ← findStruct prog s
-  let indices := fun (fd : FunDecl) =>
-    (if (getterFor (baseName fd.name)).isSome then fd.params.dropLast else fd.params).tail.map (·.ty)
-  let own := (findMethod sd m).map indices
-  let others := sd.methods.filter (baseName ·.name == other)
-  let fd ← others.find? (fun fd => some (indices fd) == own) <|> others.head?
-  return methodCallee s fd.name
-
-/-- Whether a call of `f` is a subscript `p[i]` or an attribute `p.x` that Mojo
-reads late: a call of the `__getitem__` of a struct that also declares
-`__setitem__`, or of the `__getattr__` of one with `__setattr__` (#2047), whose subscript is a place of its own, read, as a place operand is, once
-every operand of its operation is evaluated, when the getter is called.
-With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191), and as a call whose arguments have
-turns is (`turnedCallee`). -/
-def lateGetter (prog : Program) (f : Name) : Bool := (pairedMethod prog setterFor f).isSome
-
 /-- An operator lowered to a function call is still a method call when
 no overload fits. Distinguish that case from the static call `S.m(...)`,
 whose overload resolution reports a function error. -/
@@ -125,7 +104,8 @@ function `unknownVariable` (#126). The built-in `len`, `print`,
 have their own signature (`numInPlaceSig`), and so has the value of an
 element that is `None` (`noneCall`). An operand of `is` that
 is not `None` fits no parameter of the operator (`isCall`), and a type with
-no such operator lacks its method. A tuple literal that still has no type,
+no such operator lacks its method. A chain whose comparisons give no common
+type is a mismatch of types (`chainMisfit`). A tuple literal that still has no type,
 since an element has none, is `noMatchingInit`.
 A method that the callee
 names and its struct does not declare is `missingMethod` for `p += e`'s
@@ -140,11 +120,14 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
   if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if f == setCall then throw (.noMatchingInit .unknown) else
+  if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
   if f == noneCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
+  if f == chainMisfit then throw (.typeMismatch .bool .unknown) else
   if let some why := misbinding? f then throw why.error else
   if let some t := missingInPlace f then throw (.missingMethod t "__imul__") else
   if let some (unproven, m) := unmetMethod? f then

@@ -10,6 +10,8 @@ import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
+import MojoSpec.Comptime.TraitDefaults
+import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.PrintedName
@@ -67,6 +69,10 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Called "Calls of a value with parameters in brackets" MojoSpec.Comptime.Called (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 

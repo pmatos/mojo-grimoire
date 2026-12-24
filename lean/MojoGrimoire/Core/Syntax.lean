@@ -279,6 +279,10 @@ inductive LoopBinding where
   | ref
   deriving DecidableEq, Repr
 
+/-- The hidden variable that holds each value of a `for` which assigns it to a
+place. -/
+@[match_pattern] def targetName : Name := "$target"
+
 /-- The raw `for` head of a loop that binds each element as `b` does. -/
 def LoopBinding.header : LoopBinding → Name
   | .plain => forHeader
@@ -358,8 +362,7 @@ def dotParts (g : Name) : List String :=
 
 /-- The struct and the method that the callee `f` names, and whether it is
 reflected, when it is a `methodCallee`, whatever its arguments' turns
-(`turnedCallee`). The name of an instance of a generic method, `S.m[T]`, has
-the struct's in it. -/
+(`turnedCallee`). An instance of a generic method names its struct twice. -/
 def calleeMethod (f : Name) : Option (Name × Name × Bool) :=
   let f := calleeName f
   let (reflected, g) := if f.startsWith "~" then (true, (f.drop 1).toString) else (false, f)

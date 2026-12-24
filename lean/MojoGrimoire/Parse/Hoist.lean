@@ -1,6 +1,5 @@
-import MojoGrimoire.Parse.BindCalls
+import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.PointerTemps
-import MojoGrimoire.Parse.InferLine
 
 /-!
 The operands of an operation evaluated before it, in hidden variables.
@@ -22,43 +21,6 @@ same way (`keepValues`).
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-/-- The types in scope, and the inferred statements made so far, the last
-first. -/
-structure Lowering where
-  env : TyEnv
-  done : List Stmt := []
-
-/-- A step that may add statements before the one that is read. -/
-abbrev LowerM := StateM Lowering
-
-/-- Adds the statement `s`, once inferred, before the statements `rest` of its
-block. -/
-def BodyScope.emitBefore (sc : BodyScope) (s : Stmt) (rest : List Stmt) : LowerM Unit :=
-  modify fun st =>
-    let (ss, env) := sc.inferLine st.env s rest
-    { env, done := ss.reverse ++ st.done }
-
-/-- Adds the statement `s`, once inferred. -/
-def BodyScope.emit (sc : BodyScope) (s : Stmt) : LowerM Unit := sc.emitBefore s []
-
-/-- The statements that `m` adds, as a block of their own. -/
-def asBlock (m : LowerM Unit) : LowerM (List Stmt) := do
-  let outer ← get
-  set { outer with done := [] }
-  m
-  let block := (← get).done.reverse
-  set outer
-  pure block
-
-/-- A name for a hidden variable, which no other in scope has. -/
-def hiddenName : LowerM Name := do pure (condMark ++ toString (← get).env.vars.length)
-
-/-- The value of the hidden variable `h`, moved out of it, or read when its
-type is passed by value. -/
-def BodyScope.heldValue (sc : BodyScope) (h : Name) : LowerM Expr := do
-  let byValue := ((← get).env.lookup h).any (byValueIn sc.prog)
-  pure (if byValue then .place (.transferred (.var h)) else .transfer (.var h))
 
 /-- Evaluates `e` now, into a hidden variable, and gives what stands for it:
 the variable's value moved out, a reference bound to the one that `e`
@@ -132,7 +94,7 @@ def BodyScope.hoist (sc : BodyScope) : Expr → LowerM Expr
       let q ← sc.hoistPlace q
       pure (.call f (.place q :: (← sc.hoistAll es)))
     else sc.save (.call f (.place q :: es))
-  | e => if constantArg e then pure e else sc.save e
+  | e => if constantArg e || madeConstant e then pure e else sc.save e
 
 /-- Each of the operands `es` as `hoist` gives it, in order. -/
 def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
@@ -168,14 +130,39 @@ def BodyScope.loadLiteral (sc : BodyScope) (e : Expr) : LowerM Expr := do
   | .list t es => do pure (.list t (← sc.loadElems es))
   | e => pure e
 
+/-- The place `p`, a part of a value that a pointer keeps, with that value in
+a hidden variable of the type `t`, when it is the whole of it. -/
+def BodyScope.keepPlace (sc : BodyScope) (p : Place) (t : Ty := .unknown) : LowerM Place := do
+  let some (e, part) := (← get).env.madePart? sc.prog p | sc.hoistPlace p
+  let e ← match e with
+    | .place (.index q i) => do
+      let q ← sc.hoistPlace q
+      pure (.place (.index q (← sc.hoist i)))
+    | e => pure e
+  let h ← hiddenName
+  sc.emit (.decl h (if part (.var h) == .var h then t else .unknown) (some e))
+  sc.hoistPlace (part (.var h))
+
+/-- The argument `e` of the parameter `prm`, with its value in a hidden variable. -/
+def BodyScope.keepValue (sc : BodyScope) (prm : Param) : Expr → LowerM Expr
+  | .place p => do pure (.place (← sc.keepPlace p (keptTy prm)))
+  | e => do
+    let h ← hiddenName
+    sc.emit (.decl h (keptTy prm) (some e))
+    pure (.place (.var h))
+
 /-- The operands `es` of the call `e`, with those that it reads before it calls
-a getter for a field (`TyEnv.loadedFirst`) read now, in their order. -/
-def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) : LowerM (List Expr) := do
+a getter for a field (`TyEnv.loadedFirst`) read now, in their order, and those
+with a parameter in `kept` in hidden variables, which a pointer keeps. -/
+def BodyScope.loadFirst (sc : BodyScope) (e : Expr) (es : List Expr) (kept : List (Option Param) := []) :
+    LowerM (List Expr) := do
   let env := (← get).env
-  if !env.loadsWait sc.prog e es then return es
-  let first := env.loadedFirst sc.prog e es
+  let keeps := kept.map Option.isSome
+  if !env.loadsWait sc.prog e es && !keeps.any id then return es
+  let first := env.loadedFirst sc.prog e es keeps
   let prms := env.operandParams sc.prog e
   es.zipIdx.mapM fun (a, i) => do
+    if let some prm := kept.getD i none then return ← sc.keepValue prm a
     let a ← sc.loadLiteral a
     let h ← hiddenName
     if first.getD i false then
@@ -203,37 +190,73 @@ one waits for another (`TyEnv.gettersWait`). -/
 def BodyScope.beforeGetters (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do
   if (← get).env.gettersWait sc.prog es then sc.hoistAll es else pure es
 
-/-- The place `p`, which a pointer keeps, its value in a hidden variable. -/
-def BodyScope.keepPlace (sc : BodyScope) (p : Place) : LowerM Place := do pure (keptPlace (← sc.hoistPlace p))
-
 /-- The arguments `es` of a call that gives a pointer: those with a parameter
-in `made` in hidden variables, those before them evaluated now. -/
-def BodyScope.keepValues (sc : BodyScope) : List (Option Param) → List Expr → LowerM (List Expr)
-  | made :: rest, e :: es => do
-    if made.isNone && rest.all Option.isNone then return e :: es
-    let e ← match made, e with
-      | some _, .place p => do pure (.place (← sc.keepPlace p))
-      | some prm, e => do
-        let h ← hiddenName
-        sc.emit (.decl h (keptTy prm) (some e))
-        pure (.place (.var h))
-      | none, e => sc.hoist e
-    pure (e :: (← sc.keepValues rest es))
-  | _, es => pure es
+in `made` in hidden variables, those before them evaluated now. When what the
+getter of a subscript read late gives is among them, or is the receiver
+(`late`), all are evaluated now, and the getter waits for `loadKept`. -/
+def BodyScope.keepValues (sc : BodyScope) (made : List (Option Param)) (es : List Expr) (late : Bool := false) :
+    LowerM (List Expr) := do
+  let env := (← get).env
+  let waits := (made.zip es).any fun (prm, e) => prm.isSome && env.madeLate sc.prog e
+  let last := if late || waits then es.length else (made.reverse.dropWhile Option.isNone).length
+  es.zipIdx.mapM fun (e, i) => do
+    if i ≥ last then return e
+    match made.getD i none with
+    | some prm => if env.madeLate sc.prog e then sc.hoist e else sc.keepValue prm e
+    | none => sc.hoist e
+
+/-- The arguments `es` of the call `e` as `keepValues` gives them, with those
+that wait for a getter in hidden variables, and what the call reads before that
+getter (`loadFirst`). -/
+def BodyScope.loadKept (sc : BodyScope) (made : List (Option Param)) (e : Expr) (es : List Expr) :
+    LowerM (List Expr) := do
+  let env := (← get).env
+  sc.loadFirst e es ((made.zip es).map fun (prm, e) => prm.filter fun _ => env.madeLate sc.prog e)
+
+/-- The call of the method `m` of the place `q` with the arguments `es`, which
+gives a pointer to a value that no variable holds: to that of the receiver
+when `self` tells so, and to those of `made`. -/
+def BodyScope.keepMethod (sc : BodyScope) (self : Bool) (made : List (Option Param)) (q : Place) (m : Name)
+    (es : List Expr) : LowerM Expr := do
+  let late := self && (← get).env.madeLate sc.prog (.place q)
+  let q ← if self && !late then sc.keepPlace q else sc.hoistPlace q
+  let es ← sc.keepValues made es late
+  let env := (← get).env
+  let q ← if late then sc.keepPlace q
+    else if env.lateRead sc.prog q && (made.zip es).any fun (prm, e) => prm.isSome && env.madeLate sc.prog e then do
+      let h ← hiddenName
+      sc.emit (if env.lateField sc.prog q then .refDecl h (.place q) else .decl h .unknown (some (.place q)))
+      pure (.var h)
+    else pure q
+  pure (readingValue made (.method q m (← sc.loadKept made (.method q m es) es)))
 
 /-- The call of `f` with the arguments `es`, evaluated now where a
-conversion waits for them (`beforeConversions`). What is left of the call
-is then in the order of the parameters, whatever the order of the text
-(`calleeTurns`). -/
+conversion waits for them (`beforeConversions`), but for the constants. What is
+left of the call is then in the order of the parameters, whatever the order of
+the text, with the constants last (`constantTurns`). -/
 def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Expr := do
   let (_, made) := (← get).env.pointedValues sc.prog (.call f es)
-  if !made.isEmpty then return readingValue made (.call f (← sc.keepValues made es))
+  if !made.isEmpty then
+    let es ← sc.keepValues made es
+    return readingValue made (.call f (← sc.loadKept made (.call f es) es))
   if !(← get).env.waits sc.prog (.call f es) then return .call f es
   let es ← sc.hoistAll es
   let (f, es) := match boundName? f with
     | some g => let (ts, g) := calleeTurns g
-      (boundCallee g, inTurn ts es)
+      let order := constantTurns ts es
+      let es := inTurn ts es
+      if order == List.range es.length then (boundCallee g, es)
+      else (boundCallee (turnedCallee order g), order.filterMap (es[·]?))
     | none => (f, es)
   pure (.call f (← sc.loadFirst (.call f es) es))
+
+/-- The two uses of the operand `e` that two comparisons of a chain borrow,
+the first and the last, once `e` is evaluated (#1819). A literal has no type
+of its own, and a getter that is read late runs for each. -/
+def BodyScope.twoUses (sc : BodyScope) (e : Expr) : LowerM (Expr × Expr) := do
+  match ← sc.hoist e with
+  | .transfer p => pure (.place p, .transfer p)
+  | .place (.transferred p) => pure (.place p, .place (.transferred p))
+  | e => pure (e, e)
 
 end MojoGrimoire.Parse

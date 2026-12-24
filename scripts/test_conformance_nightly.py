@@ -294,6 +294,17 @@ class Report(unittest.TestCase):
         self.assertIn(f"## The suite on `{VERSION}`", text)
         self.assertIn("| result changed | 1 |", text)
 
+    def test_says_what_the_batches_missed(self):
+        plain = {"batched": 40, "sampled": 2, "missed": 0}
+        first = self.share("a", self.data() | plain)
+        text = str(self.report([first, self.share("old", self.data())], shards=2)[1])
+        self.assertIn("40 programs gave the pin's result when built together", text)
+        self.assertNotIn("hide", text)
+        second = self.share("b", self.data() | plain | {"missed": 1})
+        text = str(self.report([first, second], shards=2)[1])
+        self.assertIn("4 of them were built by themselves too: 1 changed there", text)
+        self.assertIn("run again with `--batch 0`", text)
+
     def test_says_when_shares_are_missing(self):
         code, text = self.report([self.share("a", self.data())], shards=4)
         self.assertEqual(code, 0)
@@ -386,16 +397,17 @@ class Report(unittest.TestCase):
             self.data([{"kind": "made up"}]),
             self.data() | {"programs": True},
             self.data() | {"programs": 10**12},
+            self.data() | {"batched": "@someone"},
             self.data() | {"changed": {"a": 1}},
             "not an object",
         ]
         files = [self.share(f"bad{i}", d) for i, d in enumerate(unsound)]
         (self.root / "broken.json").write_text("{")
         code, text = self.report(
-            [good, *files, str(self.root / "broken.json")], shards=7
+            [good, *files, str(self.root / "broken.json")], shards=8
         )
         self.assertEqual(code, 0)
-        self.assertIn("1 of 7 files reported", str(text))
+        self.assertIn("1 of 8 files reported", str(text))
 
     def test_refuses_a_link_that_is_not_a_run(self):
         code, _ = self.report(

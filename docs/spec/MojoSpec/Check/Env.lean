@@ -50,17 +50,6 @@ sees its inputs in the order of the arguments. An `out` result
 stays in its declared position and takes no operand.
 :::
 
-:::readable MojoGrimoire.Check.lateGetter MojoGrimoire.Check.pairedMethod
-*Definition: subscripts read late.* A call of $`S.\mathtt{\_\_getitem\_\_}`
-that inference makes of a subscript $`p[i]` is read late when $`S` also
-declares `__setitem__`, and so is a call of `__getattr__` when $`S` declares
-`__setattr__`: the subscript is then a place of its own, which
-Mojo reads, as it reads a place operand, once every operand of its
-operation is evaluated, when it calls the getter. With no setter the
-subscript is a value, and the getter is called in order. Of several setters,
-the one that goes with a getter takes the same indices, if there is such a one.
-:::
-
 :::readable MojoGrimoire.Check.callSig MojoGrimoire.Check.methodSig (pin := MojoGrimoire.Check.StringOp.signature)
 *Definition: the signature of a call.* $`f(e^*)` constructs the struct
 $`f` when the program declares one. The selected initializer takes the
@@ -68,7 +57,9 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 `var` parameter per field. Both return the declared struct type. Without
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
-`noMatchingInit`, and so is a literal of a tuple or a dictionary whose elements give no type.
+`noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
+elements give no type. An `in` whose right operand cannot be searched is `missingMethod`.
+A chain of comparisons that give no one type passed by value is `typeMismatch`.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
 receiver as its first argument. A method called through a trait's name,
@@ -258,19 +249,13 @@ MojoGrimoire.Check.fieldNames 6716451567080525843
 
 MojoGrimoire.Check.typeName 4404053807430594616
 
-
 MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.lateGetter 1008353320042045273
-
-MojoGrimoire.Check.pairedMethod 18188183307376344701
-
-MojoGrimoire.Check.callSig 9159356689574571464
+MojoGrimoire.Check.callSig 12040314703672788342
 
 MojoGrimoire.Check.methodSig 13364380705120332208
-
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 

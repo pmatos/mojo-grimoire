@@ -21,6 +21,7 @@ import MojoSpec.Check.InputCalls
 import MojoSpec.Check.TableCalls
 import MojoSpec.Check.Members
 import MojoSpec.Check.Env
+import MojoSpec.Check.LateGetters
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
@@ -168,6 +169,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.TableCalls "Signatures of the table operations" MojoSpec.Check.TableCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.LateGetters "Subscripts and attributes read late" MojoSpec.Check.LateGetters (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 

@@ -48,9 +48,8 @@ of them.
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
-`v.length` is the number of lanes.
-variable's type. The constants of `String` are read in the same way
-(`TyEnv.textMember`).
+`v.length` is the number of lanes. The constants of `String` are read in the
+same way (`TyEnv.textMember`).
 :::
 
 ```pins
