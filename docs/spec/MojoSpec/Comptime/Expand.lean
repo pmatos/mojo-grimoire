@@ -29,6 +29,16 @@ compile-time code. A struct with an `@implicit` initializer that has parameters
 in brackets is outside this semantics.
 :::
 
+:::readable MojoGrimoire.Comptime.declarationTypes MojoGrimoire.Comptime.writtenByFields MojoGrimoire.Comptime.lackingWhere
+*Rule: the error of a use whose condition fails.* A method, an operator or a
+subscript that a type lacks only because a condition does not hold is
+`violatedConstraint`, or `unprovenConstraint` where the condition is not known.
+So is printing a struct with parameters that is `Writable` and has a field that
+is not. Where a function or a type asks for the trait, the error is that of any
+type without it. The errors of the conditions in the head of a struct come after
+those of all types, but for a field that cannot be copied.
+:::
+
 :::readable MojoGrimoire.Comptime.lateOrder
 *Definition: the errors of paths.* A variable that is moved away through a reference
 to it is found after all errors of types. A variable that has no value where it is
@@ -55,9 +65,15 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 2145810128519434537
 
-MojoGrimoire.Comptime.checkDeclared 335247911012301741
+MojoGrimoire.Comptime.checkDeclared 18155072321647072600
 
-MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
+MojoGrimoire.Comptime.declaredTypeError 17815367768509572522
 
-MojoGrimoire.Comptime.expand 11208351959311356714
+MojoGrimoire.Comptime.expand 944324209146651796
+
+MojoGrimoire.Comptime.declarationTypes 8736445164655088168
+
+MojoGrimoire.Comptime.writtenByFields 16398501932247684334
+
+MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

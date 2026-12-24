@@ -253,7 +253,7 @@ theorem madeStep {n : Nat} (good : Ended.program q = true) (oks : ∀ m < n, Exp
     refine Sim.bindLeft (ownDropAll m.scope k₃ n) fun _ st f₁ => ?_
     refine Sim.bindRight detDropNone ?_
     refine Sim.bind (finishSim (s₀ := { s' with store := st }) (S₀ := S') (f₁.good g rfl rfl).size f₁.scope (f₁.good g rfl rfl) (.refl f₁.scope) k₄
-      flat_none false none (fun N => (right N).1) .nil .nil .nil) fun _ _ s'' S'' g m' => ?_
+      flat_none false false none (fun N => (right N).1) .nil .nil .nil) fun _ _ s'' S'' g m' => ?_
     refine Sim.bindLeft (ownDropAll m'.scope k₅ n) fun _ st f₂ => ?_
     refine Sim.bindRight detDropNone ?_
     exact .pure (f₂.good g rfl rfl) ⟨v, rfl, rfl, is, fits, (m.trans (f₁.moves.trans m')).trans f₂.moves⟩

@@ -132,7 +132,8 @@ of these classes, each with the names or types it concerns:
   (`unprovenConstraint`), a use in the running program of a constant that is
   not copied implicitly (`notMaterializable`), code that fails when it runs at
   compile time (`failedEvaluation`), a transfer out of a constant or a type
-  (`transferFromConstant`), and a parameter in brackets with no type, or with
+  (`transferFromConstant`), the name of a type as the value of a variable, which
+  only a constant can hold, or in a t-string (`typeAsValue`), and a parameter in brackets with no type, or with
   no default value after one that has one (`invalidParameter`);
 * decorators: one that its declaration cannot have, whose arguments it does
   not take, or that contradicts another (`invalidDecorator`), and a function
@@ -161,7 +162,7 @@ reference to a new value used by value `escapingReference`.
 ```pins
 MojoGrimoire.Core.CaseFault.error 16421899882076073151
 
-MojoGrimoire.Check.CheckError 9075068372575410617
+MojoGrimoire.Check.CheckError 15808875071919607145
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```

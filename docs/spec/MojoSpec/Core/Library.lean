@@ -100,10 +100,11 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
-:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.machineFunctions
+:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
 *Definition: the names of `std.sys`.* A program that imports one of these names
-gets a declaration of it. The first list asks about the build of the program.
-The second runs instructions of the machine, which are outside this semantics.
+gets a declaration of it. The first list asks about the build of the program, and
+the second is the part of it that depends on how a type lies in memory. The last
+runs instructions of the machine.
 :::
 
 ```pins
@@ -132,6 +133,7 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 14009881508335769254
+
 MojoGrimoire.Core.isLibraryName 9134774204532716985
 
 MojoGrimoire.Core.hasherName 5916206096141227314
@@ -151,6 +153,8 @@ MojoGrimoire.Core.assertFunctions 11500708095502669173
 MojoGrimoire.Core.importedFunctions 2715871517647784855
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
+
+MojoGrimoire.Core.buildFunctions 3297526655964589837
 
 MojoGrimoire.Core.layoutFunctions 10669106610835638716
 
@@ -176,6 +180,12 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
+MojoGrimoire.Core.layoutQuestions 14915739640497099312
+
+MojoGrimoire.Core.registerBytes 3140545889290838543
+
+MojoGrimoire.Core.questionModule 11372929149219478658
+
 MojoGrimoire.Core.neverName 7922401424129063922
 
 MojoGrimoire.Core.foreverName 13227930079751813190
@@ -189,11 +199,18 @@ MojoGrimoire.Core.isTest 10894566438596775665
 MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
+
 MojoGrimoire.Core.environmentFunctions 4721056029018407674
+
 MojoGrimoire.Core.clockFunctions 13843615247964427736
+
 MojoGrimoire.Core.adviceFunctions 1607128552720472008
+
 MojoGrimoire.Core.atomicOperations 13395633593276958654
+
 MojoGrimoire.Core.pointedForm 13107164597756899862
+
 MojoGrimoire.Core.staticMark 13492627046145836087
+
 MojoGrimoire.Core.libraryTakes 12623007816853997502
 ```

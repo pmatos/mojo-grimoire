@@ -1,4 +1,6 @@
 import MojoGrimoire.Comptime.DefaultValues
+import MojoGrimoire.Comptime.Conditions
+import MojoGrimoire.Comptime.Instructions
 import MojoGrimoire.Comptime.Reach
 import MojoGrimoire.Comptime.SystemCall
 
@@ -32,27 +34,18 @@ def instanceKey (x : Name) (params : List (Name × Meaning)) : M String := do
   pure (x ++ "[" ++ ", ".intercalate (params.map fun (_, m) => meaningText st.table m) ++ "]")
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
-body once, for no call. A function that runs instructions of the machine has
-none to read, but for one that calls the system (`systemCallBody?`). -/
+body once, for no call. A function that asks about the processor or runs an
+instruction of it gets its body here (`processorBody`, and `systemCallBody?` for
+a call of the system), if the model has one. -/
 def addTask (t : Task) : M Unit := do
   let st ← get
   if st.checking then return
   let f := t.source.name
-  let t ← if !(machineFunctions.contains f && st.source.imported.contains f) then pure t else
-    match systemCallBody? t.source t.names with
+  let t ← if !((machineFunctions ++ layoutQuestions).contains f && st.source.imported.contains f) then pure t else
+    match processorBody st t.source t.names <|> systemCallBody? t.source t.names with
     | some body => pure { t with source := { t.source with body } }
     | none => outside s!"a call of `{f}` that is reached"
   modify fun st => { st with pending := t :: st.pending }
-
-/-- The signature of the function `fd` in the scope of the names `names`, with
-a stub for its body. -/
-def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDecl := do
-  let sc : Scope := { names, within := { fd with body := [] }, static := true }
-  let params ← fd.params.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
-  let raises ← match fd.raises with
-    | .error t => do pure (.error (← r.ty sc t))
-    | raises => pure raises
-  pure { fd with params, result := ← r.ty sc fd.result, raises, body := stubBody }
 
 /-- The signature of the function `fd`, called `key` (`stub`), with a parameter
 for each variable that the closures among its arguments refer to. It is an
@@ -121,12 +114,13 @@ def calledIn (x : Name) : M (List (Name × Meaning)) := do
 is into `x`, and gives the task of its body. -/
 def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let some (s, _) := (← get).structs.lookup x | return none
-  let some sd ← sourceStruct? s | return none
+  let some sd ← instanceDecl? x s | return none
   let some fd := sd.methods[k]? | return none
+  let own := ((← get).keptMethods.lookup (x, k)).getD fd.name
   let env ← envOf s
   let fd := withSelf s fd (selfName env x)
   let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
-  let sig ← signature r names (x ++ "." ++ fd.name) fd
+  let sig ← signature r names (x ++ "." ++ own) { fd with name := own } (x ++ "." ++ fd.name)
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | return none
   setStruct i { out with methods := out.methods ++ [sig] }
@@ -174,7 +168,8 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let own (fd : FunDecl) := withSelf s fd (selfName env x)
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
-  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← r.ty sc t)
+  let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← storedField x sd f (← r.ty sc t))
+  let sd ← conditioned r x sd params
   let done : StructDecl := { sd with
     name := x, fields, methods := [], init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   setStruct i done
@@ -182,16 +177,19 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let replacedInits ← (sd.replacedInits.map own).mapM (stub r names)
   setStruct i { done with init, replacedInits }
   let promised := (conformedTraits source sd).flatMap fun tr => tr.methods.map (·.name)
+  let st ← get
+  let kept (k : Nat) := (st.keptMethods.lookup (x, k)).isSome
+  let known (m : Name) := !st.waiting.any fun (y, n, _) => y == x && n == m
   let several (m : Name) := sd.methods.countP (·.name == m) > 1
   let signatureAt (fd : FunDecl) (k : Nat) := bracketsOf fd.name ((sd.methods.take k).countP (·.name == fd.name))
-  let (methods, opened) := sd.methods.zipIdx.partition fun (fd, k) => (signatureAt fd k).isNone
+  let (methods, opened) := sd.methods.zipIdx.partition fun (fd, k) => kept k || (signatureAt fd k).isNone
   -- An operator or a `with` calls the one that fits best, which only a call by name finds.
   if let some (fd, _) := opened.find? fun (fd, k) => calledByLanguage fd.name && several fd.name &&
-      !(signatureAt fd k).any (neverExit source s fd.name (methods.map (·.1))) then
+      (whereOf source sd k).isNone && !(signatureAt fd k).any (neverExit source s fd.name (methods.map (·.1))) then
     outside s!"one of several `{fd.name}` with parameters in brackets"
   let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
-  let (now, later) := methods.partition fun (fd, _) =>
-    calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name
+  let (now, later) := methods.partition fun (fd, k) =>
+    (calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name) && (!kept k || known fd.name)
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
   for t in tasks.reverse do
@@ -214,7 +212,8 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
 is, which has the parameters `params` of its own, by its name there. -/
 def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meaning)) : M Name := do
   let some (s, _) := (← get).structs.lookup x | outside "a struct that is not there"
-  let some sd ← sourceStruct? s | outside "a struct that is not there"
+  if let some m := (← get).keptMethods.lookup (x, k) then return m
+  let some sd ← instanceDecl? x s | outside "a struct that is not there"
   let some fd := sd.methods[k]? | outside "a method that is not there"
   let key ← instanceKey s!"{x}.{fd.name}#{k}" params
   if let some m := (← get).instances.lookup key then return m
@@ -302,6 +301,7 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
+    if needsProcessor st names then throw (.rejected ⟨st.current, .failedEvaluation⟩)
     let valued := (st.out.funs.map (·.name)).filter (names.contains <| namedValue ·)
     let (now, later) := st.pending.partition (·.slot.mayRun st.out (valued ++ names))
     if now.isEmpty then return

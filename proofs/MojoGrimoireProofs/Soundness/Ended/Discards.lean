@@ -169,12 +169,12 @@ theorem valueSim {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : Res
   · cases n with
     | zero => exact Sim.fuel
     | succ n =>
-      obtain ⟨X, eq, body⟩ := resultBody (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false st st' k nc g sc (t := t) (T := T)
+      obtain ⟨X, eq, body⟩ := resultBody (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false st st' nofun k nc g sc (t := t) (T := T)
       rw [eq]
       exact .leftNested 1 (body)
   · obtain ⟨a, called, is, -⟩ := call_shape k (by simpa using nc)
     refine Sim.succ ?_
-    have sim := Rs false st st' k g sc (t := t) (T := T)
+    have sim := Rs.kept st st' k g sc (t := t) (T := T)
     rw [is] at sim ⊢
     simp only [evalExpr_call called.strip]
     refine Sim.rightNested 1 ?_
@@ -283,6 +283,40 @@ theorem discardStep {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : 
   refine (valueSim E Rs false st' k' g sc).thenLeft fun r w s' S' g' ⟨e, fl, m⟩ => ?_
   subst e
   exact ((fl.ownDestroy q n)).and fun _ st e => by
+    cases (congrArg St.store e : st = _)
+    exact .pure ⟨g', rfl, fl, m⟩
+
+/-- The result of a call that nothing reads, which dies as the call ends, beside the value that the other run stores. -/
+theorem unreadStep {n : Nat} (E : ∀ m < n, ExprOk q m ∧ LogicOk q m) (Rs : ResultOk q n) {e : Expr} (st' : Bool)
+    (used : ∀ p, stripExpr e ≠ .place p) (k : expr q h e = some h') (g : Good s S) (sc : Scope s.store S.store h env) :
+    Sim t T (execStmt q (n + 1) false env (.expr e)) (fun N => evalExpr (stripProgram q) N env (stripExpr e) st') s S
+      fun a w s' S' => a = env ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store := by
+  rw [expr_effect (fun p is => used _ (by rw [is, stripExpr])) (by rintro p rfl; cases shape k with | bare b => cases b)]
+  refine .leftNested 1 ?_
+  have sim : Sim t T (evalResult q n env e true) (fun N => evalExpr (stripProgram q) N env (stripExpr e) st') s S fun r w s' S' =>
+      ∃ v, r = .value v ∧ Flat v ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store := by
+    by_cases nc : isCall (stripExpr e) = false
+    · cases n with
+      | zero => exact Sim.fuel
+      | succ n =>
+        obtain ⟨X, eq, body⟩ := resultBody (fun m hm => (E m (by omega)).1) (E n (by omega)).2 true false st' (fun _ => used) k nc g sc (t := t) (T := T)
+        rw [eq]
+        exact .leftNested 1 (body.weaken fun _ w _ _ _ ⟨e, fl, m⟩ => ⟨w, e, fl, fl, m⟩)
+    · obtain ⟨a, called, is, -⟩ := call_shape k (by simpa using nc)
+      refine Sim.succ ?_
+      have sim := Rs true false false st' (fun _ => used) k g sc (t := t) (T := T)
+      rw [is] at sim ⊢
+      simp only [evalExpr_call called.strip]
+      refine Sim.rightNested 1 ?_
+      have := sim.bind (f := Pure.pure) (g := fun N r => valueOf (stripProgram q) N env (Pure.pure r)) (Q' := fun r w s' S' =>
+          ∃ v, r = .value v ∧ Flat v ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store) fun r r' s' S' g' ⟨v, v', w, e, e', a, b, fl, m⟩ => by
+        subst e e'
+        cases b.2 rfl
+        exact .pure g' ⟨_, rfl, a.1, fl, m⟩
+      simpa [valueOf] using this
+  refine sim.thenLeft fun r w s' S' g' ⟨v, e, fv, fl, m⟩ => ?_
+  subst e
+  exact (fv.ownDestroy q n).and fun _ st e => by
     cases (congrArg St.store e : st = _)
     exact .pure ⟨g', rfl, fl, m⟩
 

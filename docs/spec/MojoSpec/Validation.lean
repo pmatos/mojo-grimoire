@@ -25,11 +25,13 @@ import MojoSpec.Check.ForeignTexts
 import MojoSpec.Check.TableCalls
 import MojoSpec.Check.SystemCalls
 import MojoSpec.Check.Members
+import MojoSpec.Check.Builtins
 import MojoSpec.Check.Env
 import MojoSpec.Check.ErrorTypes
 import MojoSpec.Check.PointerPlaces
 import MojoSpec.Check.Cycles
 import MojoSpec.Check.PreludeNames
+import MojoSpec.Check.NamedValues
 import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
@@ -63,6 +65,7 @@ import MojoSpec.Check.StructResolution
 import MojoSpec.Check.Signature
 import MojoSpec.Check.SliceMisfit
 import MojoSpec.Check.Methods
+import MojoSpec.Check.NoCopy
 import MojoSpec.Check.FnTypes
 import MojoSpec.Check.ValueCall
 import MojoSpec.Check.ForeignKinds
@@ -117,6 +120,7 @@ import MojoSpec.Check.Program
 import MojoSpec.Check.TypePhase
 import MojoSpec.Check.Need
 import MojoSpec.Check.FirstError
+import MojoSpec.Check.Rounds
 import MojoSpec.Check.SplitParts
 import MojoSpec.Check.ReachedBodies
 import MojoSpec.Check.Instantiate
@@ -187,6 +191,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Members "Functions and members" MojoSpec.Check.Members (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.Builtins "Functions of the prelude" MojoSpec.Check.Builtins (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Env "The program's tables" MojoSpec.Check.Env (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ErrorTypes "The type of a function's errors" MojoSpec.Check.ErrorTypes (level := 1)}
@@ -196,6 +202,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Cycles "Cycles of fields" MojoSpec.Check.Cycles (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeNames "Names of the prelude" MojoSpec.Check.PreludeNames (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.NamedValues "Names that are no variables" MojoSpec.Check.NamedValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.PreludeAttributes "Attributes of the type List" MojoSpec.Check.PreludeAttributes (level := 1)}
 
@@ -268,6 +276,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.SliceMisfit "Parts that no slice takes" MojoSpec.Check.SliceMisfit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Methods "Methods" MojoSpec.Check.Methods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.NoCopy "Copies of no value" MojoSpec.Check.NoCopy (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FnTypes "Function types" MojoSpec.Check.FnTypes (level := 1)}
 
@@ -370,6 +380,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Need "What a statement needs" MojoSpec.Check.Need (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.FirstError "The first error" MojoSpec.Check.FirstError (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Rounds "The rounds" MojoSpec.Check.Rounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
 

@@ -23,9 +23,13 @@ private def printed (ls : List String) : Option Outcome := do
 
 /-- The class of the error of the program whose `main` has the lines `ls`. -/
 private def rejected (ls : List String) : Option String := do
-  match checkProgram (← inMain ls) with
-  | .error e => some (MojoGrimoire.Driver.CheckError.className e.error)
-  | .ok _ => none
+  match parseSubset ("def main():\n" ++ String.join (ls.map ("    " ++ · ++ "\n"))) with
+  -- Compile-time code, `type_of` too, is checked before inference.
+  | .error (.rejected e) => some (MojoGrimoire.Driver.CheckError.className e.error)
+  | .error _ => none
+  | .ok prog => match checkProgram prog with
+    | .error e => some (MojoGrimoire.Driver.CheckError.className e.error)
+    | .ok _ => none
 
 -- The type of an expression, with the variables in scope where it stands.
 #guard printed ["for i in range(2):", "    var y: type_of(i) = i", "    print(y)"] ==

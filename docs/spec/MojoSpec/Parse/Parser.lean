@@ -33,6 +33,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
+ & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
@@ -80,8 +81,7 @@ rejects as `invalidType`. The arguments of `Tuple` are separated by
 commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
 `(A)` is the type `A`. A comma may follow the argument of `List` too.
-`type_of(e)` is the type of the value of $`e`. As an argument of a type other than
-`List` and `Array` it is outside the subset.
+`type_of(e)` is the type of the value of $`e`.
 The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
@@ -109,7 +109,7 @@ MojoGrimoire.Parse.effects 15802651642519748467
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 17549339879310545893
+MojoGrimoire.Parse.ty 0
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -117,7 +117,7 @@ MojoGrimoire.Parse.fnParams 1373579008691090495
 
 MojoGrimoire.Parse.fnConv 5507441143185307144
 
-MojoGrimoire.Parse.typeArgs 17508119317413720808
+MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.heldType 11135220129100382810
 

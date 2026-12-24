@@ -51,7 +51,7 @@ def raiseStmts (prog : Program) (env : TyEnv) (args : List Expr) : List Stmt := 
       | some u => if u == errorTy prog then plain else made u e
       | none => plain
   let unfit (e : Expr) (t u : Ty) : List Stmt :=
-    [.decl (hiddenError env) .unknown (some e), .expr (.call misraisedCall [typeOperand t, typeOperand u])]
+    [.discard e, .expr (.call misraisedCall [typeOperand t, typeOperand u])]
   match args, env.errors.caught with
   | [], some (x, t) =>
     if t == errorTy prog then [.expr (.call raiseCallee [.place (.var x)])]

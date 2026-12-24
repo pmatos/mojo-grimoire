@@ -31,16 +31,21 @@ def madeImplicitly (prog : Program) : Ty → Bool
     | _ => true
   | _ => true
 
-/-- The expression that a use of `m`, named `x`, is in the scope `sc`. -/
+/-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
+constant that holds a type or a trait stands for its name. -/
 def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
+  let named (n : Name) : M Expr :=
+    if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
   match m with
   | .value e t =>
     if t == lengthTy then outside "a number of lanes as a value"
     if t == dtypeTy then return ← runningDType r e
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
-  | .type _ | .traits _ => erroneous sc (.valueAsType x)
+  | .type t => named (Print.tyText t)
+  | .traits _ => named x
   | .family g => erroneous sc (.arityMismatch g 0 0)
+  | .handle _ | .question .. | .fieldTypes _ => erroneous sc (.valueAsType x)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
   | .held p => if sc.static then erroneous sc (dynamicError x) else pure (.place p)
@@ -79,6 +84,20 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
+/-- Checks what the types among the values `params` of a call's brackets need: a
+type that holds values of a struct, such as `Optional[S]`, needs what `S` holds,
+and `S` alone needs nothing (#1597). -/
+def bracketChecks (params : List (Name × Meaning)) : M Unit := do
+  if !(← get).checking then return
+  for (_, m) in params do
+    let .type t := m | pure ()
+    if t matches .struct _ then continue
+    for x in Ty.structNames t do
+      let out := (← get).out
+      if (findStruct out x).any (!·.archetype) && ["Movable", "Deinitable"].all (conformsTo out (.struct x)) then
+        addExtra (.decl s!"check__v{(← get).fresh}" (.list (.struct x)) (some (.list .unknown [])))
+        modify fun st => { st with fresh := st.fresh + 1 }
+
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets: the one that fits best, where `call` is
 the text of the call (`chosenRival`). -/
@@ -91,10 +110,15 @@ def callOpen (r : Reader) (sc : Scope) (g call : Name) (brackets : List BracketA
     let given ← match filled i fd with
       | .ok given => pure given
       | .error why => reject sc (misfit g fd.params.length args.length why)
-    bindParams r sc g sig [] brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args
+    bindParams r sc g sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args) (ps := fd.params)
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
     let x ← requestFun r i params
+    if !brackets.isEmpty then bracketChecks params
     pure (.call x (args ++ (← hiddenArgs x)))
+  if (layoutQuestions.contains g && source.imported.contains g : Bool) then
+    -- Neither declaration takes it, so the compiler says which it tried.
+    if let some k := brackets.findSome? fun (_, e) => if e matches .call .. then dtypeName? e else none then
+      return ← erroneous sc (.unknownAttribute "AnyType" k)
   let cs ← candidates g
   let [(i, fd, sig)] := cs | do
     let rivals := cs.zipIdx.map fun ((i, fd, sig), k) => (({ index := k, key := key i, params := fd.params, sig } : Rival), i, fd)
@@ -125,28 +149,32 @@ def callOpen (r : Reader) (sc : Scope) (g call : Name) (brackets : List BracketA
 
 /-- The method `m` of the struct `x` of the program that a call with `args` and
 `brackets` in brackets runs, by its name there, when a declaration of it has
-parameters of its own; `m` itself when none has. `receiver` is the value before
-the point, unless that is a type, and `call` the text of the call
-(`chosenRival`). -/
+parameters of its own or a `where`; `m` itself when none has. `receiver` is the
+value before the point, unless that is a type, and `call` the text of the call
+(`chosenRival`): of several that differ in their `where` alone, it runs the one
+whose condition holds. An error is marked by the name (`marked`). -/
 def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Expr) (brackets : List BracketArg)
     (args : List Expr) : M Name := do
   let some (s, _) := (← get).structs.lookup x | pure m
-  let some sd ← sourceStruct? s | pure m
+  let some sd ← instanceDecl? x s | pure m
   let p := (← get).source
   let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
   let names := (← envOf s).names ++ [("Self", Meaning.type (.struct x))]
   let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
+  let own (fd : FunDecl) := if sd.statics.contains m then fd.params else fd.params.drop 1
+  -- The receiver of `S.m(…)` is an argument like any other.
+  let filled (i : Nat) (fd : FunDecl) : Except Misbinding (List (Ty × Expr)) :=
+    match filledBy p (key i) (own fd) args, filledBy p (key i) fd.params args with
+    | .error _, .ok given | .ok given, _ => .ok given
+    | .error why, _ => .error why
   let bound (i : Nat) (fd : FunDecl) (sig : CtSig) : M (List (Name × Meaning)) := do
-    let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
-    -- The receiver of `S.m(…)` is an argument like any other.
-    let given ← match filledBy p (key i) ps args with
+    let ps := own fd
+    let given ← match filled i fd with
       | .ok given => pure given
-      | .error why => match filledBy p (key i) fd.params args with
-        | .ok given => pure given
-        | .error _ => reject sc (misfit m ps.length args.length why)
-    bindParams r sc m sig names brackets fun f => inferFrom sc given f >>= inferDefaults r (key i) ps names args
+      | .error why => reject sc (misfit m ps.length args.length why)
+    bindParams r sc m sig names brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) ps names args) (ps := ps)
   let [(i, fd, sig)] := all | do
     let rivals := all.zipIdx.map fun ((i, fd, sig), k) =>
       (({ index := k, key := key i, params := (withSelf s fd).params, sig } : Rival), i, fd)
@@ -160,7 +188,14 @@ def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Ex
     | .ok c =>
       let some (i, _) := of c | reject sc (.unknownAttribute s m)
       return ← if c.sig == {} then pure m else do requestMethod r x i (← bind c)
-  requestMethod r x i (← bound i fd sig)
+  if !sig.params.isEmpty then return ← requestMethod r x i (← bound i fd sig)
+  caught (do requestMethod r x i (← bound i fd sig)) fun e => do
+    -- An argument that does not fit comes before a `where` that does not hold.
+    if let .ok given := filled i fd then
+      for (t, a) in given do
+        addExtra (.decl s!"check__v{(← get).fresh}" (← r.ty { sc with names, static := true } t) (some a))
+        modify fun st => { st with fresh := st.fresh + 1 }
+    marked e
 
 /-- The place that holds the value `e` of a constant while an operation uses
 it. -/
@@ -189,6 +224,25 @@ def isVariantType (t : Ty) : Bool :=
   | .fn _ g _ => appliedGeneric? g == some "Variant"
   | _ => false
 
+/-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
+the value of one of them, which no code can change. -/
+def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
+  unless (← get).source.imported.contains "_RegisterPackType" do return none
+  let some t@(.struct s) ← typeOf sc (.place q) | return none
+  let some ("_RegisterPackType", _) := (← get).structs.lookup s | return none
+  let read (m : Name) : M (Option Expr) := do
+    callMethod r (some s) m
+    pure (some (.method q m []))
+  let i' ← asInt r sc i
+  match (plainNorm i').int? with
+  | some 0 => read "_read0"
+  | some 1 => read "_read1"
+  -- An element that is not there, or not known, has no type that can be used.
+  | some _ => some <$> erroneous sc (.notPrintable t)
+  | none =>
+    let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
+    some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -198,6 +252,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some m@(.value ..) => heldPlaceOf (← use r sc "" m)
   | some (.type (.struct s)) => pure (.var s)
   | some (.type t) => pure (.var (Print.tyText t))
+  | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)
   | none => match p with
     | .var x => pure (.var x)
@@ -208,6 +263,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
       if let some t ← typeOf sc (.place q) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
           return .index (← r.place sc q) (typeValue u)
+      if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do

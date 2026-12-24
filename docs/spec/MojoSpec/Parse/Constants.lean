@@ -23,17 +23,19 @@ name. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A bound `K` may also be a function type that is
 not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
-parameters with the claim after its `where`.
+parameters with the claim after its `where`. A text after the claim,
+`where c else "…"`, is for the message of an error alone.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.joinedBounds MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
-\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type})^?~(= (e \mid \mathit{type}))^? \\
+\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(= (e \mid \mathit{type}))^? \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
 What reads as both a value and a type is a value. A constant without a value
-is a member of a trait. A constant in a block has a value and no parameters.
+is a member of a trait. If that member is a type, its bounds follow the `:`,
+several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant in a block has a value and no parameters.
 `comptime a, b = e` declares two constants from the parts of one tuple.
 A string literal after a constant on its line is the constant's docstring, and so
 is one alone on the line after a constant of the file, a struct or a trait. A
@@ -63,7 +65,7 @@ MojoGrimoire.Parse.markInferred 2004524524627171262
 
 MojoGrimoire.Parse.plainTypeParams? 12091027679321870816
 
-MojoGrimoire.Parse.ctClaims 5346781156468907562
+MojoGrimoire.Parse.ctClaims 17166152635217171283
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 
@@ -71,7 +73,7 @@ MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 549030050991118510
+MojoGrimoire.Parse.constDecl 15895683711339754117
 
 MojoGrimoire.Parse.ctConstant 12993355834115532936
 
@@ -85,4 +87,6 @@ MojoGrimoire.Parse.boundName 2835737795456299521
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 
 MojoGrimoire.Parse.handlers 9848611166754325890
+
+MojoGrimoire.Parse.joinedBounds 15115931475963884475
 ```

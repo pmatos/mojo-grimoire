@@ -59,6 +59,38 @@ def withMovable (st : State) (terms : Program) (c : Name) : State × Program :=
       structs := terms.structs.map fun sd => if sd.name != c then sd else
         { sd with methods := sd.methods.map ({ · with body := stubBody }) } })
 
+/-- Whether the struct `x` of the program is `Writable` and has parameters. A
+field of it need not be `Writable` until the struct is written. -/
+def writtenByFields (st : State) (x : Name) : Bool :=
+  match st.structs.lookup x with
+  | some (_, params) => !params.isEmpty && conformsTo st.out (.struct x) "Writable"
+  | none => false
+
+/-- The rejection `r` for a method that is not there, as that for its `where`
+when it has one that does not hold. -/
+def lackingWhere (st : State) (r : Rejection) : Rejection :=
+  let lacks (x : Name) (ms : List Name) : Rejection :=
+    match st.missing.find? fun (y, m, _) => x == y && ms.contains m with
+    | some (_, _, e) => { r with error := e }
+    | none => r
+  match r.error with
+  | .missingMethod (.struct x) m | .unknownAttribute x m => lacks x [m]
+  | .notCopyable (.struct x) => lacks x ["copy"]
+  | .notAList (.struct x) => lacks x ["__getitem__", "__len__", "__setitem__"]
+  | .notPrintable (.struct x) =>
+    if writtenByFields st x then { r with error := .violatedConstraint (.struct "write_to") "where" } else r
+  | _ => r
+
+/-- The first error of the types of the declarations `terms`, as inference gives
+them, and otherwise what is known of each path. A field that cannot be copied
+comes before what the traits of a struct require. -/
+def declarationTypes (st : State) (terms : Program) : Except Rejection (List Rejection) := do
+  let field := st.late.find? (·.error matches .uncopyableField ..)
+  let missing ← checkDecls terms false st.checks fun _ =>
+    unless field.isSome do checkTraitRequirements { terms with structs := terms.structs.map (unconditional st) }
+  if let some r := field then throw r
+  pure missing
+
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
 path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
@@ -68,7 +100,8 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
   let checks (st : State) (terms : Program) : Except Rejection Unit := do
-    let missing ← checkDecls terms false
+    let missing ← declarationTypes st terms
+    if let some r := st.late.head? then throw r
     if let some e := st.moves.head? then throw e
     let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
@@ -83,7 +116,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
         | none => .error r
       | _ => .error r
     | .ok () => .ok ()
-  checked.mapError fun r => closureError st (unmarked st.marks r)
+  checked.mapError fun r => closureError st (lackingWhere st (unmarked st r))
   pure st
 
 /-- The first error of the types of the program `source` that its declarations
@@ -94,8 +127,8 @@ def declaredTypeError (uncovered : Program → Option String) (source : Program)
   | .error _ => none
   | .ok (prog, st) =>
     if (uncovered (withStrings prog)).isSome then none else
-    match checkDecls (inferRaw (withStrings prog)) false with
-    | .error r => some (unmarked st.marks r)
+    match declarationTypes st (inferRaw (withStrings prog)) with
+    | .error r => some (lackingWhere st (unmarked st r))
     | .ok _ => none
 
 /-- The program without compile-time code that runs as `source` does, where
@@ -110,6 +143,7 @@ def expand (uncovered : Program → Option String) (source : Program) : Except S
   let (prog, st) ← (reached (reader readerFuel)).run
     { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait
       chosen := found.chosen }
+  let prog := withStrings prog
   if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")

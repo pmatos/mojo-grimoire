@@ -314,10 +314,8 @@ def primary (fuel : Nat) : P Term :=
       let e ← expr n
       expectSym ")"
       pure (.expr (.call ctValueCall [e]))
-    | some (.ident "type_of") =>
-      let _ ← name
-      fail "outside the subset: `type_of` as a value"
     | some (.ident x) =>
+      if ← atTypeOf then return .place (.var (← typeOfText (expr n) (annotation n) n))
       if x == "List" || x == "Array" then
         if let some t ← collectionApplication (annotation n) x then
           return .place (.index (.var x) (.list t []))

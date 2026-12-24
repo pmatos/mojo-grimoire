@@ -9,7 +9,6 @@
     "allocations/al_new_T": 1822,
     "allocations/al_span": 1822,
     "allocations/al_swap": 1822,
-    "allocations/al_take_var": 1822,
     "allocations/al_thin": 1822,
     "allocations/al_write_plain": 1822,
     "allocations/am_generic": 1822,

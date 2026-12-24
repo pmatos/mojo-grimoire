@@ -55,7 +55,7 @@ MojoGrimoire.Check.operandTy.sameTy 11967722728041846340
 
 MojoGrimoire.Check.operandTy.formTys 10249290860915122141
 
-MojoGrimoire.Check.declaredResult 12428125447265203069
+MojoGrimoire.Check.declaredResult 5992515401720121925
 
 MojoGrimoire.Check.iterationResult 12211267176712237581
 
