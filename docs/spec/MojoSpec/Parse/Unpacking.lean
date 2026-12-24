@@ -10,14 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-A pattern on the left of `=`, or after `for`, names the parts of a tuple.
+A pattern on the left of `=`, or after `for`, names the parts of a tuple, or the elements of a sequence.
 
-:::readable MojoGrimoire.Parse.unpackPart MojoGrimoire.Parse.unpackPart? MojoGrimoire.Parse.stmtPart? MojoGrimoire.Parse.partsOf MojoGrimoire.Parse.patternSplit
+:::readable MojoGrimoire.Parse.unpackPart MojoGrimoire.Parse.unpackPart? MojoGrimoire.Parse.stmtPart? MojoGrimoire.Parse.partsOf MojoGrimoire.Parse.patternOwner? MojoGrimoire.Parse.patternSplit
 *Definition: the parts of a tuple.* `var a, b = e` stands for a hidden
 variable that holds the tuple, and one statement for each part in the order
 of the text: `a` takes the element 0 of the hidden variable and `b` the
 element 1. The statements of one pattern are those that take an element of
-such a variable, right after the one that declares it.
+such a variable, or test how many it has, right after the one that declares it.
 :::
 
 :::readable MojoGrimoire.Parse.PatternKind MojoGrimoire.Parse.PatternKind.bind MojoGrimoire.Parse.assigns
@@ -34,11 +34,18 @@ assigns to the place $`a`, and the `var` before $`b` declares $`b` alone. A
 declares each of its names.
 :::
 
-:::readable MojoGrimoire.Parse.unpackInto MojoGrimoire.Parse.unpackDepth MojoGrimoire.Parse.unpackStmts
+:::readable MojoGrimoire.Parse.elementsPart MojoGrimoire.Parse.starPart MojoGrimoire.Parse.starIndex MojoGrimoire.Parse.itemPart MojoGrimoire.Parse.restItems MojoGrimoire.Parse.lengthTest
+*Definition: the parts of a sequence.* `var [a, *b, c] = e` stands for a hidden
+variable that holds the sequence, a test of its length, and one statement for
+each part. `a` takes the first element and `c` the last. `*b`, which stands at
+most once, takes the elements between.
+:::
+
+:::readable MojoGrimoire.Parse.unpackInto MojoGrimoire.Parse.elementsInto MojoGrimoire.Parse.partInto MojoGrimoire.Parse.unpackDepth MojoGrimoire.Parse.unpackStmts MojoGrimoire.Parse.elementStmts
 *Definition: nested patterns.* In `var a, (b, c) = e` the second element is
 taken into a hidden variable of its own, and `b` and `c` are the parts of
-that one. The parts of a nested pattern are taken after all of those of the
-pattern around it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
+that one. The parts of a nested pattern are taken where it stands, before the
+part that follows it. `var a, b: Tuple[A, B] = e` gives the tuple its type.
 :::
 
 ```pins
@@ -51,7 +58,7 @@ MojoGrimoire.Parse.stmtPart? 3139491156050859055
 
 MojoGrimoire.Parse.partsOf 17866528824818765070
 
-MojoGrimoire.Parse.patternSplit 11509554235293618802
+MojoGrimoire.Parse.patternSplit 10256305255786933202
 
 MojoGrimoire.Parse.PatternKind 15555986247475973936
 
@@ -59,13 +66,33 @@ MojoGrimoire.Parse.PatternKind.bind 16710540365558773094
 
 MojoGrimoire.Parse.assigns 7140273803455567890
 
-MojoGrimoire.Parse.unpackInto 12866075695687941644
+MojoGrimoire.Parse.unpackInto 6825420355012413682
 
-MojoGrimoire.Parse.unpackDepth 14593545953743574491
+MojoGrimoire.Parse.unpackDepth 2000401905097686928
 
 MojoGrimoire.Parse.unpackStmts 4918982978715944948
 
 MojoGrimoire.Parse.varPart 5390914685092142969
 
 MojoGrimoire.Parse.refPart 15702186107570295399
+
+MojoGrimoire.Parse.patternOwner? 1664142216086075804
+
+MojoGrimoire.Parse.elementsPart 12643092349911130230
+
+MojoGrimoire.Parse.starPart 13201311692068146813
+
+MojoGrimoire.Parse.starIndex 5137824958590695898
+
+MojoGrimoire.Parse.itemPart 8175603083716693314
+
+MojoGrimoire.Parse.restItems 17637006595914249007
+
+MojoGrimoire.Parse.lengthTest 10453305861665893974
+
+MojoGrimoire.Parse.elementsInto 13003309795514995064
+
+MojoGrimoire.Parse.partInto 5341564289976863722
+
+MojoGrimoire.Parse.elementStmts 9130390213761867866
 ```

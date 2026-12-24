@@ -60,7 +60,7 @@ MojoGrimoire.Parse.optionalMembers 13404208034056906835
 
 MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
-MojoGrimoire.Parse.optionalWriter 972482578432782705
+MojoGrimoire.Parse.optionalWriter 13287682416744322450
 
 MojoGrimoire.Parse.optionalDecl 17393585062439078698
 ```

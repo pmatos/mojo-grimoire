@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Monad
-import MojoGrimoire.Parse.PointerSyntax
+import MojoGrimoire.Check.PointerTypes
+import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Pack

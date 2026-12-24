@@ -58,7 +58,7 @@ where
   register-passable origin gives the same error, so two such origins
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    unless (fd.origin.getD []).all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
+    unless fd.originNames.all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
       throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
@@ -79,8 +79,9 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
+    (owner.join.elim fd.name (· ++ "." ++ fd.name))
   let start : State :=
-    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
+    { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase,
       stage, resolved, raises := fd.raises.written }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
@@ -138,7 +139,7 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
       (sd.name ++ ".__init__", fun ph st => checkInit prog strict ph st sd.name fd resolved)
   | .deinit => sd.deinit.map fun body =>
       (sd.name ++ ".__deinit__", fun ph st =>
-        checkBody prog strict ph st (deinitDecl sd.name body) (resolved := resolved))
+        checkBody prog strict ph st (ownDeinit prog sd.name body) (resolved := resolved))
   | .method j => sd.methods[j]?.map fun fd =>
       if isInstance prog fd.name then (sd.name ++ "." ++ fd.name, fun _ _ => pure (none, []))
       else if (sd.trait || sd.archetype) && sd.required.contains fd.name then

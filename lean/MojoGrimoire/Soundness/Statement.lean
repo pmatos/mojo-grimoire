@@ -229,13 +229,23 @@ the library reads several places at once has a body of its own. -/
 theorem run_empty (prog : Program) (f : Name) (raises : Core.Raising) (fuel : Nat)
     (trivial : Thunk (List Name)) (system : Option System) (book : AddressBook)
     (ordinary : isGather f = false) :
-    let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system, book⟩
+    let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system, book, {}⟩
     let result := ((callFun prog fuel ⟨f, [], .noneType, [], none, raises⟩ []).run m).1
     result = .error (.error .outOfFuel) ∨ result = .ok (.value .none) := by
   match fuel with
   | 0 => exact .inl rfl
   | 1 | 2 => simp only [callFun, ordinary]; exact .inl rfl
   | _ + 3 => simp only [callFun, ordinary]; exact .inr rfl
+
+/-- An empty function never pauses. -/
+theorem empty_alone (prog : Program) (f : Name) (raises : Core.Raising) (fuel : Nat)
+    (trivial : Thunk (List Name)) (system : Option System) (book : AddressBook) (ordinary : isGather f = false)
+    (m' : Machine) (rest : Machine → Part Signal Machine Result) :
+    let main : EvalM Result := callFun prog fuel ⟨f, [], .noneType, [], none, raises⟩ []
+    main ⟨#[], #[], maxDepth, trivial, none, [], system, book, {}⟩ ≠ .paused m' rest := by
+  match fuel with
+  | 0 => exact fun h => by cases h
+  | 1 | 2 | _ + 3 => simp only [callFun, ordinary]; exact fun h => by cases h
 
 /-- An outcome is permitted when a run ends as that of an empty function. -/
 theorem allowed_of_empty {result : Except Signal Result} (output : List String)
@@ -265,7 +275,12 @@ theorem soundEmptyMain : SoundOn (fun p =>
   intro prog mem _ fuel
   obtain ⟨order, raises, h⟩ := mem
   subst prog
+  let prog : Program := { structs := [], funs := [⟨"main", [], .noneType, [], none, raises⟩], order }
+  have ended := run_empty prog.indexed "main" raises fuel (Thunk.mk fun _ => trivialStructs []) (some {})
+    (.ofStructs [] prog.indexed.decorators) (by decide)
+  dsimp only at ended
+  rw [← runThreads_alone _ fuel _ _ rfl rfl (empty_alone _ "main" raises fuel _ _ _ (by decide))] at ended
   rw [elabProgram_empty]
-  exact allowed_of_empty _ (run_empty _ "main" raises fuel _ _ _ (by decide))
+  exact allowed_of_empty _ ended
 
 end MojoGrimoire.Soundness

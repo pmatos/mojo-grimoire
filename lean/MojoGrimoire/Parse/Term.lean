@@ -27,21 +27,13 @@ def Term.toExpr : Term → Expr
   | .expr e => e
 
 /-- The place a postfix form reads from the term `t`: a place itself, or
-the location that a call names, at the point of use. The result of an
-operator or of a value called is such a value only before a `member` or an index
-(#238, #1813). Any other value is `message`. A call `f[a](…)` is one of a value only when `f` is no
-function with parameters in brackets, and is then outside the subset
-(`outsideValueCall`). -/
-def Term.asPlace (message : String) (member := false) : Term → P Place
-  | .place p => pure p
-  | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
-  | .expr e@(.callValue _ (.place (.index (.var _) _)) _)
-  | .expr e@(.callValue _ (.place (.index (.field _ _) _)) _) => callPlace e
-  | .expr e@(.unary ..) | .expr e@(.binary ..) | .expr e@(.callValue ..) => if member then callPlace e else fail message
-  -- Parentheses around a place keep it a place.
-  | .expr (.place p) => pure p
-  | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
-  | .expr _ => fail message
+the location that a call names, at the point of use, as is that of a literal
+or of the result of an operator (#238, #2056). A call `f[a](…)` is one of a
+value only when `f` is no function with parameters in brackets, and is then
+outside the subset (`outsideValueCall`). -/
+def Term.asPlace : Term → P Place
+  | .place p | .expr (.place p) => pure p
+  | .expr e => callPlace e
 
 /-- Whether the applied type just read ends an index in brackets, where the
 file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
@@ -221,6 +213,32 @@ def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
   let _ ← next
   let view := Expr.call "Span" (← args)
   if access == .reading then return some (.method (← callPlace view) "$reading" []) else return some view
+
+/-- Reads a call of the view or struct `x` that has its type, or an origin,
+before the arguments, when that is what comes next: `Span[T](x)`, `Self(x)` in a
+struct with origin parameters, and `V[o](x)` of one. `value` reads a value,
+`type` a type and `args` the arguments. -/
+def originCall? (x : Name) (value : P Expr) (type : P Ty) (args : P (List Expr)) (fuel : Nat) : P (Option Expr) := do
+  if let some access := viewName? x then
+    if ← bracketsFollow x then
+      let start : List Tok := (((← get).toks.drop 2).take 3).map (·.tok)
+      let written : ViewAccess := match start with
+        | [.ident "mut", .sym "=", .ident b] => if b == "True" then .changing else .reading
+        | _ => access
+      let t := viewApplied written (← type)
+      expectSym "("
+      return some (.call typedSpan (.list t [] :: (← args)))
+  if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
+    let s := (← get).ownStruct
+    let _ ← next
+    let _ ← next
+    return some (.list (← selfType s) [.call s (← args)])
+  let some os := (← get).heldStructs.lookup x | return none
+  unless ← bracketsFollow x do return none
+  let _ ← next
+  let t ← heldType? x os value type fuel (call := true)
+  expectSym "("
+  return some (.list t [.call (match t with | .struct s => heldStruct s | _ => x) (← args)])
 
 /-- Reads what follows the applied type `t` in an expression: the arguments
 that make a value of it, which `values` reads, or, after an `Atomic[T]`, the

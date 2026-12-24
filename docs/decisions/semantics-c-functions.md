@@ -38,9 +38,9 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
   constraints give. `inlined_assembly` gets this body where its parameters are
   known (`systemCallBody?`), and with any other text it stays outside the subset
   once it is reached.
-- **A new thread runs to its end when it is made** (`startThread`), which is one
-  of the orders that a machine may choose. Rejected: running the parts of
-  threads in turn, which no program with one thread at a time needs.
+- **Threads take turns** ([threads](semantics-threads.md)). A lock of
+  `pthread_mutex_*`, or `pthread_self`, while there are several threads is outside
+  the subset.
 - **GMP's numbers and the results of threads lie outside the memory** of the
   program. A record of GMP holds a word that leads to the number (`hide`), so a
   program may copy the record as it may in C. Rejected: a table by the address

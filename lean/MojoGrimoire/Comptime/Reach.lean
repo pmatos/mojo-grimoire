@@ -11,10 +11,13 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- Whether the method `m` writes a value as a text, or takes a part of one. -/
+def writesValue (m : Name) : Bool := ["write_to", "write_repr_to", "write_string"].contains m
+
 /-- Whether the language calls the method `m` without its name in the
 program. -/
 def calledByLanguage (m : Name) : Bool :=
-  m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
+  m.startsWith "__" || writesValue m || m.startsWith "$"
 
 /-- Whether an operator with two operands, a subscript, an attribute or the call
 of a value calls the method `m`: the pass chooses among several of its
@@ -26,9 +29,6 @@ def calledByOperator (m : Name) : Bool :=
 /-- Whether the function `f` of the file is among `names`, called or as a
 value. -/
 def namesFunction (names : List Name) (f : Name) : Bool := names.contains f || names.contains (namedValue f)
-
-/-- Whether the method `m` writes a value as a text. -/
-def writesValue (m : Name) : Bool := m == "write_to" || m == "write_repr_to"
 
 /-- The names that the run of the code that names `names` may call, by the
 bodies of the program `out`: a struct stands for its initializers, its

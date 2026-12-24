@@ -190,7 +190,8 @@ MojoGrimoire.Check.extendSpanLength 11851466956067629482
 
 MojoGrimoire.Check.listMethodName 676142662835736493
 
-MojoGrimoire.Check.listMethod 10401298077053040062
+MojoGrimoire.Check.listMethod 4818014993128367550
+
 
 MojoGrimoire.Check.arrayMethod 16626535127687182997
 

@@ -43,8 +43,8 @@ from where they stand. Such a value after `x: T =` is a $`T` first, and it is
 the $`T` that is stored. So `x: List[Int8] = [1]` is an error when $`x` is a
 `List[Int]`.
 
-`_: T = e` converts $`e` to $`T` and discards it. A tuple of targets takes
-apart the value. A tuple has no operator such as `+=`.
+`_: T = e` converts $`e` to $`T` and discards it. A tuple or a list of targets
+takes apart the value. A tuple has no operator such as `+=`.
 :::
 
 :::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.fixedIndices
@@ -76,11 +76,11 @@ MojoGrimoire.Parse.Target 8255505661173795046
 
 MojoGrimoire.Parse.ChainLink 10933636610235687210
 
-MojoGrimoire.Parse.target 6146575819856863186
+MojoGrimoire.Parse.target 12834332084358124840
 
 MojoGrimoire.Parse.namesTarget 10439762189549247978
 
-MojoGrimoire.Parse.storeInto 5444509630738348870
+MojoGrimoire.Parse.storeInto 1987028518228029393
 
 MojoGrimoire.Parse.typeOnly 2393457933680640854
 
@@ -100,7 +100,7 @@ MojoGrimoire.Parse.targetRoot 8525670451697985976
 
 MojoGrimoire.Parse.assignment 2880925915181361037
 
-MojoGrimoire.Parse.ChainLink.placed 7869118545826425085
+MojoGrimoire.Parse.ChainLink.placed 13063216427673206569
 
 MojoGrimoire.Parse.hasElement 7317675265604868091
 ```

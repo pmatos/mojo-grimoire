@@ -21,7 +21,15 @@ outside the subset, unless its origin is `MutUntrackedOrigin`,
 use of such a pointer keeps every variable in scope alive.
 :::
 
+:::readable MojoGrimoire.Parse.passesOrigins
+*Definition: pointers for type parameters.* A program that has type parameters and also
+pointers or views may give a type parameter the type of one, which names an origin. Such
+a program is read as one with compile-time code.
+:::
+
 ```pins
+MojoGrimoire.Parse.passesOrigins 6391250332148008101
+
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
 MojoGrimoire.Parse.hidesPointer 2584958154764037380

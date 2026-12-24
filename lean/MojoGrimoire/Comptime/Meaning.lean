@@ -14,19 +14,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The field `k` of the value `e` of the type `t`, when `e` shows it. -/
-def shownField? (prog : Program) (e : Expr) (t : Ty) (k : Name) : Option (Expr × Ty) := do
-  let .struct x := t | none
-  let .call f args := e | none
-  guard (f == x)
-  let sd ← findStruct prog x
-  let args := match args with
-    | .call m [] :: rest => if m == madeMark then rest else args
-    | args => args
-  guard (args.length == sd.fields.length)
-  let i ← sd.fields.findIdx? (·.1 == k)
-  pure (← args[i]?, (← sd.fields[i]?).2)
-
 /-- The value of the expression `e` in the pass that checks every declaration,
 which computes nothing: what its normal form tells of it. A statement of the
 program checks the expression where it stands. -/
@@ -362,6 +349,13 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   | .struct s =>
     if s.startsWith "$" then return t
     if isFunctionTrait s then reject sc (.typeMismatch t .unknown)
+    -- The origins of a struct are no parameters of the copy (#1822).
+    if let (b, o :: os) := heldParts s then
+      if let some x := ownCopy? (← get) sc b (o :: os) then return .struct (withOrigins x (o :: os))
+      return ← match ← r.ty sc (.struct b) with
+        -- A mark of an error (`marked`) is no struct.
+        | .struct x => pure (.struct (if x.startsWith "$" then x else withOrigins x (o :: os)))
+        | t => pure t
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family ..) => reject sc (.invalidType t)

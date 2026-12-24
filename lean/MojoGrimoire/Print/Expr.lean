@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Stmt
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Core.Slice
+import MojoGrimoire.Check.NumberCalls
 import MojoGrimoire.Check.PointerMethods
 
 /-! Printing places and expressions at their source precedence. -/
@@ -112,10 +113,16 @@ def partTexts : List SlicePart → List String → List String
   | _ :: ps, a :: args => a :: partTexts ps args
   | _ :: ps, [] => "" :: partTexts ps []
 
+/-- The text of the ordering whose number has the text `k` (#2069). -/
+def orderingText (k : String) : String :=
+  "Ordering." ++ (((orderings.find? (toString ·.2 == k)).map (·.1)).getD k)
+
 /-- The text of a call of the method `m` of the receiver `r` with arguments
 of the texts `args`. A slice is written as one, and the value of an
 assignment to one, which the program does not keep, as `None`. -/
 def methodText (r : String) (m : Name) (args : List String) : String :=
+  if let some m := orderedForm? m then
+    s!"{r}.{m}[ordering={orderingText (args.headD "")}](" ++ ", ".intercalate args.tail ++ ")" else
   let slice (s : Slice) := r ++ "[" ++ ":".intercalate (partTexts s.parts args) ++ "]"
   match sliceOf m, storeOf m with
   | some s, _ => slice s
@@ -176,7 +183,8 @@ def placeText : Place → String
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref "$refNone" _ => "NoneType()"
-  | .deref _ e => exprText 13 e
+  -- The dot after a number would be read as part of it.
+  | .deref _ e => parenIf (e matches .int _ | .num _) (exprText 13 e)
 
 /-- The text of an expression that stands where the grammar reads an
 expression of precedence `ctx` or tighter: in parentheses when it binds
@@ -193,6 +201,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
     if f == isCall || f == isNotCall || f == inCall || f == notInCall then
@@ -201,6 +210,7 @@ def exprText (ctx : Nat) : Expr → String
         (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
     else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
@@ -215,6 +225,8 @@ def exprText (ctx : Nat) : Expr → String
   -- A name declared where a value stands, which the checker rejects.
   | .call "$var" [e] => "(var " ++ exprText 14 e ++ ")"
   | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
+  -- The part `*p` of a list pattern in a comprehension.
+  | .call "$star" [e] => "*" ++ exprText 14 e
   | .call "$comp" [e] =>
     let (element, clauses) := compText e
     if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
@@ -229,9 +241,11 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$layout" args => "{" ++ argsText args ++ "}"
   | .call "$expected" [.str x] => "." ++ x
   | .call f args =>
-    if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
+    if f == Check.numberCallee "fence" (.int .int) then s!"fence[{orderingText (argsText args)}]()"
+    else if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
+    else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
     else if f == counterCall then "Counter(" ++ argsText args ++ ")"
     else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
@@ -281,6 +295,10 @@ def exprText (ctx : Nat) : Expr → String
   | .list t [.call f args] =>
     if f.startsWith staticMark then tyText t ++ "." ++ (f.drop staticMark.length).replace "$" "" ++ "(" ++ argsText args ++ ")"
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
+    else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
+      -- The type of the struct itself, which its own members name `Self`. Brackets that
+      -- leave all open tell the type from a call of the struct (#1822).
+      tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
     else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"

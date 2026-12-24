@@ -40,7 +40,8 @@ hold. The initializers of that instance then compete as above.
 :::
 
 ```pins
-MojoGrimoire.Comptime.initOpen 2640580470117967577
+MojoGrimoire.Comptime.initOpen 4972918852647710793
+
 
 MojoGrimoire.Comptime.constructed 7580184189868201826
 

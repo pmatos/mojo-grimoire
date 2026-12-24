@@ -59,7 +59,7 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
 /-- The callee that makes a value of the type `t`, with its arguments. -/
 def construct (t : Ty) (args : List Expr) : Expr :=
   match t with
-  | .struct s => .call s args
+  | .struct s => if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
   | .list u => if args.isEmpty then .list t [] else .listInit u args
   | .bool => .call "Bool" args
   | .string => .call "String" args
@@ -127,6 +127,22 @@ def bracketChecks (params : List (Name × Meaning)) : M Unit := do
         addExtra (.decl s!"check__v{(← get).fresh}" (.list (.struct x)) (some (.list .unknown [])))
         modify fun st => { st with fresh := st.fresh + 1 }
 
+/-- Rejects a call whose brackets name an origin, `f[Pointer[T, o]](p)`, that the
+pointer `p` does not have. `params` are the values of the parameters in
+brackets, and `filled` the types of the others with their arguments (#1822). -/
+def checkGivenOrigins (r : Reader) (sc : Scope) (params : List (Name × Meaning)) (filled : List (Ty × Expr)) :
+    M Unit := do
+  for (t, e) in filled do
+    let t ← r.ty { sc with names := params, static := true } t
+    unless holdsPointer t do continue
+    let some u ← typeOf sc e | continue
+    -- The type as a declaration there has it, which finds the places it names.
+    let some (t, _) ← typeWhere (← get).out sc.within sc.wrap t e | continue
+    let t := match t, pointerTy? u with
+      | .listIter v (.pointer .inferred o), some (_, k, _) => .listIter v (.pointer k o)
+      | t, _ => fillPointer t u
+    if t != u && !isView u && !pointerConverts u t then reject sc (.typeMismatch t u)
+
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets after what
 `start` has: the one that fits best, where `call` is
@@ -148,7 +164,10 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (call : Name)
     pure params
   let run (i : Nat) (params : List (Name × Meaning)) : M Expr := do
     let x ← requestFun r i params
-    if !brackets.isEmpty then bracketChecks params
+    if !brackets.isEmpty then
+      bracketChecks params
+      unless (paramOrigins params).isEmpty do
+        if let some (.ok given) := (source.funs[i]?).map (filled i) then checkGivenOrigins r sc params given
     pure (.call x (args ++ (← hiddenArgs x)))
   if (layoutQuestions.contains g && source.imported.contains g : Bool) then
     -- Neither declaration takes it, so the compiler says which it tried.
@@ -187,13 +206,14 @@ value before the point, unless that is a type, and `call` the text of the call
 whose condition holds. An error is marked by the name (`marked`). -/
 def methodOpen (r : Reader) (sc : Scope) (x m call : Name) (receiver : Option Expr) (brackets : List BracketArg)
     (args : List Expr) : M Name := do
+  let x := heldStruct x
   let some (s, _) := (← get).structs.lookup x | pure m
   let some sd ← instanceDecl? x s | pure m
   let p := (← get).source
   let all := (sd.methods.zipIdx.filter fun (fd, _) => fd.name == m).zipIdx.map fun ((fd, i), k) =>
     (i, fd, (signature? p (signatureKey (some s) m k)).getD {})
   if all.all fun (_, _, sig) => sig == {} then return m
-  let names := (← envOf s).names ++ [("Self", Meaning.type (.struct x))]
+  let names := (← envOf s).names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let key (i : Nat) := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
   let own (fd : FunDecl) := if sd.statics.contains m then fd.params else fd.params.drop 1
   -- The receiver of `S.m(…)` is an argument like any other.
@@ -280,7 +300,7 @@ the value of one of them, which no code can change. -/
 def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
   unless (← get).source.imported.contains "_RegisterPackType" do return none
   let some t@(.struct s) ← typeOf sc (.place q) | return none
-  let some ("_RegisterPackType", _) := (← get).structs.lookup s | return none
+  let some ("_RegisterPackType", _) := (← get).structs.lookup (heldStruct s) | return none
   let read (m : Name) : M (Option Expr) := do
     callMethod r (some s) m
     pure (some (.method q m []))
@@ -301,7 +321,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   | some (.value (.place q) _) => pure q
   | some (.held q) => if sc.static then heldPlaceOf (← use r sc (placeRoot p) (.held q)) else pure q
   | some m@(.value ..) => heldPlaceOf (← use r sc "" m)
-  | some (.type (.struct s)) => pure (.var s)
+  | some (.type (.struct s)) => pure (.var (heldStruct s))
   | some (.type t) => pure (.var (Print.tyText t))
   | some (.traits _) => pure p
   | some m => heldPlaceOf (← use r sc (placeRoot p) m)

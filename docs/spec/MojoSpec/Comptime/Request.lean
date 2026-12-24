@@ -58,7 +58,6 @@ the bodies that this may run, before the others.
 
 ```pins
 MojoGrimoire.Comptime.selfName 6851403333555694376
-
 MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
@@ -67,19 +66,19 @@ MojoGrimoire.Comptime.addTask 4793986816783476889
 
 MojoGrimoire.Comptime.bodyNames 6479891159022934070
 
-MojoGrimoire.Comptime.requestFun 3331214022647892728
+MojoGrimoire.Comptime.requestFun 11713418065728696181
 
 MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
-MojoGrimoire.Comptime.installMethod 1661617222567326653
+MojoGrimoire.Comptime.installMethod 12433724244764392163
 
-MojoGrimoire.Comptime.callMethod 2245902677910792094
+MojoGrimoire.Comptime.requestStruct 15460633956016694349
 
-MojoGrimoire.Comptime.requestStruct 9816685812276644733
+MojoGrimoire.Comptime.readTask 4296457894216797982
 
-MojoGrimoire.Comptime.requestMethod 15481453046384499233
+MojoGrimoire.Comptime.callMethod 4180040303622043728
 
-MojoGrimoire.Comptime.readTask 15720648455795069052
+MojoGrimoire.Comptime.requestMethod 14692595315165277764
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
@@ -89,7 +88,7 @@ MojoGrimoire.Comptime.signature 4654701159532102078
 
 MojoGrimoire.Comptime.withSelf 7472261009514382392
 
-MojoGrimoire.Comptime.requestInit 15104513500588725648
+MojoGrimoire.Comptime.requestInit 10120269566326506104
 
 MojoGrimoire.Comptime.calledIn 15691668759741839749
 

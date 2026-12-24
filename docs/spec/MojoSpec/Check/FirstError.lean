@@ -115,7 +115,7 @@ MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 2967002381125168178
+MojoGrimoire.Check.typeUses 7565327575878630517
 
 MojoGrimoire.Check.paramUses 6398127456511966792
 
@@ -123,7 +123,7 @@ MojoGrimoire.Check.openUses 6885997468918972977
 
 MojoGrimoire.Check.usesIn 8189287978427916521
 
-MojoGrimoire.Check.overloadsOf 14719557661581468782
+MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
@@ -137,13 +137,15 @@ MojoGrimoire.Check.resolveContentsIn 2670098943818895221
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 12892869889387064276
+MojoGrimoire.Check.resolveFun 580718704803332400
+
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 2273293460154157130
 
-MojoGrimoire.Check.resolveMethod 9434531003810345579
+MojoGrimoire.Check.resolveMethod 17767737907732356003
+
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 

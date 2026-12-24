@@ -1,4 +1,5 @@
 import MojoGrimoire.Interp.ForeignResult
+import MojoGrimoire.Interp.Turn
 
 /-!
 C functions that read and write memory (#1907): a number from a text, the
@@ -77,16 +78,23 @@ def sleepFor (time rest : Nat) : EvalM Int := do
   let word (address : Nat) : EvalM Int := do pure (ScalarInt.ofInt .int64 (← readWord address)).toInt
   let (s, n) := (← word time, ← word (time + 8))
   if s < 0 || n < 0 || n ≥ 1000000000 then return -1
-  discard (onSystem fun y => .done ((), { y with clock := y.clock + (s * 1000000000 + n).toNat }))
+  waitFor (s * 1000000000 + n).toNat
   pure 0
 
 /-! # Threads -/
 
-/-- Ends the wait for the thread `thread`, which ended when it was made, and
-stores what its function returned at `to`, unless that is 0. -/
+/-- What stands for the result of a thread that has not ended. -/
+def unended : Value := .bool false
+
+/-- Waits for the end of the thread `thread`, and stores what its function
+returned at `to`, unless that is 0. -/
 def joinThread (thread : Int) (to : Nat) : EvalM Int := do
-  let some r ← hidden? thread | throw (.outside "a wait for a thread that is none, or no longer")
+  let outside {α : Type} : EvalM α := throw (.outside "a wait for a thread that is none, or no longer")
+  let some r ← hidden? thread | outside
+  if (← readRef r) matches .bool false then await (.thread r.loc)
+  let some r ← hidden? thread | outside
   let v ← readRef r
+  if v matches .bool false then outside
   writeRef r .uninit
   if to != 0 then
     let .intLit n := v | throw (.outside "the result of a thread whose function gives no word")

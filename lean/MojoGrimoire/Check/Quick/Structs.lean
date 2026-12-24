@@ -14,6 +14,7 @@ open MojoGrimoire.Core
 
 /-- `findStruct`, for a run. -/
 def quickFindStruct (prog : Program) (s : Name) : Option StructDecl :=
+  let s := heldStruct s
   match structNamed prog s with
   | some sd => some sd
   | none => do
@@ -23,7 +24,7 @@ def quickFindStruct (prog : Program) (s : Name) : Option StructDecl :=
 @[csimp] theorem findStruct_eq_quickFindStruct : findStruct = quickFindStruct := by
   funext prog s
   simp only [findStruct, quickFindStruct, structNamed_eq]
-  cases prog.structs.find? (·.name == s) <;> rfl
+  cases prog.structs.find? (·.name == heldStruct s) <;> rfl
 
 /-- `calleeStruct`, for a run. -/
 def quickCalleeStruct (prog : Program) (f : Name) : Option StructDecl :=

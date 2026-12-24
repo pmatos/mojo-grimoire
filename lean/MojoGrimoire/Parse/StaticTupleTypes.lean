@@ -62,13 +62,13 @@ def staticOrderSource : String :=
 /-- The method that writes the elements in parentheses. -/
 def staticWriterSource : String := "
 struct V:
-    def write_to(self, mut writer: String):
-        writer.write(\"(\")
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"(\")
         for i in range(N):
             if i != 0:
-                writer.write(\", \")
-            writer.write(self._lanes[i])
-        writer.write(\")\")
+                writer._writeOne(\", \")
+            writer._writeOne(self._lanes[i])
+        writer._writeOne(\")\")
 "
 
 /-- What a list of `N` indices, whose type is `V`, has beside the equality and the elements of a
@@ -114,13 +114,13 @@ def indexListSource (n : Nat) : String :=
             stride *= self._lanes[N - 1 - i]
         return made
 
-    def write_to(self, mut writer: String):
-        writer.write(\"(\")
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"(\")
         for i in range(N):
             if i != 0:
-                writer.write(\", \")
-            writer.write(self._lanes[i])
-        writer.write(\"{if n == 1 then "," else ""})\")
+                writer._writeOne(\", \")
+            writer._writeOne(self._lanes[i])
+{if n == 1 then "        writer._writeOne(\",\")\n" else ""}        writer._writeOne(\")\")
 "
 
 /-- The struct of the lists of `n` indices, named `s`. -/

@@ -18,6 +18,11 @@ refers to no variable. The view of the bytes of a text is a `Span[UInt8, _]`.
 A `Codepoint` is the number that Unicode gives a character.
 :::
 
+:::readable MojoGrimoire.Core.heldViewTy
+*Definition: the view in a field.* A field `StringSpan[Self.o]` holds a view of a
+text, and a field `Span[T, Self.o]` one of elements.
+:::
+
 ```pins
 
 MojoGrimoire.Core.textSpan 829099476318690073
@@ -35,4 +40,7 @@ MojoGrimoire.Core.byteSpan 2028856590466753834
 MojoGrimoire.Core.codepointName 10761953752077334272
 
 MojoGrimoire.Core.codepointTy 5517970770969953040
+
+MojoGrimoire.Core.heldViewTy 16569168651830801882
+
 ```

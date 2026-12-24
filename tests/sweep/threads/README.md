@@ -31,7 +31,10 @@ default order.
    in the thread that runs that code (`locals_die_in_thread`,
    `arg_dies_in_main`, `take_from_list`). The count of an `ArcPointer` is
    atomic, and the last owner destroys the value, whichever thread it is in
-   (`arc_counts`, `arc_last_in_thread`). An error stays in its thread, which
+   (`arc_counts`, `arc_last_in_thread`). The end of a value is a write to its
+   place, so nothing orders it before what another thread still reads there,
+   unless point 4 does. `main` therefore names a shared value again after the
+   last join (`_ = s.data` in `pass_back`). An error stays in its thread, which
    must catch it, because a function `abi("C")` cannot raise (`raise_inside`).
 3. **Atomics.** Each operation of an `Atomic` is one step, so none is lost:
    counters, `max`, `min`, `compare_exchange` and `Atomic[T].fetch_add(p, v)`
@@ -103,5 +106,9 @@ programs, each run five times at `-O3` and five times at `-O0`. The probes are
 
 ## Status
 
-Steps 1 to 3 of the loop are done. What the model does not agree on is in
-`behind.json` under #2069.
+All steps of the loop are done. The threads of the model take turns
+([semantics-threads.md](../../../docs/decisions/semantics-threads.md)). It
+agrees with every probe.
+
+Random programs without a race: 150 of 150 agree in each of four orders of
+turns.

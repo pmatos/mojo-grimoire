@@ -28,6 +28,7 @@ message gets a new class only where no older class says the same.
 | `transferFromElement` | cannot consume indirect references to values |
 | `invalidType` | lambda is not fully typed |
 | `typeMismatch` | cannot implicitly convert lambda with captures to a thin function |
+| `valueAsType` | cannot use a capturing lambda in comptime initializer |
 
 The compiler finds `transferFromElement` later than the rest, after the errors
 of types and before the uses of values that are gone, and the model does too.

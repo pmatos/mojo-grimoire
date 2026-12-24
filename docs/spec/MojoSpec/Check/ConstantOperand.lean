@@ -43,13 +43,18 @@ when the program runs.
 
 :::readable MojoGrimoire.Check.constantPlace
 *Definition: the location of a constant.* A transfer names a location. That
-of a constant is no memory of the program, which the transfer rejects.
+of a constant is no memory of the program, which the transfer rejects, and so is
+that of a member of a constant.
 :::
 
 ```pins
 MojoGrimoire.Check.ConstantKind 310326197062157313
+
 MojoGrimoire.Check.numbersConstant 3263278289228218161
+
 MojoGrimoire.Check.constantKind 5185101390742493492
+
 MojoGrimoire.Check.constantOperand 8487738779920915967
-MojoGrimoire.Check.constantPlace 16303090627237363035
+
+MojoGrimoire.Check.constantPlace 17691915680827693117
 ```

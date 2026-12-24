@@ -53,7 +53,8 @@ of parameters, the call reports the mismatch according to its fit.
 *Definition: how a call reports a misfit.* A call of a function or a method
 reports an argument that does not fit its parameter by the error itself: a
 type mismatch, a wrong number of arguments, a value that is not a place or
-a place that may not change passed `mut`. An initializer of the type $`t`
+a place that may not change passed `mut`. When the parameter is mutable only by
+its origin, `[o: MutOrigin]`, such a value or place is a type mismatch. An initializer of the type $`t`
 reports every such misfit as `noMatchingInit` $`t`, since Mojo
 tries every initializer and reports only that none fits. For a struct,
 the error names the declared type even when the argument fails to
@@ -74,7 +75,8 @@ returned reference bound to a `mut` or `ref` parameter fits when its type
 differs only in the names of the parameters of functions in it, at any
 depth, including in collection elements. Array lengths must agree. A
 value of a literal's type bound to a `mut` `String` parameter does not
-fit, since it does not convert to a place. A parameter that takes only
+fit, since it does not convert to a place. A `mut` parameter that takes any
+writer is bound to a place of any type that conforms to `Writer`. A parameter that takes only
 a literal, the fill of a padding method or the argument of a literal's
 `__add__` called by name, gives `typeMismatch` for any argument whose
 type is not a literal's (`literalOnly`, `staticArg`). A number of no
@@ -154,7 +156,7 @@ An origin in a type that names no variable in scope is `unknownVariable` too.
 ```pins
 MojoGrimoire.Check.arityMisfit 183623437602831817
 
-MojoGrimoire.Check.Fit 11003472406119733517
+MojoGrimoire.Check.Fit 3562491815330964113
 
 MojoGrimoire.Check.extendShape 16716996214855975815
 
@@ -162,7 +164,7 @@ MojoGrimoire.Check.extendParams 11275979340126317544
 
 MojoGrimoire.Check.extendConversion 15014488049660313828
 
-MojoGrimoire.Check.Fit.misfit 6631206886960503701
+MojoGrimoire.Check.Fit.misfit 5031404354520068730
 
 MojoGrimoire.Check.literalCallee 8810500980489681930
 
@@ -176,7 +178,7 @@ MojoGrimoire.Check.notPlaceError 18065505512673640015
 
 MojoGrimoire.Check.rejectTypeName 10254031970043312516
 
-MojoGrimoire.Check.expectBound 12155327121141819856
+MojoGrimoire.Check.expectBound 10572504783260065496
 
 MojoGrimoire.Check.lateFnConversion 6386265134472807737
 
@@ -194,7 +196,8 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
-MojoGrimoire.Check.typeName 16441361753950961861
+MojoGrimoire.Check.typeName 9424640056065941764
+
 
 
 MojoGrimoire.Check.staticArg 4945165691095300610

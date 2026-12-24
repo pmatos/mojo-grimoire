@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Check.Methods
 import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
@@ -49,7 +50,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
     else if f == fromAddress then .init .unknown
-    else textFit f
+    else boundFit prog f sig.params (textFit f)
   let locs ← locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
     let s ← get
@@ -70,14 +71,36 @@ def checkTextPosition (f : Name) (args : List Expr) : CheckM Unit := do
   let some k := constInt i | return
   if k < 0 then instRecord (.fail (.negativeIndex (.index (.var "") i)))
 
+/-- Instantiates what writes a value of the type `t`: the loop over a list,
+whose elements must be copyable (`writesUncopyable`), and the writers of its
+structs (`writtenStructs`). -/
+def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
+  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
+  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
+
+/-- Instantiates what a `format` or a `join` of a text, the operation `f`,
+writes with (#2056): `format` has the text that `print` writes and the one
+that `repr` gives of each of its arguments, whichever its template asks
+for. -/
+def checkTextWriters (prog : Program) (f : Name) : CheckM Unit := do
+  match stringOp f with
+  | some (.join t) => checkWriters prog t
+  | some (.format ts) =>
+    for t in ts do checkWriters prog t
+    for g in shownBy f do if (findFun prog g).isSome then instRecord (.call g)
+  | _ => pure ()
+
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
-the number of arguments (`formatTemplate`). Any other callee names the
+the number of arguments (`formatTemplate`), and so is a part of a value that
+lacks a trait (`lacking`). Any other callee names the
 origins of its arguments in its result (`settledSig`, #1822). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
   checkTextPosition f args
+  if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
+  checkTextWriters prog f
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
@@ -94,13 +117,6 @@ def noneValue : Expr → CheckM Bool
   | .call f [] => pure (f == noneCall)
   | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
   | _ => pure false
-
-/-- Instantiates what writes a value of the type `t`: the loop over a list,
-whose elements must be copyable (`writesUncopyable`), and the writers of its
-structs (`writtenStructs`). -/
-def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
-  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
-  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
 
 /-- A non-writable value fails String construction at the initializer.
 For `print`, the same value lacks the required writing operation. -/
@@ -154,6 +170,31 @@ def checkWriting (prog : Program) (f : Name) (args : List Expr)
   operation (deferMatch? (some fun _ => pure ()) typing check) (finishText prog (f == "String") args)
   if f == "print" then recordPrint
   pure (if f == "String" then .string else .noneType)
+
+/-- Checks a write of the values `args` to the writer `w` by the callee `f`
+(`writesText`), given `typing` and `check`, which check the values as those of
+`checkWriting`. The writer is taken `mut`, so nothing that is written may be a
+part of it (#2056), but `x.write_to(w)` copies an `x` that is passed by value. `write` of a String has two overloads, and one that takes
+none of the values is no matching method. -/
+def checkWriter (prog : Program) (f : Name) (w : Expr) (args : List Expr) (typing : CheckM Unit)
+    (check : CheckM (List Nat)) : CheckM Ty := do
+  let direct := f == stringWrite && (← operandTy.argumentTy prog w) == some .string
+  let fit := if direct then Fit.overload "write" else .call
+  let check := do
+    let ks ← tryCatch check fun e => throw (if e matches .notPrintable _ then fit.misfit e else e)
+    match w with
+    | .place p | .withDrops (.place p) .. => requireMutableArg prog p fit
+    | _ => throw (fit.misfit (temporaryPassedMut f))
+    let taken (e : Expr) : CheckM Ty := do
+      if f == stringWritePart then pure ((← operandTy.argumentTy prog e).getD .unknown) else pure .unknown
+    let params := ⟨.mutable, "self", .struct writerName⟩ :: (← args.mapM taken).map (⟨.read, "value", ·⟩)
+    checkExclusive (← locationArgs prog params (w :: args))
+    pure ks
+  let r ← checkWriting prog f args typing check
+  match w with
+  | .place p | .withDrops (.place p) .. => changePlace prog p
+  | _ => pure ()
+  pure r
 
 /-- A valid integer subscript is still ambiguous without a unit. A
 non-integer argument does not fit the getter in the first place. -/

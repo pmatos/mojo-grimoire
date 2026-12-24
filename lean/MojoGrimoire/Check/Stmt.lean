@@ -104,8 +104,11 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     throw (typeError prog t)
   if let some e := init then
     checkInitValue prog t e (checkExpr prog e)
-    -- The type of a pointer names places, each of which the declaration uses.
-    if holdsPointer t then requireTargets t false
+    -- The type of a pointer names places, each of which the declaration uses. The
+    -- explicit form may end one of them in the initializer, after that use.
+    if holdsPointer t && !(e matches .withDrops ..) then requireTargets t false
+  -- No argument of the initializer gives an origin parameter of the struct.
+  if t matches .struct _ && leavesOrigin t then throw (.noMatchingInit t)
 
 /-- Checks the typed discard `_: t = e`, also written `var _: t = e`, or
 `_: t` with no value, which binds nothing (#401, #756). The type is checked
@@ -261,6 +264,8 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       typedFirst (valueOwn prog e) (throw (CheckError.duplicate x))
     let (t, origins, m) ← refTarget prog sig.name e
     if let .method q "__getitem__" [] := e then requireTargets (← placeTy prog q) (x.startsWith "$")
+    if let .method q g [] := e then
+      if ["$iterate", "$reverse"].contains g && (← mayChange q) then changePlace prog q
     bindReference prog x e t origins (m && !patternPart e)
   | .assign p e => checkAssign prog p e
   | .expr e => match e with

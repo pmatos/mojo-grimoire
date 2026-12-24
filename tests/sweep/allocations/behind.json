@@ -13,9 +13,6 @@
     "allocations/am_noarg": 1822,
     "allocations/an_cond": 1822,
     "allocations/an_infer": 1822,
-    "allocations/an_ret": 1822,
-    "allocations/lj_fn": 1822,
-    "allocations/lj_struct": 1822,
-    "allocations/lj_struct_bad": 1822
+    "allocations/an_ret": 1822
   }
 }

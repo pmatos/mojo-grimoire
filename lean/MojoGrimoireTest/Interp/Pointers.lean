@@ -92,4 +92,30 @@ private def printsT (body out : List String) (before : List String := []) : Bool
     "print(\"x\", a.n)"]
   ["del 1", "x 2", "del 2"]
 
+-- A struct that holds a view reads and changes the elements in place, and dies
+-- once the view is read from it for the last time.
+#guard prints ["var a: List[Int] = [1, 2, 3]", "var v = V(a[1:])", "v.s[0] += 5", "a[2] = 9",
+    "print(a, v.s[1], len(v.s))"]
+  ["[1, 7, 9] 9 2"]
+  ["@fieldwise_init", "struct V[o: MutOrigin]:", "    var s: Span[Int, Self.o]"]
+#guard printsT ["var a: List[Int] = [1, 2]", "var v = V(Span(a))", "print(v.s[1], f())"]
+  ["del 7", "f", "2 0"]
+  ["def f() -> Int:", "    print(\"f\")", "    return 0", "struct V[o: Origin]:",
+    "    var s: Span[Int, Self.o]", "    def __init__(out self, s: Span[Int, Self.o]):",
+    "        self.s = s", "    def __deinit__(deinit self):", "        print(\"del\", 7)"]
+#guard prints ["var a = String(\"abc\")", "var v = V(a)", "print(v.rest())"]
+  ["bc"]
+  ["@fieldwise_init", "struct V[o: ImmOrigin]:", "    var s: StringSpan[Self.o]",
+    "    def rest(self) -> StringSpan[Self.o]:", "        return self.s[byte=1:]"]
+
+-- What a pointer for a type parameter points to lives as long as the result.
+#guard printsT ["var a = T(1)", "var v = g(Pointer(to=a))", "print(\"x\")", "print(v[].n)",
+    "print(\"y\")"]
+  ["x", "1", "del 1", "y"]
+  ["def g[U: Copyable](x: U) -> U:", "    return x.copy()"]
+#guard printsT ["var a = T(1)", "var b = B(Pointer(to=a))", "print(\"x\")", "print(b.x[].n)",
+    "print(\"y\")"]
+  ["x", "1", "del 1", "y"]
+  ["@fieldwise_init", "struct B[U: Copyable & Deinitable](Copyable):", "    var x: Self.U"]
+
 end MojoGrimoireTest.Interp.Pointers

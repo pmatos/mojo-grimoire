@@ -6,7 +6,7 @@ import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.KeywordPacks
 import MojoGrimoire.Parse.VariadicValues
 import MojoGrimoire.Parse.BorrowedArgs
-import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.NeverReturns
@@ -121,7 +121,7 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
   | s :: rest =>
     let (here, env') := (BodyScope.caseStmt { prog, result, out } env s rest).getD
-      (BodyScope.inferSimple { prog, result, out } env (bindCalls prog env (env.entering prog s)) rest)
+      (BodyScope.inferSimple { prog, result, out } env (env.takeElement prog (bindCalls prog env (env.entering prog s))) rest)
     here ++ misraised prog env here ++ inferBlock prog result out env' rest
 
 /-- The handlers of a `try` that the parser leaves in its second block, with
@@ -222,9 +222,9 @@ def inferDeclared (prog : Program) : Program :=
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
-inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
+inference makes of it (`inferDeclared`, `neededRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
-  inferRounds inferDeclared (writtenTuples prog) roundLimit
+  neededRounds inferDeclared (writtenTuples prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`), and then
 writes out what its calls that never return use (`withNever`). -/
@@ -248,7 +248,7 @@ def lowered (raw : Program) : Program := declaredOrigins (unlocated raw)
 each `type_of(e)` in its signature, when the
 program `raw` has it beside its other declarations. -/
 def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
-  let fd := FunDecl.markHidden (if raw.generics.isEmpty then fd else FunDecl.mapIn id (explicitCall raw) fd)
+  let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.mapIn id (explicitCall raw) fd)
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
   if FunDecl.namesPointer fd then FunDecl.origins (unlocated raw) fd else fd

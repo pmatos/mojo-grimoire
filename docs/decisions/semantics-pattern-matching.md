@@ -61,10 +61,12 @@ Four are new: `invalidPattern`, `invalidCase`, `caseWithoutType` and
 
 ## What waits
 
-- Types with cases that have parameters, and `comptime match`: the pass for
-  [compile-time code](semantics-compile-time.md) would have to know patterns.
-  Both are outside the subset, with their line.
-- A list pattern or a struct pattern left of an assignment or in a `for`.
+- In a pattern of `comptime match`: what a case of a `union` or of an `Optional`
+  holds, struct patterns and list patterns. They are outside the subset, with
+  their line. The other patterns become conditions of `comptime if` before the
+  pass for [compile-time code](semantics-compile-time.md) runs, so that pass
+  knows nothing of patterns.
+- A struct pattern left of an assignment or in a `for`.
 - A literal compared by a program's own `__eq__` with a parameter of a
   literal's type. How often it is called waits for the bug above.
 - A type, or a union's case without its call, used as a value.

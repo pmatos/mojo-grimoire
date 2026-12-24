@@ -123,13 +123,13 @@ private def roundTrip (body : List String) : Bool :=
 #guard prints ["print(xs[0:2:])", "print(xs[0:len(xs)])"] ["[1, 2]", "[1, 2, 3]"]
 #guard prints ["print(xs[0:2:nothing()])"] ["[1, 2]"] ["def nothing():", "    pass"]
 
--- Outside the subset: a slice of another value, and a trailer on a slice.
+-- Outside the subset: a slice of another value.
 #guard outside ["var k = 1", "print(k[0:1])"]
 #guard outside ["var k = 1", "print(k[0:1:1])"]
 -- A member of a slice is a place in the temporary that holds it (#1599).
 #guard prints ["print(xs[0:2:1][0])"] ["1"]
 #guard prints ["print(xs[::1].__len__())"] ["3"]
-#guard outside ["print(xs[::1]^)"]
+#guard prints ["print(xs[::1]^)"] ["[1, 2, 3]"]
 #guard prints ["print(mk()[::1])"] ["[1]"] ["def mk() -> List[Int]:", "    return [1]"]
 -- A strided slice of a typed list is a value, held as a temporary
 -- (#124, #1594).

@@ -76,11 +76,11 @@ MojoGrimoire.Parse.BodyScope.runCase 3730148774656099068
 
 MojoGrimoire.Parse.BodyScope.isNew 9303912410599206381
 
-MojoGrimoire.Parse.BodyScope.bindNew 18414626668863712072
+MojoGrimoire.Parse.BodyScope.bindNew 15499199154159528850
 
-MojoGrimoire.Parse.BodyScope.restValue 2663975690408166900
+MojoGrimoire.Parse.BodyScope.restValue 12026775737729382023
 
-MojoGrimoire.Parse.BodyScope.caseStmt 11036716962062963305
+MojoGrimoire.Parse.BodyScope.caseStmt 1349649715247371674
 
 MojoGrimoire.Parse.Subject.unreferable? 10926376635059936574
 

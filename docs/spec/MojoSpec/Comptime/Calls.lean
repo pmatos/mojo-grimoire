@@ -23,14 +23,6 @@ captures by `var`. A constant or a parameter that is declared as a `StaticString
 has the method `unsafe_ptr` of that type, which a literal lacks.
 :::
 
-:::readable MojoGrimoire.Comptime.reboundNumber MojoGrimoire.Comptime.rebindCall?
-*Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
-declaration use what is known of a parameter: below
-`comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
-`rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
-reach it. `rebind` of a value that is no number is outside the subset.
-:::
-
 :::readable MojoGrimoire.Comptime.clauseStep
 *Rule: comprehensions.* A name that a comprehension binds hides a constant or a
 parameter of the same name within it. A comprehension in compile-time code is
@@ -47,22 +39,21 @@ call of that method. A function of the library that stands behind a name, such a
 `stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
+In `V[Int, _](x)`, the call of a struct that takes an origin beside other parameters, only the
+others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 9913442196563872460
+MojoGrimoire.Comptime.staticOpen 14022642036024319863
 
-MojoGrimoire.Comptime.methodCall 3128694641869743
+MojoGrimoire.Comptime.methodCall 2250091889570403877
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 1593023804318549047
+MojoGrimoire.Comptime.callStep 10983206704382544140
 
-MojoGrimoire.Comptime.exprStep 12381131729339274787
-
-MojoGrimoire.Comptime.rebindCall? 5252697553009210680
+MojoGrimoire.Comptime.exprStep 12492550252569348657
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
 
-MojoGrimoire.Comptime.reboundNumber 2043002136714030451
 ```

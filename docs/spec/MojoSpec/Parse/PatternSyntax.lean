@@ -24,7 +24,7 @@ args     ::= [ arg { "," arg } [ "," ] ]
 arg      ::= name "=" pattern | "*" ( name | "_" ) | pattern
 ```
 
-:::readable MojoGrimoire.Parse.endsPattern MojoGrimoire.Parse.namedPattern MojoGrimoire.Parse.patternType
+:::readable MojoGrimoire.Parse.endsPattern MojoGrimoire.Parse.namedPattern MojoGrimoire.Parse.patternType MojoGrimoire.Parse.caseOfType?
 *Definition: names in patterns.* A name in a pattern always binds a part, also
 when a variable, a function or a type has that name. `_` matches any value
 and binds nothing. A name with a dot, such as `E.a`, `c.x` or `m.E.a`, is the
@@ -67,7 +67,7 @@ MojoGrimoire.Parse.patternArgs 14418318106860759772
 
 MojoGrimoire.Parse.patternCase 11724989239674137240
 
-MojoGrimoire.Parse.patternPart 7871828369456087707
+MojoGrimoire.Parse.patternPart 3780370838355636864
 
 MojoGrimoire.Parse.patternValue 10654417078895591710
 
@@ -80,4 +80,6 @@ MojoGrimoire.Parse.numberNames 222731560705719185
 MojoGrimoire.Parse.numberAll 17897211896399288525
 
 MojoGrimoire.Parse.pattern 9857650639562153477
+
+MojoGrimoire.Parse.caseOfType? 14931212685313136424
 ```

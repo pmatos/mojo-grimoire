@@ -119,7 +119,7 @@ whose `abi` names no conventions gives none: that is an error before its names
 (#1907). A pointer is no container, and what holds it does not hold what it
 points to. -/
 def typeUses (inFn : Bool) (depth : Nat) : Ty → List TypeUse
-  | .struct s => [⟨s, depth, inFn⟩]
+  | .struct s => [⟨heldStruct s, depth, inFn⟩]
   | .listIter t (.pointer ..) => typeUses inFn 0 t
   | .list t | .listIter t _ | .array t _ => typeUses inFn (depth + 1) t
   | .fn _ _ (.abi _) => []
@@ -152,10 +152,12 @@ def usesIn (prog : Program) (t : Ty) : List TypeUse :=
   openUses prog (prog.structs.length + 1) (typeUses false 0 t)
 
 /-- The free functions of the name `x`, by index, in the order in which
-their declarations stand. -/
+their declarations stand. Most names asked for are those of structs. -/
 def overloadsOf (prog : Program) (x : Name) : List Nat :=
+  if !prog.funs.any (baseName ·.name == x) then [] else
+  let funs := prog.funs.toArray
   (turnOrder prog).filterMap fun
-    | .func i => if prog.funs[i]?.any (baseName ·.name == x) then some i else none
+    | .func i => if funs[i]?.any (baseName ·.name == x) then some i else none
     | .struct .. => none
 
 /-- Resolves the traits that the struct or trait `s` names, each with those it
@@ -317,8 +319,9 @@ def resolveFun (prog : Program) (used : Bool) : Nat → Nat → ResolveM Unit
     if used then
       own (checkConventions fd.name fd.params)
       own (checkSignature prog fd)
-      own (originNames prog fd (Thunk.pure true) (fd.origin.getD []))
-      own (registerOrigins prog fd (Thunk.pure true) (fd.origin.getD []))
+      own (refsPresent prog fd.name fd)
+      own (originNames prog fd (Thunk.pure true) fd.originNames)
+      own (registerOrigins prog fd.name fd (Thunk.pure true) fd.originNames)
     modify fun st => { st with funs := (i, true) :: st.funs }
 
 /-- Resolves the signature of a free function that something uses. -/
@@ -348,7 +351,7 @@ def resolveMethod (prog : Program) (used : Bool) (sd : StructDecl) (j : Nat) : R
   modify fun st => { st with methods := (sd.name, j) :: st.methods }
   let who := sd.name ++ "." ++ fd.name
   checkAt who (checkParamOrder fd)
-  let wrong (p : Param) := p.conv == .deinit && p.ty != .struct sd.name
+  let wrong (p : Param) := p.conv == .deinit && !isOwn sd.name p.ty
   for p in fd.params do
     runNeeded (.method sd.name j) p.name
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)

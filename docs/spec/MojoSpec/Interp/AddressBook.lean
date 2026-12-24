@@ -92,7 +92,7 @@ MojoGrimoire.Interp.AddressBook.stride 8016048956071042742
 
 MojoGrimoire.Interp.AddressBook.alignment 5378394268137989319
 
-MojoGrimoire.Interp.AddressBook.field 9944583453813840679
+MojoGrimoire.Interp.AddressBook.field 2431448744831747935
 
 MojoGrimoire.Interp.AddressBook.bisect 6964777580311759568
 
@@ -100,11 +100,11 @@ MojoGrimoire.Interp.AddressBook.find 11361318566510487964
 
 MojoGrimoire.Interp.AddressBook.plainTy 4981708834602417186
 
-MojoGrimoire.Interp.AddressBook.pathTo 16310645548214989954
+MojoGrimoire.Interp.AddressBook.pathTo 7836785904161527113
 
-MojoGrimoire.Interp.AddressBook.numbersIn 5799307956421229123
+MojoGrimoire.Interp.AddressBook.numbersIn 15353523481512363299
 
-MojoGrimoire.Interp.AddressBook.partsOf 17145508919678731926
+MojoGrimoire.Interp.AddressBook.partsOf 17246887073038810060
 
 MojoGrimoire.Interp.AddressBook.window 345750267940093249
 

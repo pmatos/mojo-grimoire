@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.ForeignTexts
 import MojoGrimoire.Parse.TextValues
 import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Core.Keywords
 
 /-!
@@ -65,7 +66,7 @@ def foreignBytes (p : Place) : Expr :=
 /-- The method `m` with the inferred arguments `args` of the place `p` of the
 type `t`, when `p` is a text for C, or a literal or a `StaticString` that gives
 one, or a pointer that becomes one. No other method infers `args` here. -/
-def foreignMethod (p : Place) (t : Option Ty) (m : Name) (args : Thunk (List (Expr × Option Ty))) :
+def foreignMethod (prog : Program) (p : Place) (t : Option Ty) (m : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   let t ← t
   if m == textAtMethod then
@@ -89,10 +90,13 @@ def foreignMethod (p : Place) (t : Option Ty) (m : Name) (args : Thunk (List (Ex
   | "as_bytes", [] => return (foreignBytes p, none)
   | "__eq__", [b] => foreignComparison .eq (e, some t) b
   | "__ne__", [b] => foreignComparison .ne (e, some t) b
-  | "write_to", [(.place w, some .string)] => return (.call stringWrite [.place w, .call foreignString [e]], some .noneType)
+  | "write_to", [(w, u)] =>
+    guard (u.any (conformsTo prog · "Writer"))
+    return (.call stringWritePart [w, .call foreignString [e]], some .noneType)
   | "__iter__", [] => return (.call isNotCall [e], none)
-  | "write_repr_to", [(.place w, some .string)] =>
-    return (.call stringWrite [.place w, .call foreignRepr [e]], some .noneType)
+  | "write_repr_to", [(w, u)] =>
+    guard (u.any (conformsTo prog · "Writer"))
+    return (.call stringWritePart [w, .call foreignRepr [e]], some .noneType)
   | _, _ => none
 
 /-- The call of `CStringSpan` with `args`: the text at a pointer to a character

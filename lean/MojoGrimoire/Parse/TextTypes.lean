@@ -20,8 +20,8 @@ def staticSource : String := "
 struct StaticString(ImplicitlyCopyable, Writable, Hashable, Comparable, Boolable):
     var _text: String
 
-    def write_to(self, mut writer: String):
-        writer.write(self._text)
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write_string(self._text)
 
     def __bool__(self) -> Bool:
         return self._text.__bool__()
@@ -64,11 +64,13 @@ struct Codepoint(ImplicitlyCopyable, Writable, Comparable, Intable):
     def to_u32(self) -> UInt32:
         return self._code
 
-    def write_to(self, mut writer: String):
-        writer.write(Chr(Int(self._code)))
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(Chr(Int(self._code)))
 
-    def write_repr_to(self, mut writer: String):
-        writer.write(\"Codepoint(\", self._code, \")\")
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer._writeOne(\"Codepoint(\")
+        writer._writeOne(self._code)
+        writer._writeOne(\")\")
 
     def utf8_byte_length(self) -> Int:
         if self._code < 0x80:
@@ -131,7 +133,7 @@ struct TString(Movable, Writable):
     def __init__(out self):
         pass
 
-    def write_to(self, mut writer: String):
+    def write_to(self, mut writer: Some[Writer]):
         pass
 " else "
 struct TString(Movable, Writable):
@@ -140,8 +142,8 @@ struct TString(Movable, Writable):
     def __init__(out self, text: String):
         self._text = text
 
-    def write_to(self, mut writer: String):
-        writer.write(self._text)
+    def write_to(self, mut writer: Some[Writer]):
+        writer._writeOne(self._text)
 "
 
 /-- The declaration of the type of t-strings named `s`. -/

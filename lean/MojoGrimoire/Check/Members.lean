@@ -86,8 +86,9 @@ def hasMember (sd : StructDecl) (m : Name) : Bool :=
 
 /-- The error of `x.copy()` on a value of the type `t`, which cannot be
 copied: a tuple or an optional value has the method, but with the
-constraint that what it holds can be copied (#1332). -/
+constraint that what it holds can be copied (#1332). A hasher has none. -/
 def uncopyable (t : Ty) : CheckError :=
+  if t == .struct hasherName then .notCopyable t else
   match t with
   | .struct s => if isAppliedName s && !ownsValue s then .violatedConstraint t "Copyable" else .notCopyable t
   | _ => .notCopyable t

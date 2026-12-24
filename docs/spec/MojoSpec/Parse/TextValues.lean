@@ -27,7 +27,7 @@ The parts of a literal become a list of views where that is expected.
 
 MojoGrimoire.Parse.textTy 11355158797894466474
 
-MojoGrimoire.Parse.viewsText 12103143088204517828
+MojoGrimoire.Parse.viewsText 8338844892737190503
 
 MojoGrimoire.Parse.textOf 14726182148871633247
 

@@ -112,6 +112,8 @@ consecutive elements of a list or an array. The kind says whether the view
 can change them, or that its origin decides. The kind of a pointer,
 $`\mathsf{Pointer}[t, o]`, says whether the pointer can change its target, a
 value of type $`t`, and names the origin $`o` of the target.
+The kind of a view in a field, $`\mathsf{Span}[t, o]`, names the origin $`o` of the view in the
+same way.
 :::
 
 :::readable MojoGrimoire.Core.Ty.int MojoGrimoire.Core.Ty.isNum
@@ -278,7 +280,8 @@ $`\mathsf{Int}` by this wrapping when a value of that type is required.
 ```pins
 MojoGrimoire.Core.Effect 2730019298056416347
 
-MojoGrimoire.Core.ListTraversal 15150155363943923527
+MojoGrimoire.Core.ListTraversal 14809375822709497423
+
 
 MojoGrimoire.Core.Name 1001555193360169021
 
@@ -302,7 +305,7 @@ MojoGrimoire.Core.hiddenTy 14935599371562778402
 
 MojoGrimoire.Core.Ty.hidden 13299840963217537824
 
-MojoGrimoire.Core.Ty.byValue 1982801524571418546
+MojoGrimoire.Core.Ty.byValue 17604021515024214853
 
 MojoGrimoire.Core.Conv 11609666784133341925
 

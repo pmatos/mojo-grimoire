@@ -257,10 +257,10 @@ def tupleOrder (s : Name) (n : Nat) : List FunDecl :=
 `s`: `(1, True)`, `(7,)` or `()`. -/
 def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   let parts := (List.range n).flatMap fun k =>
-    [Expr.str (if k == 0 then "(" else ", "), tuplePart "self" k]
-  let parts := parts ++ [.str (if n == 0 then "()" else if n == 1 then ",)" else ")")]
-  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
-    [.expr (.method (.var "w") "write" parts)], none, false⟩
+    (if k == 0 then [] else [Expr.str ", "]) ++ [tuplePart "self" k]
+  let parts := .str "(" :: .str "" :: parts ++ .str "" :: (if n == 1 then [.str ","] else []) ++ [.str ")"]
+  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
+    writeParts parts, none, false⟩
 
 /-- The struct of the tuples named `s`, whose elements have the types
 `ts`. -/
@@ -296,7 +296,7 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sliceDecl.defaultMembers] }
     else
-    match if [hasherName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
+    match if [hasherName, writerName, neverName, staticName, codepointName].contains s || isVectorName s || isTemplateName s then some []
       else appliedArguments { prog with structs := prog.structs ++ beside } s with
     | none => prog
     | some ts =>

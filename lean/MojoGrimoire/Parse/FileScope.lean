@@ -115,7 +115,7 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   | .ident "async" => if after == some (.ident "def") then nameError t.line (ts.drop 1) else error
   | .ident "comptime" =>
     if [some (.ident "if"), some (.ident "for"), some (.ident "while"),
-        some (.ident "assert")].contains after then error else constantError t.line ts
+        some (.ident "assert"), some (.ident "match"), some (.ident "guard")].contains after then error else constantError t.line ts
   | .ident "pass" | .ident "break" | .ident "continue" | .sym "..." => partEnd ts
   | _ => if decorated then error else some (statementError t ts)
 

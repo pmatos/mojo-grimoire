@@ -74,6 +74,10 @@ private def letters (n : Nat) : String :=
 #guard hashed (fun h => (h.word 1).word 3) == 7967685112901876051
 #guard hashed (·.word 0) == 14824966480498192933
 
+-- A text is hashed as its bytes.
+#guard hashed (·.bytes "aé".toUTF8) == hashed (·.text "aé")
+#guard hashed (·.bytes ⟨#[]⟩) == hashed (·.text "")
+
 -- Sets of integers: `{1}`, `{1, 2}`, `{1, 2, 3}`, an empty one, and
 -- `[{1}, {2, 3}]`.
 private def setOf (h : Hasher) (ns : List Int) : Hasher := h.elements (ns.map (int .int))

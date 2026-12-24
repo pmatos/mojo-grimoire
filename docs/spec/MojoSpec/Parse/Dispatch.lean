@@ -203,11 +203,12 @@ MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
 MojoGrimoire.Parse.callOfCallable 751034221165176112
 
-MojoGrimoire.Parse.declaredMethod 8154600387430820590
+MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.otherParam 14677978631574399620
 
 MojoGrimoire.Parse.TyEnv 1194985355529020710
+
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
 MojoGrimoire.Parse.TyEnv.push 17850123176534471243
@@ -218,7 +219,8 @@ MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
-MojoGrimoire.Parse.TyEnv.mutableAt 13146614005395981679
+MojoGrimoire.Parse.TyEnv.mutableAt 6241384702569640131
+
 
 MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
 
@@ -246,7 +248,7 @@ MojoGrimoire.Parse.TyEnv.counter 928994284871395172
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Check.subscriptType 15409164397495447654
+MojoGrimoire.Check.subscriptType 2738321715179322728
 
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
 

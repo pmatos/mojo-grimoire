@@ -1,0 +1,3 @@
+{"template": "set7.template", "cases": [
+{"name": "lb_order_bad", "statements": ["def ix(n: Int) -> Int:\n    print(\"ix\", n)\n    return n\n\n\nstruct S(Sized):\n    def __init__(out self): print(\"S\")\n    def __len__(self) -> Int:\n        print(\"len\")\n        return 3\n    def __getitem__(self, i: Int) -> Int:\n        print(\"get\", i)\n        return i * 10\n    def __deinit__(deinit self): print(\"delS\")\n\n\ndef main() raises:\n    var ys = [0, 0, 0]\n    try:\n        [ys[ix(0)], ys[ix(1)]] = S()\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["S", "len", "delS", "list pattern does not match value length"]}
+]}

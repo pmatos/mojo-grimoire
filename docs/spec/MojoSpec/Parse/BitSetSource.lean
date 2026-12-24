@@ -22,6 +22,5 @@ counts the numbers, and the set is written as `{3, 7}`.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.bitSetSource 12993210117386705508
+MojoGrimoire.Parse.bitSetSource 15725739540287168419
 ```

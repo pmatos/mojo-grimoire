@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -82,24 +82,11 @@ commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
 `(A)` is the type `A`. A comma may follow the argument of `List` too.
 `type_of(e)` is the type of the value of $`e`.
-The type of a view names the type of its elements and, after it, its origin.
-`_` leaves the origin to be found, and `mut=True` or `mut=False` before the
-element type says whether the view can change its elements. A place in
-`origin_of` is an element, as in `origin_of(xs[0])`. A type whose values
-hold views, such as an optional view, is outside the subset, except a list of views
-of a text.
-`MutSpan` and `ImmSpan` are views that say `mut=True` and `mut=False`.
+A type whose values hold views, such as an optional view, is outside the subset,
+except a list of views of a text. The section on the syntax of views gives the
+parts of the type of a view.
 $`\mathsf{Pointer}[\mathit{type}, \mathit{origin}]` is the type of a pointer.
 The section on the syntax of pointers gives its other names and origins.
-:::
-
-:::readable MojoGrimoire.Parse.textView MojoGrimoire.Parse.bareTextView
-*Definition: the type of a view of a text.* `StringSpan[o]` is a view of a text whose
-origin is `o`: `origin_of(p)` for a place, or `v.origin` for another view. `StringSpan`
-with no origin takes that of the value, so it is the type of a parameter or of a
-variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
-variable with no value, it is incomplete and is rejected. The older name `StringSlice`
-means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
@@ -109,7 +96,7 @@ MojoGrimoire.Parse.effects 17824087933242100734
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 8620611961214469625
+MojoGrimoire.Parse.ty 8802718309207535552
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -119,23 +106,9 @@ MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.heldType 11135220129100382810
 
-MojoGrimoire.Parse.viewName? 4082834582365626378
-
-MojoGrimoire.Parse.viewMut 11197351983360356590
-
-MojoGrimoire.Parse.originPath 1596669553026274611
-
-MojoGrimoire.Parse.originPlaces 7353930415862627946
-
-MojoGrimoire.Parse.viewOrigin 16443094036557579664
-
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
 
 MojoGrimoire.Parse.writtenParams 8662959270407215196
-
-MojoGrimoire.Parse.textView 15546385681446800892
-
-MojoGrimoire.Parse.bareTextView 16998758143144136241
 ```

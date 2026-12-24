@@ -1,0 +1,3 @@
+{"template": "set10.template", "cases": [
+{"name": "ls_union", "statements": ["UI.one(var a) = UI.one(3)"], "outcome": "rejected", "class": "invalidType", "diagnostic": "cannot declare 'a' without a contextual type from its initializer"}
+]}

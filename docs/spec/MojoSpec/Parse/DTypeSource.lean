@@ -43,7 +43,7 @@ the types of eight bits. `d.is_numeric()` holds for every type but `bool` and
 :::
 
 ```pins
-MojoGrimoire.Parse.dtypeSource 7684007744270245278
+MojoGrimoire.Parse.dtypeSource 8523240204555111880
 
 MojoGrimoire.Parse.usesDType 7717183010958710956
 

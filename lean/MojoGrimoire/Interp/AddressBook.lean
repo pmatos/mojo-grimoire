@@ -84,7 +84,7 @@ def alignment (book : AddressBook) (t : Ty) : Option Nat :=
 /-- Where the field `f` of the struct `s` starts in it, and the type of what
 lies there. What an optional value may hold lies in it, as one element. -/
 def field (book : AddressBook) (s f : Name) : Option (Nat × Ty) := do
-  let sd ← book.structs.find? (·.name == s)
+  let sd ← book.structs.find? (·.name == heldStruct s)
   let (_, t) ← sd.fields.find? (·.1 == f)
   if isOptionalName s && f == heldField then return (0, .array (heldBy f t) 1)
   return (← fieldStart book.layouts.get sd f, t)
@@ -162,7 +162,7 @@ def pathTo (book : AddressBook) (wanted : Ty) : Nat → Ty → Nat → Option (L
       let i := if size == 0 then 0 else offset / size
       return .elem i :: (← book.pathTo wanted fuel t (offset - i * size))
     | .struct s => do
-      let sd ← book.structs.find? (·.name == s)
+      let sd ← book.structs.find? (·.name == heldStruct s)
       sd.fields.findSome? fun (f, _) => do
         let (start, t) ← book.field s f
         guard (start ≤ offset)
@@ -196,7 +196,7 @@ def numbersIn (book : AddressBook) (base low high : Nat) :
       return parts.flatten
     | .struct s => do
       if isOptionalName s then none
-      let sd ← book.structs.find? (·.name == s)
+      let sd ← book.structs.find? (·.name == heldStruct s)
       let parts ← sd.fields.mapM fun (f, _) => do
         let (offset, t) ← book.field s f
         book.numbersIn base low high fuel (.inl f :: path) t (start + offset)
@@ -215,7 +215,7 @@ def partsOf (book : AddressBook) : Nat → Ty → Nat → Option (List WindowPar
       return parts.flatten ++ [.array n]
     | .struct s => do
       if isOptionalName s then none
-      let sd ← book.structs.find? (·.name == s)
+      let sd ← book.structs.find? (·.name == heldStruct s)
       let parts ← sd.fields.mapM fun (f, _) => do
         let (offset, t) ← book.field s f
         book.partsOf fuel t (at_ + offset)

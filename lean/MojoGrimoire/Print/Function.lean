@@ -43,7 +43,7 @@ def nestedText (h : NestedHead) : String :=
 def targetText : List Stmt → String
   | .decl "$unpack" _ _ :: ms =>
     let (word, kind) := patternWord ms
-    " as " ++ word ++ "(" ++ patternText kind (patternSplit ms).1 unpackDepth unpackName ++ ")"
+    " as " ++ word ++ patternText kind (patternSplit ms).1 true unpackDepth unpackName
   | .decl "$stored" _ _ :: .assign p _ :: _ => " as " ++ placeText p
   | .decl x _ _ :: _ => if x == enteredName then "" else " as " ++ x
   | .refDecl x _ :: _ => " as ref " ++ x
@@ -73,8 +73,10 @@ def stmtLines (d : Nat) : Stmt → List String
     | a => line d "try:" ++ blockLines (d + 1) a ++ handler
   | .ifElse (.call "$else" []) a b => stmtsLines d a ++ line d "else:" ++ blockLines (d + 1) b
   | .ifElse (.call "$with" []) held _ => line d ("with " ++ withText held ++ ":") ++ withLines d held
+  | .ifElse (.call "$ctif" [.call "$guard" [c]]) _ b =>
+    line d ("comptime guard " ++ exprText 0 c ++ " else:") ++ blockLines (d + 1) b
   | .ifElse (.call "$ctif" [c]) a b =>
-    line d ("comptime if " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
+    line d ("comptime if " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines true d b
   | .ifElse (.call "$match" [e]) cases _ => line d ("match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
   | .ifElse (.call "$ctmatch" [e]) cases _ =>
     line d ("comptime match " ++ exprText 0 e ++ ":") ++ stmtsLines (d + 1) cases
@@ -90,10 +92,10 @@ def stmtLines (d : Nat) : Stmt → List String
     match loopBinding? f with
     | some b =>
       -- A suite of skipped string literals has no statements, unlike `pass`.
-      let (ms, own) := if isUnpacked x then patternSplit body
+      let (ms, own) := if isUnpacked x || isHeldSequence x then patternSplit body
         else if x == targetName then (body.take 1, body.drop 1) else ([], body)
       let kind : PatternKind := if b == .var then .var else .ref
-      let x := if isUnpacked x then wholePattern (patternText kind ms unpackDepth x)
+      let x := if isUnpacked x || isHeldSequence x then wholePattern (patternText kind ms false unpackDepth x)
         else if x == targetName then ", ".intercalate (ms.map fun | .assign p _ => placeText p | _ => "") else x
       line d ("for " ++ b.keyword ++ x ++ " in " ++ exprText 0 source ++ ":") ++
         (if own.isEmpty then line (d + 1) "\"\"" else blockLines (d + 1) body)
@@ -138,10 +140,11 @@ def elseLines (ct : Bool) (d : Nat) : List Stmt → List String
   | [s@(.ifElse (.call "$def" _) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$match" _) _ _)] | [s@(.ifElse (.call "$ctmatch" _) _ _)]
-  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)] =>
+  | [s@(.ifElse (.call "$guard" _) _ _)] | [s@(.ifElse (.call "$guardcase" _) _ _)]
+  | [s@(.ifElse (.call "$ctif" [.call "$guard" _]) _ _)] | [s@(.ifElse (.call "$ctif" [.call "$guardcase" _]) _ _)] =>
     line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse (.call "$ctif" [c]) a b)] =>
-    if ct then line d ("elif " ++ exprText 0 c ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
+    if ct then line d ("elif " ++ conditionText c a ++ ":") ++ blockLines (d + 1) a ++ elseLines ct d b
     else line d "else:" ++ stmtLines (d + 1) s
   | [s@(.ifElse c a b)] =>
     if ct then line d "else:" ++ stmtLines (d + 1) s
@@ -161,17 +164,29 @@ def stmtsLines (d : Nat) : List Stmt → List String
   | [] => []
   | .ifElse c@(.call "$guardcase" _) _ b :: rest =>
     line d ("guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
+  | .ifElse (.call "$ctif" [c@(.call "$guardcase" _)]) _ b :: rest =>
+    line d ("comptime guard " ++ conditionText c rest ++ " else:") ++ blockLines (d + 1) b ++ stmtsLines d rest
   | s :: rest =>
     (if onPatternLine s then [] else (patternLines d s rest).getD (stmtLines d s)) ++ stmtsLines d rest
 termination_by ss => (sizeOf ss, 0)
 end
 
+/-- The text of the place `o` of an origin: an origin parameter by its name. -/
+def refPartText (o : OriginPart) : String :=
+  match originName? o.root with
+  | some x => if o.bare.steps.isEmpty then x else x ++ ".origin"
+  | none => originPartText o
+
 /-- The text of a parameter. A `read` parameter named `imm`, `mut`, `out`,
 `deinit` or `read` is written with `imm` to distinguish its name
 from a convention (including the removed `read`). A missing annotation on a later method parameter
-stays absent so that it remains an invalid type. -/
-def paramText (p : Param) : String :=
-  paramConvText p.conv p.name ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ tyText p.ty)
+stays absent so that it remains an invalid type. One that takes a hasher takes
+any. One whose reference has an origin of its own, in `refs`, is written
+`ref [o] x: T`. -/
+def paramText (refs : List (Name × List OriginPart)) (p : Param) : String :=
+  let type := if p.ty == .struct hasherName then "Some[Hasher]" else tyText p.ty
+  ((refs.lookup p.name).elim (paramConvText p.conv p.name) fun os =>
+    "ref [" ++ ", ".intercalate (os.map refPartText) ++ "] ") ++ p.name ++ (if p.ty == .unknown then "" else ": " ++ type)
 
 /-- What a function says of its calls, with the type of its errors, if it is
 written. -/
@@ -182,17 +197,24 @@ def raisingText : Raising → String
 /-- The text of the result of a function: `-> ref [o₁, …] T` for one that
 returns a reference, `-> Span[T, origin_of(o₁, …)]` for one that returns a
 view, or `-> StringSpan[origin_of(o₁, …)]` for a view of a text, nothing for
-one that returns `None`, and `-> T` otherwise. -/
-def resultText (fd : FunDecl) : String :=
+one that returns `None`, and `-> T` otherwise. The parameters of an origin
+that have a part of the rest for their own, in `refs`, are not written. -/
+def resultText (refs : List (Name × List OriginPart)) (fd : FunDecl) : String :=
   let view (o : Name) := fd.params.any fun p => p.name == o && p.ty matches .listIter _ (.view _)
-  match fd.origin, fd.result with
+  let given (o : OriginPart) := if o.steps.isEmpty && view o.root then o.root ++ ".origin" else
+    match originName? o.root with
+    | some x => if fd.params.any (·.name == x) then x ++ ".origin" else x
+    | none => originPartText o
+  let shared (os : List OriginPart) (o : OriginPart) := (refs.lookup o.root).any
+    (·.all fun p => os.any fun q => q.root != o.root && p.within q)
+  let origin := fd.origin.map fun os => os.filter (!shared os ·)
+  match origin, fd.result with
   | some os, .listIter (.struct "$text") _ =>
-    let places := os.map fun o => o ++ if view o then ".origin" else "[0]"
+    let places := os.map fun o => if view o.root then given o else o.root ++ "[0]"
     " -> StringSpan[origin_of(" ++ ", ".intercalate places ++ ")]"
   | some os, .listIter t (.view _) =>
-    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (· ++ "[0]")) ++ ")]"
-  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map fun o =>
-      if view o then o ++ ".origin" else o) ++ "] " ++ tyText fd.result
+    " -> Span[" ++ tyText t ++ ", origin_of(" ++ ", ".intercalate (os.map (·.root ++ "[0]")) ++ ")]"
+  | some os, _ => " -> ref [" ++ ", ".intercalate (os.map given) ++ "] " ++ tyText fd.result
   | none, _ => if fd.result == .noneType then "" else " -> " ++ tyText fd.result
 
 /-- The lines of a function at the depth `d`, with its parameters in brackets
@@ -208,10 +230,10 @@ def funLines (d : Nat) (fd : FunDecl) (sig : CtSig := {})
   let star := if special then some 1 else (m.written fd.params).star
   let ps := fd.params.zipIdx.flatMap fun (p, i) =>
     (if star == some i then ["*"] else []) ++
-      [paramText p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
+      [paramText m.refs p ++ ((ds.lookup p.name).elim "" (" = " ++ exprText 0 ·))] ++
       (if m.slash == some (i + 1) then ["/"] else [])
   line d ("def " ++ name ++ bracketsText sig ++ "(" ++ ", ".intercalate ps ++ ")" ++
-    raisingText fd.raises ++ resultText fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
+    raisingText fd.raises ++ resultText m.refs fd ++ claimsText sig ++ ":") ++ blockLines (d + 1) fd.body
 
 /-- The lines at the depth `d` of the decorators that `prog` keeps for the
 declaration under `key`, the `i`th of its name. -/

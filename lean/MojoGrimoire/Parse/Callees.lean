@@ -122,7 +122,7 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
   let cands : List Candidate := match methodCandidates prog (.struct s) m with
     | [] => (((findStruct prog s).bind (findMethod · m)).map fun fd => ⟨m, fd⟩).toList
     | cs => cs
-  let key (n : Name) := s ++ "." ++ n
+  let key (n : Name) := heldStruct s ++ "." ++ n
   let static := (findStruct prog s).any (·.statics.contains m)
   cands.map fun c =>
     let pack := (prog.markers.lookup (key c.name)).bind (·.pack)

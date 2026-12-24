@@ -2,6 +2,7 @@ import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Term
 import MojoGrimoire.Core.Conditional
@@ -205,8 +206,7 @@ def chain (fuel : Nat) : P Term :=
   | n + 1 => do
     trailers n (← primary n)
 
-/-- Reads the postfix forms after the term `t` in source order. The method
-`x.cast[DType.int8]()` is the conversion `Int8(x)` (#1028). A name
+/-- Reads the postfix forms after the term `t` in source order. A name
 with arguments in brackets that are no index, `f[A, B]`, is the name of an
 instance of `f` (`MojoGrimoire.Parse.appliedPlace`, #1333); with one, it
 stays an index until the generic functions are
@@ -220,16 +220,20 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       let some (.ident _) ← peek2 | fail "expected a name"
       let _ ← next
       let f ← memberName
-      if f == "cast" && !(← get).ownCast && (← atSym "[") && [some (.ident "DType"), some (.sym ".")].contains (← peek2) then
+      if ← castNext f then
         let u ← simdArguments "Scalar"
         noArguments
         return ← trailers n (.expr (.call u.name [t.toExpr]))
-      let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
+      let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
         let u ← pointerCast f (annotation n) n
         noArguments
         return ← trailers n (.expr (.list u [.method p f []]))
+      if ← orderingNext f then
+        let k ← orderingArgument f
+        expectSym "("
+        return ← trailers n (.expr (.method p (orderedForm f) (.int k :: (← argList n))))
       if ← acceptSym "(" then
         let args ← argList n
         if f == "copy" && args.isEmpty then trailers n (.expr (.copy p))
@@ -237,7 +241,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let p ← t.asPlace "an index into a value that is not a place" (member := true)
+      let p ← t.asPlace
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -247,8 +251,6 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
-        if p matches .deref _ (.list _ (_ :: _)) then
-          fail "outside the subset: a view of a literal"
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start
@@ -265,7 +267,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t with
       | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
       | _ => pure ()
-      let p ← t.asPlace "a transfer of a value that is not a place"
+      let p ← t.asPlace
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
       else if ← atSym "^" then trailers n (.expr (.transfer p))
       else pure (.expr (.transfer p))
@@ -338,12 +340,14 @@ def primary (fuel : Nat) : P Term :=
         return ← appliedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← bracketsFollow x) then
         return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
+      if ← fenceNext x then return .expr (← fenceCall)
       if ← foreignHere x then return .expr (← foreignMade x (annotation n) (argList n))
       if let some m := Check.typedMethods.lookup x then
         if (← get).imports.contains x && (← bracketsFollow x) then
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
       if x == "Span" && (← bracketsFollow x) then
         if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
+      if let some e ← originCall? x (expr n) (annotation n) (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))

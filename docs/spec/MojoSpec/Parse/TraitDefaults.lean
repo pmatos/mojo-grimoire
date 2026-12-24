@@ -51,7 +51,8 @@ implicitly, each field must be such a type too, and it declares no `__deinit__`.
 the program has the methods it takes after its own. They are not members
 written in its body: a default is checked once, where its trait stands,
 with the trait as the type of `self`, and runs on every struct that takes
-it. A static default stays static. Each struct that declares `Writable`
+it. A static default stays static. An `enum`, and a `union` that declares
+`Equatable`, then has its `==` (`withCaseEquality`). Each struct that declares `Writable`
 then has its writers (`withWriters`), and each that declares `Hashable` its
 `__hash__` (`withHash`).
 :::
@@ -75,7 +76,7 @@ MojoGrimoire.Parse.inheritedCopying 9163637675302565884
 
 MojoGrimoire.Parse.StructDecl.withTraitMethods 11183910935246857277
 
-MojoGrimoire.Parse.supplyTraitMethods 9622802711950882054
+MojoGrimoire.Parse.supplyTraitMethods 14359371622066934857
 
 MojoGrimoire.Parse.takenDecorators 6599089514566585586
 

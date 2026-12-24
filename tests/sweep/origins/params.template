@@ -1,0 +1,21 @@
+struct T(ImplicitlyCopyable, Movable):
+    var n: Int
+    var m: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+        self.m = n * 10
+        print("new", n)
+
+    def __init__(out self, *, copy: Self):
+        self.n = copy.n
+        self.m = copy.m
+        print("copy", self.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+#each
+$body
+#end

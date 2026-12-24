@@ -221,14 +221,14 @@ def BodyScope.bindNew (sc : BodyScope) (x : Name) (p : Part) (e : Expr) (used : 
     | some t =>
       let h : Name := "$part" ++ toString (← get).env.mark
       sc.emit (.decl h .unknown (some e))
-      sc.emit (.refDecl x (.call (fixedName (Print.tyText t)) [.place (.var h)]))
+      sc.emit (.refDecl x (fixedPlace t (.place (.var h))))
 
 /-- The value of the elements `r` of the sequence of the part `p`. A view of a
 subject that the match owns only reads it. -/
 def BodyScope.restValue (sc : BodyScope) (p : Part) (r : Rest) : LowerM Expr := do
   if !p.owned then return r.value p.place
   let h : Name := "$whole" ++ toString (← get).env.mark
-  sc.emit (.refDecl h (.call (fixedName (Print.tyText p.ty)) [.place p.place]))
+  sc.emit (.refDecl h (fixedPlace p.ty (.place p.place)))
   return r.value (.var h)
 
 /-- The statements that the statement `s` at the start of a case stands for,
@@ -258,7 +258,7 @@ def BodyScope.caseStmt (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List St
       | .refers fixed =>
         if !used then (if p.element then sc.emit (.discard place) else pure ()) else
         if !fixed then sc.emit (.refDecl x place)
-        else sc.emit (.refDecl x (.call (fixedName (Print.tyText p.ty)) [place]))
+        else sc.emit (.refDecl x (fixedPlace p.ty place))
   | _ => none
 
 /-- The cases that the statements of a `match` hold, where `codes` is what

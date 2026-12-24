@@ -55,13 +55,13 @@ def Scopes.resolve (sc : Scopes) (x : Name) : Name := (sc.find? x).getD x
 declaration of the body unless it is the first: the name it stands under,
 the scopes after it and the next `k`. A name the block already declares
 keeps that declaration's name, a redefinition, but the hidden variable of
-each pattern is a new one (`isUnpacked`); one that only an
+each pattern is a new one (`isUnpacked`, `isHeldSequence`); one that only an
 enclosing block declares takes a new one (`shadowName`). -/
 def Scopes.declare (sc : Scopes) (k : Nat) (x : Name) : Name × Scopes × Nat :=
   match sc with
   | [] => (x, [[(x, x)]], k)
   | block :: outer =>
-    if isUnpacked x then (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1) else
+    if isUnpacked x || isHeldSequence x then (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1) else
     match block.lookup x, Scopes.find? outer x with
     | some n, _ => (n, ((x, n) :: block) :: outer, k)
     | none, some _ => (shadowName x k, ((x, shadowName x k) :: block) :: outer, k + 1)

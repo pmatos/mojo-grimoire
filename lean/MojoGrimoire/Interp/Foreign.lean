@@ -35,7 +35,7 @@ def foreignNumbers (prog : Program) : Nat → Ty → Value → EvalM (List Numbe
     if let some t := heldPointer? prog s then
       let some (.list vs _) := fs.lookup heldField | stuck "an optional value with no field"
       return ← if vs.isEmpty then pure [.int (.ofInt .uint64 0)] else foreignNumbers prog n t (vs.elem 0)
-    let some sd := prog.structs.find? (·.name == s) | stuck s!"unknown struct {s}"
+    let some sd := prog.structs.find? (·.name == heldStruct s) | stuck s!"unknown struct {s}"
     pure (← (sd.fields.zip fs).mapM fun ((_, t), (_, v)) => foreignNumbers prog n t v).flatten
   | n + 1, .array t _, .list vs _ => do pure (← vs.toList.mapM (foreignNumbers prog n t)).flatten
   | _, _, v => match v.number? with
@@ -63,7 +63,7 @@ def foreignResult (prog : Program) : Nat → Ty → ForeignResult → Option (Va
     if let some t := heldPointer? prog s then
       let (v, left) ← foreignResult prog fuel t rs
       return (.struct s [(heldField, .packed (if v matches .pointer (.address 0) then [] else [v]))], left)
-    let sd ← prog.structs.find? (·.name == s)
+    let sd ← prog.structs.find? (·.name == heldStruct s)
     let (fs, rs) ← sd.fields.foldlM (init := (([] : List (Name × Value)), rs)) fun (fs, rs) (f, t) => do
       let (v, rs) ← foreignResult prog fuel t rs
       pure (fs ++ [(f, v)], rs)
@@ -121,7 +121,7 @@ def runForeign (f : Name) (args : List Number) (fixed : Option Nat := none) : Ev
     let [a, b] ← take [.int64, .int64] | return []
     if b == 0 || (b == -1 && a == IntKind.int64.bounds.lower) then throw (.outside "a division by 0 or out of range in C")
     return given .int64 (a.tdiv b) ++ given .int64 (a.tmod b)
-  | "usleep" => do discard (take [.uint32]); return given .int32 0
+  | "usleep" => do waitFor (((← take [.uint32]).headD 0).toNat * 1000); return given .int32 0
   | "close" => return given .int32 (← settle (← closeDescriptor ((← take [.int32]).headD 0)))
   | "lseek" =>
     let [d, n, how] ← take [.int32, .int64, .int32] | return []
@@ -151,27 +151,32 @@ or gives. -/
 def foreignDepth : Nat := 100
 
 /-- `pthread_create(tid, attributes, f, x)`, where `f` is the function `fd` of the
-program and `call` calls it: runs `f(x)` to its end, keeps what it gives for
-`pthread_join`, and stores the number of the thread at `tid`. -/
-def startThread (prog : Program) (call : FunDecl → List Arg → EvalM Result) (tid : Nat) (fd : FunDecl) (x : Int) :
+program: makes a thread that runs `f(x)`, which takes its first turn at once,
+and stores the number of the thread at `tid`. -/
+def startThread (prog : Program) (tid : Nat) (fd : FunDecl) (x : Int) :
     EvalM ForeignResult := do
   let outside {α : Type} : EvalM α := throw (.outside s!"a thread that runs `{baseName fd.name}`")
   let ps := fd.params.filter (·.conv != .out)
   if fd.raises || ps.length > 1 then outside
   let args ← ps.mapM fun p => do
     let some (v, _) := foreignResult prog foreignDepth p.ty (given .uint64 x) | outside
-    pure (.temp (← alloc v))
-  let kept ← hide .none
-  writeWords tid [kept]
-  let before ← foreignState
-  changeForeign ({ · with sleeps := before.sleeps <|> some threadSleeps })
-  let .value v ← call fd args | outside
-  changeForeign ({ · with sleeps := before.sleeps })
-  let v ← match ← foreignNumbers prog foreignDepth fd.result v with
-    | [.int n] => pure (if n.kind.width == 64 then .intLit n.toInt else .none)
-    | _ => pure .none
-  if let some r ← hidden? kept then writeRef r v
+    alloc v
+  let number ← hide unended
+  writeWords tid [number]
+  let result := (number - 1).toNat
+  modify fun m => { m with threads := { m.threads with
+    others := m.threads.others + 1, made := ⟨fd, args, result⟩ :: m.threads.made } }
+  turn
   pure (given .int32 0)
+
+/-- What the thread `t` does, where `call` calls a function of the program: it
+calls its function, and keeps what that gives for `pthread_join`. -/
+def runThread (prog : Program) (call : FunDecl → List Arg → EvalM Result) (t : NewThread) : EvalM Result := do
+  let .value v ← call t.fd (t.args.map .temp) | throw (.outside s!"a thread that runs `{baseName t.fd.name}`")
+  writeRef ⟨t.result, []⟩ (← match ← foreignNumbers prog foreignDepth t.fd.result v with
+    | [.int n] => pure (if n.kind.width == 64 then .intLit n.toInt else .none)
+    | _ => pure .none)
+  pure (.value .none)
 
 /-- The type of the elements in the memory at `address`, if they have `size`
 bytes. -/
@@ -225,7 +230,7 @@ def callForeign (prog : Program) (call : FunDecl → List Arg → EvalM Result) 
   let rs ← match f, given? with
     | "pthread_create", some 2 => do
       let (fd, [tid, _, x]) ← withFunction | outside
-      startThread prog call tid fd x
+      startThread prog tid fd x
     | "qsort", some 3 => do
       let (fd, [address, count, size]) ← withFunction | outside
       orderElements prog call none address count size fd

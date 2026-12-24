@@ -71,7 +71,7 @@ MojoGrimoire.Parse.TyEnv.sourceVar 12846938516006676828
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
-MojoGrimoire.Parse.declaredMethod 8154600387430820590
+MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.IndexOperand 17369199180871963182
 
@@ -103,7 +103,7 @@ MojoGrimoire.Check.nameConverts 2555537093984420396
 
 MojoGrimoire.Check.rightParam 17570368184070072286
 
-MojoGrimoire.Check.Fit.misfit 6631206886960503701
+MojoGrimoire.Check.Fit.misfit 5031404354520068730
 
 MojoGrimoire.Check.funSig 1549491303206443590
 
