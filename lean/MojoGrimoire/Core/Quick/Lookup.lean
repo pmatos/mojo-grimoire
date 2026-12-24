@@ -41,6 +41,7 @@ end
 
 local instance : DecidableEq Stmt := fun a b => decidable_of_iff _ (Stmt.beq_iff a b)
 deriving instance DecidableEq for Param
+deriving instance DecidableEq for Raising
 deriving instance DecidableEq for FunDecl
 deriving instance DecidableEq for StructDecl
 

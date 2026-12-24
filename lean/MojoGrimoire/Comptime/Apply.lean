@@ -23,19 +23,12 @@ def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
     | .error (.rejected _) => firstOf other f as
     | .error e => throw e
 
-/-- How many parameters the types of the arguments of the function `c` leave
-open. -/
-def openCount (c : Nat × FunDecl × CtSig) : Nat :=
-  c.2.2.params.countP (isOpened ·.name) + c.2.1.params.countP (opensDefault c.2.2.params ·.ty)
-
 /-- The functions of the program named `g`, each with its index and its
 signature in brackets. -/
 def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let p := (← get).source
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
-  let all := all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {})
-  -- The fewer parameters the types of the arguments leave open, the better.
-  pure (all.mergeSort fun a b => openCount a ≤ openCount b)
+  pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
 /-- The value that a use of the function `g` of the program is. -/
 def functionValue (r : Reader) (g : Name) : M Meaning := do

@@ -19,7 +19,8 @@ branch that is not chosen.
 :::readable MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
 *Rule: values that another branch uses.* Unless its condition is known in
 every instance, a `comptime if` is an `if` for the death of values: a variable
-that only another branch reads dies where the chosen one begins. When the
+that only another branch reads dies where the chosen one begins, but not the
+`self` that an initializer makes. When the
 chosen branch does not go on, what follows the `comptime if` is read by the
 others.
 :::
@@ -58,7 +59,7 @@ MojoGrimoire.Comptime.armsOf 12495596135554359949
 
 MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
-MojoGrimoire.Comptime.usesOf 6252713433652058417
+MojoGrimoire.Comptime.usesOf 11198057357803292542
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 

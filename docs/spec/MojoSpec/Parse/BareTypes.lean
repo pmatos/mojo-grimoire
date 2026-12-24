@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.bareName MojoGrimoire.Parse.isBareType MojoGrimoire.Parse.standsFor MojoGrimoire.Parse.bareDecl
+:::readable MojoGrimoire.Parse.openedName MojoGrimoire.Parse.isBareType MojoGrimoire.Parse.standsFor MojoGrimoire.Parse.bareDecl
 *Rule: a declaration with a bare type.* `var xs: List = e` is `var xs: T = e`
 with the type $`T` that $`e` has alone. `List`, `Array`, `SIMD` and `Scalar` can
 stand so, also as `List[_]` and `List[...]`. A list literal
@@ -29,15 +29,15 @@ would make a new value.
 ```pins
 MojoGrimoire.Parse.standsFor 18351611999845288283
 
-MojoGrimoire.Parse.bareDecl 6154012662432344365
+MojoGrimoire.Parse.bareDecl 16135138384138613283
 
 MojoGrimoire.Parse.typedRef 15316676408260274471
 
-MojoGrimoire.Parse.standsAlone 1444234772735330995
+MojoGrimoire.Parse.standsAlone 2859180272636155744
 
 MojoGrimoire.Parse.misfitRef 11529294950061272340
 
-MojoGrimoire.Parse.bareName 4277109153681452786
+MojoGrimoire.Parse.openedName 13299767109483281654
 
-MojoGrimoire.Parse.isBareType 3124056862920728007
+MojoGrimoire.Parse.isBareType 14804479454311205175
 ```

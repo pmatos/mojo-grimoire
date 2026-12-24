@@ -75,7 +75,7 @@ MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.placeTy 18097386143959564771
 
-MojoGrimoire.Comptime.elementTy 11594883654117175637
+MojoGrimoire.Comptime.elementTy 6531360421520353872
 
 MojoGrimoire.Comptime.appliesKnown 825170669434358500
 ```

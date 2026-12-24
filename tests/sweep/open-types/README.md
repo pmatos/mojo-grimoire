@@ -201,14 +201,13 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 ## What the model does not do
 
-655 of the 691 probes agree with the model. The others, in
+657 of the 691 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
-- parameters of initializers and of operators, #1917 and #2047 (`ar_init`,
-  `ar_op`), and of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
-- `*xs: P`, #1917 (`ar_variadic`), and a struct with a variadic parameter as the
-  type of an argument (`ar_star_params*`);
+- parameters of operators, #2047 (`ar_op`), and of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
+- a struct with a variadic parameter as the type of an argument
+  (`ar_star_params*`);
 - a constant with parameters in a block (`pa_local*`), and an open `Tuple`
   (`ar_tuple_bare`, `va_tuple_*`);
 - members of the type of an array (`co_me_array_type`), and the weak bounds of

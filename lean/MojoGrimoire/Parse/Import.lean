@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
@@ -150,6 +151,15 @@ def setCalls (toks : List Token) : List Token :=
       | ts, _ => ts
     (ts.head?.map (·.tok), t :: ts)
   if (importsOf toks).contains "Set" then (toks.foldl step (none, [])).2.reverse else toks
+
+/-- The names that a handler takes for a type when they stand alone: those of
+the structs that the tokens `toks` declare, and those of the library, `Set`
+among them when it is one of the `imports`. `StopIteration` is not, since the
+model raises an `Error` in its place. -/
+def structNames (imports : List Name) (toks : List Token) : List Name :=
+  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+    | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
+    | _ => none
 
 /-- What stands for the import of a name that the program `prog` declares
 too, one of the file's `imports`: a second declaration of the name. -/

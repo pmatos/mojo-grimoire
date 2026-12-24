@@ -62,12 +62,24 @@ be unrecognized.
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`
   with a call among the indices, and names in backticks with other characters than
   letters, digits and `_`
-  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)), and
-  variadic parameters.
+  ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
+- Of the parameters that take any number of arguments
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): packs of
+  several types, `[*Ts: Copyable](*xs: *Ts)`, values in brackets,
+  `[*ns: Int]`, keywords, `var **k: Int`, and such a function used as a value.
+- A conversion by an `@implicit` initializer with parameters of its own in brackets,
+  `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
+  that have the same parameters for one type, such as `f(self, x: Int)` and
+  `f(self, x: Self.T)` in `Box[Int]`
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)).
 - A default value of a second index, as in `s[1]` for
   `def __getitem__(self, i: Int, j: Int = 7)`, and the use as a value of a
   function with a default value that is no literal
   ([#1689](https://github.com/pmatos/mojo-grimoire/issues/1689)).
+- The library's own types of errors, such as `DictKeyError` and
+  `StopIteration`, each of which is an `Error` here, a type of error in a
+  function type, as in `def() raises E`, and a function that never returns,
+  `-> Never` ([#1918](https://github.com/pmatos/mojo-grimoire/issues/1918)).
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).

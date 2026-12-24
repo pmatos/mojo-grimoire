@@ -102,6 +102,16 @@ so that they are of nothing. -/
 def collectionGenerics : List Name :=
   ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple"]
 
+/-- The names of the prelude's types that are structs of their own. The others,
+such as `Int` and `StringSlice`, are other names for a type. Only these name a
+type where they stand alone after `except`, each probed there (#1918). -/
+def preludeStructs : List Name :=
+  ["AddressSpace", "Array", "Bool", "BorrowedFileDescriptor", "Codepoint", "DType", "Dict", "Error",
+   "FileHandle", "FloatLiteral", "InlineLevel", "IntLiteral", "List", "NoneType", "Optional",
+   "Origin", "ParameterList", "Pointer", "RawFileDescriptor", "SIMD", "SIMDLength", "Slice", "Span",
+   "StopIteration", "String", "StringLiteral", "StringSpan", "Tuple", "TypeList", "VariadicList",
+   "VariadicPack"]
+
 /-- The names of `preludeNonTraits` that are compile-time values but no
 function: the origins, `SomeTypeList` and the package `std`. Each is
 "expected a type, not a value", `valueAsType`, as a variable's annotation,

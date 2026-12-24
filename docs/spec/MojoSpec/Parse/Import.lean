@@ -62,6 +62,11 @@ import, such as `Deque`, names nothing in a file that has neither the import
 nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there.
 :::
 
+:::readable MojoGrimoire.Parse.structNames
+*Definition: names that a handler takes for a type.* After `except`, a name alone
+is a type when a struct of the program, of the prelude or an imported `Set` has it.
+:::
+
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
 *Rule: the constants of `std.math`.* `pi`, `tau` and `e` are floating-point
 literals of $`\pi`, $`2\pi` and $`\mathrm{e}`, so they take the type that their
@@ -103,4 +108,6 @@ MojoGrimoire.Parse.withBuildImports 1735447019280727184
 MojoGrimoire.Parse.setCalls 8603009428230696015
 
 MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
+
+MojoGrimoire.Parse.structNames 2250063276337367416
 ```

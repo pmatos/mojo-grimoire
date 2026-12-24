@@ -1,4 +1,4 @@
-import MojoGrimoire.Comptime.Expression
+import MojoGrimoire.Comptime.Construct
 
 /-!
 Calls of a declaration that still has open parameters: what the brackets and
@@ -63,24 +63,16 @@ def inferThrough (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (args :
           | none => pure f
   return f
 
-/-- `construct`, with the variables that the call passes beside `args`
-(`hiddenArgs`). -/
-def constructAll (t : Ty) (args : List Expr) : M Expr := do
-  let more ← match t with
-    | .struct x => hiddenArgs (x ++ ".__init__")
-    | _ => pure []
-  pure (construct t (args ++ more))
-
 /-- Calls the open declaration `m` with `brackets` in brackets and the
 arguments `args`, which tell what stays open. A constant with parameters is
-what it stands for. -/
-def callFamily (r : Reader) (sc : Scope) : Nat → Meaning → List BracketArg → List Expr → M Expr
+what it stands for. `call` is the text of the call. -/
+def callFamily (r : Reader) (sc : Scope) (call : Name) : Nat → Meaning → List BracketArg → List Expr → M Expr
   | 0, _, _, _ => outside "constants too deeply nested"
   | n + 1, m, brackets, args => do
     let .family g given closed := m | outside "a call of what is not open"
     let start : Start := (given, closed)
     let source := (← get).source
-    if source.structs.any (·.name == g) then return ← constructOpen r sc g start brackets args
+    if source.structs.any (·.name == g) then return ← constructOpen r sc g start call brackets args
     if let some ps := libraryParams? source g then
       if given.isEmpty && closed.isEmpty && brackets.isEmpty && !importedGenerics.contains g then return .call g args
       -- The first value tells the type of the lanes or of the elements, and none how many there are.
@@ -92,17 +84,17 @@ def callFamily (r : Reader) (sc : Scope) : Nat → Meaning → List BracketArg �
         return f.add "dtype" (.value ((← get).dtypeOf v.lane) dtypeTy)
       let params ← bindParams r sc g { params := ps } [] brackets infer (some (.noMatchingInit (.struct g))) start
       return construct (← libraryWith g params) args
-    let some c := constantAt? source g | callOpen r sc g start brackets args
+    let some c := constantAt? source g | callOpen r sc g start call brackets args
     let isType := (c.value.bind writtenType?).isSome
     let params ← bindParams r sc g c.sig (namesAround c.sig start) brackets (inferThrough r sc c start args)
       (if isType then some (.noMatchingInit (.struct g)) else none) start
     match ← constantWith r sc c start params with
-    | .type t => constructAll t args
+    | .type t => constructed r sc t call args
     | .value (.place (.var g)) _ => do
       requestPlain r g
       pure (.call g (args ++ (← hiddenArgs g)))
     | .value e (.fn ..) => pure (.callValue .unknown e args)
-    | m@(.family ..) => callFamily r sc n m [] args
+    | m@(.family ..) => callFamily r sc call n m [] args
     | m => use r sc g m
 
 end MojoGrimoire.Comptime

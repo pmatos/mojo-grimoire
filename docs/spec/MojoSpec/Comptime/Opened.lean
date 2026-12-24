@@ -41,7 +41,8 @@ type only brackets leave a parameter open: in `List[P[3, _]]` one is open, and
 :::
 
 :::readable MojoGrimoire.Comptime.openedSig MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.takesOpen MojoGrimoire.Comptime.withOpened
-*Rule: open types in a signature.* An argument of a function may have an open
+*Rule: open types in a signature.* An argument of a function, of a method or of an
+initializer may have an open
 type. Each parameter that the type leaves open is then a parameter of the
 function, which only the argument gives: `def f(x: P[3, _])` means
 `def f[b: Int, //](x: P[3, b])`, but for the name `b`, which the program reads as
@@ -80,9 +81,9 @@ MojoGrimoire.Comptime.openedParams 16483689083353307411
 
 MojoGrimoire.Comptime.openedDecls 9956368010921736144
 
-MojoGrimoire.Comptime.takesOpen 9327436902599245500
+MojoGrimoire.Comptime.takesOpen 12240066877619779900
 
-MojoGrimoire.Comptime.withOpened 7480278175319639660
+MojoGrimoire.Comptime.withOpened 7088756895362762729
 
 MojoGrimoire.Comptime.countedLibrary 10746673377682630665
 

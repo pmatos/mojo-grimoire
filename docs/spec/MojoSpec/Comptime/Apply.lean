@@ -23,10 +23,9 @@ for a declaration with nothing open. The value of a constant may not need the
 constant itself, whatever the arguments (`recursiveStruct`).
 :::
 
-:::readable MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.openCount MojoGrimoire.Comptime.candidates
-*Definition: the order of overloads.* Of several functions with one name, those
-whose arguments leave fewer parameters open come first: `f(x: P[3, 4])`, then
-`f(x: P[3, _])`, then `f(x: P)`. `f(x: Set[_])` comes before `f(x: Set)`.
+:::readable MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.candidates
+*Definition: the declarations of a name.* A name in brackets, `f[3]`, that is no call
+is the first function of the name that takes these brackets.
 :::
 
 ```pins
@@ -42,7 +41,6 @@ MojoGrimoire.Comptime.applied 10949275766339029034
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.candidates 9167521258445604909
+MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.openCount 6356096906821338975
 ```

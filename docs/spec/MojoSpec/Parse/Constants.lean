@@ -43,6 +43,19 @@ constant of the file that names an origin of the library, such as
 `MutUntrackedOrigin`, is another name of that origin (`originConstants`).
 :::
 
+:::readable MojoGrimoire.Parse.bracketedType MojoGrimoire.Parse.handlerHead
+*Definition: the head of a handler.* After `except` comes the name of a struct,
+a type and `as` with a variable, or a variable alone, with or without `as`. So a
+single name is a type only if a struct has it, and a type of another form needs
+`as`. Parentheses may stand around a type and not around the variable. A generic type of the library needs no parameters there: no
+error has such a type, so that handler takes none.
+:::
+
+:::readable MojoGrimoire.Parse.handlers
+*Definition: the handlers of a `try`.* They follow one another at the column of
+the `try`, and each is tried when those before it do not take the error.
+:::
+
 ```pins
 MojoGrimoire.Parse.ctParams 5435514591848665987
 
@@ -66,7 +79,12 @@ MojoGrimoire.Parse.ctConstant 12993355834115532936
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
-MojoGrimoire.Parse.lineDocstring 6830251554830353584
+MojoGrimoire.Parse.handlerHead 18445843653827676640
 
+MojoGrimoire.Parse.lineDocstring 6830251554830353584
 MojoGrimoire.Parse.boundName 2835737795456299521
+
+MojoGrimoire.Parse.bracketedType 15833847410797050199
+
+MojoGrimoire.Parse.handlers 9848611166754325890
 ```

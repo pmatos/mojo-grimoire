@@ -47,17 +47,17 @@ A function of the library that stands behind a name, such as the one that gives
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 2723312884946095779
+MojoGrimoire.Comptime.staticOpen 7345459493372772446
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 57060129983179432
+MojoGrimoire.Comptime.methodCall 4723779074585903199
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 13675600310235084491
+MojoGrimoire.Comptime.callStep 1036670134553790055
 
-MojoGrimoire.Comptime.exprStep 6428532266802818500
+MojoGrimoire.Comptime.exprStep 316965547902620286
 
 MojoGrimoire.Comptime.rebound? 5396950023555855006
 

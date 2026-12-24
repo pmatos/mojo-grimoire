@@ -21,30 +21,24 @@ of lanes of the type `SIMDLength` and a `DType` make no values of the running
 program here.
 :::
 
-:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.constructOpen
-*Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
-value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
-arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`. The type of an array is constructed by its own constructors.
+:::readable MojoGrimoire.Comptime.construct
+*Rule: constructing a value of a type.* A type of the library that is called constructs
+a value from the arguments. The type of an array is constructed by its own constructors.
 A pointer's type takes an address, given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.misfits MojoGrimoire.Comptime.fitsOpened MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
-parameters name. Of several functions with one name it runs the first whose
-parameters and claims fit, and it is `ambiguousCall` when two with the same
-parameters do. The fewer parameters the types of its arguments leave open, the
-earlier a function is tried, and two that both leave the same number open are
-ambiguous where both fit. One that takes each argument as it is goes before one
-that wraps an argument in an `Optional`. A literal of a list fits a `List`, an
-`Array`, a `Deque` and a `LinkedList`, and one of a dictionary only a `Dict`. When none of several fits, the call is
-`noMatchingInit`. An argument of the wrong type is reported before a parameter
+parameters name. Of several functions with one name it runs the one that fits it
+best (`chosenRival`), if it takes the arguments: with `f(x: P[3, _])`, a `P[4, 5]` does
+not fit. An argument of the wrong type is reported before a parameter
 that has no value, and before a claim that does not hold.
 :::
 
 :::readable MojoGrimoire.Comptime.methodOpen
 *Rule: methods with parameters.* A method may have parameters of its own, after
-those of its struct: `p.m[3](x)`.
+those of its struct: `p.m[3](x)`. Among several methods of one name a call runs the
+one that fits it best, the receiver being its first argument.
 :::
 
 :::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
@@ -61,13 +55,8 @@ MojoGrimoire.Comptime.use 13510359876151133834
 
 MojoGrimoire.Comptime.construct 2833734507214985095
 
-MojoGrimoire.Comptime.initParams 10998478855249267369
-
-MojoGrimoire.Comptime.constructOpen 9815916582511733801
-
-MojoGrimoire.Comptime.callOpen 15824195780163202205
-
-MojoGrimoire.Comptime.methodOpen 15545135493810110931
+MojoGrimoire.Comptime.callOpen 14918616645222270939
+MojoGrimoire.Comptime.methodOpen 10450007578611758212
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
@@ -75,9 +64,7 @@ MojoGrimoire.Comptime.indexOf 2110815061670274996
 
 MojoGrimoire.Comptime.placeStep 9780587900635727039
 
-MojoGrimoire.Comptime.structScope 4262812064832458511
-
-MojoGrimoire.Comptime.fitsOpened 7170323967792081891
+MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 

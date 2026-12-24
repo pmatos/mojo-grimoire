@@ -1,6 +1,5 @@
 import MojoGrimoireProofs.Check.ElaborationValidation
 import MojoGrimoireProofs.Check.ElaborationPassBody
-import MojoGrimoireProofs.Check.ElaborationFold
 
 /-!
 Direct checking of a source program with any number of managed parameter

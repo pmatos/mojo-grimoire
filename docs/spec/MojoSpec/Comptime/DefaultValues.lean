@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.isMadeInit MojoGrimoire.Comptime.countedKey MojoGrimoire.Comptime.declaredKeys MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
+:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
 *Rule: the value of a default.* A default value is computed as a constant of the
 type of its parameter, in the scope of its declaration: a parameter in brackets
 and `Self` have the values that the call gives them. Naming a parameter of the
@@ -27,13 +27,7 @@ the call needs.
 ```pins
 MojoGrimoire.Comptime.defaultValue 11937942103054255132
 
-MojoGrimoire.Comptime.isMadeInit 15987479498309897805
-
-MojoGrimoire.Comptime.countedKey 1990268200726222766
-
-MojoGrimoire.Comptime.declaredKeys 10011847455284485383
-
-MojoGrimoire.Comptime.copyDefaults 5911642526544133810
+MojoGrimoire.Comptime.copyDefaults 3669904031958379906
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 ```

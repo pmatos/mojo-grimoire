@@ -87,7 +87,7 @@ MojoGrimoire.Comptime.inferFrom 2767926014875197573
 
 MojoGrimoire.Comptime.bracketed? 15595283724232416787
 
-MojoGrimoire.Comptime.filledBy 1093884363962649163
+MojoGrimoire.Comptime.filledBy 10468265160238593189
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
@@ -101,8 +101,7 @@ MojoGrimoire.Comptime.argumentFor 15200066070957448027
 
 MojoGrimoire.Comptime.bindParams 16815346109292848003
 
-MojoGrimoire.Comptime.inferDefaults 16596241481018172157
-
+MojoGrimoire.Comptime.inferDefaults 9311882428155651342
 
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
