@@ -158,8 +158,37 @@ def main():
 -- A C function without a definition is outside the subset.
 #guard gives "from std.ffi import external_call
 def main():
-    print(external_call[\"getpid\", Int32]())
+    print(external_call[\"getpgrp\", Int32]())
 "
   "outside"
+
+-- A text for C, and the number of the last error.
+#guard prints "from std.ffi import c_int, c_size_t, external_call, get_errno
+def main():
+    var s = String(\"-0x2az\")
+    print(external_call[\"strlen\", c_size_t](s.as_c_string_span()))
+    print(external_call[\"strtol\", Int](s.as_c_string_span(), Int(0), c_int(16)))
+    print(external_call[\"close\", c_int](c_int(99)), get_errno())
+"
+  ["6", "-42", "-1 Bad file descriptor"]
+
+-- Calls agree on the arguments that they say are fixed, and on their number.
+#guard prints "from std.ffi import c_int, c_size_t, external_call
+def main():
+    var o = List[UInt8](length=9, fill=0)
+    var p = o.unsafe_ptr()
+    print(external_call[\"snprintf\", c_int, num_fixed_args=3](p, c_size_t(9), \"%d\".as_c_string_span(), c_int(7)))
+    print(external_call[\"snprintf\", c_int, num_fixed_args=3](p, c_size_t(9), \"%.2f\".as_c_string_span(), Float64(7)))
+"
+  ["1", "4"]
+
+#guard gives "from std.ffi import c_int, c_size_t, external_call
+def main():
+    var o = List[UInt8](length=9, fill=0)
+    var p = o.unsafe_ptr()
+    print(external_call[\"snprintf\", c_int, num_fixed_args=3](p, c_size_t(9), \"%d\".as_c_string_span(), c_int(7)))
+    print(external_call[\"snprintf\", c_int](p, c_size_t(9), \"%d\".as_c_string_span(), c_int(7)))
+"
+  "conflictingSignature"
 
 end MojoGrimoireTest.Interp.Foreign
