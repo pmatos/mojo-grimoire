@@ -58,7 +58,8 @@ excluded before checking the Boolean index.
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
 each `for` with what it may bind, each condition, and then the element. In the
-rest of the statement it is a value of its type.
+rest of the statement it is a value of its type, and so is a list that a loop
+makes of an iterable.
 :::
 
 :::readable MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset

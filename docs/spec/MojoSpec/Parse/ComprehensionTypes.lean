@@ -12,11 +12,17 @@ open MojoSpecSite
 
 Some questions about a statement need only the types of its parts.
 
-:::readable MojoGrimoire.Parse.BodyScope.typedStandIn
+:::readable MojoGrimoire.Parse.standIn MojoGrimoire.Parse.BodyScope.typedStandIn
 *Definition: the type of a comprehension.* Where nothing expects a type, a list
 comprehension is a list of the type that `var y = e` gives `y`, with the names
 of its clauses in scope. A variable of that type stands for the comprehension
-where only types matter.
+where only types matter. So does one of the type of the list for `List(e)`
+when a loop makes it.
+:::
+
+:::readable MojoGrimoire.Parse.Stmt.makesLists
+*Definition: a statement that makes a list.* Its own expressions hold a
+comprehension, or a list made of one argument.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.comprehensions

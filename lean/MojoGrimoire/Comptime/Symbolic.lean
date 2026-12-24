@@ -341,7 +341,7 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
-  let source := numbered source
+  let source := withLiteralTexts (numbered source)
   let decided ← checkDeclared uncovered (withOpened source)
   let (prog, _) ← (reached (reader readerFuel)).run
     { source := withOpened (withDefaults source), checking := false, decided }

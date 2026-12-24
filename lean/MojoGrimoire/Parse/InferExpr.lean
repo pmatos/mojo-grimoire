@@ -78,7 +78,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     let ⟨p', t, _⟩ := inferBase prog env p
-    ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
+    (lengthOf? p' t f).getD ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
   | .index p i =>
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
@@ -138,7 +138,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .place (.var f) => nameValue prog env f
   | .place p =>
     if let some r := env.typeMember prog p then r else
-    let q := inferPlace prog env p; (.place q.place, q.ty)
+    let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
     if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
@@ -268,7 +268,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map (·.1)
+    let args' : List Expr := (inferList prog env [] args).map (listed prog)
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre early post =>

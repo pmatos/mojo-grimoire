@@ -36,7 +36,8 @@ an error.
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
-be copied.
+be copied. The number of elements of an array, `a.length`, is a constant that its
+type gives, also where `a` itself has no value at compile time.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep

@@ -122,6 +122,16 @@ def withDefaults (source : Program) : Program :=
   { source with structs := source.structs.map fun sd =>
       if sd.trait then sd else StructDecl.withTraitMethods source sd }
 
+/-- The program with `StaticString` for `StringLiteral` as the type of a
+parameter in brackets. The value of either is a literal of the program. -/
+def withLiteralTexts (p : Program) : Program :=
+  if p.structs.any (·.name == "StringLiteral") then p else
+  let text (bounds : List Name) := if bounds == ["StringLiteral"] then ["StaticString"] else bounds
+  { p with
+    generics := p.generics.map fun (k, ps) => (k, ps.map fun (x, bounds) => (x, text bounds))
+    signatures := p.signatures.map fun (k, sig) =>
+      (k, { sig with params := sig.params.map fun q => { q with bounds := text q.bounds } }) }
+
 /-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
 def isStaticMethod (p : Program) (key : Name) : Bool :=
   match key.splitOn "." with

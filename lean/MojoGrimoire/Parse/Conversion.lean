@@ -45,6 +45,16 @@ def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr)
     if u == some (.num t) then (e, u) else (.unary (.cast t) e, some (.num t))
   | _, none => (.unary (.cast t) (borrowedTransfer e), some (.num t))
 
+/-- What the new list `List(x)` takes its elements from, for the inferred `x`:
+an optional value gives the one that it holds, or none, and anything else
+stands for itself. Copies that the program sees are more than the list makes. -/
+def listed (prog : Program) (r : Expr × Option Ty) : Expr :=
+  let sees := prog.structs.any fun sd => sd.copyInit.isSome || sd.moveInit.isSome
+  if sees || (r.2.bind (heldTy? prog)).isNone then r.1 else
+  match borrowedTransfer r.1 with
+  | .place p => .place (.field p heldField)
+  | e => .place (.field (.deref "$refList" e) heldField)
+
 /-- The view `Span(x)`, or the new list `List(x)`, of the elements of the
 inferred `x`, a list, an array or a view (#1225). A view of a view only
 reads its elements. -/
@@ -52,11 +62,16 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
     Option (Expr × Option Ty) := do
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
-  guard !(isTextSpan t)
+  guard (f == "List" || !isTextSpan t)
+  if f == "List" then
+    let elem : Option Ty := match t with
+      | .list u | .array u _ | .listIter u _ => some u
+      | t => (rangeType? t).map (·.elem) <|> heldTy? prog t
+    return elem.elim (.call (noMatchName "$List") [borrowedTransfer e], none) fun u =>
+      (.listInit u [borrowedTransfer (listed prog (e, some t))], some (.list u))
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
-  if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
   let view := Ty.listIter u (.view .inferred)
   if isView t then return (readingView e, some (.listIter u (.view .reading)))
   guard (e matches .place _ | .call .. | .method ..)
@@ -92,13 +107,23 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
       else structConversion prog "Boolable" "__bool__" e u
     | _ => none
 
+/-- The number of elements that the type `x` has, written `Array[T, n]`, as
+`Array[T, n].length`. -/
+def writtenLength (prog : Program) (x : Name) : Option Int := do
+  guard (x.startsWith "Array[")
+  let [.array _ n] ← appliedArguments prog (tupleName [x]) | none
+  pure n
+
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives, or the constant of `String` that it
-is (`TyEnv.textMember`). -/
+is a number, which its type alone gives, the length of an array's type
+(`writtenLength`), or the constant of `String` that it is
+(`TyEnv.textMember`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
   env.textMember prog p <|> match p with
   | .field (.var x) m => do
+    if m == "length" && (env.lookup x).isNone then
+      if let some n := writtenLength prog x then return (.num (.ofInt (.int .int) n), some .int)
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?

@@ -56,11 +56,29 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     | _, _ => result
   ⟨.index p i, result, computed⟩
 
-/-- A subscript of a range produces a value, including where a
-reference is expected. Its getter has no setter and no origin. -/
+/-- Whether the place `p` has a subscript or a call in it, so that it is found
+once: later it could be another place. -/
+def foundOnce : Place → Bool
+  | .var _ => false
+  | .index .. | .deref .. => true
+  | .field p _ | .transferred p => foundOnce p
+
+/-- The member `f` of the array `p` of the type `t`, when it is its number of
+elements, `a.length` (#1332). The type alone gives it, so that a variable or a
+field is not read. A call or a subscript on the way to `p` still runs. -/
+def lengthOf? (p : Place) (t : Option Ty) (f : Name) : Option InferredPlace :=
+  match f, t with
+  | "length", some (.array _ n) =>
+    some ⟨.deref "$length" (if foundOnce p then .call "len" [.place p] else .num (.ofInt (.int .int) n)), some .int, true⟩
+  | _, _ => none
+
+/-- What reading an inferred place gives. A subscript of a range produces a
+value, including where a reference is expected. Its getter has no setter and
+no origin. The length of an array is a number (`lengthOf?`). -/
 def InferredPlace.read (p : InferredPlace) : Expr :=
   match p.place with
   | .index q i => if p.computed then .method q "__getitem__" [i] else .place p.place
+  | .deref _ e => if p.computed then e else .place p.place
   | _ => .place p.place
 
 /-- The annotation `range` on a range value names the overloaded

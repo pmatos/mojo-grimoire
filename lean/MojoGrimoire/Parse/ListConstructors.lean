@@ -51,6 +51,8 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
       if !copies u then return unfit
       if let .place p := e then return .copy p
     some (.call (boundCallee (functionName "listMoved" [Print.tyText u])) values)
+  | true, ["iterable"], some t => some (.listInit t values)
+  | true, ["iterable"], none => some (.call "List" values)
   | _, _, _ => some unfit
 
 /-- The keywords of an array's constructors, other than `fill`. -/

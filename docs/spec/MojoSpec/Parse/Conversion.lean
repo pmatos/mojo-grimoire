@@ -39,15 +39,22 @@ $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads i
 `Optional(x)` holds $`x`. `hash(x)` has its own rule (`hashConversion`), and so
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
-of them.
+of them, where $`x` is a list, an array, a view, a range or an optional value,
+which has one element or none. Other iterables give theirs to a loop
+(`TyEnv.gathers`), and any other $`x` is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
+:::readable MojoGrimoire.Parse.listed
+*Definition: what a list is made of.* An optional value stands for the value
+that it holds, if any, and every other $`x` for itself.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.typeMember MojoGrimoire.Parse.writtenLength (pin := MojoGrimoire.Parse.numberBound)
 *Definition: bounds.* `T.MAX` and the other bounds are constants of the type
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
-`v.length` is the number of lanes.
-variable's type. The constants of `String` are read in the same way
+`v.length` is the number of lanes. `Array[T, n].length` is $`n`.
+The constants of `String` are read in the same way
 (`TyEnv.textMember`).
 :::
 

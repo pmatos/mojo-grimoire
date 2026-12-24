@@ -23,6 +23,11 @@ argument declared `Some[K]`, or a statement of compile time, or when it imports
 a question about the build. Any other program stays as it is.
 :::
 
+:::readable MojoGrimoire.Comptime.withLiteralTexts
+*Definition: a parameter that is a literal.* A parameter `s: StringLiteral` in
+brackets takes a string literal. Inside, it is used as a `StaticString` is.
+:::
+
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
 *Rule: parameters that a signature leaves out.* `def f(b: Box)`, where `Box`
 has parameters, is a function with parameters of its own, one for each of

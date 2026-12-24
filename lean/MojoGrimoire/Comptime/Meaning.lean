@@ -180,7 +180,9 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
 
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
-  match m with
+  match m, k with
+  | .type (.array _ n), "length" => pure (some (.value ((← get).sizeValue n) .int))
+  | _, _ => match m with
   | .type t => match ← memberOf t k with
     | some m => some <$> force r sc m
     | none => pure none
@@ -225,7 +227,8 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | none, _ => pure none
   | .field q k => match ← r.known sc q with
     | some .dynamic | none =>
-      if !(← isMemberName k) then pure none else
+      let length := k == "length" && (sc.static || !Parse.foundOnce q)
+      if !length && !(← isMemberName k) then pure none else
       match ← typeOf sc (.place (← r.place { sc with static := false } q)) with
       | some t => memberMeaning r sc (.type t) k
       | none => pure none

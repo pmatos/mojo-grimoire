@@ -178,7 +178,9 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 430 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 437 probes.
+`sl_infer`, a function that finds its `StringLiteral` parameter from the
+argument, is behind.
 
 The probes leave out the forms `f[True, 3]` and `f["a", 3]`, which the model
 could not print when they were written. The Lean tests in

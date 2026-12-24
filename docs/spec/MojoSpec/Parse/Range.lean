@@ -30,6 +30,14 @@ integer result to serve as a loop source.
 An index into a pointer names the place that many values after its target.
 :::
 
+:::readable MojoGrimoire.Parse.foundOnce MojoGrimoire.Parse.lengthOf?
+*Definition: the length of an array.* `a.length` is the number of elements of
+an array $`a`, an `Int` that its type gives. It does not read $`a`, which may have
+no value yet or no longer, and which dies as if the text did not name it. A call
+or a subscript on the way to the array still runs, as in `f().length`. It is no
+place: an assignment to it is `immutablePlace`.
+:::
+
 :::readable MojoGrimoire.Parse.sizeOf_name_pos MojoGrimoire.Parse.sizeOf_expr_pos
 *Lemma: a place is larger than what it is taken from.* A name and an index
 each have a size. So the inference of a place comes to an end when it goes on
@@ -54,6 +62,9 @@ error. A name the range lacks gives `unknownAttribute`.
 :::
 
 ```pins
+MojoGrimoire.Parse.foundOnce 0
+
+MojoGrimoire.Parse.lengthOf? 0
 MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864

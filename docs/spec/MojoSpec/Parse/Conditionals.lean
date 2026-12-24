@@ -18,7 +18,8 @@ What it does is written here with the statement `if`.
 conditional when it is one, or when one of its parts is, unless the
 conditional is a reference to one of two places. What evaluates its operands
 before it, because a conversion or a getter waits for them, is treated alike,
-and so is a call that gives a pointer to a value that no variable holds.
+and so is a call that gives a pointer to a value that no variable holds, and
+a list that a loop makes (`TyEnv.gathers`).
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.elementsOf

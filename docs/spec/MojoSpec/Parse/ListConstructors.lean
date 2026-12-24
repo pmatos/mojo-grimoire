@@ -21,6 +21,7 @@ constructor.
 - `capacity` stands alone, with `T` written, and is an `Int`.
 - `copy=xs` copies a list of $`T`, and takes the list itself when it is no
   place. `move=xs^` takes the list.
+- `iterable=e` is the same as $`e` without its name.
 
 The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.
