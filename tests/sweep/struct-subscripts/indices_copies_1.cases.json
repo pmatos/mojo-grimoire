@@ -1,0 +1,12 @@
+{"template": "indices_copies.template", "cases": [
+{"name": "wm_c_ref1", "statements": ["ref h = q[1]\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "4", "del 4", "end 1 4", "del 4"]},
+{"name": "wm_c_cp1", "statements": ["var h = q[1].copy()\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "copy 4", "del 4", "4", "del 104", "end 1 4", "del 4"]},
+{"name": "wm_c_mv1", "statements": ["var h = q[1]^\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "wm_c_cp", "statements": ["var h = m[1, 2].copy()\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "copy 17", "del 17", "17", "del 117", "end 1 4", "del 4"]},
+{"name": "wm_c_mv", "statements": ["var h = m[1, 2]^\nprint(h.n)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "wm_c_mvi", "statements": ["var h = d[1, 2]^\nprint(h)\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "wm_c_cpd", "statements": ["print(d[1, 2].__int__())\nprint(\"end\", i, x.n)"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Q' value has no attribute '__int__'"},
+{"name": "wm_c_cpp", "statements": ["print(m[1, 2].copy().n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "copy 17", "del 17", "17", "del 117", "end 1 4", "del 4"]},
+{"name": "wm_c_cpo", "statements": ["print(m[num(1), 2].copy().n + num(3))\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "mget 1 2", "new 17", "copy 17", "del 17", "num 3", "del 117", "20", "end 1 4", "del 4"]},
+{"name": "wm_c_lst", "statements": ["var l: List[H] = [m[1, 2].copy()]\nprint(l[0].n)\nprint(\"end\", i, x.n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "copy 17", "del 17", "17", "del 117", "end 1 4", "del 4"]}
+]}

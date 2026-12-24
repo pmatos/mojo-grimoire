@@ -1,0 +1,16 @@
+{"template": "indices_order.template", "cases": [
+{"name": "wo_w1n", "statements": ["e[num(1)].x = num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 3", "conv 1", "eget 1", "conv 1", "cdel 1", "conv 1", "eset 1 3", "cdel 1", "cdel 3", "end 1 4", "del 4"]},
+{"name": "wo_w2n", "statements": ["f[num(1), num(2)].x = num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "num 3", "conv 1", "fget 1 2", "conv 1", "cdel 1", "conv 1", "fset 1 2 3", "cdel 1", "cdel 3", "end 1 4", "del 4"]},
+{"name": "wo_w1a", "statements": ["e[i].x += num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "conv 1", "eget 1", "conv 1", "cdel 1", "cdel 1", "conv 1", "eget 1", "conv 1", "cdel 1", "conv 1", "eset 1 4", "cdel 1", "cdel 4", "end 1 4", "del 4"]},
+{"name": "wo_w2a", "statements": ["f[i, i].x += num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "conv 1", "fget 1 1", "conv 1", "cdel 1", "cdel 1", "conv 1", "fget 1 1", "conv 1", "cdel 1", "conv 1", "fset 1 1 4", "cdel 1", "cdel 4", "end 1 4", "del 4"]},
+{"name": "wo_l1", "statements": ["a[q[1].n] = num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "qget 1", "new 4", "del 4", "iset 4 3", "end 1 4", "del 4"]},
+{"name": "wo_l2", "statements": ["b[q[1].n, q[2].n] = num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "qget 1", "new 4", "qget 2", "new 5", "del 4", "del 5", "jset 4 5 3", "end 1 4", "del 4"]},
+{"name": "wo_l1c", "statements": ["a[q[1].n] = num(5) if num(0) == 0 else 7"], "outcome": "finished", "stdout": ["new 4", "go", "num 0", "num 5", "qget 1", "new 4", "del 4", "iset 4 5", "end 1 4", "del 4"]},
+{"name": "wo_l2c", "statements": ["b[q[1].n, i] = num(5) if num(0) == 0 else 7"], "outcome": "finished", "stdout": ["new 4", "go", "num 0", "num 5", "qget 1", "new 4", "del 4", "jset 4 1 5", "end 1 4", "del 4"]},
+{"name": "wo_s1", "statements": ["a[i], i = 3, 4"], "outcome": "finished", "stdout": ["new 4", "go", "iset 1 3", "end 4 4", "del 4"]},
+{"name": "wo_s2", "statements": ["b[i, i], i = 3, 4"], "outcome": "finished", "stdout": ["new 4", "go", "jset 1 1 3", "end 4 4", "del 4"]},
+{"name": "wo_sw1", "statements": ["a[1], a[2] = a[2], a[1]"], "outcome": "finished", "stdout": ["new 4", "go", "iget 2", "iget 1", "iset 1 2", "iset 2 1", "end 1 4", "del 4"]},
+{"name": "wo_sw2", "statements": ["b[1, 2], b[2, 1] = b[2, 1], b[1, 2]"], "outcome": "finished", "stdout": ["new 4", "go", "jget 2 1", "jget 1 2", "jset 1 2 3", "jset 2 1 3", "end 1 4", "del 4"]},
+{"name": "wo_g1", "statements": ["a[num(1)] += num(2)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "iget 1", "iset 1 3", "end 1 4", "del 4"]},
+{"name": "wo_g2", "statements": ["b[num(1), 2] += num(3)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 3", "jget 1 2", "jset 1 2 6", "end 1 4", "del 4"]}
+]}

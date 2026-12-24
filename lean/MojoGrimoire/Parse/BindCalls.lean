@@ -148,16 +148,16 @@ mutual
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
   | .var x => .var x
   | .field p f =>
-    let p := bindPlace prog env p
+    let p := memberBase prog env (bindPlace prog env p)
     if answersName prog (inferBase prog env p).ty f then .index p (attributeIndex f) else .field p f
   | .index p (.call f args) =>
-    let (p, args) := (bindPlace prog env p, bindList prog env args)
-    if f == attributeCall then .index p (.call f args) else
+    let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
+    if f == attributeCall || f == boundIndicesCall then .index p (.call f args) else
     if f == indicesCall then bindIndices prog env p args else
       let i := bindCall prog env f args
       if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .index p i =>
-    let (p, i) := (bindPlace prog env p, bindExpr prog env i)
+    let (p, i) := (memberBase prog env (bindPlace prog env p), bindExpr prog env i)
     if bindsIndex prog then bindIndices prog env p [i] else .index p i
   | .transferred p => .transferred (bindPlace prog env p)
   | .deref x e => .deref x (bindExpr prog env e)
@@ -165,8 +165,8 @@ def bindPlace (prog : Program) (env : TyEnv) : Place → Place
 /-- The expression `e` with the calls in it bound, inner ones first. -/
 def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
   | .place p => readIndices prog env (bindPlace prog env p)
-  | .transfer p => .transfer (bindPlace prog env p)
-  | .copy p => .copy (bindPlace prog env p)
+  | .transfer p => .transfer (memberBase prog env (bindPlace prog env p))
+  | .copy p => .copy (memberBase prog env (bindPlace prog env p))
   | .call f args =>
     let args := bindList prog env args
     if let some e := askedMethod? prog env f args then e else
@@ -179,7 +179,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
         | some (.struct _) => bindCalled prog env (.place (.var f)) args
         | _ => bindNewList prog env f none args (bindCall prog env f)
   | .method p m args =>
-    let (p, args) := (bindPlace prog env p, bindList prog env args)
+    let (p, args) := (memberBase prog env (bindPlace prog env p), bindList prog env args)
     -- With no method `m`, what its struct answers to the name is called.
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
@@ -218,15 +218,15 @@ def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
   | .assign p e => match p with
     | .index q i => match indices? i, bindsIndex prog with
       | some args, _ =>
-        storeIndices prog env (bindPlace prog env q) (bindList prog env args) (bindExpr prog env e)
+        storeIndices prog env (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       | none, true =>
-        storeIndices prog env (bindPlace prog env q) [bindExpr prog env i] (bindExpr prog env e)
+        storeIndices prog env (memberBase prog env (bindPlace prog env q)) [bindExpr prog env i] (bindExpr prog env e)
       | none, false => .assign (bindPlace prog env p) (bindExpr prog env e)
     | p => .assign (bindPlace prog env p) (bindExpr prog env e)
   | .expr (.call f [.place (.index q (.call i args)), e]) =>
     match augOps.lookup f with
     | some op => if i == indicesCall then
-        augmentIndices prog env f op (bindPlace prog env q) (bindList prog env args) (bindExpr prog env e)
+        augmentIndices prog env f op (memberBase prog env (bindPlace prog env q)) (bindList prog env args) (bindExpr prog env e)
       else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
     | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
   | .expr e => .expr (bindExpr prog env e)

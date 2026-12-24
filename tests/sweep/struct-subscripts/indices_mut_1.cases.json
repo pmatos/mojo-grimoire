@@ -1,0 +1,20 @@
+{"template": "indices_mut.template", "cases": [
+{"name": "wm_m_e1", "statements": ["var g = GDMS()\ng[D(5)] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'd' must be mutable"},
+{"name": "wm_m_e2", "statements": ["var g = GDMS()\ng[D(5)] = 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'd' must be mutable"},
+{"name": "wm_m_e3", "statements": ["var g = GDMS()\nvar dd = D(6)\ng[dd] += 1\nprint(dd.n)"], "outcome": "finished", "stdout": ["gdmsget 6", "gdmsset 106 7", "106", "del 106", "del 4", "del 3", "end"]},
+{"name": "wm_m_e4", "statements": ["var g = GDMS()\ng[d] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'd' must be mutable"},
+{"name": "wm_m_e5", "statements": ["bump(a[fid(vk), 1])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'i' must be mutable"},
+{"name": "wm_m_e6", "statements": ["bump(gi[fid(vk)])"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'i' must be mutable"},
+{"name": "wm_m_e7", "statements": ["gr[fid(vk)] += 1"], "outcome": "finished", "stdout": ["griget 1", "del 4", "del 3", "end"]},
+{"name": "wm_m_e8", "statements": ["b[fid(vk), 1] += 1"], "outcome": "finished", "stdout": ["g3get 1 1", "g3set 1 1 2", "del 4", "del 3", "end"]},
+{"name": "wm_m_e9", "statements": ["a[1, a[vk, 2]] += 1\nprint(vk)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'i' must be mutable"},
+{"name": "wm_m_o", "statements": ["gi[g2[rg[fid(vk)]]] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'GRI'"},
+{"name": "wm_m_o2", "statements": ["a[g2[rg[fid(vk)]], 1] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'GRI'"},
+{"name": "wm_m_o3", "statements": ["gi[a[rg[fid(vk)], 1]] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': invalid use of mutating method on rvalue of type 'GRI'"},
+{"name": "wm_m_v", "statements": ["gi[g2[rg[vk]]] += 1\nprint(vk)"], "outcome": "finished", "stdout": ["griget 1", "griget 1", "griget 1", "1", "del 4", "del 3", "end"]},
+{"name": "wm_m_v2", "statements": ["a[g2[rg[vk]], 1] += 1\nprint(vk)"], "outcome": "finished", "stdout": ["griget 1", "g2get 1 1", "griget 1", "g2set 1 1 2", "griget 1", "1", "del 4", "del 3", "end"]},
+{"name": "wm_m_v3", "statements": ["gi[a[rg[vk], 2]] += 1\nprint(vk)"], "outcome": "finished", "stdout": ["griget 1", "g2get 1 2", "griget 1", "g2get 1 2", "griget 1", "g2set 1 2 1", "1", "del 4", "del 3", "end"]},
+{"name": "wm_m_n", "statements": ["a[5, 1] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'i' must be mutable"},
+{"name": "wm_m_n2", "statements": ["a[5, 1] = 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'i' must be mutable"},
+{"name": "wm_m_n3", "statements": ["a[k, 1] += 1"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to '__setitem__': value passed to mutable argument 'i' must be mutable"}
+]}

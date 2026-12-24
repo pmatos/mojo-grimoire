@@ -134,6 +134,8 @@ MojoGrimoire.Parse.staticCall 16161573606102691999
 
 MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 
+MojoGrimoire.Parse.keyGenerics 17576854195470455567
+
 MojoGrimoire.Parse.Ty.writtenKey 17554933678540386534
 
 MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181

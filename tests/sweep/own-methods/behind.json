@@ -36,8 +36,6 @@
     "own-methods/la_empty_set": 2047,
     "own-methods/la_var_getset": 2047,
     "own-methods/ln_mut": 2047,
-    "own-methods/mt_round": 2047,
-    "own-methods/random_11": 2047,
-    "own-methods/random_23": 2047
+    "own-methods/mt_round": 2047
   }
 }
