@@ -51,7 +51,7 @@ theorem evalCall_init {c : Name} {args : List Expr} {sd : StructDecl} {fd : FunD
       dropAll prog n env pre
       let _ ← callFun prog n (initReturns fd) (.place self :: as)
         (fun _ as => Interp.finishCall (destroy prog n) (dropAll prog n env) early [] false hid [] 1 ps (take self) as) (raised ps)
-      let v ← readRef self
+      let v ← take self
       dropAll prog n env post
       Pure.pure (.value v)) := by
   have struct : calleeStruct prog c = some sd := by unfold calleeStruct; simp only [hash, Bool.not_false, ite_true, found]
@@ -158,14 +158,29 @@ theorem initCall {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       flat_none false no (fun N => (right N).1) (by simpa using given₂) (ys.imp fun _ _ _ y => y.goes) (Ys.imp fun _ _ _ y => y.goes)).weaken
       fun _ _ s₁ S₁ _ m₁ => ⟨is, fits, m₁⟩
   · have whole : Whole q v := partsOf_whole parts fits
+    have shown : isStruct v.blank = false → Plain v.blank := by
+      cases v with
+      | struct c fs => exact blank_struct
+      | _ => cases is
     have cell : s''.store[s.store.size]? = some v := m₃.grown.lent push_get.2 is
     have cell' : S''.store[s.store.size]? = some v := m₃.grown'.lent (by rw [size]; exact push_get.2) is
+    simp only [take, bind_assoc, pure_bind]
     refine Sim.bindLeft (Has.readWhole (r := ⟨s.store.size, []⟩) ⟨v, cell, rfl⟩ whole.facts.1 true).own fun _ st ⟨e₁, e₂⟩ => ?_
     rw [e₁]
     cases (congrArg St.store e₂ : st = _)
     refine Sim.bindRight (Has.readWhole (r := ⟨s.store.size, []⟩) ⟨v, cell', rfl⟩ whole.facts.1 true).det ?_
-    refine Sim.bindLeft (ownDropAll m₃.scope k₆ n) fun _ st f₃ => ?_
+    have m₄ := m₃.put sc size v.blank
+    refine Sim.bindLeft (sureWrite (r := ⟨s.store.size, []⟩) (u := v.blank) cell rfl).own fun _ st ⟨_, e₂⟩ => ?_
+    have e₂ : st = s''.store.set! s.store.size v.blank := congrArg St.store e₂
+    subst e₂
+    refine Sim.bindRight (sureWrite (r := ⟨s.store.size, []⟩) (u := v.blank) cell' rfl).det ?_
+    have a := stored_set (v := v.blank) cell
+    have a' := stored_set (v := v.blank) cell'
+    have g : Good { s'' with store := s''.store.set! s.store.size v.blank } { S'' with store := S''.store.set! s.store.size v.blank } :=
+      ⟨g.output, g.system, a.size.trans (g.size.trans a'.size.symm), a.plain shown g.left, a'.plain shown g.right⟩
+    refine Sim.bindLeft (ownDropAll (s := { s'' with store := s''.store.set! s.store.size v.blank })
+      (S := { S'' with store := S''.store.set! s.store.size v.blank }) m₄.scope k₆ n) fun _ st f₃ => ?_
     refine Sim.bindRight detDropNone ?_
-    exact .pure (f₃.good g rfl rfl) ⟨v, rfl, rfl, is, fits, ((push_moves start sc v v).trans m₃).trans f₃.moves⟩
+    exact .pure (f₃.good g rfl rfl) ⟨v, rfl, rfl, is, fits, ((push_moves start sc v.blank v.blank).trans m₄).trans f₃.moves⟩
 
 end MojoGrimoire.Soundness.Ended

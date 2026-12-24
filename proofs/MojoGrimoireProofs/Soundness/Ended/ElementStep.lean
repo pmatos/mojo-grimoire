@@ -19,15 +19,15 @@ theorem Kept.set {r : Ref} {b : Binding} (kept : Kept v) (is : Within r b) (at' 
     obtain ⟨f, n⟩ := kept
     cases v with
     | list es c =>
-      simp only [Value.get] at at'
+      simp only [Value.get_elem] at at'
       obtain ⟨old, get, -⟩ := Option.bind_eq_some_iff.mp at'
-      refine ⟨.list (es.set j u) c, by simp [Value.set, get], Flat.keptList (Flat.list.mpr ⟨(Flat.list.mp f).1.set j u, ?_⟩)⟩
+      refine ⟨.list (es.set j u) c, by simp [Value.set_nil, Value.set_elem, get], Flat.keptList (Flat.list.mpr ⟨(Flat.list.mp f).1.set j u, ?_⟩)⟩
       intro a mem
       rw [Storage.toList_set] at mem
       rcases List.mem_or_eq_of_mem_set mem with old | rfl
       · exact (Flat.list.mp f).2 a old
       · exact new.1.narrow
-    | _ => first | (simp [Flat] at f; done) | (simp [Value.get] at at'; done)
+    | _ => first | (simp [Flat] at f; done) | (simp [Value.get_elem] at at'; done)
 
 /-- Looking at a place. -/
 theorem Has.inspect {r : Ref} (has : Has S.store r w) : Sure T (inspectRef r) S w S := by
@@ -37,16 +37,6 @@ theorem Has.inspect {r : Ref} (has : Has S.store r w) : Sure T (inspectRef r) S 
   unfold inspectRef
   rw [runReadBind, state]
   simp only [St.at, cell, part]
-  rfl
-
-/-- Writing to a place. -/
-theorem sureWrite {r : Ref} {v' : Value} (cell : S.store[r.loc]? = some v) (set : v.set r.path u = some v') :
-    Sure T (writeRef r u) S () { S with store := S.store.set! r.loc v' } := by
-  intro D
-  have state : (get : EvalM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
-  unfold writeRef
-  rw [runReadBind, state]
-  simp only [St.at, cell, set]
   rfl
 
 omit [NoCopies q] in

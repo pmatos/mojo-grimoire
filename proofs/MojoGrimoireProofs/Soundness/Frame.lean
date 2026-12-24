@@ -1,4 +1,5 @@
 import MojoGrimoire.Soundness.Statement
+import MojoGrimoireProofs.Soundness.ValuePath
 
 /-!
 The slot that a binding and a field path locate in the store, without
@@ -13,6 +14,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 without demanding that the slot has been initialized. -/
 def slotAt (m : Machine) (b : Binding) (path : Path) : Option Value := do
   let root ← m.store[b.ref.loc]?
-  root.get (b.ref.path ++ path.map Step.field)
+  root.part (b.ref.path ++ path.map Step.field)
 
 end MojoGrimoire.Soundness

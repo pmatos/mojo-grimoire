@@ -141,9 +141,33 @@ theorem Sim.leftUnnest {x : EvalM α} {y : Nat → EvalM β} (sim : Sim t T (Int
     | returned _ q => cases q
     | hard k h => cases e
 
+theorem Sim.ownedLeft {x : EvalM Value} {y : Nat → EvalM β} {Q : Post Value β} (sim : Sim t T (x >>= ownMemory) y s S Q) :
+    Sim t T x y s S Q := by
+  intro d
+  obtain ⟨K, sim⟩ := sim d
+  refine ⟨K, ?_⟩
+  obtain ⟨state, is⟩ := run_owning (y := x) (m := s.at t d)
+  generalize (x >>= ownMemory).run (s.at t d) = p at sim state is
+  generalize x.run (s.at t d) = p' at state is ⊢
+  obtain ⟨r', M'⟩ := p'
+  cases sim with
+  | fuel => cases state; cases r' <;> cases is; exact .fuel
+  | stuck h => exact .stuck h
+  | @ok a b s' S' g q h =>
+    cases state
+    cases r' with
+    | error e => cases is
+    | ok v =>
+      have : s'.book.entries = #[] := s'.quiet.entries
+      simp only [this, Array.isEmpty_empty, ite_true, Except.ok.injEq] at is
+      subst is
+      exact .ok g q h
+  | returned _ q => cases q
+  | hard k h => cases state; cases r' <;> cases is; exact .hard k h
+
 theorem loadOperand_loc {prog : Program} [NoCopies prog] (n : Nat) (r : Ref) :
-    loadOperand prog (n + 1) env (.loc r) = nested 1 (readRef r) := by
-  simp only [loadOperand, copied_none, bind_pure]
+    loadOperand prog (n + 1) env (.loc r) = nested 1 (readRef r >>= ownMemory) := by
+  simp only [loadOperand, copied_own]
 
 /-- An operand is read alike in both runs. -/
 theorem simReadOf {q' : Program} [NoCopies q'] {l : Option Late} {o O : Operand} {g : Held} (good : Good s S)
@@ -156,18 +180,34 @@ theorem simReadOf {q' : Program} [NoCopies q'] {l : Option Late} {o O : Operand}
     split
     · have := simLoad (t := t) (T := T) (q := q) (q' := q') good sc p k 1
       rw [loadOperand_loc] at this
-      exact this.leftUnnest
+      exact this.leftUnnest.ownedLeft
     · exact simLoad good sc p k n
   by_cases loc : ∃ r, O = .loc r
   · obtain ⟨r, rfl⟩ := loc
     have := left.up
     simp only [loadOperand_loc] at this
-    exact this.unnest
+    exact this.unnest.owned
   · have : ∀ N, readOf (loadOperand q' N env) O = loadOperand q' N env O := by
       intro N; unfold readOf; split
       · exact absurd ⟨_, rfl⟩ loc
       · rfl
     simp only [this]
     exact left
+
+/-- The operand `o` read, where the value of a place is copied. -/
+def readOwn (load : Operand → EvalM Value) : Operand → EvalM Value
+  | .loc r => readRef r >>= ownMemory
+  | o => load o
+
+/-- An operand is copied alike in both runs. -/
+theorem simReadOwn {q' : Program} [NoCopies q'] {l : Option Late} {o O : Operand} {g : Held} (good : Good s S)
+    (sc : Scope s.store S.store h env) (p : Pair s.store S.store g env l o O) (k : afterLoad l h = some h') (n : Nat) :
+    Sim t T (readOwn (loadOperand q n env) o) (fun N => readOwn (loadOperand q' N env) O) s S fun v w s' S' =>
+      v = w ∧ Flat v ∧ S' = S ∧ Fewer h h' env S.store s.store s'.store := by
+  have both := simReadOf (t := t) (T := T) (q := q) (q' := q') good sc p k n
+  have left : Sim t T (readOwn (loadOperand q n env) o) (fun N => readOf (loadOperand q' N env) O) s S fun v w s' S' =>
+      v = w ∧ Flat v ∧ S' = S ∧ Fewer h h' env S.store s.store s'.store := by
+    cases o <;> first | exact both.owningLeft | exact both
+  cases O <;> first | exact left.owning | exact left
 
 end MojoGrimoire.Soundness.Ended

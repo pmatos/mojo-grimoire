@@ -74,38 +74,30 @@ theorem ownPass (n : Nat) : Own t (execBlock q n false env [.pass]) s fun e s' =
     exact ownNil n
 
 omit [NoCopies q] in
-theorem ownBlank {y : Name} {ty : Ty} (dc : declared y ty = true) (n : Nat) : Own t (execBlock q n false env [.decl y ty none]) s
-    fun e s' => e = (y, ⟨⟨s.store.size, []⟩, true, ty, false, none⟩) :: env ∧ s' = { s with store := s.store.push .uninit } := by
+theorem leavesBlank {y : Name} {ty : Ty} (dc : declared y ty = true) (no : NoArray ty) (n : Nat) : Leaves t (execBlock q n false env [.decl y ty none]) s
+    ((y, ⟨⟨s.store.size, []⟩, true, ty, false, none⟩) :: env) (St.noted { s with store := s.store.push .uninit } s.store.size ty no) := by
   cases n with
-  | zero => exact Own.fuel
+  | zero => exact Leaves.fuel
   | succ n =>
     simp only [execBlock]
-    have : Own t (execStmt q n false env (.decl y ty none)) s
-        fun e s' => e = (y, ⟨⟨s.store.size, []⟩, true, ty, false, none⟩) :: env ∧ s' = { s with store := s.store.push .uninit } := by
+    refine (Leaves.unwind ?_).bind (ownNil n).leaves
+    cases n with
+    | zero => exact Leaves.fuel
+    | succ n =>
+      simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
+      obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc
+      have hy : (y == "_") = false := by simpa using hy
+      simp only [execStmt, Stmt.unmade?, hy, Bool.false_eq_true, ite_false, declareWith]
+      refine Leaves.nested 1 ?_
       cases n with
-      | zero => exact Own.fuel
+      | zero => exact Leaves.fuel
       | succ n =>
-        simp only [declared, Bool.and_eq_true, bne_iff_ne] at dc
-        obtain ⟨⟨⟨hx, hy⟩, -⟩, ht⟩ := dc
-        have hy : (y == "_") = false := by simpa using hy
-        simp only [execStmt, Stmt.unmade?, hy, Bool.false_eq_true, ite_false, declareWith]
-        refine Own.nested 1 ?_
-        cases n with
-        | zero => exact Own.fuel
-        | succ n =>
-          have blank : blankOf q (n + 1) ty = Pure.pure .uninit := by
-            simp only [Bool.or_eq_true, beq_iff_eq] at ht
-            rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
-          rw [blank]
-          simp only [pure_bind]
-          refine (detAlloc _).own.and fun r st ⟨e, e'⟩ => ?_
-          subst e
-          cases (congrArg St.store e' : st = _)
-          exact .pure ⟨rfl, rfl⟩
-    refine this.unwind.and fun e st ⟨e₁, e₂⟩ => ?_
-    subst e₁
-    cases (congrArg St.store e₂ : st = _)
-    exact ownNil n
+        have blank : blankOf q (n + 1) ty = Pure.pure .uninit := by
+          simp only [Bool.or_eq_true, beq_iff_eq] at ht
+          rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
+        rw [blank]
+        simp only [pure_bind]
+        exact Sure.leaves ((detAllocAs _ no _).bind .pure)
 
 /-- What the explicit run does for a copy that is not made. -/
 theorem unmadeSim {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ ResultOk q m) {e : Expr}
@@ -141,16 +133,15 @@ theorem unmadeDecl {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m ∧ Re
   have no : (Stmt.decl y ty (some (stripExpr e))).unmade? = none := by simp [Stmt.unmade?, (bare_discard k).unmade]
   simp only [execStmt, is, no, hy, Bool.false_eq_true, ite_false, declareWith, bind_assoc]
   refine Sim.level (unmadeSim E true k g sc fun w s' S' n g' fl m => ?_)
-  have := Sim.bindLeft (t := t) (T := T) (R := Back κ s.store S.store) (s := s') (S := S') (f := Pure.pure)
+  have na := declared_noArray ht
+  have := Sim.leavesLeft (t := t) (T := T) (R := Back κ s.store S.store) (s := s') (S := S') (f := Pure.pure)
       (Q := Left κ (some ((y, slot false ty) :: h')) env s.store S.store)
     (y := fun N => do let v ← (if isTakenWhole y then Pure.pure else
                         movedFrom (stripProgram q) N (evaluators (stripProgram q) N env) (stripExpr e)) w
-                      let r ← alloc v.narrow
-                      Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (ownBlank (q := q) (env := env) dc n) fun a st ⟨e₁, e₂⟩ => by
-    subst e₁
-    cases (congrArg St.store e₂ : st = _)
+                      let r ← allocAs ty v.narrow
+                      Pure.pure ((y, ⟨r, true, ty, false, none⟩) :: env)) (leavesBlank (q := q) (env := env) dc na n) <| by
     simp only [fl.declared, pure_bind]
-    refine Sim.bindRight (detAlloc _).det (.pure (g'.push (fun _ => .inl rfl) fun _ => fl.narrow.plain) ?_)
+    refine Sim.bindRight (detAllocAs _ na _).det (.pure (g'.push (fun _ => .inl rfl) fun _ => fl.narrow.plain).noted ?_)
     exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun e => by cases e) ⟨rfl, fl.narrow.plain.other⟩
       (.of m.grown m.grown')
   simpa using this
