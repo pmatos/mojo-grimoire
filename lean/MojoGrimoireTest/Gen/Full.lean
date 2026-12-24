@@ -99,6 +99,10 @@ def constructs : List (String × String) := [
   ("a slice", ":]"), ("a view with its type", ": Span["), ("a view that changes its list", "Span[mut=True"),
   ("elements changed through a view", ".fill("), ("a list extended", ".extend("),
   ("a test of a length", "if len("),
+  ("the least of some numbers", "min("), ("the greatest of some numbers", "max("),
+  ("a quotient with its rest", "divmod("), ("a test of all elements", "all("), ("a test of any element", "any("),
+  ("a sorted list", "sort("), ("a list from its end", "reversed("), ("counted elements", "enumerate("),
+  ("two lists side by side", "zip("),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/
@@ -106,6 +110,11 @@ def unpacks (t : String) : Bool := (t.splitOn "\n").any fun line =>
   match line.splitOn " = " with
   | [names, _] => !names.contains '(' && !names.contains ':' && (names.splitOn ", ").length > 1
   | _ => false
+
+/-- Whether a line of the program holds a list comprehension: a `for` that
+does not begin the line. -/
+def comprehends (t : String) : Bool := (t.splitOn "\n").any fun line =>
+  (line.trimAscii.copy.splitOn " for ").length > 1
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
@@ -117,6 +126,8 @@ open Lean Elab Command in
       ", ".intercalate (rare.map (·.1))
   unless (texts.filter unpacks).length * 20 ≥ texts.length do
     throwError "fewer than one in twenty generated programs take a tuple apart"
+  unless (texts.filter comprehends).length * 20 ≥ texts.length do
+    throwError "fewer than one in twenty generated programs use a list comprehension"
 
 -- In the verbose mode, the programs are still defined.
 #guard (List.range 20).all fun seed =>

@@ -134,7 +134,8 @@ theorem StructDecl.sourceSyntax_not_hidden (sd : StructDecl) (source : sd.source
     simp [isAppliedName, isTupleName, isOptionalName, isLibraryName, isVectorName, String.startsWith_string_iff, slice, static, codepoint]
   have file : "$" ++ x ∉ hiddenFileTypes := by
     simp only [hiddenFileTypes, appliedName, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, not_or]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> intro h <;> simpa using congrArg String.toList h
+    repeat' constructor
+    all_goals intro h; simpa using congrArg String.toList h
   have named : (typeValue? ("$" ++ x)).isSome = false := by
     simp [typeValue?, String.startsWith_string_iff]
   simp [StructDecl.sourceSyntax,hidden,Name.isStructName,Name.isIdentifier,Name.isStart,start,file,named] at source

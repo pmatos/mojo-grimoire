@@ -3,7 +3,6 @@
   "behind": {
     "members-places/c_array_temp": 1599,
     "members-places/c_int": 1599,
-    "members-places/c_struct_both": 1599,
     "members-places/c_struct_import": 1599,
     "members-places/c_struct_int": 1599,
     "members-places/e_method_uncalled": 1599,
@@ -99,7 +98,6 @@
     "members-places/s_int_method": 1599,
     "members-places/s_list_for_field_T": 1599,
     "members-places/s_list_for_ref_field": 1599,
-    "members-places/t_overload_var": 1599,
     "members-places/x_bool_0": 1599,
     "members-places/x_bool_b": 1599,
     "members-places/x_bool_none": 1599,

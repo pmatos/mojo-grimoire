@@ -55,13 +55,13 @@ theorem destroyRefOrder {destroy : Value → EvalM Unit} {m : Machine} {r : Ref}
   have plain : r.throughBytes = false := Value.part_plain part
   have skip : ((ifPresent || r.throughBytes) && w.empty) = false := by rcases runs with h | h <;> simp [h, plain]
   unfold destroyRef
-  refine ReadOnly.bindRuns (a := w) (fun depth => .inl (inspectRun (m := {m with depth}) (by
+  refine ReadOnly.bindRuns (a := w) (fun depth => .inl (inspectRun (m := {m with depth, deferred := []}) (by
     simp [partAt, slot, part]))) ?_
   simp only [skip, Bool.false_eq_true, ite_false]
   refine RunsAs.bind (q := fun _ s => s = {m with store := m.store.set! r.loc v'}) ?_ fun _ _ eq => eq ▸ next
   intro depth writable
-  rw [writeRun (m := {m with depth}) slot set writable]
-  exact ⟨⟨rfl, writable⟩, rfl⟩
+  rw [writeRun (m := {m with depth, deferred := []}) slot set writable]
+  exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- A conditional destruction of a place that holds nothing destroys
 nothing and changes nothing. -/
@@ -71,7 +71,7 @@ theorem destroyRef_skip {destroy : Value → EvalM Unit} {m : Machine} {r : Ref}
   intro depth
   left
   unfold destroyRef
-  rw [runReadBind, inspectRun (m := {m with depth}) part]
+  rw [runReadBind, inspectRun (m := {m with depth, deferred := []}) part]
   simp only [empty, Bool.true_or, Bool.and_self, ite_true]
   rfl
 
@@ -126,5 +126,33 @@ theorem destroyOwnedOrder {prog : Program} {n : Nat} {env : Env} {m : Machine} {
   have visit := forM_filter (fun x : Name × Binding => destroyRef x.2.ref (destroy prog n) (ifPresent := true))
     (·.2.owned) env.reverse
   exact visit ▸ order.runs
+
+/-- The order of the destruction of a struct with no destructor: once it
+is found whole, its fields are destroyed in the order the value holds
+them, each from the machine that the one before it leaves. -/
+theorem fieldsOrder {prog : Program} {n : Nat} {s : Name} {fs : List (Name × Value)} {sd : StructDecl}
+    {m : Machine} {post : Machine → Prop} (found : Check.Declares prog s sd) (noDeinit : sd.deinit = none)
+    (built : (Value.struct s fs).initialized = true)
+    (order : InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post) :
+    RunsAs (destroy prog (n + 1) (.struct s fs)) m fun _ t => post t := by
+  simp only [destroy, initialized_present built, Bool.false_eq_true, ite_false]
+  refine RunsAs.nested 3 ?_
+  simp only [built, Check.dataStruct_found found.found, noDeinit, Bool.true_or, ite_true]
+  exact order.runs
+
+/-- A complete value of a struct with no destructor holds its fields in
+the order of their declaration, and destroying it destroys them in that
+order, each from the machine that the one before it leaves. -/
+theorem declaredFieldsOrder {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s : Name}
+    {sd : StructDecl} {v : Value} (whole : W (.struct s) v) (found : Check.Declares prog s sd)
+    (noDeinit : sd.deinit = none) :
+    ∃ fs, v = .struct s fs ∧ fs.map Prod.fst = sd.fields.map Prod.fst ∧
+      ∀ (n : Nat) (m : Machine) (post : Machine → Prop),
+        InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post →
+          RunsAs (destroy prog (n + 1) v) m fun _ t => post t := by
+  obtain ⟨fs, rfl⟩ := rel.struct whole
+  obtain ⟨-, sd', found', names, -⟩ := rel.fields whole
+  cases found.unique found'
+  exact ⟨fs, rfl, names, fun _ _ _ order => fieldsOrder found noDeinit (rel.initialized whole) order⟩
 
 end MojoGrimoire.Soundness

@@ -47,16 +47,6 @@ theorem checkFieldArg {v t} (source : FieldSource prog s.vars a v t)
       intro _ can
       exact finish fun _ => can v (by rw [(splitPlace_fields path).1]; exact found)
 
-/-- Each checked field produces a pending argument which loads to its
-parameter type. Only a borrow contributes to the exclusivity premise. -/
-structure PreparedField (prog : Program) (vars : List VarState) (env : Env)
-    (store : Array Value) (a : Expr) (prm : Param) (p : Pending) : Prop where
-  loads : PendingLoads store p
-  typed : ArgAt prog env store prm (pendingValue store p) true
-  copied : ∀ v, pendingValue store p = .value v → prm.conv = .read
-  origin : ∀ r, pendingValue store p = .place r → FieldOrigin prog vars env (a, prm) r
-  direct : ∀ rest, tempLocs (pendingValue store p :: rest) = tempLocs rest
-
 /-- Locate a field relative to the binding, preserving the caller's
 machine. A copied scalar remains a delayed load of that very field. -/
 theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
@@ -71,10 +61,10 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
   | @place p v steps _ path found access source typed =>
     obtain ⟨base, w, lookup, held, -, basis⟩ := fieldBase frame found access source
     have declared := fieldPath_of_typeOf p steps _ path typed
-    obtain ⟨part, get, whole⟩ := basis.1.get declared
+    obtain ⟨part, get, whole⟩ := basis.1.part declared
     obtain ⟨c, slot, inner⟩ := Option.bind_eq_some_iff.mp held
     let r : Ref := ⟨base.loc, base.path ++ steps⟩
-    have atPart : c.get r.path = some part := by simp [r, Value.get_append, inner, get]
+    have atPart : c.part r.path = some part := by simp [r, Value.part_append, inner, get]
     have noIndex : ∀ q, Expr.place p = .place q → intElemAt prog env q = false := by
       rintro q hq
       cases hq
@@ -88,7 +78,8 @@ theorem CheckedFieldArg.prepare {vars} (h : CheckedFieldArg prog vars a prm)
       apply prep.bindRuns
       rw [intElemArg_eq_pure _ _ _ _ _ noIndex]
       refine RunsAs.pure ⟨rfl, trivial, ?_, by simp [pendingValue],
-        fun _ eq => by cases eq; exact .direct path found access lookup mode borrow change, fun _ => rfl⟩
+        fun _ eq => by cases eq; exact .direct path found access lookup
+          (frame.bound (List.mem_of_find?_eq_some found) lookup) mode borrow change, fun _ => rfl⟩
       change ArgAt prog env m.store prm (.place r) true
       rcases basis.2 with root | ⟨atRoot, scalar⟩
       · exact .inr (.inl ⟨kind, ⟨_, lookup_mem lookup, rfl, ⟨steps, rfl⟩⟩, root, part,
@@ -128,7 +119,7 @@ theorem evalArgs_fields {vars} (frame : ScalarFrameAt true prog m.store vars env
         (∀ prm a, (prm, a) ∈ params.zip actual →
           ArgAt prog env m.store prm a true ∧ (∀ v, a = .value v → prm.conv = .read)) ∧
         ∀ a p r, ((a, p), .place r) ∈ (args.zip params).zip actual → FieldOrigin prog vars env (a, p) r)
-  | _, _, _, 0, _, _ => fun _ => True.intro
+  | _, _, _, 0, _, _ => fun _ _ => ⟨trivial, nofun⟩
   | [], [], _, _ + 1, _, _ => argsDone ⟨rfl, [], by simp, rfl, by simp, rfl, by simp, by simp⟩
   | [], _ :: _, _, _ + 1, len, _ | _ :: _, [], _, _ + 1, len, _ => by simp at len
   | prm :: tail, a :: rest, acc, n + 1, len, typed => by
@@ -155,18 +146,6 @@ theorem evalArgs_fields {vars} (frame : ScalarFrameAt true prog m.store vars env
       rcases mem with ⟨⟨rfl, rfl⟩, eq⟩ | mem
       · exact ready.origin _ eq.symm
       · exact origins _ _ _ mem
-
-/-- The bindings supplied to the body of a call. A fresh copy can
-only be a read. Each borrow still has its exact source, type and
-reference in the caller's store. -/
-structure FieldBindings (prog : Program) (vars : List VarState) (env : Env) (base : Array Value)
-    (args : List Expr) (params : List Param) (inner : Env) (store : Array Value) : Prop where
-  cells : ParamCellsAt true prog params store inner
-  grown : Overwrites [] base store
-  sources : ∀ q b, (q, b) ∈ params.zip inner →
-    (q.conv = .read ∧ base.size ≤ b.2.ref.loc) ∨
-    (∃ a, (a, q) ∈ args.zip params ∧ FieldOrigin prog vars env (a, q) b.2.ref ∧
-      ArgAt prog env base q (.place b.2.ref) true)
 
 /-- A validated direct call determines the types and permissions
 at each position as well as the exclusivity of its locations. -/

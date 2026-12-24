@@ -169,7 +169,7 @@ def nameKind (prog : Program) (s : Name) : NameKind :=
     else if prog.funs.any (·.name == overloadName s 1) then .overloaded
     else if prog.funs.any (·.name == s) then .function
     else if preludeTraits.contains s then .trait
-    else if preludeGenerics.contains s then .generic
+    else if preludeGenerics.contains s || collectionGenerics.contains s then .generic
     else if preludeValues.contains s then .value
     else if preludeOverloaded.contains s then .overloaded
     else if preludeFunctions.contains s then .function
@@ -216,9 +216,11 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .unknown => some (.unknownVariable s)
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
-value of Mojo's `CallingConvention` (#1907). -/
+value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this
+does not have. -/
 def abiError (text : String) : CheckError :=
-  .typeMismatch (.struct "CallingConvention") (.str text)
+  if text.startsWith "." then .unknownAttribute "CallingConvention" (text.drop 1).toString
+  else .typeMismatch (.struct "CallingConvention") (.str text)
 
 mutual
 /-- Resolve names in source order. A later hidden name must not take

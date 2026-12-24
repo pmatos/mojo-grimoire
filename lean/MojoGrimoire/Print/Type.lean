@@ -69,7 +69,7 @@ def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ stringText text ++ ")"
+  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 /-- The type of a value of the struct `s` with the origins `os`, each as Mojo
 writes it: the origins stand before the other arguments of `s`, as in the

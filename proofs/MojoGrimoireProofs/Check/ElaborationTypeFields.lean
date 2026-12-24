@@ -20,4 +20,10 @@ theorem field_path (x : Name) (path : Path) : Fields (partPlace x path) := by
     | cons f tail ih => exact ih _ (.field _ hp)
   exact loop _ (.root x)
 
+/-- A variable has no index to check. -/
+theorem var_indices (p : Program) (x : Name) : checkIndices p (.var x) = pure () := by
+  have tg : throughGetter p (.var x) = pure false := rfl
+  rw [checkIndices_eq, tg]
+  simp only [pure_bind, indicesOf]
+
 end MojoGrimoire.Check.TypeCleanup

@@ -65,7 +65,7 @@ def quickNameKind (prog : Program) (s : Name) : NameKind :=
     else if hasFun prog (overloadName s 1) then .overloaded
     else if hasFun prog s then .function
     else if preludeTraits.contains s then .trait
-    else if preludeGenerics.contains s then .generic
+    else if preludeGenerics.contains s || collectionGenerics.contains s then .generic
     else if preludeValues.contains s then .value
     else if preludeOverloaded.contains s then .overloaded
     else if preludeFunctions.contains s then .function

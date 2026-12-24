@@ -18,12 +18,21 @@ open MojoGrimoire.Core
 
 /-- Whether the element type `u` is one that the model's comparison of two
 sequences covers: `Int`, `Bool`, `String`, `None`, a thin function type or a
-sequence of such. `None` and functions fail the comparison constraint. An
-element type that holds a struct is the next part of #166. -/
+sequence of such. `None` and functions fail the comparison constraint. -/
 def seqElem : Ty → Bool
   | .num _ | .bool | .string | .noneType | .fn .. => true
   | .list u | .array u _ => seqElem u
   | _ => false
+
+/-- Whether the elements of the type `t` of a list or an array, or what they
+hold when they are lists or arrays too, are structs or views of a text, whose
+own `__ne__` compares them (#166, #1820). -/
+def holdsCompared : Ty → Bool
+  | .list u | .array u _ => holdsCompared u || u matches .struct _ || isTextSpan u
+  | _ => false
+
+/-- Whether the method `m` compares two lists, and whether for equality. -/
+def listEquality? (m : Name) : Option Bool := [("__eq__", true), ("__ne__", false)].lookup m
 
 /-- The signature of the slice `s` of a value of type `self` that holds
 elements of type `t` (#1225): it takes each written part as an `Int`, or as
@@ -276,8 +285,10 @@ def overloaded (t : Ty) (m : Name) : Bool :=
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a
 list `__eq__` and `__ne__`, when its element type is one that the model
-covers (`seqElem`). A list has no order, so it lacks the others. -/
+covers (`seqElem`). A list has no order, so it lacks the others. Elements that
+compare themselves give both `__eq__` and `__ne__` (`holdsCompared`). -/
 def seqMethod (t : Ty) (m : Name) : Bool :=
+  (listEquality? m).isSome && holdsCompared t ||
   match t with
   | .array u _ => m ∈ ["__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__"] && seqElem u
   | .list u => (m == "__eq__" || m == "__ne__") && seqElem u

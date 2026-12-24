@@ -26,7 +26,8 @@ including the receiver of a method that declares its `self` `out` outside
 *Rule: blocks.* A statement that holds no block, including a standalone
 expression, is checked by the rule of statements. A condition needs a
 $`\mathsf{Bool}`. A condition whose type lacks `__bool__` gives
-`missingMethod` (`MojoGrimoire.Parse.inferCond`).
+`missingMethod` (`MojoGrimoire.Parse.inferCond`), and so does one whose
+`__bool__` gives another type than $`\mathsf{Bool}`.
 
 * `if` needs a $`\mathsf{Bool}` condition and joins only branches that can run
   and reach their ends, each a scope of its own; a variable that holds its
@@ -118,7 +119,7 @@ MojoGrimoire.Check.checkGuarded 9481212287259087764
 
 MojoGrimoire.Check.guardedHead 2088635954109061725
 
-MojoGrimoire.Check.checkCond 16985464523194442396
+MojoGrimoire.Check.checkCond 10188235283535324164
 
 MojoGrimoire.Check.checkStmt 12420768665198127129
 

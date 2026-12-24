@@ -31,7 +31,7 @@ called as a value of the running program is: a type with no `__call__` is
 the call, so a list is no `notMaterializable` here.
 :::
 
-:::readable MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.constructOpen
+:::readable MojoGrimoire.Comptime.structScope MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.constructOpen
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
@@ -42,11 +42,14 @@ hold. The initializers of that instance then compete as above.
 ```pins
 MojoGrimoire.Comptime.initOpen 4859695829371011592
 
+
 MojoGrimoire.Comptime.constructed 7580184189868201826
 
 MojoGrimoire.Comptime.callOf 9065998734596557668
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.constructOpen 1933319790680224591
+MojoGrimoire.Comptime.constructOpen 8921852970086512223
+
+MojoGrimoire.Comptime.structScope 4262812064832458511
 ```

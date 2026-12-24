@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PointerTypes
+import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Core.Foreign
 
 /-!
@@ -69,6 +70,10 @@ and those that its address is a multiple of, Mojo's `size_of[T]()` and
 `align_of[T]()` (#1903). -/
 def layoutMethods : List (Name × Name) := [("size_of", "$size"), ("align_of", "$align")]
 
+/-- The type of a pointer to a byte of a text, of the origin `o`. -/
+def bytePointer (kind : PointerKind) (o : PointerOrigin) : Ty :=
+  .listIter (.num (.int .uint8)) (.pointer kind o)
+
 /-- The method of a pointer that gives new memory for values of its type, Mojo's
 `unsafe_alloc[T](n)`: how many, and what its address is a multiple of. -/
 def newMethod : Name := "$new"
@@ -93,15 +98,17 @@ def helperMethods : List Name :=
   ["write", "$writeCopy", "$writeMade", "unsafe_write_move_from", "swap_pointees", "unsafe_deinit_pointee_with"]
 
 /-- The signature of `unsafe_ptr` of a list, an array or a view of type `t`,
-which gives a pointer to its first element (#1903), or to its first byte for a
-view of a text (#2086). -/
+which gives a pointer to its first element (#1903). That of a view of a text
+points to the first byte that it shows, which it may only read (#2086), and that
+of a `StaticString` to a byte that never dies (#1820). -/
 def elementsPointer (t : Ty) : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
-  if isTextSpan t then
-    some ⟨some ⟨.ref, pointedSelf, t⟩, [],
-      .listIter (.num (.int .uint8)) (.pointer .reading (.parts [⟨pointedSelf, []⟩])), none, false⟩
-  else match t with
+  if isTextIter t then none else
+  match t with
+  | .listIter (.struct "$text") (.view _) =>
+    some ⟨some ⟨.ref, pointedSelf, t⟩, [], bytePointer .reading (.parts [⟨pointedSelf, []⟩]), none, false⟩
+  | .struct "StaticString[]" => some ⟨some ⟨.read, pointedSelf, t⟩, [], bytePointer .reading .static, none, false⟩
   | .list u => sig u [.element]
   | .array u _ | .listIter u (.view _) => sig u []
   | _ => none

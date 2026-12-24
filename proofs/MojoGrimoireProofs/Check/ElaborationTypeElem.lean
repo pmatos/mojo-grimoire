@@ -17,11 +17,17 @@ theorem indexed_shape (p : Program) (q : Place) (st : State) (sh : Shape)
   show tryCatch ((shapeOf p q >>= fun x => pure (x.2.contains .intElem)).run st) _ = _
   rw [StateT.run_bind,h]; rfl
 
-/-- A failing action under a handler runs the handler from the state
-before the action. -/
-theorem try_fails {α : Type} (x : CheckM α) (h : CheckError → CheckM α) (s : State) (e : CheckError)
-    (fails : x.run s = .error e) : (tryCatch x h).run s = (h e).run s := by
-  show tryCatch (x.run s) (fun e => (h e).run s) = _
-  rw [fails]; rfl
+theorem indexed_reads (p : Program) (q : Place) (s : State) : ∃ b, (intIndexed p q).run s = .ok (b,s) := by
+  unfold intIndexed
+  cases h : (shapeOf p q).run s with
+  | error e =>
+    refine ⟨false,?_⟩
+    show tryCatch ((shapeOf p q >>= fun x => pure (x.2.contains .intElem)).run s) _ = _
+    rw [StateT.run_bind,h]; rfl
+  | ok pair =>
+    obtain ⟨sh,out⟩ := pair
+    have same : out = s := shape_readonly p q s out sh h
+    subst same
+    exact ⟨_,indexed_shape p q out sh h⟩
 
 end MojoGrimoire.Check.TypeCleanup

@@ -6,6 +6,7 @@ import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.RangeMethods
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Check.LateGetters
 import MojoGrimoire.Check.NamedValues
 import MojoGrimoire.Check.SpanMembers
 import MojoGrimoire.Check.IntInPlace
@@ -36,8 +37,8 @@ def byValueIn (prog : Program) (t : Ty) : Bool :=
     | _ => false
 
 /-- Whether `p^` leaves the value of type `t` in `p` usable: one used by
-value, and a view, which is copied and never moved (#1225). -/
-def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t
+value, and a view (#1225), but no iterator (#1820). -/
+def keptByTransfer (prog : Program) (t : Ty) : Bool := byValueIn prog t || isView t && !isTextIter t
 
 /-- The name of the type `t`, as Mojo writes it without its parameters. -/
 def typeName : Ty → Name
@@ -50,7 +51,7 @@ def typeName : Ty → Name
   | .struct s => (rangeType? (.struct s)).elim (heldStruct s) (·.baseName)
   | .list _ => "List"
   | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => "StringSpan"
-  | .listIter _ (.view _) => "Span"
+  | t@(.listIter _ (.view _)) => (textIter? t).elim "Span" (·.typeName)
   | .listIter _ (.pointer ..) => "Pointer"
   | .listIter _ (.held ..) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
@@ -79,20 +80,6 @@ def findCallee (prog : Program) (f : Name) : Option FunDecl :=
     ((findStruct prog s).bind (findMethod · m)).map fun fd =>
       turnedDecl (calleeTurns f).1 (asCallee fd reflected)
   | none, none => none
-
-/-- Whether a call of `f` is a subscript `p[i]` that Mojo reads late: a
-call of the `__getitem__` of a struct that also declares `__setitem__`,
-whose subscript is a place of its own, read, as a place operand is, once
-every operand of its operation is evaluated, when the getter is called.
-With no `__setitem__`, the subscript is a value, and the getter is called
-in order, as any other call is (#191), and as a call whose arguments have
-turns is (`turnedCallee`). A name that does not end in `.__getitem__` is told
-apart without splitting it. -/
-def lateGetter (prog : Program) (f : Name) : Bool :=
-  f.endsWith ".__getitem__" && (calleeTurns f).1.isEmpty && match calleeMethod f with
-  | some (s, "__getitem__", false) =>
-    (findStruct prog s).any fun sd => (findMethod sd "__setitem__").isSome
-  | _ => false
 
 /-- An operator lowered to a function call is still a method call when
 no overload fits. Distinguish that case from the static call `S.m(...)`,
@@ -215,7 +202,7 @@ def equatable (prog : Program) : Ty → Bool
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
-  | _ => false
+  | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a

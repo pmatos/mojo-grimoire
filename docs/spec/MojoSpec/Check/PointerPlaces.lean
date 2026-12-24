@@ -78,6 +78,8 @@ MojoGrimoire.Check.placeAt 214915262205749410
 
 MojoGrimoire.Check.exprAt 2574834014170255744
 
+MojoGrimoire.Check.exprAt 9559172973757028214
+
 
 MojoGrimoire.Check.exprTyAt 658828880722284010
 
@@ -96,7 +98,7 @@ MojoGrimoire.Core.OriginPart.resolve 2077095875169846055
 
 MojoGrimoire.Check.resolveOrigins 4602272202889461268
 
-MojoGrimoire.Check.Located.shown 18048536521402561661
+MojoGrimoire.Check.Located.shown 10758710648833049995
 
 MojoGrimoire.Check.Located.owned 8355683315601536628
 

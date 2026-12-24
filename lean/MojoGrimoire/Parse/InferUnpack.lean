@@ -1,7 +1,7 @@
 import MojoGrimoire.Parse.InferStmt
 import MojoGrimoire.Parse.KeptTargets
 import MojoGrimoire.Core.Comprehension
-import MojoGrimoire.Parse.Iterators
+import MojoGrimoire.Parse.ViewTuples
 
 /-!
 What it means to take a tuple apart, from the types (#1332).
@@ -127,8 +127,8 @@ such values (`placesOnly`). -/
 def readsPlace (prog : Program) (env : TyEnv) : Expr → Bool
   | .place (.var x) => (env.lookup x).isSome
   | .place (.index q i) =>
-    match declaredMethod prog (env.placeTy prog q) "__getitem__" with
-    | some _ => (declaredMethod prog (env.placeTy prog q) "__setitem__").isSome || getsReference prog env q i
+    match declaredMethod prog (env.placeTy prog q) (getterOf i) with
+    | some _ => (declaredMethod prog (env.placeTy prog q) (setterOf i)).isSome || getsReference prog env q i
     | none => true
   | .place p => !isCondValue p
   | _ => false
@@ -193,10 +193,15 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
   | none => if isTupleTy u then [] else misfit
 
 /-- The value of the element that `e` names, which a pattern takes from the
-hidden variable `h`: moved out of a tuple of its own, and read otherwise. -/
+hidden variable `h`: moved out of a tuple of its own, and read otherwise, or
+from the variable that stands for it when there is no tuple (`sharedPart`,
+`ownPart`). -/
 def takenPart (env : TyEnv) (h : Name) (k : Nat) : Expr × Bool :=
   let own := ownedUnpack h
   if (env.lookup own).isSome then (.transfer (.index (.var own) (.int k)), true)
+  else if (env.lookup (sharedPart h k)).isSome then (.place (.var (sharedPart h k)), false)
+  else if let some t := env.lookup (ownPart h k) then
+    (if isView t then .place (.var (ownPart h k)) else .transfer (.var (ownPart h k)), false)
   else (unpackPart h k, false)
 
 /-- The hidden variable of the element `k` of the tuple `h`, when its name is
@@ -232,6 +237,17 @@ def bindPart? (env : TyEnv) (h : Name) (k : Nat) (x : Name) (t : Ty) : Option (L
 def unpackedTy (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (ms : List Stmt) : Ty :=
   if t != .unknown || !assigns ms then t else (targetTy prog env ms unpackDepth h).getD .unknown
 
+/-- The statements that hold the elements of the tuple literal `e` in variables
+of their own (`ownPart`) for a pattern of `n` parts, when one of them is a view of a
+text, which no tuple holds here (#1820). A move of one of the others shows
+nowhere, and none is a written transfer, which a view may forbid. -/
+def ownParts? (prog : Program) (env : TyEnv) (h : Name) (n : Nat) (e : Expr) : Option (List Stmt) := do
+  let .call f es := e | none
+  guard (f == tupleCall && es.length == n && !es.any (· matches .transfer _))
+  let ts ← es.mapM fun e => let r := inferExpr prog env .unknown e; materialized r.1 r.2
+  guard (ts.any isTextSpan && ts.all fun t => isTextSpan t || t == codepointTy || t matches .num _ | .bool | .string)
+  return es.mapIdx fun k e => .decl (ownPart h k) .unknown (some e)
+
 /-- The statements that hold in the hidden variable `h` the tuple `e`, of
 the type `t` if the program writes it, for the statements `rest` after it,
 which start with those of the pattern; `held` says that the places keep their
@@ -242,6 +258,7 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
   let inner := (unpackPart? e).map fun (h, k) => takenPart env h k
   let exp := unpackedTy prog env h t ms
   let kept := if inner.isNone && !held then keptTargets prog env ms else []
+  if let some ss := ownParts? prog env h (partsOf h ms).length e then kept ++ ss else
   let (e, moved) := inner.getD (e, false)
   let (e', u) := if e matches .place _ then inferTarget prog env .unknown e else inferExpr prog env exp e
   let u := (materialized e' u).getD .unknown
@@ -263,9 +280,21 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
         | e => e
       [.decl (ownedUnpack h) exp (some e)]
 
+/-- Whether the statement `s`, before the statements `rest`, starts a pattern
+with another number of names than the loop has parts for (`sharedPart`). -/
+def misfitsShared (env : TyEnv) (s : Stmt) (rest : List Stmt) : Bool :=
+  match stmtPart? s with
+  | some (h, 0) =>
+    let n := (partsOf h (s :: (patternSplit rest).1)).length
+    (env.lookup (sharedPart h 0)).isSome &&
+      ((env.lookup (sharedPart h (n - 1))).isNone || (env.lookup (sharedPart h n)).isSome)
+  | _ => false
+
 /-- The statements that the statement `s` of a pattern stands for, before
 the statements `rest`, if it is one; `held` as in `holdTuple`. -/
 def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (held : Bool) : Option (List Stmt) :=
+  if misfitsShared env s rest then
+    some [.decl (match s with | .decl x .. | .refDecl x _ => x | _ => unpackName ++ "!") .unknown none] else
   match s with
   | .decl x t (some e) =>
     let bound := do
@@ -293,7 +322,10 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
   | .refDecl x e =>
     (unpackPart? e).map fun (h, k) =>
       let (e, moved) := takenPart env h k
-      [.refDecl x (match e with
+      let part := sharedPart h k
+      if env.counters.contains part then
+        [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+      else [.refDecl x (match e with
         | .transfer p => if moved then .place p else e
         | e => e)]
   | .discard e =>
@@ -311,6 +343,14 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
       else [.assign q part]
   | _ => none
 
+/-- The variable that holds each element `h` of a `for`, which the loop `owns` or not,
+and its binding, where `body` names the element as `b` says (`loopTuple`). -/
+def nameElement (h : Name) (owns : Bool) (b : LoopBinding) (body : List Stmt) : Name × LoopBinding :=
+  if !isUnpacked h then
+    (if !owns || h == "_" || body.any (Stmt.reads h) then h
+      else if Stmt.blockNames h body then lateName h else unusedName h, b)
+  else if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
+
 /-- The variable and the binding of a `for` over `source`, of the type `t`,
 whose `body` names each element `h`, as `b` says. The parts of an element that
 the loop owns move out into the names of `for var`, and any other element that
@@ -324,10 +364,7 @@ def TyEnv.loopTuple (env : TyEnv) (prog : Program) (h : Name) (source : Expr) (t
     | .list _, _ | .array .., _ => !env.refResult prog source
     | .listIter .., _ => !borrowedIterator t
     | _, _ => (iteratorElement? prog t).isSome
-  if !isUnpacked h then
-    (if !owns || h == "_" || body.any (Stmt.reads h) then h
-      else if Stmt.blockNames h body then lateName h else unusedName h, b)
-  else if owns && b == .var then (ownedUnpack h, .var) else (h, .plain)
+  nameElement h owns b body
 
 /-- The statements that fail when the names of a `for`, whose statements
 start its `body`, do not fit the tuple `x` that each round takes apart. -/
@@ -345,7 +382,14 @@ def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
   (unpackStmt prog env s rest held).map fun ss =>
     let (rev, env) := ss.foldl (init := ([], env)) fun (ss, env) st =>
       let (st', env) := inferSimpleStmt prog result env st
-      (st' :: ss, env)
+      let env := match st with
+        | .refDecl x (.place (.var y)) => if env.loopViews.contains y then { env with loopViews := x :: env.loopViews } else env
+        | _ => env
+      (match st, st' with
+        -- A name that the loop owns, whose value is passed by value too.
+        | .decl _ _ (some e@(.method (.transferred (.var y)) _ [])), .decl x t _ =>
+          if env.counters.contains y then (.decl x t (some e)) :: ss else st' :: ss
+        | _, _ => st' :: ss, env)
     (rev.reverse, env)
 
 end MojoGrimoire.Parse

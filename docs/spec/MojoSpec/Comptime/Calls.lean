@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
+:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
@@ -42,7 +42,8 @@ outside this semantics.
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
 arguments after it is outside the subset. The rest of the expression stays as it is.
-A function of the library that stands behind a name, such as the one that gives
+A call of a value whose `__call__` has parameters in brackets is read as the
+call of that method. A function of the library that stands behind a name, such as the one that gives
 `stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
@@ -53,15 +54,20 @@ others choose the instance. The origins stay in the type of the value.
 ```pins
 MojoGrimoire.Comptime.staticOpen 6583557916833067845
 
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
+
+MojoGrimoire.Comptime.methodCall 701295970959319541
 
 MojoGrimoire.Comptime.methodCall 17275435666318980640
 
-MojoGrimoire.Comptime.methodStep 1199522886708483303
+MojoGrimoire.Comptime.methodStep 9482083525546564384
+
+
+MojoGrimoire.Comptime.callStep 16189169431413429377
 
 MojoGrimoire.Comptime.callStep 14400180843337886963
 
 MojoGrimoire.Comptime.exprStep 9936248447219579435
+
 
 MojoGrimoire.Comptime.rebindCall? 5252697553009210680
 

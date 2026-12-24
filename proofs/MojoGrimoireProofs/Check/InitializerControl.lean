@@ -1,24 +1,17 @@
 import MojoGrimoireProofs.Check.InitializerEntry
-import MojoGrimoireProofs.Check.InitializerAssign
-import MojoGrimoireProofs.Check.KeepNames
 import MojoGrimoireProofs.Check.PartLists
+import MojoGrimoireProofs.Check.ElaborationTypeRead
 
 /-!
-The control-flow cases used when validating an initializer. The scope
-rule isolates the block before local cleanup. The loop rule exposes
-both passes when validation revisits a changed head.
+The joins used when validating an initializer. The scope rule isolates
+the block before local cleanup. A join changes only the last record, the
+one of the receiver.
 -/
 
 namespace MojoGrimoire.Check
 open MojoGrimoire.Core CallInput TypeCleanup
 
 variable {prog : Program} {fd : FunDecl} {s last : State} {c : Expr} {yes no body : List Stmt}
-
-/-- A condition validates its expression and requires a Boolean. -/
-theorem checkCond_eq (prog : Program) (c : Expr) :
-    checkCond prog c = (do
-      let t ← checkExpr prog c
-      expect .bool t) := rfl
 
 /-- No additional bindings means no local cleanup at scope exit. -/
 theorem checkScope_block (ok : (checkScope prog fd body).run s = .ok ((), last)) :
@@ -42,6 +35,15 @@ theorem checkScope_block (ok : (checkScope prog fd body).run s = .ok ((), last))
     simp [len, StateT.run_set, List.filter_eq_self.mpr] at done <;>
     cases done <;> rfl
 
+/-- Two live branches that an error can reach combine pending paths, while a
+loop head retains the pending paths from before the loop. -/
+theorem joinStates_live {a b : State} (left : a.live = true) (right : b.live = true)
+    (reachedLeft : a.phantom = false) (reachedRight : b.phantom = false) :
+    joinStates a b = {a with
+      vars := a.vars.zipWith (fun v w => {joinMay v w with uninit := joinUninit v.uninit w.uninit}) b.vars
+      stale := union a.stale b.stale} := by
+  simp [joinStates, left, right, reachedLeft, reachedRight]
+
 /-- Only an arm that can reach the join contributes its pending paths. -/
 theorem joinStates_deadLeft {a b : State} (dead : a.live = false) : joinStates a b = b := by
   simp [joinStates, dead]
@@ -49,6 +51,24 @@ theorem joinStates_deadLeft {a b : State} (dead : a.live = false) : joinStates a
 theorem joinStates_deadRight {a b : State} (alive : a.live = true) (dead : b.live = false) :
     joinStates a b = a := by
   simp [joinStates, alive, dead]
+
+/-- Adding uninitialized paths that the list already covers changes nothing. -/
+theorem joinUninit_of_subset (parts remaining : List Path) (subset : remaining ⊆ parts) :
+    joinUninit parts remaining = parts := by
+  induction remaining with
+  | nil => rfl
+  | cons p rest ih =>
+    have covered : parts.any (·.isPrefixOf p) = true := List.any_eq_true.mpr
+      ⟨p, subset (.head _), List.isPrefixOf_iff_prefix.mpr (List.prefix_refl _)⟩
+    have same : uninitialize parts p = parts := by simp [uninitialize, covered]
+    change joinUninit (uninitialize parts p) rest = parts
+    rw [same]
+    exact ih (fun _ mem => subset (.tail _ mem))
+
+/-- Joining a record with itself gives the record. -/
+theorem joinMay_self (v : VarState) : joinMay v v = v := by
+  cases v
+  simp [joinMay, union, joinUninit_of_subset _ _ (fun _ h => h)]
 
 /-- Joining identical parameters changes only the final receiver record. -/
 theorem join_last (merge : VarState → VarState → VarState) (same : ∀ a, merge a a = a)
@@ -64,37 +84,18 @@ theorem branch_last (vs : List VarState) (v w : VarState) :
         (vs ++ [w]) = vs ++ [{joinMay v w with uninit := joinUninit v.uninit w.uninit}] := by
   apply join_last
   intro a
-  simp [Untouched.joinMay_self, Untouched.joinUninit_of_subset _ _ (fun _ h => h)]
+  simp [joinMay_self, joinUninit_of_subset _ _ (fun _ h => h)]
 
 /-- A loop retains the pending paths at entry. -/
 theorem loop_last (vs : List VarState) (v w : VarState) :
     (vs ++ [v]).zipWith joinMay (vs ++ [w]) = vs ++ [joinMay v w] :=
-  join_last _ Untouched.joinMay_self vs v w
-
-/-- The state comparison tests all the variable records. -/
-theorem vars_beq {a b : State} (same : (a == b) = true) : (a.vars == b.vars) = true := by
-  exact (Bool.and_eq_true_iff.mp same).1
+  join_last _ joinMay_self vs v w
 
 /-- A stable head preserves the receiver record at the end of the list. -/
 theorem loop_stable {vs : List VarState} {v w : VarState}
-    (same : (((vs ++ [v]).zipWith joinMay (vs ++ [w])) == (vs ++ [v])) = true) :
-    joinMay v w = v := by
+    (same : (vs ++ [v]).zipWith joinMay (vs ++ [w]) = vs ++ [v]) : joinMay v w = v := by
   rw [loop_last] at same
-  induction vs with
-  | cons a vs ih =>
-    simp only [List.cons_append, List.cons_beq_cons, Bool.and_eq_true] at same
-    exact ih same.2
-  | nil =>
-    have eq : (joinMay v w == v) = true := by simpa using same
-    have parts := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp
-      (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp eq).2).2).2).2
-    simp only [Bool.and_eq_true] at parts
-    obtain ⟨moved, held, touched, pieces⟩ := parts
-    unfold joinMay
-    rw [show union v.moved w.moved = v.moved from eq_of_beq moved,
-      show joinUninit v.held w.held = v.held from eq_of_beq held,
-      show union v.touched w.touched = v.touched from eq_of_beq touched,
-      show union v.pieces w.pieces = v.pieces from eq_of_beq pieces]
+  exact List.head_eq_of_cons_eq (List.append_cancel_left same)
 
 /-- Filling a part can remove or split a pending marker. It creates
 no marker outside the previous pending paths. -/
@@ -119,23 +120,31 @@ theorem QuietBlock.nil : QuietBlock [] := ⟨rfl, rfl⟩
 theorem QuietBlock.ret (value : Option Expr) (rest : QuietBlock body) : QuietBlock (.ret value :: body) :=
   ⟨rfl, by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
 
-open Untouched
+theorem QuietBlock.assign {p : Place} {e : Expr} (rest : QuietBlock body) :
+    QuietBlock (.assign p e :: body) :=
+  ⟨(exitOutside_assignment _ _ _).trans rest.1, by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
 
-/-- Validating a block that control cannot reach never makes its end reachable. -/
-def StaysDead (prog : Program) (fd : FunDecl) (body : List Stmt) : Prop :=
-  ∀ ⦃s last : State⦄, s.live = false → (checkBlock prog fd body).run s = .ok ((), last) → last.live = false
+theorem QuietBlock.branch (left : QuietBlock yes) (right : QuietBlock no) (rest : QuietBlock body) :
+    QuietBlock (.ifElse c yes no :: body) := by
+  refine ⟨?_, by simp [blockOwnExits, Stmt.ownExits, left.2, right.2, rest.2]⟩
+  have arm (b : Bool) (block : List Stmt) (quiet : QuietBlock block) : ∃ ends,
+      (if b then blockExitFrom block false else (none, true)) = (none, ends) := by
+    cases b
+    · exact ⟨true, rfl⟩
+    · exact ⟨_, Prod.ext quiet.1 rfl⟩
+  obtain ⟨endsYes, left⟩ := arm (canTake c true) yes left
+  obtain ⟨endsNo, right⟩ := arm (canTake c false) no right
+  rw [exitOutside, blockExitOutside_cons, stmtExitOutside, stmtExitFrom, left]
+  dsimp only
+  rw [right]
+  cases endsYes <;> cases endsNo <;> first | exact rest.1 | rfl
 
-variable {tail : List Stmt}
-
-theorem StaysDead.nil : StaysDead prog fd [] := by
-  intro s last dead ok
-  rw [checkBlock_nil] at ok
-  cases ok
-  exact dead
-
-theorem StaysDead.scoped (inner : StaysDead prog fd body) (dead : s.live = false)
-    (ok : (checkScope prog fd body).run s = .ok ((), last)) : last.live = false := by
-  obtain ⟨_, ran, same, _⟩ := checkScope_block ok
-  exact same.trans (inner dead ran)
+theorem QuietBlock.loop {tail : List Stmt} (rest : QuietBlock tail) :
+    QuietBlock (.whileLoop c body :: tail) := by
+  refine ⟨?_, by simp [blockOwnExits, Stmt.ownExits, rest.2]⟩
+  rw [exitOutside, blockExitOutside_cons, stmtExitOutside, stmtExitFrom]
+  cases !canTake c false && (blockExitFrom body true).1.isNone
+  · exact rest.1
+  · rfl
 
 end MojoGrimoire.Check

@@ -7,6 +7,7 @@ import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.Signature
 import MojoGrimoire.Check.GenericIndex
 import MojoGrimoire.Check.OperandTy
+import MojoGrimoire.Check.ShownSteps
 
 /-!
 The methods that operators and calls need, and errors found from the types
@@ -169,7 +170,8 @@ initializer needs only the type of a plain receiver.
 The arguments pass the locations of `methodArgLocs`, and an argument
 stored back is checked again once the call is done, as a function's is
 (`recheckIntElemArgs`). A method that changes what a view shows counts as an
-access that changes it, and changes its elements, not the view (#1225). -/
+access that changes it, and changes its elements, not the view (#1225). Two lists
+of views have one type only when they show one text (`showsSame`). -/
 def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (args : List Expr)
     (sig : Signature) (typing : CheckM Unit) (check : Fit → CheckM (List (List Place × Nat)))
     (held : Bool := false) : CheckM Ty := do
@@ -198,6 +200,8 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
       deferMatch (misfitRest typing (check fit)) (passPlace prog fit m c t p)
     let k ← mark
     pure (k, ← check fit)) fun (k, ks) => do
+    if let (true, [e]) := (isView t && (listEquality? m).isSome && t matches .list _, args) then
+      unless ← showsSame prog (.place p) e do throw (.typeMismatch t t)
     if elementMisfit prog t m || changing && !changes then throw (.violatedConstraint t m)
     if isRange then checkRaises (m == "__next__")
     else if t matches .list _ then checkRaises (listMethodName m == "index")

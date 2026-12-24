@@ -3,6 +3,7 @@ import MojoGrimoire.Parse.Callees
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
+import MojoGrimoire.Parse.SystemSource
 import MojoGrimoire.Parse.TemplateParts
 
 /-!
@@ -197,8 +198,18 @@ def copyOrMove (prog : Program) (env : TyEnv) (sd : StructDecl) (x : Name) (e : 
     if (inferPlace prog env p).ty == some t then some (.transfer p) else none
   | _, _ => none
 
+/-- The function that the call `f(args)` of a library's function on paths runs:
+its form that takes texts (`textForm`) if one of the arguments is a place that
+holds a `String` and none is a path. -/
+def pathCallee (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Name :=
+  if !prog.funs.any (·.name == textForm f) || (env.lookup f).isSome then f else
+  let kinds := args.map fun e => (e, (inferExpr prog env .unknown (splitKeyword e).2).2)
+  let place := kinds.any fun (e, t) => t == some .string && (splitKeyword e).2 matches .place _
+  let path := kinds.any fun (_, t) => t matches some (.struct _)
+  if place && !path then textForm f else f
+
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
-`Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
+`Codepoint(t)`, or `Codepoint.from_u32(n)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
 method of a value; or of a value that a field holds. A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
@@ -212,6 +223,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | _ => none
   if p == .var "Codepoint" && m == "ord" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
     .call "Codepoint" values else
+  if p == .var "Codepoint" && m == "from_u32" && (env.lookup "Codepoint").isNone && builtinName prog "Codepoint" then
+    .call (stringCallee (textFunctionName m)) values else
   match unbound with
   | some s =>
     let cs := viewCallees prog views s m
@@ -228,6 +241,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
       if let some e := writeText? prog env s p m names values then e else
+      if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1, receiver := false }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else
@@ -263,6 +277,7 @@ callee that nothing declares takes the values alone, and the checker
 reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
+  let f := pathCallee prog env f args
   let (names, values) := (args.map splitKeyword).unzip
   if let some e := pointerCreation? f ((env.lookup f).isSome || !(builtinName prog f || prog.imported.contains f)) args then e else
   if let some e := (ownerCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else

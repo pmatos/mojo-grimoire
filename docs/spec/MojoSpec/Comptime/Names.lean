@@ -90,7 +90,7 @@ MojoGrimoire.Comptime.declScope 9991891437438598929
 
 MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 15713614287339604202
+MojoGrimoire.Comptime.constantOf 3501079796765900053
 
 MojoGrimoire.Comptime.promised 11507329040891233224
 

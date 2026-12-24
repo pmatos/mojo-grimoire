@@ -119,8 +119,8 @@ such value.
   When $`t` holds a pointer, the declaration uses every place that the
   origin in $`t` names (`requireTargets`): after `a` has been moved,
   `var p: Pointer[T, origin_of(a, h.x)] = Pointer(to=h.x)` is rejected.
-  A pointer that elaboration holds in a variable of its own may have a type
-  that no program can write;
+  A pointer in a temporary that no program names may have a type that no
+  program can write;
   When $`t` is the type of the name of a type or of a module, the declaration is
   `typeAsValue` before anything else;
 * The implicit declaration at the start of each `for` iteration

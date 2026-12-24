@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.dotParts MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee
+:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.dotParts MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee
 *Definition: method callees.* A call may name the method $`m` of the
 struct $`S` as a function, $`S.m`, which takes the receiver as its first
 argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
@@ -24,8 +24,8 @@ operands have turns, as those of a call whose arguments are given by keyword
 do (`operandTurns`). No name of a program
 holds `.` or `~`, so no such callee names a function or a struct. A dot inside the
 brackets of a type, as in `SIMD[DType.int8, 4]`, separates nothing. The
-setter callee is the one that $`q[i] = e` calls. The
-in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
+name of an instance of a generic method, such as $`S.m[T]`, follows the struct's.
+The in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
 that $`p \mathrel{+}= e`, $`p \mathrel{<<}= e` and the other in-place
 operators call.
 :::
@@ -35,9 +35,7 @@ MojoGrimoire.Core.methodCallee 3840621808115490312
 
 MojoGrimoire.Core.dotParts 5535232579397512784
 
-MojoGrimoire.Core.calleeMethod 7494290936530381237
-
-MojoGrimoire.Core.setterCallee 12877042547002268821
+MojoGrimoire.Core.calleeMethod 6793433009822997282
 
 MojoGrimoire.Core.reflectedCallee 15181925190670606095
 

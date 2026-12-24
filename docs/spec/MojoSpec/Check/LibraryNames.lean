@@ -48,6 +48,11 @@ list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
 `lhs` and `rhs`, those of one take `val`, and each may take `msg`.
 :::
 
+:::readable MojoGrimoire.Check.iterationParameters
+*Table: the names in `std.itertools`.* `repeat` takes `times` by keyword only. The
+iterables of `product` are `iterable_a` to `iterable_d`.
+:::
+
 :::readable MojoGrimoire.Check.libraryGetter
 *Table: indices.* The one index of a list, an array, a view, a number or a
 `range` is named `idx`, and a text has a getter that takes `byte`. A slice
@@ -73,7 +78,7 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 17740519563384614747
+MojoGrimoire.Check.libraryFunction 5764697404553395885
 
 MojoGrimoire.Check.listParameters 3007247097644048170
 
@@ -91,7 +96,7 @@ MojoGrimoire.Check.libraryGetter 8160876373639193374
 
 MojoGrimoire.Check.viewParameters 2032114059515036294
 
-MojoGrimoire.Check.mathParameters 5538552595289376520
+MojoGrimoire.Check.mathParameters 8828152430808772598
 
 MojoGrimoire.Check.assertParameters 14237413927124203834
 
@@ -104,4 +109,6 @@ MojoGrimoire.Check.systemParameters 1362738923750731608
 MojoGrimoire.Check.requiredNames 15396166862337630517
 
 MojoGrimoire.Check.namesArguments 14283987850627725048
+
+MojoGrimoire.Check.iterationParameters 11561592054670394556
 ```

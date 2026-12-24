@@ -36,14 +36,14 @@ def callErrors (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Li
   | none, some fd, _ => errorsOf prog fd
   | none, none, some .toInt => [errorTy prog]
   | none, none, some (.format _) => if stringLiteralCall f then [] else [errorTy prog]
-  | none, none, _ => if f == "next" then [errorTy prog] else []
+  | none, none, _ => if f == "next" then [stopTy prog] else []
 
 /-- The errors that a call of the method `m` on a value of the type `t` raises
 itself. -/
 def methodErrors (prog : Program) (t : Option Ty) (m : Name) : List Ty :=
   match t with
   | some (.struct s) =>
-    if (rangeType? (.struct s)).isSome then if m == "__next__" then [errorTy prog] else [] else
+    if (rangeType? (.struct s)).isSome then if m == "__next__" then [stopTy prog] else [] else
     (((findStruct prog s).bind (findMethod · m)).map (errorsOf prog)).getD []
   | some (.list _) => if listMethodName m == "index" then [errorTy prog] else []
   | some (.listIter ..) => if m == "swap_elements" then [errorTy prog] else []

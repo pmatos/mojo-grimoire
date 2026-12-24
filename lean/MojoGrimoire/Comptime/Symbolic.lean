@@ -81,6 +81,11 @@ def declared (r : Reader) : M Program := do
   modify fun st => { st with out :=
     { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported
       cases := source.cases } }
+  -- The structs with no parameters, which those of an earlier one may name.
+  for sd in source.structs do
+    if !sd.trait && ((signature? source sd.name).getD {}).params.isEmpty then
+      let key ← instanceKey sd.name []
+      modify fun st => { st with structs := (sd.name, sd.name, []) :: st.structs, instances := (key, sd.name) :: st.instances }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own × List Own) := []
@@ -121,6 +126,9 @@ def declared (r : Reader) : M Program := do
     params ← unknownParams r o.key o.sig []
     if o.repeats source none funs' then addError (.duplicate o.source.name)
     if let some a := o.source.params.find? (params.lookup ·.name |>.isSome) then addError (.duplicate a.name)
+    else if let some shape ← signatureShape r o.source o.sig then
+      let earlier := (funs.take i).filter fun q => q.source.name == o.source.name && (q.sig != {} || o.sig != {})
+      if ← earlier.anyM fun q => return (← signatureShape r q.source q.sig) == some shape then addError (.duplicate o.source.name)
     let key ← instanceKey s!"{o.source.name}#{i}" params
     modify fun st => { st with instances := (key, o.name) :: st.instances }
     beforeFuns := beforeFuns ++ [← ordered declareChecks]

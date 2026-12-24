@@ -18,7 +18,9 @@ open MojoGrimoire.Core MojoGrimoire.Check
 A `value` is known: the expression `e`, of the type `t`, gives it wherever
 it stands, with nothing to look up. A `later` constant is computed only when
 something uses it, from the scope of its own declaration. A `family` is a
-struct, a function or a constant that still needs arguments in brackets. A
+struct, a function or a constant that still needs arguments in brackets, but
+for the parameters that are `bound` and those that are `closed`, which have
+their default values (`tests/sweep/open-types/README.md`). A
 `dynamic` name is a variable of the running program. A `handle` is
 `reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
 the list of the types of the fields of `t`.
@@ -32,7 +34,7 @@ inductive Meaning where
   | traits (ks : List Name)
   | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
       (within : FunDecl) (wrap : List Stmt → List Stmt)
-  | family (name : Name)
+  | family (name : Name) (bound : List (Name × Meaning)) (closed : List Name)
   | handle (t : Ty)
   | question (t : Ty) (member : Name)
   | fieldTypes (t : Ty)
@@ -51,8 +53,7 @@ function around it, with a stub for its body; how the statements before it
 stand around what follows them (`wrap`), which gives the types of the
 variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
-that it may use no variable and a constant in it needs no copy; for a
-type, whether it may leave out its arguments in brackets (`open_`); the
+that it may use no variable and a constant in it needs no copy; the
 claims that are known to hold there (`facts`); how many of the names
 stand around the block (`around`); the declarations of the constants whose
 values need this one (`finding`); and the variables that hold a text of the
@@ -63,7 +64,6 @@ structure Scope where
   wrap : List Stmt → List Stmt := id
   next : List Stmt := []
   static : Bool := false
-  open_ : Bool := false
   facts : List Claim := []
   around : Nat := 0
   finding : List Name := []
@@ -177,6 +177,9 @@ structure State where
   dtypes : List (String × Expr) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
+  /-- The declarations of the variables that hold the constants of the current
+  statement that are places (`global_constant`). -/
+  places : List Stmt := []
   /-- What surrounds the functions inside others, by their names in `source`. -/
   envs : List (Name × Env) := []
   /-- The variables that each closure refers to, by the name of its struct. -/

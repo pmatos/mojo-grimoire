@@ -87,7 +87,9 @@ gives its meaning:
 A star import leaves out names that start with `_`. It passes on everything
 else that the other file can use, the names of the prelude included. After
 `from b import *` and `from a import *`, `print` is therefore the prelude's
-even if `b` declares its own.
+even if `b` declares its own. A name that a module of the library has, but this
+semantics does not describe, is outside the subset when a star import would
+bring it.
 
 `from p import n` takes the name `n` of the package `p`, and if there is
 none, the module `n` inside it. Files may import each other. Only a name that
@@ -95,7 +97,6 @@ is nothing but an import of itself is an error.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.Entity 759021075290926928
 
 MojoGrimoire.Parse.LinkErrorKind 4343040288836646570
@@ -128,7 +129,7 @@ MojoGrimoire.Parse.readModule 3120183441051028457
 
 MojoGrimoire.Parse.checkItems 7457406971865318173
 
-MojoGrimoire.Parse.lookupName 5325247396161687939
+MojoGrimoire.Parse.lookupName 5671914149831902153
 
 MojoGrimoire.Parse.lookupName.member 12834896897771163864
 

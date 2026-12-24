@@ -56,7 +56,8 @@ def ForLoop.renamed (l : ForLoop) (x y : Name) : ForLoop :=
     inner := { l.inner with
       vars := l.inner.vars.map fun (z, t) => (new z, t)
       fixed := l.inner.fixed.map new
-      counters := l.inner.counters.map new } }
+      counters := l.inner.counters.map new
+      loopViews := l.inner.loopViews.map new } }
 
 /-- The name of the variable that holds an element on its way to the name that
 a loop gives it. Loops inside one another each have their own. -/

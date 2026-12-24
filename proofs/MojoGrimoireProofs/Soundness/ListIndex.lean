@@ -103,8 +103,8 @@ theorem elemRuns {prog : Program} {ctx : EvalContext prog} {env : Env} {vars : L
     (init : initialized v.uninit [] = true) (index : ScalarRunsAt prog ctx vars env i .int) :
     ScalarRunsAt prog ctx vars env (.place (.index (.var x) i)) u := by
   intro building fuel m calls frame
-  obtain ⟨loc, es, cap, lookup, slot, -, typed⟩ := frame.lookupList found access list init
-  have ref (k) (le : k ≤ fuel) := elemResult lookup (show (varBinding loc v).ref = ⟨loc, []⟩ from rfl) slot typed k
+  obtain ⟨loc, es, cap, ⟨_, lookup⟩, slot, -, typed⟩ := frame.lookupList found access list init
+  have ref (k) (le : k ≤ fuel) := elemResult lookup (show (varBinding loc v _).ref = ⟨loc, []⟩ from rfl) slot typed k
     (fun n lt => (index n m (ctx.mono calls (by omega)) frame).value)
   have eval (k) (le : k ≤ fuel) : Executes (evalExpr prog k env (.place (.index (.var x) i))) m
       (fun w store => ValueOf u w ∧ OverwritesAt ctx.fields env m.store store) := by

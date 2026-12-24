@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.DictValues
+import MojoGrimoire.Parse.GetterCalls
 
 /-!
 Type inference inside expressions, for `MojoGrimoire.Parse.Infer`.
@@ -97,12 +98,11 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   else (inferPlace prog env p).shown
   termination_by (1 + sizeOf p, 2)
 
-/-- Whether the place `p` is a subscript of a struct that declares
-`__getitem__`. -/
+/-- Whether a getter of a struct reads the place `p`. -/
 def getterSubscript (prog : Program) (env : TyEnv) : Place → Bool
   | .index q i =>
     have := sizeOf_expr_pos i
-    (declaredMethod prog (inferBase prog env q).ty "__getitem__").isSome
+    (declaredMethod prog (inferBase prog env q).ty (getterOf i)).isSome
   | _ => false
   termination_by p => (sizeOf p, 2)
 
@@ -125,11 +125,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
     if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
-    match declaredMethod prog qt "__getitem__" with
-    | some (s, fd) =>
-      let i' := (inferExpr prog env (((otherParam fd).map (·.ty)).getD .unknown) i).1
-      (.call (methodCallee s "__getitem__") [.place q', indexArg (otherParam fd) i i'],
-        some fd.result)
+    match env.getterCall prog q' qt i fun t => inferExpr prog env t i with
+    | some (g, t, _) => (g, t)
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
@@ -150,7 +147,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
     if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
     if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
-      (identityCall prog f (inferList prog env [] args)) then r else
+      (env.identity prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
@@ -197,12 +194,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let element := match hp : p with
       | .index q i =>
         let ⟨q', qt, _⟩ := inferPlace prog env q
-        match declaredMethod prog qt "__getitem__" with
-        | some (s0, fd) => (elementMethod prog fd m).map fun s =>
-          have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
-          env.elementCall prog s m (.call (methodCallee s0 "__getitem__") [.place q', indexArg
-            (otherParam fd) i (inferExpr prog env (((otherParam fd).map Param.ty).getD .unknown) i).1])
-            typed
+        have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
+        match env.getterCall prog q' qt i fun t => inferExpr prog env t i with
+        | some (g, _, fd) => (elementMethod prog fd m).map fun s =>
+          env.elementCall prog s m g typed
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
         | none => none
       | _ => none
@@ -214,7 +209,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
     let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
-    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone) ||
+      m == "unsafe_ptr" && (pt == some staticText || pt.any isTextSpan)
     if !pointer && (textMethod pt m || getter.isSome) then
       let m := textWriterName prog m args (typed.get.map shownTy)
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
@@ -257,7 +253,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map (·.1)
+    let args' : List Expr := (inferList prog env [] args).map fun r => (iterPieces true r).1
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre early post =>

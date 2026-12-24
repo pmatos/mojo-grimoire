@@ -66,7 +66,7 @@ where
 gives, so that the value is made in the step in which the getters are called. -/
 def TyEnv.madeLate (prog : Program) (env : TyEnv) : Expr → Bool
   | .place p => match env.madePart? prog p with
-    | some (.place (.index q _), _) => lateBase prog env q
+    | some (.place (.index q i), _) => lateBase prog env q (getterOf i)
     | _ => false
   | .call f (.place _ :: _) => lateGetter prog ((boundName? f).getD f)
   | _ => false

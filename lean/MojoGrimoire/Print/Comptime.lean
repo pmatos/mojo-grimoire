@@ -36,11 +36,11 @@ def bracketsText (sig : CtSig) : String :=
 def claimsText (sig : CtSig) : String :=
   String.join (sig.claims.map (" where " ++ exprText 0 ·))
 
-/-- The text of the constant named `x`, with its parameters, type and
+/-- The text of the constant named `x`, with its parameters, type, claims and
 value. -/
 def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) : String :=
   "comptime " ++ x ++ bracketsText sig ++ (if t == .unknown then "" else ": " ++ tyText t) ++
-    (value.map (" = " ++ exprText 0 ·)).getD ""
+    claimsText sig ++ (value.map (" = " ++ exprText 0 ·)).getD ""
 
 /-- The signature of the declaration that the program keeps under `key`
 (`signatureKey`), its type parameters in `generics` included. -/

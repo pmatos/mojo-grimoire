@@ -16,6 +16,7 @@ def decoratorArgText : DecoratorArg → String
   | .text s => stringText s
   | .number n => toString n
   | .level x => "." ++ x
+  | .value e => exprText 0 e
   | .keyText k s => k ++ "=" ++ stringText s
   | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
   | .keyName k x => k ++ "=" ++ x

@@ -29,6 +29,7 @@ reached. A function that asks about the layout of a type or runs an instruction
 of the machine gets its body for each set of values. A program that reaches an
 instruction that has no meaning here is outside this semantics, though one that calls the
 system has a meaning. Also outside is a program that gives a function `type_of(e)` as a type, unless the type of $`e` is known by then.
+With a function on paths comes its form for a `String`.
 :::
 
 :::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
@@ -41,7 +42,7 @@ it. The struct writes itself under the name that says its parameters. So a metho
 called. In a struct with parameters, its own name as the type of a parameter, such
 as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
 has the closure's name.
-An operator, a loop or a `with` calls a method that the program does not name. When
+An operator with one operand, a loop or a `with` calls a method that the program does not name. When
 several have that name and one has parameters in brackets, this specification does
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
 An operator of `P[n]` that gives a `P[n + 1]`
@@ -68,10 +69,12 @@ MojoGrimoire.Comptime.bodyNames 12644834369614107284
 
 MojoGrimoire.Comptime.requestFun 11713418065728696181
 
-MojoGrimoire.Comptime.requestPlain 2480256666350284445
+MojoGrimoire.Comptime.requestPlain 3765981065597449628
 
 MojoGrimoire.Comptime.installMethod 12433724244764392163
 
+
+MojoGrimoire.Comptime.requestStruct 2956275201601339620
 
 
 MojoGrimoire.Comptime.callMethod 4180040303622043728
@@ -82,10 +85,12 @@ MojoGrimoire.Comptime.requestMethod 14692595315165277764
 
 MojoGrimoire.Comptime.readTask 4188822192031319406
 
+MojoGrimoire.Comptime.readTask 10673292113999148393
+
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.drainFor 1558710109297027444
+MojoGrimoire.Comptime.drainFor 1847815391740034050
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 
