@@ -1,0 +1,65 @@
+import MojoGrimoireProofs.Soundness.Ended.Run
+import MojoGrimoire.Check.Program
+import MojoGrimoire.Elab.Program
+
+/-! The check that every end meets a value and no read follows an end: the
+elaboration of a program passes it, and one end too many or too early does not.
+A program that passes prints what it prints without its ends. -/
+
+namespace MojoGrimoireTest.Soundness.EndedValues
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp MojoGrimoire.Soundness
+
+private def x : Expr := .place (.var "x")
+private def y : Expr := .place (.var "y")
+
+/-- `def bump(mut x: Int, y: Int) -> Int: …`, which returns early. -/
+private def bump : FunDecl :=
+  ⟨"bump", [⟨.mutable, "x", .int⟩, ⟨.read, "y", .int⟩], .int,
+    [.ifElse (.binary .lt y (.int 0)) [.ret (some y)] [], .assign (.var "x") (.binary .add x y), .ret (some (.binary .mul x y))],
+    none, false⟩
+
+private def programOf (body : List Stmt) : Program :=
+  { structs := [], funs := [bump, ⟨"main", [], .noneType, body, none, false⟩], order := [] }
+
+/-- Whether `p` passes the check. -/
+private def passes (p : Program) : Bool := Ended.program p
+
+/-- A loop that passes a variable `mut` and reads it after. -/
+private def counting : Program := programOf
+  [.decl "x" .int (some (.int 1)), .decl "y" .int none, .assign (.var "y") (.int 2),
+    .whileLoop (.binary .lt x (.int 9)) [.print [.call "bump" [x, y], x]],
+    .ifElse (.binary .and (.binary .gt x y) (.bool true)) [.expr (.call "bump" [y, .unary .neg x])] [.pass], .print [y]]
+
+/-- What the run of an explicit program prints and that of the program without its ends. -/
+private def prints (p : Program) : Outcome × Outcome := (runMain p 200, runMain (stripProgram p) 200)
+
+#guard (checkProgram counting).isOk
+#guard passes (elabProgram counting)
+#guard
+  let printed := Outcome.finished ["6 3", "10 5", "14 7", "18 9", "2"]
+  prints (elabProgram counting) == (printed, printed)
+
+/-- The expression `e` with the ends `ps` after it. -/
+private def ended (e : Expr) (ps : List Place) : Expr := if ps.isEmpty then e else .withDrops e [] [] ps
+
+/-- A program that prints `x + x`, the first `x` with the ends `a`, the second with `b` and both with `c`. -/
+private def twice (a b c : List Place) : Program := programOf
+  [.decl "x" .int (some (.int 1)), .print [ended (.binary .add (ended x a) (ended x b)) c]]
+
+/-- Whether the run of `p` is stuck. -/
+private def stuck (p : Program) : Bool := runMain p 200 matches .failed (.stuck _) _
+
+#guard passes (twice [] [] [])
+#guard passes (twice [] [] [.var "x"])
+-- An end before the second read, and one with it, while the first operand still waits to be read.
+#guard !passes (twice [.var "x"] [] []) && stuck (twice [.var "x"] [] [])
+#guard !passes (twice [] [.var "x"] []) && stuck (twice [] [.var "x"] [])
+-- The same end twice.
+#guard !passes (twice [] [.var "x"] [.var "x"]) && stuck (twice [] [.var "x"] [.var "x"])
+
+-- A loop that ends a variable in each of its rounds, and a read of a variable that has no value yet.
+#guard !passes (programOf [.decl "x" .int (some (.int 1)), .whileLoop (.bool true) [.drop (.var "x")]])
+#guard !passes (programOf [.decl "x" .int none, .print [x]])
+
+end MojoGrimoireTest.Soundness.EndedValues
