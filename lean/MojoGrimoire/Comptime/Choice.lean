@@ -44,6 +44,12 @@ def Rival.markers (st : State) (c : Rival) (bound : List (Name × Meaning)) : Ma
       | _, _ => false
     | _ => false
   let m := (st.source.markers.lookup c.key).getD {}
+  let size := c.params.findSome? fun p => match packTyName? p.ty with
+    | some t => match bound.lookup (paramName t) with
+      | some (.types _ ts _) => some ts.length
+      | _ => some 0
+    | none => none
+  let m := size.elim m (slotMarkers c.params · m)
   { m with
     slash := m.slash.map (· - c.skipped)
     star := m.star.map (· - c.skipped)
@@ -124,13 +130,15 @@ def ownSignatures (source : Program) (owner : Option Name) (fds : List FunDecl) 
     let many := fds.countP (·.name == fd.name) > 1
     { source := fd, key, sig, name := if many && sig != {} then s!"{fd.name}__of{i}" else fd.name }
 
+/-- The name of the declaration in `Program.markers` and `Program.defaults`. -/
+def Own.markerKey (o : Own) : Name := o.key.replace "#" "$"
+
 /-- The declaration of the struct `owner`, or of the file, with a name for each
 parameter in brackets that tells only its place: `$0`, `$1`, and so on. -/
 def Own.unnamed (source : Program) (owner : Option Name) (o : Own) : Declared :=
   let places := o.sig.params.zipIdx.map fun (p, i) => (p.name, Ty.struct s!"${i}")
   let ty := Ty.substStructs places
-  let key := (o.key.splitOn "#").headD "" ++ (((o.key.splitOn "#")[1]?).map ("$" ++ ·)).getD ""
-  { owner, line := 0, raises := o.source.raises, markers := (source.markers.lookup key).getD {}
+  { owner, line := 0, raises := o.source.raises, markers := (source.markers.lookup o.markerKey).getD {}
     decl := { o.source with result := ty o.source.result, params := o.source.params.map fun p => { p with ty := ty p.ty } } }
 
 /-- Whether the declaration of the struct `owner`, or of the file, repeats one of

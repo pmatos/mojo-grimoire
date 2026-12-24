@@ -101,9 +101,10 @@ def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
   else pure ()
 
 /-- Rejects the owned variable `v` where its value would be destroyed, when
-it holds one (`requireDeinitable`). -/
+it holds one (`requireDeinitable`). An argument for `*xs` is destroyed whatever
+its type (#1917). -/
 def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
-  if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  if v.access == .owned && !standsForPack v.name && initialized v.uninit [] then requireDeinitable prog v.ty v.name
   else pure ()
 
 /-- Rejects a variable that cannot end in its present state. Each direct

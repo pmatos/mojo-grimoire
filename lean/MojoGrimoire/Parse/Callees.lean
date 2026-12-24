@@ -56,8 +56,9 @@ def Callee.packFirst (c : Callee) (filled : List (Option Nat)) : List ((Param ×
 /-- The parameters `ps` of the declaration that `key` names in
 `Program.defaults`, each with what a call sees of it. -/
 def formalParams (prog : Program) (key : Name) (ps : List Param) : List (Param × Formal) :=
-  (ps.filter (·.conv != .out)).zip
-    (formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) ps)
+  let m := (prog.markers.lookup key).getD {}
+  let ps := m.pack.elim ps fun (i, _) => packWritten (·.name) i ps
+  (ps.filter (·.conv != .out)).zip (formals m ((prog.defaults.lookup key).getD []) ps)
 
 /-- Whether the default value `e` is one that is inferred as an argument is: no
 literal, and no `None`. -/
@@ -69,9 +70,9 @@ def computedValue : Expr → Bool
 /-- Whether a call by position of one of the declarations `cs` must be bound
 too: one has a parameter that such a call may not fill, or, among several,
 one that it may leave out, or one whose default value is inferred as an
-argument is (`computedValue`, #1689). -/
+argument is (`computedValue`, #1689), or takes any number of arguments. -/
 def marked (cs : List Callee) : Bool :=
-  cs.any fun c => c.brackets > 0 || c.params.any fun (_, p) =>
+  cs.any fun c => c.brackets > 0 || c.size.isSome || c.params.any fun (_, p) =>
     p.kind == .keyword || p.kind == .variadic || cs.length > 1 && p.default.isSome || p.default.any computedValue
 
 /-- The declarations that a call of the free function `f` may run. -/
@@ -84,7 +85,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   cands.map fun c =>
     let key := (decodeInstance c.name).elim c.name (·.1)
     let m := (prog.markers.lookup key).getD {}
-    { cand := c, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic }
+    { cand := c, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, size := m.pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, the receiver among their parameters. -/
@@ -94,7 +95,9 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
     | cs => cs
   let key (n : Name) := s ++ "." ++ n
   let static := (findStruct prog s).any (·.statics.contains m)
-  cands.map fun c => { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !static }
+  cands.map fun c =>
+    let pack := (prog.markers.lookup (key c.name)).bind (·.pack)
+    { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !static, size := pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, where `views` gives the archetype that `s` stands for, if any: the
@@ -117,6 +120,7 @@ def initCallees (prog : Program) (sd : StructDecl) : List Callee :=
   (initCandidates prog sd).zipIdx.map fun (c, i) => {
     cand := c
     copy := initCopy sd sd.name ((overloadIndex c.name).getD 0)
+    size := ((prog.markers.lookup (overloadName (sd.name ++ ".__init__") i)).bind (·.pack)).map (·.2)
     params := match written[i]? with
       | some fd => formalParams prog (overloadName (sd.name ++ ".__init__") i) fd.params
       | none => formalParams prog "" c.fd.params }

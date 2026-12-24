@@ -50,7 +50,7 @@ brackets: `arityMismatch`.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 4122995116520211813
+MojoGrimoire.Comptime.use 2063241084417412254
 
 MojoGrimoire.Comptime.construct 2405171770962575543
 
@@ -66,5 +66,5 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 11986337974997431361
+MojoGrimoire.Comptime.placeStep 1944232002638381827
 ```

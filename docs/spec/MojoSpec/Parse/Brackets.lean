@@ -14,10 +14,11 @@ open MojoSpecSite
 *Definition: arguments in brackets.*
 $$`\begin{array}{lcl}
 \mathit{args} & ::= & [\,] \mid [\mathit{arg}~(,~\mathit{arg})^*~,^?] \\
-\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *)
+\mathit{arg} & ::= & (x =)^?~(e \mid \mathit{type} \mid \_ \mid *) \mid *e
 \end{array}`
 An argument is a value or a type. What reads as both is a value. `_` leaves
-out one argument, and `*` those that are left. An argument may follow the
+out one argument, and `*` those that are left. `*ns` passes on all that a
+parameter `*ns` stands for. An argument may follow the
 name of its parameter and `=`. No name may be given twice.
 :::
 
@@ -59,7 +60,7 @@ MojoGrimoire.Parse.BracketArg 12919917359110622083
 
 MojoGrimoire.Parse.wholeArg 18066781991054506675
 
-MojoGrimoire.Parse.bracketArg 6113737772778120069
+MojoGrimoire.Parse.bracketArg 5553357322781719328
 
 MojoGrimoire.Parse.bracketArgs 9645783215740791762
 

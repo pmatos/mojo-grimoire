@@ -23,7 +23,7 @@ A call binds its arguments to the parameters of the declaration that it runs, or
 *Definition: the parameters that a call sees.* A declaration has its parameters
 with their kinds and default values. A call that gives each argument by
 position needs binding when a declaration it may run has a keyword-only
-parameter, a parameter `*xs`, parameters in brackets, or a default value that is no literal, or, among
+parameter, a parameter `*xs`, arguments for `*a: *Ts`, parameters in brackets, or a default value that is no literal, or, among
 overloads, any default value. `*xs` takes the arguments by position that are left
 when the parameters before it have theirs, and stands for as many parameters.
 :::
@@ -39,17 +39,17 @@ method that is not static comes before every other argument.
 ```pins
 MojoGrimoire.Parse.Callee 2432317655027178568
 
-MojoGrimoire.Parse.formalParams 8505673512058576311
+MojoGrimoire.Parse.formalParams 15365301328466641238
 
-MojoGrimoire.Parse.marked 15098775798923640234
+MojoGrimoire.Parse.marked 1597195120370303453
 
-MojoGrimoire.Parse.funCallees 4090687058897591248
+MojoGrimoire.Parse.funCallees 3095134327148630867
 
-MojoGrimoire.Parse.methodCallees 17337498547000891495
+MojoGrimoire.Parse.methodCallees 18319437925884166611
 
 MojoGrimoire.Parse.viewCallees 4279885200588883929
 
-MojoGrimoire.Parse.initCallees 79847762263417181
+MojoGrimoire.Parse.initCallees 10805457391207572803
 
 MojoGrimoire.Parse.computedValue 14423657968909081613
 

@@ -60,6 +60,7 @@ def visitedType (r : Reader) (sc : Scope) (e : Expr) : M Ty := do
       for a in args do
         let _ ← r.meaning sc .int a
       return .int
+  if let some (q, .types ..) ← heldBy? r sc e then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")
   match ← r.meaning sc .unknown e with
   | .value _ (.list u) | .value _ (.array u _) => pure u
   | .value _ .unknown => pure .int

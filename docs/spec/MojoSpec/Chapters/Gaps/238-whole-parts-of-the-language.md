@@ -48,9 +48,9 @@ be unrecognized.
   letters, digits and `_`
   ([#1740](https://github.com/pmatos/mojo-grimoire/issues/1740)).
 - Of the parameters that take any number of arguments
-  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): packs of
-  several types, `[*Ts: Copyable](*xs: *Ts)`, values in brackets,
-  `[*ns: Int]`, keywords, `var **k: Int`, and such a function used as a value.
+  ([#1917](https://github.com/pmatos/mojo-grimoire/issues/1917)): keywords,
+  `var **k: Int`, such a function used as a value, and all the arguments for
+  `*xs: *Ts` given to a function as one value.
 - A conversion by an `@implicit` initializer with parameters of its own in brackets,
   `def __init__[T: Copyable](out self, x: T)`, and two methods of a generic struct
   that have the same parameters for one type, such as `f(self, x: Int)` and

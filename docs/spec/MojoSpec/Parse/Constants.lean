@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.paramBound MojoGrimoire.Parse.markInferred MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
+:::readable MojoGrimoire.Parse.twoStars MojoGrimoire.Parse.ctParams MojoGrimoire.Parse.boundName MojoGrimoire.Parse.paramBound MojoGrimoire.Parse.markInferred MojoGrimoire.Parse.plainTypeParams? MojoGrimoire.Parse.ctClaims MojoGrimoire.Parse.addSignature
 *Definition: parameters in brackets.*
 $$`\begin{array}{lcl}
 \mathit{tparams} & ::= & [\,(\mathit{tparam}~,)^*~\mathit{tparam}^?\,] \\
@@ -19,7 +19,7 @@ $$`\begin{array}{lcl}
 \end{array}`
 The parameters before `//` take their arguments only from the types of a
 call's arguments, and those after `*`, or after a parameter `*ns`, only by
-name. Whether a single name after `:` is a trait or the type of a value
+name. So there is one `*` at most, and a parameter `*ns` has no default value. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A bound `K` may also be a function type that is
 not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
@@ -53,7 +53,7 @@ the `try`, and each is tried when those before it do not take the error.
 :::
 
 ```pins
-MojoGrimoire.Parse.ctParams 8792938530327420383
+MojoGrimoire.Parse.ctParams 2397525507531788025
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
 
@@ -82,4 +82,6 @@ MojoGrimoire.Parse.boundName 2835737795456299521
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 
 MojoGrimoire.Parse.handlers 9848611166754325890
+
+MojoGrimoire.Parse.twoStars 6543026915955548496
 ```

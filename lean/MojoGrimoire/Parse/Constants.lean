@@ -45,6 +45,9 @@ where
       let k ← boundName n
       if ← acceptSym "&" then pure (k :: (← names n)) else pure [k]
 
+/-- The error of a second `*` among parameters in brackets. -/
+def twoStars : String := "cannot have two '*' markers in the same parameter list"
+
 /-- Reads parameters in brackets after their `[`, up to their `]`. After `*`
 they take their arguments by name only, and the ones before `//` only from
 the arguments of the call. -/
@@ -58,8 +61,10 @@ def ctParams : Nat → CtKind → P (List CtParam)
     if (← atSym "*") && (← peek2) == some (.sym ",") then
       let _ ← next
       let _ ← next
+      if kind == .keyword then fail twoStars
       return ← ctParams n .keyword
     let variadic ← acceptSym "*"
+    if variadic && kind == .keyword then fail twoStars
     let x ← name
     let (bounds, ty) ← if ← acceptSym ":" then paramBound n else pure ([], .unknown)
     let default ← if ← acceptSym "=" then
@@ -69,6 +74,7 @@ def ctParams : Nat → CtKind → P (List CtParam)
           | .ok t => pure (some (typeValue t))
           | .error _ => throw e
       else pure none
+    if variadic && default.isSome then fail "variadic arguments must not have defaults"
     let p : CtParam := { kind := if variadic then .variadic else kind, name := x, bounds, ty, default }
     let more ← acceptSym ","
     unless more || (← atSym "]") do fail "expected `]`"

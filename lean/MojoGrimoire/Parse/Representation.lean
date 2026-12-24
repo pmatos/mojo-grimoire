@@ -51,9 +51,18 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 def unnamedRepr : Name := "$repr"
 
 /-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
-the type that the argument of `packHeadCall` tells (#1917). -/
+the type that the argument of `packHeadCall` tells, or of `*a: *Ts`, whose name
+and types its arguments tell (#1917). -/
 def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   guard (f == packHeadCall)
+  if let some (.str name, _) := args.get.head? then
+    let texts := args.get.tail.map fun (_, t) => match t with
+      | some (.array t _) => reprHead prog t
+      | _ => none
+    return if texts.all (·.isSome) then
+        let s := s!"{name}[{", ".intercalate (texts.map (·.getD ""))}]"
+        (.str s, some (.str s))
+      else (.call unnamedRepr [], some .string)
   let some (.array t _) := args.get.head?.bind (·.2) | none
   match reprHead prog t with
   | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))

@@ -60,6 +60,7 @@ $`\mathsf{missingExplicitDestruction}`, an error of the flow phase, named
 after the variable or `(expression temporary)`. Moving the value into
 another owner, `y = x^`, a `var` argument or a `return`, hands the
 obligation on.
+An argument for `*xs` may be destroyed whatever its bound is.
 :::
 
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
@@ -242,7 +243,7 @@ MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
 MojoGrimoire.Check.requireDeinitable 13083521147133275556
 
-MojoGrimoire.Check.checkAbandoned 10905996113296185918
+MojoGrimoire.Check.checkAbandoned 17573253300456951054
 
 MojoGrimoire.Check.checkJoinEnds 11395164994509622053
 ```

@@ -10,8 +10,59 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
+/-- What the declarations that a call of the name `f` may run have for an argument
+`*a`, or none for `String`, which writes its arguments (`spreadPacks`). -/
+def nameTargets (f : Name) : M (Option (List (Option PackTarget))) := do
+  if f == "String" then return none
+  let own := (← candidates f).map fun (_, fd, _) => packTarget? fd.params
+  let inits := ((← sourceStruct? f).map writtenInits).getD []
+  pure (some (own ++ inits.map fun fd => packTarget? (fd.params.drop 1)))
+
+/-- The type that a call of the name `f` makes a value of, if it does: a struct, or a
+type of the library. -/
+def isMade (f : Name) : M (Option Name) := do
+  let own := (← sourceStruct? f).isSome
+  pure (if own || (← candidates f).isEmpty && f.front.isUpper then some f else none)
+
+/-- What the methods named `m` have for an argument `*a`, or none for `write`
+(`spreadPacks`). -/
+def methodTargets (m : Name) : M (Option (List (Option PackTarget))) := do
+  if m == "write" then return none
+  pure (some ((← get).source.structs.flatMap fun sd => (sd.methods.filter (·.name == m)).map fun fd =>
+    packTarget? (if sd.statics.contains m then fd.params else fd.params.drop 1)))
+
+/-- The arguments `args` of what writes text, where `a` alone is written as a tuple
+is (`packText`). -/
+def writtenArgs (r : Reader) (sc : Scope) (args : List Expr) : M (List Expr) := do
+  let args ← spreadPacks r sc none args
+  args.mapM fun e => do
+    let .place q := e | pure e
+    let some m ← r.known sc q | pure e
+    if let some (_, es) := heldValues? m then return packText es
+    let .pack p n _ := m | pure e
+    -- An argument that gives no text is the error of the whole.
+    pure ((← unwritable sc (packPlaces p n)).elim (packText ((packPlaces p n).map .place)) .place)
+
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
+  if f == unpackCall then return .call f (← args.mapM (r.expr sc))
+  if let ([.place q], true) := (args, ["len", "repr", "String"].contains f && (sc.names.lookup f).isNone) then
+    if let some m@(.pack p n _) ← r.known sc q then
+      if f == "String" then return ← (← writtenArgs r sc args).headD (.int 0) |> r.expr sc
+      if f == "repr" then
+        if let some q ← unwritable sc (packPlaces p n) then return .call f [.place q]
+        let ts ← (packPlaces p n).mapM fun q => do pure ((← typeOf sc (.place q)).getD .unknown)
+        return packRepr p ts !(← get).checking
+      if sc.static then return ← erroneous sc (dynamicError (placeRoot q))
+      return (← packSize? m).getD (.int n)
+    if let some e := ((← r.known sc q).bind heldValues?).bind fun (t, es) => callOnValues f t es then return ← r.expr sc e
+    if f == "len" then
+      if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
+  let args ← if !args.any (· matches .call "$spread" _) then pure args else
+    let g := (bracketed? (.var f)).elim f (·.1)
+    match ← nameTargets g with
+    | none => writtenArgs r sc args
+    | targets => spreadPacks r sc targets args ((← isMade g).map Ty.struct)
   if f == ctValueCall then
     let [e] := args | outside "`comptime` with no value"
     return ← use sc "" (← r.meaning { sc with static := true } .unknown e)
@@ -89,6 +140,13 @@ member of a type that is a type itself creates a value: `Self.T()`. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
     (args : List Expr) : M Expr := do
   let call := Print.exprText 0 (.method p m args)
+  if let some pack ← r.known sc p then
+    if pack matches .types .. | .pack .. then
+      if m == "__len__" && args.isEmpty then return (← packSize? pack).getD (.int 0)
+      return ← erroneous sc (.unknownAttribute (placeRoot p) m)
+  let args ← match ← methodTargets m with
+    | none => writtenArgs r sc args
+    | targets => spreadPacks r sc targets args
   let args ← args.mapM (r.expr sc)
   let generic ← isOpenMethod m
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
@@ -141,6 +199,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if (dtypeName? e).isSome && (← sourceStruct? "DType").isNone then outside "a value of `DType`"
       .place <$> r.place sc p
   | .transfer p =>
+    if let .index q _ := p then
+      if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.transferFromElement p)
     match ← r.known sc p with
     | some .dynamic | none => .transfer <$> r.place sc p
     | some _ => erroneous sc (.transferFromConstant p)

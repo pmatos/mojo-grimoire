@@ -18,7 +18,7 @@ stands for the functions `f*0`, `f*1`, `f*2` and so on, where `f*n` has the $`n`
 parameters `xs*0` to `xs*(n-1)` in the place of `*xs`.
 :::
 
-:::readable MojoGrimoire.Core.packFirst
+:::readable MojoGrimoire.Core.packFirst MojoGrimoire.Core.packWritten
 *Rule: the order of a call's steps.* The arguments of a call are evaluated in
 the order of the text. Then those for `*xs` are converted and copied, in their
 order, and after them the others, in the order of the parameters. Only a
@@ -29,6 +29,12 @@ def f(l: A, *xs: A): ...
 
 f(1, 7, A(8), 9)  # makes A(8), then A(7), A(9), and last A(1)
 ```
+:::
+
+:::readable MojoGrimoire.Core.packTy MojoGrimoire.Core.packTyName? MojoGrimoire.Core.packSlot
+*Notation: arguments of several types.* The function that a call of one with
+`*a: *Ts` runs has the parameters `a*of0`, `a*of1` and so on, each with a type of
+its own.
 :::
 
 :::readable MojoGrimoire.Core.gatherName MojoGrimoire.Core.isGather MojoGrimoire.Core.elementName MojoGrimoire.Core.packHeadCall MojoGrimoire.Core.packTypeName MojoGrimoire.Core.unpackCall
@@ -63,4 +69,12 @@ MojoGrimoire.Core.packHeadCall 10231512047337172588
 MojoGrimoire.Core.packTypeName 1911976766942893577
 
 MojoGrimoire.Core.unpackCall 14139926300881468070
+
+MojoGrimoire.Core.packWritten 17025513296093632329
+
+MojoGrimoire.Core.packTy 8158246071796452033
+
+MojoGrimoire.Core.packTyName? 17205862736417845753
+
+MojoGrimoire.Core.packSlot 5083834548287444863
 ```

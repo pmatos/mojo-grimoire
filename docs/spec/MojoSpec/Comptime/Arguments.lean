@@ -10,13 +10,14 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.State.sizeValue MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.Found.addToPack MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.State.sizeValue MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
-argument that gives a parameter a value decides.
+argument that gives a parameter a value decides. For `*a: *Ts`, each argument
+gives `*Ts` one more type.
 
 `SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
 the lanes have the type `t` and `W` is declared with the type `SIMDLength`. A
@@ -69,6 +70,11 @@ value. A parameter that has none of them is `arityMismatch`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
 values, or be proved from the claims that are known where the call stands. A
 claim that does not hold is `violatedConstraint`.
+
+A parameter `*ns: Int` or `*Ts: K` takes all the arguments in brackets that the
+others leave, and there may be none. In `g[*ns]` it takes what a parameter of that
+kind stands for where the call is. This must then be all: `g[5, *ns]` is
+`badUnpack`, and so is `*ns` for a single parameter.
 :::
 
 ```pins
@@ -86,7 +92,7 @@ MojoGrimoire.Comptime.matchAll 5624205009082076937
 
 MojoGrimoire.Comptime.matchArg 11564582620652839639
 
-MojoGrimoire.Comptime.inferFrom 5345165052309885421
+MojoGrimoire.Comptime.inferFrom 18291385788784767161
 
 MojoGrimoire.Comptime.bracketed? 15595283724232416787
 
@@ -102,7 +108,7 @@ MojoGrimoire.Comptime.checkBounds 10200488990265247920
 
 MojoGrimoire.Comptime.argumentFor 8345487979063168822
 
-MojoGrimoire.Comptime.bindParams 12213079212522541228
+MojoGrimoire.Comptime.bindParams 7504712223026934796
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
@@ -111,4 +117,6 @@ MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
 MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.inferDefaults 11133422294378746226
+
+MojoGrimoire.Comptime.Found.addToPack 16196662054763140563
 ```

@@ -13,9 +13,12 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
 *Definition: parameters.*
 $$`\begin{array}{lcl}
-\mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~\mathit{type})^?~(=~e)^? \\
+\mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~{*}^?~\mathit{type})^?~(=~e)^? \\
 \mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref} \mid \mathsf{out} \mid \mathsf{deinit}
 \end{array}`
+
+In `*a: *Ts`, the arguments for `*a` have the types that `*Ts` stands for; only a
+parameter that takes any number of arguments has such a type.
 
 `imm` is $`\mathsf{read}`, as is a parameter without a convention, and
 `var` is $`\mathsf{owned}`. At the start of a parameter `read` is a
@@ -46,7 +49,7 @@ or end with `*`.
 ```pins
 MojoGrimoire.Parse.conv 1486768932477380311
 
-MojoGrimoire.Parse.params 16453817573545264970
+MojoGrimoire.Parse.params 7517498785638061443
 
 MojoGrimoire.Parse.originNames 1063137056581222404
 

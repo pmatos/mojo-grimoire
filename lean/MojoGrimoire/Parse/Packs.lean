@@ -67,7 +67,7 @@ def PackDecl.copy (prog : Program) (ds : List PackDecl) (d : PackDecl) (name : N
     let value := Stmt.decl b.bare .unknown (some (.call packValue.name []))
     let body := b.block prog 0 d.fd.body
     let body := if namedIn b.bare body then value :: body else body
-    let fd := { d.fd with name, params, body := all :: body }
+    let fd := { d.fd with name, params, body := all :: unusedBefore d.fd.params body ++ body }
     if d.fd.origin.any fun os => os.any fun o => o == x || o.startsWith (x ++ ".") then
       ({ fd with result := .struct packStruct.name, body := [value, .ret (some (.place (.var b.bare)))]
                  origin := if n == 0 then none else some [packCopy x 0] }, [])

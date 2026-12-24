@@ -46,7 +46,8 @@ def addTask (t : Task) : M Unit := do
 a stub for its body. -/
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDecl := do
   let sc : Scope := { names, within := { fd with body := [] }, static := true }
-  let params ← fd.params.mapM fun p => do pure { p with ty := ← r.ty sc p.ty }
+  let params ← (← withSlots r sc fd.params).mapM fun p => do
+    if standsForPack p.name && !isPack p.name then pure p else pure { p with ty := ← r.ty sc p.ty }
   let raises ← match fd.raises with
     | .error t => do pure (.error (← r.ty sc t))
     | raises => pure raises
@@ -55,7 +56,7 @@ def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) : M FunDec
 /-- The names in scope at the top of the body of `fd`: its arguments, then
 `names`. -/
 def bodyNames (fd : FunDecl) (names : List (Name × Meaning)) : List (Name × Meaning) :=
-  fd.params.map (fun p => (p.name, .dynamic)) ++ names
+  fd.params.map (fun p => (bareName p.name, .dynamic)) ++ names
 
 /-- The declarations that the default values `ds` name, and those that the
 default values of these name in turn, in the program `p`. -/
@@ -109,6 +110,7 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
   let source := (← get).source
   let out := (← get).out
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    let m ← withSlotMarkers r { names, within := declScope key } ps m
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
     modify fun st => { st with out := { st.out with decorators := st.out.decorators ++ [(place st.out, ds)] } }
@@ -232,8 +234,10 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   for (fd, k) in (sd.replacedInits.map (withSelf s)).zipIdx.reverse do
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
   if let some fd := sd.init.map (withSelf s) then addTask ⟨.init i, fd, bodyNames fd names, []⟩
+  -- A method with parameters in brackets has its own with each copy (`requestMethod`).
+  let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
   for key in declaredKeys source do
-    if key.startsWith (s ++ ".") then
+    if key.startsWith (s ++ ".") && !ownKeys.contains key then
       let own := x ++ (key.drop s.length).toString
       let own := if baseName key != s ++ ".__init__" then some own else
         (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
@@ -276,11 +280,13 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
   modify fun st => { st with instances := (key, tag) :: st.instances }
   let names := params ++ [("Self", Meaning.type (.struct x))]
   let fd := withSelf s fd
-  let slot ← addInit x (← stub r names (taggedInit tag fd))
+  let sig ← stub r names (taggedInit tag fd)
+  let slot ← addInit x sig
   addTask ⟨slot, fd, bodyNames fd names, []⟩
   let own := overloadName (s ++ ".__init__") k
+  let written := ((← get).source.markers.lookup own).getD {}
+  let m := taggedMarkers { fd with params := sig.params.dropLast } (← withSlotMarkers r { names, within := declScope own } fd.params written)
   modify fun st =>
-    let m := taggedMarkers fd ((st.source.markers.lookup own).getD {})
     { st with out := { st.out with markers := st.out.markers ++ [(taggedKey x tag st.out, m)] } }
   copyDefaults r own "" fd.params names (place := taggedKey x tag)
   pure tag
@@ -299,7 +305,9 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let owner := ((t.slot.owner st.out).bind fun x => st.structs.lookup x).elim "" (·.1)
   let types := ", ".intercalate ((t.source.params.filter (·.name != "self")).map (Print.tyText ·.ty))
   set { st with reading := t.slot :: st.reading, current := s!"{owner}.{t.source.name}({types})" }
-  let body ← r.block { names := t.names, within := { within with body := [] }, facts := t.facts } t.source.body
+  let sc : Scope := { names := t.names, within := { within with body := [] }, facts := t.facts }
+  let (names, ss) ← withPackNames r sc t.source.params t.source.body
+  let body ← r.block { sc with names } ss
   modify fun st => { st with out := setBody st.out t.slot body, reading := st.reading.erase t.slot, current }
 
 /-- Reads the bodies that wait, the next one first. -/

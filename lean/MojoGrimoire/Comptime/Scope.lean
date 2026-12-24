@@ -19,7 +19,11 @@ A `value` is known: the expression `e`, of the type `t`, gives it wherever
 it stands, with nothing to look up. A `later` constant is computed only when
 something uses it, from the scope of its own declaration. A `family` is a
 struct, a function or a constant that still needs arguments in brackets. A
-`dynamic` name is a variable of the running program. -/
+`dynamic` name is a variable of the running program. `types` are those that
+`*Ts` stands for, and `pack` the `size` arguments that the parameter `p`, `*a: *Ts`,
+takes. Where a declaration is checked for any number of them, `texts` holds
+the indices that its text uses, and there is one type and one argument for each
+(#1917). -/
 inductive Meaning where
   | value (e : Expr) (t : Ty)
   | type (t : Ty)
@@ -28,6 +32,8 @@ inductive Meaning where
       (within : FunDecl) (wrap : List Stmt → List Stmt)
   | family (name : Name)
   | dynamic
+  | types (name : Name) (ts : List Ty) (texts : List String)
+  | pack (p : Param) (size : Nat) (texts : List String)
 
 /-- Where an expression stands: the names in scope, innermost first; the
 function around it, with a stub for its body; how the statements before it

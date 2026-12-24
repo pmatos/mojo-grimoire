@@ -31,7 +31,6 @@ of its values, name one instance of it. So `P[1 + 2]` and `P[3]` are one type.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.Suffix 1107022202462447702
 
 MojoGrimoire.Comptime.suffixes 5713529761497055282
@@ -42,7 +41,7 @@ MojoGrimoire.Comptime.BracketArg.isOpen 13585262082921022524
 
 MojoGrimoire.Comptime.assignArgs 12022702801801561827
 
-MojoGrimoire.Comptime.meaningText 4031298599893971348
+MojoGrimoire.Comptime.meaningText 16052130176126217636
 
 MojoGrimoire.Comptime.settledTy 216217444116525697
 ```

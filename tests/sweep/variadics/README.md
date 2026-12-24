@@ -91,16 +91,29 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 7. `len(a)`, `a[i]` for an index known when the program is compiled, so
    inside `comptime for i in range(a.__len__())` (`pk_basic`,
    `pk_constidx*`, `pk_dynidx`). There is no loop over the values themselves
-   (`pk_for`). `print(*a)` and `String(*a, sep=", ")` pass it on, and so does
+   (`pk_for`). `Ts[i]` is the type of `a[i]`, also as a result type, and `len(Ts)`
+   and `Ts.length` are constants (`pk_t_*`). Two elements are two places for
+   exclusivity (`pk_m_*`). `print(a)` writes `(1, x)`, and `repr(a)` the types too
+   (`pk_p_*`). `a` as a whole can be named again (`ref b = a`), moved when it is
+   `var`, and given to a generic function (`pk_a_*`). `print(*a)` and `String(*a, sep=", ")` pass it on, and so does
    `g(0, *a, *a)` to another pack, among other arguments (`pk_fwd`,
    `pk_print`, `pk_string*`). `pk_recur` takes the first off with a function
-   `f(first, *rest)`.
+   `f(first, *rest)`. What takes `*a` must have the same ownership: a `var` pack
+   goes on as `*a^` and to a `var *b` only (`pk_u_*`, `pk_s_*`).
 
 8. Conventions and deaths are those of rules 1 and 3 (`pk_T*`, `pk_mv`,
-   `pk_mut*`).
+   `pk_mut*`), and also here the arguments for `*a` are copied before the others
+   (`co_pack_*`). They can be destroyed whatever the bound is (`lt_ex5`, `lt_ex6`).
+   One thing differs: the compiler destroys the elements of a `var *a` before the
+   call that is the last to use one of them runs, so that call reads a destroyed
+   value. That is a likely bug, with a draft
+   ([issue-1917-owned-pack-element](../../../docs/conformance/compiler-bugs/issue-1917-owned-pack-element.json)).
+   No program that shows it is recorded.
 
 9. `[*ns: Int]` takes values between the brackets: `len(ns)`, `ns[i]`, a
-   loop when the program runs, `print(ns)` (`vp_*`, `pr_params`).
+   loop when the program runs or is compiled, `print(ns)` (`vp_*`, `pr_params`).
+   `g[*ns]` and `g[*Ts]` pass all of them on, and must be all that the parameter
+   takes (`sb_*`).
 
 ### `var **k: X`
 
@@ -129,7 +142,7 @@ is `noMatchingInit`.
 
 These rejections are part of the rule but not recorded. The first three are
 errors of the declaration's text, which the model gives as syntax errors
-(tested in `MojoGrimoireTest`). The others wait for their part of the model.
+(recorded in `tests/parse/`). `**k` waits for its part of the model.
 
 | Program | Compiler's message | Class |
 | --- | --- | --- |
@@ -138,8 +151,11 @@ errors of the declaration's text, which the model gives as syntax errors
 | `out *a: Int`; `ref *a: Int` | 'out' convention must not be variadic; TODO: variadic isn't supported with 'ref' convention yet | syntax error |
 | `**k: Int` | variadic keyword arguments only support the 'var' convention | `badVariadic` |
 | `var **k: Int, b: Int` | '**' marker must be at end of argument list | `badVariadic` |
-| `*a: *Int`; `var **k: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | `badVariadic` |
-| an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `traitNotImplemented`, if it fits |
+| `*a: *Int`; `a: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | syntax error |
+| `[*ns: Int, *Ts: K]`; `[*Ts: K = Int]` | cannot have two '*' markers in the same parameter list; variadic arguments must not have defaults | syntax error |
+| an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `typeMismatch` |
+| `*a` for a pack with another bound | cannot unpack a pack of type 'Writable' into a call that expects a pack of type 'Copyable' | `typeMismatch` |
+| `g[5, *ns]` | invalid unpack in non-variadic parameter binding | `badUnpack` |
 | `def main(*a: Int)` | 'main()' does not accept parameters; remove the square brackets | `noMain` |
 | `f[Int](1, "x")` | expected 1 element in variadic pack, got 2 argument values | `arityMismatch` |
 | `f` with `*a` for a type `def(Int) -> Int` | expected at most 0 compile-time parameters, found 2 | `typeMismatch` |
@@ -162,16 +178,20 @@ passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
 functions, `co_` the order of conversions, `us_` larger programs, `rt_`
 returning elements, `ex_` overlap of arguments, `er_`
 declarations, `lt_` deaths, `kw_` `**k`, `pr_` printing, `random_` generated
-calls.
+calls, `random2_` and `random3_` generated programs, the last with packs, `sb_`
+values and types passed on in brackets, `co_lit_` a conversion beside a copy.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and rules 1 to 5 are modelled
+Steps 1 to 3 of #1917 are done, and rules 1 to 9 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- packs, `[*ns: Int]` and `**k`, rules 6 to 12 (`pk_*`, `vp_*`, `pr_pack`,
-  `kw_*`);
+- `**k`, rules 10 to 12 (`kw_*`);
+- all the arguments of a pack given on as one value (`pk_a_pass`), `None` among
+  them (`pk_b_none`), the text of a tuple's type among the types of a pack
+  (`pk_b_list`), `S[]` before a static method (`sb_b4`), and `in` or `List(…)` on
+  values in brackets (`vp_v20`, `vp_v23`);
 - a function with `*xs` as a value or as a type (`fv_*`), and nested functions
   (`nf_*`, #937);
 - comprehensions and `in` on `xs` (`ty_compr`, `ty_in`), `consume_elements`
@@ -181,4 +201,5 @@ lists the probes on which the model disagrees, by cause:
 - a value of the wrong type assigned to a subscript with several indices, and a
   member of one (`in_x_*`, `in_t*`, #1740);
 - a conversion beside a copy into a `var` parameter, which run in the order of
-  the parameters, where the model converts first (`co_a15`, `co_a16`, #1753).
+  the parameters, where the model converts first (`co_a15`, `co_a16`, `co_lit_*`,
+  `co_pack_*`, #1753).

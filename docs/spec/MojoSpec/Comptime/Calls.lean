@@ -19,6 +19,12 @@ may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 :::
 
+:::readable MojoGrimoire.Comptime.nameTargets MojoGrimoire.Comptime.isMade MojoGrimoire.Comptime.methodTargets MojoGrimoire.Comptime.writtenArgs
+*Definition: what takes `*a`.* In `g(*a)`, any declaration named `g` that has a
+parameter for any number of arguments may take `*a`; `print`, `String` and
+`write` write each argument.
+:::
+
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
@@ -34,11 +40,19 @@ MojoGrimoire.Comptime.staticOpen 8146280549940479781
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 12366133057273525646
+MojoGrimoire.Comptime.methodCall 10732932833960507949
 
 MojoGrimoire.Comptime.methodStep 3402972861620306480
 
-MojoGrimoire.Comptime.callStep 6449722546184249058
+MojoGrimoire.Comptime.callStep 3703969290888299875
 
-MojoGrimoire.Comptime.exprStep 12242452315053845009
+MojoGrimoire.Comptime.exprStep 4412010457981982472
+
+MojoGrimoire.Comptime.nameTargets 14250238993217157912
+
+MojoGrimoire.Comptime.isMade 7021871328508285679
+
+MojoGrimoire.Comptime.methodTargets 6851787726457256612
+
+MojoGrimoire.Comptime.writtenArgs 9562297388835965466
 ```

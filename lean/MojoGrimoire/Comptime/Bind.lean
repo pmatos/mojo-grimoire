@@ -81,7 +81,8 @@ def meaningText (table : Name → Option Norm) : Meaning → String
   | .type t => Print.tyText t
   | .traits ks => " & ".intercalate ks
   | .later k .. | .family k => k
-  | .dynamic => "?"
+  | .types _ ts _ => ", ".intercalate (ts.map Print.tyText)
+  | .dynamic | .pack .. => "?"
 where
   /-- The text of a value, without the conversions that give its type. -/
   valueText : Expr → String

@@ -86,6 +86,10 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
     let receiver := first && !init && c != .out
     if selfTy.isSome && first && packOf? x == some "self" then fail "'self' argument must not be variadic"
     let t ← if ← acceptSym ":" then do
+        if ← acceptSym "*" then
+          if (packOf? x).isNone then fail "variadic unpacking with '*' requires a variadic argument"
+          let .struct s ← type n | fail "expected the name of types after `*`"
+          pure (packTy s) else
         match ← someType with
         | some t => pure t
         | none => type n

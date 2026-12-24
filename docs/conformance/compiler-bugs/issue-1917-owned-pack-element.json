@@ -1,0 +1,37 @@
+{
+  "issue": 1917,
+  "title": "an element of an owned pack, `var *args: *Ts`, is destroyed before the call that it is passed to runs, so the call reads freed memory",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show(xs: Some[Writable]):\n    var other = List[Int](length=40, fill=7)\n    print(xs)\n    print(other[0])\n\n\ndef f[*Ts: Writable](var *args: *Ts):\n    show(args[0])\n\n\ndef main():\n    f(List[Int](length=40, fill=3))\n",
+  "compiler": "prints forty times 7, the content of the other list, and then `7`, at the default level and with -O0: the elements of `args` are destroyed after `args[0]` is evaluated and before `show` runs, and `other` gets the freed memory",
+  "fixed": "prints `[3, 3, …, 3]` with forty elements, then `7`: `args` lives until the call that reads its element has returned, as with `var *args: List[Int]`",
+  "model": "keeps the arguments for `*args` until the last statement that uses one of them has run, so it prints the forty 3",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] Elements of an owned `VariadicPack` (`var *args: *Ts`) are destroyed before the call they are passed to runs (use after free)\n\n### Bug description\n\nWhen a function takes a pack by `var`, and an element is passed on to another function, the pack and all its elements are destroyed as soon as the last `args[i]` has been evaluated, before the function that receives the element runs. That function then reads a destroyed value. With a type that owns heap memory it reads freed memory, without an error.\n\n### Steps to reproduce\n\n```mojo\ndef show(xs: Some[Writable]):\n    var other = List[Int](length=40, fill=7)\n    print(xs)\n    print(other[0])\n\n\ndef f[*Ts: Writable](var *args: *Ts):\n    show(args[0])\n\n\ndef main():\n    f(List[Int](length=40, fill=3))\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\n`args` lives until `show(args[0])` has returned, so this prints a list of forty 3, then `7`.\n\n### Actual behavior\n\nIt prints a list of forty 7, then `7`: `other` got the memory of the list that `xs` still refers to. It is the same with `-O0`.\n\nA type with a destructor that prints shows the order, and that a homogeneous `var *args` is not affected:\n\n```mojo\nstruct Loud(Movable, Writable):\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"deinit\", self.n)\n\n\ndef use(x: Some[Writable]):\n    print(\"use\", x)\n\n\ndef f[*Ts: Writable](var *args: *Ts):\n    use(args[0])\n\n\ndef g(var *args: Loud):\n    use(args[0])\n\n\ndef main():\n    f(Loud(1))\n    print(\"--\")\n    g(Loud(2))\n```\n\nThis prints\n\n```text\ndeinit 1\nuse Loud(n=1)\n--\nuse Loud(n=2)\ndeinit 2\n```\n\nwhere the first two lines should be the other way round.\n\nA method called on the element, `args[0].show()`, and `use(args[0], args[1])` do the same. With a read pack, `*args: *Ts`, the values belong to the caller and nothing is wrong. Another use of `args` after the call, such as `_ = args`, avoids it.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-24, checked read-only: searches of modular/modular's issues for `VariadicPack` (31 results), for variadic parameters with destroyed values, lifetimes and use after free find no report of it. The nearest are #6707, a stale read through an `UnsafePointer`, closed, and #3559, closed."
+  },
+  "notes": [
+    "2026-12-24: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probes of packs for the model of #1917. The programs that show it are not recorded among the probes, since what they print is what freed memory holds."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "an owned value that is destroyed before its last use has ended goes against the language's own rule on lifetimes; only Modular can confirm the cause"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "prints forty times 7; no newer nightly was run"
+  }
+}

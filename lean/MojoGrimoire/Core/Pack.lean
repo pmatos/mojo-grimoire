@@ -39,9 +39,28 @@ def packFirst {α : Type} (name : α → Name) (receiver : Bool) (ps : List α) 
   let (xs, others) := ps.partition fun p => standsForPack (name p)
   held ++ xs ++ others
 
+/-- The parameters `ps`, whose names `name` gives, in the order of the text, where those that stand for `*xs`
+come after `i` others (`packFirst`). -/
+def packWritten {α : Type} (name : α → Name) (i : Nat) (ps : List α) : List α :=
+  let (xs, others) := ps.partition fun p => standsForPack (name p)
+  others.take i ++ xs ++ others.drop i
+
 /-- Whether the parameter `x` is `*xs`, or stands for it in the copy for one
 argument, which keeps the name of the function. -/
 def isPack (x : Name) : Bool := x.startsWith "*" || x.endsWith "*0"
+
+/-- The type of the parameter `*a: *Ts`, whose arguments have the types that `*Ts`
+stands for, one each. -/
+def packTy (t : Name) : Ty := .struct ("*" ++ t)
+
+/-- The name `Ts` in the type of a parameter `*a: *Ts` (`packTy`). -/
+def packTyName? : Ty → Option Name
+  | .struct s => if s.startsWith "*" then some (s.drop 1).toString else none
+  | _ => none
+
+/-- The name of the parameter that takes the argument for `*x` at `k`, when each has
+a type of its own. -/
+def packSlot (x : Name) (k : Nat) : Name := x ++ "*of" ++ toString k
 
 /-- The function that gives the arguments of `*xs` as one array, in the copy
 `f`: a reference to all of them, which its result names. -/

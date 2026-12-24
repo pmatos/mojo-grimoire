@@ -128,7 +128,6 @@ Steps 1 to 3 of #1917 are done, and the model follows the rule for functions,
 methods and initializers. [behind.json](behind.json) lists the probes on which it disagrees. They
 need something that it does not have yet:
 
-- packs of several types, `[*Ts: Trait]`, and `[*ns: Int]`;
 - conversions by an `@implicit` initializer with parameters in brackets (`in_i_*`): which
   argument one converts is known only after the pass that copies it;
 - the initializer that `Defaultable` gives (`in_d*`, `in_trait_def`), and a trait that

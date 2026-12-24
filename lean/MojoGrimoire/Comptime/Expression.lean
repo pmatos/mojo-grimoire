@@ -38,10 +38,11 @@ def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
     if t == dtypeTy then outside "a value of `DType`"
     if sc.static || madeImplicitly (← get).out t then pure e
     else erroneous sc (.notMaterializable t)
-  | .type _ | .traits _ => erroneous sc (.valueAsType x)
+  | .type _ | .traits _ | .types .. => erroneous sc (.valueAsType x)
   | .family g => erroneous sc (.arityMismatch g 0 0)
   | .later k .. => outside s!"the constant `{k}`"
   | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
+  | .pack .. => if sc.static then erroneous sc (dynamicError x) else outside s!"`{x}` as a value, which holds arguments of several types"
 
 /-- The callee that makes a value of the type `t`, with its arguments. -/
 def construct (t : Ty) (args : List Expr) : Expr :=
@@ -186,6 +187,8 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .var x => pure (.var x)
     | .field q k => pure (.field (← r.place sc q) k)
     | .index q i => do
+      if let some (.pack a n texts) ← r.known sc q then
+        return .var (packSlot (bareName a.name) (← packIndex r sc n texts i))
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))

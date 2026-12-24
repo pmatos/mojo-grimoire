@@ -2,6 +2,7 @@ import MojoGrimoire.Comptime.Request
 import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Comptime.Packs
 
 /-!
 The values of parameters in brackets: given in brackets, or else inferred
@@ -29,6 +30,14 @@ structure Found where
 /-- `m` as the value of the parameter `x`, unless it is not open or has one. -/
 def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
   if f.names.contains x && (f.got.lookup x).isNone then { f with got := f.got ++ [(x, m)] } else f
+
+/-- `t` as the type of one more argument for `*a: *x`, unless `x` is not open. -/
+def Found.addToPack (f : Found) (x : Name) (t : Ty) : Found :=
+  if !f.names.contains x then f else
+  let ts := match f.got.lookup x with
+    | some (.types _ ts _) => ts
+    | _ => []
+  { f with got := f.got.filter (·.1 != x) ++ [(x, .types x (ts ++ [t]) [])] }
 
 /-- The parameter that the name `x` in the type of an argument is: `n`, or
 `Self.n` in a struct. -/
@@ -227,12 +236,35 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let mut bound : List (Name × Meaning) := []
   for (p, es) in given do
     match p.kind, es with
+    | .variadic, [.call "$spread" [e]] =>
+      let .place q := e | reject sc .badUnpack
+      let some m ← r.known static q | reject sc .badUnpack
+      let types := (← paramTy r (own bound) p).isNone
+      match m with
+      | .types _ ts _ => if !types then reject sc (.typeMismatch .int .unknown) else
+        ts.forM (checkBounds r sc p)
+        bound := bound ++ [(p.name, .types p.name ts [])]
+      | .value _ t => if types || t matches .array .. then reject sc (.typeMismatch .unknown t) else
+        bound := bound ++ [(p.name, m)]
+      | _ => reject sc .badUnpack
     | .variadic, es =>
+      if es.any (· matches .call "$spread" _) then reject sc .badUnpack
+      let one ← paramTy r (own bound) p
+      if one.isNone then
+        -- What the brackets do not give, the arguments for `*a: *Ts` do.
+        if es.isEmpty then continue
+        let ts ← es.mapM fun e => do
+          match ← argumentFor r static (own bound) { p with kind := .either } e with
+          | .type t => pure t
+          | _ => reject sc (.typeMismatch (.struct "AnyType") .unknown)
+        bound := bound ++ [(p.name, .types p.name ts [])]
+        continue
       let ms ← es.mapM (argumentFor r static (own bound) { p with kind := .either })
-      let t := (ms.head?.bind fun | .value _ t => some t | _ => none).getD .int
+      let t := (ms.head?.bind fun | .value _ t => some t | _ => none).getD (one.getD .int)
       let es := ms.filterMap fun | .value e _ => some e | _ => none
       -- Of no type, so that a use of it makes it whatever its type.
       bound := bound ++ [(p.name, .value (.list (.array t es.length) es) .unknown)]
+    | _, .call "$spread" _ :: _ => reject sc .badUnpack
     | _, e :: _ => bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
     | _, [] => pure ()
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone
@@ -248,9 +280,12 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         | none => checkBounds r sc p t
         | some e => if ((checkBounds r sc p t).run (← get)) matches .error (.rejected _) then reject sc e
         pure (.type t)
+      | none, some (.types x ts _), _ => do
+        ts.forM (checkBounds r sc p)
+        pure (.types x ts [])
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
-      | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
+      | none, none, none => if p.kind == .variadic then pure (.types p.name [] []) else reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
     all := all ++ [(p.name, m)]
   for c in sig.claims do
     let claim ← r.expr (own all) c
@@ -285,7 +320,10 @@ def inferFrom (sc : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found :=
   let st ← get
   let mut f := f
   for (p, e) in filled do
-    if f.got.length == f.names.length then break
+    if let some t := packTyName? p then
+      f := f.addToPack (paramName t) (((← typeOf sc e).map settledTy).getD .unknown)
+      continue
+    if f.names.all fun x => (f.got.lookup x).isSome then continue
     if let some u ← typeOf sc e then
       -- A literal `[e₁, …]` is a list where a list is expected.
       let u := match p, e, u with

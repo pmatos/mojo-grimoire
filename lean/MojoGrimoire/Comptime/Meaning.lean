@@ -142,6 +142,7 @@ def functionValue (r : Reader) (g : Name) : M Meaning := do
 
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
+  if let (.types _ ts texts, [(none, i)]) := (m, args) then return ← typeAt r sc ts texts i
   let .family g := m | reject sc (.arityMismatch "" 0 args.length)
   let p := (← get).source
   if p.structs.any (·.name == g) then
@@ -176,6 +177,10 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
   match m with
+  | .types x .. => match k, ← packSize? m with
+    | "length", some n => pure (some (.value n .int))
+    | _, _ => reject sc (.unknownAttribute x k)
+  | .pack p .. => reject sc (.unknownAttribute (bareName p.name) k)
   | .type t => match ← memberOf t k with
     | some m => some <$> force r sc m
     | none => pure none
@@ -230,9 +235,14 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
     | some m => memberMeaning r sc m k
   | .index (.var g) i => match ← headOf r sc g with
     | some m => match ← force r sc m with
-      | m@(.family _) => some <$> applied r sc m [(none, i)]
+      | m@(.family _) | m@(.types ..) => some <$> applied r sc m [(none, i)]
       | _ => pure none
     | none => pure none
+  | .index (.field (.var s) x) i => match sc.names.lookup s with
+    | some (.type _) => match ← r.known sc (.field (.var s) x) with
+      | some m@(.types ..) => some <$> applied r sc m [(none, i)]
+      | _ => pure none
+    | _ => pure none
   | _ => pure none
 
 /-- One step of finding what an expression is at compile time, where the type
@@ -269,7 +279,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | .place p => match ← r.known sc p with
     | some m@(.value _ u) => if t == .unknown || t == u then return m
     | some m@(.family _) => return m
-    | some .dynamic => reject sc (dynamicError (placeRoot p))
+    | some .dynamic | some (.pack ..) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x => if preludeTraits.contains x then return .traits [x]
       | _ => pure ()
@@ -284,7 +294,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)
-    | some (.value ..) => reject sc (.valueAsType s)
+    | some (.value ..) | some (.types ..) => reject sc (.valueAsType s)
     | _ => pure t
   | .list u => .list <$> r.ty sc u
   | .array u n => (.array · n) <$> r.ty sc u
