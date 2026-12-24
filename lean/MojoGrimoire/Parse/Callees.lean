@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.Quick.Overloads
 import MojoGrimoire.Check.TraitDecls
 
 /-!

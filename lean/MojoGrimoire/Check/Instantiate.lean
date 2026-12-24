@@ -328,6 +328,7 @@ and derived field comparisons. Then no function that is always inlined may
 call itself (`checkInlining`), and what the calls of C functions pass comes
 last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
+  let ir := ir.indexed
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
   let bodies := declared ++ synthesizedDestructors decls ++ derivedEqualities decls
@@ -378,12 +379,15 @@ def checkProgram (prog : Program) : Except Rejection Unit :=
 /-- Checks source terms and returns the same elaboration used by the
 instantiation pass. Rejection in the type or flow phase needs no elaboration. -/
 def checkedElaboration (prog : Program) : Except Rejection Program :=
+  let prog := prog.indexed
   let bodies := Thunk.mk fun _ => elabProgram prog
   (checkTiers prog bodies false).map fun _ => bodies.get
 
 /-- The checked pipeline has the existing source verdict and supplies its
 elaboration on success. -/
 theorem checkedElaboration_eq (prog : Program) :
-    checkedElaboration prog = (checkProgram prog).map (fun _ => elabProgram prog) := rfl
+    checkedElaboration prog = (checkProgram prog).map (fun _ => elabProgram prog) := by
+  simp only [checkedElaboration, Program.indexed_eq]
+  rfl
 
 end MojoGrimoire.Check

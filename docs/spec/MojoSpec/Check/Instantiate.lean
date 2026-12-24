@@ -156,7 +156,7 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 11831296173471069116
+MojoGrimoire.Check.checkInstBodies 13762568795785592570
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
@@ -167,6 +167,10 @@ MojoGrimoire.Check.checkProgramAs 15640291473189876333
 MojoGrimoire.Check.checkProgram 16345751021748880262
 
 MojoGrimoire.Check.checkedElaboration 1378460266384543723
+
+MojoGrimoire.Check.checkProgram 6147689488679271285
+
+MojoGrimoire.Check.sourceBodies 15351563697874847144
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
