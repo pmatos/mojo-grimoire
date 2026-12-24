@@ -167,7 +167,7 @@ theorem writtenParts_eq {operand : Expr → EvalM Operand} {load : Operand → E
       writtenEnd call none vs) := by
   unfold writtenParts
   rw [e]
-  simp only [Bool.false_eq_true, ite_false, pure_bind, bind_pure]
+  simp only [pure_bind, bind_pure]
   rfl
 
 theorem writtenEnd_flat {vs : List (String ⊕ (Value × Option Bool))} {ws : List Value} (e : Each Shows vs ws) :
