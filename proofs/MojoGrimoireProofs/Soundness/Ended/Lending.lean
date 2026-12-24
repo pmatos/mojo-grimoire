@@ -128,7 +128,14 @@ theorem lendStep {n : Nat} (M : MadeOk q n) {c : Name} {p : Parts} (ty : prm.ty 
   obtain rfl := funext er; obtain rfl := funext fun N => funext (er' N)
   have noRef : prm.conv ≠ .ref := by rw [conv]; decide
   obtain ⟨reg, reg', -⟩ := lent_param ty conv parts
-  simp only [prepare_frame plain noRef]
+  have still : a.movedVar? = none ∧ (stripExpr a).movedVar? = none := by
+    rw [lend.eq_def] at acc
+    split at acc
+    · rw [stripExpr]; exact ⟨rfl, rfl⟩
+    · obtain ⟨_, is, -, strip⟩ := made_shape acc
+      rw [strip]
+      cases is <;> exact ⟨rfl, rfl⟩
+  simp only [prepare_frame plain noRef still.1, prepare_frame plain noRef still.2]
   refine Sim.framed _ _ ?_
   rw [lend.eq_def] at acc
   split at acc

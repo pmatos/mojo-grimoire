@@ -277,11 +277,17 @@ theorem evalArgs_typed {prog : Program} {vars : List VarState} {env : Env} {call
         | elem found access list _ init _ =>
           obtain ⟨loc, _, _, ⟨_, lookup⟩, -, -⟩ := frame.lookupList found access list (init trivial)
           simp [intElemAt, Interp.placeTy, lookup, varBinding, list, Ty.isNum]
+    have still : a.movedVar? = none := by
+      by_cases borrowed : Forwarded prog vars a prm
+      · obtain ⟨-, p, x, _, rfl, -⟩ := borrowed; rfl
+      · have typedA := typed a prm (by simp) borrowed
+        generalize prm.ty = t at typedA
+        cases typedA <;> rfl
     have notRef : prm.conv ≠ .ref := by
       rcases each prm (.head _) with param | param
       · rcases (scalarParam_parts param).1 with h | h | h <;> simp [h]
       · simp [(passedByValue_struct param).2]
-    refine RunsAs.executes (argsOrder setter notRef (P := fun p s =>
+    refine RunsAs.executes (argsOrder setter notRef still (P := fun p s =>
         PendingAt prog env s.store prm p ∧ Overwrites env m.store s.store ∧
         placeLocs [prm] [p] = (mutNames [a] [prm]).map (cellOf env) ∧
         (∀ l ∈ pendingTemps [p], m.store.size ≤ l ∧ l < s.store.size))

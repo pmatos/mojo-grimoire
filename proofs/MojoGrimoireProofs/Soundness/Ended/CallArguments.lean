@@ -69,7 +69,7 @@ theorem argsStep {f : Name} (plain : calleeMethod f = none) (args : List Expr) :
             rw [stripExprs, stripExpr, stripPlace]
             simp only [evalArgs_cons]
             refine Sim.bind (Q := fun p P s' S' => p = .arg (.place b.ref) ∧ P = .arg (.place b.ref) ∧ s' = s ∧ S' = S) (Sim.level ?_) ?_
-            · simp only [prepare_frame plain noRef, prepare_mut conv]
+            · simp only [prepare_frame plain noRef (a := .place (.var x)) rfl, prepare_mut conv]
               refine Sim.framed _ _ ?_
               exact Sim.apart ((ownPlaceRef look n).and fun r st e => .pure (P := fun (p :
                 Pending) s' => p = .arg (.place b.ref) ∧ s' = s)
