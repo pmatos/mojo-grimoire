@@ -184,8 +184,8 @@ structure State where
   moves : List Rejection := []
   nestedFuns : List Name := []
   /-- The functions inside the functions being read: the one around each, its
-  name, and the types of its parameters. -/
-  nestedTypes : List (Name × Name × List Ty) := []
+  name, the types of its parameters, and whether it is a closure. -/
+  nestedTypes : List (Name × Name × List Ty × Bool) := []
   /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
   conforms : List (String × Name × Name) := []
   /-- The traits that a claim gives to the archetype of a type parameter. -/

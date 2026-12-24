@@ -15,7 +15,9 @@ open MojoSpecSite
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
+parameters. Neither may use an argument of the call (`valueAsType`). A
+parameter of the type `SIMDLength` stands as an unknown number. In the body, the
+claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.widen MojoGrimoire.Comptime.withFacts MojoGrimoire.Comptime.conditionClaim
@@ -29,9 +31,17 @@ is known. Where `conforms_to(T, K)` is known, `T` has what `K` promises.
 of a claim stand where the declaration does.
 :::
 
+:::readable MojoGrimoire.Comptime.onlyOnce
+*Rule: one name, one closure.* Two functions with one name inside one function are
+`duplicate` when their parameters have the same types, and two closures always
+are. It does not matter that they stand in separate blocks.
+:::
+
 ```pins
 
-MojoGrimoire.Comptime.unknownParams 5891001257928626262
+MojoGrimoire.Comptime.onlyOnce 8203426722464964622
+
+MojoGrimoire.Comptime.unknownParams 171112718454060114
 
 MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
@@ -39,7 +49,7 @@ MojoGrimoire.Comptime.widen 8705453441604879001
 
 MojoGrimoire.Comptime.withFacts 16323363837926962858
 
-MojoGrimoire.Comptime.conditionClaim 428247077656817201
+MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 

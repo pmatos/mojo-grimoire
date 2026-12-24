@@ -221,20 +221,24 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 - `lc_*`: closures with list comprehensions and views of a text. A name that a
   comprehension binds is its own, in the body of a closure too, and a `lambda`
   in a comprehension may capture it.
+- `pm_*`: closures with `match`, `if case` and `while case`, templates and
+  vectors. A name that a pattern gives to a part is captured like a variable,
+  and in a body it hides a variable of the same name outside.
 - `r_*`: the random functions.
 
 ## Status
 
-Steps 1 to 4 of the loop are done. The model agrees with 1,021 of the 1,041
+Steps 1 to 4 of the loop are done. The model agrees with 1,072 of the 1,093
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other 20 are in the `behind.json` of their folder:
+The other 21 are in the `behind.json` of their folder:
 
-- 5 use a form that the model reads as a syntax error, and the compiler gives
-  another error: a convention or a type in a capture list
+- 6 use a form that the model reads as a syntax error. The compiler gives
+  another error for five of them: a convention or a type in a capture list
   (`cl_deinit`, `cl_out`, `cl_typed`, `de_q15`) and a struct inside a function
-  (`de_struct_inside`).
+  (`de_struct_inside`). It accepts a function type with parameters of its own
+  in brackets, `def[N: Int](Int) -> None` (`fk_brackets`).
 - 9 differ in the settled rules, and most of them without a closure too:
   when a value that is given to an owner at its last use runs its move
   initializer (`cc_copy_last_use`, `cc_copy_later`, `mk_copy_beside_outer`,

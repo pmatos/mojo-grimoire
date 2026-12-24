@@ -123,13 +123,8 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
     | .inr e => do
       let (t, body) ← lambdaBody r names [] fd e
       pure ((typeName "result", .type t) :: names, { fd with result := .struct (typeName "result"), body })
+  if named then onlyOnce r sc names fd h.name false
   let st ← get
-  if named && st.checking then
-    let around := (st.reading.head?.map (·.place st.out)).getD ""
-    let ts := (← stub r names fd).params.map (·.ty)
-    if st.nestedTypes.any fun (a, f, us) => a == around && f == h.name && us == ts then
-      reject sc (.duplicate h.name)
-    modify fun st => { st with nestedTypes := (around, h.name, ts) :: st.nestedTypes }
   let i := st.source.funs.length
   let k := st.source.funs.countP (·.name == g)
   modify fun st => { st with
@@ -338,6 +333,7 @@ def makeClosure (r : Reader) (sc : Scope) (h : NestedHead) (list : List Capture)
   let block := sc.names.take (sc.names.length - sc.around)
   if (block.lookup h.name).isSome then reject sc (.duplicate h.name)
   let cs ← capturedBy sc list (blockUses (h.name :: h.params.map (·.name)) body)
+  onlyOnce r sc (innerNames sc []) ⟨h.name, h.params, h.result, [], h.origin, h.raises⟩ h.name true
   -- The variable of a loop over numbers is the loop's: a closure changes a copy.
   let counters := (cs.filter fun v => v.way == .mut && (loopOf sc v.place)).map (·.name)
   let n ← nextNumber

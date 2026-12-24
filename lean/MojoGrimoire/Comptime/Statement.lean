@@ -154,7 +154,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     if (sc.names.lookup x) matches some (.held _) then reject sc (.duplicate x)
     let init := init.map (withTypes t)
     let t ← r.ty { sc with static := true, open_ := init.isSome } t
-    let init ← init.mapM (r.expr sc)
+    let init ← init.mapM (if t == .int then asInt r sc else r.expr sc)
     let read := simple (.decl x t init)
     pure { read with scope := read.scope.dynamics [x] }
   | .refDecl x e =>
@@ -204,7 +204,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if (← r.known sc p) matches some (.value ..) then return { out := [], scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do pure (simple (.print (← es.mapM (r.expr sc))))
-  | .ret e => do pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
+  | .ret e => do pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
   | .ifElse (.call "$def" head) body _ => do
     let some h := NestedHead.ofExprs? head | outside "a function with a head that no text gives"
     nestedStep r sc h body

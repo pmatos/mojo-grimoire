@@ -23,13 +23,6 @@ the main one imports it is checked only where something uses it.
 ```pins
 
 
-MojoGrimoire.Comptime.widen 8705453441604879001
-
-MojoGrimoire.Comptime.withFacts 16323363837926962858
-
-MojoGrimoire.Comptime.conditionClaim 1870864407755693301
-
-MojoGrimoire.Comptime.errorStmt 1357262150539369039
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
 MojoGrimoire.Comptime.declaredStep 6902766704232818722

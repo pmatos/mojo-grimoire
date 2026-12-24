@@ -62,7 +62,8 @@ as an overload of the synthesized one, `mut`, `var` beside `mut` and any
 `ref` included. Appendix A lists the `mut` overloads whose fields are each
 an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None` as a divergence. A struct
 repeats it when it is `@fieldwise_init` and one of its initializers,
-in declaration order, equals it.
+in declaration order, equals it. The initializer that the cases of an `enum` or
+a `union` use is not one that a program can repeat.
 :::
 
 ```pins
@@ -88,7 +89,7 @@ MojoGrimoire.Check.memberCallError 3552758324668195594
 
 MojoGrimoire.Check.repeatsFieldwise 6509758633838644828
 
-MojoGrimoire.Check.repeatedFieldwise 2880763102665129693
+MojoGrimoire.Check.repeatedFieldwise 11655077693779067147
 
 MojoGrimoire.Check.turnedDecl 16402837330960697362
 ```

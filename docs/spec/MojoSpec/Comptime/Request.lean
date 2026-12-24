@@ -32,8 +32,8 @@ of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
-trait promises, come with it; any other method is reached when something calls
-it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+trait promises, come with it, and so do the cases of an `enum` or a `union`; any
+other method is reached when something calls it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
 :::
 
@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.stub 7248453679469731017
 
 MojoGrimoire.Comptime.bodyNames 12644834369614107284
 
-MojoGrimoire.Comptime.requestFun 16907556634178888853
+MojoGrimoire.Comptime.requestFun 14365359061412683930
 
 MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
@@ -66,11 +66,11 @@ MojoGrimoire.Comptime.installMethod 10328844475858840414
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 2090501621467256446
+MojoGrimoire.Comptime.requestStruct 3347871934716531663
 
-MojoGrimoire.Comptime.requestMethod 1864250225509286842
+MojoGrimoire.Comptime.requestMethod 5762142434054089095
 
-MojoGrimoire.Comptime.readTask 8827093954660324532
+MojoGrimoire.Comptime.readTask 5578105737377968534
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
@@ -78,7 +78,7 @@ MojoGrimoire.Comptime.mayCall 2684821139519972312
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 1959489068271116203
+MojoGrimoire.Comptime.drainFor 13548279519738447845
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 

@@ -181,7 +181,7 @@ with a second parameter that has a default, which is `arityMismatch`, and two
 parameters of one name with defaults. [behind.json](behind.json) lists the
 probes on which the model disagrees, by cause:
 
-- forms and types that it lacks: `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
+- forms and types that it lacks: a `lambda` as the value (`ty_lambda`), `Dict` (`ty_dict*`), `DType` (`mi_enumish`,
   `ge_simd`), views and members of a String (`ty_str*`, `mi_tstr`),
   `Some[...]` (`ge_some*`, `fv_some`), `ex_iter`, `mi_ct_in_type`;
 - `X()` for a bound that promises an initializer, and the initializer that

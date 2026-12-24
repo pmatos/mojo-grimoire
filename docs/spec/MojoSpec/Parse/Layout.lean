@@ -37,14 +37,15 @@ The first statement goes on at `2`, though that line is no deeper, since an
 operand is missing after the `+`. The second one is complete after `a`, so its next line
 goes on with it only because it is deeper.
 
-:::readable MojoGrimoire.Parse.wordsBeforeOperand MojoGrimoire.Parse.endsOperand MojoGrimoire.Parse.carriesOn MojoGrimoire.Parse.startsTransferred
+:::readable MojoGrimoire.Parse.wordsBeforeOperand MojoGrimoire.Parse.endsOperand MojoGrimoire.Parse.carriesOn MojoGrimoire.Parse.startsTransferred MojoGrimoire.Parse.joins
 *Definition: complete and incomplete.* After an infix operator, or after a word
 such as `not`, `if` or `return`, an operand is still to come. An expression can
 end in a name, a literal, a closing bracket, `^` or `...`. A token *carries on*
 such an expression when it is an infix operator, an opening bracket, a dot, or
 one of the words `if`, `and`, `or`, `in`, `is`, `not`, `raises` and `where`.
 After a `^`, a name, a literal or a `~` carries on too, since the `^` is then
-an exclusive or.
+an exclusive or. A string right after a string, or a t-string right after a
+t-string, carries on too: the two are one text.
 :::
 
 :::readable MojoGrimoire.Parse.fileWords MojoGrimoire.Parse.Head MojoGrimoire.Parse.headOf
@@ -68,8 +69,8 @@ is missing. Neither `while` nor `for` sets a limit.
 
 :::readable MojoGrimoire.Parse.Layout.names MojoGrimoire.Parse.Layout.opensSignature
 *Definition: the name of a declaration.* The name after `def`, `struct`,
-`trait` or `comptime`, and that of a field after `var`, stands on the line of
-the word before it. The `(` or `[` that opens the signature stands on the line
+`enum`, `union`, `trait` or `comptime`, that of a field after `var` and that of
+a case after `case` stand on the line of the word before them. The `(` or `[` that opens the signature stands on the line
 of the name.
 :::
 
@@ -81,7 +82,7 @@ goes on with the statement before it in these cases:
 
   when the line before ends in an operator, a dot, an arrow, the `:` of a type
   or a word that takes an operand, other than `return` and `raise`; at an
-  `else` when a conditional expression waits for it; at the `in` of a `for`; at
+  `else` when a conditional expression or a `guard` waits for it; at the `in` of a `for`; at
   the `:` of a header that is no function and no type; and, in an `assert`, at a
   comma or after one;
 
@@ -129,7 +130,7 @@ the line after the docstring sets the column instead.
 
 Any other statement belongs to the block with its column. Every block with a
 greater column ends before it. A column that belongs to no open block is a
-syntax error on that line. The docstring of a field or a constant may stand
+syntax error on that line. The docstring of a field, a case or a constant may stand
 at another column of the same block.
 :::
 
@@ -160,11 +161,11 @@ is the sequence of its tokens.
 
 MojoGrimoire.Parse.wordsBeforeOperand 3863139061048694839
 
-MojoGrimoire.Parse.endsOperand 17179058874738574767
+MojoGrimoire.Parse.endsOperand 3348282700599927586
 
-MojoGrimoire.Parse.carriesOn 4185098284679378281
+MojoGrimoire.Parse.carriesOn 10746688178485293484
 
-MojoGrimoire.Parse.startsTransferred 16637991149679508991
+MojoGrimoire.Parse.startsTransferred 774685918079122506
 
 MojoGrimoire.Parse.fileWords 5325373545760558547
 
@@ -178,17 +179,17 @@ MojoGrimoire.Parse.OpenBlock 9609113542345418393
 
 MojoGrimoire.Parse.Layout 3880564593295791258
 
-MojoGrimoire.Parse.Layout.names 9695813674373152766
+MojoGrimoire.Parse.Layout.names 3017298721977741543
 
 MojoGrimoire.Parse.Layout.opensSignature 2171511210049586809
 
-MojoGrimoire.Parse.Layout.needs 5526104825667690779
+MojoGrimoire.Parse.Layout.needs 4839941292920532069
 
-MojoGrimoire.Parse.Layout.goesOn 98259889181514420
+MojoGrimoire.Parse.Layout.goesOn 9522346792391493784
 
-MojoGrimoire.Parse.Layout.goesOnInGroup 12256181387182526806
+MojoGrimoire.Parse.Layout.goesOnInGroup 15089466842149060909
 
-MojoGrimoire.Parse.Layout.misplacedName 9825181298242937303
+MojoGrimoire.Parse.Layout.misplacedName 334934894597836619
 
 MojoGrimoire.Parse.Layout.breakLine 13215867447493901839
 
@@ -198,7 +199,7 @@ MojoGrimoire.Parse.closeBlocks 5085196706209022852
 
 MojoGrimoire.Parse.Layout.newLine 686773425266952559
 
-MojoGrimoire.Parse.Layout.step 18445436750058747977
+MojoGrimoire.Parse.Layout.step 16447853014791891694
 
 MojoGrimoire.Parse.Layout.close 15524577071971141406
 
@@ -209,4 +210,6 @@ MojoGrimoire.Parse.layout 18164303547620604763
 MojoGrimoire.Parse.lexAll 10957067248036163745
 
 MojoGrimoire.Parse.lex 7842317872575579965
+
+MojoGrimoire.Parse.joins 11457905936018361605
 ```

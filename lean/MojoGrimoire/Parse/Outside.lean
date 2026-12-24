@@ -53,7 +53,7 @@ def isThin : Nat → List Token → Bool
 /-- The line of the first function inside a function, `lambda`, or function
 type that is not `thin`, among the tokens after `before` at the depth `d` of
 blocks, where `members` says that the block of the file they stand in is a
-struct's or a trait's. A word after `.` or `def` is a name. -/
+struct's, a type with cases' or a trait's. A word after `.` or `def` is a name. -/
 def nestedLine (d : Nat) (members : Bool) (before : Tok) : List Token → Option Nat
   | [] => none
   | t :: ts =>
@@ -62,7 +62,7 @@ def nestedLine (d : Nat) (members : Bool) (before : Tok) : List Token → Option
     | .indent _ => nestedLine (d + 1) members t.tok ts
     | .dedent => nestedLine (d - 1) members t.tok ts
     | .ident "lambda" => some t.line
-    | .ident "struct" | .ident "trait" => nestedLine d (d == 0 || members) t.tok ts
+    | .ident "struct" | .ident "enum" | .ident "union" | .ident "trait" => nestedLine d (d == 0 || members) t.tok ts
     | .ident "def" =>
       if (ts.head?.map (·.tok)) == some (.sym "(") then
         if isThin 0 ts then nestedLine d members t.tok ts else some t.line
@@ -93,6 +93,20 @@ def outsideFunValue (f : Name) : String := s!"the function `{f}` used as a value
 
 /-- What a place in the result of a call of a value, `fs[0](x).y`, is. -/
 def outsideValueCall : String := "a field or method of the result of a call of a value"
+
+/-- What a pattern for the rest of a list that is no name, `[a, *[b, c]]`,
+is (#1810). -/
+def outsideRest : String := "a pattern after `*` that is no name"
+
+/-- The first `comptime match`, or `enum` or `union` with parameters, among the
+tokens of a program (#1810). -/
+def outsideCases : List Token → Option Outside
+  | a :: b :: c :: rest =>
+    if a.tok == .ident "comptime" && b.tok == .ident "match" then some ⟨a.line, "a `comptime match`"⟩
+    else if (a.tok == .ident "enum" || a.tok == .ident "union") && c.tok == .sym "[" then
+      some ⟨a.line, "an `enum` or a `union` with parameters"⟩
+    else outsideCases (b :: c :: rest)
+  | _ => none
 
 /-- What `List[T](…)` with arguments is when `T` is a function type: Mojo
 gives its elements another type, which the subset does not have. -/

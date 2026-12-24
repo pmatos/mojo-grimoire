@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
@@ -18,9 +19,12 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- What inference knows: the parameters that are open, and the values found
-for them. -/
+for them. An argument tells the number of lanes of its type only to the parameters
+`lengths`, and it is a `misfit` when its number of lanes stays open after it. -/
 structure Found where
   names : List Name
+  lengths : List Name := []
+  misfit : Bool := false
   got : List (Name × Meaning) := []
 
 /-- `m` as the value of the parameter `x`, unless it is not open or has one. -/
@@ -31,7 +35,11 @@ def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
 `Self.n` in a struct. -/
 def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
 
-/-- The value that the size `k` of an array stands for. -/
+/-- Whether the text `s` of a type names the parameter `x`. -/
+def mentions (x s : Name) : Bool :=
+  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
+
+/-- The value that the size `k` of an array or a vector stands for. -/
 def State.sizeValue (st : State) (k : Nat) : Expr :=
   match st.sizes.find? (·.2 == k) with
   | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
@@ -51,6 +59,16 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
       match nameParts s, u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
+      | some ("SIMD", [.brackets [(_, t), (_, k)]]), u =>
+        let x := match k with
+          | .place (.var x) => paramName x
+          | _ => ""
+        let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let f := match u.vector? with
+          | some v => if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f
+          | none => f
+        let text := Print.exprText 0 k
+        if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f
       | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
         | some (s, params) =>
           if s != h then f else
@@ -117,7 +135,11 @@ def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := d
       | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
       | _ => pure none
   match e with
-  | .place p => known p
+  | .place p => match p with
+    | .var x => match VectorTy.ofName? x with
+      | some v => pure (some (.type v.ty))
+      | none => known p
+    | _ => known p
   | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
   | _ => pure none
 
@@ -135,7 +157,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).isNone then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant
@@ -217,7 +239,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     | _, e :: _ => bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
     | _, [] => pure ()
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone
-  let found ← if left.isEmpty then pure { names := [] } else infer { names := left }
+  let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
+  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []
   for p in sig.params do
     let m ← match bound.lookup p.name, found.got.lookup p.name, p.default with

@@ -32,8 +32,7 @@ none. `x = e` may stand there instead of an expression.
 :::readable MojoGrimoire.Comptime.declarePlain
 *Rule: plain functions.* A `def` without a capture list, or with `{}`, is an
 ordinary function that only the rest of its block can name. It can be overloaded
-by another one of the block, and used as a value of its `thin` type. Two with one
-name and one signature inside one function are `duplicate`.
+by another one of the block, and used as a value of its `thin` type.
 :::
 
 :::readable MojoGrimoire.Comptime.Taken MojoGrimoire.Comptime.addTaken MojoGrimoire.Comptime.takenBy
@@ -92,7 +91,7 @@ MojoGrimoire.Comptime.addHead 17408732111478807941
 
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
-MojoGrimoire.Comptime.declarePlain 7987252239806646148
+MojoGrimoire.Comptime.declarePlain 14859191273812029297
 
 MojoGrimoire.Comptime.Taken 1967776556474569356
 
@@ -112,7 +111,7 @@ MojoGrimoire.Comptime.loopOf 10270253286626401182
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.makeClosure 4461273490877787087
+MojoGrimoire.Comptime.makeClosure 16957083589035098161
 
 MojoGrimoire.Comptime.addHeadCopy 17778586394612014383
 ```
