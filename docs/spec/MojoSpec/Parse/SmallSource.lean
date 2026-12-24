@@ -36,11 +36,11 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 14570748216836783052
+MojoGrimoire.Parse.smallSource 13131562894633796500
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 
-MojoGrimoire.Parse.smallTokens 5788435218354910326
+MojoGrimoire.Parse.smallTokens 526034063477878971
 
 MojoGrimoire.Parse.debugAssertSource 15590475821994343799
 

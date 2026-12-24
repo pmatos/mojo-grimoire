@@ -68,7 +68,7 @@ def source_location(line: Int, column: Int) -> SourceLocation:
 /-- The text of the name `x` of `smallNames` for a program that calls
 `debug_assert` with the numbers `ns` of messages. -/
 def smallSource (ns : List Nat) (x : Name) : String :=
-  match x with
+  if randomNames.contains x then "" else match x with
   | "debug_assert" => String.join (ns.map debugAssertSource)
   | "breakpoint" => "
 def breakpoint():
@@ -151,7 +151,7 @@ def smallTokens (asked : List Name) (toks : List Token) : List Token :=
       let hidden := x == "BorrowedFileDescriptor" || besideTypes.contains x && !asked.contains x
       if hidden then { t with tok := .ident (appliedName x []) }
       else if x == "source_location" && after.tok == .sym "(" && !asked.contains x then { t with tok := .ident ("$" ++ x) }
-      else if ["_outside", "_globalConstant"].contains x || x.startsWith "_log" then
+      else if ["_outside", "_globalConstant"].contains x || ["_log", "_random", "_philox"].any (x.startsWith ·) then
         { t with tok := .ident ("$" ++ (x.drop 1).toString) }
       else t
     | _ => t

@@ -106,6 +106,21 @@ def main():
 #guard fails (withLogger "[Level.info]()" "l.critical(\"a\")") "a critical message, which ends the program"
 #guard fails (withLogger "[Level.info]()" "l.loud(\"a\")") "unknownAttribute"
 
+/-- A program that draws random numbers in the statement `s`, after `seed(1)`. -/
+private def withRandom (s : String) : String := "from std.random import Random, rand, randint, randn_float64, random_float64, random_si64, random_ui64, seed, shuffle
+def main():
+    seed(1)
+    var a = List(length=3, fill=Int(0))
+    var b = List(length=2, fill=Float64(0))
+    " ++ s ++ "
+"
+
+#guard prints (withRandom "print(random_ui64(1, 6), random_si64(-9, -9), random_float64(max=5))") ["5 -9 2.9286297419006795"]
+#guard prints (withRandom "randint(a, 1, 6); rand(b, int_scale=2); print(a, b)") ["[5, 4, 1] [0.25, 0.0]"]
+#guard prints (withRandom "for i in range(3): a[i] = i\n    shuffle(a); print(a)") ["[0, 2, 1]"]
+#guard prints (withRandom "var r = Random[1](seed=77, offset=3); print(r.step())") ["[77, 0, 2, 1995660793]"]
+#guard fails (withRandom "print(randn_float64())") "a normally distributed random number"
+
 -- A struct can have a parameter whose type is declared further down.
 #guard prints "struct S[v: Late]:
     var x: Int

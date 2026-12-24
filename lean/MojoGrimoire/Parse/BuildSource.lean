@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.LoggerSource
+import MojoGrimoire.Parse.RandomSource
 import MojoGrimoire.Parse.SmallSource
 import MojoGrimoire.Parse.Stmt
 
@@ -149,7 +150,8 @@ def buildLibrary (toks : List Token) (asked : List Name) : Except SyntaxError Pr
     (small.map (smallSource (messageCounts toks))).eraseDups ++
     (if places && !small.any ["SourceLocation", "source_location"].contains then [locationSource] else []) ++
     (if small.contains "Logger" then [levelSource, loggerSource (methodCounts toks) places]
-      else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else [])
+      else if small.any ["Level", "default_level", "DEFAULT_LEVEL"].contains then [levelSource] else []) ++
+    randomSource small
   pure (← parseTokens (smallTokens asked (← lex ("\n".intercalate texts)))).1
 
 /-- The program `prog`, with the tokens `toks`, whose calls of the methods of a

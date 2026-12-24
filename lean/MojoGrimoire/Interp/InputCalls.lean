@@ -170,6 +170,15 @@ def inputResult (f : Name) (args : List Value) : EvalM Value := do
     .string <$> inputLine
   | "$workingDirectory", [], _ => throw (.outside "the path of the directory of the run")
   | "$outside", [.string what], _ => throw (.outside what)
+  | "$randomSeed", _, [key] => do
+    let _ ← onSystem fun s => .done ((), { s with random := { key := UInt64.ofInt key } })
+    pure .none
+  | "$randomWord", [], _ => do
+    let n ← onFile "" fun s => let (n, random) := s.random.next; .done (n, { s with random })
+    pure (.num (.ofInt (.int .uint64) n.toNat))
+  | "$philoxWord", _, [key, low, high, rounds, i] =>
+    let block := philox rounds.toNat (UInt64.ofInt key) ((high.toNat <<< 64) + low.toNat)
+    pure (.num (.ofInt (.int .uint32) (block.word i.toNat).toNat))
   | "$arguments", [], _ => do
     let names ← onFile "" fun s => .done (s.arguments, s)
     pure (.list (.ofList (names.map .string)) names.length)

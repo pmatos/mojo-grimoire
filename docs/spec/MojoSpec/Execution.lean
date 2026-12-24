@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Core.Philox
 import MojoSpec.Core.System
 import MojoSpec.Core.Directories
 import MojoSpec.Core.FileText
@@ -54,6 +55,8 @@ Execution runs a valid program, with its points of destruction made
 explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Interp.Value "Values" MojoSpec.Interp.Value (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Philox "Random numbers" MojoSpec.Core.Philox (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.System "What surrounds a run" MojoSpec.Core.System (level := 1)}
 

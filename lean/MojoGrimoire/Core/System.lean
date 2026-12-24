@@ -1,3 +1,5 @@
+import MojoGrimoire.Core.Philox
+
 /-!
 What a program finds around it when it runs: its arguments, the variables of
 its environment, its standard input, and the files below the directory where
@@ -90,6 +92,8 @@ structure System where
   /-- The open files, each by its descriptor. The two descriptors for output
   are never here. -/
   opened : List (Nat × OpenFile) := [(0, { target := .input, access := { reads := true } })]
+  /-- The generator of random numbers that the program shares. -/
+  random : SharedRandom := {}
   deriving DecidableEq
 
 /-! # The environment -/

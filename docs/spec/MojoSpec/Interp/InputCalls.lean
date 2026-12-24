@@ -88,7 +88,7 @@ MojoGrimoire.Interp.writeText 8419846020114480410
 
 MojoGrimoire.Interp.inputLine 11711546191636536450
 
-MojoGrimoire.Interp.inputResult 16805784407036673123
+MojoGrimoire.Interp.inputResult 15883178737937871526
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 ```

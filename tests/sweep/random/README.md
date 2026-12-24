@@ -20,9 +20,11 @@ This rule explains the recorded result of every probe in this folder.
    words of 32 bits.
 2. **`Random[rounds=10](*, seed=0x3D30F19CD101, subsequence=0, offset=0)`** is
    a generator with key `seed` and counter `subsequence * 2**64 + offset`
-   (`ro_raw`, `rf_philox_mod`, `rj_rounds`).
+   (`ro_raw`, `rf_philox_mod`). `rounds` below 1 counts as 1 (`rj_rounds`,
+   `rk_rounds_one`).
    - `step()` gives `B(k, c)` as a vector of four `UInt32` and adds 1 to the
-     counter, which carries into the subsequence (`rj_generator_many`).
+     counter, which carries into the subsequence (`rj_generator_many`,
+     `rk_generator_wrap`).
    - `step_uniform()` turns each word `w` of one step into a `Float32`: the
      low 31 bits of `w`, rounded to `Float32`, times `2**-31 - 2**-55`,
      rounded again. `step_uniform_unbiased()` gives
@@ -68,7 +70,10 @@ This rule explains the recorded result of every probe in this folder.
    `u = floor(v / 2**11) * 2**-53` it gives `min + u * (max - min)`, each
    operation rounded (`ro_seq`, `rf_float_args`). So rounding can give `max`
    itself (`rh_edge64`), `max` may be below `min` (`rn_si_swapped`), and it
-   draws even if they are equal (`rh_int_eq`).
+   draws even if they are equal (`rh_int_eq`). If `max - min` is infinite and
+   positive, the result is `(min + u * max) - u * min` (`rk_over*`,
+   `rg_float_inf`). On 60 random pairs of bounds all
+   results were as predicted.
 7. **`randn_float64(mean=0, standard_deviation=1)`** draws twice, `u` and
    `v` as in 6, and gives `mean + sd * sqrt(-2 log(u)) * cos(2 pi v)`
    (`rj_normal_near`).
@@ -85,8 +90,10 @@ This rule explains the recorded result of every probe in this folder.
      then rounded to the type of the element (`rn_fill`, `rf_rand_range`,
      `rf_rand_scale`, `rj_scale`, `rh_scale_edge`, `rf_rand_types`,
      `rh_edge16`, `rh_edge32`). A negative scale is none (`rg_f32scale`).
-     With integers, `min` and `max` lose their fraction, are moved into the
-     range of the type, and the draw is that of 5; the scale is ignored
+     With integers, `min` and `max` lose their fraction, a `min` below the
+     range of the type becomes its least number and a `max` above the range its
+     greatest, and the draw is that of 5, of which the low bits stay (`rk_int_*`).
+     So a `min` above the range is the result. The scale is ignored
      (`rg_int_frac`, `rj_int_float_bounds`, `rh_int_scale_ignored`). `Bool` is
      `noMatchingInit` (`rf_rand_bool`).
    - `randn(xs, mean=0, standard_deviation=1)` draws as in 7 and converts, for

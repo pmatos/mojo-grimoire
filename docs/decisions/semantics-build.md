@@ -69,3 +69,7 @@ same way: `smallSource` declares each as a text in the language.
 - `Logger` (#2048, [tests/sweep/logger](../../tests/sweep/logger/README.md)) has a
   method for each number of values that a file passes. Its messages have places
   only where a file asks for them, and those are outside the subset.
+- `std.random` (#2048, [tests/sweep/random](../../tests/sweep/random/README.md)) draws
+  from a state that is part of what surrounds the run (`SharedRandom`), since no
+  text in the language can hold a variable of the whole program. Only the block
+  function is Lean; what is made of its words is text.

@@ -26,6 +26,7 @@ import MojoSpec.Parse.Places
 import MojoSpec.Parse.SmallCalls
 import MojoSpec.Parse.SmallSource
 import MojoSpec.Parse.LoggerSource
+import MojoSpec.Parse.RandomSource
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -99,6 +100,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Parse.SmallSource "Small functions of the library" MojoSpec.Parse.SmallSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LoggerSource "The logger" MojoSpec.Parse.LoggerSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.RandomSource "Random numbers of the library" MojoSpec.Parse.RandomSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SmallCalls "Calls that stand for an expression" MojoSpec.Parse.SmallCalls (level := 1)}
 

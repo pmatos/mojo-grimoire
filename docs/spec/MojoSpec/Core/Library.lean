@@ -31,7 +31,7 @@ two elements, and one that exchanges them. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
-:::readable MojoGrimoire.Core.smallNames
+:::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
 it. The exceptions are `debug_assert` and `breakpoint`, which every file has.
@@ -126,5 +126,7 @@ MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1714852280785822625
 
-MojoGrimoire.Core.smallNames 7835554838924388261
+MojoGrimoire.Core.smallNames 8960139428602174540
+
+MojoGrimoire.Core.randomNames 4558647430156373534
 ```

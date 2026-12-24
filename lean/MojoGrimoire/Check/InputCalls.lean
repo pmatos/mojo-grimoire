@@ -29,6 +29,10 @@ def inputSig (f : Name) : Option Signature :=
   | "$pathName" | "$pathHead" | "$pathSuffix" | "$pathRepr" | "$inputLine" => some (readingSig [.string] .string)
   | "$workingDirectory" => some (readingSig [] .string)
   | "$outside" => some (readingSig [.string] .noneType)
+  | "$randomSeed" => some (readingSig [.int] .noneType)
+  | "$randomWord" => some (readingSig [] (.num (.int .uint64)))
+  | "$philoxWord" => some (readingSig [.num (.int .uint64), .num (.int .uint64), .num (.int .uint64), .int, .int]
+      (.num (.int .uint32)))
   | "$arguments" => some (readingSig [] (.list .string))
   | _ => none
 

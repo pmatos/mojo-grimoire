@@ -32,7 +32,8 @@ what the program may do with it and a position, the index of the next byte to
 read or write. Two descriptors of one file have a position each. The number 0
 stands for standard input from the start. The number 1 stands for what the
 program prints, which is no part of its surroundings. The number 2 stands for
-the standard error output, whose texts are kept with them.
+the standard error output, whose texts are kept with them. The state of the
+random numbers that the program shares is kept here too.
 :::
 
 :::readable MojoGrimoire.Core.Answer MojoGrimoire.Core.FileError MojoGrimoire.Core.FileError.number
@@ -92,7 +93,7 @@ takes them at its end, wherever the position is.
 :::
 
 ```pins
-MojoGrimoire.Core.System 9436211889516496312
+MojoGrimoire.Core.System 11117707021701622506
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 
