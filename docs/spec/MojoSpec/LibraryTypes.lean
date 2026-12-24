@@ -84,4 +84,3 @@ names such a type has. The rules of the other chapters then hold for them too.
 {includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
-
