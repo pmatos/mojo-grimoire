@@ -88,7 +88,8 @@ The model follows the rule, but for two gaps (`behind.json`, #1593):
 
 - Rule 7: in `u = give(…)` the old value of `u` dies before the other values
   that end there, not in its variable's place (`or_*`, `rn_*`), nor
-  after all of them for a part (`pt_*`).
+  after all of them for a part that the statement itself or a handler reads
+  (`pt_read_by_call`, `or_old_part`).
 - Rule 1: where the call that may raise is a part of a statement, as in
   `print("g", give(n).n)`, what only the error needed dies after the whole
   statement and its temporaries (`bd_*`).
