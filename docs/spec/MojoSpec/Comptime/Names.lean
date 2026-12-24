@@ -96,7 +96,8 @@ MojoGrimoire.Comptime.promised 11507329040891233224
 
 MojoGrimoire.Comptime.force 8457803810505065450
 
-MojoGrimoire.Comptime.memberOf 7944726113194295784
+MojoGrimoire.Comptime.memberOf 13563154313877572830
+
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
@@ -105,6 +106,7 @@ MojoGrimoire.Comptime.unknownIn 4915507254868261332
 MojoGrimoire.Comptime.notType 4832535411254205808
 
 MojoGrimoire.Comptime.typeOf 12589794044818846812
+
 MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
@@ -123,5 +125,5 @@ MojoGrimoire.Comptime.nestedLimit 6020195918978852370
 
 MojoGrimoire.Comptime.declaredMeaning 13008362897799805142
 
-MojoGrimoire.Comptime.isGiven 3210727148293896283
+MojoGrimoire.Comptime.isGiven 15779551801077839283
 ```

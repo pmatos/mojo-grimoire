@@ -83,7 +83,7 @@ or a reference may point into, and is a part of its type:
      of what it passed, and can change it when that could
      (`si_ptr_ret*`, `si_self*`, `si_unbound_ptr`).
    - `ref [o] a: T, ref [o] b: T` needs two arguments of one origin; others
-     are `typeMismatch` (`si_param_reuse*`, `si_ref_other*`).
+     are `typeMismatch` (`si_param_reuse*`, `si_ref_other*`). See rule 8.
    - `origin_of(a)` of a `read` parameter of type `Int` is
      `escapingReference`: it is passed as a value (`si_ptr_ret_int`). So is
      `origin_of(3)`. For a `var` parameter the caller gets a pointer to a value
@@ -91,7 +91,124 @@ or a reference may point into, and is a part of its type:
    - An undefined name in `origin_of` is `unknownVariable`, and a variable in
      the place of an origin is `valueAsType` (`si_origin_*`).
 
+7. **Parts in a signature.** `ref [self.x] T` and `ref [a[0]] T` give a
+   reference into that part of the argument alone (`pa_r_*`, `pa_c_*`).
+   - The body may return any place in one of the parts. Another place is
+     `escapingReference`, and a part that the type does not have is an error of
+     the declaration. All elements of a list count as one part, and they are not
+     in the list, as in rule 3.
+   - The caller may hold one part and change another. Two parts that overlap,
+     one of them passed `mut`, are `argumentExclusivity` (`pa_x_*`, `pa_k_*`).
+8. **Parameters with an origin.** What `[o: Origin](ref [o] a: T)` means
+   depends on the bound of `o` (`op_one_*`, `oq_ch_*`):
+
+   | Bound | The parameter `ref [o] a: T` |
+   |---|---|
+   | `Origin`, or `Origin[mut=m]` with `m: Bool` | is `ref a: T` |
+   | `MutOrigin`, `Origin[mut=True]` | is `mut a: T`, but a place that cannot change is `typeMismatch` |
+   | `ImmOrigin`, `Origin[mut=False]` | only reads, and gives a result that only reads |
+
+   - The first argument with `o` says what `o` is: the place that is passed, or
+     what the pointer that is passed points to. Every later one must be that
+     place, a field in it, or a pointer to one of these; else it is
+     `typeMismatch` (`op_two_*`, `oq_pt_*_two3`). Two that can change one place
+     are `argumentExclusivity`.
+   - `ref [a.x] b: T` takes only the part `x` of what is passed for `a`, and only
+     when `a` is a `ref` parameter. With a `mut` or `read` one the call is
+     `typeMismatch` (`op_twr_*`, `oq_pp_*`).
+   - A result `ref [b] T` with `ref [a, c] b: T` keeps both `a` and `c` alive,
+     whichever was passed (`oq_pp_7_ref`).
+   - An origin parameter that no parameter of the function has is
+     `arityMismatch` in a call (`op_unused`). A name that is not declared yet is
+     `unknownVariable` (`op_later`, `op_undef`).
+   - A value that no variable holds is read through the result (`op_ref_value`),
+     and one with `MutOrigin` is `immutablePlace` (`op_mut_value`). Each function has origin
+     parameters of its own (`op_same_name*`).
+9. **Structs with an origin parameter**, `struct V[o: Origin]` with a field
+   `Pointer[T, Self.o]` (`sh_*`, `sg_*`, `sc_*`).
+   - The origins are part of the type. An initializer finds them from its
+     arguments. `V[origin_of(a)]` writes them, by position or by name, and `V`,
+     `V[_]` and `V[...]` leave them to the value (`sg_an_*`, `sg_tw_*`). Inside
+     the struct the name is `Self.o`; `o` alone is `unknownVariable`
+     (`sg_se_noself`).
+   - A value converts to the type with more places in an origin, as in rule 2,
+     but never gives up changing them. Else it is `typeMismatch`
+     (`sh_fw_*_reassign`, `sg_es_*`), also between the elements of a literal
+     and the values of a conditional expression (`sg_cp_pair`, `sg_cp_tern`).
+   - `[o: MutOrigin]` takes only a place that can change; any other is
+     `noMatchingInit` (`sh_in_mu_*`). With `[o: ImmOrigin]` the target cannot
+     change through the struct (`sh_in_im_*`).
+   - A method that returns `ref [Self.o] T` gives a place in the target, not in
+     the struct (`sh_in_*_at`).
+   - Every use of the struct is a use of its targets, and so is its destruction.
+     So it is destroyed before what it points to (`sg_de_*`, `sg_dn_*`).
+   - Two arguments that can change one place are `argumentExclusivity`, also
+     when one of them is a struct that points to it (`sg_tw_same`, `sg_op_eq`,
+     `sg_es_mut*`).
+
+10. **Structs that hold a view**, with a field `Span[T, Self.o]` (`vi_*`, `vo_*`).
+   - The field behaves as a pointer to the elements: rule 9 holds with the
+     elements of the list as the target. So `a.append(1)` before a later use is
+     `invalidatedReference` (`vi_*_outapp`, `vi_*_retpbad`). The type of the
+     struct is written with that origin, `V[origin_of(a[0])]`; with
+     `V[origin_of(a)]` it is `typeMismatch` (`vi_*_annel`, `vi_*_ann`). The
+     target of a view of an array is the array.
+   - A slice of the field has the field's origin. A method may return it or set
+     the field to it (`vi_*_mrest`, `vi_*_mnxtset`).
+   - When a struct that holds a pointer or a view has its last use in
+     `v.p[]` or `v.s[i]`, it is destroyed right after the field is read, before the
+     operands to its right are evaluated. The target lives on
+     (`vo_dp_*`, `vo_dv_*`).
+   - In `V(Span([T(1)]))` no variable holds the list. It lives as long as the
+     struct is used, and can only be read through it (`vo_tm_*`).
+11. **Structs that hold a view of a text**, `StringSpan[Self.o]` (`vt_*`, `vo_st*`).
+   - Only `[o: ImmOrigin]` works. With `Origin` or `MutOrigin` no call of the
+     initializer matches, and a function `f[o: Origin](s: StringSpan[o])` takes
+     no argument (`vt_txo*`, `vt_txm*`, `vt_tg_*`).
+   - The origin is the bytes of the `String`. Appending to it before a later use
+     is `invalidatedReference`. A view of another text cannot be set
+     (`unprovenConstraint`). A literal has the static origin.
+12. **The variable of a loop has the origin of the whole list** (`lo_*`), as rule 2 of
+    `pointers/` says of a pointer to it.
+    - So an assignment to the variable of `for ref x in l`, `x = 5` or `x += 5`, and
+      a call that takes `x` as `mut`, is a change of all of `l`. It invalidates every
+      reference, pointer and view into `l` (`lo_int_*_forset`, `lo_int_*_formut`),
+      but not `x`, nor a pointer to `x`, nor a reference to `l` itself. `l[0] = 5`, and `x = 5`
+      after `ref x = l[0]` or in a loop over a view, do not.
+    - A part of `x` has the origin of that part of `l`. So `x.a = 5` invalidates nothing
+      (`lo_one_*_fld`), and with a list of lists `x[0] = 5` invalidates only what refers into
+      the inner lists (`lo_lst_loop_elt_*`).
+    - `for x in reversed(l)`, a loop over `f(l)` that returns `ref [l]`, and one over
+      `h.xs` follow the same rule.
+    - Every loop over an array that may change is a change of the whole array, even
+      one that only reads (`lo_arr_loop_rd_ee`, `lo_a_*`). It invalidates a reference into a list
+      in the array, but not one to an element. A loop over a `read` parameter does not.
+    - `enumerate(l)` changes `l` in the same way, and so does `enumerate(reversed(l))`;
+      `zip` does not, nor does `enumerate(Span(l))` (`lo_en*`, `lo_zip*`).
+13. **`Span[T](x)`** is `Span(x)` with the type of the elements written, which converts
+    the elements of a literal (`se_*`). `MutSpan[T](x)` needs an `x` that may change. Any misfit
+    is `noMatchingInit`.
+14. **Structs that take an origin beside a type or a value**, `struct V[T: Copyable, o: Origin]`
+    and `struct W[n: Int, o: Origin]` (`mx_*`, `mn_*`, `mo_*`). Rules 9 to 11 hold for the origins, and
+    the rules of `generic-structs/` for the others, in any order of the two.
+    - An initializer finds every parameter from its arguments: `V(Pointer(to=a))` is
+      `V[Int, origin_of(a)]` for an `Int` in `a` (`mx_p*_inf`). A list converts to the view that a
+      parameter takes, `V([1, 2])` (`mo_ii_*`). Brackets in a call may give some of them, by position or
+      name, `V[Int](p)`, `V[_, 2](p)`, `W[n=2](p)` (`mx_p*_one`, `mo_nm_*`).
+    - In a type, brackets name every parameter that has no default value and that is not before `//`; else it is
+      `arityMismatch` (`mo_na_c`). `_` leaves one to the value and `...` all the rest. The name alone, as the type of
+      a parameter, leaves out all.
+    - The result of a function names all, also those before `//`: `-> V[origin_of(x)]` with
+      `T` before `//` is `invalidType` (`mx_pti_mk`, `mo_im_ti`).
+    - An argument of another type or value is another type: `V[String, origin_of(a)]` takes no
+      `V[Int, origin_of(a)]`, nor `W[2, _]` a `W[3, _]` (`mx_*_annwrong`, `mx_n*_parwrong`).
+    - A function `f[T: Copyable](v: V[T, _])` finds `T` from `v` (`mx_*_gen`).
+    - In `_ = V(Pointer(to=a), x)` the struct is destroyed before `a` (`mn_li_b`).
+
 ## Not recorded
+
+A program that reads an element after `l.append(…)` or `l = […]` in a loop over `l`
+compiles, and reads freed memory.
 
 | Program | The compiler's error |
 |---|---|
@@ -111,6 +228,22 @@ under `pointers/`.
 ## Probes
 
 - `ty_`: origins; `si_`: signatures; `un_`: unions and mixes.
+- `pa_`: parts in a signature. `op_`, `oq_`: origin parameters. These are a
+  sample of 757 programs that were run: where several programs with one form
+  have the same result, two of them are kept.
+- `sh_`: forms of a struct, `fw` with a fieldwise initializer and `in` with its
+  own, by bound: `or` for `Origin`, `mu` for `MutOrigin`, `im` for `ImmOrigin`, `pm` for
+  `Origin[mut=m]`. `sg_`: one program for each question. `sc_`: beside
+  compile-time code and generic functions.
+- `vi_`: forms of a struct with a view, by bound as for `sh_`, and the lifetime of
+  the elements (`lt`). `vo_`: when the struct dies (`dp` with a pointer, `dv` with a
+  view), temporaries (`tm`) and texts (`st`). `vt_`: views of a text, `txf` with a
+  fieldwise initializer, `txo` with its own, `tg` in functions.
+- `lo_`: loops, by the type of the list, the reference that stands before the loop, and what
+  the loop does. `se_`: `Span[T](x)`.
+- `mx_`, `mn_`, `mo_`: structs with an origin beside another parameter. The letters after
+  `mx_p`, `mx_s` (a pointer or a view) and `mx_n` (a value) give the order: `to` is `[T, o]`,
+  `ti` has `T` before `//`, and `mt`, `tu` and `tr` have `Origin[mut=m]`, `MutOrigin` and `ImmOrigin`.
 - `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
   program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and

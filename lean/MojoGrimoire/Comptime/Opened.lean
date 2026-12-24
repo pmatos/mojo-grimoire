@@ -146,7 +146,13 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         let parts := ps.toList.zipIdx.map fun ((x, c, u), i) => ((x, c, (inner (some g) i u).1), (inner (some g) i u).2)
         (.fn (.ofList (parts.map (·.1))) r e, parts.flatMap (·.2))
     | .struct s =>
-      match someBounds? s with
+      let (s, os) := heldParts s
+      -- The origins that the type names stay in it.
+      let kept : Ty × List CtParam → Ty × List CtParam
+        | (.struct x, qs) => (.struct (if os.isEmpty then x else heldName x os), qs)
+        | r => r
+      let t : Ty := if os.isEmpty then t else .struct s
+      kept <| match someBounds? s with
       | some bounds =>
         if top then (.struct s!"{pre}_Some", [{ kind := .inferred, name := s!"{pre}_Some", bounds }]) else (t, [])
       | none =>

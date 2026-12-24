@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
@@ -30,7 +31,7 @@ def mathConstants : List (Name × Decimal) :=
 /-- The names of the library that the model has and a file must import, by a
 module that has them, and some that every file has. -/
 def modelled : List (String × List Name) :=
-  [("std.atomic", ["Atomic"]),
+  [("std.atomic", ["Atomic", "Ordering", "fence"]),
     ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set", "StringDict"]), ("std.collections.set", ["Set"]),
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
@@ -38,7 +39,7 @@ def modelled : List (String × List Name) :=
    ("std.collections.dict", ["Dict", "DictEntry", "StringDict"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
-   ("std.hash", ["Hashable", "Hasher", "hash"]),
+   ("std.hash", ["Hashable", "Hasher", defaultHasher, "hash"]),
    ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
      opaqueNames.map (·.1)),
    ("std.memory.alloc", [allocationOwner, thinOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
@@ -49,7 +50,7 @@ def modelled : List (String × List Name) :=
    ("std.memory.stack_allocation", stackFunctions),
    ("std.memory.unsafe", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
-   ("std.hash.hasher", ["Hasher"]),
+   ("std.hash.hasher", ["Hasher", defaultHasher]),
    ("std.reflection", ["reflect", "Reflected"]),
    ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
      machineFunctions ++ exitFunctions ++ adviceFunctions),

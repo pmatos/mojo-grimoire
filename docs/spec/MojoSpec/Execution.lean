@@ -2,6 +2,7 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Core.Philox
 import MojoSpec.Core.System
+import MojoSpec.Core.ThreadOrder
 import MojoSpec.Core.Directories
 import MojoSpec.Core.Links
 import MojoSpec.Core.FileText
@@ -9,6 +10,9 @@ import MojoSpec.Core.PathText
 import MojoSpec.Interp.Value
 import MojoSpec.Interp.Machine
 import MojoSpec.Interp.Pausing
+import MojoSpec.Interp.Turn
+import MojoSpec.Interp.InitReturns
+import MojoSpec.Interp.Threads
 import MojoSpec.Interp.FloatOperators
 import MojoSpec.Interp.Operators
 import MojoSpec.Interp.Operand
@@ -88,6 +92,8 @@ explicit, step by step: what it prints, and how the run ends.
 
 {includeReadable "." MojoGrimoire.Core.System "What surrounds a run" MojoSpec.Core.System (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.ThreadOrder "The order of turns" MojoSpec.Core.ThreadOrder (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Directories "Removing files, and directories" MojoSpec.Core.Directories (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Links "Links, the working directory and temporary files" MojoSpec.Core.Links (level := 1)}
@@ -97,7 +103,11 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Core.PathText "The text of a path" MojoSpec.Core.PathText (level := 1)}
 {includeReadable "." MojoGrimoire.Interp.Pausing "Execution in parts" MojoSpec.Interp.Pausing (level := 1)}
 
+{includeReadable "." MojoGrimoire.Interp.InitReturns "The returns of an initializer" MojoSpec.Interp.InitReturns (level := 1)}
+
 {includeReadable "." MojoGrimoire.Interp.Machine "Runtime structure" MojoSpec.Interp.Machine (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Turn "Where a turn ends" MojoSpec.Interp.Turn (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.FloatOperators "Operators on floating-point values" MojoSpec.Interp.FloatOperators (level := 1)}
 
@@ -207,5 +217,7 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.StructCall "Method calls and a struct's own copies and moves" MojoSpec.Interp.StructCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Eval "Evaluation" MojoSpec.Interp.Eval (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Threads "Several threads" MojoSpec.Interp.Threads (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Run "Running a program" MojoSpec.Interp.Run (level := 1)}

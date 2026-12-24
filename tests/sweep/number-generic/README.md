@@ -38,7 +38,8 @@ that is a number type but not known to be any one.
    `sc_dt_narrow`, `bo_vec_narrow`). One writes `Scalar[dt](n)`, `Int(x)`,
    `x.cast[b]()`, or `rebind[Int8](x)`, which is an error for another type
    (`sc_from_int`, `bo_mix_int_conv`, `sc_to_*`, `sc_cast*`, `sc_eq_cast`,
-   `bo_bits`, `bo_ctor_self`, `sc_dt_rebind*`). `x.cast[DType.int]()` is an
+   `bo_bits`, `bo_ctor_self`, `sc_dt_rebind*`). `rebind` does the same for a vector,
+   below a condition on its lanes too (`rb_*`). `x.cast[DType.int]()` is an
    `Int` (`dt_cast_*`). A `Bool` becomes a `Scalar[dt]` only for integer types
    and `DType.bool` (`sc_from_bool`, `bo_ctor_bool`, `nl_intable_bool*`).
    As an index, any integer type will do (`sc_index*`, `bo_index_*`).

@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Parse.BenchmarkSource
 import MojoGrimoire.Parse.TestingSource

@@ -41,9 +41,13 @@ struct Layout:
 /-- What writes a request, where the type of a value is written `HEAD`. -/
 def writtenLayoutSource : String := "
 struct Layout:
-    def write_to(self, mut w: String):
+    def write_to(self, mut w: Some[Writer]):
         var align = Start.unsafe_dangling()._align()
-        w.write(\"Layout[HEAD, alignment=\", align, \"](length=\", self._length, \")\")
+        w._writeOne(\"Layout[HEAD, alignment=\")
+        w._writeOne(align)
+        w._writeOne(\"](length=\")
+        w._writeOne(self._length)
+        w._writeOne(\")\")
 "
 
 /-- Memory of the program's own. -/

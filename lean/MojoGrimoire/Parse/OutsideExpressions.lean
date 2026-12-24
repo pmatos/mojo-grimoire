@@ -103,7 +103,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
       some s!"the member `{m}` of a file or a path" else
     if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
       some s!"the member `{m}` of a variant" else
-    if (findStruct sc.prog s).any (·.statics.contains m) then
+    if (findStruct sc.prog s).any (·.statics.contains (baseName m)) then
       some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
 
@@ -145,7 +145,8 @@ the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
 
 /-- A transfer out of a member of a value that a call returns is outside the
-subset. -/
+subset. One out of the value itself does nothing or is an error
+(`TyEnv.keepsTransferred`). -/
 def outsideValueTransfer := "a transfer out of a member of a call that returns a value"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
@@ -209,7 +210,9 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
     Option String × Option Ty :=
   let (found, t) := receiver
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
-  (found <|> turnsOutside true m <|> viewListOutside t m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
+  -- A number's `__hash__` is modelled, so a call with one argument is wrong.
+  let member := if m == "__hash__" && args.length == 1 then none else sc.memberOutside t m true
+  (found <|> turnsOutside true m <|> viewListOutside t m <|> member <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
 /-- An operand `e` that is a text for C, where the parameter `prm` does not take
@@ -262,7 +265,7 @@ def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (e
 /-- A value that holds a view and is no list is outside the subset (#1820): the
 text that names its type hides what the view shows. A text for C points to what
 it shows, so it is none. -/
-def heldView (f : Name) : Option String :=
+def hiddenView (f : Name) : Option String :=
   if !f.startsWith "$" && ((f.replace "CStringSpan[" "").splitOn "StringSpan[").length > 1 then some "a tuple or another value that holds a view" else none
 
 /-- An iterator over a text given to a function of the library that has no rule
@@ -289,11 +292,12 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
       Expr.typedOutside sc env i, env.indexResult t)
   | .transferred p =>
     let r := Place.typedOutside sc env p
-    (if env.valueRooted sc.prog p then some outsideValueTransfer else r.1, r.2)
+    (if env.valueRooted sc.prog p && !(p matches .deref ..) then some outsideValueTransfer else r.1, r.2)
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)
   | .deref x e =>
-    let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e)
+    let t := if let .str s := e then some (Ty.str s) else env.placeTy sc.prog (.deref x e) <|>
+      if e matches .call .. | .method .. then none else (inferExpr sc.prog env .unknown e).2
     let range := if let .copy q := e then ((env.placeTy sc.prog q).bind rangeType?).isSome else false
     (Expr.typedOutside sc env e <|> sc.boundValue env e <|> (if range then some outsideBuiltinValue else none), t)
 
@@ -305,7 +309,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .transfer (.var x) | .copy (.var x) =>
     if (env.lookup x).any fun t => MojoGrimoire.Check.isView t && t matches .list _ then some outsideViewListCopy else none
   | .transfer p =>
-    if env.valueRooted sc.prog p then some outsideValueTransfer else (Place.typedOutside sc env p).1
+    if env.valueRooted sc.prog p && !(p matches .deref ..) then some outsideValueTransfer
+    else (Place.typedOutside sc env p).1
   | .place p | .copy p => (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>
@@ -322,7 +327,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> heldView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
+    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> hiddenView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|> viewCallOutside sc.prog f (Thunk.mk fun _ => args.any fun e => (inferExpr sc.prog env .unknown e).2.any MojoGrimoire.Check.isView) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim (foreignTaken f args) (·.params))
   | .method p m args =>

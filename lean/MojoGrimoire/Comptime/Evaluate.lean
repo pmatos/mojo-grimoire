@@ -22,36 +22,22 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse
 
-/-- The variable that holds the value asked for. -/
-def valueName : Name := "$value"
-
 mutual
-/-- The declaration of `valueName` in a statement: its type and what
+/-- The declaration of `askedVariable` in a statement: its type and what
 initializes it. -/
 def Stmt.valueDecl : Stmt → Option (Ty × Option Expr)
-  | .decl x t e => if x == valueName then some (t, e) else none
+  | .decl x t e => if x == askedVariable then some (t, e) else none
   -- A view, whose type `typeWhere` finds.
-  | .refDecl x e => if x == valueName then some (.unknown, some e) else none
+  | .refDecl x e => if x == askedVariable then some (.unknown, some e) else none
   | .ifElse _ a b => Stmt.blockValueDecl a <|> Stmt.blockValueDecl b
   | .whileLoop _ body => Stmt.blockValueDecl body
   | _ => none
 
-/-- The declaration of `valueName` in a block (`Stmt.valueDecl`). -/
+/-- The declaration of `askedVariable` in a block (`Stmt.valueDecl`). -/
 def Stmt.blockValueDecl : List Stmt → Option (Ty × Option Expr)
   | [] => none
   | s :: rest => Stmt.valueDecl s <|> Stmt.blockValueDecl rest
 end
-
-/-- The program `prog` with no body: inference needs only the types of the
-declarations. -/
-def bodiless (prog : Program) : Program :=
-  let bare (fd : FunDecl) : FunDecl := { fd with body := [.pass] }
-  { prog with
-    funs := prog.funs.map bare
-    structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map bare, methods := sd.methods.map bare
-                replacedInits := sd.replacedInits.map bare, deinit := sd.deinit.map fun _ => [.pass] }
-    order := [] }
 
 /-- The program `prog` with the default values that the declarations of `source`
 have and `prog` does not record yet. The pass that checks every declaration
@@ -66,16 +52,14 @@ def withLaterDefaults (source prog : Program) : Program :=
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
 of it. The type `t` is expected of it, if it is known. Only the function that
-declares `valueName` is inferred, beside the declarations of `prog`. -/
+declares `askedVariable` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
   let st ← get
-  let prog := bodiless (if st.checking then withLaterDefaults st.source prog else prog)
-  let r := match st.ready with
-    | some r => if r.raw == prog then r else ready prog
-    | none => ready prog
+  let prog := if st.checking then withLaterDefaults st.source prog else prog
+  let r := st.ready.elim (ready prog) (·.follow prog)
   let typed (r : Ready) (e : Expr) :=
-    r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
+    r.infer { within with name := askedVariable, origin := none, body := wrap [.decl askedVariable t (some e)] }
   let (fd, r) := typed r e
   modify fun st => { st with ready := some r }
   -- A conditional expression stands before the declaration, which then has no
@@ -200,7 +184,7 @@ program. -/
 def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (sc : Scope) (t : Ty) (e : Expr) :
     M (Expr × Ty) := do
   let main (ss : List Stmt) (r : Ty) (f : Name) : FunDecl := ⟨f, [], r, ss, none, false⟩
-  let some (u, e') ← typeWhere prog (main [] .noneType valueName) id t e
+  let some (u, e') ← typeWhere prog (main [] .noneType askedVariable) id t e
     | reject sc .failedEvaluation
   match e', t with
   | .int _, .unknown => return (e', u)
@@ -210,7 +194,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | _, _ => pure ()
   let whole (prog : Program) : Program := inferRaw { prog with
     funs := prog.funs.filter (·.name != "main") ++
-      [main [.ret (some e)] (writtenTy u) valueName, main [.discard (.call valueName [])] .noneType "main"]
+      [main [.ret (some e)] (writtenTy u) askedVariable, main [.discard (.call askedVariable [])] .noneType "main"]
     order := [] }
   let part := whole (neededBy prog t e)
   let checked := checkedElaboration part
@@ -221,8 +205,8 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .error r => throw (.rejected (unmarked (← get) ⟨sc.within.name, r.error⟩))
   | .ok ir =>
     let ir := ir.indexed
-    let some fd := findFun ir valueName | reject sc .failedEvaluation
-    let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none, .ofStructs ir.structs ir.decorators⟩
+    let some fd := findFun ir askedVariable | reject sc .failedEvaluation
+    let machine : Machine := ⟨#[], #[], maxDepth, Thunk.mk fun _ => trivialStructs ir.structs, none, [], none, .ofStructs ir.structs ir.decorators, {}⟩
     match (callFun ir evalFuel fd []).run machine with
     | (.ok (.value v), _) => return (typed u (← reify program make 100 v u), if u == staticText then .string else u)
     | (.ok (.ref _), _) => outside "a reference computed at compile time"

@@ -183,7 +183,12 @@ structure CaseType where
   name : Name
   union : Bool
   cases : List (Name × Bool) := []
+  origin : Name := ""
   deriving BEq, Repr
+
+/-- Whether a program writes the type `t` as `x` in a pattern, which leaves out
+its parameters. -/
+def CaseType.isNamed (t : CaseType) (x : Name) : Bool := t.name == x || t.origin == x
 
 /-- The field that tells which case a value has. -/
 def tagField : Name := "$case"

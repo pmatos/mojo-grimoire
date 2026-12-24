@@ -62,6 +62,13 @@ promises read-only access, so it passes on no such reference. The rule
 is a function of the variables in scope (`canChangeIn`).
 :::
 
+:::readable MojoGrimoire.Check.passOnAs
+*Definition: mutability through a parameter.* A reference that a callee
+returns through a `mut` or `var` parameter may be changed; through a `ref`
+parameter, when its argument may be; through a `read` parameter, never.
+An origin parameter `[o: ImmOrigin]` gives a reference that only reads.
+:::
+
 :::readable MojoGrimoire.Check.receiverPassesOn
 *Definition: the receiver of a shared owner.* The value of a shared owner may be
 changed through every owner. For any other receiver the convention of the
@@ -171,7 +178,8 @@ changes one, as the rule of argument exclusivity says.
 :::
 
 ```pins
-MojoGrimoire.Check.receiverPassesOn 8149765335569468080
+MojoGrimoire.Check.receiverPassesOn 15927565040525412055
+
 
 MojoGrimoire.Check.Access.canEnd 15013854624204019060
 
@@ -183,15 +191,16 @@ MojoGrimoire.Check.placeMutable 12121618321811642098
 
 MojoGrimoire.Check.passedMutable 3454926414331759720
 
-MojoGrimoire.Check.lateCall 18377012750233574639
+MojoGrimoire.Check.lateCall 16870320471292765071
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
 
-MojoGrimoire.Check.locOfAs 501754066550895103
+MojoGrimoire.Check.locOfAs 16308814786851304597
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
-MojoGrimoire.Check.originsOf 12708194457256598692
+MojoGrimoire.Check.originsOf 12095541644847441304
+
 
 MojoGrimoire.Check.locOf 18007300832153335549
 
@@ -199,7 +208,8 @@ MojoGrimoire.Check.calleeOf 5228546419338785958
 
 MojoGrimoire.Check.throughTemp 8761477873838695882
 
-MojoGrimoire.Check.tempOrigin 14264385043152213748
+MojoGrimoire.Check.tempOrigin 15098183485721226163
+
 
 MojoGrimoire.Check.tempArgs 6150110935341984626
 
@@ -215,11 +225,12 @@ MojoGrimoire.Check.locationArgs 15116316941432626879
 
 MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
-MojoGrimoire.Check.refShapes 289506485003089563
+MojoGrimoire.Check.refShapes 6621116594648790336
 
-MojoGrimoire.Check.originPlaces 2277920007340892151
 
-MojoGrimoire.Check.argPlaces 8334383648821701106
+MojoGrimoire.Check.originPlaces 5251114208778908619
+
+MojoGrimoire.Check.argPlaces 12700685916425137862
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
@@ -230,4 +241,6 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 MojoGrimoire.Check.computedElement 5651054008451001870
 
 MojoGrimoire.Check.calledOn 16059778873725258152
+
+MojoGrimoire.Check.passOnAs 13243573633328705366
 ```

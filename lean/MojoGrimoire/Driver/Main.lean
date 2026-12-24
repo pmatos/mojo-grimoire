@@ -129,6 +129,9 @@ def defaultFuel : Nat := 100000000
 structure RunOptions where
   fuel : Nat := defaultFuel
   around : Surroundings := {}
+  /-- How many times the orders that are all tried may depart from the order in
+  turn, if they are. -/
+  orders : Option Nat := none
 
 /-- What the command line asks for: to run a file, or to print it back. -/
 inductive Command where
@@ -142,6 +145,8 @@ def parseRun (file : Option String) (options : RunOptions) : List String → Opt
   | "--" :: arguments => file.map (.run · { options with around.arguments := arguments })
   | "--stdin" :: rest => parseRun file { options with around.stdin := true } rest
   | "--fuel" :: n :: rest => do parseRun file { options with fuel := ← n.toNat? } rest
+  | "--order" :: n :: rest => do parseRun file { options with around.order := .seeded (← n.toNat?) } rest
+  | "--orders" :: n :: rest => do parseRun file { options with orders := some (← n.toNat?) } rest
   | "--root" :: dir :: rest => parseRun file { options with around.root := some dir } rest
   | "--env" :: v :: rest => do
     let environment := options.around.environment ++ [← variableOf v]
@@ -155,7 +160,8 @@ def parseArgs : List String → Option Command
 
 /-- How the command line is written. -/
 def usage : String :=
-  "usage: mojo-grimoire FILE.mojo [--fuel N] [--root DIR] [--stdin] [--env NAME=TEXT]... [-- ARG...]\n" ++
+  "usage: mojo-grimoire FILE.mojo [--fuel N] [--root DIR] [--stdin] [--env NAME=TEXT]... " ++
+  "[--order N | --orders N] [-- ARG...]\n" ++
   "       mojo-grimoire --print FILE.mojo"
 
 /-- The file that a command reads. -/
@@ -190,11 +196,43 @@ def reportRejected (mark : String) (r : Rejection) : IO UInt32 := do
   IO.eprintln s!"rejected: {CheckError.className r.error} in {writtenName mark (baseName r.decl)}"
   pure 1
 
+/-- The most orders that `runOrders` tries. -/
+def mostOrders : Nat := 20000
+
+/-- Runs the program `prog` of the file `file` once for each order of the turns
+of its threads that departs from the order in turn at most `most` times
+(`everyOrder`), and writes each way in which it ended, with how many of the
+orders end so and one of them, as the turns at which it passes over threads
+(#2069). -/
+def runOrders (file : String) (prog : Program) (options : RunOptions) (most : Nat) : IO UInt32 := do
+  let before ← options.around.load file
+  let run (skips : List (Nat × Nat)) : Outcome × List Nat :=
+    let (outcome, after) := runIn prog { before with order := .departing skips [] } options.fuel (parts := printedText)
+    (outcome, match after.order with
+      | .departing _ ready => ready
+      | _ => [])
+  let (found, all) := everyOrder run most mostOrders [[]] #[]
+  let mut ends : Array (Outcome × List (Nat × Nat) × Nat) := #[]
+  for (skips, outcome) in found do
+    match ends.findIdx? (·.1 == outcome) with
+    | some i => ends := ends.modify i fun (o, first, n) => (o, first, n + 1)
+    | none => ends := ends.push (outcome, skips, 1)
+  for (outcome, skips, n) in ends do
+    IO.println s!"## {n} of {found.size} orders, such as {skips}"
+    match outcome with
+    | .rejected r => return ← reportRejected prog.mark r
+    | .finished out => out.forM IO.print
+    | .outside what out => out.forM IO.print; IO.println s!"outside the subset: {what}"
+    | .failed e out => out.forM IO.print; IO.println s!"run-time error: {RunError.name e}"
+  if !all then IO.println s!"## there are more than {mostOrders} orders"
+  pure 0
+
 /-- Runs the program `prog` of the file `file`, as `options` says, and gives
 the exit code. `linked` gives the exit code of an error of the checker that
 stands for one of another kind (`reportLinkError`). -/
 def runProgram (file : String) (prog : Program) (options : RunOptions)
     (linked : CheckError → Option (IO UInt32) := fun _ => none) : IO UInt32 := do
+  if let some most := options.orders then return ← runOrders file prog options most
   let before ← options.around.load file
   let (outcome, after) := runIn prog before options.fuel (parts := printedText)
   options.around.save before after

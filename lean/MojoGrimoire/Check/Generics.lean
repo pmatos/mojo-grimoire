@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Binding
-import MojoGrimoire.Check.ViewMethods
+import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Print.Type
 
@@ -90,7 +90,7 @@ def conformsToOne (prog : Program) (t : Ty) (k : Name) : Bool :=
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | t@(.listIter u _) => viewConforms t k (conformsToOne prog u k)
+  | t@(.listIter u l) => !isTextIter t && refConforms u l (conformsToOne prog u k) k
   | _ => false)
 
 /-- Whether a value of type `t` meets the bound `k` (`conformsToOne`). A

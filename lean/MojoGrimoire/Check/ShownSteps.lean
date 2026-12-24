@@ -12,11 +12,13 @@ open MojoGrimoire.Core
 /-- What a view of a value of type `t` shows in it (#1225): a list's
 elements, an array itself, which holds its elements in place, and what
 another view shows, which it adds nothing to, nor does a list of views. A method of a struct or a
-function gives a view of the elements of a part that only it knows, `x`. -/
+function gives a view of the elements of a part that only it knows, `x`. A view
+whose type names its origin shows what that origin is. -/
 def viewSteps (x : Name) : Ty → List ShapeStep
   | .list (.listIter (.struct "$text") (.view _)) => []
   | .list _ | .string => [.listElem]
   | .struct _ => [.part x, .listElem]
+  | .listIter _ (.held _ o) => if o.places.any (·.steps.getLast? == some .element) then [.listElem] else []
   | _ => []
 
 /-- The steps from an owner of the type `t` to its value, which is an element of what the
@@ -32,7 +34,7 @@ def shownSteps (prog : Program) (view : Bool) (x : Name) : Expr → CheckM (List
   | .method p _ _ =>
     tryCatch (do pure ((if view then viewSteps x else ownedSteps) (← placeTy prog p))) fun _ => pure []
   | .call f args => match callSig prog f with
-    | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x os params args
+    | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x (originRoots os) params args
     | _ => pure []
   | .withDrops e _ _ _ => shownSteps prog view x e
   | _ => pure []

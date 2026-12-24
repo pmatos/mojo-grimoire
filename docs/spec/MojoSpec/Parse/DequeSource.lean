@@ -49,12 +49,11 @@ a list is.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.dequeSource 13616162389796375843
 
 MojoGrimoire.Parse.copiedDequeSource 464084462266081213
 
 MojoGrimoire.Parse.equalDequeSource 8337728184924043123
 
-MojoGrimoire.Parse.writtenDequeSource 15035939911261026036
+MojoGrimoire.Parse.writtenDequeSource 11429901452023464674
 ```

@@ -45,9 +45,14 @@ structure FunDecl where
   params : List Param
   result : Ty
   body : List Stmt
-  origin : Option (List Name) := none
+  origin : Option (List OriginPart) := none
   raises : Raising := .none
   deriving BEq
+
+/-- The parameters whose values the reference that the function returns may
+point into. -/
+def FunDecl.originNames (fd : FunDecl) : List Name :=
+  (originRoots (fd.origin.getD [])).filter (!isOpenRoot ·)
 
 /-- The type of the errors that the function raises, if it raises any. -/
 def FunDecl.error (fd : FunDecl) : Ty := fd.raises.type

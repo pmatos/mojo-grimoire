@@ -19,7 +19,10 @@ The result `Pointer[Int, origin_of(a)]` points to what the caller passes for
 *Rule: the types of a call.* In the types of the parameters and of the result,
 a call replaces each parameter in an origin by the places of its argument, and
 each origin that the caller gives by that of the argument. A pointer to
-a `ref` parameter can change its target when the argument can change. The type
+a `ref` parameter can change its target when the argument can change. The
+call of an initializer finds the origin parameters of the struct in the same way. A list
+or an array of pointers for a parameter that is a list of them gives the origin of its elements.
+The type
 of the receiver of a library method names places of the caller, which stay as they
 are: `p.unsafe_offset(1)` points into the variable that `p` points to, also when that
 has the name of the method's parameter, `offset`, or is the `self` of the caller.
@@ -30,9 +33,35 @@ has the name of the method's parameter, `offset`, or is the `self` of the caller
 `ImmPointer` can only read it, and `Pointer` is either.
 :::
 
-:::readable MojoGrimoire.Core.OriginPart.place
+:::readable MojoGrimoire.Core.OriginPart.place MojoGrimoire.Core.OriginPart.below
 *Definition: the place that an origin names.* It is the variable and its
-fields. An element stands for every element of its list.
+fields. An element stands for every element of its list. When a call passes a
+place for the variable, the same path leads on from that place.
+:::
+
+:::readable MojoGrimoire.Core.OriginPart.viewed MojoGrimoire.Check.pointedPlaces
+*Definition: the places of a view.* The origin of `Span(xs)` is the elements of
+the list `xs`. A use of the view is a use of the list.
+:::
+
+:::readable MojoGrimoire.Check.loopedOver?
+*Rule: the origin of a loop variable.* The variable of a loop over a list stands
+for an element, but its origin is that of the whole list. So a pointer to it has
+the type `Pointer[T, origin_of(xs)]`, and a pointer to `xs[0]` is of another type.
+With `for ref`, an assignment to the variable, or a call that takes it as `mut`,
+is a change of the whole list, which invalidates every other reference, pointer and view into the list, but not
+the variable itself. In
+
+```
+var v = Span(xs)
+for ref x in xs:
+    x = 5
+print(v[0])
+```
+
+the last line is `invalidatedReference`. After `xs[0] = 5` it is not, and neither is
+it after an assignment to a field, `x.a = 5`, or a loop that only reads `x`. In a
+list of lists, `x[0] = 5` invalidates what refers into the inner lists.
 :::
 
 :::readable MojoGrimoire.Check.pointerConv
@@ -41,18 +70,66 @@ that changes the target, unless the pointer or the type of the parameter only
 reads.
 :::
 
+:::readable MojoGrimoire.Check.refOrigins MojoGrimoire.Check.methodKey MojoGrimoire.Check.namedParts
+*Definition: the parts that an origin names.* An origin `a.x` in the result of a
+function stands for the field `x` of what is passed for `a`, and `a[0]` for
+the elements of what is passed. The origins written before the parameters,
+`ref [o] a: T`, belong to the function or the method that the call names.
+:::
+
+:::readable MojoGrimoire.Check.ownType MojoGrimoire.Check.ownDeinit
+*Definition: the struct's own type.* In a struct with origin parameters, `Self`
+is the struct with those parameters, `V[Self.o]`. This is the type of `self` in
+its methods, its initializers and its destructor.
+:::
+
+:::readable MojoGrimoire.Check.inHeld
+*Rule: a field with an origin parameter.* The type of a field or of a method of
+the struct names the origin parameter `Self.o`. In a value of the type
+`V[origin_of(a)]` it is `origin_of(a)`.
+:::
+
+:::readable MojoGrimoire.Check.reachesHeld
+*Rule: an origin that can change.* A parameter `[o: MutOrigin]` of a struct takes no
+origin that only reads. Such a type before the arguments of an initializer is
+`noMatchingInit`.
+:::
+
 ```pins
+MojoGrimoire.Core.OriginPart.below 10837457500243891253
+
+MojoGrimoire.Check.refOrigins 15151197226096174991
+
+MojoGrimoire.Check.methodKey 3690908296505940271
+
+MojoGrimoire.Check.namedParts 2374227566469455708
+
 MojoGrimoire.Check.PassedOrigin 4426855026316526903
 
-MojoGrimoire.Check.bindOpen 7886247242409551871
+MojoGrimoire.Check.bindOpen 9977260741783459509
 
 MojoGrimoire.Check.receiverOrigins 12842336568821791629
 
-MojoGrimoire.Check.substOrigins 13681694151727202281
+MojoGrimoire.Check.substOrigins 7855181913568492549
+
 
 MojoGrimoire.Check.pointerNames 13576386518436498827
 
-MojoGrimoire.Core.OriginPart.place 4998682186714796816
+MojoGrimoire.Core.OriginPart.place 7023206841056085162
 
 MojoGrimoire.Check.pointerConv 10582296006097098365
+
+MojoGrimoire.Check.ownType 6169675485192229937
+
+MojoGrimoire.Check.ownDeinit 14458682588099570613
+
+MojoGrimoire.Check.inHeld 14439538875558744537
+
+MojoGrimoire.Check.reachesHeld 2997353654405468956
+
+MojoGrimoire.Core.OriginPart.viewed 13089532790299610602
+
+MojoGrimoire.Check.pointedPlaces 9495768056216251036
+
+MojoGrimoire.Check.loopedOver? 17544898329277141717
 ```

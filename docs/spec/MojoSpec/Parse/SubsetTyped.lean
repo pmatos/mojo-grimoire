@@ -128,7 +128,8 @@ MojoGrimoire.Parse.Declared.typedOutside 5997058217375040513
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
+MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
+
 
 MojoGrimoire.Parse.inferExpr 575792163600843821
 
@@ -167,4 +168,5 @@ MojoGrimoire.Parse.TypedScope.gathered 7847890096394566593
 MojoGrimoire.Parse.TypedScope.elementsOutside 6663143480518778547
 
 MojoGrimoire.Parse.TypedScope.ownPattern 1442690406918291552
+
 ```

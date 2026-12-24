@@ -1,0 +1,9 @@
+def flag(b: Bool) -> Bool:
+    print("flag", b)
+    return b
+
+
+def main() raises:
+#each
+    $body
+#end

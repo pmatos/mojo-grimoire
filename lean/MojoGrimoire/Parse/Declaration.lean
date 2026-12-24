@@ -52,11 +52,11 @@ def Declared.selfValid (d : Declared) : Bool :=
   | some _, none => false
   | some s, some p =>
     if d.decl.name == "__init__" then
-      p.conv == .out && p.name == "self" && d.ty p.ty == .struct s
+      p.conv == .out && p.name == "self" && isOwn s (d.ty p.ty)
     else if p.conv == .out then
-      (p.name != "self" || d.ty p.ty == .struct s) && d.decl.result == .noneType &&
+      (p.name != "self" || isOwn s (d.ty p.ty)) && d.decl.result == .noneType &&
         d.decl.params.tail.head?.any (fun q => d.ty q.ty == .struct s)
-    else d.ty p.ty == .struct s
+    else isOwn s (d.ty p.ty)
 
 /-- Whether `d` declares a static method, which has no receiver, or a method
 beside one of the same name. -/

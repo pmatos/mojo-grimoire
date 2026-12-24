@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Core.Library
 
 /-!

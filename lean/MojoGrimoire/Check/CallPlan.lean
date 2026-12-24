@@ -33,7 +33,7 @@ theorem map_argMisfit (prog : Program) (fit : Fit) (f : Name) (args : List Expr)
   cases a <;> rfl
 
 structure Args (prog : Program) (es : List Expr) where
-  origins : Bool → List Name → List Param → CheckM Result
+  origins : Bool → List OriginPart → List Param → CheckM Result
   changed : List Param → CheckM (List Place)
   locs : List Param → CheckM (List PassedLoc)
   run : Fit → Name → List Param → Nat → Nat → CheckM Marks
@@ -68,7 +68,7 @@ def Node.pass (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (load : Arg
       if prm.conv == .mutable && !mq && !(storedGetter prog e && argTurn prog f (some prm) e == .late) then
         deferMatch? rest (pure ()) (throw (fit.misfit (CheckError.immutablePlace (os.headD (.var f)))))
       deferMatch? rest (pure ())
-        (if prm.conv matches .mutable | .ref then expectBound fit prm.ty t else expectArg fit prm.ty t)
+        (if prm.conv matches .mutable | .ref then expectBound prog fit prm.ty t else expectArg fit prm.ty t)
       pure (← viewedLocs prog e os, ← mark)
     | none =>
       if prm.conv == .mutable then
@@ -92,22 +92,25 @@ theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (loa
 
 def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) :=
   { origins := fun b os ps => match ps with
-      | [] => pure (some ([], !readsUntracked os))
+      | [] => pure (some ([], !readsUntracked (originRoots os)))
       | prm :: prms => do
         let some (rest, m) ← tail.origins b os prms | pure none
-        if os.contains prm.name && prm.conv == .owned then
+        let part := namedParts os prm.name
+        if (originRoots os).contains prm.name && prm.conv == .owned then
           let vars := (← get).vars
-          pure (some (match (generalizing := false) e with | .transfer q => resolvePlace vars q ++ rest | _ => rest, m))
-        else if os.contains prm.name then
+          pure (some (match (generalizing := false) e with | .transfer q => part (resolvePlace vars q) ++ rest | _ => rest, m))
+        else if (originRoots os).contains prm.name then
           if let some q := placeOf e then
             if ← intElemBool prog q then pure (some (rest, false))
             else
               let some (qs, mq) ← p.loc b | do pure (if b then none else some (rest, false))
-              pure (some (qs ++ rest, m && prm.passOn mq))
+              pure (some (part qs ++ rest, m && passOnAs os prm mq))
           else
             let some (qs, mq) ← p.loc b | do pure (if b then none else some (rest, false))
-            pure (some (qs ++ rest, m && prm.passOn mq))
-        else pure (some (rest, m))
+            pure (some (part qs ++ rest, m && passOnAs os prm mq))
+        else
+          let (ps, mp) := openedPlaces prog os prm e (← get).vars
+          pure (some (ps ++ rest, m && mp))
     changed := fun ps => match ps with
       | [] => pure []
       | prm :: prms => do
@@ -180,15 +183,16 @@ def Args.call (a : Args prog args) (f : Name) (r l : Bool) (target : Option Plac
     (project : Signature → Signature) : CheckM Ty :=
   match callSig prog f with
   | .error _ => checkExprAs prog r (.call f args) l target sc project
-  | .ok sig => do
+  | .ok declared => do
     if let .place p :: rest := args then
       resolveCallee prog f (typePlace prog p)
       typeFirst prog f (typePlace prog p) (rest.attach.map fun ⟨e, _⟩ => (e, typeArg prog e))
     else resolveCallee prog f
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
-    let sig ← literalResult prog f sig args
-    checkInvocation prog f sig args.length (ownArgs prog args) (a.locs sig.params)
+    let sig ← literalResult prog f declared args
+    checkInvocation prog f sig args.length (ownArgs prog args)
+      (do pure ((← sharedLocs prog f declared none args) ++ (← a.locs sig.params)))
       (fun fit => do
         misfitsInTurn f sig.params (a.misfits fit f)
         a.run fit f sig.params sig.params.length args.length)

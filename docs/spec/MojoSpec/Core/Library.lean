@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.defaultHasher MojoGrimoire.Core.writerName
 *Definition: the types of dictionaries, sets, atomic values and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
@@ -18,7 +18,8 @@ the type of variants, takes any number of types but none (`libraryTakes`). `Stat
 take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
 The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
-that a `__hash__` takes is one. Another, for a type $`T`, holds the two
+that a `__hash__` takes is one, which a program may import as `DefaultHasher`, and the type of a parameter that takes
+any writer is another. A third, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
 brackets, as for a type of tuples. The types of t-strings are named so too, with
 numbers in the brackets, which no program can write.
@@ -50,7 +51,7 @@ cannot be destroyed, so its end without `dealloc` or `unsafe_leak` is a `missing
 same holds for a list, an array or another type of the library that holds one.
 :::
 
-:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
+:::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.reprWriter MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
@@ -122,6 +123,14 @@ these names runs a method of its own, whose first argument is a pointer or an
 `Atomic`. The program cannot write the name of that method.
 :::
 
+:::readable MojoGrimoire.Core.orderings MojoGrimoire.Core.orderedForm MojoGrimoire.Core.orderedForm?
+*Definition: orderings.* An operation on an atomic value can name one of five
+orderings: `relaxed`, `acquire`, `release`, `acquire_release` and `sequential`,
+which is the default. An operation that names one runs a method of its own,
+whose name no program can write. Its first argument is the number of the
+ordering.
+:::
+
 :::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
 *Definition: the names of `std.sys`.* A program that imports one of these names
 gets a declaration of it. The first list asks about the build of the program, and
@@ -129,15 +138,16 @@ the second is the part of it that depends on how a type lies in memory. The last
 runs instructions of the machine.
 :::
 
-:::readable MojoGrimoire.Core.suiteNames MojoGrimoire.Core.heldBackFunctions MojoGrimoire.Core.measuringNames MojoGrimoire.Core.benchNames MojoGrimoire.Core.benchmarkNames MojoGrimoire.Core.helperNames
-*Definition: the names for tests and measurements.* These are the types of
-`std.testing` that run tests and report on them, `assert_raises`, the
-functions of `std.benchmark` that hold a value back, and `run` and `Bench` of
-`std.benchmark` with the types that they use. A text in the language
-declares each of them in a program that imports it.
+:::readable MojoGrimoire.Core.lacking MojoGrimoire.Core.lackedTrait?
+*Definition: a field that lacks a trait.* A struct that declares `Writable` or
+`Hashable` without the method for it gets one that uses each of its fields. In
+place of the use of a field whose type lacks the trait stands an operation that
+only says so.
 :::
 
 ```pins
+MojoGrimoire.Core.writerName 5873381603276706545
+
 MojoGrimoire.Core.allocationFunctions 3202307890462707762
 
 MojoGrimoire.Core.sharedOwner 13355331676748593801
@@ -164,7 +174,7 @@ MojoGrimoire.Core.genericOf? 2268654049951151835
 
 MojoGrimoire.Core.libraryGenerics 14970470851572770708
 
-MojoGrimoire.Core.isLibraryName 12912096399719868431
+MojoGrimoire.Core.isLibraryName 1503124267095264267
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -174,7 +184,7 @@ MojoGrimoire.Core.libraryFunctions 16963145036136240091
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 1045976715274027941
+MojoGrimoire.Core.libraryHelpers 918309622694730603
 
 MojoGrimoire.Core.mathFunctions 6708662531802972853
 
@@ -207,6 +217,14 @@ MojoGrimoire.Core.assertCall 16067737951693089794
 MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
+
+MojoGrimoire.Core.reprWriter 12988860566352043611
+
+MojoGrimoire.Core.lacking 10192525403354357447
+
+MojoGrimoire.Core.lackedTrait? 3843376551735899079
+
+MojoGrimoire.Core.defaultHasher 9786643042985339266
 
 MojoGrimoire.Core.layoutQuestions 14915739640497099312
 
@@ -260,23 +278,17 @@ MojoGrimoire.Core.blockFunctions 17430832341381786754
 
 MojoGrimoire.Core.libraryTakes 12623007816853997502
 
+MojoGrimoire.Core.orderings 18274635318381213109
+
+MojoGrimoire.Core.orderedForm 2970131445786515002
+
+MojoGrimoire.Core.orderedForm? 12348010419780051706
+
 MojoGrimoire.Core.smallNames 7327918836199414205
 
 MojoGrimoire.Core.randomNames 4558647430156373534
 
 MojoGrimoire.Core.crashReport 6986266872778612960
 
-MojoGrimoire.Core.suiteNames 9376817049448738422
-
-MojoGrimoire.Core.heldBackFunctions 13097653450866502685
-
-MojoGrimoire.Core.helperNames 247800102771983521
-
 MojoGrimoire.Core.iterationFunctions 6323366109861720721
-
-MojoGrimoire.Core.measuringNames 1789461072712142969
-
-MojoGrimoire.Core.benchNames 733767540138240621
-
-MojoGrimoire.Core.benchmarkNames 5860060219854556419
 ```

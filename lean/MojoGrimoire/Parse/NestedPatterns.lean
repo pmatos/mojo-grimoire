@@ -1,0 +1,82 @@
+import MojoGrimoire.Parse.KeptTargets
+
+/-!
+Where the parts of a pattern with patterns in it stand until they are bound
+(#1810).
+
+`var ((a, b), [c], d) = e` takes the elements in the order of the text. The
+names of its tuples are declared first, in that order, and then those of the
+sequences in them, so a name of a tuple that comes after a sequence is declared
+before it gets its value. Values die in the reverse order.
+
+When `e` is a tuple of its own, the whole of it moves out first, element by
+element, and so does each tuple in it when its turn comes. An element moves
+straight to its name, but after a sequence, and in an assignment, it moves to a
+hidden variable, and from there to its name or place in its turn.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The name in scope that says that the part `x` of a pattern is declared
+already, and waits in a hidden variable for its turn when `held` holds. -/
+def plannedMark (held : Bool) (x : Name) : Name := (if held then "$waits " else "$ahead ") ++ x
+
+/-- Whether the part `x` of a pattern waits in a hidden variable for its turn. -/
+def TyEnv.partWaits (env : TyEnv) (x : Name) : Bool := (env.lookup (plannedMark true x)).isSome
+
+/-- Whether the name `x` of a pattern is declared before it gets its value. -/
+def TyEnv.partAhead (env : TyEnv) (x : Name) : Bool := env.partWaits x || (env.lookup (plannedMark false x)).isSome
+
+/-- A name, or the hidden variable of a pattern, in a pattern for a tuple: its
+type where it is a name, and whether a sequence comes before it. -/
+structure PlannedPart where
+  name : Name
+  ty : Option Ty
+  after : Bool
+
+/-- The hidden variable of the pattern that takes apart the part of the
+statement `s`, if one does. -/
+def innerPattern? : Stmt → Option Name
+  | .decl x .. | .refDecl x _ => if isUnpacked x || isHeldSequence x then some x else none
+  | _ => none
+
+/-- The names and the patterns in the pattern of the statements `ms` that takes
+the tuple `h` of the type `t` apart, without what is in its sequences, and
+whether a sequence is among them or came before, as `after` says. `fuel` bounds
+how deep it nests. -/
+def plannedParts (prog : Program) (ms : List Stmt) : Nat → Bool → Name → Ty → Option (List PlannedPart × Bool)
+  | 0, _, _, _ => none
+  | fuel + 1, after, h, t => do
+    let ts ← tupleTypes? prog t
+    let ps := partsOf h ms
+    guard (ts.length == ps.length)
+    (ps.zip ts).foldlM (init := ([], after)) fun (found, after) (s, t) =>
+      match innerPattern? s, s with
+      | some x, _ =>
+        if isHeldSequence x then pure (found ++ [⟨x, none, after⟩], true) else do
+        let (inner, after') ← plannedParts prog ms fuel after x t
+        pure (found ++ ⟨x, none, after⟩ :: inner, after')
+      | none, .decl x _ _ => pure (if x == "_" then found else found ++ [⟨x, some t, after⟩], after)
+      | _, _ => pure (found, after)
+
+/-- What comes before the first part of the pattern of the statements `ms` for
+the tuple `h`, when it is in none, and has patterns in it or is a value of its
+own that places take: the declarations of its names, and the names in scope that say how each gets its value
+(`plannedMark`). `owned` says whether the tuple is a value of its own. When it is
+held by reference, only a name after a sequence needs it. -/
+def TyEnv.planPattern (env : TyEnv) (prog : Program) (ms : List Stmt) (h : Name) (owned : Bool) :
+    List Stmt × TyEnv :=
+  let nested := (partsOf h ms).any (innerPattern? · |>.isSome)
+  if !(nested || owned && assigns ms) || env.partAhead h then ([], env) else
+  match (env.lookup (if owned then ownedUnpack h else h)).bind (plannedParts prog ms unpackDepth false h) with
+  | none => ([], env)
+  | some (parts, _) =>
+    let stores := owned && assigns ms
+    let parts := if owned || parts.any (fun p => p.after && p.ty.isSome) then parts else []
+    let names := if stores then [] else parts.filterMap fun p => p.ty.map (.decl p.name · none)
+    let marked := (h, stores) :: (parts.filter fun p => p.ty.isNone || !stores).map fun p => (p.name, stores || p.after)
+    (names, marked.foldl (init := env) fun env (x, held) => env.push (plannedMark held x) .noneType)
+
+end MojoGrimoire.Parse

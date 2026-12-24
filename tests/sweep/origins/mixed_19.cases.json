@@ -1,0 +1,3 @@
+{"template": "views.template", "cases": [
+{"name": "mo_wr_a", "statements": ["@fieldwise_init\nstruct P[T: Copyable & Movable & Writable & Deinitable, o: Origin](Copyable, Writable):\n    var p: Pointer[Self.T, Self.o]\n\n    def write_to(self, mut w: Some[Writer]):\n        w.write(\"P(\", self.p[], \")\")\n\ndef main():\n    var a = 3\n    print(P(Pointer(to=a)))\n    print(String(P(Pointer(to=a))))"], "outcome": "finished", "stdout": ["P(3)", "P(3)"]}
+]}

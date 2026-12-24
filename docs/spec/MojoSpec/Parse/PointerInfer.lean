@@ -33,10 +33,12 @@ from the target of the pointer `p` on. A program's own declaration or variable o
 hides the library's.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
+:::readable MojoGrimoire.Parse.TyEnv.elementOrigins MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
 *Rule: the type of the result.* The type of a pointer that an expression gives
 has the origins of its operands. A type written before the arguments keeps the
-origin that it names, and takes the origin of the place when it names none.
+origin that it names, and takes the origin of the place when it names none. A list literal
+of pointers for a parameter of the type `List[Pointer[T, o]]` takes its origin from
+its elements.
 :::
 
 :::readable MojoGrimoire.Parse.offsetPlaceOf MojoGrimoire.Parse.TyEnv.pointerOperation
@@ -53,15 +55,19 @@ MojoGrimoire.Parse.pointerMade 14902998576299473584
 
 MojoGrimoire.Parse.pointerCreation? 9778464430002917539
 
-MojoGrimoire.Parse.typedArguments 3499954763982152687
+MojoGrimoire.Parse.typedArguments 11258981635225136121
 
-MojoGrimoire.Parse.TyEnv.settle 12706033925103352784
+MojoGrimoire.Parse.TyEnv.settle 18363175695626481504
 
-MojoGrimoire.Parse.TyEnv.givenAs 775532989968680067
+
+MojoGrimoire.Parse.TyEnv.givenAs 9419436181716972512
 
 MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 
-MojoGrimoire.Parse.TyEnv.pointerOperation 6099313455711016159
+MojoGrimoire.Parse.TyEnv.pointerOperation 4014605772600357208
 
 MojoGrimoire.Parse.viewMade? 6650192605868917998
+
+MojoGrimoire.Parse.TyEnv.elementOrigins 14574048274866453590
+
 ```

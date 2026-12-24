@@ -198,6 +198,20 @@ def preludeParents (k : Name) : List Name :=
   if k == "Comparable" then ["Equatable"]
   else if k == "KeyElement" then ["Movable", "Hashable", "Equatable"] else []
 
+/-- Whether a pointer or a view of kind `l`, whose elements have the type `u`,
+meets the trait `k`; `elements` says whether these do. A pointer is a number to
+its traits, whatever it points to, and a view has the traits that its elements
+give a list (#1822). -/
+def refConforms (u : Ty) (l : ListTraversal) (elements : Bool) (k : Name) : Bool :=
+  let copied := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
+  let compared := ["Writable", "Equatable", "Hashable", "KeyElement"]
+  match l with
+  | .pointer .. => (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
+  | .view _ | .held .. => (copied ++ ["Boolable", "Defaultable"]).contains k ||
+    if u == .struct "$text" then compared.contains k else
+      ["Sized", "Iterable"].contains k || (compared.contains k && elements)
+  | _ => false
+
 /-- The traits of the prelude that `Int` and the other number types conform to. -/
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
@@ -213,7 +227,7 @@ def boolTraits : List Name :=
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
-   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
+   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement", "Writer"]
 
 /-- The traits of the prelude that `Error` conforms to. -/
 def errorTraits : List Name :=

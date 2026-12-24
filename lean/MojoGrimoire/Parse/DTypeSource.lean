@@ -53,9 +53,9 @@ def dtypeSource : String :=
     def __ne__(self, other: DType) -> Bool:
         return self.{dtypeField} != other.{dtypeField}
 
-    def write_to(self, mut w: String):
+    def write_to(self, mut w: Some[Writer]):
 {String.join writes}
-    def write_repr_to(self, mut w: String):
+    def write_repr_to(self, mut w: Some[Writer]):
         w.write(\"DType.\", self)
 " ++ String.join (dtypeQuestions.map question)
 

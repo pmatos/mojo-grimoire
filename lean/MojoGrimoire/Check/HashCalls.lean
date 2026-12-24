@@ -19,12 +19,17 @@ def hashCall (t : Ty) : Option Name :=
   | .string => some "$hash$String"
   | _ => none
 
+/-- The callee that takes the bytes of a view into a hasher's state, as its
+method `update` does (#2056). -/
+def hashBytes : Name := "$hash$Bytes"
+
 /-- The type whose values the callee `f` takes into a hasher's state
 (`hashCall`). -/
 def hashedTy? (f : Name) : Option Ty :=
   match f.splitOn "$" with
   | ["", "hash", "Bool"] => some .bool
   | ["", "hash", "String"] => some .string
+  | ["", "hash", "Bytes"] => some byteSpan
   | ["", "hash", k] => (NumTy.ofKey? k).map .num
   | _ => none
 

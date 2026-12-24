@@ -32,7 +32,8 @@ without one are equal. Both tuples have the same type.
 :::readable MojoGrimoire.Parse.tupleWriter
 *Rule: the text of a tuple.* A tuple is written as its elements between
 parentheses, separated by a comma and a space. A tuple of one element has a
-comma after it, `(7,)`, and the empty tuple is `()`.
+comma after it, `(7,)`, and the empty tuple is `()`. There is an empty piece
+after the first parenthesis and another before what follows the last element.
 :::
 
 :::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
@@ -106,7 +107,7 @@ MojoGrimoire.Parse.tupleEquality 14746945021260389601
 
 MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
-MojoGrimoire.Parse.tupleWriter 10572961966328497560
+MojoGrimoire.Parse.tupleWriter 5840571217721222666
 
 MojoGrimoire.Parse.elementTy 9911874619727845176
 
@@ -122,7 +123,7 @@ MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
 MojoGrimoire.Parse.programTuples 17675328373890919509
 
-MojoGrimoire.Parse.declareTuple 13610101190710040650
+MojoGrimoire.Parse.declareTuple 9409316895748201911
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
 

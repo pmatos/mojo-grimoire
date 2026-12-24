@@ -47,8 +47,8 @@ The fragment of scalar functions has any number of scalar functions, under any n
 In a program with no structs, no call runs code of a struct, nor does any expression, statement or block. The single scalar main is therefore one program of the fragment of scalar functions.
 :::
 
-:::readable MojoGrimoire.Soundness.run_empty MojoGrimoire.Soundness.allowed_of_empty
-A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run.
+:::readable MojoGrimoire.Soundness.run_empty MojoGrimoire.Soundness.empty_alone MojoGrimoire.Soundness.allowed_of_empty
+A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run. Such a call never pauses, so its thread has one turn.
 :::
 
 :::readable MojoGrimoire.Soundness.elabFun_empty MojoGrimoire.Soundness.elabProgram_empty
@@ -102,7 +102,7 @@ MojoGrimoire.Soundness.ScalarFunctions 11858077962467577966
 
 MojoGrimoire.Soundness.scalarParam_parts 14538799793629850790
 
-MojoGrimoire.Soundness.scalarFun_parts 16297564266138025198
+MojoGrimoire.Soundness.scalarFun_parts 9411381434039231831
 
 MojoGrimoire.Soundness.structFree_nil 10022798209715642854
 
@@ -116,13 +116,15 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 6439759195550456756
+MojoGrimoire.Soundness.soundEmptyMain 15599822211251695997
 
-MojoGrimoire.Soundness.run_empty 8720944134353528979
+MojoGrimoire.Soundness.run_empty 11704791143998461748
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
 
-MojoGrimoire.Soundness.elabFun_empty 10177423428421656209
+MojoGrimoire.Soundness.empty_alone 17135528184935007521
 
-MojoGrimoire.Soundness.elabProgram_empty 856857745803272486
+MojoGrimoire.Soundness.elabFun_empty 13179168039566019828
+
+MojoGrimoire.Soundness.elabProgram_empty 15463618077166764941
 ```

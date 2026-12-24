@@ -1,5 +1,5 @@
 import MojoGrimoire.Comptime.Request
-import MojoGrimoire.Comptime.Arguments
+import MojoGrimoire.Comptime.Inferred
 
 /-!
 The default values that a trait declares for its methods (#1689).

@@ -102,7 +102,7 @@
       "class": "invalidCase"
     },
     {
-      "pattern": "^case '.*' has non-'Deinitable' payload type '.*'$",
+      "pattern": "^case '.*' has non-'(Deinitable|Movable)' payload type '.*'$",
       "class": "invalidCase"
     },
     {
@@ -111,6 +111,10 @@
     },
     {
       "pattern": "^cannot implicitly convert '.*' value to '.*' in match binding$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^'(var|ref)' bindings are not supported in 'comptime match'$",
       "class": "invalidPattern"
     },
     {

@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.StructResolution
+import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.Library
 import MojoGrimoire.Parse.PointerOrigins
 
@@ -35,58 +36,78 @@ bits, and `Other` is the type that no program can name. -/
 def atomicNumberSource : String := "
 struct Cell:
     def load(self) -> T:
-        return self._held
+        Enter(ORDER, 1, self._held)
+        var held = self._held
+        Leave(ORDER, 0, self._held)
+        return held
 
     def load(self, ptr: Other) -> T:
         return self._held
 
     def store(mut self, value: T):
+        Enter(ORDER, 0, self._held)
         self._held = value
+        Leave(ORDER, 1, self._held)
 
     def store(mut self, ptr: Other, value: T):
         self._held = value
 
     def fetch_add(mut self, rhs: T) -> T:
+        Enter(ORDER, 1, self._held)
         var before = self._held
         self._held = before + rhs
+        Leave(ORDER, 2, self._held)
         return before
 
     def fetch_add(mut self, ptr: Other, rhs: T) -> T:
         return rhs
 
     def fetch_sub(mut self, rhs: T) -> T:
+        Enter(ORDER, 1, self._held)
         var before = self._held
         self._held = before - rhs
+        Leave(ORDER, 2, self._held)
         return before
 
     def fetch_sub(mut self, ptr: Other, rhs: T) -> T:
         return rhs
 
     def __iadd__(mut self, rhs: T):
+        Enter(ORDER, 1, self._held)
         self._held = self._held + rhs
+        Leave(ORDER, 2, self._held)
 
     def __isub__(mut self, rhs: T):
+        Enter(ORDER, 1, self._held)
         self._held = self._held - rhs
+        Leave(ORDER, 2, self._held)
 
     def max(mut self, rhs: T):
+        Enter(ORDER, 1, self._held)
         if self._held != self._held or rhs >= self._held:
             self._held = rhs
+        Leave(ORDER, 2, self._held)
 
     def max(mut self, ptr: Other, rhs: T):
         self._held = rhs
 
     def min(mut self, rhs: T):
+        Enter(ORDER, 1, self._held)
         if self._held != self._held or rhs <= self._held:
             self._held = rhs
+        Leave(ORDER, 2, self._held)
 
     def min(mut self, ptr: Other, rhs: T):
         self._held = rhs
 
     def compare_exchange(mut self, mut expected: T, desired: T) -> Bool:
+        Enter(ORDER, 1, self._held)
         var held = self._held
         if SAME:
             self._held = desired
+            Leave(ORDER, 2, self._held)
             return True
+        Leave(ORDER, 0, self._held)
         expected = held
         return False
 
@@ -101,7 +122,10 @@ def atomicPointedSource : String := "
 struct Cell:
     @staticmethod
     def _load(ptr: Pointer[T, _]) -> T:
-        return ptr[]
+        Enter(ORDER, 1, ptr[])
+        var held = ptr[]
+        Leave(ORDER, 0, ptr[])
+        return held
 
     @staticmethod
     def _load(cell: Cell) -> T:
@@ -109,7 +133,9 @@ struct Cell:
 
     @staticmethod
     def _store(ptr: MutPointer[T, _], value: T):
+        Enter(ORDER, 0, ptr[])
         ptr[] = value
+        Leave(ORDER, 1, ptr[])
 
     @staticmethod
     def _store(mut cell: Cell, value: T):
@@ -117,8 +143,10 @@ struct Cell:
 
     @staticmethod
     def _fetch_add(ptr: MutPointer[T, _], rhs: T) -> T:
+        Enter(ORDER, 1, ptr[])
         var before = ptr[]
         ptr[] = before + rhs
+        Leave(ORDER, 2, ptr[])
         return before
 
     @staticmethod
@@ -131,8 +159,10 @@ struct Cell:
 
     @staticmethod
     def _max(ptr: MutPointer[T, _], rhs: T):
+        Enter(ORDER, 1, ptr[])
         if ptr[] != ptr[] or rhs >= ptr[]:
             ptr[] = rhs
+        Leave(ORDER, 2, ptr[])
 
     @staticmethod
     def _max(mut cell: Cell, rhs: T):
@@ -140,8 +170,10 @@ struct Cell:
 
     @staticmethod
     def _min(ptr: MutPointer[T, _], rhs: T):
+        Enter(ORDER, 1, ptr[])
         if ptr[] != ptr[] or rhs <= ptr[]:
             ptr[] = rhs
+        Leave(ORDER, 2, ptr[])
 
     @staticmethod
     def _min(mut cell: Cell, rhs: T):
@@ -149,10 +181,13 @@ struct Cell:
 
     @staticmethod
     def _compare_exchange(ptr: MutPointer[T, _], mut expected: T, desired: T) -> Bool:
+        Enter(ORDER, 1, ptr[])
         var held = ptr[]
         if SAME:
             ptr[] = desired
+            Leave(ORDER, 2, ptr[])
             return True
+        Leave(ORDER, 0, ptr[])
         expected = held
         return False
 
@@ -174,14 +209,35 @@ def sameBits (float : Bool) : String :=
     "held == expected and (held != 0 or 1 / held == 1 / expected) or held != held and expected != expected"
   else "held == expected"
 
+/-- The variable that holds the ordering in the forms of the operations that
+take one, which no program can write. -/
+def orderVariable : Name := "$order"
+
+/-- The operation `fd`, whose text names its ordering `ORDER`, as the form that
+takes the number of its ordering (#2069). -/
+def withOrdering (fd : FunDecl) : Option FunDecl :=
+  match fd.params, fd.body with
+  | self :: ps, .expr (.call _ (.place (.var "ORDER") :: _)) :: _ =>
+    if !atomicOperations.contains fd.name then none else
+      let named (e : Expr) := if e == .place (.var "ORDER") then .place (.var orderVariable) else e
+      some (FunDecl.mapIn id named { fd with
+        name := orderedForm fd.name, params := self :: ⟨.read, orderVariable, .int⟩ :: ps })
+  | _, _ => none
+
 /-- The struct, named `s`, of the atomic values of the type `t`. -/
 def atomicDecl (s : Name) (t : Ty) : Option StructDecl := do
-  let read := fromSource [("T", t), ("Cell", .struct s), ("Other", .struct hasherName)]
-    [("SAME", sameBits (t matches .num (.float _)))]
-  let sd ← read atomicSource
+  let number := match t with
+    | .num k => k
+    | _ => .int .int
+  let read (order : String) := fromSource [("T", t), ("Cell", .struct s), ("Other", .struct hasherName),
+    ("Enter", .struct (numberCallee "enter" number)), ("Leave", .struct (numberCallee "leave" number))]
+    [("SAME", sameBits (t matches .num (.float _))), ("ORDER", order)]
+  let sd ← read "4" atomicSource
   let numbers := t matches .num (.int _) | .num (.float _)
-  let parts := (if numbers then [atomicNumberSource, atomicPointedSource] else [atomicOtherSource]).filterMap read
-  let methods := (parts.flatMap (·.methods)).map (FunDecl.origins { structs := [], funs := [] })
+  let parts := (if numbers then [atomicNumberSource, atomicPointedSource] else [atomicOtherSource]).filterMap (read "4")
+  let ordered := ((read "ORDER" atomicNumberSource).map (·.methods.filterMap withOrdering)).getD []
+  let methods := parts.flatMap (·.methods) ++ if numbers then ordered else []
+  let methods := methods.map (FunDecl.origins { structs := [], funs := [] })
   pure { sd with copying := .none, methods, statics := parts.flatMap (·.statics), conformances := ["Movable", "Deinitable"] }
 
 end MojoGrimoire.Parse

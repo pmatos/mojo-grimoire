@@ -41,11 +41,12 @@ a call of a constructor without a type. An element may be `None`, the
 only value of its type.
 :::
 
-:::readable MojoGrimoire.Core.unpackName MojoGrimoire.Core.isUnpacked MojoGrimoire.Core.ownedUnpack MojoGrimoire.Core.movesApart
+:::readable MojoGrimoire.Core.unpackName MojoGrimoire.Core.sequenceName MojoGrimoire.Core.isHeldSequence MojoGrimoire.Core.nestedName MojoGrimoire.Core.isUnpacked MojoGrimoire.Core.ownedUnpack MojoGrimoire.Core.movesApart
 *Definition: a tuple taken apart.* `var a, b = e`, `a, b = e` and
 `for a, b in xs` hold the tuple in a hidden variable. When it is a value of
 its own, its elements move out of it one by one, each a part of its own as a field of a struct is, and the variable ends with those that are left. So
-do the parts of a value that a case of a `match` takes apart.
+do the parts of a value that a case of a `match` takes apart. `[a, *b] = e` holds
+the sequence in a hidden variable in the same way, and its elements stay in it.
 :::
 
 :::readable MojoGrimoire.Core.takenMark MojoGrimoire.Core.takenWhole MojoGrimoire.Core.takenName MojoGrimoire.Core.isTakenWhole
@@ -93,4 +94,10 @@ MojoGrimoire.Core.takenWhole 13735830036691417655
 MojoGrimoire.Core.takenName 11857506510593078539
 
 MojoGrimoire.Core.isTakenWhole 13377126732778433271
+
+MojoGrimoire.Core.sequenceName 7798263401632031660
+
+MojoGrimoire.Core.isHeldSequence 15040219940942788433
+
+MojoGrimoire.Core.nestedName 7563225151889119389
 ```

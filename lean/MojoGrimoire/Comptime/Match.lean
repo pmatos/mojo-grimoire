@@ -102,8 +102,8 @@ def valuesOf (st : State) (g : Name) (u : Ty) : Option (List (Name × Meaning)) 
   | "Scalar", .num v => library [.value (st.dtypeOf v) dtypeTy]
   | "SIMD", u => u.vector?.bind fun v =>
     library [.value (st.dtypeOf v.lane) dtypeTy, .value (st.sizeValue v.length) lengthTy]
-  | g, .struct i => match st.structs.lookup i, writtenArguments g u with
-    | some (s, params), _ => if g == s then some params else none
+  | g, .struct i => match st.structs.lookup (heldStruct i), writtenArguments g u with
+    | some (s, params), _ => if g == s then some (params.map fun (x, m) => (x, st.settled i m)) else none
     | none, [] => none
     | none, ts => library (ts.map meaning)
   | g, .fn us r _ => do
@@ -142,12 +142,15 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
     let st ← get
     match p, u with
     | .list p, .list u => matchTy r sc n p u f
-    | .listIter p _, .listIter u _ | .listIter p _, .list u | .listIter p _, .array u _ => matchTy r sc n p u f
+    | .listIter p _, .listIter u _ => matchTy r sc n p u f
+    -- A list or an array converts to a view of its elements.
+    | .listIter p (.view _), .list u | .listIter p (.view _), .array u _
+    | .listIter p (.held ..), .list u | .listIter p (.held ..), .array u _ => matchTy r sc n p u f
     | .array p k, .array u k' => if k == k' then matchTy r sc n p u f else pure f
     | .struct s, u =>
       if f.names.contains (paramName s) then
         return f.add (paramName s) (((typeNumber? u).map fun k => .value (st.sizeValue k) .int).getD (.type (settledTy u)))
-      match nameParts s, u with
+      match nameParts (heldStruct s), u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg r sc n k (.value (st.sizeValue k') .int) (← matchArg r sc n t (.type u) f)
       | some ("StaticTuple", [.brackets [(_, t), (_, k)]]), u => match writtenArguments "StaticTuple" u with
@@ -172,7 +175,7 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         pure (if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f)
       | some ("Scalar", [.brackets [(_, t)]]), .num v => matchArg r sc n t (.value (st.dtypeOf v) dtypeTy) f
       | _, u => do
-        let some (g, sig, given, pairs) ← appliedOf r sc s | return f
+        let some (g, sig, given, pairs) ← appliedOf r sc (heldStruct s) | return f
         let through (values : List (Name × Meaning)) := pairs.foldlM (init := f) fun f (q, e) =>
           match values.lookup q with
           | some m => matchArg r sc n e m f

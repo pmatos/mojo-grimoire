@@ -132,13 +132,14 @@ A field or a method after the call of an element is outside the subset.
 
 :::readable MojoGrimoire.Parse.programOutside MojoGrimoire.Parse.declaredOn MojoGrimoire.Parse.comptimeLine
 *Rule: programs with compile-time code.* A program has compile-time code when
-it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
+it has the word `comptime`, calls `materialize`, `conforms_to` or `rebind`, declares a
 constant, takes a parameter in brackets other than a type bounded by traits, or
 names a vector type whose parameters are not written out, or a type that leaves a
 parameter open, gives a generic
 function a type with arguments of its own, `f[Optional[Int]]`, other than a list
 or an array (`appliedArgumentLine`), or
-has a default value that must be computed (`computedDefault`).
+has a default value that must be computed (`computedDefault`). So does one that may give a
+type parameter a pointer or a view (`passesOrigins`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
 place, and the constructs outside the subset are looked for there, in the code
@@ -150,9 +151,8 @@ the line where the first compile-time code stands.
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
-line recorded for its statement. A syntax error comes first, then a
-`comptime match` or a type with cases that has parameters, and then an error in
-the declaration of a type with cases. On the
+line recorded for its statement. A syntax error comes first, and then an error
+in the declaration of a type with cases. On the
 same line an excluded type application takes priority, followed by
 a free function with an `out` parameter named `self`, then an excluded
 overload, then a
@@ -200,11 +200,11 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 12787582704707248331
 
-MojoGrimoire.Parse.subsetProgram 16161431433735618040
+MojoGrimoire.Parse.subsetProgram 9740410277791719892
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 2080856475346465118
+MojoGrimoire.Parse.comptimeLine 14899386735756666140
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
@@ -213,4 +213,5 @@ MojoGrimoire.Parse.declaredOn 9930404161570259870
 MojoGrimoire.Parse.comptimeOutside 13861553538426913615
 
 MojoGrimoire.Parse.withLibrary 14273095416849669860
+
 ```

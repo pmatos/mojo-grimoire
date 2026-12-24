@@ -100,9 +100,40 @@ def exprs (fuel : Nat) : P Expr := do
   return e
 
 /-- Reads what a statement binds, as `namePattern` does, where a part may be a
-place that exists already. -/
-def targetPattern (stop : Tok → Bool) (n : Nat) : P Expr :=
-  namePattern (do pure (← chain n).toExpr) stop n
+place that exists already, which `placed` reads as such. -/
+def targetPattern (stop : Tok → Bool) (n : Nat) (placed : Expr → P Expr := fun e => .place <$> targetPlace e) :
+    P Expr :=
+  namePattern (do placed (← chain n).toExpr) stop n
+
+/-- Whether a list pattern in the targets of an assignment, the tokens before
+its `=`, has a part `*p`. The token before is `last`, and `opens` says of each
+open bracket, the innermost first, whether it opens a list pattern. -/
+def starsPart (last : Tok) (opens : List Bool) : List Token → Bool
+  | [] => false
+  | t :: ts =>
+    let first := last matches .newline | .sym "(" | .sym "[" | .sym ","
+    match t.tok with
+    | .newline | .sym ";" => false
+    | .sym "=" => !opens.isEmpty && starsPart t.tok opens ts
+    | .sym "[" => starsPart t.tok (first :: opens) ts
+    | .sym "(" | .sym "{" => starsPart t.tok (false :: opens) ts
+    | .sym ")" | .sym "]" | .sym "}" => starsPart t.tok (opens.drop 1) ts
+    | .sym "*" => (first && opens.head? == some true && assigns ts) || starsPart t.tok opens ts
+    | tok => starsPart tok opens ts
+where
+  /-- Whether an `=` follows on the line. -/
+  assigns (ts : List Token) : Bool :=
+    (ts.takeWhile fun t => !(t.tok matches .newline | .sym ";")).any (·.tok == .sym "=")
+
+/-- Whether the text that comes next is a pattern that assigns and that no
+expression can be: one in brackets that an `=` or a comma follows, as in
+`[a, *b] = e`, or one with a part `*p` in a list pattern. -/
+def startsElements : P Bool := do
+  let toks := (← get).toks
+  if starsPart .newline [] toks then return true
+  let some ⟨.sym "[", _⟩ := toks.head? | return false
+  let some (_, rest) := closedBrackets 0 toks | return false
+  return (rest.head?.any fun t => t.tok matches .sym "=" | .sym ",") && starsPart.assigns rest
 
 /-- The parts `ps` of a pattern that assigns to places, each value among
 them, such as a call, as the location that it returns (`callPlace`). -/
@@ -110,6 +141,8 @@ def namedParts : Nat → List Expr → P (List Expr)
   | 0, _ => fail "a pattern too deeply nested"
   | n + 1, ps => ps.mapM fun
     | .call "$tuple" qs => do pure (.call tupleCall (← namedParts n qs))
+    | .call "$elements" qs | .list .unknown qs => do pure (.call elementsPart (← namedParts n qs))
+    | .call "$star" [p] => do pure (.call starPart (← namedParts n [p]))
     | .call "$var" [p] => do pure (.call varPart (← namedParts n [p]))
     | .call "$ref" [p] => do pure (.call refPart (← namedParts n [p]))
     | .place p => pure (.place p)

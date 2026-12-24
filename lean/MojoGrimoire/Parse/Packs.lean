@@ -38,7 +38,7 @@ array, which its body never runs: it returns a reference to its parameters. -/
 def packGather (f : Name) (t : Ty) (n : Nat) : FunDecl :=
   let xs := (List.range n).map (packCopy "e")
   { name := gatherName f, params := xs.map (⟨.ref, ·, t⟩), result := .array t n
-    body := [.whileLoop (.bool true) [.pass]], origin := some xs }
+    body := [.whileLoop (.bool true) [.pass]], origin := some (xs.map ({ root := · })) }
 
 /-- The function that gives a reference to one element to the copy `f` of a
 declaration (`packGather`). It may refer to `v` too, which cannot change, so
@@ -68,9 +68,9 @@ def PackDecl.copy (prog : Program) (ds : List PackDecl) (d : PackDecl) (name : N
     let body := b.block prog 0 d.fd.body
     let body := if namedIn b.bare body then value :: body else body
     let fd := { d.fd with name, params, body := all :: unusedBefore d.fd.params body ++ body }
-    if d.fd.origin.any fun os => os.any fun o => o == x || o.startsWith (x ++ ".") then
+    if d.fd.origin.any fun os => os.any (·.root == x) then
       ({ fd with result := .struct packStruct.name, body := [value, .ret (some (.place (.var b.bare)))]
-                 origin := if n == 0 then none else some [packCopy x 0] }, [])
+                 origin := if n == 0 then none else some [{ root := packCopy x 0 }] }, [])
     else
       (fd, packGather f t n :: if p.conv == .read then [] else [packElement f t])
 

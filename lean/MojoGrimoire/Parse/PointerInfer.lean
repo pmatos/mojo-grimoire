@@ -39,12 +39,23 @@ def TyEnv.locate (prog : Program) (env : TyEnv) : Stmt → TyEnv
     | none => env
   | _ => env
 
+/-- The type `t` that a literal with the elements `es` is expected to have, where
+it is that of a parameter with an origin parameter of the callee: the elements
+say then what the origin is. -/
+def TyEnv.elementOrigins (prog : Program) (env : TyEnv) (t : Ty) (es : List Expr) : Ty :=
+  let plain := mapOrigins fun _ _ => (.inferred, .open)
+  match t, elemTyAt prog env.located es with
+  | .list u, some v =>
+    if (originParts u).any (isOpenRoot ·.root) && plain u == plain v then .list v else t
+  | _, _ => t
+
 /-- The inferred `r`, with the origins that its type names found from what it
 is made of. A type written before its arguments, `Pointer[T, o](to=p)`, and
 one written with no origin, take it from the place. -/
 def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr × Option Ty :=
   if !r.2.any holdsPointer then r else
   let e := match r.1 with
+    | .list t@(.list _) es => .list (env.elementOrigins prog (resolveOrigins prog env.located t) es) es
     | .list t [e] =>
       let t := resolveOrigins prog env.located t
       .list (if leavesOrigin t || t matches .listIter .unknown _ then ((exprTyAt prog env.located e).map (fillPointer t)).getD t else t) [e]
@@ -53,9 +64,14 @@ def TyEnv.settle (prog : Program) (env : TyEnv) (r : Expr × Option Ty) : Expr �
     | e => e
   (e, (exprTyAt prog env.located e).orElse fun _ => r.2)
 
-/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. -/
+/-- `MojoGrimoire.Parse.given`, and the origins in the type of the result. A view
+whose type names its origin is read as a view (`shownView`), and one of a type
+that names it is made where such a type is expected. -/
 def TyEnv.givenAs (prog : Program) (env : TyEnv) (exp : Ty) (r : Expr × Option Ty) : Expr × Option Ty :=
-  env.settle prog (MojoGrimoire.Parse.given exp r)
+  let r := match r.1 with
+    | .method _ "$hold" _ => r
+    | _ => MojoGrimoire.Parse.given exp (shownView r)
+  env.settle prog r
 
 /-- The pointer to what `e` gives: to the place that it is, or to a hidden
 variable that holds the value. -/
@@ -93,7 +109,7 @@ def typedArguments (t : Ty) (args : List Expr) : List Expr :=
     | [.call f _] => f == fromAddress
     | [.method _ m []] => castMethods.contains m
     | _ => false
-  if !isPointer t || made then args else
+  if !namesPlaces t || made then args else
   match args.map splitKeyword with
   | [(some "to", e)] => [pointerMade e]
   | [(some "unsafe_from_address", e)] =>
@@ -109,7 +125,7 @@ difference. -/
 def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr × Option Ty) :
     Option (Expr × Option Ty) := do
   let t ← a.2
-  guard (isPointer t)
+  guard (namesPlaces t)
   guard (compares op || op == .add || op == .sub)
   let p := match a.1 with
     | .place p => p
@@ -118,7 +134,7 @@ def TyEnv.pointerOperation (prog : Program) (env : TyEnv) (op : BinOp) (a b : Ex
   let e := Expr.method p m [b.1]
   let sig ← (methodSig prog t m 1).toOption
   -- Only a pointer is taken from a pointer.
-  if op == .sub && !b.2.any isPointer then return (e, none)
+  if op == .sub && !b.2.any namesPlaces then return (e, none)
   return env.settle prog (e, some sig.result)
 
 end MojoGrimoire.Parse

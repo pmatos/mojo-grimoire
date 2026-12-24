@@ -37,7 +37,8 @@ and [enums](../enums/README.md) the types with cases, point 9.
      `gd_block_scope`).
    - `match`, `case`, `guard`, `enum` and `union` are reserved words.
    - `comptime match` takes the same cases, over a value known when the
-     program is built, or over a type with `== T` (`cm_*`).
+     program is built, or over a type with `== T` (`cm_*`,
+     [comptime-match](../comptime-match/README.md)).
 2. **The patterns.**
 
    | Pattern | Matches | Probes |
@@ -178,7 +179,7 @@ A syntax error has no class, so these are not recorded.
 `mt_*`: the `match` statement; `p_*`: the simple patterns; `st_*`, `tu_*`,
 `li_*`, `op_*`: patterns of structs, tuples, lists and `Optional`; `ic_*`,
 `wc_*`, `gd_*`: `if case`, `while case`, `guard`; `ds_*`: patterns in an
-assignment or a `for`; `cm_*`: `comptime match`; `unr_*`: cases that are
+assignment or a `for` ([list-targets](../list-targets/README.md)); `cm_*`: `comptime match`; `unr_*`: cases that are
 never reached; `rest_*`: a `*` in a list pattern. `ret_*`, `x_*` and `y_*` test coverage by a function that
 returns only from its cases: in `x_*` and `y_*`, `b` stands for `Bool`, `e`
 an enum, `o` an `Optional`, `u` a union, `t` a tuple, `s` a struct, `i` an

@@ -10,12 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.Ready MojoGrimoire.Parse.inferredSignatures MojoGrimoire.Parse.Ready.of MojoGrimoire.Parse.ready
+:::readable MojoGrimoire.Parse.Ready MojoGrimoire.Parse.inferredSignatures MojoGrimoire.Parse.Ready.of MojoGrimoire.Parse.ready MojoGrimoire.Parse.Ready.join MojoGrimoire.Parse.Ready.grown MojoGrimoire.Parse.Ready.declared MojoGrimoire.Parse.Ready.follow
 *Definition: declarations made ready.* What a function's body can use of the
 other declarations of a program is their names and signatures, not their
 bodies. These follow from the declarations alone: the names of overloads, the
 methods that traits supply, the types of tuples in the signatures and the
 structs that the declarations resolve in their order.
+
+A program that has more declarations than before gives the earlier ones the
+same names and signatures. Only the new ones and those that share a name with
+them are made ready, among the declarations that they name.
 :::
 
 :::readable MojoGrimoire.Parse.Ready.withInstances MojoGrimoire.Parse.Ready.rounds MojoGrimoire.Parse.needsCopies MojoGrimoire.Parse.Ready.infer
@@ -29,17 +33,25 @@ that calls give it, so there the body counts with the whole program.
 :::
 
 ```pins
-MojoGrimoire.Parse.Ready 4193226569519786917
+MojoGrimoire.Parse.Ready 17792816551448235289
+
+MojoGrimoire.Parse.Ready.follow 3505803573449587175
+
+MojoGrimoire.Parse.Ready.declared 2121322815145609892
+
+MojoGrimoire.Parse.Ready.grown 14548595710592370233
+
+MojoGrimoire.Parse.Ready.join 18421581551309938100
 
 MojoGrimoire.Parse.inferredSignatures 4763485851361742194
 
-MojoGrimoire.Parse.Ready.of 18329890110330568087
+MojoGrimoire.Parse.Ready.of 1098339686562087450
 
-MojoGrimoire.Parse.ready 9647633015386972413
+MojoGrimoire.Parse.ready 6718740304762736541
 
-MojoGrimoire.Parse.Ready.withInstances 11291186685270983096
+MojoGrimoire.Parse.Ready.withInstances 14680875846838803951
 
-MojoGrimoire.Parse.Ready.rounds 10918514633374004786
+MojoGrimoire.Parse.Ready.rounds 8555952660547756176
 
 MojoGrimoire.Parse.Ready.infer 4843179312317363811
 

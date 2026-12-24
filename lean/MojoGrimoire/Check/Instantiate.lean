@@ -104,7 +104,7 @@ def sourceBodies (prog : Program) : List (Name × FunDecl) :=
       | some sd => ms.filterMap fun
         | .init => sd.init.map (sd.name ++ ".__init__", ·)
         | .deinit => sd.deinit.map fun body =>
-          (sd.name ++ ".__deinit__", deinitDecl sd.name body)
+          (sd.name ++ ".__deinit__", ownDeinit prog sd.name body)
         | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name, fd)
         | .field _ => none
       | none => []
@@ -320,7 +320,7 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises.written }
+    { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises.written }
   pure last.events
 
 /-- Instantiates only the bodies called from `main` or from an exported

@@ -58,10 +58,10 @@ def equalVariantSource (n : Nat) : String :=
 /-- The method that writes a variant of the types `ts`: the value that it
 holds. -/
 def writtenVariantSource (ts : List Ty) : String :=
-  "struct V:\n" ++ textLines 1 ["def write_to(self, mut writer: String):"] ++
+  "struct V:\n" ++ textLines 1 ["def write_to(self, mut writer: Some[Writer]):"] ++
     String.join (ts.zipIdx.map fun (t, k) =>
       textLines 2 [s!"if len(self._held{k}) != 0:"] ++
-      textLines 3 [if t == .noneType then "writer.write(\"None\")" else s!"writer.write(self._held{k}[0])"])
+      textLines 3 [if t == .noneType then "writer._writeOne(\"None\")" else s!"writer._writeOne(self._held{k}[0])"])
 
 /-- The struct of the variants of the types `ts`, named `s`. -/
 def variantDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl := do

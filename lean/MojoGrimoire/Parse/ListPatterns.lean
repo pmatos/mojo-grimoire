@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.Slices
@@ -34,9 +35,15 @@ def lengthOf (p : Place) (t : Ty) : Expr :=
 
 /-- The place of the element `i` of the `n` that a list pattern has around
 its `*`, which is the `star`th, of the sequence at `p`: from the end when it
-is after that. -/
+is after that. Nothing reads one that an array is too short for, since the
+length is asked first, so any place of the type stands for it. -/
 def patternElement (p : Place) (t : Ty) (star : Option Nat) (n i : Nat) : Place :=
-  if star.all (i < ·) then .index p (.int i)
+  if star.all (i < ·) then
+    let short : Bool := match t with
+      | .array _ size => size ≤ i
+      | .int | .num _ => i != 0
+      | _ => false
+    .index p (.int (if short then 0 else i))
   else .index p (.binary .sub (lengthOf p t) (.int (n - i)))
 
 /-- What the name `x` stands for after the `*` of a list pattern with `before`
@@ -49,5 +56,11 @@ def restPart (p : Place) (t : Ty) (x : BindingKind × Nat) (before after : Nat) 
 /-- The value of the part `r` of the sequence at `p`. -/
 def _root_.MojoGrimoire.Core.Rest.value (p : Place) (r : Rest) : Expr :=
   sliceCall p (some (.int r.start)) (some r.stop) none
+
+/-- A reference to the place `e`, of the type `t`, through which it may not
+change. A view has no name that a program could write (#1820), so the
+reference to one is that to its place. -/
+def fixedPlace (t : Ty) (e : Expr) : Expr :=
+  if t matches .listIter _ (.view _) then e else .call (fixedName (Print.tyText t)) [e]
 
 end MojoGrimoire.Parse

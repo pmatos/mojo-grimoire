@@ -73,18 +73,15 @@ def main():
   conditional expression, and one of bytes that are not UTF-8 or that change while it is in use.
   Of a pointer from `v.unsafe_ptr()` for such a view `v`: its address, and a comparison
   ([#1820](https://github.com/pmatos/mojo-grimoire/issues/1820)).
-- A struct that `join` or `format` writes, by its own writer or, with
-  `{!r}`, as its representation, such as `",".join([P(1)])` for a
-  writable struct `P`
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
 - Padding, such as `s.ascii_rjust(5, "é")`, with a fill that starts
   with a byte past ASCII, however the fill is written. It would pad with
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A subscript or a transfer of an operator's result, such as `(a + 2)[0]`
-  or `(a + 2)^`. Its members can be read
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A transfer out of a field or an element of a value that no variable
+  holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
+  value itself is in the subset, `f()^`
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
 - Overloads of `print`, `len` or `range`, or of a method that an operator,
   a subscript, a test, a call of a value or a copy calls
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads
@@ -111,13 +108,6 @@ def main():
   has no known layout. In particular `List[String]` has a known
   layout of 24 bytes per element
   ([#1218](https://github.com/pmatos/mojo-grimoire/issues/1218)).
-- A use of a `Writer` parameter other than writing to it, `w.write(…)`,
-  or passing it to a `write_to`, such as `w += s` or `len(w)`: the
-  specification gives such a parameter the type `String`, the only
-  `Writer` it has, whose other members `Writer` does not promise. A
-  parameter of type `Some[K]` for a trait other than `Writer` is a
-  syntax error
-  ([#1333](https://github.com/pmatos/mojo-grimoire/issues/1333)).
 - An evaluated operation on numbers whose result Mojo does not settle: a
   shift by a count below zero or at least the width of the type, `/` with a
   zero divisor, and, as the program runs, a division of the least value of a

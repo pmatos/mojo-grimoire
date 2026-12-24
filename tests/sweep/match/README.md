@@ -216,14 +216,15 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
 folders, 1,558 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 61 in the folders' `behind.json`:
+and agrees with all but the 45 in the folders' `behind.json`:
 
-- Forms that other features bring: types with cases that have parameters, and
-  `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
-  pattern left of an assignment (`ds_*`), an `enum` as the key of a
-  dictionary (`en_dict_key`), the type `NoneType` written out (`x_none*`,
-  `y_bnone`), a tuple that holds a pointer (`mix_ptr_field_union`), and a set
-  where an optional one is expected, which the model accepts (`mix_set_opt`).
+- Forms that other features bring: an `enum` as the key of a dictionary
+  (`en_dict_key`), the type `NoneType` written out (`x_none*`, `y_bnone`), a
+  tuple that holds a pointer (`mix_ptr_field_union`), and a set where an
+  optional one is expected, which the model accepts (`mix_set_opt`). [list-targets](../list-targets/README.md),
+  [generic-cases](../generic-cases/README.md) and
+  [comptime-match](../comptime-match/README.md) have more programs, and
+  their own lists.
 - A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
   `li_user_lit`).
 - A type or a case used as a value (`sb_type`, `un_nocall`, `ub_fnvalue`).

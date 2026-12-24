@@ -119,7 +119,7 @@ def NumTy.foreignKind? : NumTy → Option ForeignKind
 if they hold pointers. -/
 def heldPointer? (prog : Program) (s : Name) : Option Ty := do
   guard (isOptionalName s)
-  let sd ← prog.structs.find? (·.name == s)
+  let sd ← prog.structs.find? (·.name == heldStruct s)
   let (_, .list t) ← sd.fields.find? (·.1 == heldField) | none
   match t with
   | .listIter _ (.pointer ..) => some t
@@ -144,7 +144,7 @@ def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | n + 1, .array t k => (foreignParts prog n t).map fun ks => (List.replicate k ks).flatten
   | n + 1, .struct s => do
     if (heldPointer? prog s).isSome || holdsAddress s then return [.word]
-    let sd ← prog.structs.find? (·.name == s)
+    let sd ← prog.structs.find? (·.name == heldStruct s)
     return (← sd.fields.mapM fun (_, t) => foreignParts prog n t).flatten
   | _, _ => none
 

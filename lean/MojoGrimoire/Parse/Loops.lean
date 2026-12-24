@@ -17,7 +17,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- A borrowed iterator shares the list's origin. A consuming iterator
 instead owns its remaining elements. -/
 def borrowedIterator : Ty → Bool
-  | .listIter _ k => !(k matches .consuming | .pointer ..)
+  | .listIter _ k => !(k matches .consuming | .pointer .. | .held ..)
   | _ => false
 
 /-- A borrowed iterator's copies and transfers keep the same origin.

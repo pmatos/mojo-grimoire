@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.HelperNames
 import MojoGrimoire.Comptime.Declared
 import MojoGrimoire.Comptime.Made
 import MojoGrimoire.Comptime.Opened
@@ -72,6 +73,19 @@ def withDefaults (source : Program) : Program :=
   { withInherited source with structs := source.structs.map fun sd =>
       if sd.trait then sd else StructDecl.withTraitMethods source sd }
 
+/-- The program `p`, in which a writer whose type is a type parameter with the bound
+`Writer` is one of any type (`writesToAny`): each instance of the function
+counts the bytes of a text before it writes them (#2056). -/
+def withAnyWriters (p : Program) : Program :=
+  let one (owner : Option Name) (fd : FunDecl) : FunDecl :=
+    let sig := (signature? p (signatureKey owner fd.name 0)).getD {}
+    let types := (sig.params.filter (·.bounds.contains "Writer")).map fun q => Ty.struct q.name
+    let writers := (fd.params.filter (types.contains ·.ty)).map (·.name)
+    if writers.isEmpty then fd else FunDecl.mapIn id (writesToAny writers) fd
+  { p with
+    funs := p.funs.map (one none)
+    structs := p.structs.map fun sd => if sd.trait then sd else { sd with methods := sd.methods.map (one (some sd.name)) } }
+
 /-- Whether `key` names a static method, `S.m`, of a struct of the program. -/
 def isStaticMethod (p : Program) (key : Name) : Bool :=
   match key.splitOn "." with
@@ -108,8 +122,8 @@ def unresolvedRepeat (key : Name) (sig : CtSig) : Bool :=
   | _ => false
 
 /-- Whether the program declares a constant, a parameter in brackets that
-is no plain type parameter bounded by traits, an argument whose type leaves
-parameters open, a static method with type parameters, whose calls name no
+is no plain type parameter bounded by traits, a type with cases and
+parameters, an argument whose type leaves parameters open, a static method with type parameters, whose calls name no
 receiver that says which struct's it is, a function or a method with type
 parameters among several of its name whose calls the model resolves
 (`resolvedName`), or a default value that must be computed, gives type
@@ -121,6 +135,7 @@ def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
   if p.structs.any isLibraryDType then true else
+  if p.cases.any fun t => (signature? p t.name).isSome then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
     givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||

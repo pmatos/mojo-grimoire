@@ -45,7 +45,7 @@ than it reads there, is outside this semantics.
 - `ldiv` and `lldiv` give a quotient, rounded towards zero, and its remainder.
   A division by zero is outside the subset.
 - `isalpha` and its like test a character.
-- `usleep` does nothing that a program can see.
+- `usleep` waits, as `sleep` does.
 - `close` closes an open file, and `lseek` moves its position from the start,
   from where it is, or from the end, and gives the new one.
 - `mmap`, `munmap` and `madvise` reserve memory, give it back and clear it.
@@ -59,13 +59,12 @@ function is outside the subset, and so is a call with fewer
 arguments than the function takes. Further arguments change nothing.
 :::
 
-:::readable MojoGrimoire.Interp.startThread
+:::readable MojoGrimoire.Interp.startThread MojoGrimoire.Interp.runThread
 *Definition: a new thread.* `pthread_create` gets a function of the program and
-one word for it. In the model the thread runs to its end at once, before
-`pthread_create` gives 0. That is one of the orders in which a machine may run a
-program with threads, and the only one when each thread is waited for
-before anything else happens. The function takes the word as its parameter,
-which may be a pointer. Its result is kept for `pthread_join`.
+one word for it. It makes a thread that calls the function, stores the number of
+the thread and gives 0. The turn of the thread that made it ends there. The
+function takes the word as its parameter, which may be a pointer. Its result is
+kept for `pthread_join`.
 :::
 
 :::readable MojoGrimoire.Interp.foreignDepth MojoGrimoire.Interp.callForeign
@@ -82,19 +81,19 @@ first, and above 0 when it comes last.
 :::
 
 ```pins
-MojoGrimoire.Interp.runForeign 11323395565426403279
+MojoGrimoire.Interp.runForeign 12640059497136102958
 
 MojoGrimoire.Interp.shiftLetter 7561470145507936239
 
 MojoGrimoire.Interp.magnitude 15853143105615852306
 
-MojoGrimoire.Interp.foreignResult 5464579811781969642
+MojoGrimoire.Interp.foreignResult 1356419861493509205
 
 MojoGrimoire.Interp.foreignInt 7843030707880239408
 
-MojoGrimoire.Interp.foreignNumbers 2152679686039833885
+MojoGrimoire.Interp.foreignNumbers 7028859534934931825
 
-MojoGrimoire.Interp.callForeign 12222383947956828736
+MojoGrimoire.Interp.callForeign 9150807950503743147
 
 MojoGrimoire.Interp.foreignDepth 14262368236175305799
 
@@ -102,9 +101,11 @@ MojoGrimoire.Interp.runSystemCall 10549184179454694260
 
 MojoGrimoire.Interp.foreignTables 11239574885607927318
 
-MojoGrimoire.Interp.startThread 14149201887793344579
+MojoGrimoire.Interp.startThread 18425645400691406068
 
 MojoGrimoire.Interp.elementsAt 7663484177179852519
 
 MojoGrimoire.Interp.orderElements 10681889234957323915
+
+MojoGrimoire.Interp.runThread 3750190007743584299
 ```

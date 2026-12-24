@@ -1,0 +1,3 @@
+{"template": "set3.template", "cases": [
+{"name": "la_x", "statements": ["var xs = [X(1), X(2)]\nvar [a, b] = xs\nprint(\"==\", a.n, b.n)"], "outcome": "rejected", "class": "implicitCopy", "diagnostic": "value of type 'X' cannot be implicitly copied, it does not conform to 'ImplicitlyCopyable'"}
+]}

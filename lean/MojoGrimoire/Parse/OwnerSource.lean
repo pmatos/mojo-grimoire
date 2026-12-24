@@ -63,8 +63,8 @@ struct Owner:
 /-- What an owner has whose value can be written. -/
 def writtenSingleSource : String := "
 struct Owner:
-    def write_to(self, mut w: String):
-        w.write(self[])
+    def write_to(self, mut w: Some[Writer]):
+        w._writeOne(self[])
 "
 
 /-- The struct of the owners of a value of the type `t`, named `s`. -/

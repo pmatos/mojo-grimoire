@@ -19,7 +19,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether a function or a method of the program gives a pointer. -/
 def givesPointers (prog : Program) : Bool :=
-  prog.funs.any (holdsPointer ·.result) || prog.structs.any (·.methods.any (holdsPointer ·.result))
+  prog.funs.any (holdsPointer ·.result) ||
+    prog.structs.any fun sd => sd.methods.any (holdsPointer ·.result) || !(refOrigins prog sd.name).isEmpty
 
 /-- The value that the place `p` is a part of when no variable holds it, and
 the same part of any other place. A subscript whose getter gives a value is
@@ -39,6 +40,28 @@ def TyEnv.madePart? (prog : Program) (env : TyEnv) (p : Place) : Option (Expr ×
 /-- Whether the place `p` is a part of a value that no variable holds. -/
 def TyEnv.madePlace (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.madePart? prog p).isSome
 
+/-- The list, the array or the text that the view `e` shows when no variable holds it, and
+the same view of what any other place holds, which it can only read: `Span(x)`,
+a slice, and `x` itself where a view is expected. -/
+def TyEnv.viewedValue? (prog : Program) (env : TyEnv) : Expr → Option (Expr × (Place → Expr))
+  | .call "Span" [x] | .call "StringSpan" [x] | .call "StringSlice" [x] => (env.viewedValue? prog x).orElse fun _ => own x
+  | .method (.deref x e) m es =>
+    if (sliceOf m).isSome then
+      ((env.viewedValue? prog e).orElse fun _ => own e).map fun (v, view) =>
+        (v, fun h => .method (.deref x (view h)) m es)
+    else own (.method (.deref x e) m es)
+  | e => own e
+where
+  /-- The value `e`, when it is a list, an array or a text that a call or a literal
+  makes. -/
+  own (e : Expr) : Option (Expr × (Place → Expr)) :=
+    match e, inferExpr prog env .unknown e with
+    | .place _, _ | .transfer _, _ | .copy _, _ => none
+    | _, (a, some (.list _)) | _, (a, some (.array ..)) =>
+      if env.refResult prog a then none else some (e, fun h => readingView (.method h wholeSlice []))
+    | _, (a, some .string) => if env.refResult prog a then none else some (e, fun h => (wholeTextOf (.place h)).1)
+    | _, _ => none
+
 /-- Whether the operand `e` is a part of what the getter of a subscript read late
 gives, so that the value is made in the step in which the getters are called. -/
 def TyEnv.madeLate (prog : Program) (env : TyEnv) : Expr → Bool
@@ -56,10 +79,12 @@ def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List
   let found (sig : Signature) (p : Option Place) (raw args : List Expr) : Bool × List (Option Param) :=
     let names := (originParts sig.result).map (·.root)
     let made := (sig.params.zip args).zip raw |>.map fun ((prm, a), e) =>
-      let value := match e with
+      let named := names.contains prm.name || isHeldView prm.ty && (originParts prm.ty).any (names.contains ·.root)
+      let value := if isHeldView prm.ty then (env.viewedValue? prog e).isSome else match e with
         | .place p => env.madePlace prog p
         | _ => !env.refResult prog a
-      if names.contains prm.name && prm.conv != .owned && value then some prm else none
+      if named && (prm.conv != .owned || isHeldView prm.ty) && prm.conv != .mutable && value then some prm
+      else none
     let self := (sig.self.any fun s => names.contains s.name && s.conv != .owned) &&
       p.any (env.madePlace prog)
     if self || made.any Option.isSome then (self, made) else (false, [])
@@ -92,8 +117,13 @@ something to the argument. -/
 def keptTy (prm : Param) : Ty := if prm.ty matches .listIter .. then .unknown else prm.ty
 
 /-- The pointer `e` from a call that passes `made` for its parameters: it can
-only read when a `ref` parameter names a value that no variable holds. -/
-def readingValue (made : List (Option Param)) (e : Expr) : Expr :=
-  if made.any (·.any (·.conv == .ref)) then .list (.listIter .unknown (.pointer .reading .open)) [e] else e
+only read when a `ref` parameter names a value that no variable holds. So does a
+struct that holds such a pointer. -/
+def TyEnv.readingValue (prog : Program) (env : TyEnv) (made : List (Option Param)) (e : Expr) : Expr :=
+  if !made.any (·.any (·.conv == .ref)) then e else
+  let t := match (inferExpr prog env .unknown e).2 with
+    | some (.struct s) => .struct (heldName (heldStruct s) ((Core.heldParts s).2.map fun _ => (.reading, .open)))
+    | _ => .listIter .unknown (.pointer .reading .open)
+  .list t [e]
 
 end MojoGrimoire.Parse

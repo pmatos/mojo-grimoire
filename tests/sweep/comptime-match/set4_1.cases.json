@@ -1,0 +1,3 @@
+{"template": "set4.template", "cases": [
+{"name": "ct_except", "statements": ["try:\n    raise Error(\"x\")\nexcept e:\n    comptime e = 1\n    print(e)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'e'"}
+]}

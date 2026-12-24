@@ -38,6 +38,14 @@ structure InferredPlace where
   ty : Option Ty
   computed : Bool
 
+/-- The place `p` read as a view, when its type names the view's origin
+(`shownView`). -/
+def InferredPlace.shown (p : InferredPlace) : InferredPlace :=
+  if p.ty.any isHeldView then
+    let (e, t) := shownView (.place p.place, p.ty)
+    ⟨.deref "$refHeld" e, t, false⟩
+  else p
+
 /-- The place `p` of the type `t`, or, for a deque, the list that holds its
 elements, which a subscript of the deque reads. -/
 def dequeEntries (prog : Program) (p : Place) (t : Option Ty) : Place × Option Ty :=
@@ -68,7 +76,7 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
   let (p, t) := dequeEntries prog p t
   if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
   if let some (q, u) := variantPlace? prog p t (Thunk.mk fun _ => infer .unknown) then ⟨q, u, false⟩ else
-  if let some (u, _) := t.bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
+  if let some (u, _) := (t.filter namesPlaces).bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
   let (result, computed) := env.indexInfo t
   let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)
   let result := match p, i with

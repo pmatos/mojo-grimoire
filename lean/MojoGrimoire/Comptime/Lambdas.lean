@@ -3,7 +3,7 @@ import MojoGrimoire.Comptime.Construct
 
 /-!
 Functions without a name (#937). A `lambda` that captures nothing is a plain
-function, and any other one is a closure, made where the `lambda` stands. The
+function, which a constant may be too, and any other one is a closure, made where the `lambda` stands. The
 type of a parameter that it leaves out is the one that the function type
 expected of it gives (`tests/sweep/closures-types/README.md`, point 10).
 -/
@@ -15,7 +15,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 /-- One step of the reading of a `lambda`. -/
 def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
   let some (h, body) := (Expr.call lambdaCall es).lambda? | outside "a `lambda` with no body"
-  if sc.static then outside "a `lambda` in compile-time code"
   if h.params.any (·.ty == .unknown) then
     reject sc (.invalidType .unknown)
   let cs ← capturedBy sc (h.captures.getD [{ mode := "imm" }]) (exprUses (h.params.map (·.name)) body)
@@ -23,6 +22,10 @@ def lambdaStep (r : Reader) (sc : Scope) (es : List Expr) : M Expr := do
     let g ← declarePlain r sc h (.inr body)
     requestPlain r g
     return .place (.var g)
+  if sc.static then
+    -- A constant is a plain function.
+    let some x := cs.head? | outside "a `lambda` with a list in compile-time code"
+    return ← erroneous sc (dynamicError (placeRoot x.place))
   let c ← declareClosure r sc h (.inr body) cs true
   let places := ((← get).refs.lookup c).getD []
   modify fun st => { st with kept := st.kept ++ places.map (c, ·) }

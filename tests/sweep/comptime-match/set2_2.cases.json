@@ -1,0 +1,13 @@
+{"template": "set2.template", "cases": [
+{"name": "ct_with", "statements": ["comptime a = 1\nmatch 3:\n    case a: print(a)\nprint(a)"], "outcome": "finished", "stdout": ["3", "1"]},
+{"name": "ct_guardcase", "statements": ["comptime a = 1\nguard case a = 3 else: return\nprint(a)"], "outcome": "rejected", "class": "duplicate", "diagnostic": "invalid redefinition of 'a'"},
+{"name": "ct_elsefor", "statements": ["for i in range(1):\n    comptime a = 1\n    print(a)\nelse:\n    comptime a = 2\n    print(a)"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "ct_ifc", "statements": ["comptime if True:\n    comptime a = 1\n    print(a)\ncomptime a = 3\nprint(a)"], "outcome": "finished", "stdout": ["1", "3"]},
+{"name": "ct_after", "statements": ["if True:\n    var a = 1\n    print(a)\ncomptime a = 3\nprint(a)"], "outcome": "finished", "stdout": ["1", "3"]},
+{"name": "cu_or2", "statements": ["comptime for i in range(4):\n    comptime match i % 2 == 0, i:\n        case True, 2: print(\"two\")\n        case True, k: print(\"even\", k)\n        case _, k: print(\"odd\", k)"], "outcome": "finished", "stdout": ["even 0", "odd 1", "two", "odd 3"]},
+{"name": "pp_cont", "statements": ["comptime match (1 +\n    2):\n    case 3: print(\"3\")"], "outcome": "finished", "stdout": ["3"]},
+{"name": "pp_guardif", "statements": ["comptime guard 1 if True else 0 else: return\nprint(\"x\")"], "outcome": "finished", "stdout": ["x"]},
+{"name": "pp_flush", "statements": ["comptime match 1:\ncase 1: print(\"1\")\ncase _: print(\"2\")"], "outcome": "finished", "stdout": ["1"]},
+{"name": "pp_oneline", "statements": ["comptime match 1: case 1: print(\"1\")"], "outcome": "finished", "stdout": ["1"]},
+{"name": "pp_starif", "statements": ["comptime if case 1 | 2 = 2:\n    print(1)\nelse: print(2)"], "outcome": "finished", "stdout": ["1"]}
+]}

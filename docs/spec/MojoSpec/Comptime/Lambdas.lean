@@ -14,7 +14,9 @@ open MojoSpecSite
 *Rule: `lambda`.* `lambda (a: Int) {imm x} -> Int: e` is a function where it
 stands, a closure as a `def` with this list is. Without a list it captures what it
 uses by `imm`. When it captures nothing, and the list is empty or left out, it is
-a plain function. The type of each parameter must be known.
+a plain function, and only then can it be a constant, as in
+`comptime add = lambda (a: Int, b: Int) -> Int: a + b`. The type of each parameter
+must be known.
 :::
 
 :::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf
@@ -26,7 +28,7 @@ initializes. The parameter is one of any declaration that the call may run.
 
 ```pins
 
-MojoGrimoire.Comptime.lambdaStep 2335716398927440392
+MojoGrimoire.Comptime.lambdaStep 5598831505378719859
 
 MojoGrimoire.Comptime.withTypes 2408936219292815649
 

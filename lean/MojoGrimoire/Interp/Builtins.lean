@@ -8,6 +8,7 @@ import MojoGrimoire.Interp.NumberCalls
 import MojoGrimoire.Interp.InputCalls
 import MojoGrimoire.Interp.TableCalls
 import MojoGrimoire.Interp.SystemCalls
+import MojoGrimoire.Interp.Turn
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
@@ -80,7 +81,7 @@ def hashIntoResult (prepare : EvalM (List Pending)) (load : List Pending → Eva
   let args ← load ps
   let [hasher, value] := args | stuck "a hash without a value"
   let some r := hasher.cell | stuck "a hasher without a location"
-  let some v := hashInto (← readRef r) (← value.read) | stuck "a hash of another value"
+  let some v := hashInto (← readRef r) (← shownList (← value.read)) | stuck "a hash of another value"
   drop
   writeRef r v
   finish ps (pure .none) args
@@ -112,16 +113,23 @@ def numberValue (f : Name) (args : List Value) : EvalM Value := do
   let some v := numberResult f args | stuck "a call on values that it does not take"
   pure v
 
+/-- The step `step` of an operation on an atomic value, or a fence (#2069).
+`enter` ends the turn of the thread before the operation, which it begins. The
+other two change nothing: each read gives the newest value, whatever the
+ordering of the operation. -/
+def atomicStep (step : Name) : EvalM Unit := do
+  if step == "enter" then turn
+
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
-takes the `fuel` left. -/
-def builtinResult (prog : Program) (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
+takes the `fuel` left, and `call` runs what writes a struct. -/
+def builtinResult (prog : Program) (fuel : Nat) (call : GetterCall) (env : Env) (f : Name) (args : List Expr)
     (reference : Expr → EvalM Ref) (read : Expr → EvalM Value) (prepare : List Param → List Expr → EvalM (List Pending))
     (load : List Pending → EvalM (List Arg)) (drop : EvalM Unit)
     (cleanup : List Pending → EvalM Value → List Arg → EvalM Unit) : EvalM Result := do
   if let (some op, some sig) := (Check.stringOp f, Check.stringSig f) then
-    return ← stringResult fuel op (prepare sig.params args) load drop cleanup
+    return ← stringResult fuel call op (prepare sig.params args) load drop cleanup
   if let (some (_, op, _), some sig) := (Check.numInPlaceOp f, Check.numInPlaceSig f) then
     return ← numInPlaceResult op (prepare sig.params args) load drop cleanup
   if let (some c, some sig) := (VectorCall.ofName? f, Check.vectorSig f) then
@@ -129,6 +137,10 @@ def builtinResult (prog : Program) (fuel : Nat) (env : Env) (f : Name) (args : L
   if let some sig := Check.hashSig f then
     return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
+  if let some step := atomicStep? f then
+    atomicStep step
+    drop
+    return .value .none
   if let some sig := Check.numberSig f then
     return ← computedResult (numberValue f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.foreignSig f then
@@ -174,7 +186,9 @@ def builtinResult (prog : Program) (fuel : Nat) (env : Env) (f : Name) (args : L
     .value <$> rangeOf (RangeType.ofArity args.length .int).form (← vs.mapM rangeArg)
   | rangeMore, [.place (.var x)] | rangeNext, [.place (.var x)] =>
     finish (← rangeStep env x (f == rangeNext))
-  | _, _ => stuck s!"unknown function {f}"
+  | _, _ =>
+    if (libraryFunction? f).any (·.1 == reprWriter) then throw (.outside "a representation of a type without a name")
+    stuck s!"unknown function {f}"
 
 /-- The descriptor of the output that a `print` writes to: the value of
 `output` (`splitOutput`), or 1, the output of the program. -/
@@ -189,32 +203,36 @@ they name, and gives the temporaries that die after it. The values of a
 `write` on an output (`TextLayout.directMark`) go there one by one. -/
 def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) : EvalM (List Value) := do
+  turn
   let (given, output) := splitOutput args
   let d ← outputNumber operand load output
   if writesDirectly args then
-    return (← writtenParts operand load given call (send := writeText d)).2
-  let (written, temps) ← writtenParts operand load given call
+    return (← writtenParts operand load given call .buffer (send := writeText d)).2
+  let (written, temps) ← writtenParts operand load given call .buffer
   writeText d (written " " "\n")
   return temps
 
 /-- The same argument pack supplies a line of output, with spaces, or
-a String value with no separators, or what `w.write(…)` appends to the
-String `w` (`Check.stringWrite`, #1333). Reading precedes cleanup. -/
+a String value with no separators, or what `w.write(…)` gives the
+writer `w` (`Check.writesText`, #1333). Reading precedes cleanup. -/
 def writingResult (f : Name) (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (drop : EvalM Unit) (finish : EvalM Value → List Arg → EvalM Unit)
     (call : GetterCall) : EvalM Result := do
-  if f == Check.stringWrite then
+  if Check.writesText f then
     let w :: rest := args | stuck "a write with no receiver"
     let .loc r ← operand w | stuck "a write to no location"
-    let (written, temps) ← writtenParts operand load rest call
-    let .string text ← readRef r | stuck "a write to no String"
-    writeRef r (.string (text ++ written "" ""))
-    destroyWritten call temps
+    let vs ← writtenArgs operand load rest call
+    let vs' : List Value := vs.map Written.value
+    if f == Check.stringWriteOpen then openWriter r
+    else if f == Check.stringWriteClose then closeWriter r
+    else if f == Check.stringWriteRepr then vs'.forM fun v => putPieces call r v.reprPieces
+    else writeValues call r vs' (f == Check.stringWriteAll || f == Check.stringWrite && vs.length > 1)
+    destroyWritten call (writtenTemps vs)
     drop
     finish (pure .none) []
     return .value .none
   let (v, temps) ← if f == "String" then do
-      let (written, temps) ← writtenParts operand load args call (twice := !writesOnce args)
+      let (written, temps) ← writtenParts operand load args call (if writesOnce args then .buffer else .text)
       pure (Value.string (written "" ""), temps)
     else do pure (Value.none, ← printLine operand load args call)
   destroyWritten call temps

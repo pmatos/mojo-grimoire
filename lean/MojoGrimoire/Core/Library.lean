@@ -61,6 +61,7 @@ type of t-strings (`MojoGrimoire.Core.templatePrefix`), whose arguments are
 numbers, so that no program names one. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "StringDict[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
+    s.startsWith "Writer[" ||
     s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Never[" || s.startsWith "Atomic[" ||
     s.startsWith "ArcPointer[" || s.startsWith "ArcCell[" || s.startsWith "Allocation[" || s.startsWith "Layout[" ||
     s.startsWith "ThinAllocation[" || s.startsWith "OwnedPointer[" ||
@@ -112,6 +113,21 @@ def hiddenFileTypes : List Name :=
 
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
+
+/-- The name by which a program imports the type of the library's hashers
+(#2056). -/
+def defaultHasher : Name := "DefaultHasher"
+
+/-- The callee of the call that stands, in what the library makes of a struct,
+for the use of a field whose type lacks the trait `k` (#2056). No program can
+write it. A function that a program runs cannot be made with it. -/
+def lacking (k : Name) : Name := "$lacks$" ++ k
+
+/-- The trait that the callee `f` says is lacking (`lacking`). -/
+def lackedTrait? (f : Name) : Option Name := (f.dropPrefix? "$lacks$").map (·.toString)
+
+/-- The name of the type of a parameter that takes any `Writer` (#2056). -/
+def writerName : Name := "Writer[]"
 
 /-- The name of the type `Never` of the calls that never return (#1906), which
 has no values. -/
@@ -235,6 +251,20 @@ takes the pointer or the `Atomic` as an argument, whose name no program can
 write. -/
 def pointedForm (m : Name) : Name := if atomicOperations.contains m then "$" ++ m else m
 
+/-- The orderings that an operation of an `Atomic` can name, from the one that
+orders nothing else to the one that all agree on, which is the default (#2069). -/
+def orderings : List (Name × Int) :=
+  [("relaxed", 0), ("acquire", 1), ("release", 2), ("acquire_release", 3), ("sequential", 4)]
+
+/-- The method that the operation `m` of an `Atomic` with an ordering runs, which
+takes the number of the ordering before its arguments. No program can write
+its name. -/
+def orderedForm (m : Name) : Name := "$ordered " ++ m
+
+/-- The operation whose form with an ordering is named `m`. -/
+def orderedForm? (m : Name) : Option Name :=
+  if m.startsWith (orderedForm "") then some (m.drop (orderedForm "").length).toString else none
+
 /-- What the callee of `Atomic[T].m(…)` starts with, before the name of the
 method, until the type is known. The call stands as the argument of `T(…)`. -/
 def staticMark : String := "$static "
@@ -255,10 +285,13 @@ def importedFunctions : List Name :=
 a program that imports one has it. -/
 def memoryFunctions : List Name := ["bitcast", "pack_bits"]
 
+/-- The function that writes to a writer what `repr` gives for a value. -/
+def reprWriter : Name := "write_repr"
+
 /-- The functions that the texts of `libraryFunctions` call, which no
 program can name. -/
 def libraryHelpers : List Name :=
-  ["swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
+  [reprWriter, "swap_pointees", "unsafe_write_move_from", "hold", "sort_part", "sort_less", "sort_swap", "sort_insert", "sort_stable",
    "sort_merge", "otherType"]
 
 /-- The constructors, operators and methods of a list that a text of the
@@ -303,29 +336,6 @@ def buildFunctions : List Name :=
   ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
    "is_apple_gpu", "has_accelerator", "simd_width_of", "simd_byte_width", "simd_bit_width", "bit_width_of", "is_64bit",
    "is_32bit", "_RegisterPackType"]
-
-/-- The names of `std.testing` for test suites (#2053), which a text of the
-library declares (`MojoGrimoire.Parse.helperSources`). -/
-def suiteNames : List Name := ["TestSuite", "TestResult", "TestReport", "TestSuiteReport"]
-
-/-- The names of `std.benchmark` that hold a value back from the optimizer
-(#2055), which a text of the library declares too. -/
-def heldBackFunctions : List Name := ["keep", "black_box", "clobber_memory"]
-
-/-- The names of `std.benchmark.benchmark` (#2055): `run`, and what its report
-is made of. -/
-def measuringNames : List Name := ["run", "Report", "Unit", "Batch"]
-
-/-- The names of `std.benchmark.bencher` (#2055): `Bench` and its settings. -/
-def benchNames : List Name :=
-  ["Bench", "BenchConfig", "BenchId", "Bencher", "BenchMetric", "BenchmarkInfo", "Format", "Mode", "ThroughputMeasure"]
-
-/-- The names of `std.benchmark` that measure functions, which a text of the
-library declares (`MojoGrimoire.Parse.benchmarkSources`). -/
-def benchmarkNames : List Name := measuringNames ++ benchNames
-
-/-- Every name that `MojoGrimoire.Parse.helperSources` declares. -/
-def helperNames : List Name := suiteNames ++ "assert_raises" :: heldBackFunctions ++ benchmarkNames
 
 /-- Those whose answer depends on how a type lies in memory. -/
 def layoutQuestions : List Name := ["simd_width_of", "bit_width_of"]
