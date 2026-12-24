@@ -35,10 +35,11 @@ cell first and then runs `w`'s destruction from there. -/
 example {prog : Program} {env : Env} {x : Name} {b : Binding} {n : Nat} {m : Machine} {v v' w : Value}
     {post : Machine → Prop} (name : env.lookup x = some b) (slot : m.store[b.ref.loc]? = some v)
     (part : v.part b.ref.path = some w) (set : v.put b.ref.path w.blank = some v')
+    (only : FieldsOnly b.ref.path) (unnoted : m.book.arrays[b.ref.loc]? = none)
     (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! b.ref.loc v'} fun _ s => post s) :
     RunsAs (dropAll prog (n + 1) env [.var x]) m fun _ s => post s :=
-  dropAllOrder (dropPlace_located (readVariableRef name prog n m)
-    (destroyRefOrder slot part set (.inl rfl) destroyed))
+  dropAllOrder (dropPlace_located (readVariableRef name prog n m) only (Option.bind_eq_some_iff.mpr ⟨v, slot, part⟩)
+    (destroyRefOrder slot part set (.inl rfl) unnoted destroyed))
 
 /-- A function that returns owning `x`, then `y`, in its scope's list
 `[y, x]`, where `x` holds a value and `y` holds nothing, destroys `x`'s
@@ -46,11 +47,12 @@ value and then skips `y`: it prints only the lines of `x`'s destruction. -/
 example {prog : Program} {n : Nat} {m : Machine} {x y : Name} {rx ry : Ref} {tx ty : Ty} {v v' w u : Value}
     {lx : String} (slot : m.store[rx.loc]? = some v) (part : v.part rx.path = some w)
     (set : v.put rx.path w.blank = some v') (present : w.empty = false) (empty : u.empty = true)
+    (unnoted : m.book.arrays[rx.loc]? = none)
     (destroyed : RunsAs (destroy prog n w) {m with store := m.store.set! rx.loc v'} fun _ s =>
       s.output = m.output.push lx ∧ partAt s.store ry = some u) :
     RunsAs (destroyOwned prog (n + 1) [(y, ⟨ry, true, ty, false, none⟩), (x, ⟨rx, true, tx, false, none⟩)]) m fun _ s =>
       s.output = m.output.push lx :=
-  destroyOwnedOrder (destroyRefOrder slot part set (.inr present) (destroyed.weaken fun _ s ⟨out, held⟩ =>
+  destroyOwnedOrder (destroyRefOrder slot part set (.inr present) unnoted (destroyed.weaken fun _ s ⟨out, held⟩ =>
     (destroyRef_skip held empty).runs.weaken fun _ t ⟨_, same⟩ => by
       show t.output = m.output.push lx
       rw [same, out]))

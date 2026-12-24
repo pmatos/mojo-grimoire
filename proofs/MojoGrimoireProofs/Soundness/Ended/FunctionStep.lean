@@ -130,7 +130,7 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
   refine Sim.bind (Sim.releasing run.leaving) fun r r' s₂ S₂ g₂ ⟨le, w, e, e', f, same, fr⟩ => ?_
   subst e e'
   rw [outResult_none noOut, outResult_none (fd := stripFun fd) noOut]
-  simp only [pure_bind]
+  simp only [lift_pure, pure_bind]
   have inHeld : ∀ l ∈ κ.cells, l ∈ held h env := by
     intro l hl
     obtain ⟨x, hx, b', look, -, rfl⟩ := b.muts l hl

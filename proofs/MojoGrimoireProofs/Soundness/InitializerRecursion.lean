@@ -14,25 +14,6 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program}
 
-mutual
-/-- Clearing a nested struct retains the slots for its fields. A struct
-with no fields becomes a single uninitialized leaf. -/
-theorem InitializerValue.blank : {t : Ty} → {v : Value} → InitializerValue prog t v →
-    InitializerValue prog t v.blank
-  | _, _, .uninit leaf => .uninit leaf
-  | _, _, .emptyStruct found empty => .emptyStruct found empty
-  | _, _, .scalar typed => by cases typed <;> exact .uninit (by simp)
-  | _, _, .struct (fs := []) found fields => by
-    exact .emptyStruct found (by simpa using fields.names.symm)
-  | _, _, .struct (fs := _ :: _) found fields => .struct found (InitializerFields.blank fields)
-
-/-- A cleared field list has the same declared names and types. -/
-theorem InitializerFields.blank : {ds : List (Name × Ty)} → {fs : List (Name × Value)} →
-    InitializerFields prog ds fs → InitializerFields prog ds (Value.blankFields fs)
-  | _, _, .nil => .nil
-  | _, _, .cons head tail => .cons (InitializerValue.blank head) (InitializerFields.blank tail)
-end
-
 /-- At the point of evaluation, both orders of a recursive return supply
 a valid receiver frame and arguments for the call. -/
 theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : VarState}
@@ -53,7 +34,7 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
   rintro _ ⟨rfl, arguments⟩
   refine ⟨rfl, fun strict _ => ?_⟩
   have arguments := arguments strict
-  intro store rest loc val input fuel calls state same n lt
+  intro store rest loc val input fuel calls state left ended same n lt
   let env := receiverEnv sd.name loc rest
   have params : ∀ p ∈ ps, scalarParam p = true ∨ structParam prog p = true :=
     fun p mem => (ordinary p mem).1
@@ -69,13 +50,9 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
       let vars := ps.reverse.map paramState ++ [w]
       have reset : ReceiverFrame sd.name ps {s with vars} w :=
         ⟨rfl, frame.named, frame.typed, frame.out, frame.flow, frame.ending, frame.unique, frame.quiet, frame.views⟩
-      have ready : ReceiverPathReady prog (.struct sd.name) [[]] (clearedReceiver val) := by
-        apply ReceiverPathReady.blank
-        unfold clearedReceiver
-        split
-        · exact input.ready.typed
-        · exact input.ready.typed.blank
-      have slot : state.store[loc]? = some (clearedReceiver val) := by
+      have ready : ReceiverPathReady prog (.struct sd.name) [[]] left :=
+        ReceiverPathReady.blank (ended.typed input.ready.typed)
+      have slot : state.store[loc]? = some left := by
         rw [same]
         exact Array.getElem?_setIfInBounds_self_of_lt (getElem?_eq_some_iff.mp input.slot).choose
       have cells : ParamCells prog ps state.store rest := by

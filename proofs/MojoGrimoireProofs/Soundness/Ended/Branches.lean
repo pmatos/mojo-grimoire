@@ -194,7 +194,7 @@ theorem roundsStep {e : Expr} {b : List Stmt} {g₀ : Held} {x : After} (k : exp
     have eq : ∀ {test : EvalM Value} {body next : EvalM Env}, loopTest env test body next = (do
         let u ← (do asBool (← test))
         if u then do if ← Interp.iterate body then next else Pure.pure env else Pure.pure env) := by
-      intro test body next; unfold loopTest; simp only [bind_assoc]
+      intro test body next; rw [loopTest_eq]; simp only [bind_assoc]
     simp only [eq]
     refine Sim.bind (Sim.noReturn ((testCond (ok _ (Nat.le_refl _)).1 k g sc))) fun u u' s' S' g' ⟨e₁, may, m⟩ => ?_
     subst e₁

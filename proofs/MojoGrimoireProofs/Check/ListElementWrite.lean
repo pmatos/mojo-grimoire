@@ -56,11 +56,11 @@ theorem shapeOf_listElement {prog : Program} {s : State} {x : Name} {v : VarStat
       pure (match ← placeTy prog (.var x) with
         | .list _ | .string => ShapeStep.listElem
         | .num _ => .intElem
-        | _ => .arrayElem)) fun _ => pure .listElem : CheckM ShapeStep).run s = .ok (.listElem, s) := by
+        | t => if ownsAlone t then .listElem else .arrayElem)) fun _ => pure .listElem : CheckM ShapeStep).run s = .ok (.listElem, s) := by
     change Except.tryCatch ((do pure (match ← placeTy prog (.var x) with
         | .list _ | .string => ShapeStep.listElem
         | .num _ => .intElem
-        | _ => .arrayElem) : CheckM ShapeStep).run s) _ = _
+        | t => if ownsAlone t then .listElem else .arrayElem) : CheckM ShapeStep).run s) _ = _
     rw [bind_value typed]
     rfl
   rw [shapeOf_index, shapeOf_var, pure_bind]

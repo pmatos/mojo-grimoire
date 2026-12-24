@@ -31,6 +31,18 @@ theorem instRecordReads {s : Check.State} (phase : s.phase = .flow ∨ s.phase =
   simp only [other, Bool.false_eq_true, ite_false]
   exact CheckReads.pure _ trivial
 
+/-- A print records its calls of C functions only in the instantiation of a
+function. -/
+theorem recordPrintReads {s : Check.State} (phase : s.phase = .flow ∨ s.phase = .type) :
+    CheckReads recordPrint s (fun _ => True) := by
+  unfold recordPrint
+  generalize writingCalls = events
+  induction events with
+  | nil => exact CheckReads.pure _ trivial
+  | cons e es ih =>
+    rw [List.forM]
+    exact CheckReads.bind (instRecordReads phase e) fun _ _ => ih
+
 /-- A struct that the fragment constructs cannot be printed. -/
 theorem constructs_notPrintable {prog : Program} {S : Name} (h : constructs prog S = true) :
     printable prog (.struct S) = false := by
@@ -248,8 +260,7 @@ theorem printValueReads {prog : Program} {P : List (Name × Ty)} {s : Check.Stat
       fun _ _ => typed
   · intro _ typed
     apply CheckReads.bind (P := fun _ => True)
-    · simp only [recordPrint]
-      exact CheckReads.bind (instRecordReads mode.phase _) fun _ _ => instRecordReads mode.phase _
+    · exact recordPrintReads mode.phase
     intro _ _
     exact CheckReads.pure _ (.print free builtin unbound
       (by simpa using printTypes_length args typed) (printTypes_typed args typed)

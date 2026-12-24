@@ -81,9 +81,14 @@ inductive Alike : Outcome × System → Outcome × System → Prop
   | stuck {r : Outcome × System} {w : String} {out : List String} {y : System} : Alike r (.failed (.stuck w) out, y)
   | same {r : Outcome × System} : Alike r r
 
+/-- What C still keeps of its output where a run ends. -/
+def kept (s : System) : List String :=
+  let last := (String.fromUTF8? s.foreign.output).getD ""
+  if last.isEmpty then [] else [last]
+
 /-- The outcome of a run that ends so. -/
 def ended (parts : List String → List String) (r : Except Signal Result × Machine) : Outcome × System :=
-  (runMainIn.outcome r.1 (parts r.2.output.toList), r.2.system.getD {})
+  (runMainIn.outcome r.1 (parts (r.2.output.toList ++ kept (r.2.system.getD {}))), r.2.system.getD {})
 
 /-- A program that passes the check runs as it does without its ends, once the program without them has
 fuel and depth enough. -/

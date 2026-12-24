@@ -58,7 +58,7 @@ theorem shownPart_eq (o : Operand) : ∃ made : Option Bool, ∀ load : Operand 
     shownPart load (.inr o) = readOf load o >>= rest ∧ ∀ v, Flat v → rest v = Pure.pure (.inr (v.narrow, made)) := by
   by_cases loc : ∃ r, o = .loc r
   · obtain ⟨r, rfl⟩ := loc
-    exact ⟨none, fun load => ⟨_, rfl, fun v f => by rw [f.shown, pure_bind]⟩⟩
+    exact ⟨none, fun load => ⟨_, rfl, fun v f => by rw [f.shown, lift_pure, pure_bind]⟩⟩
   · refine ⟨some (isLiteral o), fun load => ?_⟩
     have e : readOf load o = load o := by
       unfold readOf; split
@@ -71,7 +71,7 @@ theorem shownPart_eq (o : Operand) : ∃ made : Option Bool, ∀ load : Operand 
       cases o <;> first | rfl | exact absurd ⟨_, rfl⟩ loc
     rw [e, e']
     refine ⟨_, rfl, fun v f => ?_⟩
-    rw [f.shown, pure_bind]
+    rw [f.shown, lift_pure, pure_bind]
     cases v <;> first | rfl | (simp [Flat] at f; done)
 
 /-- An operand of `print` is read alike in both runs. -/
