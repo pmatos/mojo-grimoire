@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Request
-import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
 
@@ -38,12 +39,6 @@ def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).g
 def mentions (x s : Name) : Bool :=
   (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
 
-/-- The value that the size `k` of an array or a vector stands for. -/
-def State.sizeValue (st : State) (k : Nat) : Expr :=
-  match st.sizes.find? (·.2 == k) with
-  | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
-  | none => .int k
-
 mutual
 /-- Compares the type `p` of a parameter of a call with the type `u` of its
 argument, and gives what this tells of the open parameters. `structs` and
@@ -63,11 +58,13 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
           | .place (.var x) => paramName x
           | _ => ""
         let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let f := u.vector?.elim f fun v => matchArg st n t (.value (st.dtypeOf v.lane) dtypeTy) f
         let f := match u.vector? with
           | some v => if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f
           | none => f
         let text := Print.exprText 0 k
         if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f
+      | some ("Scalar", [.brackets [(_, t)]]), .num v => matchArg st n t (.value (st.dtypeOf v) dtypeTy) f
       | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
         | some (s, params) =>
           if s != h then f else
@@ -100,9 +97,13 @@ value `m` that it has in the type of the argument. -/
 def matchArg (st : State) : Nat → Expr → Meaning → Found → Found
   | 0, _, _, f => f
   | n + 1, e, m, f => match e, m with
-    | .place (.var x), m => f.add x m
+    | .place (.var x), m =>
+      match m, nameParts x with
+      | .type u, some _ => matchTy st n (.struct x) u f
+      | _, _ => f.add x m
     | .place (.field (.var "Self") x), m => f.add x m
     | .call "$type" [.list t []], .type u => matchTy st n t u f
+    | .place (.index (.var "Scalar") t), .type (.num v) => matchArg st n t (.value (st.dtypeOf v) dtypeTy) f
     | .place (.index (.var "List") (.list t [])), .type u => matchTy st n t u f
     | _, _ => f
 end
@@ -149,13 +150,14 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
   match p.bounds with
   | [] => pure none
   | [k] =>
+    if isFunctionTrait k then return none
     if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
     match sc.names.lookup k <|> (← constantOf none "" [] k) with
     | some m => match ← force r sc m with
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => if isStaticType k && (← sourceStruct? k).isNone then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).all isLibraryDType then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant
@@ -167,7 +169,7 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
       | .traits ks => pure ks
       | _ => pure [k]
     | none => pure [k]
-  pure parts.flatten
+  parts.flatten.mapM (readTrait r sc)
 
 /-- Rejects the type `t` for the parameter `p` when it names what nothing
 declares, or does not meet a bound of `p`. -/
@@ -180,7 +182,7 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
     | .struct a => !st.widened.contains (a, k) ||
       proved? sc.facts (.fact s!"conforms_to({Print.tyText t}, {k})") == some true
     | _ => true
-  if let some k := bounds.find? fun k => !(meetsBound st.out t k && given_ k) then
+  if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)
 
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
@@ -192,7 +194,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
-      checkBounds r sc p t
+      checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
     | .family g => reject sc (.invalidType (.struct g))
@@ -222,6 +224,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   let given ← match assignArgs g sig.params args with
     | .ok given => pure given
     | .error e => reject sc e
+  let outer := outer ++ (← envOf g).names
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let static : Scope := { sc with static := true }
   let mut bound : List (Name × Meaning) := []
@@ -231,6 +234,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       let ms ← es.mapM (argumentFor r static (own bound) { p with kind := .either })
       let t := (ms.head?.bind fun | .value _ t => some t | _ => none).getD .int
       let es := ms.filterMap fun | .value e _ => some e | _ => none
+      let es ← if t == dtypeTy then es.mapM (runningDType r) else pure es
       -- Of no type, so that a use of it makes it whatever its type.
       bound := bound ++ [(p.name, .value (.list (.array t es.length) es) .unknown)]
     | _, e :: _ => bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
@@ -245,13 +249,13 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | some m, _, _ => pure m
       | none, some (.type t), _ =>
         match lost with
-        | none => checkBounds r sc p t
-        | some e => if ((checkBounds r sc p t).run (← get)) matches .error (.rejected _) then reject sc e
+        | none => checkBounds r (own all) p t
+        | some e => if ((checkBounds r (own all) p t).run (← get)) matches .error (.rejected _) then reject sc e
         pure (.type t)
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
       | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
-    all := all ++ [(p.name, m)]
+    all := all ++ [(p.name, asBound p m)]
   for c in sig.claims do
     let claim ← r.expr (own all) c
     let st ← get

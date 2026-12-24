@@ -45,6 +45,7 @@ import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Check.Fit
 import MojoSpec.Check.LiteralFit
 import MojoSpec.Check.Change
+import MojoSpec.Check.ConstantOperand
 import MojoSpec.Check.Transfer
 import MojoSpec.Check.Pass
 import MojoSpec.Check.ArgOrder
@@ -222,6 +223,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.LiteralFit "Literals and list sources that fit" MojoSpec.Check.LiteralFit (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Change "Changes and late re-checks" MojoSpec.Check.Change (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ConstantOperand "Constant operands" MojoSpec.Check.ConstantOperand (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Transfer "Reading and transferring" MojoSpec.Check.Transfer (level := 1)}
 

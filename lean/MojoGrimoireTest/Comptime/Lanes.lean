@@ -391,7 +391,26 @@ def main():
 "
   "unknownVariable" "main"
 
--- Outside the subset: a `SIMDLength` as a value, and lanes of an unknown type.
+-- Lanes of a type that is a parameter, and a `DType` as a value.
+#guard prints "def f[t: DType, W: Int](x: Scalar[t]) -> SIMD[t, W]:
+    var v = SIMD[t, W](x)
+    v += 1
+    return v
+def main():
+    print(f[DType.int32, 4](7), f[.uint8, 2](7))
+"
+  ["[8, 8, 8, 8] [8, 8]"]
+
+#guard prints "def f(t: DType):
+    print(t)
+def main():
+    f(.uint32)
+    var d: DType = .int8
+    print(d)
+"
+  ["uint32", "int8"]
+
+-- Outside the subset: a `SIMDLength` as a value, and joined vectors of unknown lengths.
 #guard outside "def f[W: SIMDLength]():
     var k = 3
     print(W + 1)
@@ -405,22 +424,6 @@ def main():
     print(Int(n))
 def main():
     f[4]()
-"
-
-#guard outside "def f[t: DType, W: Int](x: Scalar[t]) -> SIMD[t, W]:
-    var v = SIMD[t, W](x)
-    v += 1
-    return v
-def main():
-    print(f[DType.int32, 4](7), f[.uint8, 2](7))
-"
-
-#guard outside "def f(t: DType):
-    print(t)
-def main():
-    f(.uint32)
-    var d: DType = .int8
-    print(d)
 "
 
 #guard outside "def f[W: SIMDLength](x: SIMD[DType.int32, W]) -> SIMD[DType.int32, W * 2]:

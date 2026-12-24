@@ -80,6 +80,9 @@ structure PState where
   /-- Whether the text being read is the library's own (#1770), which may
   apply the generic types that no program can name. -/
   library : Bool := false
+  /-- Whether the file declares a method `cast`, so that `x.cast[DType.int8]()`
+  may call it. -/
+  ownCast : Bool := false
   /-- The names of the origin written in the type of a view last read, if
   it names one (`viewArgs`). -/
   viewOrigin : Option (List Name) := none
@@ -183,9 +186,12 @@ def expectSym (s : String) : P Unit := do
 def expectKw (k : String) : P Unit := do
   unless ← acceptKw k do failMissing s!"expected `{k}`"
 
+/-- The error of what stands after a statement that is complete. -/
+def notAtEnd : String := "expected the end of the line"
+
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do
-  unless (← peek) == some .newline do fail "expected the end of the line"
+  unless (← peek) == some .newline do fail notAtEnd
   let _ ← next
 
 /-- Skips the ends of empty logical lines. -/

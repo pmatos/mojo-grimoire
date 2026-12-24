@@ -130,8 +130,6 @@
     "reflection/mx_swap": 1946,
     "reflection/mx_swap2": 1946,
     "reflection/mx_ty_eq_known": 1946,
-    "reflection/mx_ty_param_bad": 1946,
-    "reflection/mx_ty_param_of": 1946,
     "reflection/mx_typelist_print": 1946,
     "reflection/mx_union2": 1946,
     "reflection/mx_where_assert": 1946,

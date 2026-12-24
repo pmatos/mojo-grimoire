@@ -11,45 +11,14 @@ The readable blocks of the section that renders `MojoGrimoire.Parse.Parser`
 pins their fingerprint; the build fails when the Lean changes under it.
 -/
 
-#doc (Manual) "Names, keywords and types: readable blocks" =>
+#doc (Manual) "Types: readable blocks" =>
 
 :::moduleDocs
 :::
 
-The names, keywords and types of the concrete syntax. A type that a
+The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
-
-:::readable MojoGrimoire.Parse.loopExits MojoGrimoire.Parse.expressionKeywords MojoGrimoire.Parse.unbindableNames MojoGrimoire.Parse.name MojoGrimoire.Parse.bindingName MojoGrimoire.Parse.word MojoGrimoire.Parse.memberName MojoGrimoire.Parse.fnRemoved MojoGrimoire.Parse.declName MojoGrimoire.Parse.nonDiscardName (pin := MojoGrimoire.Parse.reservedWords) (pin := MojoGrimoire.Parse.keywords) (pin := MojoGrimoire.Core.Name.keywords)
-*Definition: names.* A name is an identifier token that is not a keyword:
-`def`, `fn`, `struct`, `var`, `ref`, the control-flow words, the boolean
-operators and literals, and the words Mojo reserves for other statements
-and expressions or keeps for later (`reservedWords`), such as `class`,
-`in`, `is`, `match`, `case`, `guard`, `enum`, `union`, `lambda`, `comptime` and
-`async`.
-`imm`, `mut`, `out` and `deinit` are names except at the start of a
-parameter, where they give its convention. There `read` is an error.
-Elsewhere `read` is a name, as are `owned` and `alias`. After the
-parameter list `raises` marks an effect. It can also name a parameter,
-as in `def f(raises: Int) raises`. `break` and `continue`
-(`loopExits`) are keywords. So a variable, a parameter, a field, a
-function, a struct, a type or an operand named by a keyword is a syntax
-error, at the line of the keyword, except where a type or an operand is
-read: there `not`, `var`, `ref`, `async`, `await` and `comptime` start an
-expression or a pattern of their own, and the error is at the token after
-the keyword (`expressionKeywords`). `None` and
-`__is_run_in_comptime_interpreter` are values of the prelude, and `None`
-is also a type, but no declaration may bind either (`unbindableNames`,
-`bindingName`): a variable, a parameter, a field, a function or a struct
-of either name is a syntax error. A method's name in a struct and the
-name after `.` may be any identifier, a keyword or one of these two
-included (`memberName`). `fn` is no longer part of Mojo: where a
-function, a method, a statement or an expression starts, and as the
-name of a `var` or `ref` declaration, which then reads as an
-expression, `fn` is the syntax error "`fn` has been removed; use `def`
-instead" (`fnRemoved`, `declName`). A free function, a struct, a trait, a
-field or a parameter cannot be named `_` (`nonDiscardName`).
-:::
 
 :::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
 *Definition: types.*
@@ -61,6 +30,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
  & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \mid \mathsf{Set}[\mathit{type}] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
+ & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
@@ -108,6 +78,9 @@ type, which is invalid: `typeArgument` reads it as $`?`, which validation
 rejects as `invalidType`. The arguments of `Tuple` are separated by
 commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
+`(A)` is the type `A`. A comma may follow the argument of `List` too.
+`type_of(e)` is the type of the value of $`e`. As an argument of a type other than
+`List` and `Array` it is outside the subset.
 The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
@@ -133,41 +106,17 @@ MojoGrimoire.Parse.abiEffect 9273732734901484451
 
 MojoGrimoire.Parse.effects 18043837504134737374
 
-MojoGrimoire.Core.Name.keywords 16705694696628628281
-
-MojoGrimoire.Parse.loopExits 504114154156664219
-
-MojoGrimoire.Parse.keywords 13182644082259371033
-
-MojoGrimoire.Parse.name 11033434168793813631
-
-MojoGrimoire.Parse.memberName 738884926086085737
-
-MojoGrimoire.Parse.fnRemoved 11418913149674622628
-
-MojoGrimoire.Parse.declName 14020830145211832369
-
-MojoGrimoire.Parse.nonDiscardName 9265006656993616539
-
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 5344334811317051113
+MojoGrimoire.Parse.ty 9125659098132333348
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
-
-MojoGrimoire.Parse.reservedWords 3170745568566422414
-
-MojoGrimoire.Parse.unbindableNames 18313649824866871859
-
-MojoGrimoire.Parse.bindingName 1782204436573647588
-
-MojoGrimoire.Parse.expressionKeywords 8787286842338912527
 
 MojoGrimoire.Parse.fnParams 1373579008691090495
 
 MojoGrimoire.Parse.fnConv 5507441143185307144
 
-MojoGrimoire.Parse.typeArgs 15958838934295243951
+MojoGrimoire.Parse.typeArgs 17508119317413720808
 
 MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 

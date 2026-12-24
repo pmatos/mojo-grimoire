@@ -1,0 +1,59 @@
+import VersoManual
+import MojoGrimoire.Comptime.Hidden
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "What a call passes for a closure: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.envOf MojoGrimoire.Comptime.closuresOf
+*Definition: what stands around a function.* The body of a function inside
+another sees the names around it. Each `def` and each `lambda` makes a type of
+its own, so the type of a value tells which closures it holds, and so what they
+refer to.
+:::
+
+:::readable MojoGrimoire.Comptime.withHidden MojoGrimoire.Comptime.unusedMark MojoGrimoire.Comptime.hiddenRefs MojoGrimoire.Comptime.hiddenArgs MojoGrimoire.Comptime.valueArgs
+*Rule: a call passes the variables.* `f(a)` is a call with one more argument for
+each variable that the closure `f` refers to: one that is read for `imm`, and a
+`mut` one for `mut`. A function that is given a closure takes them too, to pass
+them on. So the rules of the arguments of a call hold between these variables and
+the arguments that are written: when `f` captures `x` by `mut`, `f(x)` is
+`argumentExclusivity` where the parameter takes `x` by reference, and so is
+passing two closures that both change `x`.
+:::
+
+:::readable MojoGrimoire.Comptime.keep MojoGrimoire.Comptime.rootOf MojoGrimoire.Comptime.usesAt
+*Rule: a closure keeps variables alive.* Any use of a closure is a use of each
+variable that it refers to, directly or through a closure that it captures. Such a
+variable dies after the last statement that uses the closure. When several die
+there, the `var` parameters of the function do first, the last one first, and
+then the others, the last declared first.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.envOf 14570376831938298918
+
+MojoGrimoire.Comptime.closuresOf 8820476409400953031
+
+MojoGrimoire.Comptime.withHidden 1786343638105866827
+
+MojoGrimoire.Comptime.unusedMark 5616974042292876590
+
+MojoGrimoire.Comptime.hiddenRefs 8192554778430397302
+
+MojoGrimoire.Comptime.hiddenArgs 2376698776486335595
+
+MojoGrimoire.Comptime.valueArgs 4341474170662031934
+
+MojoGrimoire.Comptime.keep 1343308606905934496
+
+MojoGrimoire.Comptime.rootOf 5169729037371194619
+
+MojoGrimoire.Comptime.usesAt 1892238670245409063
+```
