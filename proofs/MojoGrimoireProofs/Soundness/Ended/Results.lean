@@ -176,16 +176,17 @@ theorem Sim.asValue {x : EvalM Value} {y : Nat → EvalM Value} (sim : Sim t T x
 theorem endsBody {k : Nat} (E : ∀ m ≤ k, ExprOk q m) {p : Place} {pre early post : List Place} (d st : Bool)
     (acc : expr q h (.withDrops (.place p) pre early post) = some h') (g : Good s S) (sc : Scope s.store S.store h env) :
     ∃ X, evalResult q (k + 1) env (.withDrops (.place p) pre early post) d st = nested 1 X ∧
-      Sim t T X (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p h h' env s S) := by
+      Sim t T X (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p d h h' env s S) := by
   obtain ⟨_, _, _, -, -, -, -, -, same⟩ := place_ends acc
   refine ⟨_, by simp only [evalResult, same]; rfl, ?_⟩
-  simpa [evalReleased, explicitBuiltinCopy, Expr.asTransfer] using
-    simEnds (t := t) (T := T) (fun m hm => E m (Nat.le_of_lt hm)) acc g sc k (evaluators q k env)
+  have := simEnds (t := t) (T := T) (fun m hm => E m (Nat.le_of_lt hm)) acc g sc k (evaluators q k env) d
+  simp only [evalReleased, explicitBuiltinCopy, Expr.asTransfer, bind_assoc, pure_bind] at this ⊢
+  exact this
 
 theorem endsResult {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early post : List Place} (d st : Bool)
     (acc : expr q h (.withDrops (.place p) pre early post) = some h') (g : Good s S) (sc : Scope s.store S.store h env) :
     Sim t T (evalResult q n env (.withDrops (.place p) pre early post) d st)
-      (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p h h' env s S) := by
+      (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p d h h' env s S) := by
   cases n with
   | zero => exact Sim.fuel
   | succ n =>
@@ -195,7 +196,7 @@ theorem endsResult {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early 
 
 /-- What the evaluator of results does with an expression that is no call. -/
 theorem resultBody {k : Nat} (E : ∀ m ≤ k, ExprOk q m) (L : LogicOk q k) {e : Expr} (d st st' : Bool)
-    (acc : expr q h e = some h') (nc : isCall (stripExpr e) = false) (g : Good s S) (sc : Scope s.store S.store h env) :
+    (used : d = true → ∀ p, stripExpr e ≠ .place p) (acc : expr q h e = some h') (nc : isCall (stripExpr e) = false) (g : Good s S) (sc : Scope s.store S.store h env) :
     ∃ X, evalResult q (k + 1) env e d st = nested 1 X ∧
       Sim t T X (fun N => evalExpr (stripProgram q) N env (stripExpr e) st') s S (ResQ h h' env s S) := by
   have E' : ExprOk q k := E k (Nat.le_refl _)
@@ -224,7 +225,12 @@ theorem resultBody {k : Nat} (E : ∀ m ≤ k, ExprOk q m) (L : LogicOk q k) {e 
     cases b with
     | call | method => simp [stripExpr, isCall] at nc
     | place is =>
-      obtain ⟨X, eq, sim⟩ := endsBody (t := t) (T := T) E d st acc g sc
+      have : d = false := by
+        cases d with
+        | false => rfl
+        | true => exact absurd (by rw [ends_strip, stripExpr]) (used rfl _)
+      subst this
+      obtain ⟨X, eq, sim⟩ := endsBody (t := t) (T := T) E false st acc g sc
       refine ⟨X, eq, ?_⟩
       rw [ends_strip, stripExpr]
       exact (SpotEnds.read sim).placeRight st'
@@ -253,11 +259,11 @@ theorem resultBody {k : Nat} (E : ∀ m ≤ k, ExprOk q m) (L : LogicOk q k) {e 
 
 /-- The results of an expression, from those below. -/
 theorem resultStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (L : LogicOk q n) (C : CallOk q n) : ResultOk q (n + 1) := by
-  intro env h h' e s S t T d st st' acc g sc
+  intro env h h' e s S t T d D st st' used acc g sc
   refine Sim.succ ?_
   by_cases nc : isCall (stripExpr e) = false
-  · obtain ⟨X, eq, body⟩ := resultBody E L d st st' acc nc g sc (t := t) (T := T)
-    have right (N : Nat) : evalResult (stripProgram q) (N + 1) env (stripExpr e) d st' =
+  · obtain ⟨X, eq, body⟩ := resultBody E L d st st' used acc nc g sc (t := t) (T := T)
+    have right (N : Nat) : evalResult (stripProgram q) (N + 1) env (stripExpr e) D st' =
         nested 1 (do Pure.pure (Result.value (← evalExpr (stripProgram q) N env (stripExpr e) st'))) := by
       have b := strip_bare acc
       generalize stripExpr e = e' at b nc ⊢
@@ -266,11 +272,11 @@ theorem resultStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (L : LogicOk q n) (C 
       | _ => simp only [evalResult, explicitBuiltinCopy, Expr.asTransfer]
     rw [eq]; simp only [right]
     refine .leftNested 1 ((Sim.rightNested 1 ?_))
-    have : Sim t T (X >>= Pure.pure) _ s S _ := (body).bind (Q' := RessQ h h' env s S) fun r w s' S' g ⟨e, f, m⟩ =>
-      .pure g ⟨w, e, rfl, f, m⟩
+    have : Sim t T (X >>= Pure.pure) _ s S _ := (body).bind (Q' := DropQ d D h h' env s S) fun r w s' S' g ⟨e, f, m⟩ =>
+      .pure g ⟨w, w, w, e, rfl, .same f, .same f, f, m⟩
     simpa using this
   · obtain ⟨a, is, strip, way⟩ := call_shape acc (by simpa using nc)
-    have direct {prog : Program} {a : Expr} (is : Called a) (N : Nat) (st : Bool) :
+    have direct {prog : Program} {a : Expr} (is : Called a) (N : Nat) (d st : Bool) :
         evalResult prog (N + 1) env a d st = nested 1 (evalCall prog N env a [] [] [] d) := by
       simp only [evalResult, is.explicit]
       cases is <;> rfl
@@ -278,11 +284,11 @@ theorem resultStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (L : LogicOk q n) (C 
     simp only [direct is.strip]
     rcases way with ⟨rfl, k⟩ | ⟨pre, early, post, rfl, k⟩
     · rw [direct is]
-      exact (C (early := []) d k g sc).nested 1 1
+      exact (C (early := []) d D k g sc).nested 1 1
     · have left : evalResult q (n + 1) env (.withDrops a pre early post) d st = nested 1 (evalCall q n env a pre early post d) := by
         simp only [evalResult, calls_explicit k, is.explicit]
         cases is <;> rfl
       rw [left]
-      exact (C d k g sc).nested 1 1
+      exact (C d D k g sc).nested 1 1
 
 end MojoGrimoire.Soundness.Ended
