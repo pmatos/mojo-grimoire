@@ -40,7 +40,7 @@ def problems (seed : Nat) : List String :=
   match runG Full.genProgram seed with
   | none => ["the generator failed"]
   | some raw =>
-    let prog := inferRaw raw
+    let prog := typed raw
     let checks : List (Bool × String) := [
       (raw.roundTrips, "the printer's round trip fails"),
       ((checkProgram prog).isOk, "it is rejected"),
@@ -106,6 +106,9 @@ def constructs : List (String × String) := [
   ("a dictionary", ": Dict["), ("a dictionary literal", "] = {"), ("a value or one instead", ".get("),
   ("an entry taken out", ".pop("), ("entries added", ".update("), ("two dictionaries joined", " |"),
   ("a loop over entries", ".items()"), ("a loop over values", ".values()"), ("a key in a dictionary", " in d"),
+  ("a constant of the file", "comptime C0"), ("a constant of a function", "    comptime k"),
+  ("a number in brackets", "[n0: Int"), ("a truth value in brackets", "b0: Bool]"),
+  ("a choice at compile time", "comptime if "), ("a repetition at compile time", "comptime for "),
   ("a fold into the checksum", "h = h * 31 + "), ("a function's checkpoint", "print(\"f0\", h)")]
 
 /-- Whether a line of the text `t` takes a tuple apart, `a, b = e`. -/

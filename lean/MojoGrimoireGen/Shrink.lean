@@ -1,6 +1,7 @@
 import MojoGrimoire.Print.Source
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
+import MojoGrimoire.Comptime.Expand
 
 /-!
 Shrinking a generated program (#500): the smaller programs that one step
@@ -28,6 +29,15 @@ generated program of the scalar fragment needs under 100, and a candidate
 of shrinking whose loop no longer ends stops here, soon. -/
 def genFuel : Nat := 2000
 
+/-- The program `raw`, as the parser reads it, with the types that inference
+gives it. Its compile-time code, if it has any, is replaced first by what it
+stands for; where that fails, the code stays, and the checker rejects it. -/
+def typed (raw : Program) : Program :=
+  if !MojoGrimoire.Comptime.usesComptime raw then inferRaw raw else
+  match MojoGrimoire.Comptime.expand (fun _ => none) raw with
+  | .ok prog => inferRaw prog
+  | .error _ => inferRaw raw
+
 /-- The outcome that the model predicts for a program as the parser reads
 it, before inference, when the program is a defined one: its printed text
 reads back as itself, validation accepts it, and its run finishes, or fails
@@ -35,7 +45,7 @@ with an index out of bounds or an error that leaves `main`, within
 `genFuel`. A run that gets stuck, runs
 out of fuel or is rejected is no defined program. -/
 def defined (raw : Program) : Option Outcome :=
-  match run (inferRaw raw) genFuel with
+  match run (typed raw) genFuel with
   | .finished out => if raw.roundTrips then some (.finished out) else none
   | .failed .indexOutOfBounds out =>
     if raw.roundTrips then some (.failed .indexOutOfBounds out) else none

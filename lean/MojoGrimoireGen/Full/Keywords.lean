@@ -74,6 +74,9 @@ def nameArgs (callee? : Option Named) (args : List Expr) : G (List Expr) := do
   let named := (callee.names.drop k).zipWith keywordArg (args.drop k)
   pure (args.take k ++ (← if callee.own then shuffled named else pure named))
 
+/-- The function that `f` calls: `f1` for `f1[2, True]`. -/
+def calleeName (f : Name) : Name := (f.takeWhile (· != '[')).toString
+
 mutual
 /-- The place `p` with some arguments of the calls in it named. -/
 def namePlace : Place → Naming Place
@@ -91,7 +94,7 @@ def nameExpr : Expr → Naming Expr
   | .call f es => do
     let es ← nameExprs es
     let library := if namedFunctions.contains f then libraryForm (libraryFunction f) es.length else none
-    pure (.call f (← draw (nameArgs ((← read).calls.lookup f <|> library) es)))
+    pure (.call f (← draw (nameArgs ((← read).calls.lookup (calleeName f) <|> library) es)))
   | .method p m es => do
     let p ← namePlace p
     let es ← nameExprs es
@@ -149,6 +152,8 @@ def nameStmt (rest : List Stmt) : Stmt → Naming Stmt
     let checks := es matches [.str _, .place _] && es.getLast? == some (.place acc)
     pure (.print (← if checks then pure es else draw (layOut (printsNext rest) es)))
   | .ifElse c a b => do pure (.ifElse (← nameExpr c) (← nameBlock a) (← nameBlock b))
+  -- The model has no keyword in the `range` of a `comptime for`.
+  | .whileLoop (.call "$ctfor" es) b => do pure (.whileLoop (.call "$ctfor" es) (← nameBlock b))
   | .whileLoop c b => do pure (.whileLoop (← nameExpr c) (← nameBlock b))
   | .ret (some e) => do pure (.ret (some (← nameExpr e)))
   | s => pure s

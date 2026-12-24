@@ -40,6 +40,7 @@ structure Features where
   library : Bool := false
   comprehensions : Bool := false
   dicts : Bool := false
+  comptime : Bool := false
   deriving Repr
 
 /-- What a method of a trait does with its receiver: reads it, changes it,
@@ -110,7 +111,8 @@ structure SInfo where
 /-- A function the program declares: its name, parameters, result and
 origin, and whether it is declared `raises`. A generic one has a bound for
 each type parameter, which the parameters and the result name as a struct;
-`typeArgs` are the structs for them in an instance (`Env.instances`). -/
+`typeArgs` are the structs for them in an instance (`Env.instances`). `values`
+are the parameters in brackets that stand for a number or a `Bool`. -/
 structure FInfo where
   name : Name
   params : List Param
@@ -119,12 +121,20 @@ structure FInfo where
   raises : Bool := false
   bounds : List (Name × Bound) := []
   typeArgs : List Name := []
+  values : List (Name × Ty) := []
+
+/-- A constant of the program: its name, its type, `Int` or `Bool`, and whether
+it is a number from 0 to 4 (`MojoGrimoireGen.Full.Comptime`). -/
+structure Const where
+  name : Name
+  ty : Ty
+  small : Bool
 
 /-- What the declarations so far give: the structs, the functions that a
 later function may call, the tuple types and the types of optional values
 that the program uses, the structs
 and tuples that its lists may hold beside numbers, the types of its
-dictionaries, its traits, and its features. -/
+dictionaries, its traits, the constants of its file, and its features. -/
 structure Env where
   structs : List SInfo := []
   tuples : List Ty := []
@@ -132,6 +142,7 @@ structure Env where
   elems : List Ty := []
   dicts : List Ty := []
   funs : List FInfo := []
+  consts : List Const := []
   traits : List TInfo := []
   features : Features := {}
 

@@ -178,7 +178,10 @@ compile-time code does what the same code would do at run time.
 
 ## Status
 
-As in [comptime](../comptime/README.md#status). This folder holds 430 probes.
+As in [comptime](../comptime/README.md#status). This folder holds 432 probes.
+The model does not see that a part is destroyed out of the middle of a value in a
+function with parameters that is never called (`par_part_uncalled`, found by the
+program generator, #2046).
 
 The probes leave out the forms `f[True, 3]` and `f["a", 3]`, which the model
 could not print when they were written. The Lean tests in
