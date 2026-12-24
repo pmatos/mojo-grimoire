@@ -20,6 +20,7 @@ constructor.
   written, `T` is the type that a variable holding `fill` has.
 - `capacity` stands alone, with `T` written, and is an `Int`.
 - `copy=xs` and `move=xs` are the constructors that every type has.
+- `iterable=e` is the same as $`e` without its name.
 
 The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.

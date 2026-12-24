@@ -1,13 +1,14 @@
-## The types that are members of an array
+## The compile-time members of an array
 
 ```
 def main():
     var a = [1, 2]
     var b: a.T = 3
-    print(b)
+    var c: a.device_type = [b, 4]
+    print(c[0], a.length)
 ```
 
-The compiler prints `3`. The specification has the number of the elements,
-`a.length`, but not the members that are types, such as `T`, `type` and
-`device_type`
+The compiler prints `3 2`. The specification gives an array its `length`,
+and still rejects the types that it holds, such as `T`, the type of its
+elements, and `device_type`
 ([#982](https://github.com/pmatos/mojo-grimoire/issues/982)).

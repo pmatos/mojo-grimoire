@@ -40,7 +40,8 @@ be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
-The `length` of an array type is its size, and the members of `reflect[T]` are
+The `length` of an array type is its size, and so is that of an array, `a.length`,
+also where `a` itself has no value at compile time. The members of `reflect[T]` are
 the questions of the next sections.
 :::
 
@@ -73,6 +74,8 @@ MojoGrimoire.Comptime.memberMeaning 6173927096915845640
 MojoGrimoire.Comptime.knownStep 7904928950053793901
 
 MojoGrimoire.Comptime.meaningStep 3573495722926813661
+
+MojoGrimoire.Comptime.memberMeaning 10664205370781865215
 
 MojoGrimoire.Comptime.tyStep 9206319700026442686
 

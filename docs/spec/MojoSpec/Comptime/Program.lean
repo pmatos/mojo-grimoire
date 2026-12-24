@@ -26,6 +26,11 @@ question about the build or has a value of `DType`. Any other program stays as
 it is.
 :::
 
+:::readable MojoGrimoire.Comptime.withLiteralTexts
+*Definition: a parameter that is a literal.* A parameter `s: StringLiteral` in
+brackets takes a string literal. Inside, it is used as a `StaticString` is.
+:::
+
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
 *Rule: parameters that a signature leaves out.* `def f(b: Box)`, where `Box`
 has parameters, is a function with parameters of its own, one for each of
@@ -49,6 +54,8 @@ first such call has the error.
 
 ```pins
 MojoGrimoire.Comptime.reader 3891391236152894682
+
+MojoGrimoire.Comptime.withLiteralTexts 1249824854729444340
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 

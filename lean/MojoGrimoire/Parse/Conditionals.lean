@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.WriteBack
 import MojoGrimoire.Parse.ComprehensionKinds
 import MojoGrimoire.Parse.DictLoops
+import MojoGrimoire.Parse.Gathered
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.InferLine
 import MojoGrimoire.Parse.Lowering
@@ -59,11 +60,13 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
   | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ | .call "$turned" _ => true
+  | .call "List" [e] => env.gathers prog .unknown e || Expr.splits prog env e || env.waits prog (.call "List" [e]) ||
+      env.writesPart prog (.call "List" [e]) || env.pointsToValue prog (.call "List" [e])
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
       env.pointsToValue prog (.call f es) || f == tupleCall && seesTurns prog && env.elementsTurn prog es true
   | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es ||
       seesTurns prog && env.elementsTurn prog es true
-  | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es
+  | .listInit t es => es.any (env.gathers prog t) || Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
       env.writesPart prog (.method p m es) || env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
@@ -189,6 +192,9 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     sc.emit (.decl h t (emptyValue t))
     let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
     sc.heldValue h
+  | .call "List" [e] => do
+    let e ← sc.lower .unknown e
+    if (← get).env.gathers sc.prog .unknown e then sc.gather e else sc.lowerCall "List" [e]
   | .call f es => do
     let ts := if f == tupleCall then elementsOf sc.prog exp es.length else []
     let es ← sc.lowerAll ts es
@@ -203,7 +209,11 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let es ← sc.lowerAll ts es
     if exp != .unknown && (← get).env.mixedElems sc.prog es then return .list t (← sc.elementsRead es)
     pure (.list t (← sc.elementTurns ts (← sc.beforeGetters es)))
-  | .listInit t es => do pure (.listInit t (← sc.beforeGetters (← sc.lowerAll [] es)))
+  | .listInit t es => do
+    let es ← sc.lowerAll [] es
+    match es.filter ((← get).env.gathers sc.prog t) with
+    | [e] => sc.gather e
+    | _ => pure (.listInit t (← sc.beforeGetters es))
   | .place p => do pure (.place (← sc.lowerPlace p))
   | .transfer p => do pure (.transfer (← sc.lowerPlace p))
   | .copy p => do pure (.copy (← sc.lowerPlace p))

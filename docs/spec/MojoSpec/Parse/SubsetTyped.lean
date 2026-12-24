@@ -65,7 +65,8 @@ for after a `*`.
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
 each `for` with what it may bind, each condition, and then the element, or the key and the value. In the
-rest of the statement it is a value of its type.
+rest of the statement it is a value of its type, and so is a list that a loop
+makes of an iterable.
 :::
 
 :::readable MojoGrimoire.Parse.packLoops MojoGrimoire.Parse.packLoop MojoGrimoire.Parse.FunDecl.packsAsLists MojoGrimoire.Parse.Declared.typedOutside MojoGrimoire.Parse.typedOutsideSubset

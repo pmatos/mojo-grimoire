@@ -254,7 +254,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
-    let args' : List Expr := (inferList prog env [] args).map (·.1)
+    let args' : List Expr := (inferList prog env [] args).map (listed prog)
     (.listInit u (match args' with | [a] => [borrowedTransfer a] | as => as),
       some (.list u))
   | .withDrops e pre early post =>

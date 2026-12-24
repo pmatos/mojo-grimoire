@@ -48,6 +48,8 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let some t := t <|> (at_ "fill").bind fun r => materialized r.1 r.2 | some unfit
     some (if copies t then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
   | true, ["capacity"], some t => some (call "listReserved" t [⟨.read, "capacity", .int⟩])
+  | true, ["iterable"], some t => some (.listInit t values)
+  | true, ["iterable"], none => some (.call "List" values)
   | _, _, _ => some unfit
 
 /-- The array that `Array[E, n]()` makes, the call of `f` with no arguments: its

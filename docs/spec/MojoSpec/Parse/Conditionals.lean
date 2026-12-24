@@ -21,8 +21,9 @@ before it, because a conversion or a getter waits for them, is treated alike,
 and so is a literal or a tuple whose elements are made in turns, in a program
 that can see the order of its copies and moves,
 and so is a call that gives a pointer to a value that no variable holds, or that
-changes a part of a subscript, and one of the library whose arguments run in
-another order than that of its parameters. A chain of comparisons makes its value in the same way.
+changes a part of a subscript, one of the library whose arguments run in
+another order than that of its parameters, and a list that a loop makes
+(`TyEnv.gathers`). A chain of comparisons makes its value in the same way.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink

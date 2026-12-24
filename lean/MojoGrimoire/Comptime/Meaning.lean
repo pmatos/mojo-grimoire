@@ -264,7 +264,10 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
     | some .dynamic | some (.held _) | none =>
       if !(k == "dtype" || k == "length" || (← isMemberName k)) then pure none else
       match ← typeOf sc (.place (← r.place { sc with static := false } q)) with
-      | some t => memberMeaning r sc (.type t) k
+      | some t =>
+        -- What locates an array runs first, though its type has the length.
+        if k == "length" && t matches .array .. && !sc.static && Parse.foundOnce q then return none
+        memberMeaning r sc (.type t) k
       | none => pure none
     | some m => memberMeaning r sc m k
   | .index (.var g) i => match ← headOf r sc g true with

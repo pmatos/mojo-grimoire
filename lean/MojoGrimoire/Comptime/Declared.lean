@@ -201,6 +201,6 @@ def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (s
   let claims ← sig.claims.mapM fun c =>
     caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
   modify fun st => { st with extra }
-  pure (← withFacts sc claims.flatten).facts
+  pure (← withFacts r sc claims.flatten).facts
 
 end MojoGrimoire.Comptime

@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.Deques
+import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.Loops
 
 /-!
@@ -115,13 +116,6 @@ def callRoot? : Place → Option (Name × Expr)
   | .var _ => none
   | .deref x e => some (x, e)
   | .field p _ | .index p _ | .transferred p => callRoot? p
-
-/-- Whether a loop finds the place `p` once, before its first round: `p` has
-a subscript or a call in it, so that later it could be another place. -/
-def foundOnce : Place → Bool
-  | .var _ => false
-  | .index .. | .deref .. => true
-  | .field p _ | .transferred p => foundOnce p
 
 /-- What a loop over the place `p`, of the type `t`, does before its first
 round to find `p`, the place that each round reads, and the variables from

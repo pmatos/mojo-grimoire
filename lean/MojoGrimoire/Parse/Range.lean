@@ -78,6 +78,13 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     | _, _ => result
   ⟨.index p i, result, computed⟩
 
+/-- Whether the place `p` has a subscript or a call in it, so that it is found
+once: later it could be another place. -/
+def foundOnce : Place → Bool
+  | .var _ => false
+  | .index .. | .deref .. => true
+  | .field p _ | .transferred p => foundOnce p
+
 /-- The name of the place that a member of a type is, a value with no other
 name. A place whose name starts so is one of a source program. -/
 def typeMemberMark : Name := "$refmember"
@@ -87,6 +94,12 @@ a temporary, which has no other name. -/
 def TyEnv.memberPlace (prog : Program) (env : TyEnv) (p : Place) : Option InferredPlace := do
   let (e, t) ← env.typeMember prog p
   pure ⟨.deref typeMemberMark e, t, false⟩
+
+/-- The number `n` of elements of the array `p`, `p.length` (#1332). The type
+alone gives it, so that a variable or a field is not read. A call or a subscript
+on the way to `p` still runs. -/
+def lengthPlace (p : Place) (n : Int) : InferredPlace :=
+  ⟨.deref typeMemberMark (if foundOnce p then .call "len" [.place p] else .num (.ofInt (.int .int) n)), some .int, false⟩
 
 /-- A subscript of a range produces a value, including where a
 reference is expected. Its getter has no setter and no origin. So does a
