@@ -139,13 +139,21 @@ theorem callSig_error {prog : Program} {f : Name} (ordinary : OrdinaryCallee f) 
 /-- A call that runs no code of a struct reads no getter late. -/
 theorem lateGetter_free {prog : Program} {f : Name} (free : structFree prog f = true) :
     lateGetter prog f = false := by
-  unfold lateGetter
-  rw [Bool.and_eq_false_iff]
-  right
-  split
-  · rename_i s h
-    simp [methodStruct_free free h]
-  · rfl
+  have none : pairedMethod prog setterFor f = .none := by
+    unfold pairedMethod
+    cases h : pairedCallee setterFor f with
+    | none => rfl
+    | some c =>
+      obtain ⟨s, m, o⟩ := c
+      have missing : findStruct prog s = .none := by
+        simp only [pairedCallee, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+        obtain ⟨-, -, ⟨s', m', r⟩, callee, h⟩ := h
+        cases r <;> cases named : setterFor (baseName m') <;> simp [named, guard] at h
+        obtain ⟨rfl, -, -⟩ := h
+        exact methodStruct_free free callee
+      simp [missing]
+  rw [lateGetter, none]
+  rfl
 
 /-- In a program of the fragment, a call that runs no code of a struct
 runs one of its functions, with scalar parameters and no origin. -/

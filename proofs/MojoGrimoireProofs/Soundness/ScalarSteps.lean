@@ -121,7 +121,7 @@ leaves. -/
 theorem arithmeticStep {prog : Program} {ctx : EvalContext prog} {vars env} {op a b ta tb t}
     (left : ScalarRunsAt prog ctx vars env a ta) (right : ScalarRunsAt prog ctx vars env b tb)
     (sa : ta = .int ∨ ta = .bool) (sb : tb = .int ∨ tb = .bool) (arith : op ≠ .and ∧ op ≠ .or)
-    (checked : binaryTy op ta tb = .ok t) (fuel : Nat) (m : Machine) (calls : ctx.ready fuel)
+    (notMat : op ≠ .matMul) (checked : binaryTy op ta tb = .ok t) (fuel : Nat) (m : Machine) (calls : ctx.ready fuel)
     (frame : ScalarFrameAt ctx.parts prog m.store vars env building) :
     Executes (evalExpr prog (fuel + 1) env (.binary op a b)) m
       (fun v store => ValueOf t v ∧ OverwritesAt ctx.fields env m.store store) := by
@@ -132,7 +132,7 @@ theorem arithmeticStep {prog : Program} {ctx : EvalContext prog} {vars env} {op 
     (fun oa s ⟨ha, e1⟩ => (right fuel s calls (frame.overwrite e1 (.inr (ctx.accepted calls)))).operand.runs.weaken
       fun _ _ ⟨hb, e2⟩ => ⟨ha.overwrite e2, hb, e1.trans e2⟩)
     (fun _ _ _ _ _ ⟨ha, hb, _⟩ => ⟨⟨ta, ha, sa⟩, ⟨tb, hb, sb⟩⟩) fun oa _ ob s _ ⟨ha, hb, grown⟩ constant => ?_)
-  exact (Soundness.scalarBinary constant (ha.value sa) (hb.value sb) arith checked s).weaken
+  exact (Soundness.scalarBinary constant (ha.value sa) (hb.value sb) arith notMat checked s).weaken
     fun w _ ⟨hw, same⟩ => ⟨hw.valueOf, same ▸ grown⟩
 
 theorem logicTypes {op ta tb t} (logic : op = .and ∨ op = .or)

@@ -204,8 +204,7 @@ theorem PendingAt.noBack {prog : Program} {env : Env} {store : Array Value} {prm
   exact h
 
 /-- An ordinary callee is no setter, whose value is evaluated first. -/
-theorem setterCallee_ordinary {f : Name} (ordinary : Check.OrdinaryCallee f) : setterCallee f = false := by
-  simp [setterCallee, ordinary.noMethod]
+theorem setterCallee_ordinary {f : Name} (ordinary : Check.OrdinaryCallee f) : setterCallee f = false := ordinary.notSetter
 
 /-- Evaluating the arguments of a call to a function whose parameters are
 scalars or `read` struct parameters, without reading them, gives for each
