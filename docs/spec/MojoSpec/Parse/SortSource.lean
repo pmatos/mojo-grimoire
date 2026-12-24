@@ -70,7 +70,7 @@ MojoGrimoire.Parse.sortLessSource 9940959246622922695
 
 MojoGrimoire.Parse.sortSwapSource 4740109862677995220
 
-MojoGrimoire.Parse.sortPartSource 1312130586347482242
+MojoGrimoire.Parse.sortPartSource 4566818029416537229
 
 MojoGrimoire.Parse.sortFunction? 4941135737948098132
 

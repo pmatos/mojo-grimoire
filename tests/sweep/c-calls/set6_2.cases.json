@@ -1,0 +1,4 @@
+{"template": "set6.template", "cases": [
+{"name": "abi_bad_sig", "statements": ["def f(x: Nope) abi(\"X\") -> Nope2:\n    return x\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'StringLiteral[\"X\"]' value to 'CallingConvention'"},
+{"name": "abi_to_raises", "statements": ["def f(x: Int) abi(\"C\") -> Int:\n    return x\n\n\ndef main() raises:\n    var g: def(Int) thin raises -> Int = f\n    print(g(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def f(x: Int) abi(\"C\") thin -> Int' value to 'def(Int) raises thin -> Int' in 'var' initializer"}
+]}

@@ -47,7 +47,9 @@ parameters bounded by those traits and by `Copyable`, `Writable`,
 `Movable` and `Deinitable`, which
 call only the ones declared before them, with `read`, `mut`, `var` and
 `ref` parameters, and which return nothing, a value, or a reference to a
-`ref` parameter; `ref` bindings, transfers `x^`, declarations without a
+`ref` parameter; in half of the programs, arguments by keyword (#2046), in
+any order, `/` and `*` among the parameters, and the `sep` and `end` of
+`print`; `ref` bindings, transfers `x^`, declarations without a
 value that both branches of an `if` give one, and the statements of the
 scalar fragment over every type. Each program draws which of these it may
 use, as in swarm testing (Groce et al., ISSTA 2012).
@@ -123,6 +125,9 @@ defined:
   beside no place, where the compiler moves nothing
   ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and
   an arm is `None` only where the type is written;
+- the arguments by keyword of a library function keep the order of its
+  parameters, since the model leaves another order outside the subset where
+  they have effects (`MojoGrimoireGen.Full.Keywords`);
 - every function, `main` among them, ends by folding every number and
   `Bool` that its variables hold, in them or in their fields, into the
   checksum, and printing it, and prints the strings and floating-point

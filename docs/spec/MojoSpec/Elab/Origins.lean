@@ -52,7 +52,8 @@ into the slots that the place touches; one returned by a call, into the
 slots that the arguments passed to the parameters its origin names point
 into, the receiver of a method first: a place's, or, for a call that
 returns a reference in turn, its own, and for a temporary, its hidden
-variable (`MojoGrimoire.Elab.tempBlock`). A signature with no
+variable (`MojoGrimoire.Elab.tempBlock`). A value that holds pointers points
+into the slots of every place that its type names. A signature with no
 origin, such as a struct's construction, points into nothing. The
 reference has the type of the place, or the result type of the call.
 The slots of $`p` are used directly for a transfer $`p\,\hat{}`
@@ -90,6 +91,7 @@ is read where all of `self` is read, and building a value in place in
 (`argumentExclusivity`). Its steps are still the ones the program
 writes, `.field b`, which order the origins of one reference among
 themselves.
+The target of a pointer is each place that the pointer may point to.
 :::
 
 :::readable MojoGrimoire.Elab.rootOf MojoGrimoire.Elab.placeSteps MojoGrimoire.Elab.apartSteps MojoGrimoire.Elab.apartPlaces
@@ -106,12 +108,13 @@ while `p.a` and `p.a`, and `p.a` and `p`, are not. A value is built in place
 only from places that are apart.
 :::
 
-:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
+:::readable MojoGrimoire.Elab.refTarget MojoGrimoire.Elab.heldSlots MojoGrimoire.Elab.scopeAfter MojoGrimoire.Elab.slotsOf
 A function starts with its parameter types, the mutable parameters the
 caller keeps live, and the parameters that die field by field, each with
 the names of its fields. Each declaration extends the scope of the statements
 that follow it in the same block. An array holding borrowed list iterators
-keeps their source slots live through its last use. Each reference records the slots that
+keeps their source slots live through its last use, and a variable that holds a
+pointer keeps the slots that it may point to live (`heldSlots`). Each reference records the slots that
 its expression can reach through the bindings already in scope. A
 reference bound to a direct target (`directTarget`), possibly through
 another such reference, also records that place. After `ref r = x^`,
@@ -125,7 +128,9 @@ name for references into different slots.
 parameter, or a value used by value (`byValueIn`), such as an
 $`\mathsf{Int}`, passed to a `read` one, is passed by value: the call reads it once its arguments are
 evaluated. Any other place is passed by reference, and used until the call
-returns, and so is what a view shows, however the view is passed (`readsOnce`). The signature of what is called gives each parameter's
+returns, and so is what a view shows or a pointer points to, however the view
+or the pointer is passed (`readsOnce`). A comparison of pointers reads only the
+pointers. The signature of what is called gives each parameter's
 convention, so a `@fieldwise_init` struct takes its fields by value,
 `append` its list by reference and its element by value, and `pop` its
 list by reference and its index by value. `len`, which has no signature,
@@ -153,7 +158,7 @@ MojoGrimoire.Elab.placeTyOf 17992904262201940390
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
-MojoGrimoire.Elab.locSlots 15057018161554307645
+MojoGrimoire.Elab.locSlots 13070147069435086068
 
 MojoGrimoire.Elab.originArgs 14483127094532015941
 
@@ -163,7 +168,7 @@ MojoGrimoire.Elab.expandPlace 490745897993903942
 
 MojoGrimoire.Elab.isListPlace 1897012950780344559
 
-MojoGrimoire.Elab.refPlaces 1360753415248275700
+MojoGrimoire.Elab.refPlaces 6416445884814175061
 
 MojoGrimoire.Elab.originPlaces 9783603065399544989
 
@@ -175,15 +180,15 @@ MojoGrimoire.Elab.apartSteps 17347251677649809110
 
 MojoGrimoire.Elab.apartPlaces 1710983665841829127
 
-MojoGrimoire.Elab.scopeAfter 3828063224401886795
+MojoGrimoire.Elab.scopeAfter 5693310688360568476
 
-MojoGrimoire.Elab.slotsOf 17203632533998171104
+MojoGrimoire.Elab.slotsOf 10770135035168197853
 
 MojoGrimoire.Elab.callModes 11805538651410263474
 
-MojoGrimoire.Elab.readsOnce 16153744088140686410
+MojoGrimoire.Elab.readsOnce 590306458167656810
 
-MojoGrimoire.Elab.methodModes 2548671712486782757
+MojoGrimoire.Elab.methodModes 1616756978926234599
 
 MojoGrimoire.Elab.refTarget 7641839869182420985
 
@@ -202,4 +207,6 @@ MojoGrimoire.Elab.callParams 13441753934951023792
 MojoGrimoire.Elab.methodSigOn 4413961290988164323
 
 MojoGrimoire.Elab.givesView 5332538554143268102
+
+MojoGrimoire.Elab.heldSlots 4167505036860902023
 ```

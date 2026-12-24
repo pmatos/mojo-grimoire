@@ -75,6 +75,8 @@ In the type phase, which skips that literal's failure, it initializes the
 value with no other check.
 A variable whose value is a view is bound as a reference to the elements
 that the view shows.
+A pointer that does not convert has the error that the rule on such pointers
+gives.
 :::
 
 :::readable MojoGrimoire.Check.checkReturnValue
@@ -87,7 +89,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 17580029299849182829
+MojoGrimoire.Check.checkPrintArg 3911401655188068284
 
 MojoGrimoire.Check.printable 16385775086804750166
 
@@ -95,7 +97,7 @@ MojoGrimoire.Check.argOwn 3583634688912278876
 
 MojoGrimoire.Check.valueOwn 18306692353510987004
 
-MojoGrimoire.Check.checkInitValue 9501414848656321964
+MojoGrimoire.Check.checkInitValue 5040945466111637459
 
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 

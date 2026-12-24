@@ -1,0 +1,4 @@
+{"template": "main.template", "cases": [
+{"name": "pb_no_import", "statements": ["var m = SIMD[DType.bool, 8](True)\nprint(pack_bits[DType.uint8](m))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'pack_bits'; did you mean to import it from 'std.memory'? Add 'from std.memory import pack_bits'"},
+{"name": "bc_no_import", "statements": ["print(bitcast[DType.uint32](Float32(1.0)))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'bitcast'; did you mean to import it from 'std.memory'? Add 'from std.memory import bitcast'"}
+]}

@@ -64,7 +64,7 @@ a struct or an operation on a text. The result of such a call is built
 elsewhere, and moved once the call has not raised. -/
 def callCanRaise (prog : Program) : Expr → CheckM Bool
   | .withDrops e .. => callCanRaise prog e
-  | .callValue (.fn _ _ raises) .. => pure raises
+  | .callValue (.fn _ _ effect) .. => pure (effect == .mayRaise)
   | .call f _ => pure <| match stringOp f, calleeStruct prog f with
     | some op, _ => op.raises (stringLiteralCall f)
     | none, some sd => sd.init.any (·.raises)

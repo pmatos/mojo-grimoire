@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "b_bool_conv_arg", "statements": ["def f(b: Bool):\n    print(b)\n\n\ndef main():\n    var v = SIMD[DType.bool, 2](True, False)\n    f(v[0])\n    f(v.reduce_or())\n    var s: Scalar[DType.bool] = False\n    f(s)\n    print(s == True, True == s, s & True)"], "outcome": "finished", "stdout": ["True", "True", "False", "False False False"]},
+{"name": "b_bool_conv_ret", "statements": ["def f(v: SIMD[DType.bool, 2]) -> Bool:\n    return v[1]\n\n\ndef main():\n    print(f(SIMD[DType.bool, 2](True, False)))\n    var xs: List[Bool] = [SIMD[DType.bool, 2](True, False)[0]]\n    print(xs)"], "outcome": "finished", "stdout": ["False", "[True]"]}
+]}

@@ -49,7 +49,7 @@ MojoGrimoire.Check.placeDecorators 16122152490570247515
 
 MojoGrimoire.Check.circling 10214900410753059787
 
-MojoGrimoire.Check.checkInlining 6350125829064638963
+MojoGrimoire.Check.checkInlining 17651108612362679847
 
 MojoGrimoire.Check.exports 14162070241211387621
 

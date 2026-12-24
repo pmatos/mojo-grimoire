@@ -25,13 +25,14 @@ call of it does. Where a value of a function type is expected, as by a
 declaration, an assignment, a value argument, a returned value or an
 element of a typed literal, the name has that type when its own converts
 to it as a function's name does, and its own type otherwise; any other
-value has its own type.
+value has its own type. A C function has no type of its own. It has the type
+that its call gives it.
 :::
 
 ```pins
-MojoGrimoire.Check.funRefTy 385531501193931029
+MojoGrimoire.Check.funRefTy 9411484412922031197
 
-MojoGrimoire.Check.valueAt 1430209596189013309
+MojoGrimoire.Check.valueAt 16010846027042022602
 
 MojoGrimoire.Check.funRefAt 13889442500097363546
 

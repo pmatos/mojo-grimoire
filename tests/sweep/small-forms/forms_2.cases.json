@@ -1,0 +1,38 @@
+{
+  "template": "whole.template",
+  "cases": [
+    {
+      "name": "st_static_init",
+      "statements": [
+        "struct S1:",
+        "    var n: Int",
+        "    @staticmethod",
+        "    def __init__(out self):",
+        "        self.n = 4",
+        "def main():",
+        "    print(S1().n)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "4"
+      ]
+    },
+    {
+      "name": "st_static_init_arg",
+      "statements": [
+        "struct S1:",
+        "    var n: Int",
+        "    @staticmethod",
+        "    def __init__(out self, n: Int):",
+        "        self.n = n",
+        "def main():",
+        "    var s = S1(5)",
+        "    print(s.n)"
+      ],
+      "outcome": "finished",
+      "stdout": [
+        "5"
+      ]
+    }
+  ]
+}

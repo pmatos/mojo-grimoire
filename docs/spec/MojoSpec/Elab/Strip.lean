@@ -155,7 +155,7 @@ MojoGrimoire.Elab.stripExprs_elabPrintOps 4068548137934973793
 
 MojoGrimoire.Elab.stripExpr_buildInPlace 16763854816945643075
 
-MojoGrimoire.Elab.stripExpr_beforeStore 6705167612561552979
+MojoGrimoire.Elab.stripExpr_beforeStore 11040903948677819107
 
 MojoGrimoire.Elab.stripBlock_elabAssign 14515163848837555453
 

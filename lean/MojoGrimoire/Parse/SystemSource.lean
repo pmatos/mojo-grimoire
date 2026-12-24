@@ -1,0 +1,143 @@
+import MojoGrimoire.Core.Syntax
+
+/-!
+The library's functions that change files and directories or take paths
+apart, and the standard output and error output (#1821), in the language
+itself (`MojoGrimoire.Parse.withInput`). Each is declared only after a
+program that imports it.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core
+
+/-- The functions of `std.os` on files and directories. The rights that `mode`
+gives have no meaning here. -/
+def osSources : List (Name × String) := [
+  ("remove", "
+def remove(path: Path) raises:
+    _fileRemove(path.path)
+"),
+  ("unlink", "
+def unlink(path: Path) raises:
+    _fileRemove(path.path)
+"),
+  ("mkdir", "
+def mkdir(path: Path, mode: Int = 511) raises:
+    _directoryMake(path.path)
+"),
+  ("makedirs", "
+def makedirs(path: Path, mode: Int = 511, exist_ok: Bool = False) raises:
+    _directoriesMake(path.path, exist_ok)
+"),
+  ("rmdir", "
+def rmdir(path: Path) raises:
+    _directoryRemove(path.path)
+"),
+  ("removedirs", "
+def removedirs(path: Path) raises:
+    _directoryRemove(path.path)
+    _parentsRemove(path.path)
+"),
+  ("listdir", "
+def listdir(path: Path) raises -> List[String]:
+    return _directoryNames(path.path)
+")]
+
+/-- The functions of `std.os.path`. -/
+def osPathSources : List (Name × String) := [
+  ("exists", "
+def exists(path: Path) -> Bool:
+    return path.exists()
+"),
+  ("isfile", "
+def isfile(path: Path) -> Bool:
+    return path.is_file()
+"),
+  ("isdir", "
+def isdir(path: Path) -> Bool:
+    return path.is_dir()
+"),
+  ("getsize", "
+def getsize(path: Path) raises -> Int:
+    return _fileSize(path.path)
+"),
+  ("basename", "
+def basename(path: Path) -> String:
+    return _pathName(path.path)
+"),
+  ("dirname", "
+def dirname(path: Path) -> String:
+    return _pathHead(path.path)
+"),
+  ("split", "
+def split(path: Path) -> Tuple[String, String]:
+    return (_pathHead(path.path), _pathName(path.path))
+"),
+  ("join", "
+def join(path: String) -> String:
+    return path
+
+def _joinTwo(path: String, other: String) -> String:
+    return _pathJoin(path, other)
+")]
+
+/-- The type of `stdout` and `stderr`. -/
+def descriptorSource : String := "
+struct BorrowedFileDescriptor(ImplicitlyCopyable, Movable):
+    var _file: Int
+
+    def __init__(out self, file: Int):
+        self._file = file
+
+    def write(mut self, text: String):
+        _fileWrite(self._file, text)
+
+    def write_string(mut self, string: String):
+        _fileWrite(self._file, string)
+
+    def _print(self, text: String):
+        _fileWrite(self._file, text)
+"
+
+/-- The standard output and error output of `std.sys`. -/
+def descriptorSources : List (Name × String) := [
+  ("stdout", "
+def _stdout() -> BorrowedFileDescriptor:
+    return BorrowedFileDescriptor(1)
+"),
+  ("stderr", "
+def _stderr() -> BorrowedFileDescriptor:
+    return BorrowedFileDescriptor(2)
+")]
+
+/-- The call `join(a, b, …)` of `std.os.path` as calls that join two paths each. -/
+def bindJoin (e : Expr) : Expr :=
+  match e with
+  | .call "join" (a :: b :: rest) => (b :: rest).foldl (fun path x => .call "$joinTwo" [path, x]) (.call "join" [a])
+  | e => e
+
+mutual
+/-- Whether the statement declares a variable `x`, in a block of its own too. -/
+def stmtDeclares (x : Name) : Stmt → Bool
+  | .decl y .. | .refDecl y _ => x == y
+  | .ifElse _ a b => blockDeclares x a || blockDeclares x b
+  | .whileLoop _ b => blockDeclares x b
+  | _ => false
+
+/-- Whether one of the statements declares a variable `x` (`stmtDeclares`). -/
+def blockDeclares (x : Name) : List Stmt → Bool
+  | [] => false
+  | s :: rest => stmtDeclares x s || blockDeclares x rest
+end
+
+/-- The expression `e` with a new value in place of one of `outputs`, which are
+the names of `descriptorSources` that a function reads and does not declare. -/
+def bindOutput (outputs : List Name) (e : Expr) : Expr :=
+  match e with
+  | .place (.var x) => if outputs.contains x then .call ("$" ++ x) [] else e
+  | .method (.var x) m args =>
+    if outputs.contains x then .method (.deref "$refOutput" (.call ("$" ++ x) [])) m args else e
+  | e => e
+
+end MojoGrimoire.Parse

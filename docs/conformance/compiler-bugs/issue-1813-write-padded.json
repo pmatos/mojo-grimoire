@@ -1,0 +1,37 @@
+{
+  "issue": 1813,
+  "title": "`write_padded` pads too little for the smallest integer of a type and too much for large 128-bit integers",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "def show[D: DType](x: Scalar[D]) where D.is_integral():\n    var text = String()\n    x.write_padded(text, 34)\n    print(\"[\" + text + \"]\", text.byte_length())\n\n\ndef main():\n    show(Int8(-127))\n    show(Int8(-128))\n    show(Int64.min)\n    show(Scalar[DType.int128](1) << 62)\n    show(Scalar[DType.int128](1) << 100)\n",
+  "compiler": "pads the first and fourth numbers to 34 bytes, and gives texts of 27, 33 and 64 bytes for `Int8.min`, `Int64.min` and 2^100, at the default level and with -O0",
+  "fixed": "proposed, not ruled: every line has 34 bytes between its brackets",
+  "model": "has no `write_padded`, so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `write_padded` gives the wrong width for `Int8.min` and for 128-bit integers\n\n### Bug description\n\n`write_padded(writer, width)` right-aligns an integer in `width` characters. The width is wrong for the smallest value of each signed type, and for 128-bit integers that don't fit in 64 bits.\n\n### Steps to reproduce\n\n```mojo\ndef show[D: DType](x: Scalar[D]) where D.is_integral():\n    var text = String()\n    x.write_padded(text, 34)\n    print(\"[\" + text + \"]\", text.byte_length())\n\n\ndef main():\n    show(Int8(-127))\n    show(Int8(-128))\n    show(Int64.min)\n    show(Scalar[DType.int128](1) << 62)\n    show(Scalar[DType.int128](1) << 100)\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nEach number is right-aligned in 34 characters:\n\n```\n[                              -127] 34\n[                              -128] 34\n[              -9223372036854775808] 34\n[               4611686018427387904] 34\n[   1267650600228229401496703205376] 34\n```\n\n### Actual behavior\n\n```\n[                              -127] 34\n[                       -128] 27\n[             -9223372036854775808] 33\n[               4611686018427387904] 34\n[                                 1267650600228229401496703205376] 64\n```\n\nBoth kinds also appear when the numbers are elements of a vector, where they break the alignment of the columns. `Int16.min` and `Int32.min` are too short too.\n\n### Possible cause\n\nThe number of digits seems to be counted wrongly in two cases: for the smallest value, whose negation overflows, and for 128-bit values, which seem to be converted to 64 bits first (2^100 then counts as one digit).\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `write_padded` finds nothing."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing the methods of `SIMD` with Python on random vectors."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

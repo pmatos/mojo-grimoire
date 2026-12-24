@@ -117,9 +117,9 @@ private def inMethod (ls : List String) : Option Outcome :=
 -- so that an element of an inner list comes before one of an outer list.
 open MojoGrimoire.Elab in
 #guard
-  let a := [OriginStep.field "a"]
-  let zs := [OriginStep.field "zs"]
-  let sorted : List (List OriginStep) := [[], .element :: .element :: a, .element :: a, .element :: zs,
+  let a := [MojoGrimoire.Elab.OriginStep.field "a"]
+  let zs := [MojoGrimoire.Elab.OriginStep.field "zs"]
+  let sorted : List (List MojoGrimoire.Elab.OriginStep) := [[], .element :: .element :: a, .element :: a, .element :: zs,
     a, zs, .field "w" :: .element :: a, .field "b" :: a, .field "a" :: zs]
   (sorted.zip sorted.tail).all fun (p, q) => compareOrigins p q == .lt && compareOrigins q p == .gt
 

@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Parse.VectorTypes
 
 /-!
 The archetypes and instances of generic functions (#1333).
@@ -263,7 +264,12 @@ def Place.callNames : Place → List Name
 def Expr.callNames : Expr → List Name
   | .place p | .transfer p | .copy p => Place.callNames p
   | .call f args => f :: Expr.listCallNames args
-  | .method p m args => m :: Place.callNames p ++ Expr.listCallNames args
+  | .method p m args =>
+    -- The name of a type before a method, as in `Atomic[Int].load(p)`.
+    let owner := match p with
+      | .var s => if isAppliedName s then [s] else []
+      | _ => Place.callNames p
+    m :: owner ++ Expr.listCallNames args
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
@@ -295,11 +301,12 @@ def Stmt.blockCallNames : List Stmt → List Name
   | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
 end
 
-/-- The names of the functions that the bodies of the program call. -/
+/-- The names of the functions that the bodies of the program call, and of
+the types of vectors that one of these is an operation on. -/
 def programCallNames (prog : Program) : List Name :=
   let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
     (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  (bodies.flatMap Stmt.blockCallNames).map calleeName
+  (bodies.flatMap Stmt.blockCallNames).flatMap fun f => calleeName f :: vectorStructs (calleeName f)
 
 /-- The program `prog` with the instances `insts` declared after its other
 declarations: an instance of a generic method `S.m`, named `S.m[…]`, as

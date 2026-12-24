@@ -1,0 +1,7 @@
+{"template": "whole.template", "cases": [
+{"name": "cm_of_set", "statements": ["from std.collections import Set\ndef main():\n    var s = {3, 1, 2}\n    print([x for x in s], [x * x for x in s if x in {1, 3}])"], "outcome": "finished", "stdout": ["[3, 1, 2] [9, 1]"]},
+{"name": "cm_of_literal", "statements": ["from std.collections import Set\ndef main():\n    print([x + \"!\" for x in {\"b\", \"a\", \"b\"}])"], "outcome": "finished", "stdout": ["[b!, a!]"]},
+{"name": "cm_of_call", "statements": ["from std.collections import Set\ndef make() -> Set[Int]:\n    print(\"make\")\n    return {4, 5}\ndef main():\n    var s = {4}\n    print([x for x in make() | s], [x for x in make() - s])"], "outcome": "finished", "stdout": ["make", "make", "[4, 5] [5]"]},
+{"name": "cm_into_set", "statements": ["from std.collections import Set\ndef main():\n    var s = Set[Int]([x % 3 for x in range(7)])\n    print(s, len(s))"], "outcome": "finished", "stdout": ["{0, 1, 2} 3"]},
+{"name": "cm_moved_set", "statements": ["from std.collections import Set\ndef main():\n    var s = {3, 1}\n    print([x for x in s^])"], "outcome": "finished", "stdout": ["[3, 1]"]}
+]}

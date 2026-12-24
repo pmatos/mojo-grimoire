@@ -24,6 +24,8 @@ chains of two to five operands, of which 25 are recorded (`r_*`).
      `y_in_third`).
    - Parentheses end a chain: `(a == b) == c` compares a `Bool` with `c`
      (`c_paren_l`, `c_paren_r`).
+   - `not` as the right operand of a comparison takes the comparisons after it:
+     `a == not b < c` is `a == (not b < c)` (`n_lt_not`, `n_lt_not2`).
 2. **One comparison at a time.** Each comparison is an operation of its own,
    by the five steps of operand order. In `a < b < c < d`, `a` and `b` are
    evaluated and compared, then `c` is evaluated and compared with `b`, then
@@ -71,6 +73,14 @@ chains of two to five operands, of which 25 are recorded (`r_*`).
    (`y_err_copy_vs_type`), then the types of the results
    (`y_err_resulttype_vs_unknown`).
 
+9. **When compiled.** A chain in which every comparison is one of literals is a
+   constant, as each of them is, so an `if` on it has one path
+   (`ct_dead_ret`, `k_false_last`, `k_floats`). With any other operand it is none,
+   even when an earlier comparison is false (`k_f_then_call`, `k_var_first`).
+   In a `where`, a `comptime if` and a `comptime assert` a chain claims what
+   `and` makes of its comparisons: `0 < n < 5` proves `0 < n`, `5 > n > 0` and
+   `0 < n and n < 5`, and each of these pairs proves it (`ct_w_*`, `ct_i_*`).
+
 `a is b` is `a.__is__(b)`, and `a is not b` is `a.__isnot__(b)`, a method of
 its own rather than the negation of the first (`missingMethod` without it,
 `is_isnot_struct`). Both give what the method returns (`is_isnot_nobool`).
@@ -106,17 +116,25 @@ compared and destroyed. `e` prints its argument and returns it, `mk` makes a
 the forms alone, `d_*`, `h_*` and `o_*` the places and the order of deaths,
 `f_*` and `q_*` getters and longer chains, `g_*` types and results, `n_*`
 `is not` and `not in`, `s_*` literals, and `y_*` the order of errors and other
-uses. `is_*` are `is` and `is not` alone.
+uses. `is_*` are `is` and `is not` alone. `k_*` are chains known when compiled,
+and `ct_*` those of compile-time code.
 
 ## Rejections with no class
 
 | Diagnostic | Probe |
 | --- | --- |
-| comparison result types of chained comparison must match | `g_int_bool_res` |
-| chained comparison operator does not currently support memory-only return types | `c_nonbool` |
 | unexpected token in expression | `n_notin_second` |
 
 ## Status
 
-The model reads no chain and no `is`: `behind.json` lists the probes on which
-it is behind. Next is step 4, the model.
+The model follows the rule, and gives the predicted lines for 2,000 of 2,000
+more random chains. `behind.json` lists the probes on which it is behind, for
+what it lacks elsewhere, `__getattr__`, and for the syntax errors of a later
+`not in` (`d_notin`, `n_notin_second*`), which it reports, but which are compared
+only in `tests/parse/`. Of the rule itself these are left:
+
+- a list literal as the second operand is a list, not an array
+  (`g_listlit_mid`);
+- a comparison that takes its operand `var` uses the second operand twice
+  (`g_varother`);
+- the first error of a comparison on an unknown type parameter (`y_generic`).

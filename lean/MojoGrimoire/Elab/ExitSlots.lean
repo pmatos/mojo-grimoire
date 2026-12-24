@@ -43,10 +43,13 @@ theorem expandPlace_exits (prog : Program) (env : TyEnv) (p : Place) :
     expandPlace prog {sl with exits := x} env p = expandPlace prog sl env p := by
   induction p using expandPlace.induct prog sl env <;> simp only [expandPlace, *]
 
+theorem pointeeOrigins_exits (prog : Program) (env : TyEnv) (p : Place) (m : Name) :
+    pointeeOrigins prog {sl with exits := x} env p m = pointeeOrigins prog sl env p m := rfl
+
 mutual
 theorem refPlaces_exits (prog : Program) (env : TyEnv) (e : Expr) :
     refPlaces prog {sl with exits := x} env e = refPlaces prog sl env e := by
-  cases e <;> simp only [refPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits]
+  cases e <;> simp only [refPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits, pointeeOrigins_exits]
 termination_by structural e
 
 theorem originPlaces_exits (prog : Program) (env : TyEnv) (os : List Name)

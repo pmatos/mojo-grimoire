@@ -65,7 +65,7 @@ def extendShape (widen : Bool) : Ty → Ty → Bool
   | .list a, .list b => extendShape widen a b
   | .array a n, .array b m => n == m && extendShape widen a b
   | .fn ps a x, .fn qs b y =>
-    (x == y || (widen && y)) && extendParams widen ps qs && extendShape widen a b
+    (x == y || (widen && x == .plain && y == .mayRaise)) && extendParams widen ps qs && extendShape widen a b
   | a, b => a == b
 
 /-- Compare function parameters in the source and target of `extend`
@@ -219,6 +219,7 @@ and of `List[u](…)`, before its arguments are checked, as the compiler does
 (#193, #237). -/
 def rejectTypeName (prog : Program) (t : Ty) : CheckM Unit := do
   if let some e := typeNameError prog t then throw e
+  if holdsPointer t then rejectOriginNames t
 
 /-- In a type-shaped expression such as `List[Int]`, a variable
 named `List`, even a loop counter, makes the application a subscript

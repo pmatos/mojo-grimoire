@@ -27,12 +27,20 @@ def formalParams (prog : Program) (key : Name) (ps : List Param) : List (Param �
   (ps.filter (·.conv != .out)).zip
     (formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) ps)
 
+/-- Whether the default value `e` is one that is inferred as an argument is: no
+literal, and no `None`. -/
+def computedValue : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ | .unary .neg (.int _) => false
+  | .place (.var x) => x != "None"
+  | _ => true
+
 /-- Whether a call by position of one of the declarations `cs` must be bound
 too: one has a parameter that such a call may not fill, or, among several,
-one that it may leave out. -/
+one that it may leave out, or one whose default value is inferred as an
+argument is (`computedValue`, #1689). -/
 def marked (cs : List Callee) : Bool :=
   cs.any fun c => c.params.any fun (_, p) =>
-    p.kind == .keyword || cs.length > 1 && p.default.isSome
+    p.kind == .keyword || cs.length > 1 && p.default.isSome || p.default.any computedValue
 
 /-- The declarations that a call of the free function `f` may run. -/
 def funCallees (prog : Program) (f : Name) : List Callee :=

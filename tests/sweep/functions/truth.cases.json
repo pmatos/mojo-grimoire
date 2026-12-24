@@ -1,0 +1,6 @@
+{"template": "plain.template", "cases": [
+{"name": "tr_sort", "statements": ["var n = 3\nvar xs = [3, 1, 2]\nsort(xs)\nif n:\n    print(xs)"], "outcome": "finished", "stdout": ["[1, 2, 3]"]},
+{"name": "tr_sort_long", "statements": ["var xs = [(k * 37) % 101 for k in range(60)]\nsort(xs)\nvar bad = 0\nfor k in range(59):\n    if xs[k] > xs[k + 1]:\n        bad += 1\nif not bad:\n    print(\"sorted\", xs[0], xs[59])"], "outcome": "finished", "stdout": ["sorted 0 100"]},
+{"name": "tr_sort_same", "statements": ["var xs = [k % 3 for k in range(50)]\nsort(xs)\nprint(xs)"], "outcome": "finished", "stdout": ["[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]"]},
+{"name": "tr_sort_text", "statements": ["var s: String = \"x\"\nvar xs: List[String] = [\"b\", \"a\"]\nsort(xs)\nwhile s:\n    s = \"\"\nprint(xs, not s)"], "outcome": "finished", "stdout": ["[a, b] True"]}
+]}

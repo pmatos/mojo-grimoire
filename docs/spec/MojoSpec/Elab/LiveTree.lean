@@ -57,7 +57,8 @@ error goes to the slots live where the handler starts, and one of its `else`
 clause to where an error of the whole `try` goes. In the body of a `finally`, each way goes to the summary of
 the cleanup, applied to where that way goes on to: a `return` out of the
 function to the kept slots and the value that it returns, an error to its
-own destination, a `break` or a `continue` to that of the loop. Each summary
+own destination, a `break` or a `continue` to that of the loop. The failure of
+a case goes to the summary of the cases after it. Each summary
 is found once, when it is first needed, and so is the one for the start of the
 second block, to which the normal end of a body with a cleanup or an `else`
 clause goes. In a `with` whose `__exit__` takes errors, an error alone goes
@@ -70,11 +71,11 @@ out that need a destination from around it. A loop supplies those of its
 own `break` and `continue`, a handler that of the errors of its body, and a
 cleanup every destination of its body, but then goes on to those around it. An
 error of an `else` clause needs the one that an error of the whole `try` does
-(`wayPast`).
+(`wayPast`). A `match` supplies that of the failure of its cases.
 :::
 
 ```pins
-MojoGrimoire.Elab.armInputs 9403779802660971828
+MojoGrimoire.Elab.armInputs 8587574575316943667
 
 MojoGrimoire.Elab.expr_mem 408200522312879783
 
@@ -98,13 +99,13 @@ MojoGrimoire.Elab.contains_union_nil 9118684941878999312
 
 MojoGrimoire.Elab.simple_plain 17479741149981403784
 
-MojoGrimoire.Elab.stmtSum 9742689363250952916
+MojoGrimoire.Elab.stmtSum 14943782571212415577
 
 MojoGrimoire.Elab.LiveTree 4628938125306568035
 
 MojoGrimoire.Elab.blockSum 9490310038105974499
 
-MojoGrimoire.Elab.treeStmt 7723241971246944524
+MojoGrimoire.Elab.treeStmt 8868238231675049491
 
 MojoGrimoire.Elab.treeBlock 14313880493736784404
 
@@ -124,17 +125,17 @@ MojoGrimoire.Elab.NodeSum.at 6575292576976330850
 
 MojoGrimoire.Elab.closing 11447717404150732209
 
-MojoGrimoire.Elab.WaySums 7750812564764070815
+MojoGrimoire.Elab.WaySums 16168287242776840381
 
-MojoGrimoire.Elab.WaySums.at 15109238804560782443
+MojoGrimoire.Elab.WaySums.at 3920284265422637068
 
-MojoGrimoire.Elab.WaySums.of 10483608355500860080
+MojoGrimoire.Elab.WaySums.of 5256965530752969106
 
 MojoGrimoire.Elab.WaySums.of_at 14369126841761708893
 
 MojoGrimoire.Elab.wayInput 2200518218414954318
 
-MojoGrimoire.Elab.armSums 5856324614073449685
+MojoGrimoire.Elab.armSums 1378547794295625301
 
 MojoGrimoire.Elab.LiveTree.leaves 6981661078196099580
 
@@ -144,9 +145,9 @@ MojoGrimoire.Elab.armWays 2751859307579198105
 
 MojoGrimoire.Elab.armWays_contains 9807188801076835163
 
-MojoGrimoire.Elab.loopWays 12829652130647204645
+MojoGrimoire.Elab.loopWays 13921879441498378377
 
-MojoGrimoire.Elab.loopWays_contains 3516704469508983981
+MojoGrimoire.Elab.loopWays_contains 18012843087320488928
 
 MojoGrimoire.Elab.Way.mem_all 6926396504773845771
 
@@ -154,5 +155,5 @@ MojoGrimoire.Elab.armsSum 13885587916563966746
 
 MojoGrimoire.Elab.armsSum_mem 10366292196203229403
 
-MojoGrimoire.Elab.wayPast 6458222892430076007
+MojoGrimoire.Elab.wayPast 4067858215910584096
 ```

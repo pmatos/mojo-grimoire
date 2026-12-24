@@ -1,0 +1,60 @@
+import MojoGrimoire.Elab.Slots
+import MojoGrimoire.Check.PointerPlaces
+
+/-!
+The slots that a pointer keeps alive (#1822).
+
+The type of what holds a pointer names every place that it may point to. A
+use of the pointer is a use of all of them, so the variable that holds it is
+in this no slot of its own but an alias, as a reference is
+(`Slots.aliases`). No value of a pointer is ever destroyed. One that nothing
+uses again dies where it was made or assigned, which is a use of its places
+too (`Slots.pointed`).
+-/
+
+namespace MojoGrimoire.Elab
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The origins of the variables of the types `env` in the slots `sl`: a
+variable is its own place, and a reference the places that it is bound to.
+Only the places matter here, so each may change. -/
+def originEnv (sl : Slots) (env : List (Name × Ty)) : OriginEnv := fun x => do
+  let t ← env.lookup x
+  match sl.binds.lookup x with
+  | some os => some ⟨t, .of (os.map fun o => ⟨(splitPlace o.place).1, o.steps.reverse.map fun
+      | .field f => .field f
+      | .element => .element⟩), .changing⟩
+  | none => some ⟨t, .parts [⟨x, []⟩], .changing⟩
+
+/-- The slots of the places that the pointers in a value of type `t` may
+point to. The origins that a caller gives are none of the function's. -/
+def Slots.pointed (sl : Slots) (t : Ty) : List Place :=
+  ((originParts t).filter fun p => !isOpenRoot p.root && p.root != consumedRoot).flatMap fun p => sl.of p.place
+
+/-- The slots that the pointers in what `e` gives point into. -/
+def pointedBy (prog : Program) (sl : Slots) (env : List (Name × Ty)) (e : Expr) : List Place :=
+  ((exprTyAt prog (originEnv sl env) e).map sl.pointed).getD []
+
+/-- What the pointers in the value that the call `e`, of the signature `sig`,
+gives may point to. -/
+def givenPointed (prog : Program) (sl : Slots) (env : List (Name × Ty)) (sig : Signature) (e : Expr) :
+    List Place :=
+  if holdsPointer sig.result then pointedBy prog sl env e else []
+
+/-- The places that the method `m` of the pointer in `p` gives, as origins; none
+for any other method. -/
+def pointeeOrigins (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : Place) (m : Name) :
+    Option (List Origin) := do
+  guard (pointeeMethod m)
+  let (_, _, o) ← pointerTy? (← placeAt prog (originEnv sl env) p).ty
+  return o.places.map fun q => { place := q.place, steps := (q.steps.filterMap fun
+    | .field f => some (.field f)
+    | .element => some .element
+    | _ => none).reverse }
+
+/-- The aliases of the variables `vars`, those that hold a pointer. -/
+def Slots.pointers (sl : Slots) (vars : List (Name × Ty)) : List (Name × List Place) :=
+  (vars.filter fun (_, t) => holdsPointer t).map fun (x, t) => (x, sl.pointed t)
+
+end MojoGrimoire.Elab

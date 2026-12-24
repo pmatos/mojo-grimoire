@@ -2,13 +2,12 @@ import MojoGrimoire.Elab.MustWrite
 import MojoGrimoire.Elab.LiveSummary
 
 /-!
-The live slots before a simple statement (#993). At a statement with many
-slots still live, comparing every one of them with all the slots live
-after it makes a block of declarations followed by reads cubic in its
-length. Before adding held parts, a simple statement has the slots it
-uses and those carried through from the slots live after it. Only a
-used slot can be absent from the latter. A return compares its uses
-with the slots the caller keeps.
+The live slots before a simple statement (#993). At a statement with many slots
+still live, comparing every one of them with all the slots live after it makes a
+block of declarations followed by reads cubic in its length. Before adding held
+parts, a simple statement has the slots it uses and those carried through from the
+slots live after it. Only a used slot can be absent from the latter. A return
+compares its uses with the slots the caller keeps.
 
 The original mutually recursive pair was compiled before these equalities.
 Both `liveStmt` and `liveBlock` therefore have replacements that recurse
@@ -73,9 +72,9 @@ one is still live. The control-flow cases keep their original rules. -/
 def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : List Place) :
     List Place :=
   match s with
-  | .decl x _ init =>
+  | .decl x t init =>
     let parts := sl.partsUnder x
-    heldFrom sl (usesOpt sl init) (diff after (.var x :: parts)) after parts
+    heldFrom sl (declUses sl t init) (diff after (.var x :: parts)) after parts
   | .assign p e =>
     let used := uses sl e
     if sl.isSlot p then
@@ -97,14 +96,17 @@ def liveHeld (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (after : Lis
     let live := union (uses sl c) (union arms.1 arms.2)
     union live (heldBy (sl.armParts c) (union (diff live arms.1) (diff live arms.2)) [])
   | .whileLoop c body =>
-    let start := union (uses sl c) after
-    let first := blockHeld prog (sl.atLoop after start) env body start
-    let head := union start first
-    match heldBy sl (union (diff head first) (diff head after)) [] with
-    | [] => head
-    | held =>
-      let start := union start held
-      union start (blockHeld prog (sl.atLoop after start) env body start)
+    if !canTake c false then
+      union (uses sl c) (blockHeld prog (sl.atLoop after (uses sl c)) env body (uses sl c))
+    else
+      let start := union (uses sl c) after
+      let first := blockHeld prog (sl.atLoop after start) env body start
+      let head := union start first
+      match heldBy sl (union (diff head first) (diff head after)) [] with
+      | [] => head
+      | held =>
+        let start := union start held
+        union start (blockHeld prog (sl.atLoop after start) env body start)
   | .loopExit k => sl.exits.at (.exit k)
   | .pass | .drop _ | .dropIfPresent _ => after
 
@@ -140,7 +142,8 @@ theorem liveHeld_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt)
       heldFrom_eq _ _ _ _ _ (List.Subset.refl _)] <;> rfl
   | refDecl | print | discard =>
     simp only [liveHeld, liveStmt, usesStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _)]
-  | ret => simp only [liveHeld, liveStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _), withHeld]
+  | ret =>
+    simp only [liveHeld, liveStmt, heldFrom_eq _ _ _ _ _ (List.Subset.refl _), withHeld]
   | ifElse c a b =>
     have hb : blockHeld prog (sl.noArm c) env b = liveBlock prog (sl.noArm c) env b :=
       funext (blockHeld_eq prog _ env b)

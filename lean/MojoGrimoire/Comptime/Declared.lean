@@ -42,8 +42,8 @@ def withFacts (sc : Scope) (cs : List Claim) : M Scope := do
 def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) []))
 
 /-- The claim that the condition `c`, which names nothing of compile-time
-code any more, makes. -/
-def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table c)
+code any more, makes. A chain of comparisons claims each of them. -/
+def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains c))
 
 /-- Whether the body being read is of a file that the main one imports. There,
 a constant of a function is checked only when something uses it. -/
@@ -105,7 +105,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
     let c ← r.expr static c
     let claim ← conditionClaim c
-    let known := (norm (← get).table false c).truth?
+    let known := (norm (← get).table false (joinChains c)).truth?
     decide_ (some n.toNat) known
     if known.isSome && !(c matches .bool _) then addExtra (.discard c)
     let head : Expr := known.elim c .bool

@@ -1,0 +1,37 @@
+{
+  "issue": 1813,
+  "title": "`reversed()` of a vector with one lane doesn't compile: `LLVM Translation failed`",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.sys import argv\n\n\ndef main():\n    var x = SIMD[DType.int128, 1](len(argv()))\n    print(x.reversed())\n",
+  "compiler": "accepts the program in its checks, then fails to build it with `LLVM Translation failed for operation: builtin.unrealized_conversion_cast`, at the default level and with -O0",
+  "fixed": "proposed, not ruled: prints 1",
+  "model": "gives a number the methods of a vector of one lane (`Parse/VectorCalls.lean`, #1813), so by its rule `reversed` gives the number back, as the fixed compiler does. The program was not run on the model, and no probe reverses one lane",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `SIMD.reversed()` fails to compile for a vector with one lane: `LLVM Translation failed`\n\n### Bug description\n\nCalling `reversed()` on a `SIMD` value with one lane, which every number is, makes the compiler stop with an internal error. It matters in generic code, where the number of lanes is a parameter and may be 1.\n\n### Steps to reproduce\n\n```mojo\nfrom std.sys import argv\n\n\ndef main():\n    var x = SIMD[DType.int128, 1](len(argv()))\n    print(x.reversed())\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe program builds and prints `1`: one lane reversed is the same lane.\n\n### Actual behavior\n\n```\nMojo/stdlib/std/simd.mojo:3034:10: error: LLVM Translation failed for operation: builtin.unrealized_conversion_cast\nmojo: error: failed to produce an archive for the module: failed to translate a module slice to LLVM IR\n```\n\nIt fails for every type tried (`Bool`, `UInt8`, `Int64`, `Int128`, `Float16`, `Float64`). Vectors of two or more lanes work. When the value is a constant the default level works too, probably because the call is then computed at compile time.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `unrealized_conversion_cast` finds only modular/modular#4995, closed and unrelated, and one for `SIMD reversed` finds no report of this."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found while building the comparison of the methods of `SIMD` with Python."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

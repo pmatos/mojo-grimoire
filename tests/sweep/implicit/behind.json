@@ -2,7 +2,6 @@
   "note": "Probes of tests/sweep/implicit/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "implicit/copyimpl": 1753,
-    "implicit/deflt": 1753,
     "implicit/listlit_arg": 1753,
     "implicit/meth_impl": 1753,
     "implicit/moveimpl": 1753,

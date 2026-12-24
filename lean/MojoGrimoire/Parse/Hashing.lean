@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.Dispatch
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.BuiltinNames
@@ -49,12 +50,14 @@ def hashingCall (prog : Program) (p : Expr × Option Ty) (m : Name)
     guard (h.2 == hasher)
     hashUpdate prog h.1 p
 
-/-- The call `hash(x)` of the prelude's function `f`. -/
+/-- The call `hash(x)` of the prelude's function `f`. That of a vector is
+outside the subset. -/
 def hashConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   guard (f == "hash" && builtinName prog f)
   let [r] := args.get | none
   let t ← materialized r.1 r.2
+  if t.lanes?.isSome then return (.call vectorOutside [borrowedTransfer r.1], some (.num (.int .uint64)))
   guard (hashable prog t)
   pure (.call (methodCallee ("Hasher[" ++ Print.tyText t ++ "]") "$of") [borrowedTransfer r.1],
     some (.num (.int .uint64)))

@@ -48,6 +48,7 @@ condition counts as known or not in the same way in both.
 In `two(C, g())` the constant `C` becomes a value after `g()` has run. The
 expansion writes such a call with its arguments in the order they are made and
 gives their turns, as for [keyword arguments](semantics-keyword-arguments.md).
+[Default values](semantics-default-values.md) are made at the same time.
 
 ## The name that a struct writes
 
@@ -70,6 +71,15 @@ as before.
 
 The errors that only compile-time code has are five classes
 ([the classes](conformance-classes-comptime.md)).
+
+## Time
+
+The pass asks for the types of many expressions: about 1,500 for one import
+of Lojok. Each is the body of a function beside the declarations read so far.
+Inferring the whole program for each took more than a minute for a file of
+Lojok, so what inference makes of the declarations is kept from one
+expression to the next (`MojoGrimoire.Parse.Ready`) while their signatures
+stay the same, and only the new function is inferred.
 
 ## What waits
 

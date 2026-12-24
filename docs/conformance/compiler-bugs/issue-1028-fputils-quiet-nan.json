@@ -1,0 +1,37 @@
+{
+  "issue": 1028,
+  "title": "`FPUtils.quiet_nan_mask` returns 0 or a number that changes from run to run",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.utils.numerics import FPUtils\n\n\ndef main():\n    print(FPUtils[DType.float32].quiet_nan_mask())\n    print(FPUtils[DType.float64].quiet_nan_mask())\n    print(FPUtils[DType.float16].quiet_nan_mask())\n",
+  "compiler": "prints values such as `0`, `139993488304072` and `139993488304072`, which change from run to run, at the default level and with -O0. In a constant (`comptime`) it doesn't compile: `failed to interpret pop.shl`",
+  "fixed": "proposed, not ruled: prints 2143289344, 9221120237041090560 and 32256 (0x7FC00000, 0x7FF8000000000000 and 0x7E00)",
+  "model": "rejects the import of `FPUtils` as outside the subset, so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `FPUtils.quiet_nan_mask` returns garbage\n\n### Bug description\n\n`FPUtils[dtype].quiet_nan_mask()` should return the bits of a quiet NaN. It returns 0 or a number that changes from run to run.\n\n### Steps to reproduce\n\n```mojo\nfrom std.utils.numerics import FPUtils\n\n\ndef main():\n    print(FPUtils[DType.float32].quiet_nan_mask())\n    print(FPUtils[DType.float64].quiet_nan_mask())\n    print(FPUtils[DType.float16].quiet_nan_mask())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\n2143289344\n9221120237041090560\n32256\n```\n\n### Actual behavior\n\nOne run printed:\n\n```\n0\n139993488304072\n139993488304072\n```\n\nUsed at compile time, as in `comptime m = FPUtils[DType.float32].quiet_nan_mask()`, it fails to compile with `failed to interpret pop.shl`, a shift by 4194327 bits.\n\n### Possible cause\n\nThe compile-time error shows a shift of 128 by 4194327 bits, which is 23 + 2^22. So the sum seems to be taken before the shift, as `+` binds tighter than `<<`: `x << mantissa_width + (1 << (mantissa_width - 1))`. Intended is probably `(((1 << exponent_width) - 1) << mantissa_width) + (1 << (mantissa_width - 1))`. The formula in the documentation lacks the same parentheses.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: a search for `FPUtils` finds modular/modular#908, modular/modular#2124, modular/modular#4685 and modular/modular#7098, none about this function."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing `FPUtils` with Python's `struct`. The output varies, so a nightly check has to be read by hand."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

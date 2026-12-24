@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Places
 import MojoGrimoire.Check.Reach
 import MojoGrimoire.Elab.Slots
+import MojoGrimoire.Elab.PointerSlots
 
 /-!
 The uses, moves and liveness that ASAP elaboration needs.
@@ -126,6 +127,11 @@ def usesOpt (sl : Slots) : Option Expr → List Place
   | some e => uses sl e
   | none => []
 
+/-- The slots that the declaration of a variable of type `t` uses: those of its
+value, and what the pointers in it may point to (`Slots.pointed`). -/
+def declUses (sl : Slots) (t : Ty) (init : Option Expr) : List Place :=
+  union (usesOpt sl init) (sl.pointed t)
+
 /-- The slots that `return` with the optional value `value` uses: those of
 the value, but in a function that returns a reference, where `return x`
 of a variable only locates it, so that `x` dies at its last use before,
@@ -156,7 +162,7 @@ a slot uses the slot. A `ref` binding uses only what its expression
 evaluates, not the place it binds (`bindUses`). A place on a line of its
 own uses only what locating it reads (`locatedUses`). -/
 def usesStmt (sl : Slots) : Stmt → List Place
-  | .decl _ _ init => usesOpt sl init
+  | .decl _ t init => declUses sl t init
   | .refDecl _ e => bindUses sl e
   | .assign p e =>
     if sl.isSlot p then union (uses sl e) (sl.above p)
@@ -231,12 +237,15 @@ def retained (sl : Slots) (mustWrite after : List Place) : Stmt → List Place
 
 /-- Whether a value of type `t` is dropped. The end of a number, a text, a
 list or a function prints nothing, but a pointer to it is dead from there on.
+A list of pointers, or what a loop takes from one, keeps what they point to
+alive instead (`Slots.pointed`).
 A range has no end that a program can see. Its private loop copy stays
 available across a handler (#239). -/
 def needsDrop : Ty → Bool
   | t@(.struct _) => (rangeType? t).isNone
   | .array t _ => needsDrop t
-  | .list _ | .listIter _ .consuming | .num _ | .bool | .string | .fn .. => true
+  | .list t | .listIter t .consuming => !holdsPointer t
+  | .num _ | .bool | .string | .fn .. => true
   | _ => false
 
 /-- Whether an operation builds its result of type `t` in the place it is

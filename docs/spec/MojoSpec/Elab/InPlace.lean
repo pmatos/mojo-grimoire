@@ -55,7 +55,7 @@ the one assigned to, or the call may raise.
 ```pins
 MojoGrimoire.Elab.borrowOf 17056079415895308893
 
-MojoGrimoire.Elab.opRaises 8505667949310456655
+MojoGrimoire.Elab.opRaises 14695867577917444096
 
 MojoGrimoire.Elab.borrowArgs 13253407691955232367
 

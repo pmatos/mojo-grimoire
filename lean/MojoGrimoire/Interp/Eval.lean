@@ -34,7 +34,7 @@ def destroy (prog : Program) (fuel : Nat) (v : Value) : EvalM Unit :=
         let r ← alloc v
         let _ ← runBody prog n false [("self", ⟨r, false, .struct s, false, some .deinit⟩)] body
       | none => fs.forM fun (_, w) => unless w.empty do destroy prog n w
-    | .list es _ => es.forM (destroy prog n)
+    | .list es _ => endElements (destroy prog n) es
     | _ => pure ()
 
 /-- Runs a body from `env`; `refs` gives a reference, and a `return` its levels. -/
@@ -102,7 +102,7 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
       let (x, y) ← loadPair (loadGetter prog n env) (loadOperand prog n env)
         (a matches .list .. | .withDrops (.list ..) ..) x y
       binary op x y fun _ => constantExpr e
-    | .list .int [e] => evalExpr prog n env e
+    | .list .int [e] | .list (.listIter ..) [e] => evalExpr prog n env e
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
       literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os
@@ -164,7 +164,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
           let os ← operandsReleasing (evalOperand prog n env · standing) es
           standingOperand standing (loadOperand prog n env) (.literal os drops)
         match e with
-        | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
+        | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => evalOperand prog n env a >>= lastCopy (dropAll prog n env) d
         | .list _ es => literal es []
         | .withDrops (.list _ es) pre early post => literal es (pre ++ early ++ post)
@@ -330,15 +330,16 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
-      else declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
+      else declareWith (fun e => do
+          (if isTakenWhole x then pure else movedFrom prog n (evaluators prog n env) e) (← evalExpr prog n env e true))
         (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do
-      assignTo prog env (placeRef prog n env) (evalOperand prog n env)
-        (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
-        (loadGetter prog n env) (fun v r => do
-          storeInto (destroy prog n) v r
-          if takesValue e then writeRef r (← moved prog n (evaluators prog n env) (← take r))) p e
+      if assignsSelf p e then storeSelf prog n (evaluators prog n env) (← placeRef prog n env p)
+      else
+        assignTo prog env (placeRef prog n env) (evalOperand prog n env)
+          (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)
+          (loadGetter prog n env) (storeMoved prog n (evaluators prog n env) env p e) p e
       pure env
     | .expr e => match e with
       | .place p | .transfer p => do let _ ← placeResult prog n env p; pure env

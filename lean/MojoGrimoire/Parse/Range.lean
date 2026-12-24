@@ -1,4 +1,6 @@
 import MojoGrimoire.Parse.Compared
+import MojoGrimoire.Parse.Conversion
+import MojoGrimoire.Parse.PointerInfer
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.TupleValues
 
@@ -19,6 +21,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- A name has a size, so a place is larger than the one its field is of. -/
+theorem sizeOf_name_pos (f : Name) : 0 < sizeOf f := by
+  cases f; simp only [String.ofByteArray.sizeOf_spec]; omega
+
+/-- An expression has a size, so a place is larger than the one its index is of. -/
+theorem sizeOf_expr_pos (e : Expr) : 0 < sizeOf e := by
+  cases e <;> simp <;> omega
+
 /-- The place and its type, with the receiver's choice of getter.
 An integer result alone cannot distinguish a range read from an
 integer lane or an element of a list. -/
@@ -32,10 +42,12 @@ the generic index parameter. A String also keeps the index's own
 type, so `[0]` cannot become an integer index in an assignment.
 During the subset walk a type-shaped index already known to be
 invalid (#232) yields no integer to exclude a later loop. An element of
-a tuple is a field (`tupleElement`). -/
+a tuple is a field (`tupleElement`), and the place after a pointer a
+method's (`offsetPlaceOf`). -/
 def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     (infer : Ty → Expr) : InferredPlace :=
   if let some (q, u) := tupleElement prog p t infer then ⟨q, u, false⟩ else
+  if let some (u, _) := t.bind pointerTy? then ⟨offsetPlaceOf p (infer .int), some u, false⟩ else
   let (result, computed) := env.indexInfo t
   let i := infer (if computed || t == some .string || t.any isTupleTy then .unknown else .int)
   let result := match p, i with
@@ -45,11 +57,23 @@ def TyEnv.rangeRead (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty)
     | _, _ => result
   ⟨.index p i, result, computed⟩
 
+/-- The name of the place that a member of a type is, a value with no other
+name. A place whose name starts so is one of a source program. -/
+def typeMemberMark : Name := "$refmember"
+
+/-- The place of the value that `typeMember` gives for `p`, if it does: that of
+a temporary, which has no other name. -/
+def TyEnv.memberPlace (prog : Program) (env : TyEnv) (p : Place) : Option InferredPlace := do
+  let (e, t) ← env.typeMember prog p
+  pure ⟨.deref typeMemberMark e, t, false⟩
+
 /-- A subscript of a range produces a value, including where a
-reference is expected. Its getter has no setter and no origin. -/
+reference is expected. Its getter has no setter and no origin. So does a
+member of a type (`memberPlace`). -/
 def InferredPlace.read (p : InferredPlace) : Expr :=
   match p.place with
   | .index q i => if p.computed then .method q "__getitem__" [i] else .place p.place
+  | .deref x e => if x == typeMemberMark then e else .place p.place
   | _ => .place p.place
 
 /-- The annotation `range` on a range value names the overloaded

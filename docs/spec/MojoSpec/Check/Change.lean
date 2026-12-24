@@ -55,6 +55,8 @@ by another convention, `ref` included, changes no place. Validation records the 
 call's operands are checked, and marks as invalidated every reference
 bound with `ref` into a place whose shape the change invalidates. The mark of an
 operand is the number of changes recorded once it is checked.
+A variable that holds a pointer is marked in the same way when the change
+invalidates a place that the pointer may point to.
 :::
 
 :::readable MojoGrimoire.Check.subscript
@@ -146,7 +148,7 @@ MojoGrimoire.Check.exprsDrops 12615504915531231823
 
 MojoGrimoire.Check.mark 3295124029763809902
 
-MojoGrimoire.Check.invalidatedBy 498270833707147208
+MojoGrimoire.Check.invalidatedBy 9645158915048493760
 
 MojoGrimoire.Check.changePlace 11504781537682128672
 
@@ -214,5 +216,5 @@ MojoGrimoire.Check.calleeParams 7044324003262474580
 
 MojoGrimoire.Check.getterArgLocs 11512054390920888132
 
-MojoGrimoire.Check.viewedLocs 5654875288269135059
+MojoGrimoire.Check.viewedLocs 11981920120493261126
 ```

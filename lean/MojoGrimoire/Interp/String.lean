@@ -114,10 +114,10 @@ def stringReplace (text old new : String) : String :=
   if old.isEmpty then String.join (text.toList.map fun c => new.push c)
   else String.ofList (replaceIn old.toList new.toList text.length text.toList)
 
-/-- Whether the value `v` is a struct or holds one, which `join` and
+/-- Whether the value `v` is a struct or a pointer, or holds one, which `join` and
 `format` would write by its own writer, not modelled here yet. -/
 def Value.hasStruct : Value → Bool
-  | .struct .. => true
+  | .struct .. | .pointer _ => true
   | .list es _ => es.toList.attach.any fun ⟨v, _⟩ => v.hasStruct
   | _ => false
 decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
@@ -130,8 +130,7 @@ representations in brackets. A struct's is not modelled yet. -/
 def reprValue : Ty → Value → Option String
   | .int, .int n => some s!"Int({n})"
   | .int, .intLit n => some s!"Int({wrap n})"
-  | .num .bool, .num _ => none
-  | .num t, .num x => do pure s!"{t.name}({← x.show?})"
+  | .num t, .num x => do pure s!"{if t == .bool then t.simdName else t.name}({← x.show?})"
   | .bool, .bool b => some (if b then "True" else "False")
   | .string, .string s | .str _, .string s => some (textRepr s)
   | t@(.list u), .list es _ | t@(.array u _), .list es _ => do
@@ -153,16 +152,22 @@ def stringFormat (text : String) (ts : List Ty) (args : List Arg) :
       | .field i repr => do
         let some a := args[i]? | stuck "a format field past its arguments"
         let v ← a.read
-        if v.hasStruct then throw (.outside "a struct written by format")
+        if v.hasStruct then throw (.outside "a struct or a pointer written by format")
         if !repr then return v.show
         let some r := reprValue (ts.getD i .unknown) v | stuck "a representation of another type"
         pure r
     pure (.ok (.string (String.join parts)))
 
+/-- The value `v`, or the text that it holds when it is a `StaticString`. -/
+def heldText : Value → Value
+  | .struct "StaticString[]" [(_, v)] => v
+  | v => v
+
 /-- `join` of the elements `es` with the text `sep` between them, each
 written as `print` writes it. -/
 def stringJoin (sep : String) (es : List Value) : EvalM String := do
-  if es.any Value.hasStruct then throw (.outside "a struct written by join")
+  let es := es.map heldText
+  if es.any Value.hasStruct then throw (.outside "a struct or a pointer written by join")
   pure (sep.intercalate (es.map Value.show))
 
 /-- What the operation `op` gives for `text` with the values `vs` of its
@@ -227,6 +232,7 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
     pure (.ok (.string (← stringJoin text es.toList)))
   | .format ts, args => stringFormat text ts args
   | .text op, args => do textValue op text (← args.mapM (·.read))
+  | .pieces op lasting, args => do pure (.ok (← pieceValues op lasting text (← args.mapM (·.read))))
   | .view op, args => do pure (.ok (← viewValue op text (← args.mapM (·.read))))
   | _, _ => stuck "unexpected arguments to a String operation"
 

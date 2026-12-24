@@ -46,7 +46,7 @@ def checkInlining (prog : Program) (bodies : InstBodies) (visited : List Name) :
     let events := ((bodies.find? (·.1 == w)).bind fun b => b.2.get.toOption).getD []
     events.filterMap fun
       | .call c => some c
-      | .fail _ => none
+      | .fail _ | .foreign .. => none
   match circling calls inlined.length inlined with
   | [] => pure ()
   | w :: _ => throw ⟨w, .inlinedRecursion (baseName w)⟩

@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -84,14 +84,36 @@ parameter dies once the operands are read, as before:
   references they return use (`topDirect`), dies when the new value is
   stored, after them all.
 
-Those that die before the old value die once the value is read, before it
-is stored (`beforeStore`), but those that a reference the operation
-returns may point into, which the store reads through it; the store destroys the old value, unless the
-operation did; the rest die after the statement. When the operation does
-not read the old value, or only a nested one does, the values die after
-the statement, as before. While the store writes a proper part, the
+Those that die with a whole slot, and those that die before the old value of
+a field or an element, die once the value is made, before it is stored
+(`beforeStore`), but those that a reference the operation
+returns may point into, which the store reads through it: with such a
+operation, the slots that die after a whole slot die after the statement. The
+store destroys
+the old value of a field or an element, unless the operation did; the rest
+die after the statement. The same holds for a call that may raise
+(`raisesAtTop`), whether it reads the old value or not. When any other
+operation does not read the old value, or only a nested one does, the values
+die after the statement, as before. While the store writes a proper part, the
 variable and the parts above it stay live, so the part's new value dies
 where its variable does.
+
+When the statement may raise, the old value of $`p` must outlive $`e` if any
+part of it is still read where the error goes (`oldKept`): $`p` then keeps it.
+So `a = f(a)` in a `try` gives a `var` parameter of `f` a copy of $`a`, and
+does not move $`a` there, when the handler, or what follows the `try`, reads
+$`a`; once the call returns, the old value dies before the store. When nothing
+reads $`a` after an error, it moves as at any last use. The old value of a
+field always outlives $`e`, since its variable dies whole.
+
+An assignment through a reference or a pointer, and one from the target of a
+pointer (`readsPointee`), may read and write one value. The value is then
+copied, also when it is a variable that nothing uses again: with
+`p = Pointer(to=b)`, the statement `p[] = b` copies $`b`, destroys the old value
+of $`b` and stores the copy. When the statement copies the target of a
+reference or a pointer, the values that only this source may name die once the
+copy is made, before the old value. A field that is copied and dies with the
+variable that holds it dies in that variable, after the store.
 :::
 
 ```pins
@@ -105,15 +127,19 @@ MojoGrimoire.Elab.topReads 10586522573058088970
 
 MojoGrimoire.Elab.topDrops 14128727219849332156
 
-MojoGrimoire.Elab.storeSplit 8357497380956386235
+MojoGrimoire.Elab.storeSplit 11337248465266839298
 
-MojoGrimoire.Elab.beforeStore 5846448778090972044
+MojoGrimoire.Elab.beforeStore 5838444273762088771
 
 MojoGrimoire.Elab.keptSlots 1619958591476015919
 
 MojoGrimoire.Elab.dropsAfter 7243756097705669432
 
-MojoGrimoire.Elab.elabAssign 8492560648083475623
+MojoGrimoire.Elab.oldKept 12232253906782848437
+
+MojoGrimoire.Elab.elabAssignWith 18176711292706122449
+
+MojoGrimoire.Elab.elabAssign 10561204056110601240
 
 MojoGrimoire.Elab.lateIndexSlots 13442576175144661399
 
@@ -124,4 +150,7 @@ MojoGrimoire.Elab.dropGroups 13447897717813883277
 MojoGrimoire.Elab.topEarly 612204020059583656
 
 MojoGrimoire.Elab.clearEarly 7790957344425519749
+
+MojoGrimoire.Elab.readsPointee 15594823945673659468
+
 ```

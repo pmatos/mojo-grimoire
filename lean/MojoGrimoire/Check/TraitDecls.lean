@@ -10,8 +10,8 @@ A trait is a declaration of the shape of a struct with `trait` set
 names among its conformances and to every trait those inherit. A method
 fits a requirement when both are of one name, they take as many
 parameters, each of the requirement's type with the trait standing for
-the struct, they return that type, and the method raises only if the
-requirement does. Each parameter of the method, `self` included, has the
+the struct, they return that type, the method raises only if the
+requirement does, and both or neither have the conventions of C (#1907). Each parameter of the method, `self` included, has the
 requirement's convention, or `read` where the requirement's is `mut` or
 `var`: a method that only reads its argument stands in for one that
 changes it or owns it, never the reverse. The names of the parameters may
@@ -28,7 +28,7 @@ def Ty.renameStruct (a b : Name) : Ty → Ty
   | .list t => .list (Ty.renameStruct a b t)
   | .listIter t k => .listIter (Ty.renameStruct a b t) k
   | .array t n => .array (Ty.renameStruct a b t) n
-  | .fn ps r raises => .fn (FnParams.renameStruct a b ps) (Ty.renameStruct a b r) raises
+  | .fn ps r effect => .fn (FnParams.renameStruct a b ps) (Ty.renameStruct a b r) effect
   | t => t
 
 /-- The parameters `ps` of a function type with the struct `a` replaced. -/
@@ -87,6 +87,7 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
   baseName fd.name == req.name && fd.params.length == req.params.length &&
     (req.params.zip fd.params).all (fun (r, p) => ty r.ty == p.ty && convFits r.conv p.conv) &&
     ty req.result == fd.result && (!fd.raises || req.raises) &&
+    (fd.effect == .abiC) == (req.effect == .abiC) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
 /-- What a prelude trait of one method requires of the type `a`: `Sized` a

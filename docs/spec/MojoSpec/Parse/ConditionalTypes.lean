@@ -23,7 +23,8 @@ such as `Int` for `1`.
 *Definition: an arm that converts to the other.* An integer literal converts
 to every number type and to a floating-point literal, which converts to an
 integer literal in turn. A list literal converts to a list whose elements
-have the type of its own, and to an array of as many. A value converts to
+have the type of its own, and to an array of as many. A literal of a number and
+a number of the type of the lanes convert to a vector. A value converts to
 another type as it does in a call. Each converts to the `Optional` of what
 it is, and `None` to every `Optional`.
 :::
@@ -44,6 +45,8 @@ expected to have one.
 The conditional then converts to the type expected of it as any value of its
 type does. `var x: Float64 = 1 if c else 1` is a `typeMismatch`, because an
 `Int` does not convert to a `Float64`.
+Two pointers to one type of value give a pointer that may point to what either
+does, and can change its target only when both can.
 :::
 
 :::readable MojoGrimoire.Parse.truthTest
@@ -79,9 +82,9 @@ MojoGrimoire.Parse.ArmTy.ty 17064295628604679330
 
 MojoGrimoire.Parse.armTy? 1616070531722816545
 
-MojoGrimoire.Parse.ArmTy.converts 2465618231291699273
+MojoGrimoire.Parse.ArmTy.converts 10946826730650493768
 
-MojoGrimoire.Parse.mergedTy 15067735948114352051
+MojoGrimoire.Parse.mergedTy 4083314106988511630
 
 MojoGrimoire.Parse.ArmTy.alike 5037837641021594073
 

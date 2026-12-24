@@ -10,7 +10,7 @@
   "reproducer": "struct Word:\n    var text: String\n\n    def __init__(out self, text: String):\n        self.text = text\n\n    def __eq__(self, other: StringLiteral) -> Bool:\n        \"\"\"Compares without regard to case.\"\"\"\n        return self.text.lower() == String(other).lower()\n\n\ndef main():\n    match Word(\"yes\"):\n        case \"yes\":\n            print(\"first\")\n        case \"YES\":\n            print(\"second\")\n        case _:\n            print(\"other\")\n",
   "compiler": "accepts the program, which prints `second` at the default level and with -O0",
   "fixed": "prints `first`: the first case that matches runs",
-  "model": "has no `match` yet; the probes leave the case out (tests/sweep/match/README.md)",
+  "model": "rejects the program (`invalidType`): a literal compared by a program's own `__eq__` waits (docs/decisions/semantics-pattern-matching.md)",
   "upstream": {
     "status": "unfiled",
     "draft": null,

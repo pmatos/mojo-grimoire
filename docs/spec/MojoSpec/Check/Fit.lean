@@ -148,6 +148,7 @@ When a variable, including a loop counter, hides the name `List` or
 `Array`, a type-shaped subscript in an expression has its own error.
 This error precedes the surrounding binding or conversion, including
 when a further subscript or field follows the first.
+An origin in a type that names no variable in scope is `unknownVariable` too.
 :::
 
 ```pins
@@ -155,7 +156,7 @@ MojoGrimoire.Check.arityMisfit 183623437602831817
 
 MojoGrimoire.Check.Fit 11003472406119733517
 
-MojoGrimoire.Check.extendShape 7846671643651418520
+MojoGrimoire.Check.extendShape 16716996214855975815
 
 MojoGrimoire.Check.extendParams 11275979340126317544
 
@@ -173,7 +174,7 @@ MojoGrimoire.Check.passValue 6286353536102490153
 
 MojoGrimoire.Check.notPlaceError 18065505512673640015
 
-MojoGrimoire.Check.rejectTypeName 12731717766607376617
+MojoGrimoire.Check.rejectTypeName 10254031970043312516
 
 MojoGrimoire.Check.expectBound 12155327121141819856
 
@@ -193,7 +194,8 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
-MojoGrimoire.Check.typeName 3477229020007914087
+MojoGrimoire.Check.typeName 4404053807430594616
+
 
 MojoGrimoire.Check.staticArg 4945165691095300610
 

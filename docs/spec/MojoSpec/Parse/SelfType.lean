@@ -61,7 +61,7 @@ type in `Box` uses a getter of `U`, the getter's result `Self` denotes
 :::
 
 ```pins
-MojoGrimoire.Parse.Ty.withSelf 4454362375872075634
+MojoGrimoire.Parse.Ty.withSelf 14819159610035077295
 
 MojoGrimoire.Parse.Place.withSelf 14121006113796392296
 

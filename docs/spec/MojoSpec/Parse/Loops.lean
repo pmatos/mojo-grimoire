@@ -12,7 +12,7 @@ open MojoSpecSite
 
 A `for` loop over a range, a list or an array, in terms of simpler steps.
 
-:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.TyEnv.containerLoop
+:::readable MojoGrimoire.Parse.borrowedIterator MojoGrimoire.Parse.iteratorOrigin MojoGrimoire.Parse.ForLoop MojoGrimoire.Parse.ForLoop.located MojoGrimoire.Parse.TyEnv.listLoop MojoGrimoire.Parse.valuePieces MojoGrimoire.Parse.TyEnv.containerLoop
 *Traversal.* The source is evaluated in the enclosing scope.
 A range supplies its own cursor. A list or an array in a place, or a
 reference to one, supplies a borrowed iterator. A transfer, a fresh list or
@@ -28,7 +28,11 @@ the body, so that `continue` reaches the next element.
 element, or the element or the range's value itself. `for ref` binds a
 reference to the element at the cursor's position of a borrowed list or
 array, counted from the end for `reversed`, which may change where the list or array may, or a range's value as
-a variable.
+a variable. A pointer to a loop variable that is a reference points to the
+element, and it can only read it unless the loop is `for ref`. The origin of the
+element is that of the list, except in `for ref`, where it is that of an element.
+A loop over the codepoints or the bytes of a text binds each as a value that may not
+change. A loop over a list of views binds each view, also with `for var`.
 :::
 
 :::readable MojoGrimoire.Parse.unusedName MojoGrimoire.Parse.lateName MojoGrimoire.Parse.ownElement MojoGrimoire.Parse.TyEnv.elementName MojoGrimoire.Parse.ForLoop.renamed
@@ -51,14 +55,17 @@ MojoGrimoire.Parse.unusedName 1584506983479029858
 
 MojoGrimoire.Parse.ownElement 14680033700956005208
 
-MojoGrimoire.Parse.borrowedIterator 146487376570380490
+MojoGrimoire.Parse.borrowedIterator 3000671792148611220
 
 MojoGrimoire.Parse.iteratorOrigin 16972629898858492988
 
 MojoGrimoire.Parse.ForLoop 4846245756239085431
 
-MojoGrimoire.Parse.TyEnv.listLoop 14809466617142107677
+MojoGrimoire.Parse.TyEnv.listLoop 4039051160500404562
 
-MojoGrimoire.Parse.TyEnv.containerLoop 16838257186229666151
+MojoGrimoire.Parse.TyEnv.containerLoop 12074736469935262230
 
+MojoGrimoire.Parse.ForLoop.located 18032764039092826848
+
+MojoGrimoire.Parse.valuePieces 5485697036414942653
 ```

@@ -67,6 +67,8 @@ of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
+The types of vectors that a call takes or gives count as names it calls, and
+so does the type before a method, as in `Atomic[Int].load(p)`.
 :::
 
 ```pins
@@ -100,7 +102,7 @@ MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
 MojoGrimoire.Parse.Place.callNames 11885760813733680880
 
-MojoGrimoire.Parse.Expr.callNames 6729917950535743041
+MojoGrimoire.Parse.Expr.callNames 11288625127869915391
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
@@ -108,7 +110,7 @@ MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
 
 MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
-MojoGrimoire.Parse.programCallNames 15073656582373049830
+MojoGrimoire.Parse.programCallNames 579069041877970346
 
 MojoGrimoire.Parse.withInstances 9701104442702301341
 

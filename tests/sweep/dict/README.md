@@ -226,7 +226,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
       takes bytes only (`hs_update_int`).
     - A struct without one gives its fields in order (`hs_derive_*`). A
       field without a hash is an error only when a value is hashed
-      (`hs_derive_bad_unused`, `hs_nested_unhashable`).
+      (`hs_derive_bad_unused`, `hs_nested_unhashable`). So does one whose
+      `__hash__` is declared `raises`: it is never called
+      (`hs_raising_hash`).
 12. **Imports.** `Hasher` and `Set` are known only where the file imports
     them, `from std.hash import Hasher`, on any line among its
     declarations (`im_last`, `im_no_import`). Names of the prelude may be
@@ -287,7 +289,6 @@ draft report for #177:
 
 ## Status
 
-The model has `Dict` with its literals, its methods and its loops, `hash(x)`,
+The model has `Dict` and `Set` with their literals, their methods and their loops, `in`, `hash(x)`,
 `Hashable` and the imports of the names that it has. `behind.json` lists
-every probe here on which it is behind. Next in step 4 are sets and
-`in`.
+every probe here on which it is behind.

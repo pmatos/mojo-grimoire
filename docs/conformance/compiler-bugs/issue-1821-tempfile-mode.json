@@ -1,0 +1,40 @@
+{
+  "issue": 1821,
+  "title": "`NamedTemporaryFile` creates a file that every user can read",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.os import stat\nfrom std.tempfile import NamedTemporaryFile, mkdtemp\nfrom std.os import rmdir\n\n\ndef main() raises:\n    var folder = mkdtemp()\n    print(\"directory\", oct(stat(folder).st_mode & 0o777))\n    rmdir(folder)\n    with NamedTemporaryFile() as file:\n        print(\"file     \", oct(stat(file.name).st_mode & 0o777))\n",
+  "compiler": "with the usual umask of 022, prints `directory 0o700` and `file      0o644`, at the default level and with -O0; with a umask of 0 the file has mode 0o666",
+  "fixed": "proposed, not ruled: prints `directory 0o700` and `file      0o600`, as Python's `tempfile` does",
+  "model": "rejects the import of `std.tempfile` as outside the subset (#1821), so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `NamedTemporaryFile` creates files readable by every user (mode 0644)\n\n### Bug description\n\n`NamedTemporaryFile` creates its file with the default permissions, usually 0644, in a directory that all users share. Other users can read what the program writes there. Python's `tempfile` creates such files with mode 0600, and Mojo's own `mkdtemp` uses 0700.\n\n### Steps to reproduce\n\n```mojo\nfrom std.os import stat\nfrom std.tempfile import NamedTemporaryFile, mkdtemp\nfrom std.os import rmdir\n\n\ndef main() raises:\n    var folder = mkdtemp()\n    print(\"directory\", oct(stat(folder).st_mode & 0o777))\n    rmdir(folder)\n    with NamedTemporaryFile() as file:\n        print(\"file     \", oct(stat(file.name).st_mode & 0o777))\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\n```\ndirectory 0o700\nfile      0o600\n```\n\n### Actual behavior\n\n```\ndirectory 0o700\nfile      0o644\n```\n\nWith a umask of 0 the file has mode 0666, so other users can also write to it.\n\n### Possible cause\n\nThe file seems to be opened like any other file. It needs to be created with mode 0600.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/6849",
+      "https://github.com/modular/modular/issues/6853"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#6849 and modular/modular#6853, both open, are about the predictable names of temporary files and about following a link that someone else put there. Neither mentions the permissions. The human may prefer a comment on one of them."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing `std.tempfile` with Python's `tempfile`. It is a security weakness of the library that needs another user on the machine; the related reports are public."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

@@ -75,7 +75,9 @@ def parts (e : Expr) : List (Expr × (Expr → Expr)) :=
     | .binary op a b => [(a, (.binary op · b)), (b, (.binary op a ·))]
     | .unary op a => [(a, .unary op)]
     | .call f args => (List.range args.length).filterMap fun i =>
-        args[i]?.map fun a => (a, fun a' => .call f (args.set i a'))
+        args[i]?.map fun a => match splitKeyword a with
+          | (some x, e) => (e, fun e' => .call f (args.set i (keywordArg x e')))
+          | _ => (a, fun a' => .call f (args.set i a'))
     | .method p m args => (List.range args.length).filterMap fun i =>
         args[i]?.map fun a => (a, fun a' => .method p m (args.set i a'))
     | _ => []
@@ -112,7 +114,10 @@ itself. Only a function that returns nothing, and takes no `mut` or `ref`
 parameter but `h`, is inlined. -/
 def inlined (fd : FunDecl) (args : List Expr) : Option Stmt :=
   if fd.result != .noneType || fd.params.length != args.length then none else
-    let binds := (fd.params.zip args).map fun (p, a) =>
+    let named := args.map splitKeyword
+    let given := fd.params.zipIdx.filterMap fun (p, i) =>
+      ((named.find? (·.1 == some p.name)).map (·.2) <|> args[i]?).map (p, ·)
+    let binds := given.map fun (p, a) =>
       if p.name == accName then (a matches .place (.var "h"), [])
       else (p.conv == Conv.read || p.conv == Conv.owned, [Stmt.decl p.name p.ty (some a)])
     if binds.all (·.1) then some (.ifElse (.bool true) (binds.flatMap (·.2) ++ fd.body) [])

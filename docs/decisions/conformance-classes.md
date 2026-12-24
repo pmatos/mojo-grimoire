@@ -303,6 +303,33 @@ the body.
 See [compile-time code](conformance-classes-comptime.md) for the classes
 that only such code has, and for the messages it shares with older classes.
 
+## Patterns and types with cases
+
+On 2026-12-23 the human left the names of new classes to the agents. The
+errors of `match`, `enum` and `union` (#1810) got four, by what is wrong in
+the program:
+
+- `invalidPattern`: a pattern that is none, that no value of the type can
+  match, or whose sides of `|` bind different names.
+- `invalidCase`: an `enum` or a `union` that declares a case, a field or a
+  member that it cannot have.
+- `caseWithoutType`: `.c` where no type is expected.
+- `guardFallsThrough`: a `guard` whose `else` block can reach its end.
+
+A class for each message was rejected: there are about 30, and most say one
+of these in other words. An error that has a class elsewhere keeps it, such as
+`unknownAttribute` for a case or a field that the type lacks, `duplicate`,
+`recursiveStruct` and `uncopyableField`. A field named twice in a struct
+pattern has the message of a repeated keyword, which has no class yet.
+
+## Calls of one C function that differ
+
+`conflictingSignature` is a class of its own (#1907), for "existing function
+with conflicting signature" and "existing function with conflicting
+attributes": two calls of one C function that pass or take values of
+different kinds. No older class says the same, since each call alone is
+right. It is the last error that the compiler finds.
+
 ## Errors of decorators
 
 The human leaves the names of classes to the implementer since 2026-12-23
@@ -315,6 +342,13 @@ Two exported functions of one symbol, "invalid re-export of f", are
 `duplicate`. The messages of `@always_inline("builtin")` about the body of its
 function, and those of the decorators that the model does not have, record no
 class.
+
+## Chained comparisons
+
+A chain whose comparisons give different types, "comparison result types of
+chained comparison must match", and one whose type is not passed by value,
+"does not currently support memory-only return types", are `typeMismatch`
+(#1819).
 
 ## Bound List methods
 

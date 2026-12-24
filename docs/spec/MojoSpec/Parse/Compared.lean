@@ -80,7 +80,8 @@ and the assignment `a = [1, 2]` are `noMatchingInit` (`boundLiteral`).
 *Rule: literal formation.* An explicit literal annotation takes precedence
 over its expected type. An open literal expected to have a list or array
 type takes that annotation, and each element is expected to have its
-element type. Otherwise the annotation stays open; the first element's type
+element type. One expected to have a type of vectors makes a vector of its
+elements (`vectorOfLanes`). Otherwise the annotation stays open; the first element's type
 and the number of elements determine the inferred array type, whose
 elements are of type `String` when the first is a quoted literal. Beside a
 typed number its integer literals take that type (`mergedElems`). Without the
@@ -227,7 +228,7 @@ MojoGrimoire.Parse.elemExpected 15366891041196042481
 
 MojoGrimoire.Parse.foldable 15250810531883105228
 
-MojoGrimoire.Parse.literalResult 18116825370769992715
+MojoGrimoire.Parse.literalResult 15780159645619119737
 
 MojoGrimoire.Parse.showable 709813700482485113
 

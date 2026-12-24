@@ -1,0 +1,8 @@
+{"template": "plain.template", "cases": [
+{"name": "tr_int", "statements": ["var n = 3\nvar d = {1: 1}\nif n:\n    print(\"yes\", d)\nelse:\n    print(\"no\")"], "outcome": "finished", "stdout": ["yes {1: 1}"]},
+{"name": "tr_text", "statements": ["var s: String = \"x\"\nvar d = {1: 1}\nif s:\n    print(\"yes\", d)\nif \"\":\n    print(\"no\")"], "outcome": "finished", "stdout": ["yes {1: 1}"]},
+{"name": "tr_list", "statements": ["var xs = [1, 2]\nvar d = {1: xs.copy()}\nif xs:\n    print(\"yes\", len(d))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'Array[Int, Int(2)]' does not implement the '__bool__' method"},
+{"name": "tr_while", "statements": ["var n = 2\nvar d: Dict[String, Int] = {}\nwhile n:\n    d[String(n)] = n\n    n -= 1\nprint(d)"], "outcome": "finished", "stdout": ["{2: 2, 1: 1}"]},
+{"name": "tr_ops", "statements": ["var n = 0\nvar d = {1: 1}\nprint(not n, not d, 1 if n else 2, len(d) and n)"], "outcome": "finished", "stdout": ["True False 2 0"]},
+{"name": "tr_missing", "statements": ["var n = 1\nvar d = {5: 1, 6: 2}\nif n and d.get(7):\n    print(\"no\")\nif d.get(6):\n    print(\"found\")\nprint(d.get(9, 0))"], "outcome": "finished", "stdout": ["found", "0"]}
+]}

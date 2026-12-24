@@ -1,0 +1,41 @@
+{
+  "issue": 1824,
+  "title": "`exp2` of a `Float32` never exceeds 2^126, and never goes below 2^-126",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.math import exp2\n\n\ndef main():\n    for x in [126.0, 126.5, 127.0, 128.0, 1000.0, -126.5, -127.0, -1000.0]:\n        print(x, exp2(Float32(x)), exp2(Float64(x)).cast[DType.float32]())\n",
+  "compiler": "prints `8.507059e+37` (2^126) in the second column for every argument from 126 up, and `1.1754944e-38` (2^-126) for every argument below -126, at the default level and with -O0. The third column, computed with `Float64`, is right",
+  "fixed": "proposed, not ruled: the second and the third column agree: `exp2(Float32(127))` is `1.7014118e+38`, 128 and above give `inf`, -1000 gives 0",
+  "model": "has no `exp2` (#1824), so no probe shows the bug",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `exp2` on `Float32` returns 2^126 for every larger argument\n\n### Bug description\n\n`exp2` on `Float32` clamps its argument to the range from -126 to 126. `exp2(Float32(127))` is 2^126, half the right value, though 2^127 is a normal `Float32`. Arguments of 128 and above also give 2^126 instead of infinity, and arguments below -126 give 2^-126 instead of a smaller number or 0. `Float64` and `Float16` are right.\n\n### Steps to reproduce\n\n```mojo\nfrom std.math import exp2\n\n\ndef main():\n    for x in [126.0, 126.5, 127.0, 128.0, 1000.0, -126.5, -127.0, -1000.0]:\n        print(x, exp2(Float32(x)), exp2(Float64(x)).cast[DType.float32]())\n```\n\nRun `mojo build repro.mojo && ./repro`.\n\n### Expected behavior\n\nThe second column (`Float32`) agrees with the third (computed with `Float64`).\n\n### Actual behavior\n\n```\n126.0 8.507059e+37 8.507059e+37\n126.5 8.507059e+37 1.2030798e+38\n127.0 8.507059e+37 1.7014118e+38\n128.0 8.507059e+37 inf\n1000.0 8.507059e+37 inf\n-126.5 1.1754944e-38 8.312001e-39\n-127.0 1.1754944e-38 5.877472e-39\n-1000.0 1.1754944e-38 0.0\n```\n\n`BFloat16` gives the same wrong values, and so do vectors. `exp2` of infinity is 2^126, of negative infinity 2^-126, and of NaN 2^126.\n\n### Possible cause\n\nThe argument seems to be clamped to [-126, 126] before the calculation. That range is too narrow by one at the top, and values outside it need results of their own.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/1235",
+      "https://github.com/modular/modular/issues/4820",
+      "https://github.com/modular/modular/issues/7646"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#1235, closed, is about the accuracy of `exp2`; a comment of 2023-11-10 there shows the wrong `Float32` result for 128 and got no answer, so the human may prefer to mention it. modular/modular#4820, closed, is the wrong implementation for `Float64`. modular/modular#7646, open, says that `exp` of NaN is infinity. None reports the clamp for `Float32`."
+  },
+  "notes": [
+    "2026-12-22: the human asked that the likely compiler bugs that threads find be reported under #177, so this has a draft and no decision-log entry. Found by comparing the functions of `std.math` with mpmath on random arguments."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "the pin, at the default level and with -O0; no newer nightly was run"
+  }
+}

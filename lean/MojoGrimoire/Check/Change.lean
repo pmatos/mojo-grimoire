@@ -39,6 +39,7 @@ def invalidatedBy (m : Shape) : CheckM (List Name) := do
   for v in (← get).vars do
     if let .alias _ ss _ _ := v.access then
       if ss.any (invalidates m) then stale := v.name :: stale
+    if (originShapes v.ty).any (invalidates m) then stale := v.name :: stale
   pure stale
 
 /-- Records that the place `p` is changed as a whole, and invalidates every
@@ -174,8 +175,10 @@ def calleeParams (prog : Program) (f : Name) : List Param :=
 
 /-- The places `ps` that the operand `e` is read from, with the elements of
 the list that a view `e` gives shows, for all of which one stands (#1225), or
-the content of the text that it shows (#1820). -/
+the content of the text that it shows (#1820), and with what a pointer that it
+gives points to (`pointedLocs`). -/
 def viewedLocs (prog : Program) (e : Expr) (ps : List Place) : CheckM (List Place) := do
+  let ps := ps ++ (← pointedLocs prog e)
   let elem (p : Place) (m : Name) : CheckM (List Place) := do
     if (sliceOf m).any (!·.strided) && (← placeTy prog p) matches .list _ then
       pure (.index p (.int 0) :: ps)

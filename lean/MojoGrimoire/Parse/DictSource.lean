@@ -42,13 +42,13 @@ struct Pairs:
 
     def _find(self, key: K, hash: Int) -> Int:
         var n = 0
-        while True:
-            var i = _tableFind(self._table, hash, n)
-            if i < 0:
-                return -1
+        var i = _tableFind(self._table, hash, n)
+        while i >= 0:
             if self._entries[i].key == key:
                 return i
             n += 1
+            i = _tableFind(self._table, hash, n)
+        return -1
 
     def _makeRoom(mut self):
         if _tableCrowded(self._table):
@@ -184,10 +184,10 @@ struct Pairs:
         _ = keys^
         return result^
 
-    def update(mut self, other: Pairs):
-        for i in range(len(other._entries)):
-            var j = _tableAt(other._table, i)
-            self._store(other._entries[j].key.copy(), other._entries[j].value.copy(), _tableHash(other._table, j))
+    def update(mut self, _other: Pairs):
+        for i in range(len(_other._entries)):
+            var j = _tableAt(_other._table, i)
+            self._store(_other._entries[j].key.copy(), _other._entries[j].value.copy(), _tableHash(_other._table, j))
 
     def __or__(self, other: Pairs) -> Pairs:
         var result = self.copy()

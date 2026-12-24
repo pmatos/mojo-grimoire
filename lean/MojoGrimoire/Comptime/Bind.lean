@@ -35,14 +35,15 @@ def suffixes : Nat → P (List Suffix)
     return []
 
 /-- The name that the text `s` starts with and its suffixes, when it is a
-name with brackets or members (`MojoGrimoire.Parse.bracketText`). -/
+name with brackets or members (`MojoGrimoire.Parse.bracketText`). A library
+type that no program can name (`hiddenFileTypes`) is one name. -/
 def nameParts (s : Name) : Option (Name × List Suffix) := do
-  guard ((s.contains '[' || s.contains '.') && !s.startsWith "$")
+  guard ((s.contains '[' || s.contains '.') && !s.startsWith "$" && !hiddenFileTypes.contains s)
   let toks ← (lex s).toOption
   let read : P (Name × List Suffix) := do
     let x ← word
     return (x, ← suffixes (10 * toks.length + 100))
-  let (r, _) ← (read.run { toks, lines := [], bodies := [] }).toOption
+  let (r, _) ← (read.run (textState s toks)).toOption
   return r
 
 /-- Whether the argument leaves its parameter open. -/

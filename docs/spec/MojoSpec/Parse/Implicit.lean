@@ -17,7 +17,8 @@ initializer allows it. That is the value of a variable with a type, of an
 assignment and of a `return`, an argument, and an element of a list or a
 tuple that has a type. The argument of a written construction `S(e)` converts
 in the same way. One conversion never follows another, so with `S` made from
-a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`.
+a `C`, and `C` from an `Int`, `var s: S = 1` is a `typeMismatch`. In the same
+places a boolean scalar becomes a $`\mathsf{Bool}`.
 :::
 
 :::readable MojoGrimoire.Parse.inferPassed
@@ -43,7 +44,7 @@ type: `[C(1), 2]` is a list of `C`.
 
 ```pins
 
-MojoGrimoire.Parse.inferConverted 18414628592334206228
+MojoGrimoire.Parse.inferConverted 11141130852314391936
 
 MojoGrimoire.Parse.inferPassed 12041926010981172679
 

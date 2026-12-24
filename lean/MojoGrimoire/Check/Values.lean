@@ -25,15 +25,17 @@ def checkExpr (prog : Program) (e : Expr) : CheckM Ty := checkExprAs prog false 
 /-- Checks a value printed by `print`: a string literal, or a value that
 `print` can write. `print` reads a place by reference, so it copies
 nothing, and a call that returns a reference gives the value it points
-to, uncopied. -/
-def checkPrintArg (prog : Program) : Expr → CheckM Unit
+to, uncopied. What stands in the hole of a t-string (`hole`) is an argument
+of its initializer (#1820). -/
+def checkPrintArg (prog : Program) (e : Expr) (hole := false) : CheckM Unit :=
+  match e with
   | .str _ => pure ()
-  | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner
-  | e => if unresolvedPrint e then throw (.typeMismatch .unknown .unknown) else do
+  | .withDrops (inner@(.list ..)) _ _ _ => checkPrintArg prog inner hole
+  | e => if unresolvedPrint e && !(hole && e matches .list (.struct "$unresolvedMethod") _) then throw (if hole then .noMatchingInit .unknown else .typeMismatch .unknown .unknown) else do
     let t ← match e with
       | .place p => do checkIndices prog p; readPlace prog p
       | e => checkExprAs prog true e true
-    unless printable prog t do throw (CheckError.notPrintable t)
+    unless printable prog t do throw (if hole then .noMatchingInit t else .notPrintable t)
     checkWriters prog t
 
 /-- Types the own expression of the argument `e`, which the compiler types
@@ -86,7 +88,10 @@ def checkInitValue (prog : Program) (t : Ty) (e : Expr) (value : CheckM Ty) : Ch
     unless t matches .list _ | .array .. do
       rejectAfter (ownArgs prog es) (CheckError.noMatchingInit t)
   withStanding (standingLiteral e) <| typedFirst (valueOwn prog e) do
-    misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value
+    tryCatch (misfitFirst e .call t fun r => if r then checkExprAs prog true e else valueAt prog t e value)
+      fun
+        | .typeMismatch expected actual => throw (misfitPointer expected actual)
+        | err => throw err
 
 /-- The type of the value of `return e`: a variable is copied, one that the
 function owns as much as any other, so its type must be implicitly copyable

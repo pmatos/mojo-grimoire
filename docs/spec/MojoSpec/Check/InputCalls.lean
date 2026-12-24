@@ -1,0 +1,25 @@
+import VersoManual
+import MojoGrimoire.Check.InputCalls
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Signatures of the calls on files, input and arguments" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Check.inputSig
+*Definition: the hidden functions on the surroundings.* They open, read, write,
+move in, close and remove a file, make, list and remove directories, say what a
+path leads to, give the parts of a path,
+read a line of standard input, and give the arguments of the program. A file is
+given by its descriptor. No program can name them: `open`, `input`, `argv` and
+the types `FileHandle` and `Path` are written with them.
+:::
+
+```pins
+
+MojoGrimoire.Check.inputSig 7718778011888831072
+```

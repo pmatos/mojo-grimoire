@@ -55,6 +55,8 @@ statement, `notInLoop` (`exitOutside`); otherwise a body that can reach its end 
 must return a result gives its missing return instead of the check at a
 return. The flow phase reports either first. The body also gives what the
 instantiation phase records in it (`InstEvent`).
+The targets that the pointers among the parameters leave open are places of the
+body that hold a value (`openStates`).
 :::
 
 :::readable MojoGrimoire.Check.resolvesBefore (pin := MojoGrimoire.Check.resolvedBefore)
@@ -122,7 +124,8 @@ checked right after `__init__`: the struct's copyability holds, and no
 field that holds an $`\mathsf{ImplicitlyCopyable}` struct by value, taken
 in order, leads to a rejected cycle when it is copied. Otherwise no field
 leads to a rejected cycle when it is destroyed, checked after the last
-member; then the copyability of a struct that declares no `__init__`,
+member; then a struct with no `__deinit__` has no field with memory that
+must be given away, `recursiveStruct` otherwise; then the copyability of a struct that declares no `__init__`,
 with its fields' cycles when they are copied; then no field leads to a
 rejected cycle when it is moved. A field leads to a rejected cycle when the search from it
 enters a struct a second time, which is rejected there, whether or not
@@ -170,9 +173,9 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 10716320196068106221
+MojoGrimoire.Check.checkBody 1269852333243484404
 
-MojoGrimoire.Check.resolvesBefore 16711719203562134277
+MojoGrimoire.Check.resolvesBefore 10736981894177569044
 
 MojoGrimoire.Check.resolvedBefore 5076273053420428553
 
@@ -188,7 +191,7 @@ MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
 MojoGrimoire.Check.memberCheck 2885649070074096289
 
-MojoGrimoire.Check.checkStruct 8329772097909926174
+MojoGrimoire.Check.checkStruct 2347771383392636901
 
 MojoGrimoire.Check.checkCopying 750290046770344924
 

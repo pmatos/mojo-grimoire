@@ -1,0 +1,14 @@
+{"template": "dictionaries.template", "cases": [
+{"name": "d_int", "statements": ["var d: Dict[Int, P] = {1: P(3), 2: P(4)}\nprint(d[1].n, d[2].m())"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "copy 4", "copy 104", "del 104", "del 3", "del 4", "3 5", "del 203", "del 204"]},
+{"name": "d_u32", "statements": ["var d = Dict[UInt32, P]()\nd[UInt32(1)] = P(3)\nvar u: UInt32 = 1\nprint(d[u].n)\nprint(d[u].n + num(4), d[u].m())"], "outcome": "finished", "stdout": ["3", "num 4", "del 3", "7 4"]},
+{"name": "d_str", "statements": ["var d: Dict[String, P] = {\"a\": P(3), \"b\": P(4)}\nvar k = String(\"b\")\nprint(d[\"a\"].n, d[k].n)\nprint(d[k].s.byte_length())\nprint(d[k].xs[1], d[\"a\"].xs[num(0)])"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "copy 4", "copy 104", "del 104", "del 3", "del 4", "3 4", "3", "num 0", "5 3", "del 204", "del 203"]},
+{"name": "d_strv", "statements": ["var d: Dict[String, String] = {\"a\": \"xyz\"}\nvar k = String(\"a\")\nprint(d[k].byte_length(), d[\"a\"].upper())"], "outcome": "finished", "stdout": ["3 XYZ"]},
+{"name": "d_list", "statements": ["var d: Dict[Int, List[Int]] = {1: [4, 5]}\nprint(d[1][0], d[1][num(1)], len(d[1]))"], "outcome": "finished", "stdout": ["num 1", "4 5 2"]},
+{"name": "d_copy", "statements": ["var d: Dict[Int, P] = {1: P(3)}\nvar p = d[1].t\nprint(\"mid\")\nprint(p.n)"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "del 3", "copy 203", "del 203", "mid", "303", "del 303"]},
+{"name": "d_two", "statements": ["var d: Dict[Int, P] = {1: P(3), 2: P(4)}\ntwo(d[1].n, num(2))\ntwo(d[num(1)].n, d[num(2)].n)"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "copy 4", "copy 104", "del 104", "del 3", "del 4", "num 2", "two 3 2", "num 1", "num 2", "del 203", "del 204", "two 3 4"]},
+{"name": "d_ref", "statements": ["var d: Dict[Int, P] = {1: P(3)}\nref r = d[1].t\nprint(r.n)"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "del 3", "203", "del 203"]},
+{"name": "d_if", "statements": ["var d: Dict[Int, P] = {1: P(3)}\nif d[1].n > 2:\n    print(\"big\")"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "del 3", "del 203", "big"]},
+{"name": "d_store", "statements": ["var d: Dict[Int, P] = {1: P(3)}\nd[1].n = 9\nprint(d[1].n)"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "del 3", "9", "del 203"]},
+{"name": "d_aug", "statements": ["var d: Dict[Int, P] = {1: P(3)}\nd[1].n += 9\nprint(d[1].n)"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "del 3", "12", "del 203"]},
+{"name": "d_nest", "statements": ["var d: Dict[Int, Dict[Int, P]] = {1: {2: P(3)}}\nprint(d[1][2].n)"], "outcome": "finished", "stdout": ["copy 3", "copy 103", "del 103", "del 3", "copy 203", "copy 303", "del 303", "del 203", "3", "del 403"]}
+]}

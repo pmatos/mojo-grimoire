@@ -29,7 +29,8 @@ operands, after the arguments are evaluated. The callee's value is a
 function of the program. The call destroys what dies once the operands
 are read, and calls the function. Once it returns, the values that a
 conversion took are destroyed, then the call ends as any call does, with
-the value it gives.
+the value it gives. A C function takes the values of the arguments and has no
+body in the program.
 :::
 
 ```pins
@@ -39,6 +40,6 @@ MojoGrimoire.Interp.convertArgs 4033465652024266942
 
 MojoGrimoire.Interp.dropConverted 7344703728883789557
 
-MojoGrimoire.Interp.callValueWith 16301690095889856624
+MojoGrimoire.Interp.callValueWith 14180216946767844448
 
 ```

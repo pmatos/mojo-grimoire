@@ -1,0 +1,7 @@
+from std.memory import bitcast, pack_bits
+
+
+def main():
+#each
+    $body
+#end
