@@ -3,8 +3,7 @@ import MojoGrimoire.Check.State
 /-!
 Literal conditions that remove an edge from the flow graph (#265).
 An integer literal expression keeps its exact value. Even two literal
-operands of `and` or `or` do not make a flow constant. This is narrower
-than the test for potentially dead code used by `rejectFolded` (#346).
+operands of `and` or `or` do not make a flow constant.
 -/
 
 namespace MojoGrimoire.Check

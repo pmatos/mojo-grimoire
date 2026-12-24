@@ -47,8 +47,8 @@ The fragment of scalar functions has any number of scalar functions, under any n
 In a program with no structs, no call runs code of a struct, nor does any expression, statement or block. The single scalar main is therefore one program of the fragment of scalar functions.
 :::
 
-:::readable MojoGrimoire.Soundness.soundEmptyMain
-The explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
+:::readable MojoGrimoire.Soundness.elabProgram_emptyMain MojoGrimoire.Soundness.soundEmptyMain
+Destruction made explicit leaves the empty main as it is. This explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
 :::
 
 ```pins
@@ -106,5 +106,7 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 1821323667575959449
+MojoGrimoire.Soundness.elabProgram_emptyMain 11130087636513339150
+
+MojoGrimoire.Soundness.soundEmptyMain 5041184965107061452
 ```

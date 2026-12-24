@@ -96,6 +96,11 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
+:::readable MojoGrimoire.Check.variantTypes?
+*Definition: the types of a variant.* They are read from the declaration of its
+type, which has a hidden list for each.
+:::
+
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
 *Rule: the instance a call runs.* A call of a generic function or method
 with as many arguments as parameters binds each type parameter to the type
@@ -115,7 +120,8 @@ that cannot exist (`arityMismatch`). Otherwise the call stays a call of the
 generic function itself, whose arguments do not convert to their parameters'
 archetypes: `typeMismatch`, as for an `Int` given for a `List[T]`, or
 `arityMismatch` for too few or too many.
-The type of what an optional value holds is read from its declaration.
+The type of what an optional value holds is read from its declaration, and so
+are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
@@ -165,7 +171,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 9710131189822662502
+MojoGrimoire.Check.bindTypes 11569634489069244170
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
@@ -174,6 +180,8 @@ MojoGrimoire.Check.heldTy? 17553294136030221065
 MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
+
+MojoGrimoire.Check.variantTypes? 6001181936901989265
 
 MojoGrimoire.Check.lacksWithin 4221163602228432521
 
