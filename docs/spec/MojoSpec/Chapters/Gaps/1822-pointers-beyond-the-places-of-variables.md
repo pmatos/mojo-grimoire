@@ -5,17 +5,23 @@ def main():
     var x = 1
     var p = Pointer(to=x)
     var o = Optional(p)   # a pointer in an optional value
-    print(Int(p) != 0)    # the address that a pointer holds
+    print(p)              # the address that a pointer holds, as text
 ```
 
-The specification defines the pointers that `Pointer(to=p)` makes, their
-types and origins, and when they are valid. It has none of these
+The specification defines the pointers that `Pointer(to=p)`, `unsafe_ptr` and
+an address make, their types and origins, and when they are valid. It has none
+of these
 ([#1822](https://github.com/pmatos/mojo-grimoire/issues/1822)):
 
-- The address of a pointer: `Int(p)`, `print(p)`, a pointer that is made of an
-  address, `unsafe_ptr`, `unsafe_write`, `alloc`, and a cast to an untracked
-  origin.
-- The types `OwnedPointer` and `ArcPointer`.
+- The text of a pointer, `print(p)` or `String(p)`. The numbers that addresses
+  have are not specified, so the output of `print(Int(p))` is not either.
+- Bytes of a list, a text, a pointer or an optional value, as in
+  `xs.unsafe_ptr().unsafe_bitcast[Int]()` for a list `xs` of texts, and loads with
+  `volatile=True` ([#1903](https://github.com/pmatos/mojo-grimoire/issues/1903)).
+- Whether two texts have the same bytes in memory, as in
+  `s.unsafe_ptr() == t.unsafe_ptr()` after `var t = s`. The specification gives
+  each String its own bytes.
+- The type `OwnedPointer`.
 - A pointer in a tuple, in an optional value or in a field of a struct, and a
   struct with an origin parameter, `struct V[o: Origin]`.
 - A pointer with an origin of any value, such as `MutAnyOrigin`, in a function

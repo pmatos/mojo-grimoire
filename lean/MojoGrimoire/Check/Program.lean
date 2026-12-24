@@ -50,7 +50,7 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
       sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do
-      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
       checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
@@ -58,7 +58,7 @@ where
   register-passable origin gives the same error, so two such origins
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    unless (fd.origin.getD []).all (fun o => fd.params.any (·.name == o)) do
+    unless (fd.origin.getD []).all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
       throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must

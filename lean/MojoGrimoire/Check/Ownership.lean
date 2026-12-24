@@ -7,7 +7,7 @@ import MojoGrimoire.Check.PartEnd
 
 /-!
 The explicit ownership operations of elaborated programs. A destruction
-requires live owned storage and a legal end to the value. A delayed
+requires live owned storage and a legal end of the value. A late
 getter retains both its source locations and its cleanup until load.
 -/
 
@@ -154,9 +154,9 @@ def endDrops (prog : Program) (ps : List Place) (t : Ty) (target : Option Place 
       unless target == some p && !replaced do throw (CheckError.transferFromElement p)
       unless v.access.canChange do throw (CheckError.immutablePlace p)
       discard (readPlace prog p)
+      checkDeath prog v (splitPlace p).2
       for q in resolvePlace (← get).vars p do
         let (x, path) := splitPlace q
-        checkDeath prog (← lookup x) path
         checkPartEnd prog (← lookup x) path
       dropCall prog p
       replaced := true

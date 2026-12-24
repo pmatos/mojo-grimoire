@@ -103,7 +103,7 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 -- The members of a list whose types the model lacks, called or not, read
 -- or assigned, also inside an argument or a nested list's element.
 #guard reads (withList ["print(xs.index(2))"])
-#guard outside (withList ["print(xs.unsafe_ptr(2))"]) 3 (outsideListMember "unsafe_ptr")
+#guard outside (withList ["print(xs.unsafe_take_allocation(2))"]) 3 (outsideListMember "unsafe_take_allocation")
 #guard reads (withList ["_ = xs.__iter__()", "_ = xs.__reversed__()"])
 -- `byte_length` is modelled when it is called (#1218); a use without a
 -- call is a bound method, which is not (#935).
@@ -129,16 +129,17 @@ private def compileMember (ls : List String) (n : Nat) (m : String) : Bool :=
 #guard outside (withList ["print(len(xs), xs._dealloc_storage(10))"]) 3 (outsideListMember "_dealloc_storage")
 #guard outside (withList ["var ys: List[List[Int]] = [[1]]", "print(ys[0]._storage)"]) 4
   (outsideListMember "_storage")
-#guard outside (withList ["if xs.unsafe_ptr(1) == 0:", "    pass"]) 3 (outsideListMember "unsafe_ptr")
-#guard outside (withList ["var k = 0", "while k < 1:", "    k += xs.unsafe_ptr(1)"]) 5
-  (outsideListMember "unsafe_ptr")
+#guard outside (withList ["if xs.unsafe_take_allocation(1) == 0:", "    pass"]) 3
+  (outsideListMember "unsafe_take_allocation")
+#guard outside (withList ["var k = 0", "while k < 1:", "    k += xs.unsafe_take_allocation(1)"]) 5
+  (outsideListMember "unsafe_take_allocation")
 -- The first in the file wins, over a reversed range on a later line too.
 #guard outside (withList ["print(xs._storage)", "var s = reversed(range(1))"]) 3
   (outsideListMember "_storage")
 #guard outside (withList ["var s = reversed(range(1))", "print(xs._storage)"]) 3 outsideIterator
 -- In a function never called, and inside a struct's method.
-#guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.unsafe_ptr(1)",
-  "def main():", "    pass"] 2 (outsideListMember "unsafe_ptr")
+#guard outside ["def f(xs: List[Int]) -> Int:", "    return xs.unsafe_take_allocation(1)",
+  "def main():", "    pass"] 2 (outsideListMember "unsafe_take_allocation")
 #guard outside ["struct S:", "    var xs: List[Int]", "    def __init__(out self):",
   "        self.xs = [1]", "    def n(self) -> Int:", "        return self.xs._storage",
   "def main():", "    pass"] 6 (outsideListMember "_storage")

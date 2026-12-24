@@ -50,8 +50,17 @@ theorem Flat.moved (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) : m
 theorem Flat.movedFrom (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) (e : Expr) :
     movedFrom prog n ev e v = pure v := by
   unfold Interp.movedFrom; split
-  · exact h.moved ..
   · rfl
+  · split
+    · exact h.moved ..
+    · rfl
+
+/-- What a declaration gives its variable, which a case may fill with a whole value (`isTakenWhole`). -/
+theorem Flat.declared (h : Flat v) (prog : Program) (n : Nat) (ev : Evaluators) (e : Expr) (x : Name) :
+    (if isTakenWhole x then pure else Interp.movedFrom prog n ev e) v = pure v := by
+  split
+  · rfl
+  · exact h.movedFrom ..
 
 theorem Flat.shown (h : Flat v) : shownList v = pure v := by cases v <;> simp_all [Flat, shownList]
 
@@ -81,10 +90,15 @@ theorem destroy_other {v : Value} (h : Flat v) (no : ∀ es c, v ≠ .list es c)
   | list es c => exact absurd rfl (no es c)
   | _ => simp_all [Flat, Interp.destroy, Value.empty]
 
-theorem destroy_list {es : Storage Value} {c : Nat} (prog : Program) (n : Nat) :
-    Interp.destroy prog (n + 1) (.list es c) = nested 3 ((es.toList.attach.map (·.1)).forM (Interp.destroy prog n)) := by
-  simp only [Interp.destroy, Value.empty, Bool.false_eq_true, ite_false, List.attach_map_subtype_val]
-  rw [storage_forM]
+/-- A list ends some of its elements in turn: all of them, or only the first when the ends of all do nothing. -/
+theorem destroy_list (es : Storage Value) (c : Nat) : ∃ vs : List { v // v ∈ es.toList }, ∀ (prog : Program) (n : Nat),
+    Interp.destroy prog (n + 1) (.list es c) = nested 3 ((vs.map (·.1)).forM (Interp.destroy prog n)) := by
+  simp only [Interp.destroy, Value.empty, Bool.false_eq_true, ite_false, endElements]
+  split
+  · rename_i quiet
+    simp only [Bool.and_eq_true] at quiet
+    exact ⟨[⟨_, first_mem quiet.1.2⟩], fun prog n => by simp⟩
+  · exact ⟨es.toList.attach, fun prog n => by rw [List.attach_map_subtype_val, storage_forM]⟩
 
 theorem Flat.ownDestroy {v : Value} (h : Flat v) (prog : Program) (n : Nat) :
     Own t (Interp.destroy prog n v) s fun _ s' => s' = s := by
@@ -93,9 +107,10 @@ theorem Flat.ownDestroy {v : Value} (h : Flat v) (prog : Program) (n : Nat) :
   | succ n =>
     by_cases is : ∃ es c, v = .list es c
     · obtain ⟨es, c, rfl⟩ := is
-      rw [destroy_list]
+      obtain ⟨vs, all⟩ := destroy_list es c
+      rw [all]
+      clear all
       refine Own.nested 3 ?_
-      generalize es.toList.attach = vs
       induction vs with
       | nil => exact .pure rfl
       | cons v vs ih =>
@@ -112,9 +127,10 @@ theorem Flat.detDestroy {v : Value} (h : Flat v) (prog : Program) : Det T (fun n
   refine Det.succ ?_
   by_cases is : ∃ es c, v = .list es c
   · obtain ⟨es, c, rfl⟩ := is
-    simp only [destroy_list]
+    obtain ⟨vs, all⟩ := destroy_list es c
+    simp only [all]
+    clear all
     refine Det.nested 3 ?_
-    generalize es.toList.attach = vs
     induction vs with
     | nil => exact Det.pure
     | cons v vs ih =>

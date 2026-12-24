@@ -164,6 +164,11 @@ def aggregate (fields : List Layout) : Layout :=
   let n := endOf 0 fields
   ⟨a.roundUp n, a, (a.roundUp_least n).2.1⟩
 
+/-- The layout `l` with an alignment of at least `a`, padded to it. -/
+def raised (l : Layout) (a : Alignment) : Layout :=
+  let b := l.alignment.sup a
+  ⟨b.roundUp l.size, b, (b.roundUp_least l.size).2.1⟩
+
 /-- Each field starts at an aligned offset and fits in the struct. -/
 theorem field_fits (before after : List Layout) (field : Layout) :
     fieldOffset before field % field.alignment.bytes = 0 ∧

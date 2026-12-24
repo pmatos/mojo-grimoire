@@ -57,8 +57,10 @@ def vectorDecl (v : VectorTy) : Option StructDecl :=
     [("N", toString v.length)] vectorSource
 
 /-- The types of vectors that the operation on them that `f` names gives or
-takes, and those of tuples that it gives. -/
+takes, and those of tuples that it gives, or that the method `f` of a pointer
+moves (`laneMove?`). -/
 def vectorStructs (f : Name) : List Name :=
+  if let some (_, v) := laneMove? f then [v.name] else
   ((vectorSig f).map fun sig => (sig.result :: sig.params.map (·.ty)).filterMap fun
     | .struct s => some s
     | _ => none).getD []

@@ -38,7 +38,7 @@ program runs.
 array that are outside the subset are `__init__` and `__deinit__` called
 by name, `__getitem_param__` and
 `repeat`, which take a parameter, `__hash__`, which takes a hasher,
-`unsafe_ptr`, which gives a pointer, `write_to` and `write_repr_to`,
+`write_to` and `write_repr_to`,
 which take a writer, `__iter__` and `__reversed__`, which give an
 iterator, `get_type_name`, which gives a string, and the private methods
 and fields `_unchecked_get`, `_compare`, `_write_self_to`,
