@@ -85,7 +85,7 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
 
 ## Status
 
-The model agrees with 148 of the 162 probes. The other 14 are in
+The model agrees with 154 of the 162 probes. The other 8 are in
 `behind.json`, by cause:
 
 - Rule 4, the last use of `p` as the argument of a `var` parameter: the model
@@ -93,9 +93,5 @@ The model agrees with 148 of the 162 probes. The other 14 are in
   `mp_own_copy`, `oc_id_l`, `oc_field_l`).
 - Rule 5, the first value of a variable declared without one (`rs_uninit`,
   `ru_twice`, `ru_out`).
-- Rule 8 (#1593), the order after the call: what the statement or a later one
-  replaces dies before the result moves to its place or is discarded, and the
-  model destroys it after that (`rd_assign`, `rd_elem`, `rd_stmt`, and the same
-  for a `mut` parameter, `rd_mut_assign`, `rd_mut_elem`, `rd_mut_stmt`).
 - A conditional value is made before the index of the target is evaluated
   (`av_ternary`, #1753).

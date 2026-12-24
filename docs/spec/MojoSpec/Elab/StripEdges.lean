@@ -40,9 +40,9 @@ statements and blocks: a branch for an error leaves only drops, before
 or after its statement.
 :::
 
-:::readable MojoGrimoire.Elab.stripBlock_storedLast MojoGrimoire.Elab.stripStmt_settle MojoGrimoire.Elab.stripBlock_settle MojoGrimoire.Elab.stripBlock_withEdges
-*Theorem.* Moving the end of a stored value after the others moves only drops.
-So a body whose ends are found with the ways of errors erases to the body.
+:::readable MojoGrimoire.Elab.stripBlock_storedLast MojoGrimoire.Elab.stripStmt_settle MojoGrimoire.Elab.stripBlock_settle
+*Lemma: the stored value.* Moving the end of a stored value after the others
+moves only drops.
 :::
 
 ```pins
@@ -95,8 +95,6 @@ MojoGrimoire.Elab.stripBlock_storedLast 4960734138260720445
 MojoGrimoire.Elab.stripStmt_settle 2087146883268324138
 
 MojoGrimoire.Elab.stripBlock_settle 11407495558101505168
-
-MojoGrimoire.Elab.stripBlock_withEdges 14405550097030991217
 
 MojoGrimoire.Elab.eraseEdges_nil 5600009293472944455
 

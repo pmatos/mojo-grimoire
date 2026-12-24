@@ -15,14 +15,18 @@ A statement that may raise has two ways out: on to the next statement, and
 along its error, to the handler, to the cleanup or out of the function. A
 value stays while either way needs it. The rest follows:
 
-1. **What only the error needed dies right after the statement**, before
-   the value that the statement stores. So when `w = give(…)` stores a value
-   that nothing reads, first die the values that only the way of the error
-   still needed, and then the new value (`sv_*`). If the new value is part of
-   a variable that dies there too, that variable dies last
-   (`sv_part_in_dying`). Where the call that may raise is only a part of the
-   statement, they die right after that call: before the rest of the statement
-   runs, and before its temporaries (`bd_cond_*`, `bd_prints_*`).
+1. **What only the error needed dies as the last operation that may raise
+   returns**, after the temporaries of that call and what the call itself used
+   last. So it dies before everything that the statement does later: operands
+   evaluated after the call, its other temporaries, a result that nothing uses,
+   and the store (`la_*`, `bd_cond_*`, `bd_prints_*`). When `w = give(…)`
+   stores a value that nothing reads, the new value dies after them (`sv_*`).
+   If the new value is part of a variable that dies there too, that variable
+   dies last (`sv_part_in_dying`).
+   - A value that another part of the statement uses, or that the call's result
+     refers into, stays for that.
+   - In `a and f()` and `a or f()` the values die in `f` when it is called, and
+     after the whole operation when it is not.
 
 2. **Only statements that raise keep a value for the handler.** What the
    handler reads lives until the last such statement on each path, not to the
@@ -57,7 +61,10 @@ value stays while either way needs it. The rest follows:
 
 7. **Several at one point.** The values that end after one such statement die
    in the reverse order of their declaration, the old value of an assignment
-   among them, in its variable's place (`or_*`).
+   among them, in its variable's place (`or_*`). That holds for a field of a
+   variable too, but the values that the call used last die before all of these.
+   The old value of an element, or of what a reference refers to, dies after all
+   of them, at the store.
 
 ## Probes
 
@@ -70,6 +77,10 @@ none.
   with an `else` clause.
 - `raised_bodies_*`: every pair of what a protected body does and what the
   handler or the cleanup does with the same variable, `bd_*`.
+- `last_raise_*`: where in a statement the values end, `la_*`: the call that
+  may raise as an argument, an operand, a receiver, an index, a condition or a
+  returned value, with other parts before and after it, and the old values of
+  variables, fields, elements and references.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
   branches and `finally`s, `rn_*`. The programs were chosen for having two
   `try`s or more and at least three runs.
@@ -78,14 +89,10 @@ none.
 
 ## Status
 
-The model follows the rule, but for two gaps (`behind.json`, #1593):
+The model agrees with every probe but one, `la_de_top_unread` (#1592): in
+`var x = give(n)`, where values that only the handler needed die after `give`
+and nothing uses `x`, the value moves into `x` once more than in the model.
 
-- Rule 7: in `u = give(…)` the old value of `u` dies before the other values
-  that end there, not in its variable's place (`or_*`, `rn_*`).
-- Rule 1: where the call that may raise is a part of a statement, as in
-  `print("g", give(n).n)`, what only the error needed dies after the whole
-  statement and its temporaries (`bd_*`).
-
-Functions made at random, 2,280 runs in all with no `else`, agree but for 69,
-and those have the same lines in another order: the first gap. So do 20 of 1,080
-more functions with `else` clauses, and the rest agree.
+Functions made at random, 2,280 runs in all with no `else`, and 1,080 more
+with `else` clauses, were compared before rule 7 was settled. The runs that
+differed had the same lines in another order, by that rule.

@@ -47,7 +47,7 @@ The values that the scopes it leaves own were destroyed before it, where
 the destruction of values puts their ends.
 :::
 
-:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.dropFields MojoGrimoire.Interp.dropPresent MojoGrimoire.Interp.fieldByField MojoGrimoire.Interp.diesRaised MojoGrimoire.Interp.leaveRaised MojoGrimoire.Interp.unwindStep
+:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.innermost MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.dropFields MojoGrimoire.Interp.dropPresent MojoGrimoire.Interp.fieldByField MojoGrimoire.Interp.diesRaised MojoGrimoire.Interp.leaveRaised MojoGrimoire.Interp.unwindStep
 *Leaving a protected scope.* When a return or an error skips the end
 of the block, destroy its remaining owned values. Preserve the outer
 variables for the next clause. A mark separates the parameters of a body

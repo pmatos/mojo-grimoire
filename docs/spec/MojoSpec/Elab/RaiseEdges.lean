@@ -56,11 +56,9 @@ the error still needed: those end as the call returns, before the store. If a
 variable that holds the new value ends there, that variable is the last one.
 :::
 
-:::readable MojoGrimoire.Elab.edgedStmt MojoGrimoire.Elab.edgedBlock MojoGrimoire.Elab.withEdges
-*Definition: ends found with the ways of errors.* The ends of the values of a
-body are found with these branches in place, and then the branches are taken
-out. A body that already has such a branch, which no program as written
-has, is left without more of them.
+:::readable MojoGrimoire.Elab.edgedStmt MojoGrimoire.Elab.edgedBlock
+*Definition: a body with such branches.* Whether a statement or a block has a
+branch that stands for an error already. No program as written has one.
 :::
 
 ```pins
@@ -85,6 +83,4 @@ MojoGrimoire.Elab.settleBlock 1403961480737177932
 MojoGrimoire.Elab.edgedStmt 14559680556947754861
 
 MojoGrimoire.Elab.edgedBlock 14618364976330115114
-
-MojoGrimoire.Elab.withEdges 4882213694722157700
 ```
