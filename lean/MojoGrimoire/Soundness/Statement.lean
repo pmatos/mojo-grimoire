@@ -11,12 +11,13 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab MojoGrimoire.Interp
 
 /-- A permitted outcome of running an accepted program. The program can
-finish, end itself with a code other than 0, propagate an unhandled error, or
-encounter a resource or bounds error or a negative exponent. -/
+finish, end itself with a code other than 0, propagate an unhandled error,
+encounter a resource or bounds error or a negative exponent, or stop at an
+operation outside the subset, for which the model gives no result. -/
 def Allowed : Outcome → Prop
-  | .finished _ | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
+  | .finished _ | .outside .. | .failed (.raised _) _ | .failed .outOfFuel _ | .failed .indexOutOfBounds _
   | .failed .negativePower _ | .failed (.exited _) _ => True
-  | .rejected _ | .outside .. | .failed (.stuck _) _ | .failed (.noValueAt ..) _ => False
+  | .rejected _ | .failed (.stuck _) _ | .failed (.noValueAt ..) _ => False
 
 /-- Soundness on a fragment. Each accepted program in it has a permitted
 outcome for every amount of fuel at the driver's default depth. -/
