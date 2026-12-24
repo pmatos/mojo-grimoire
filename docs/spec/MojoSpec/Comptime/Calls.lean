@@ -37,7 +37,7 @@ parameter of the same name within it. A comprehension in compile-time code is
 outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
+:::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
@@ -52,21 +52,17 @@ call of that method. A function of the library that stands behind a name, such a
 ```pins
 MojoGrimoire.Comptime.staticOpen 9913442196563872460
 
-MojoGrimoire.Comptime.methodCall 701295970959319541
+MojoGrimoire.Comptime.methodCall 3128694641869743
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 16189169431413429377
+MojoGrimoire.Comptime.callStep 1593023804318549047
 
-MojoGrimoire.Comptime.exprStep 1779804911160258219
+MojoGrimoire.Comptime.exprStep 12381131729339274787
 
 MojoGrimoire.Comptime.rebindCall? 5252697553009210680
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
-
-MojoGrimoire.Comptime.calleesOf 3130030537423448151
-
-MojoGrimoire.Comptime.methodsOf 7106894086152585599
 
 MojoGrimoire.Comptime.reboundNumber 2043002136714030451
 ```

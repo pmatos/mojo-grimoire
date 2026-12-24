@@ -16,17 +16,26 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The name `f` of a declaration or of an instance of one, with `rename` applied to
+that of the declaration. -/
+def onDeclared (rename : Name → Name) (f : Name) : Name :=
+  match decodeInstance f with
+  | some (g, args) => instanceName (rename g) args
+  | none => rename f
+
 /-- A declaration that a call may run, with its parameters as the call sees
 them, each beside its type and convention. If one of them takes any number of
-arguments, `copy` names the copy of the declaration for `n` (`withPacks`). -/
+arguments, `copy` names the copy of the declaration for `n` (`withPacks`), and
+`keyed` that for the names of the arguments of its `**k` (`withKeywords`). -/
 structure Callee where
   cand : Candidate
   params : List (Param × Formal)
-  copy : Nat → Name := fun n => match decodeInstance cand.name with
-    | some (g, args) => instanceName (packCopy g n) args
-    | none => packCopy cand.name n
+  copy : Name → Nat → Name := fun f n => onDeclared (packCopy · n) f
+  keyed : Name → List Name → Name := fun f keys => onDeclared (keywordsCopy · keys) f
   /-- The number of arguments that `*xs` takes, once it is known. -/
   size : Option Nat := none
+  /-- The number of arguments that `**k` takes, once it is known. -/
+  keywords : Option Nat := none
   /-- Whether the first of `params` is the receiver of a method. -/
   receiver : Bool := false
   /-- The number of its parameters in brackets, and the names of its parameters
@@ -38,7 +47,7 @@ structure Callee where
 it runs `c`: the copy that takes as many arguments for `*xs` as are left when
 the parameters before it have theirs (#1917). The parameters of `c` may leave
 out a receiver, which has no name in `names` then. -/
-def Callee.spread (c : Callee) (names : List (Option Name)) : Callee :=
+def Callee.spreadPack (c : Callee) (names : List (Option Name)) : Callee :=
   match c.params.findIdx? (·.2.kind == .variadic) with
   | none => c
   | some i =>
@@ -46,7 +55,24 @@ def Callee.spread (c : Callee) (names : List (Option Name)) : Callee :=
     let params := spreadFormals names c.params
     let all := c.cand.fd.params.flatMap fun p =>
       if isPack p.name then ((params.drop i).take n).map (·.1) else [p]
-    { c with cand := ⟨c.copy n, { c.cand.fd with params := all }⟩, params, size := some n }
+    { c with cand := ⟨c.copy c.cand.name n, { c.cand.fd with params := all }⟩, params, size := some n }
+
+/-- The declaration that a call whose arguments have the names `names` runs, if
+it runs `c`: the copy for the arguments that its `**k` takes, or, for `**e`, the one that
+takes a dictionary (#1917), and then that for those of `*xs` (`Callee.spreadPack`). -/
+def Callee.spread (c : Callee) (names : List (Option Name)) : Callee :=
+  match c.params.getLast?, c.cand.fd.params.getLast? with
+  | some (_, ⟨_, .keywords, _⟩), some k =>
+    let spare := spareKeywords (c.params.map (·.2)) names
+    if spare.isEmpty && names.contains (some keywordsMark) then
+      let k : Param × Formal := (k, ⟨keywordsMark, .keyword, none⟩)
+      { c with params := c.params.dropLast ++ [k], keywords := some 1 }.spreadPack names
+    else
+      let params := spreadKeywords names c.params
+      let slots := (params.drop (c.params.length - 1)).map (·.1)
+      let cand : Candidate := ⟨c.keyed c.cand.name spare, { c.cand.fd with params := c.cand.fd.params.dropLast ++ slots }⟩
+      { c with cand, params, keywords := some spare.length }.spreadPack names
+  | _, _ => c.spreadPack names
 
 /-- The parameters of `c`, each with what `filled` gives for it, in the order in
 which a call converts and copies its arguments: those for `*xs` come before the
@@ -55,10 +81,13 @@ def Callee.packFirst (c : Callee) (filled : List (Option Nat)) : List ((Param ×
   Core.packFirst (·.1.1.name) c.receiver (c.params.zip filled)
 
 /-- The parameters `ps` of the declaration that `key` names in
-`Program.defaults`, each with what a call sees of it. -/
+`Program.defaults`, each with what a call sees of it. The type of `**k: X` is that of
+one of its values. -/
 def formalParams (prog : Program) (key : Name) (ps : List Param) : List (Param × Formal) :=
-  (ps.filter (·.conv != .out)).zip
-    (formals ((prog.markers.lookup key).getD {}) ((prog.defaults.lookup key).getD []) ps)
+  let m := (prog.markers.lookup key).getD {}
+  let ps := m.pack.elim ps fun (i, _) => packWritten (·.name) i ps
+  let ps := m.keywords.elim ps fun t => ps.dropLast ++ (ps.getLast?.map fun k => { k with ty := t }).toList
+  (ps.filter (·.conv != .out)).zip (formals m ((prog.defaults.lookup key).getD []) ps)
 
 /-- Whether the default value `e` is one that is inferred as an argument is: no
 literal, and no `None`. -/
@@ -70,10 +99,10 @@ def computedValue : Expr → Bool
 /-- Whether a call by position of one of the declarations `cs` must be bound
 too: one has a parameter that such a call may not fill, or, among several,
 one that it may leave out, or one whose default value is inferred as an
-argument is (`computedValue`, #1689). -/
+argument is (`computedValue`, #1689), or takes any number of arguments. -/
 def marked (cs : List Callee) : Bool :=
-  cs.any fun c => c.brackets > 0 || c.params.any fun (_, p) =>
-    p.kind == .keyword || p.kind == .variadic || cs.length > 1 && p.default.isSome || p.default.any computedValue
+  cs.any fun c => c.brackets > 0 || c.size.isSome || c.params.any fun (_, p) =>
+    p.kind == .keyword || p.kind == .variadic || p.kind == .keywords || cs.length > 1 && p.default.isSome || p.default.any computedValue
 
 /-- The declarations that a call of the free function `f` may run. -/
 def funCallees (prog : Program) (f : Name) : List Callee :=
@@ -85,7 +114,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   cands.map fun c =>
     let key := (decodeInstance c.name).elim c.name (·.1)
     let m := (prog.markers.lookup key).getD {}
-    { cand := c, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic }
+    { cand := c, params := formalParams prog key c.fd.params, brackets := m.brackets, generic := m.generic, size := m.pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, the receiver among their parameters. -/
@@ -95,7 +124,9 @@ def methodCallees (prog : Program) (s m : Name) : List Callee :=
     | cs => cs
   let key (n : Name) := s ++ "." ++ n
   let static := (findStruct prog s).any (·.statics.contains m)
-  cands.map fun c => { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !static }
+  cands.map fun c =>
+    let pack := (prog.markers.lookup (key c.name)).bind (·.pack)
+    { cand := c, params := formalParams prog (key c.name) c.fd.params, receiver := !static, size := pack.map (·.2) }
 
 /-- The declarations that a call of the method `m` of the struct `s` may
 run, where `views` gives the archetype that `s` stands for, if any: the
@@ -117,7 +148,9 @@ def initCallees (prog : Program) (sd : StructDecl) : List Callee :=
   let written := sd.earlierInits ++ sd.init.toList
   (initCandidates prog sd).zipIdx.map fun (c, i) => {
     cand := c
-    copy := initCopy sd sd.name ((overloadIndex c.name).getD 0)
+    copy := fun f n => initCopy sd sd.name ((overloadIndex f).getD 0) n
+    keyed := fun f keys => initCopy sd sd.name ((overloadIndex f).getD 0) (keysNumber keys)
+    size := ((prog.markers.lookup (overloadName (sd.name ++ ".__init__") i)).bind (·.pack)).map (·.2)
     params := match written[i]? with
       | some fd => formalParams prog (overloadName (sd.name ++ ".__init__") i) fd.params
       | none => formalParams prog "" c.fd.params }

@@ -135,17 +135,21 @@ def fnParamsText (before : Option ParamKind) : FnParams → String
       | _, _ => ""
     let conv := paramConvText c first
     let named := match x with
-      | some x => x ++ ": "
+      | some x => bareName x ++ ": "
       | none => ""
     let default := (p.default.bind defaultText?).elim "" (" = " ++ ·)
-    let star := if p.kind == .keyword && before != some .keyword then "*, " else ""
+    let star := if p.kind == .keyword && before != some .keyword && before != some .variadic then "*, " else ""
     let next := ps.formals.head?.map (·.kind)
     let slash := if p.kind == .positional && next != some .positional &&
-      (x.isSome || next.isSome) then ", /" else ""
+      (x.isSome || ps.formals.head?.any fun q => q.kind != .keywords || q.name != "") then ", /" else ""
     let rest := match ps with
       | .nil => ""
       | ps => ", " ++ fnParamsText (some p.kind) ps
-    star ++ conv ++ named ++ tyText t ++ default ++ slash ++ rest
+    let many := match p.kind with
+      | .variadic => "*"
+      | .keywords => keywordsMark
+      | _ => ""
+    star ++ conv ++ many ++ named ++ tyText t ++ default ++ slash ++ rest
 end
 
 end MojoGrimoire.Print

@@ -2,6 +2,7 @@ import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
+import MojoGrimoire.Core.Pack
 
 /-!
 The arguments in brackets of a declaration with parameters (#1814), as in
@@ -95,7 +96,8 @@ def wholeArg {α : Type} (p : P α) : P (Except SyntaxError α) := do
     else pure (.error ⟨st.toks.head?.elim 0 (·.line), "expected `]`"⟩)
 
 /-- Reads one argument in brackets, with `value` and `type` as the readers of
-a value and of a type. -/
+a value and of a type. `*x` gives all that a parameter `*x` stands for
+(`unpackCall`, #1917). -/
 def bracketArg (value : P Expr) (type : P Ty) : P BracketArg := do
   let x ← match ← peek, ← peek2 with
     | some (.ident x), some (.sym "=") => do let _ ← next; let _ ← next; pure (some x)
@@ -104,6 +106,10 @@ def bracketArg (value : P Expr) (type : P Ty) : P BracketArg := do
   | some (.sym "*"), some (.sym ",") | some (.sym "*"), some (.sym "]") =>
     let _ ← next
     return (x, .place (.var "*"))
+  | some (.sym "*"), _ =>
+    let _ ← next
+    if x.isSome then fail "expected an expression"
+    return (none, .call unpackCall [← value])
   | some (.sym "..."), _ =>
     if x.isSome then fail "expected an expression"
     let _ ← next
@@ -131,7 +137,7 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 
 /-- The generic types of the library that a file names only once it imports
 them. -/
-def importedGenerics : List Name := ["Set", "DictEntry", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
+def importedGenerics : List Name := ["Set", "DictEntry", "StringDict", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
   "LinkedList", "BinaryHeap", "BitSet", "Atomic"] ++ importedOwners
 
 /-- The generic types that the parser reads applied to type arguments

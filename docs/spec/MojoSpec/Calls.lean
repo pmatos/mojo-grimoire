@@ -5,10 +5,14 @@ import MojoSpec.Check.Binding
 import MojoSpec.Parse.GenericArgs
 import MojoSpec.Parse.BoundCalls
 import MojoSpec.Parse.Callees
+import MojoSpec.Parse.CallShapes
+import MojoSpec.Parse.KeywordPacks
 import MojoSpec.Parse.Keywords
 import MojoSpec.Parse.PackBody
+import MojoSpec.Parse.PackSyntax
 import MojoSpec.Parse.Packs
 import MojoSpec.Parse.Subscripts
+import MojoSpec.Parse.VariadicValues
 import MojoSpec.Parse.BindCalls
 
 open Verso.Genre Manual
@@ -45,6 +49,14 @@ of the parameters. The later chapters only know such calls.
 {includeReadable "." MojoGrimoire.Parse.PackBody "The body of a function with any number of arguments" MojoSpec.Parse.PackBody (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Packs "Copies of functions with any number of arguments" MojoSpec.Parse.Packs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CallShapes "The calls of a program" MojoSpec.Parse.CallShapes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.KeywordPacks "Functions that take arguments by other names" MojoSpec.Parse.KeywordPacks (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.PackSyntax "Parameters of a function type" MojoSpec.Parse.PackSyntax (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.VariadicValues "Function values that take any number of arguments" MojoSpec.Parse.VariadicValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
 

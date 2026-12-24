@@ -108,6 +108,11 @@ def bytes (h : Hasher) (bytes : ByteArray) : Hasher :=
 /-- Take the UTF-8 bytes of a text. -/
 def text (h : Hasher) (s : String) : Hasher := h.bytes s.toUTF8
 
+/-- The hash of the name of an argument, by which a dictionary of a function's
+`**k` finds its value (#1917): FNV-1a on the UTF-8 bytes. -/
+def ofKeyword (s : String) : UInt64 :=
+  s.toUTF8.foldl (fun h b => (h ^^^ b.toUInt64) * 1099511628211) 14695981039346656037
+
 /-- Take a set whose elements have the hashes `hashes`: their exclusive or,
 which no order changes, is one part. -/
 def elements (h : Hasher) (hashes : List UInt64) : Hasher :=

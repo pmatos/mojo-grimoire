@@ -22,8 +22,8 @@ member `x` of its own, which always comes first. -/
 def answersName (prog : Program) (t : Option Ty) (x : Name) : Bool :=
   match t with
   | some (.struct s) => (findStruct prog s).any fun sd =>
-      (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
-        (fieldTy sd x).isNone && !sd.methods.any (baseName ·.name == x)
+      (fieldTy sd x).isNone && (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
+        !sd.methods.any (baseName ·.name == x)
   | _ => false
 
 /-- Whether the index `i` of a place is known before the program runs: a

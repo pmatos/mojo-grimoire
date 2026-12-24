@@ -111,10 +111,24 @@ def askedMethod? (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : 
   guard (conformsTo prog t (if f == "next" then "Iterator" else "Iterable"))
   return bindMethod prog env (iteratedPlace ("$ref$" ++ f) a) (if f == "next" then "__next__" else "__iter__") []
 
+/-- The place and the method that the call `p.m(…)` calls: when `m` is a field whose struct has a `__call__`
+that takes any number of arguments, that method of `p.m` (#1917). -/
+def calledField (prog : Program) (env : TyEnv) (p : Place) (m : Name) : Place × Name :=
+  let same := (p, m)
+  if (boundName? m).isSome || !prog.structs.any (·.fields.any (·.1 == m)) then same else
+  match (inferPlace prog env p).ty with
+  | some t@(.struct s) =>
+    if (declaredMethod prog (some t) m).isSome || (viewCallees prog [] s m).length != 0 then same else
+    match declaredMethod prog (fieldOf prog t m).toOption "__call__" with
+    | some (u, fd) => if fd.params.any (isPack ·.name) || ((prog.markers.lookup (u ++ ".__call__")).bind (·.keywords)).isSome then
+        (.field p m, "__call__") else same
+    | none => same
+  | _ => same
+
 /-- The call of the value `c`, whose own calls are bound, as are those of its
 arguments `args`: of the method `__call__` when its struct has several, one with
 parameters in brackets, or one that may be left an argument (#2047), and else of
-the value (`bindValueCall`, `bindCall`). -/
+the value (`bindReceiver`, `bindCall`). -/
 def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
   let t := (inferExpr prog env .unknown c).2
   let cs := match t with
@@ -127,7 +141,7 @@ def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Ex
     bindMethod prog env p "__call__" args
   else match c with
     | .place (.var f) => bindCall prog env f args
-    | c => bindValueCall prog env c args
+    | c => bindReceiver prog env c args
 
 mutual
 /-- The place `p` with the calls in it bound. -/
@@ -169,7 +183,9 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     -- With no method `m`, what its struct answers to the name is called.
     if answersName prog (inferBase prog env p).ty m && !m.startsWith "__" then
       bindCalled prog env (readIndices prog env (.index p (attributeIndex m))) args
-    else bindMethod prog env p m args
+    else
+      let (p, m) := calledField prog env p m
+      bindMethod prog env p m args
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>

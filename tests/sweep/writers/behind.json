@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/writers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "writers/ch_dict": 2056,
-    "writers/ch_set": 2056,
     "writers/ch_tstr": 2056,
     "writers/eo_own_trait_both": 2056,
     "writers/eo_own_trait_req": 2056,

@@ -388,17 +388,16 @@ def templateParts (fuel : Nat) (before : String) : P (List Expr) :=
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a
-subscript up to its `]` (#1740). `*e` gives all values of `*xs` (#1917). -/
+subscript up to its `]` (#1740, `argument`). -/
 def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr) :=
   match fuel with
   | 0 => fail "a list too long"
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
-    let unpacked ← pure x?.isNone <&&> acceptSym "*"
-    let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
-    let e := if unpacked then .call unpackCall [e] else x?.elim e (keywordArg · e)
-    if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
+    let named := x?.toList.filter (· != valuesMark)
+    let e := argument x? (← if close == "]" && !(named.erase keywordsMark).isEmpty then keywordIndex n else expr n)
+    if ← acceptSym "," then pure (e :: (← argList n (named ++ seen) close))
     else
       expectSym close
       pure [e]

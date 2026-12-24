@@ -31,7 +31,7 @@ In a copy of a generic function with `*xs`, those types can be ones that only th
 inferred program has. The type of the name of a type is declared where a program first uses such a value.
 :::
 
-:::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.roundLimit
+:::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.declareTypes MojoGrimoire.Parse.roundLimit
 *Definition: the declarations that a program needs.* The types of tuples and
 the choices of places that a program uses follow from the types of its
 expressions, and the type of an expression can depend on such a declaration,
@@ -46,9 +46,11 @@ MojoGrimoire.Parse.pickDecl? 9164899505229453107
 
 MojoGrimoire.Parse.declarePick 9323268851093515533
 
-MojoGrimoire.Parse.inferRounds 17411390624191120806
+MojoGrimoire.Parse.inferRounds 5554794169444771792
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
 MojoGrimoire.Parse.functionDecl? 7041634258523769499
+
+MojoGrimoire.Parse.declareTypes 16284161906289490473
 ```

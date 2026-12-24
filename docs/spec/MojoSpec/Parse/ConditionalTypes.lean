@@ -49,6 +49,22 @@ Two pointers to one type of value give a pointer that may point to what either
 does, and can change its target only when both can.
 :::
 
+:::readable MojoGrimoire.Parse.functionArm? MojoGrimoire.Parse.armsTy
+*Rule: functions as arms.* The name of a function has a type of its own, which tells the names and the default
+values of its parameters. It converts to a type `def(…) thin`, but no value of such a type converts to it. So
+beside another value it gives the conditional the type of that value. The names of two functions give a type when the
+names and default values of their parameters agree, when only one of them may raise, or when a type is expected to which both
+convert:
+
+```
+def f(a: Int): ...
+def g(b: Int): ...
+
+var h: def(Int) thin -> None = f if c else g
+var k = f if c else g  # error
+```
+:::
+
 :::readable MojoGrimoire.Parse.truthTest
 *Definition: the test of a condition.* The condition of a conditional is
 tested as that of an `if` is: a value that is no `Bool` gives the result of
@@ -75,7 +91,6 @@ the two places. Elsewhere it stays a conditional, with the type of its arms.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.ArmTy 7722033421151984872
 
 MojoGrimoire.Parse.ArmTy.ty 17064295628604679330
@@ -96,5 +111,9 @@ MojoGrimoire.Parse.TyEnv.namesStorage 4182632393019395239
 
 MojoGrimoire.Parse.TyEnv.picked 8164939392928784747
 
-MojoGrimoire.Parse.TyEnv.conditional 11307508463737728226
+MojoGrimoire.Parse.TyEnv.conditional 15768881719698224457
+
+MojoGrimoire.Parse.functionArm? 13327366558156344734
+
+MojoGrimoire.Parse.armsTy 15727548989159506491
 ```

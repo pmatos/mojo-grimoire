@@ -27,9 +27,18 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 def unnamedRepr : Name := "$repr"
 
 /-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
-the type that the argument of `packHeadCall` tells (#1917). -/
+the type that the argument of `packHeadCall` tells, or of `*a: *Ts`, whose name
+and types its arguments tell (#1917). -/
 def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
   guard (f == packHeadCall)
+  if let some (.str name, _) := args.get.head? then
+    let texts := args.get.tail.map fun (_, t) => match t with
+      | some (.array t _) => reprHead prog t
+      | _ => none
+    return if texts.all (·.isSome) then
+        let s := s!"{name}[{", ".intercalate (texts.map (·.getD ""))}]"
+        (.str s, some (.str s))
+      else (.call unnamedRepr [], some .string)
   let some (.array t _) := args.get.head?.bind (·.2) | none
   match reprHead prog t with
   | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
@@ -119,7 +128,7 @@ def headPieces (prog : Program) (t : Ty) (name : String) : List String :=
     | some "BitSet", [(_, some n)] => applied "BitSet" ["", toString n]
     | some "Set", [(u, _)] => applied "Set" ("" :: named u ++ ["", ", ", "Hasher", "=", "", hashBuilderText, ""])
     | some g, _ =>
-      let known := ["Optional", "Tuple", "Dict", "Deque", "LinkedList", "Counter", "Variant", sharedOwner, singleOwner]
+      let known := ["Optional", "Tuple", "Dict", "StringDict", "Deque", "LinkedList", "Counter", "Variant", sharedOwner, singleOwner]
       if known.contains g then types g args else [name]
     | none, _ => [name]
   | _ => [name]
@@ -154,9 +163,10 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
       let n ← typeNumber? n
       pure (reprPartsSource (head ++ ["(", ""]) ((List.range n).map fun k => ([], some s!"[{k}]")) ["", ")"],
         parts (List.replicate n t))
-    else if genericOf? s == some "Dict" then
+    else if isDictTy t then
+      let args ← appliedArguments prog s
       pure (reprTableSource head ["R0(x._entries[j].key, w)", "w._writeOne(\": \")", "R1(x._entries[j].value, w)"],
-        parts (← appliedArguments prog s))
+        parts (if isKeywordDictTy t then .string :: args else args))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head ["w._writeOpen()", "R0(x._entries[j], w)", "w._writeClose()"], parts (← appliedArguments prog s))
     else if ownsValue s then

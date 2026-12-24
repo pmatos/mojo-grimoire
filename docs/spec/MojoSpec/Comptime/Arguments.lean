@@ -13,6 +13,7 @@ open MojoSpecSite
 :::readable MojoGrimoire.Comptime.inferFrom
 *Rule: arguments tell parameters.* The arguments of a call are taken in order, each
 with the type of the parameter that it fills, and each tells what its type tells.
+For `*a: *Ts`, each argument gives `*Ts` one more type.
 :::
 
 :::readable MojoGrimoire.Comptime.matchConverted MojoGrimoire.Comptime.matchOrConvert
@@ -75,6 +76,11 @@ use the parameters before it. Then each claim after `where` must hold for these
 values, or be proved from the claims that are known where the call stands. It may ask for
 the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
+
+A parameter `*ns: Int` or `*Ts: K` takes all the arguments in brackets that the
+others leave, and there may be none. In `g[*ns]` it takes what a parameter of that
+kind stands for where the call is. This must then be all: `g[5, *ns]` is
+`badUnpack`, and so is `*ns` for a single parameter.
 :::
 
 ```pins
@@ -82,11 +88,11 @@ MojoGrimoire.Comptime.libraryName 12153364278985541004
 
 MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
 
-MojoGrimoire.Comptime.inferFrom 12693875774800899054
+MojoGrimoire.Comptime.inferFrom 4905230098194480372
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
-MojoGrimoire.Comptime.filledBy 10468265160238593189
+MojoGrimoire.Comptime.filledBy 5485096787225968947
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
@@ -98,9 +104,9 @@ MojoGrimoire.Comptime.checkBounds 8186311420032819205
 
 MojoGrimoire.Comptime.argumentFor 13543548026390769616
 
-MojoGrimoire.Comptime.bindParams 7608086899680764034
+MojoGrimoire.Comptime.bindParams 1324607291473343222
 
-MojoGrimoire.Comptime.inferDefaults 9311882428155651342
+MojoGrimoire.Comptime.inferDefaults 8297682441976373095
 
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
 
@@ -112,5 +118,5 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 13380245709478532508
+MojoGrimoire.Comptime.givenValues 2655983684306048800
 ```

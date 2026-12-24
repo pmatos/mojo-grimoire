@@ -1,4 +1,5 @@
 import MojoGrimoire.Parse.AllocationCalls
+import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.LoopElse
 import MojoGrimoire.Parse.TupleTypes
 import MojoGrimoire.Core.Conditional
@@ -66,6 +67,18 @@ def declarePick (q prog : Program) (f : Name) : Program :=
       funs := prog.funs ++ [fd]
       order := if prog.order.isEmpty then [] else prog.order ++ [.func prog.funs.length] }
 
+/-- The program `prog` with the library's types and tuples `names`, which `q`, what inference
+made of it, uses, declared. These may name the archetypes of the copies of functions with `*xs` or
+`**k` (#1917), which only `q` has: then their overloaded methods take their internal names here,
+where these archetypes are known. -/
+def declareTypes (q prog : Program) (names : List Name) : Program :=
+  let beside := q.structs.filter fun sd => sd.archetype && !prog.structs.any (·.name == sd.name)
+  let next := names.foldl (declareTuple beside (q.structs.length + 64)) prog
+  if beside.isEmpty then next else
+    let n := prog.structs.length
+    let named := renameOverloads { next with structs := next.structs ++ beside }
+    { next with structs := next.structs.take n ++ (named.structs.drop n).take (next.structs.length - n) }
+
 /-- The rounds of inference that find the declarations that a program needs
 at most (`inferRounds`). -/
 def roundLimit : Nat := 64
@@ -78,7 +91,7 @@ def inferRounds (infer : Program → Program) (prog : Program) : Nat → Program
   | 0 => (prog, joinLoopElses (infer prog))
   | fuel + 1 =>
     let q := infer prog
-    let next := (programTuples q).foldl (declareTuple (q.structs.length + 64)) prog
+    let next := declareTypes q prog (programTuples q)
     let next := (programCallNames q).foldl (declarePick q) next
     if next.structs.length == prog.structs.length && next.funs.length == prog.funs.length then (prog, joinLoopElses q)
     else inferRounds infer next fuel

@@ -159,6 +159,24 @@ struct Pairs:
         return entry^
 "
 
+/-- What the dictionary of a function's `**k` has in another way (#1917): its keys
+have a hash of their own. -/
+def keywordDictSource : String := "
+struct Pairs:
+    def _hash(self, key: K) -> Int:
+        return _keywordHash(key)
+"
+
+/-- What it has whose values can be copied. -/
+def foundKeywordSource : String := "
+struct Pairs:
+    def find(self, key: K) -> Maybe:
+        var i = self._find(key, self._hash(key))
+        if i < 0:
+            return None
+        return self._entries[i].value.copy()
+"
+
 /-- What a dictionary has whose values can be copied. -/
 def lookedUpDictSource : String := "
 struct Pairs:
@@ -186,12 +204,13 @@ struct Pairs:
         var result = Pairs()
         result._table = _tableNew(len(keys))
         for i in range(len(keys)):
-            var key = keys[i].copy()
-            var value = values[i].copy()
-            var storedKey = key.copy()
-            var storedValue = value.copy()
-            _ = key^
-            _ = value^
+            var built = Entry(keys[i].copy(), values[i].copy())
+            var given = built^
+            var taken = given^
+            var pair = taken^
+            var storedKey = pair.key.copy()
+            var storedValue = pair.value.copy()
+            _ = pair^
             result.__setitem__(storedKey^, storedValue^)
         _ = values^
         _ = keys^

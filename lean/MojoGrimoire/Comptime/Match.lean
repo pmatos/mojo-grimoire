@@ -33,6 +33,14 @@ the elements of `[]` is none. -/
 def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
   if f.names.contains x && (f.got.lookup x).isNone && !(m matches .type .unknown) then { f with got := f.got ++ [(x, m)] } else f
 
+/-- `t` as the type of one more argument for `*a: *x`, unless `x` is not open. -/
+def Found.addToPack (f : Found) (x : Name) (t : Ty) : Found :=
+  if !f.names.contains x then f else
+  let ts := match f.got.lookup x with
+    | some (.types _ ts _) => ts
+    | _ => []
+  { f with got := f.got.filter (·.1 != x) ++ [(x, .types x (ts ++ [t]) [])] }
+
 /-- The parameter that the name `x` in the type of an argument is: `n`, or
 `Self.n` in a struct. -/
 def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x

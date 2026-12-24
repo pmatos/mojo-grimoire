@@ -232,7 +232,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call f args =>
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
-    else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else if let some x := keywordName? f then (if x == keywordsMark then x else x ++ "=") ++ argsText args
     else if f == setCall then "{" ++ argsText args ++ "}"
     else if f == counterCall then "Counter(" ++ argsText args ++ ")"
     else if f == dequeCall then "Deque(" ++ argsText args ++ ")"

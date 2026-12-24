@@ -96,11 +96,11 @@ MojoGrimoire.Parse.writeTexts 17698053063746576333
 
 MojoGrimoire.Parse.reprRowSource 4042749113359313855
 
-MojoGrimoire.Parse.headPieces 6986003811889960950
+MojoGrimoire.Parse.headPieces 2083345439961942975
 
-MojoGrimoire.Parse.reprWriterSource 9867204746591110505
+MojoGrimoire.Parse.reprWriterSource 1721334975783302771
 
-MojoGrimoire.Parse.packHead 13443318832944995561
+MojoGrimoire.Parse.packHead 15315667468061630206
 
 MojoGrimoire.Parse.reprCasesSource 3539119652991409981
 

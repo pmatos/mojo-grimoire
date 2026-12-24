@@ -117,6 +117,12 @@ with more than three it has three, so that a wrong number of arguments is
 rejected against them.
 :::
 
+:::readable MojoGrimoire.Check.preludeParents
+*Definition: the parents of the prelude's traits.* `Comparable` inherits `Equatable`,
+and `KeyElement` inherits `Movable`, `Hashable` and `Equatable`. No other trait of
+the prelude has parents here.
+:::
+
 :::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits
 *Table: the traits of types of the prelude.* Every number type, `Bool`, `String`, `Error` and `StaticString`
 can be copied implicitly, moved, destroyed and printed. All but `Error` can be compared for equality, hashed,
@@ -152,6 +158,8 @@ MojoGrimoire.Check.rangeParams 2093361510422822175
 MojoGrimoire.Check.collectionGenerics 7829976781977749263
 
 MojoGrimoire.Check.preludeStructs 18237303522838464356
+
+MojoGrimoire.Check.preludeParents 3583723366912359485
 
 MojoGrimoire.Check.intTraits 13516554495937027151
 

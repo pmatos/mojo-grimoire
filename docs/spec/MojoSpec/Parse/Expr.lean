@@ -176,7 +176,7 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 9106749715037130520
+MojoGrimoire.Parse.argList 4514104726805010534
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 

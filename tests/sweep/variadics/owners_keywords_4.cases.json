@@ -1,0 +1,4 @@
+{"template": "owners_top.template", "cases": [
+{"name": "ke_lit", "statements": ["def main() raises:\n    var d = {\"a\": MV(1), \"b\": MV(2)}\n    print(len(d))"], "outcome": "finished", "stdout": ["new 1", "new 2", "move 1", "move 2", "copy 1", "move 101", "move 101", "move 101", "move 101", "copy 101", "del 101", "move 201", "move 201", "copy 2", "move 102", "move 102", "move 102", "move 102", "copy 102", "del 102", "move 202", "move 202", "del 1", "del 2", "del 202", "del 201", "2"]},
+{"name": "ke_comp", "statements": ["def main() raises:\n    var d = {i: MV(i) for i in range(3)}\n    print(len(d))"], "outcome": "finished", "stdout": ["new 0", "move 0", "move 0", "new 1", "move 1", "move 1", "new 2", "move 2", "move 2", "del 1", "del 2", "del 0", "3"]}
+]}

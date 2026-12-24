@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitOf MojoGrimoire.Comptime.readTrait
+:::readable MojoGrimoire.Comptime.thinText MojoGrimoire.Comptime.traitType? MojoGrimoire.Comptime.traitMarkers MojoGrimoire.Comptime.traitParam MojoGrimoire.Comptime.traitOf MojoGrimoire.Comptime.readTrait
 *Definition: the trait of a function type.* `def(Int) -> Int`, without `thin`, is
 a trait. It promises the call that the type describes, and that its values can be
 moved and destroyed. `F: def() & Copyable` asks for a copy too.
@@ -38,7 +38,7 @@ MojoGrimoire.Comptime.thinText 6169799324351638182
 
 MojoGrimoire.Comptime.traitType? 11680690473843793066
 
-MojoGrimoire.Comptime.traitOf 203963315332486222
+MojoGrimoire.Comptime.traitOf 5719247325481777250
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 
@@ -48,7 +48,7 @@ MojoGrimoire.Comptime.callTypes 16891459871180580026
 
 MojoGrimoire.Comptime.meets 9112301893068217772
 
-MojoGrimoire.Comptime.traitMarkers 10257097360831373496
+MojoGrimoire.Comptime.traitMarkers 15485539373256033940
 
 MojoGrimoire.Comptime.callParams 13168897727438395522
 
@@ -63,4 +63,6 @@ MojoGrimoire.Comptime.calledNames 3531964384330283691
 MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 
 MojoGrimoire.Comptime.ownArgs 18239551223877081781
+
+MojoGrimoire.Comptime.traitParam 13309020182023050972
 ```

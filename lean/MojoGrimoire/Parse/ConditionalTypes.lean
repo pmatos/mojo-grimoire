@@ -21,6 +21,11 @@ A type is expected by a `var` with a type, an assignment, a `return`, and
 an element of a list or tuple literal that has one itself. Nothing is
 expected by an argument, an operand or an arm of another conditional.
 
+The name of a function has a type of its own, which tells the names and the default values of its
+parameters and converts to a type `def(…) thin`, but no such type converts to it. So the name beside another value
+gives the type of that value. The names of two functions give one type only when these agree, or
+when one alone converts to the other, which may raise.
+
 Two pointers to one type of value give one that may point to what either does
 (#1822).
 
@@ -105,6 +110,27 @@ def mergedTy (prog : Program) (exp : Ty) (a b : ArmTy) : Option Ty :=
     if exp != .unknown && a.converts prog (.value exp) && b.converts prog (.value exp) then some exp
     else if a.alike b then some a.ty else none
 
+/-- The function whose name the arm `e`, once inferred, is (`nameValue`). -/
+def functionArm? (prog : Program) : Expr → Option FunDecl
+  | .funRef f => findFun prog f
+  | .call m [] => if m.startsWith (valueMaker "") then findFun prog (m.drop (valueMaker "").length).toString else none
+  | _ => none
+
+/-- The type of the conditional whose arms are the inferred `x` and `y`, where the type `exp` is
+expected: that of `mergedTy`, unless an arm is the name of a function. -/
+def armsTy (prog : Program) (exp : Ty) (x y : Expr × Option Ty) : Option Ty := do
+  let fits (t u : Ty) := implicitlyFits t u || (implicitInit? prog t u).isSome
+  match functionArm? prog x.1, functionArm? prog y.1, x.2, y.2 with
+  | some f, some g, some t, some u =>
+    if t == u && f.params.map (·.name) == g.params.map (·.name) then some t
+    else match t != u && fits t u, t != u && fits u t with
+      | true, false => some u
+      | false, true => some t
+      | _, _ => if exp != .unknown && fits t exp && fits u exp then some exp else none
+  | some _, none, some t, some u => if fits t u then some u else none
+  | none, some _, some t, some u => if fits u t then some t else none
+  | _, _, _, _ => mergedTy prog exp (← armTy? x) (← armTy? y)
+
 /-- The type expected of the arm `a` of a conditional that `exp` is
 expected of: that type for a list literal, and nothing otherwise. -/
 def armExpected (exp : Ty) (a : Expr) : Ty :=
@@ -156,7 +182,7 @@ def TyEnv.conditional (prog : Program) (env : TyEnv) (exp : Ty) (args : List Exp
         (.call (pickName fixed (Print.tyText t)) [truthTest prog c, a, b], some t)
       | none =>
         (.call condCall [truthTest prog c, x.1, y.1],
-          do mergedTy prog exp (← armTy? x) (← armTy? y))
+          armsTy prog exp x y)
     | es => (.call condCall (es.map (·.1)), none)
   | _ => (.call condCall args, none)
 
