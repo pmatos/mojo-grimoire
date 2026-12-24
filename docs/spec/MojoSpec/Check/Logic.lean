@@ -105,9 +105,7 @@ operands' types give, unless the type lacks the operator
 (`binaryConstraint`), and only then is what a literal operand reads late
 checked again (`recheckLiterals`), since Mojo reports a
 misfit of the types first. The test of a struct operand on the right of
-`and` or `or` is checked there, and then a test of an $`\mathsf{Int}`
-or a list is `typeMismatch` in a program that holds a constant test
-that makes code dead (`rejectFolded`).
+`and` or `or` is checked there.
 :::
 
 ```pins
@@ -131,5 +129,5 @@ MojoGrimoire.Check.copiedValue 10770873789060058375
 
 MojoGrimoire.Check.leftConvention 17194482806141811883
 
-MojoGrimoire.Check.checkedBinaryTy 12656898432597994930
+MojoGrimoire.Check.checkedBinaryTy 16732122693335235180
 ```

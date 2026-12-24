@@ -23,6 +23,12 @@ def textBinary (op : BinOp) (a b : Expr × Option Ty) : Option (Expr × Option T
   let b := given (if op == .mul then .int else .string) b
   return receiverCall a.2 (binaryMethod op) a.1 [b.1] (operator := true) (ts := [b.2])
 
+/-- Whether the operand `r` is a place that may change, of another type than
+the `mut` parameter `prm`: that takes the place itself, so no conversion
+makes it fit (#2047). -/
+def TyEnv.wrongReference (prog : Program) (env : TyEnv) (r : Expr × Option Ty) (prm : Param) : Bool :=
+  prm.conv == .mutable && env.canPass prog r.1 prm && r.2.any (!MojoGrimoire.Check.sameShape · prm.ty)
+
 /-- Short circuiting and ordinary operator resolution. A source
 method takes priority over built-in arithmetic and comparisons when
 it accepts the other operand. A String operation borrows both sides. -/
@@ -51,7 +57,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     (e matches .list .unknown _) && openLiteralTy p.ty != .unknown ||
       (typed p.ty).2.any (fitsParam prog · p) || (operandFor prog p (typed p.ty)).2 == some p.ty
   match chooseBinary prog env.resolved op ta₀ tb₀
-    (fits a₀ atA) (fits b₀ atB)
+    (fun p => !env.wrongReference prog left p && fits a₀ atA p) (fun p => !env.wrongReference prog right p && fits b₀ atB p)
     (env.canPass prog a₀) (env.canPass prog b₀)
     (fun s fd reflected => env.operatorTarget prog s fd reflected left right)
   with
@@ -64,8 +70,9 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
     let other := otherParam fd
     let prm := other.getD ⟨.read, "", .unknown⟩
     -- The receiver has its own type: only the other operand converts.
-    let a' := if !reflected then a₀ else if a matches .list .. then literalArg prm (atA prm.ty).1 else (operandFor prog prm left).1
-    let b' := if reflected then b₀ else if b matches .list .. then literalArg prm (atB prm.ty).1 else (operandFor prog prm right).1
+    let converted (r : Expr × Option Ty) := if env.wrongReference prog r prm then r.1 else (operandFor prog prm r).1
+    let a' := if !reflected then a₀ else if a matches .list .. then literalArg prm (atA prm.ty).1 else converted left
+    let b' := if reflected then b₀ else if b matches .list .. then literalArg prm (atB prm.ty).1 else converted right
     let m := fd.name
     let reads (q : Option Param) := q.any fun q => q.conv == .read || q.conv == .ref
     let sig := funSig fd true

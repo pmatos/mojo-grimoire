@@ -27,7 +27,7 @@ def callValueAt (r : Reader) (sc : Scope) (p : Place) (brackets : List BracketAr
   let args ← ownArgs sc (typeOf sc (.place p)) (← args.mapM (r.expr sc))
   if ← isOpenClosure sc p then
     if let some (.struct s) ← typeOf sc (.place p) then
-      let m ← methodOpen r sc s "__call__" brackets (args ++ (← hiddenArgs (s ++ ".__call__")))
+      let m ← methodOpen r sc s "__call__" "" (some (.place p)) brackets (args ++ (← hiddenArgs (s ++ ".__call__")))
       return .method p m (args ++ (← hiddenArgs (s ++ "." ++ m)))
   let more ← valueArgs sc p
   let named := args.any fun e => (splitKeyword e).1.isSome

@@ -240,7 +240,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
@@ -301,7 +301,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (.unknownStruct s)
+    let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)
@@ -315,21 +315,20 @@ def fieldNames (prog : Program) : Ty → List Name
 
 mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
-a number type, `Bool`, `String`, a struct of the program, a trait (`isTraitName`,
+a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
 type, #1333), a list or an array of such values but traits,
 or a function type with unnamed parameters before distinct named ones,
-whose parameter types are such types and whose result is
-one or `None` (#418), and whose `abi`, if any, names conventions (#1907). -/
+whose parameter types and whose result are such types (#418), and whose `abi`, if any, names conventions (#1907). -/
 def validTy (prog : Program) : Ty → Bool
-  | .num _ | .bool | .string | .str _ => true
+  | .num _ | .bool | .string | .str _ | .noneType => true
   | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
   | .listIter (.struct "$text") _ => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&
-      validParams prog ps && (r == .noneType || validTy prog r)
-  | .noneType | .unknown => false
+      validParams prog ps && validTy prog r
+  | .unknown => false
 
 /-- Whether each parameter of a function type has a type that a parameter
 may be declared with (`validTy`). -/

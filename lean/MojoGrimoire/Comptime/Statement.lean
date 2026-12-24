@@ -25,7 +25,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 the blocks reads. -/
 def usesOf (sc : Scope) (blocks : List (List Stmt)) : List Stmt :=
   let reads (x : Name) := blocks.any fun ss => (Stmt.blockReadsFirst x ss).1
-  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x).map (·.1)
+  let made (x : Name) := sc.within.params.any fun p => p.name == x && p.conv == .out
+  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x && !made x).map (·.1)
   xs.eraseDups.map fun x => .discard (.place (.var x))
 
 /-- A condition that is false, but not known to be before the program runs. -/
@@ -140,6 +141,15 @@ def keeping (sc : Scope) (read : M Read) : M Read := do
   pure (if done.goesOn then { done with out := done.out ++ uses, scope := uses.foldl Scope.after done.scope }
     else { done with out := uses ++ done.out })
 
+/-- The place `p` that an assignment writes. Its last step is the setter's
+alone, whatever the getter of the same part is (`placeStep`). -/
+def writtenPlace (r : Reader) (sc : Scope) (p : Place) : M Place := do
+  if (← openPart? r sc p).isNone then return ← r.place sc p
+  match p with
+  | .index q i => pure (.index (← r.place sc q) (← r.expr sc i))
+  | .field q x => pure (.field (← r.place sc q) x)
+  | p => r.place sc p
+
 /-- One step of the reading of a statement. -/
 def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   let simple (s : Stmt) : Read := { out := [s], scope := sc.after s, goesOn := !(ends 1 [s]) }
@@ -173,7 +183,9 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     | some (.value ..) | some (.family _) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
-    pure (simple (.assign (← r.place sc p) (← r.expr sc e)))
+    if let some part ← openPart? r sc p true then
+      return simple (.expr (← partCall r sc part (Print.exprText 0 (.place p)) (some e)))
+    pure (simple (.assign (← writtenPlace r sc p) (← r.expr sc e)))
   | .expr (.call "$ctassert" (c :: _)) => do
     unless ← truth r sc c do reject sc (.violatedConstraint .bool "comptime assert")
     pure { out := [], scope := sc }
@@ -182,6 +194,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       if let some m ← r.known sc p then
         -- A value or a type is no variable, so nothing changes it.
         unless m matches .dynamic do reject sc (.immutablePlace p)
+      if (← openPart? r sc p).isSome || (← openPart? r sc p true).isSome then
+        outside "an operator that changes what a getter or a setter with parameters in brackets gives"
     pure (simple (.expr (← r.expr sc (.call f [.place p, e]))))
   | .expr e@(.place p) => do
     let e ← r.expr sc e

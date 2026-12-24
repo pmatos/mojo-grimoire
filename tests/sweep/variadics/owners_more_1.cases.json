@@ -1,0 +1,3 @@
+{"template": "owners_top.template", "cases": [
+{"name": "us_raise_in", "statements": ["def f(*xs: Int) raises -> Int:\n    for x in xs:\n        if x > 1:\n            raise Error(\"big\")\n    return 0\n\n\ndef main() raises:\n    print(f(1))\n    try:\n        print(f(1, 2))\n    except e:\n        print(e)"], "outcome": "finished", "stdout": ["0", "big"]}
+]}

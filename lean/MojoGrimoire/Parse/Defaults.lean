@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Traits
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Implicit
 
 /-!

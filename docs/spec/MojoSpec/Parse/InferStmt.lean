@@ -151,7 +151,7 @@ MojoGrimoire.Parse.inferSimpleStmt 1256423319293668969
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 
 MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 

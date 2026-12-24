@@ -27,6 +27,8 @@ cannot change. A name of a pattern that may not change its part refers to
 it through `$fixed[T]`, a function that gives a reference to its one argument
 through which that may not change. A function of the prelude is declared in the same way, for the
 types of the arguments of each call, and so are `repr`, `alloc` and `dealloc`.
+In a copy of a generic function with `*xs`, those types can be ones that only the
+inferred program has.
 :::
 
 :::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.roundLimit
@@ -42,9 +44,9 @@ outside this definition.
 ```pins
 MojoGrimoire.Parse.pickDecl? 9164899505229453107
 
-MojoGrimoire.Parse.declarePick 12081410486128052531
+MojoGrimoire.Parse.declarePick 249202099420033451
 
-MojoGrimoire.Parse.inferRounds 17401497815837841104
+MojoGrimoire.Parse.inferRounds 17411390624191120806
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 

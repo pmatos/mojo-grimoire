@@ -124,8 +124,8 @@ inductive FieldPath (prog : Program) : Ty → List Step → Ty → Prop where
 
 /-- Following a path of fields from a whole value reaches a whole value of
 the type the path leads to. -/
-theorem WholeValue.get {prog : Program} {t u : Ty} {path : List Step} (typed : FieldPath prog t path u) :
-    {v : Value} → WholeValue prog t v → ∃ w, v.get path = some w ∧ WholeValue prog u w := by
+theorem WholeValue.part {prog : Program} {t u : Ty} {path : List Step} (typed : FieldPath prog t path u) :
+    {v : Value} → WholeValue prog t v → ∃ w, v.part path = some w ∧ WholeValue prog u w := by
   induction typed with
   | nil => intro v h; exact ⟨v, rfl, h⟩
   | @field s sd f t u rest found declared tail ih =>
@@ -136,6 +136,6 @@ theorem WholeValue.get {prog : Program} {t u : Ty} {path : List Step} (typed : F
       cases found.unique found'
       obtain ⟨w, look, whole⟩ := fields.lookup declared
       obtain ⟨w', get, whole'⟩ := ih whole
-      exact ⟨w', by simp [Value.get, look, get], whole'⟩
+      exact ⟨w', by simp [Value.part, look, get], whole'⟩
 
 end MojoGrimoire.Soundness

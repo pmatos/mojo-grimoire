@@ -20,7 +20,10 @@ page has the evidence.
   (`getterFor`, `setterFor`).
 - **Overloads.** `__getitem__`, `__setitem__`, `__getattr__` and `__setattr__`
   may have overloads or a type parameter (`TyEnv.getterCall`,
-  `TyEnv.setterCall`). `a[i] op= v` with several setters is left for later.
+  `TyEnv.setterCall`). In a program with compile-time code the pass finds the
+  declaration when one has parameters in brackets, and calls its instance
+  (`openPart?`, `partCall`); `a[i] op= v` is then outside the subset. It is
+  left for later with several setters too.
 - **A reference to what a getter gives.** `ref r = a[i]` holds the value in a
   temporary, when the getter returns no reference, and a number has no place to
   refer to: `escapingReference`.
@@ -33,4 +36,4 @@ page has the evidence.
 
 Left for later: a slice beside other indices, `a[] = v` by a setter,
 `__getitem_param__` and `__getattr_param__`, static special methods called on a
-value, `*args` in them, and `Indexer`.
+value, `*args` in a setter, and `Indexer`.

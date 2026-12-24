@@ -24,7 +24,7 @@ initializer declared `raises`, or an operation on a text that may
 (`StringOp.raises`), such as a number read from it. Any other built-in
 function returns. -/
 def callRaises (prog : Program) (f : Name) : Bool :=
-  f == "$raise" ||
+  if raisingCallee f then true else if f == catchCall || f == caughtCall then false else
   match findCallee prog f, calleeStruct prog f with
   | some fd, _ => fd.raises
   | none, some sd => sd.init.any (·.raises)

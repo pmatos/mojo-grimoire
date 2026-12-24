@@ -1,20 +1,8 @@
 {
   "note": "Probes of tests/sweep/own-operators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "own-operators/am_none": 2047,
-    "own-operators/am_where_refl": 2047,
     "own-operators/er_sub_order2": 2047,
-    "own-operators/gen_rhs_ov": 2047,
-    "own-operators/gen_struct": 2047,
     "own-operators/ia_expr": 2047,
-    "own-operators/is_none": 2047,
-    "own-operators/random_13": 2047,
-    "own-operators/random_16": 2047,
-    "own-operators/random_21": 2047,
-    "own-operators/random_24": 2047,
-    "own-operators/random_3": 2047,
-    "own-operators/random_36": 2047,
-    "own-operators/static_op": 2047,
-    "own-operators/variadic_op": 2047
+    "own-operators/static_op": 2047
   }
 }

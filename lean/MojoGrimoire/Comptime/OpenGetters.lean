@@ -1,0 +1,60 @@
+import MojoGrimoire.Comptime.Choice
+
+/-!
+Which subscripts and attributes a method with parameters in brackets answers,
+in a program with compile-time code (#2047): `q[i]` is `q.__getitem__(i)` and
+`q.x` is `q.__getattr__("x")`, whose arguments give the parameters.
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- Whether some method of the program named `m`, or an initializer, has
+parameters in brackets. -/
+def isOpenMethod (m : Name) : M Bool := do
+  let p := (← get).source
+  let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
+  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
+
+/-- A part of a value that a method reads or writes, with the struct of the
+value, the value's place and the arguments of the method before a new value. -/
+structure Part where
+  struct : Name
+  owner : Place
+  named : Bool
+  args : List Expr
+
+/-- The method that reads the part, or that writes it. -/
+def Part.method (p : Part) (writes : Bool) : Name :=
+  match p.named, writes with
+  | false, false => "__getitem__"
+  | false, true => "__setitem__"
+  | true, false => "__getattr__"
+  | true, true => "__setattr__"
+
+/-- The part of a value that the place `p` names, when a declaration of the
+method that reads it, or writes it (`writes`), has parameters in brackets. A
+member that the struct has is none. -/
+def openPart? (r : Reader) (sc : Scope) (p : Place) (writes : Bool := false) : M (Option Part) := do
+  let some (q, name, args) := (match p with
+    | .index q i => some (q, none, (indices? i).getD [i])
+    | .field q x => some (q, some x, [.str x])
+    | _ => none) | return none
+  let part : Part := { struct := "", owner := q, named := name.isSome, args }
+  let m := part.method writes
+  if !(← isOpenMethod m) then return none
+  match ← r.known sc q with
+  | none | some .dynamic | some (.held _) => pure ()
+  | some _ => return none
+  let q ← r.place sc q
+  let some (.struct x) ← typeOf sc (.place q) | return none
+  let some (s, _) := (← get).structs.lookup x | return none
+  let some sd ← sourceStruct? s | return none
+  let source := (← get).source
+  let declared := (sd.methods.filter (·.name == m)).zipIdx
+  if !declared.any (fun (_, k) => (signature? source (signatureKey (some s) m k)).any (· != {})) then return none
+  if name.any fun k => (sd.fields.lookup k).isSome || sd.methods.any (·.name == k) then return none
+  return some { part with struct := x, owner := q }
+
+end MojoGrimoire.Comptime

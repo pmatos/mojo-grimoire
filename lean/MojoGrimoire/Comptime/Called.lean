@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Foreign
+import MojoGrimoire.Comptime.Operators
 
 /-!
 A call of a value whose struct declares a `__call__` with parameters in
@@ -9,13 +10,6 @@ parameters from its arguments, as a method call does.
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- Whether some method of the program named `m` has parameters in brackets.
--/
-def isOpenMethod (m : Name) : M Bool := do
-  let p := (← get).source
-  let ends (key : Name) := ((key.splitOn "#").headD "").endsWith ("." ++ m)
-  pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
 
 /-- The struct of the program, as written, that the value of `p` is one of, when a call of
 it runs a method that the struct declares. A closure is none: its call passes

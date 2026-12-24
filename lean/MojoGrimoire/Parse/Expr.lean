@@ -25,13 +25,12 @@ place while it reads fields and indices; `x^`, `x.copy()`, a method call
 `x.m(…)`, a slice `x[a:b:c]` and a call `f(…)` make it an expression. A call of another term, such as `xs[0](…)` or `g()(…)`, calls
 its value (`callValue`, #418). `x^` followed by `.`
 stays a place, `transferred x`, whose fields and methods the chain goes on
-to read: the compiler reads `x^.f` as the field `f` of `x`, which it
-borrows, and `x^.m(…)` as a call on `x` that takes it only for a method
-whose `self` is `var`. The type of a literal `[…]` is left for
+to read: `x^.f` borrows the field `f` of `x`, and `x^.m(…)` takes `x` only
+for a method whose `self` is `var`. The type of a literal `[…]` is left for
 inference, and `List[T]()` is an empty list of `T`, where `T` is a type
 argument (`typeArgument`), so `List[None]` is not a list of `None`. `List[T](e₁, …, eₙ)`
 is read as a call of `List`'s initializer, which the checker
-accepts only for one argument, a list or an array of `T` that it copies
+takes only with one argument, a list or an array of `T` that it copies
 (#103), or an integer range when `T` is `Int` (#121, #239).
 
 `List.a` without `[…]` is read as a field of the name `List` when the model
@@ -41,7 +40,7 @@ of the prelude type without `[…]` is a syntax error. A local variable named
 `List` follows the ordinary rules for variables (#232).
 
 `^` after a term is binary XOR when the next token of the logical line can
-start an expression and is not `.`, and a transfer otherwise.
+start an expression and is not `.`, else a transfer.
 -/
 
 namespace MojoGrimoire.Parse
@@ -276,7 +275,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if takesLanes m && m.endsWith "]" then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if takesBrackets m then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -330,14 +329,16 @@ def primary (fuel : Nat) : P Term :=
         let t := typeArgument (← heldType (annotation n))
         let _ ← acceptSym ","
         expectSym "]"
+        if ← atVariantType then return .expr (typeValue (.list t))
         expectSym "("
         match ← argList n with
         | [] => return .expr (.list (.list t) [])
         | args =>
           return .expr (.listInit t args)
+      if let some e ← openCollection? x (argList n) (exprList n ")") then return .expr e
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
-        return .expr (← appliedCall t (exprList n ")") (argList n))
+        return ← appliedTerm x t (exprList n ")") (argList n)
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         return .expr (← pointerFrom (pointerApplied (← annotation n)) (argList n))
       if let some m := Check.layoutMethods.lookup x then
@@ -391,15 +392,16 @@ def templateParts (fuel : Nat) (before : String) : P (List Expr) :=
 
 /-- Reads the arguments of a call up to its `)`, each a positional one or
 `x=e` (`argName`), after those of the names `seen`, or the indices of a
-subscript up to its `]` (#1740). -/
+subscript up to its `]` (#1740). `*e` gives all values of `*xs` (#1917). -/
 def argList (fuel : Nat) (seen : List Name := []) (close := ")") : P (List Expr) :=
   match fuel with
   | 0 => fail "a list too long"
   | n + 1 => do
     if ← acceptSym close then return []
     let x? ← argName seen (close == "]")
+    let unpacked ← pure x?.isNone <&&> acceptSym "*"
     let e ← if x?.isSome && close == "]" then keywordIndex n else expr n
-    let e := x?.elim e (keywordArg · e)
+    let e := if unpacked then .call unpackCall [e] else x?.elim e (keywordArg · e)
     if ← acceptSym "," then pure (e :: (← argList n (x?.toList ++ seen) close))
     else
       expectSym close

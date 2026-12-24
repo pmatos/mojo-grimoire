@@ -1,6 +1,6 @@
 import MojoGrimoire.Check.HashCalls
 import MojoGrimoire.Check.SpanMembers
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.TextValues
 
 /-!

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.calledStruct? MojoGrimoire.Comptime.calledValue?
+:::readable MojoGrimoire.Comptime.calledStruct? MojoGrimoire.Comptime.calledValue?
 *Rule: parameters of `__call__`.* When the struct of $`f` declares a `__call__`
 with parameters in brackets, `f(x)` is the method call `f.__call__(x)`, whose
 arguments give the parameters. `f[3](x)` is `f.__call__[3](x)` when the struct
@@ -20,8 +20,6 @@ refers to.
 :::
 
 ```pins
-MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
-
 MojoGrimoire.Comptime.calledStruct? 11885579916595427171
 
 MojoGrimoire.Comptime.calledValue? 16095696348268000590

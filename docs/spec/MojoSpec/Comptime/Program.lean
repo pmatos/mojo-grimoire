@@ -15,14 +15,16 @@ open MojoSpecSite
 of this chapter.
 :::
 
-:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.givesMethodTypes MojoGrimoire.Comptime.usesComptime
+:::readable MojoGrimoire.Comptime.takesSome MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.givesMethodTypes MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
-type with traits as its bounds, a type parameter of a static method, an
-argument declared `Some[K]`, a statement of compile time, or a default value
-that is computed (`computedDefault`), when a call gives a method its type
-parameters in brackets, as in `a.m[Int](x)`, or when it imports a question about
-the build or has a value of `DType`. Any other program stays as it is.
+type with traits as its bounds, a type parameter of a static method, or of one
+of several functions or methods of a name whose calls are resolved
+(`resolvedName`), an argument declared `Some[K]`, a statement of compile time,
+or a default value that is computed (`computedDefault`), when a call gives a
+method its type parameters in brackets, as in `a.m[Int](x)`, or when it imports a
+question about the build or has a value of `DType`. Any other program stays as
+it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -51,17 +53,19 @@ MojoGrimoire.Comptime.reader 7597429976786301951
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 4031576795168414583
+MojoGrimoire.Comptime.usesComptime 870808835801262665
 
 MojoGrimoire.Comptime.takesSome 9081133294777348782
 
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
+MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
+
 MojoGrimoire.Comptime.openedParams 16511776607644890313
 
 MojoGrimoire.Comptime.openedDecls 7991054143555436664
 
-MojoGrimoire.Comptime.withOpened 7705889926425360763
+MojoGrimoire.Comptime.withOpened 729978143221738509
 
 MojoGrimoire.Comptime.plainTrait 16035422874630850979
 

@@ -1,7 +1,7 @@
 import MojoGrimoire.Parse.Declaration
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Parse.InputSource
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Parse.SubsetTyped
 import MojoGrimoire.Check.Operators

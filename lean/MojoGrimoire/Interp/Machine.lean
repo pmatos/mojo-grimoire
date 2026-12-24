@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Quick.Callees
 import MojoGrimoire.Check.Places
 
 /-!
@@ -94,14 +95,17 @@ def Result.narrow : Result → Result
   | .ref r => .ref r
 
 /-- A call catches its return, a loop catches its exits and a handler
-catches a raised error. A machine failure or an operation found outside
+catches a raised error, which carries its type (#1918). A machine failure or an operation found outside
 the subset during evaluation stops the whole run. -/
 inductive Signal where
   | error (e : RunError)
   | outside (what : String)
-  | raised (message : String)
+  | raised (error : Value) (type : Ty)
   | returned (r : Result)
   | exited (k : LoopExit)
+
+/-- The signal of an `Error` of the library with the text `message`. -/
+def raiseText (message : String) : Signal := .raised (.error message) builtinErrorType
 
 /-- The machine: the store, the lines printed so far, and how many more
 levels of the depth of calls are left (`nested`). -/
@@ -295,10 +299,10 @@ theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result
   simp [outResult, h]
 
 /-- Does an operation on what surrounds the run, and gives its result or its
-error. Code that runs at compile time leaves the subset. -/
+error. Code that runs at compile time has no surroundings, and fails. -/
 def onSystem {α : Type} (act : System → Answer (α × System)) : EvalM (Except FileError α) := do
   let some s ← modifyGet fun m => (m.system, { m with system := none })
-    | throw (.outside "what surrounds a run, at compile time")
+    | stuck "a use of what surrounds a run, at compile time"
   match act s with
   | .done (a, s) => modify fun m => { m with system := some s }; pure (.ok a)
   | .failed e => modify fun m => { m with system := some s }; pure (.error e)
