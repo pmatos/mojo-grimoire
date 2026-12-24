@@ -30,12 +30,13 @@ also destroy elements, so a type parameter must have the bound `Deinitable`.
 *Rule: the methods.* `xs.__add__(ys)`, `xs.__iadd__(ys)`, `xs.__mul__(n)`
 and `xs.__imul__(n)` are the operators called by name. `try_index` needs
 elements that are `Equatable`. A stop of `None` is as none given.
-`deinit_with` takes its list with its elements, so the call has to transfer
-it.
+`deinit_with` takes its list, or its array, with its elements, so the call has to
+transfer it or to be made on a new one. `clear` and `shrink` need elements that
+are `Deinitable`.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.listMethodCall 7363104432786367010
+MojoGrimoire.Parse.TyEnv.listMethodCall 12329460588859547198
 
 MojoGrimoire.Parse.TypedArg 5473650941349002676
 

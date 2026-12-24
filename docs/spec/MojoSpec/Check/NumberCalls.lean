@@ -25,7 +25,7 @@ standard library are written with them.
 
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
-`divmod`, `swap` and `hash` have one declaration each, for every type that has
+`divmod`, `swap`, `hash` and `deinit` have one declaration each, for every type that has
 what it needs, `chr` has one that takes an `Int`, and `dealloc` one that takes an
 `Allocation`. So have `count` and
 `repeat` of `std.itertools`, for two numbers and for a value that can be copied
@@ -57,21 +57,21 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 914286931921423341
+MojoGrimoire.Check.numberFunctions 17658560250827145050
 
-MojoGrimoire.Check.numberSig 13208656818749311930
+MojoGrimoire.Check.numberSig 7236106665025564624
 
-MojoGrimoire.Check.unfitSig 15253027320706023789
+MojoGrimoire.Check.unfitSig 16825792846227633388
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 5919654055108182855
+MojoGrimoire.Check.mathSig 17096241381384975491
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
 MojoGrimoire.Check.unmetMark 17589033570321219970
 
-MojoGrimoire.Check.numbersOfKind 9079523651945032414
+MojoGrimoire.Check.numbersOfKind 4535695508822559803
 
 MojoGrimoire.Check.unmetError? 4916325630157056944
 
@@ -79,5 +79,5 @@ MojoGrimoire.Check.mathSig.number 17023348537823621228
 
 MojoGrimoire.Check.mathSig.closeness 5109825852001230058
 
-MojoGrimoire.Check.codepointSig 11726289668495644609
+MojoGrimoire.Check.codepointSig 15826896385169256377
 ```

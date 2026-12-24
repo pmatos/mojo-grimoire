@@ -94,7 +94,7 @@ MojoGrimoire.Comptime.State 9660188351806850318
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
-MojoGrimoire.Comptime.stubBody 16887421511641601506
+MojoGrimoire.Comptime.stubBody 7156809465459939583
 
 MojoGrimoire.Comptime.setBody 3154066961541491113
 

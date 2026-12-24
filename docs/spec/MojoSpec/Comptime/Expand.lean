@@ -70,15 +70,15 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
+MojoGrimoire.Comptime.withStrings 17695309885062924607
+
+MojoGrimoire.Comptime.checkDeclared 13951734540722038538
+
+MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
+
+MojoGrimoire.Comptime.expand 17709519604320881024
+
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
-
-MojoGrimoire.Comptime.withStrings 2785512689537897519
-
-MojoGrimoire.Comptime.checkDeclared 18155072321647072600
-
-MojoGrimoire.Comptime.declaredTypeError 17815367768509572522
-
-MojoGrimoire.Comptime.expand 8645983326666007606
 
 MojoGrimoire.Comptime.declarationTypes 8736445164655088168
 

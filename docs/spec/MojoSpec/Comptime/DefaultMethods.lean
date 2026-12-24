@@ -25,7 +25,8 @@ calls, and the struct has none of its own there, it is `traitConformance`. It is
 no matter whether one trait inherits the other, or whether the bodies are
 alike. One default that comes by two ways is one. The default values and
 decorators of a default come with it. An initializer with a body in a trait is
-a default too.
+a default too. What dies in the body of a default is looked at in its trait
+alone, where `Self` has only what the trait gives.
 :::
 
 ```pins

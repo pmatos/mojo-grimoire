@@ -45,14 +45,16 @@ is the type of what the owners of one value share, which no program can name.
 :::
 
 :::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
-*Rule: values that must be given away.* An `Allocation` or a `ThinAllocation`
-cannot be destroyed, so its end without `dealloc` or `unsafe_leak` is a `missingExplicitDestruction`. The
-same holds for a list, an array or another type of the library that holds one.
+*Definition: values with memory of the program's own.* An `Allocation` or a
+`ThinAllocation` has such
+memory, and so does a list, an array or another type of the library that holds
+one. Neither is `Deinitable`: a program must end it with `dealloc`
+or `unsafe_leak`.
 :::
 
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
-`divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
+`divmod`, `pow`, `swap`, `deinit`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
 and `chr` are functions that a text in the language declares, once for each list of
 types of their arguments. The name of such a declaration holds these types,
 and no program can write it. The text of `sort` calls three functions that
@@ -150,11 +152,11 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 6633027757889466876
+MojoGrimoire.Core.importedOwners 6952177396526681743
 
-MojoGrimoire.Core.holdsAllocation 13309916142330368748
+MojoGrimoire.Core.holdsAllocation 17636907340420072618
 
-MojoGrimoire.Core.givenAway 7503648979187746099
+MojoGrimoire.Core.givenAway 8821763000015172781
 
 MojoGrimoire.Core.memoryFunctions 8886345776948814665
 
@@ -162,35 +164,35 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 8174392063506830660
+MojoGrimoire.Core.libraryGenerics 16940381739927116655
 
-MojoGrimoire.Core.isLibraryName 6023383146891352518
+MojoGrimoire.Core.isLibraryName 5878319338077418095
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
 MojoGrimoire.Core.functionName 293329197587072482
 
-MojoGrimoire.Core.libraryFunctions 16963145036136240091
+MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 1045976715274027941
+MojoGrimoire.Core.libraryHelpers 11099618124650057609
 
-MojoGrimoire.Core.mathFunctions 6708662531802972853
+MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 4513854158836045328
+MojoGrimoire.Core.importedFunctions 2715871517647784855
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
-MojoGrimoire.Core.buildFunctions 3297526655964589837
-
 MojoGrimoire.Core.layoutFunctions 10669106610835638716
+
+MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 13863737091576025597
+MojoGrimoire.Core.listFunctions 13359729774647695877
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 
@@ -200,7 +202,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 15823273616944479605
+MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 
@@ -208,23 +210,7 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
-MojoGrimoire.Core.layoutQuestions 14915739640497099312
-
-MojoGrimoire.Core.registerBytes 3140545889290838543
-
-MojoGrimoire.Core.questionModule 11372929149219478658
-
 MojoGrimoire.Core.neverName 7922401424129063922
-
-MojoGrimoire.Core.foreverName 13227930079751813190
-
-MojoGrimoire.Core.hiddenStmt 15885527816665204288
-
-MojoGrimoire.Core.hiddenBlock 4123545880009431601
-
-MojoGrimoire.Core.isTest 10894566438596775665
-
-MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
 
@@ -239,6 +225,22 @@ MojoGrimoire.Core.atomicOperations 13395633593276958654
 MojoGrimoire.Core.pointedForm 13107164597756899862
 
 MojoGrimoire.Core.staticMark 13492627046145836087
+
+MojoGrimoire.Core.layoutQuestions 14915739640497099312
+
+MojoGrimoire.Core.registerBytes 3140545889290838543
+
+MojoGrimoire.Core.questionModule 11372929149219478658
+
+MojoGrimoire.Core.foreverName 13227930079751813190
+
+MojoGrimoire.Core.hiddenStmt 15885527816665204288
+
+MojoGrimoire.Core.hiddenBlock 4123545880009431601
+
+MojoGrimoire.Core.isTest 10894566438596775665
+
+MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.thinOwner 8576997063546691096
 

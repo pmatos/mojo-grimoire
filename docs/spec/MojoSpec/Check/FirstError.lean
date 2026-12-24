@@ -107,9 +107,9 @@ Each need of a statement is met in one of these ways.
 :::
 
 ```pins
-MojoGrimoire.Check.Resolved 3731143635366643672
+MojoGrimoire.Check.Resolved 1224405307311369609
 
-MojoGrimoire.Check.ResolveM 533335803884214606
+MojoGrimoire.Check.ResolveM 16382797732743931496
 
 MojoGrimoire.Check.checkAt 4501748512671397671
 
@@ -127,29 +127,33 @@ MojoGrimoire.Check.overloadsOf 14719557661581468782
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 
-MojoGrimoire.Check.resolveUses 4000161692704219602
+MojoGrimoire.Check.resolveUses 4984051198749397815
 
-MojoGrimoire.Check.resolveTraitsIn 6427126609746937031
+MojoGrimoire.Check.resolveTraitsIn 3037051745154077807
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 
-MojoGrimoire.Check.resolveContentsIn 2670098943818895221
+MojoGrimoire.Check.resolveContentsIn 11831177333700625626
 
 MojoGrimoire.Check.resolveContents 14162497242980738882
 
-MojoGrimoire.Check.resolveFun 12892869889387064276
+MojoGrimoire.Check.resolveFun 8007135695679946931
 
 MojoGrimoire.Check.resolveUsed 17820666499320447801
 
-MojoGrimoire.Check.resolveName 2273293460154157130
+MojoGrimoire.Check.resolveName 628210225629094747
 
-MojoGrimoire.Check.resolveMethod 9434531003810345579
+MojoGrimoire.Check.resolveMethod 13134953475031796479
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 
 MojoGrimoire.Check.resolveHeld 12543036806642651907
 
 MojoGrimoire.Check.resolveNeed 11309307169452428682
+
+MojoGrimoire.Check.repeatsParam 6322035784065372361
+
+MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
 
 MojoGrimoire.Check.Turn 9796744951750374366
 
@@ -172,8 +176,4 @@ MojoGrimoire.Check.repaired 5895620523967736669
 MojoGrimoire.Check.resolveParts 17468455914488501182
 
 MojoGrimoire.Check.resolvePart 12937400349043706774
-
-MojoGrimoire.Check.repeatsParam 6322035784065372361
-
-MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
 ```

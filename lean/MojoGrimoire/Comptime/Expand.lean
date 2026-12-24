@@ -126,7 +126,9 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     if let some r := (late ++ again).head? then throw r
     if let some e := st.moves.head? then throw e
     let (reached, kept) := flowPart (lateOrder st terms) st.unchosen
-    checkFlow reached false (missing.filter (kept ·.decl))
+    let abandoned := abandonedAtBody terms (Thunk.mk fun _ => edgedProgram terms)
+    checkFlow reached false (missing.filter (kept ·.decl)) fun w =>
+      if declares source ((dotParts w).headD "") then abandoned w else none
   let checked : Except Rejection Unit := match checks st terms with
     | .error r => match r.error with
       | .transferFromBorrowed p => match closureOf? st r.decl p with

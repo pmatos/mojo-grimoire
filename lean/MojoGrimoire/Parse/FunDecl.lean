@@ -1,6 +1,7 @@
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Block
 import MojoGrimoire.Parse.Decorators
+import MojoGrimoire.Print.Type
 
 /-!
 The parsing of a function's declaration: its name, its type parameters

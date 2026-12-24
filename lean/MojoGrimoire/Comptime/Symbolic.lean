@@ -252,7 +252,10 @@ def declared (r : Reader) : M Program := do
         for (o, slot) in is.zip (places ++ [.init i]) do
           let facts ← declaredClaims r o.key o.sig o.params names facts o.source.params
           order := order ++ (← body slot o.source (o.params ++ calledNames o.sig o.params ++ names) facts (o.params.map (·.1)))
-        if let some b := sd.deinit then order := order ++ (← body (.deinit i) (deinitDecl sd.name b) names facts [])
+        if let some b := sd.deinit then
+          let key := methodCallee sd.name "__deinit__"
+          let facts ← declaredClaims r key ((signature? source key).getD {}) [] names facts
+          order := order ++ (← body (.deinit i) (deinitDecl sd.name b) names facts [])
         for (o, k) in ms.zipIdx do
           let facts ← declaredClaims r o.key o.sig o.params names facts o.source.params
           declaredBounds r sd.name o.sig fun _ => true

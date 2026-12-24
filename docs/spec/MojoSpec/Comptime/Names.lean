@@ -69,6 +69,13 @@ the error of its type. The name of a type of the prelude, such as `Int` or
 `NoneType`, names that type there too.
 :::
 
+:::readable MojoGrimoire.Comptime.declares
+*Definition: declared names.* A struct or a function that stands for one with
+arguments, such as `B[X]`, is not one that the program declares: its body is
+checked where the program writes it. The body of a trait's default method is
+one that the program writes.
+:::
+
 :::readable MojoGrimoire.Comptime.traitMethodMarkers
 *Rule: markers in a trait.* The markers `/` and `*` of a trait's method hold for a
 call through a type parameter that has the trait.
@@ -102,6 +109,8 @@ MojoGrimoire.Comptime.notType 4832535411254205808
 MojoGrimoire.Comptime.typeOf 12589794044818846812
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.declares 9415589110117009174
 
 MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 

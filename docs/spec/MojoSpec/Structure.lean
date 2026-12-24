@@ -56,6 +56,7 @@ import MojoSpec.Core.Foreign
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
+import MojoSpec.Core.OptOut
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.Getters
 import MojoSpec.Core.LoopNames
@@ -136,9 +137,8 @@ open MojoSpecSite
 set_option pp.rawOnError true
 
 /-!
-The chapter on the syntax of programs. It imports and includes the section
-of each module of its area, in reading order, so that a new section changes
-only this chapter (#525).
+The chapter on the syntax of programs, with the section
+of each module of its area, in reading order (#525).
 -/
 
 #doc (Manual) "Structure" =>
@@ -188,11 +188,11 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.FloatRound "Rounding and numeric conversions" MojoSpec.Core.FloatRound (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.FloatNumeric "Floating-point signs and comparisons" MojoSpec.Core.FloatNumeric (level := 1)}
+{includeReadable "." MojoGrimoire.Core.FloatNumeric "Signs and comparisons" MojoSpec.Core.FloatNumeric (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatOps "Floating-point arithmetic" MojoSpec.Core.FloatOps (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.FloatPowerInt "Integer powers of floating-point numbers" MojoSpec.Core.FloatPowerInt (level := 1)}
+{includeReadable "." MojoGrimoire.Core.FloatPowerInt "Integer powers" MojoSpec.Core.FloatPowerInt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPowerLog "Logarithms for powers" MojoSpec.Core.FloatPowerLog (level := 1)}
 
@@ -204,9 +204,9 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.FloatSpecial "Four-bit and exponent-only floating-point values" MojoSpec.Core.FloatSpecial (level := 1)}
+{includeReadable "." MojoGrimoire.Core.FloatSpecial "Small floating-point types" MojoSpec.Core.FloatSpecial (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.FloatOperands "Choosing floating-point operands" MojoSpec.Core.FloatOperands (level := 1)}
+{includeReadable "." MojoGrimoire.Core.FloatOperands "Floating-point operands" MojoSpec.Core.FloatOperands (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Callees "Callees that name a method" MojoSpec.Core.Callees (level := 1)}
 
@@ -254,6 +254,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.OptOut "Traits that a struct opts out of" MojoSpec.Core.OptOut (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
 

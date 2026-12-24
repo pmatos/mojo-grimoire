@@ -359,7 +359,7 @@ initializers that its traits ask for say. -/
 def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let sd := Parse.archetype prog g t bs
   let names := boundNames prog (prog.structs.length + 1) bs
-  let endless (fd : FunDecl) : FunDecl := { fd with body := [.whileLoop (.bool true) [.pass]] }
+  let endless (fd : FunDecl) : FunDecl := { fd with body := [.whileLoop (.bool true) []] }
   -- Each method that a trait asks for, those that differ from one of another
   -- trait in the types of their parameters included.
   let shape (fd : FunDecl) := (fd.name, fd.params.map (·.ty))
@@ -381,8 +381,9 @@ def addExtra (s : Stmt) : M Unit := modify fun st => { st with extra := st.extra
 def takeExtra : M (List Stmt) := modifyGet fun st => (st.extra, { st with extra := [] })
 
 /-- The body of a function that is not read yet: it never ends, so that it
-misses no `return`. -/
-def stubBody : List Stmt := [.whileLoop (.bool true) [.pass]]
+misses no `return`. No loop that a program writes has an empty body, which
+tells it from them (`MojoGrimoire.Check.endsUnread`). -/
+def stubBody : List Stmt := [.whileLoop (.bool true) []]
 
 /-- The function or the struct of the program that the body at `slot` belongs
 to. -/

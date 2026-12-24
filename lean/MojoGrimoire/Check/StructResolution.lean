@@ -178,7 +178,8 @@ its fields reach after its own checks below, together (`after`).
 Each field must satisfy the register trait its struct declares
 (`checkRegisterField`), after resolving that field's container element
 and before going on to the next field (#1402). A direct struct field
-needs only its declared traits here.
+needs only its declared traits here. Then each field's values must be ones that
+the struct can destroy (`checkFieldEnds`, #2051).
 Second, field by field, a synthesized fieldwise initializer needs each
 field to move (`fieldwiseCycle`). An array leading back without a list
 to `s` or to a waiting struct rejects `s`. A direct field of a struct
@@ -234,6 +235,7 @@ def resolveStruct (prog : Program) :
           else if synthesized && !r.started.contains v then after := after ++ [v]
         | _ => pure ()
         (checkRegisterField prog sd t).mapError (⟨s, ·⟩)
+      (checkFieldEnds prog sd).mapError (⟨s, ·⟩)
       if synthesizesFieldwise sd then
         for (_, t) in sd.fields do
           if let some v ← fieldwiseCycle prog s pending t then

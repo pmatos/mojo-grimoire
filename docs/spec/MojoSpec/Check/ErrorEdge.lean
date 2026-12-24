@@ -28,11 +28,7 @@ leave. Outside every one, the error leaves the function: each `mut`
 parameter must hold its whole value then, and one that does not is a use
 of an uninitialized value at the operation. For example, a function
 with a `mut` parameter `w` that runs `eat(w^)` and then `raise
-Error("e")` gives `uninitializedUse` at the `raise`. The variables that the
-edge leaves behind end there. One that may not be destroyed, such as an
-`Allocation` that a later `dealloc` gives back, is
-`missingExplicitDestruction`, and so is the `self` of an `__init__` that has built
-a field with such memory.
+Error("e")` gives `uninitializedUse` at the `raise`.
 :::
 
 :::readable MojoGrimoire.Check.leaveReturn MojoGrimoire.Check.returnEdge
@@ -96,15 +92,15 @@ around, an error that it sends out is `uninitializedUse` and a result
 ```pins
 MojoGrimoire.Check.onEdge 15746674816358881541
 
-MojoGrimoire.Check.leaveEdge 12117330679675953701
+MojoGrimoire.Check.leaveEdge 1479282352705655723
 
-MojoGrimoire.Check.joinTries 2680665653181062618
+MojoGrimoire.Check.joinTries 7694183001268806690
 
 MojoGrimoire.Check.joinEdges 14487845108343602333
 
 MojoGrimoire.Check.edgeTo 784175056190259416
 
-MojoGrimoire.Check.leaveReturn 12093955135497843632
+MojoGrimoire.Check.leaveReturn 11758334574999006601
 
 MojoGrimoire.Check.returnEdge 10391516065018819100
 

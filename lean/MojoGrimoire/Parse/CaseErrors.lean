@@ -6,8 +6,8 @@ What can be wrong with the declaration of an `enum` or a `union` (#1810).
 
 Two cases may not have one name, nor a case and a method. The cases of an
 `enum` have no parentheses and those of a `union` do. An `enum` has no fields.
-A `union` does not hold itself, and what it holds can die, and be
-copied when the `union` can.
+A `union` does not hold itself, and what it holds can die, unless the `union`
+opts out of `Deinitable` (#2051), and be copied when the `union` can.
 -/
 
 namespace MojoGrimoire.Parse
@@ -23,6 +23,15 @@ def holdsCopyable (prog : Program) : Nat → Ty → Bool
   | fuel + 1, .fn ps r _ => (appliedGeneric? r).isNone || ps.types.all (holdsCopyable prog fuel)
   | fuel + 1, .list t | fuel + 1, .array t _ => holdsCopyable prog fuel t
   | _ + 1, t => t.lanes?.isSome || copyingOf prog t != .none
+
+/-- Whether a value of the type `t` can only be destroyed by a call of a
+method (#2051), where a tuple or an `Optional`, which has no declaration yet,
+is so when something that it holds is. `fuel` bounds how deep it nests. -/
+def holdsUndying (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | fuel + 1, .fn ps r _ => (appliedGeneric? r).isSome && ps.types.any (holdsUndying prog fuel)
+  | fuel + 1, .list t | fuel + 1, .array t _ => holdsUndying prog fuel t
+  | _ + 1, t => lacksBound prog t "Deinitable"
 
 /-- What is wrong with the declaration of the type `t`, whose struct is
 `sd`, if anything is. -/
@@ -46,8 +55,11 @@ def caseTypeError (prog : Program) (t : CaseType) (sd : StructDecl) : Option Che
     else if sd.deinit.isSome || sd.copyInit.isSome then some (.traitConformance sd.name "ImplicitlyCopyable")
     else none
   else if (holds isFunction).isSome then bad "a case that holds a function"
-  else if sd.copying == .none then none
-  else (holds (!holdsCopyable prog 32 ·)).map fun (c, u) => .uncopyableField t.name c u
+  else
+    let undying := fun u => !sd.optsOut "Deinitable" && holdsUndying prog 32 u
+    let uncopied := fun u => sd.copying != .none && !holdsCopyable prog 32 u
+    (holds fun u => undying u || uncopied u).bind fun (c, u) =>
+      if undying u then bad "a value that only a call destroys" else some (.uncopyableField t.name c u)
 
 /-- The program `prog` with its types with cases completed (`completeCases`),
 or the error of the first that is not declared as one can be

@@ -48,9 +48,10 @@ def declaredIteration (sd : StructDecl) (names : List Name) : M Unit := do
       addError (.traitConformance sd.name k)
 
 /-- Checks that each field of the struct `sd` has a type whose values can be
-destroyed. -/
+destroyed, unless the struct opts out of `Deinitable` (#2051). -/
 def declaredFields (r : Reader) (sd : StructDecl) : M Unit := do
   let { source, out, .. } ← get
+  if sd.optsOut "Deinitable" then return
   let some made := findStruct out sd.name | return
   let fields := made.fields.filter (!destroyed out ·.2)
   -- One that ends only under a condition has fields that end where it holds.
@@ -105,7 +106,7 @@ def declaredConformances (r : Reader) (sd : StructDecl) : M Unit := do
   if !hasConditions source sd then return
   let mut claims : List (Name × Claim) := []
   for (k, c) in conditions do
-    if let .error e := checkConformances source { sd with conformances := [k] } then addError e
+    if let .error e := checkTraitNames source { sd with conformances := [k] } then addError e
     caught (do
       let (_, _, e) ← conditionHolds r sd c
       addExtra (.ifElse e [.pass] [])) addError

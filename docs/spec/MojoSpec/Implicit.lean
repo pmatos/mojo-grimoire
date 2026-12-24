@@ -80,6 +80,7 @@ import MojoSpec.Parse.ShownBytes
 import MojoSpec.Parse.TemplateParts
 import MojoSpec.Parse.Templates
 import MojoSpec.Parse.Conversion
+import MojoSpec.Parse.MethodValues
 import MojoSpec.Parse.Initializers
 import MojoSpec.Parse.Implicit
 import MojoSpec.Parse.Binary
@@ -296,6 +297,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Templates "T-strings that a variable holds" MojoSpec.Parse.Templates (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Conversion "Conversions" MojoSpec.Parse.Conversion (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.MethodValues "Methods by their names" MojoSpec.Parse.MethodValues (level := 1)}
 {includeReadable "." MojoGrimoire.Parse.Initializers "The initializers of a struct" MojoSpec.Parse.Initializers (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Implicit "Implicit conversions" MojoSpec.Parse.Implicit (level := 1)}

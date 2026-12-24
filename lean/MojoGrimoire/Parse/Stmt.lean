@@ -20,7 +20,8 @@ or a field named `_` is also a syntax error. A method may have that name
 
 A method's receiver may be written without a type: the struct is
 its type. A struct's conformances are recorded in the order written,
-for the check of their names (#435), and say how it is copied:
+for the check of their names (#435), with those that it opts out of
+(`traitEntry`, #2051), and say how it is copied:
 `ImplicitlyCopyable` implicitly, as `TrivialRegisterPassable`, which
 implies it (#164); `Copyable` explicitly; and otherwise not at all.
 `TrivialRegisterPassable` also makes it used by value (#217). A struct's

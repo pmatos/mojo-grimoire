@@ -38,7 +38,7 @@ So is an origin in one of these types that names neither a parameter nor an
 origin parameter.
 :::
 
-:::readable MojoGrimoire.Check.checkConformances
+:::readable MojoGrimoire.Check.checkTraitNames
 *Rule: a struct's conformances.* Each trait a struct declares is a trait
 of the prelude (`preludeTraits`) or of the program. The first one, in the
 order written, that is not is `traitConformance` when it names a type, a
@@ -49,9 +49,22 @@ it has in any type place (`nameError`), and a name of nothing is
 declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule, and so
 do the bounds of a type parameter, its archetype's traits, except that a
-type there is a value where a trait is expected, `valueAsType`. The mark that a struct is not `Movable` or
-not `Deinitable` names no trait. The conformances are checked when the struct is
-resolved, before its fields.
+type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
+resolved, before its fields. The name after `not` follows the same rule, and
+only `Movable` and `Deinitable` can stand there.
+:::
+
+:::readable MojoGrimoire.Check.checkExplicitDestroy MojoGrimoire.Check.listsClash MojoGrimoire.Check.checkConformances
+*Rule: opting out of a trait.* Every struct is `Movable` and `Deinitable`,
+unless its list says `not Movable` or `not Deinitable`. An entry may give a
+message for the errors about it, `not Deinitable else "close it"`. A list may
+not opt out of a trait twice, nor out of one that it names or that a trait it
+names inherits: `struct S(Copyable, not Movable)` is `traitConformance`.
+
+`@explicit_destroy("close it")` gives the message in place of the entry. It
+needs one string and, on a struct, an entry `not Deinitable` that has no
+message of its own, or it is `invalidDecorator`. This is checked before the
+names in the list, and a trait that inherits itself, `recursiveStruct`, before that.
 :::
 
 :::readable MojoGrimoire.Check.containerStruct MojoGrimoire.Check.nestedContainer MojoGrimoire.Check.paramStruct
@@ -110,9 +123,9 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 7208708686345162432
+MojoGrimoire.Check.checkSignature 2781114944930507817
 
-MojoGrimoire.Check.checkConformances 12783099287384660907
+MojoGrimoire.Check.checkConformances 13322928475495789451
 
 MojoGrimoire.Check.containerStruct 14167890282955224465
 
@@ -124,7 +137,7 @@ MojoGrimoire.Check.DeclChecks 2546371346932652264
 
 MojoGrimoire.Check.overloadKind 3920820879573277029
 
-MojoGrimoire.Check.initSignature 4113957942541088418
+MojoGrimoire.Check.initSignature 5549474464335377192
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
@@ -137,6 +150,10 @@ MojoGrimoire.Check.checkDelCount 830814645139354052
 MojoGrimoire.Check.checkFieldDecls 9864320033050152003
 
 MojoGrimoire.Check.checkCopyField 290818496782107430
+
+MojoGrimoire.Check.checkExplicitDestroy 1660528268926245623
+
+MojoGrimoire.Check.listsClash 5948642842157557419
 
 MojoGrimoire.Check.checkFileNames 9724492457314177438
 ```

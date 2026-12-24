@@ -43,6 +43,7 @@ archetype, the comparisons that `Equatable` and `Comparable` promise, the
 method that a trait such as `Sized` requires, and the `__isnot__` of
 `Identifiable`.
 Its static methods are its bounds' static methods.
+Its bounds' parents in the prelude count too.
 Its values are copied implicitly under `ImplicitlyCopyable`, by `.copy()`
 under `Copyable`, and not at all otherwise.
 :::
@@ -72,7 +73,8 @@ The types of vectors that a call takes or gives count as names it calls, and so
 does a type of the library before a member that the program names, as in
 `Atomic[Int].load(p)`. A statement that prints calls `print`. A name that stands
 for a value is told apart from one that is called. The type that a call of a C function
-gives counts too.
+gives counts too, and so do a method that a
+body names as a value and a struct's destructor that it names.
 :::
 
 ```pins
@@ -88,35 +90,35 @@ MojoGrimoire.Parse.Stmt.mapIn 12535791301773591899
 
 MojoGrimoire.Parse.Stmt.blockMapIn 16177886872692370435
 
-MojoGrimoire.Parse.FunDecl.mapIn 2443045533299949456
+MojoGrimoire.Parse.FunDecl.mapIn 4025169213243476168
 
 MojoGrimoire.Parse.mapFuns 12855530497966901021
 
 MojoGrimoire.Parse.explicitCall 4990404834385370014
 
-MojoGrimoire.Parse.renameCall 2278758076363327281
+MojoGrimoire.Parse.renameCall 17572488661185619091
 
-MojoGrimoire.Parse.boundMethods 2109914333914403581
+MojoGrimoire.Parse.boundMethods 3215310281064131877
 
-MojoGrimoire.Parse.archetype 9122900351695259161
+MojoGrimoire.Parse.archetype 16726832668275349794
 
 MojoGrimoire.Parse.withArchetypesOf 16981853498928852054
 
 MojoGrimoire.Parse.withArchetypes 12614466434667009243
 
-MojoGrimoire.Parse.Place.callNames 11487682155317027959
+MojoGrimoire.Parse.Place.callNames 7164050072919426207
 
-MojoGrimoire.Parse.Expr.callNames 12844384159391593110
+MojoGrimoire.Parse.Expr.callNames 18425756710270166141
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
-MojoGrimoire.Parse.Stmt.callNames 16601492735603956182
+MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
 
 MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 
-MojoGrimoire.Parse.programCallNames 15528716086981656428
+MojoGrimoire.Parse.programCallNames 579069041877970346
 
-MojoGrimoire.Parse.withInstances 13663986111087547292
+MojoGrimoire.Parse.withInstances 9701104442702301341
 
 MojoGrimoire.Parse.inferInstances 10767254307397814825
 

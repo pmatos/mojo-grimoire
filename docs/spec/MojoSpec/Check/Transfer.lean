@@ -90,7 +90,7 @@ MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
 MojoGrimoire.Check.requireMovable 2264020316388725305
 
-MojoGrimoire.Check.requireTransferable 18237040529791206466
+MojoGrimoire.Check.requireTransferable 8165424012503997127
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
@@ -104,7 +104,7 @@ MojoGrimoire.Check.usePlace 16086786302874762867
 
 MojoGrimoire.Check.requireCopyable 12084719305364095369
 
-MojoGrimoire.Check.subscriptTransfer 11123895726164523646
+MojoGrimoire.Check.subscriptTransfer 12147706959122164753
 
 MojoGrimoire.Check.requireStorable 15248205082827238355
 ```

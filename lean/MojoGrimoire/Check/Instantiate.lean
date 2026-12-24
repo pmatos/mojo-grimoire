@@ -2,6 +2,7 @@ import MojoGrimoire.Check.Program
 import MojoGrimoire.Check.Rounds
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
+import MojoGrimoire.Check.Abandoned
 import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Check.ReachedBodies
 import MojoGrimoire.Check.Inlining
@@ -90,24 +91,6 @@ def instantiate (bodies : List (Name × Thunk (Except CheckError (List InstEvent
       | .call c => seen ← instantiate bodies n c seen
       | .foreign .. => pure ()
     pure seen
-
-/-- The bodies of the program `prog` written in its source, each with where
-it is, in the order in which `checkTypes` checks them: the free functions
-in the order of their declarations, then each struct's members. -/
-def sourceBodies (prog : Program) : List (Name × FunDecl) :=
-  let funs := prog.declOrder.flatMap fun
-    | .func i => (prog.funs[i]?.map fun fd => (fd.name, fd)).toList
-    | .struct _ _ => []
-  funs ++ prog.declOrder.flatMap fun
-    | .func _ => []
-    | .struct i ms => match prog.structs[i]? with
-      | some sd => ms.filterMap fun
-        | .init => sd.init.map (sd.name ++ ".__init__", ·)
-        | .deinit => sd.deinit.map fun body =>
-          (sd.name ++ ".__deinit__", deinitDecl sd.name body)
-        | .method j => sd.methods[j]?.map fun fd => (sd.name ++ "." ++ fd.name, fd)
-        | .field _ => none
-      | none => []
 
 /-- Records the destruction of an unnamed result, such as a discarded
 constructor call or a temporary argument borrowed by a call. Locating
@@ -270,7 +253,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     if catches then modify fun s => { s with tries := { depth := before.vars.length, cleanup := false } :: s.tries }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
-    leaveEdge prog
+    leaveEdge
     endScope prog before.vars.length
     let afterYes ← get
     if catches then modify fun s => { s with tries := s.tries.drop 1 }
@@ -283,7 +266,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let own := if c == .call "$finally" [] then [] else afterYes.tries.take 1
       modify fun s => { s with tries := s.tries.drop own.length }
       let no ← instBlock prog fd b
-      leaveEdge prog
+      leaveEdge
       modify fun s => { s with tries := own ++ s.tries }
       endScope prog before.vars.length
       return { fallsThrough := yes.fallsThrough && no.fallsThrough
@@ -343,11 +326,15 @@ def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Uni
 def checkInst (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkInstBodies prog (elabProgram prog) strict
 
-/-- Rejects explicit bodies where a part dies on its own on one path while
-another assigns whole the field that holds it (`splitPart`). -/
-def checkSplitParts (ir : Program) : Except Rejection Unit :=
-  for (w, fd) in sourceBodies ir do
-    if let some p := splitPart fd.body then throw ⟨w, .partiallyDestroyed (placeRoot p)⟩
+/-- The value that the body at `w` would wrongly destroy (`abandonedValue`), in
+the explicit bodies `edged` of the program `terms` (#2051). -/
+def abandonedAtBody (terms : Program) (edged : Thunk Program) : Name → Option Name :=
+  if anyExplicit terms then
+    let bodies := Thunk.mk fun _ => sourceBodies edged.get
+    let skipped := uncheckedEnds terms
+    fun w => if skipped w then none else
+      (bodies.get.lookup w).bind (abandonedValue edged.get)
+  else fun _ => none
 
 /-- Runs the type and flow checks on the supplied terms, the last of them on
 their explicit bodies (`checkSplitParts`). Only their success forces the
@@ -355,12 +342,13 @@ explicit bodies for instantiation. A struct that does not meet a
 requirement of a trait it conforms to is reported between the two, once
 every body has been through the type phase (#1333). Of a program of several
 files, the flow phase leaves out the bodies that the main file does not
-reach (`flowPart`). -/
-def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) :
+reach (`flowPart`). `edged` holds the explicit bodies with the ways out of the
+calls that may raise, for `abandonedAtBody`. -/
+def checkTiers (terms : Program) (bodies : Thunk Program) (strict : Bool) (edged : Thunk Program := bodies) :
     Except Rejection Unit := do
   let missing ← checkDecls terms strict
   let (reached, kept) := flowPart terms
-  checkFlow reached strict (missing.filter (kept ·.decl))
+  checkFlow reached strict (missing.filter (kept ·.decl)) (abandonedAtBody terms edged)
   checkSplitParts bodies.get
   checkInstBodies terms bodies.get strict
 
@@ -369,26 +357,27 @@ the type phase, or else of the flow phase, or else of the instantiation
 phase, which the compiler reports in that order of tiers (`Phase`,
 ADR-2026-11-21-1941). -/
 def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
-  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict (Thunk.mk fun _ => edgedProgram prog)
 
 /-- Checks a program: the type, flow and instantiation tiers. A temporary
 origin argument in a place's index is named and destroyed where the
 compiler destroys it (#377). -/
 def checkProgram (prog : Program) : Except Rejection Unit :=
-  checkTiers prog (Thunk.mk fun _ => elabProgram prog) false
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) false (Thunk.mk fun _ => edgedProgram prog)
 
 /-- Checks source terms and returns the same elaboration used by the
 instantiation pass. Rejection in the type or flow phase needs no elaboration. -/
 def checkedElaboration (prog : Program) : Except Rejection Program :=
   let prog := prog.indexed
   let bodies := Thunk.mk fun _ => elabProgram prog
-  (checkTiers prog bodies false).map fun _ => bodies.get
+  (checkTiers prog bodies false (Thunk.mk fun _ => edgedProgram prog)).map fun _ => bodies.get
 
 /-- The checked pipeline has the existing source verdict and supplies its
 elaboration on success. -/
 theorem checkedElaboration_eq (prog : Program) :
     checkedElaboration prog = (checkProgram prog).map (fun _ => elabProgram prog) := by
-  simp only [checkedElaboration, Program.indexed_eq]
+  unfold checkedElaboration
+  rw [Program.indexed_eq]
   rfl
 
 end MojoGrimoire.Check

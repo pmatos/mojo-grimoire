@@ -95,6 +95,13 @@ def F(var this: List[T], deinit_func: def({if owned then "var " else ""}T) thin 
         deinit_func(this._takeFirst())
 "
 
+/-- `a^.deinit_with(f)` of an array of `n` elements (`eachSource`). -/
+def eachArraySource (owned : Bool) (n : Nat) : String := s!"
+def F(var this: T, deinit_func: def({if owned then "var " else ""}Element) thin -> None):
+    for _ in range({n}):
+        deinit_func(this._takeFirst())
+"
+
 /-- `Array[E, n](fill=v)`: `n` copies of a borrowed value, side by side. -/
 def filledArraySource (n : Nat) : String := s!"
 def F(fill: Element) -> T:

@@ -53,11 +53,11 @@ holds it, and leaves by the edge of its type.
 :::
 
 ```pins
-MojoGrimoire.Check.checkErrorCall 16800551139922142149
+MojoGrimoire.Check.checkErrorCall 7581760442034223504
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 
-MojoGrimoire.Check.checkValueCall 4488340328112064236
+MojoGrimoire.Check.checkValueCall 17851200460654927912
 
 MojoGrimoire.Check.leaveRaise 15238006456879758707
 

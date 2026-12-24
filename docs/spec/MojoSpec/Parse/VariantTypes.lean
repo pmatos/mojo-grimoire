@@ -23,7 +23,8 @@ open MojoSpecSite
   out before it moves the new one in.
 
 `unwrap` and `replace` stop the program when the variant holds a value of another
-type. A type that is listed twice counts at its first place.
+type. A variant with a type that is not `Deinitable` is not so either, and has no
+`set`. A type that is listed twice counts at its first place.
 :::
 
 :::readable MojoGrimoire.Parse.equalVariantSource MojoGrimoire.Parse.writtenVariantSource

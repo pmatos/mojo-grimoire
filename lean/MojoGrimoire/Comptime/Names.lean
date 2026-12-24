@@ -234,4 +234,14 @@ def traitMethodMarkers (p : Program) : List (Name × Markers) :=
 /-- The error of a value that no constant may use. -/
 def dynamicError (x : Name) : CheckError := .valueAsType x
 
+/-- Whether the program `source` declares a struct or a function named `x`: one
+that its declarations only name, such as `B[X]` for the `X` of another, has no
+body of its own to check. The function or the type `Self` of a trait that holds
+the body of a default method (`defaultName`) is declared where the trait is. -/
+def declares (source : Program) (x : Name) : Bool :=
+  let written := (x.splitOn "__of").headD x
+  source.structs.any (·.name == written) || source.funs.any (·.name == written) ||
+    source.structs.any fun sd => sd.trait &&
+      (x == archetypeName sd.name "Self" || sd.methods.zipIdx.any fun (fd, k) => x == defaultName sd.name fd.name k)
+
 end MojoGrimoire.Comptime

@@ -14,7 +14,6 @@
     "enums/un_default": 1810,
     "enums/un_field": 1810,
     "enums/un_generic": 1810,
-    "enums/un_generic_infer": 1810,
-    "enums/un_nocall": 1810
+    "enums/un_generic_infer": 1810
   }
 }

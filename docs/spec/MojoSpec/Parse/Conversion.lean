@@ -51,7 +51,8 @@ initializer.
 $`T`. Read through a variable that is a number, `x.MAX` is the bound of the
 variable's type. A type of vectors has the bound of its lanes in every lane, and
 `v.length` is the number of lanes. The cases of an `enum` are read in the same
-two ways, and so are the constants of `String` (`TyEnv.textMember`).
+two ways, and so are the constants of `String` (`TyEnv.textMember`). `S.m` is the
+method `m` of the struct `S` as a value.
 :::
 
 :::readable MojoGrimoire.Parse.writtenError
@@ -71,7 +72,7 @@ MojoGrimoire.Parse.TyEnv.conversion 11643584265998964789
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 4577291949146284689
+MojoGrimoire.Parse.TyEnv.typeMember 18132185130055725788
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 

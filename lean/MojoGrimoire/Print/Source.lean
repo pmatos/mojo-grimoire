@@ -119,6 +119,7 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) &&
           !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
       decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
+      -- A default method may have the name of a requirement, whose body is empty.
       if sd.trait && sd.requires fd then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
       else funLines 1 fd sig ds

@@ -35,8 +35,8 @@ trait     \mathsf{trait}
 A function and a method know `@always_inline`, `@no_inline`, `@inline`,
 `@deprecated`, `@doc_hidden`, `@export`, `@staticmethod`, `@implicit` and
 `@parameter`. A struct knows `@deprecated`, `@doc_hidden`, `@fieldwise_init`,
-`@align` and `@register_passable`, and so does an `enum` or a `union`. A trait
-knows `@deprecated`. To know a decorator
+`@align`, `@register_passable` and `@explicit_destroy`, and so does an `enum` or a
+`union`. A trait knows `@deprecated` and `@explicit_destroy`. To know a decorator
 is not to accept it.
 :::
 
@@ -65,7 +65,9 @@ is `invalidDecorator` there.
 written with an error gives the error of the declaration. Only when none has one
 is a decorator that Mojo does not know an error, again the last written: its
 name is `unknownVariable`, or `invalidDecorator` when the name declares something. Every decorator
-of a trait but `@deprecated` is `invalidDecorator`, an error of the first kind.
+of a trait but `@deprecated` and `@explicit_destroy` is `invalidDecorator`, an
+error of the first kind. The list of traits is checked with `@explicit_destroy`
+(`checkExplicitDestroy`).
 :::
 
 :::readable MojoGrimoire.Check.dropBrackets MojoGrimoire.Check.decoratorsOf MojoGrimoire.Check.declaresName MojoGrimoire.Check.decoratorErrors MojoGrimoire.Check.unknownDecorators MojoGrimoire.Check.allDecorators
@@ -82,7 +84,7 @@ MojoGrimoire.Check.Decorated 5198915194629576282
 
 MojoGrimoire.Check.argCount 810996435851972939
 
-MojoGrimoire.Check.knownDecorators 3367355892935644805
+MojoGrimoire.Check.knownDecorators 5060777389061376088
 
 MojoGrimoire.Check.checkDeprecated 17121643070000614716
 
@@ -92,7 +94,7 @@ MojoGrimoire.Check.checkFunctionDecorator 1152779041886499387
 
 MojoGrimoire.Check.checkStructDecorator 15301439322960681983
 
-MojoGrimoire.Check.checkDecorators 11191615789065986708
+MojoGrimoire.Check.checkDecorators 17694731861706459889
 
 MojoGrimoire.Check.checkUnknownDecorators 7016604834146267214
 

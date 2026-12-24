@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: loops and fields.* `Iterable` promises `IteratorType` and asks for the method `__iter__`,
 `IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator` for
 `Element` and `__next__`. A field
-whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
+whose values cannot be destroyed makes a struct that does not opt out of
+`Deinitable` `recursiveStruct`, or, when it
 writes a destructor, `missingExplicitDestruction`. In a struct that is
 `Deinitable` under a condition, the fields need to be so only where that holds.
 :::

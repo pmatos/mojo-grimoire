@@ -81,7 +81,7 @@ temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.abandonedAtBody MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -97,7 +97,8 @@ The first error rejects the program. Type errors come before flow
 errors, which come before instantiation errors. A struct that misses a
 requirement of a trait it conforms to (`checkTraitRequirements`) is
 rejected after the type errors of every body and before any flow
-error. The last flow check reads the bodies with their points of
+error. With the flow errors of a body comes a value that it would destroy
+though only a call may (`abandonedAtBody`). The last flow check reads the bodies with their points of
 destruction explicit: a part that dies on its own on one path while
 another assigns whole the field of a variable that holds it is
 `partiallyDestroyed` (`checkSplitParts`). In a program of several files,
@@ -109,10 +110,6 @@ the index is read.
 What the calls of C functions pass is compared last (`checkForeign`).
 :::
 
-:::readable MojoGrimoire.Check.sourceBodies
-*Definition: the bodies of a program.* The bodies written in the source
-are the free functions, in declaration order, followed by the members of
-the structs.
 :::
 
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
@@ -120,8 +117,6 @@ Acceptance gives the same explicit program used for instantiation. Ownership bec
 :::
 
 ```pins
-MojoGrimoire.Check.sourceBodies 15351563697874847144
-
 MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
@@ -134,9 +129,9 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 3054846881796295786
+MojoGrimoire.Check.instStmt 13676206820693021528
 
-MojoGrimoire.Check.instBody 11343515606017512557
+MojoGrimoire.Check.instBody 17104160685273062651
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
@@ -156,23 +151,21 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 13762568795785592570
+MojoGrimoire.Check.checkInstBodies 11831296173471069116
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
-MojoGrimoire.Check.checkTiers 16066552619662772628
+MojoGrimoire.Check.checkTiers 103331272686759027
 
-MojoGrimoire.Check.checkProgramAs 15640291473189876333
+MojoGrimoire.Check.checkProgramAs 5061641647715994266
 
-MojoGrimoire.Check.checkProgram 16345751021748880262
+MojoGrimoire.Check.checkProgram 4794712097741000626
 
-MojoGrimoire.Check.checkedElaboration 14447933419267757724
-
-
+MojoGrimoire.Check.checkedElaboration 914351950374655412
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 
 MojoGrimoire.Check.instConversion 12071888790840635210
 
-MojoGrimoire.Check.checkSplitParts 15990684382128823207
+MojoGrimoire.Check.abandonedAtBody 13943808492844834688
 ```

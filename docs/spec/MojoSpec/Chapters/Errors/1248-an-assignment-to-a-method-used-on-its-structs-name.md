@@ -1,4 +1,4 @@
-# An assignment to a method used on its struct's name
+# An assignment to a subscript of a method
 
 ```
 struct S:
@@ -7,11 +7,12 @@ struct S:
 
 
 def main():
-    S.m = 1
+    S.m[0] = 1
 ```
 
-The compiler reports an assignment to a method used on its struct's name,
-or to a subscript of one, as `immutablePlace`, and reports a field of
-one, such as `S.m.y`, as having no attributes. The specification reports
-`unknownVariable`
-([#1248](https://github.com/pmatos/mojo-grimoire/issues/1248)).
+The compiler reports an assignment to a subscript of a method that is used on
+its struct's name as `immutablePlace`, as it does an assignment to the method.
+The specification reports `notAList`
+([#1248](https://github.com/pmatos/mojo-grimoire/issues/1248)). An assignment
+to a method of a value, such as `s.m = 1`, is `immutablePlace` too, where the
+specification reports `unknownAttribute`.

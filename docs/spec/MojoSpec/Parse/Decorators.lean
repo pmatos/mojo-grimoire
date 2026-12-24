@@ -30,9 +30,8 @@ $$`\begin{array}{lcl}
 Each decorator is on a line of its own, and blank lines and comments may stand
 between two. An expression stands only in `@inline(e)`, where its value at
 compile time is a level: `@inline(LEVEL)`, or `@inline(.never if DEBUG else .always)`.
-Four forms are outside the subset: `@always_inline("builtin")`,
-which also limits what the function's body may do, `@explicit_destroy`,
-`@unavailable` and `@stable`.
+Three forms are outside the subset: `@always_inline("builtin")`,
+which also limits what the function's body may do, `@unavailable` and `@stable`.
 :::
 
 :::readable MojoGrimoire.Parse.takeDecorator MojoGrimoire.Parse.MethodDecorators MojoGrimoire.Parse.methodDecorators
@@ -55,15 +54,13 @@ and a syntax error inside the struct comes before it.
 :::
 
 ```pins
-MojoGrimoire.Parse.levelArgs 11480398366041378768
-
 MojoGrimoire.Parse.decoratorArg 4345292855594552999
 
 MojoGrimoire.Parse.decoratorArgs 28262462946758720
 
-MojoGrimoire.Parse.outsideDecorators 9890381243154268275
+MojoGrimoire.Parse.outsideDecorators 6506013018045971619
 
-MojoGrimoire.Parse.decorators 15100032200035826998
+MojoGrimoire.Parse.decorators 14802171883946322630
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
@@ -74,4 +71,6 @@ MojoGrimoire.Parse.methodDecorators 10952658583372850753
 MojoGrimoire.Parse.valueDecorators 15941125953060469838
 
 MojoGrimoire.Parse.checkFieldwise 8830124463674157101
+
+MojoGrimoire.Parse.levelArgs 11480398366041378768
 ```

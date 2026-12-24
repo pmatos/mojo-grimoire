@@ -37,31 +37,39 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.givesBound MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* The type of a type's name used as a value
 (`typeValueName`) meets no bound. Every other type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` unless it is marked as not so. A struct that is
+`Movable` and `Deinitable` unless it opts out of them. A struct that is
 `TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
 around, and one that is `Comparable` is also `Equatable`. The
-archetype of a type parameter meets its bounds and what they inherit.
+archetype of a type parameter meets its bounds and what they inherit, and
+`TrivialRegisterPassable` lets a value be moved, copied and destroyed.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
-made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
-and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
+made without arguments. A list or an array is `Sized` and `Iterable`. A list is
+`Movable`, an array is when its elements are, both are `Deinitable` when their
+elements are, and either is `Copyable`, `Equatable`, `Writable` or `Hashable` when
 its elements are. A `String` is not `Sized`. The traits of a view are those of `viewConforms`.
 :::
 
-:::readable MojoGrimoire.Check.lacksBound MojoGrimoire.Check.lacksWithin
+:::readable MojoGrimoire.Check.lacksBound
 *Definition: a bound that lacks a trait.* A type parameter lacks `Movable`
 unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
-A list, an array, a tuple or an optional value lacks `Deinitable` when what it
-holds does. A concrete type lacks neither, except memory that must be given away
-(`givenAway`), which lacks `Deinitable`.
+The type of `self` in a trait is as such a parameter whose bound is the trait. A
+struct lacks what it opts out of. An array lacks what its elements lack, and a
+list lacks `Deinitable` when they do.
+:::
+
+:::readable MojoGrimoire.Check.ownTraits
+*Definition: library types that hold values.* An optional value, a tuple, a
+dictionary and a set opt out of `Movable`, and of `Deinitable`, when a type they hold
+lacks it.
 :::
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
@@ -130,19 +138,19 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 625419714501270164
+MojoGrimoire.Check.archetypeName 12491828172452399332
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
-MojoGrimoire.Check.tyKey 12107539151270095902
-
 MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.conformsTo 3662162760088715069
+MojoGrimoire.Check.conformsTo 13665055381088578324
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
+
+MojoGrimoire.Check.tyKey 7031344349770645019
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -154,11 +162,11 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 4455457580894645008
+MojoGrimoire.Check.genericCall 13973383825184755516
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 14884288039851617120
+MojoGrimoire.Check.lacksBound 5210174960770790292
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
@@ -170,7 +178,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 11569634489069244170
+MojoGrimoire.Check.bindTypes 9710131189822662502
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
@@ -180,14 +188,13 @@ MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
 
-MojoGrimoire.Check.lacksWithin 2036882384181940522
+MojoGrimoire.Check.givesBound 14935082243281762407
 
-MojoGrimoire.Check.variantTypes? 6001181936901989265
+MojoGrimoire.Check.ownTraits 3147627028983206089
 
-MojoGrimoire.Check.typeTextTy 15249924115222325508
+MojoGrimoire.Check.typeTextTy 14800537991817139521
 
 MojoGrimoire.Check.typeNameTy 342476938732280691
 
-
-
+MojoGrimoire.Check.variantTypes? 6001181936901989265
 ```

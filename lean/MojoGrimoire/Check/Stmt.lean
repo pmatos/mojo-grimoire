@@ -157,9 +157,7 @@ def listUnknown : Expr → Bool
 /-- Checks the assignment of the value `e` to the place `p`. An
 initializer's `return e` is checked as the assignment of `e` to its
 `self` (#437): the compiler converts the value to the struct's type and
-destroys the old `self`, so the same place and value checks apply. The
-old value of a whole variable must be one that may be destroyed
-(`checkAbandoned`). -/
+destroys the old `self`, so the same place and value checks apply. -/
 def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
   if let .var x := p then
     if declarationTarget prog x then
@@ -226,7 +224,6 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
     let _ ← readPlace prog p
     set s
     return
-  if path.isEmpty then checkAbandoned prog v
   checkPartEnd prog v path
   let uninit := initPart prog v.uninit v.ty path
   let outside (us : List Path) := us.filter (!path.isPrefixOf ·)
@@ -237,21 +234,12 @@ def checkAssign (prog : Program) (p : Place) (e : Expr) : CheckM Unit := do
                   pieces := if whole then pieces.filter (!·.isEmpty) else pieces }
   if holdsPointer v.ty then modify fun s => { s with stale := s.stale.erase x }
 
-/-- Rejects the call `e`, whose result of the type `t` ends where the call does,
-when that may not be destroyed (`requireDeinitable`). A reference that it
-returns ends nothing (#1946). -/
-def requireDroppable (prog : Program) (e : Expr) (t : Ty) : CheckM Unit := do
-  if e matches .call .. then
-    unless ← returnsRef prog e do requireDeinitable prog t "(expression temporary)"
-
 /-- Checks the statement `s` of the function `sig`, whose name, result type
 and origin a `return` is checked against, when it holds no block: an `if`
 and a loop are checked by `MojoGrimoire.Check.checkStmt`. An expression
 statement that returns a reference through one bound to a temporary
 (`tempOrigin`) is `notAPlace`, as the binding was before #80: elaboration
-would destroy its value twice (#379). The result of a call that an
-expression statement, `_ = e` or `print` drops must be one that may be destroyed
-(`requireDroppable`, #1333). A `ref` in a pattern gives a reference that
+would destroy its value twice (#379). A `ref` in a pattern gives a reference that
 only reads, whatever the tuple is (`patternPart`, #1600). -/
 def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
   | .pass => pure ()
@@ -275,14 +263,12 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
     | e => do
       checkSetter prog e
       let dead := (← deadCall prog e).isSome
-      let t ← if dead then locateResult prog e else checkExprAs prog false e
+      let _ ← if dead then locateResult prog e else checkExprAs prog false e
       if ← tempOrigin prog false e then throw (CheckError.notAPlace (calleeOf e))
-      requireDroppable prog e t
   | .discard (.call "$falls" []) => flowThrowAt .ends .guardFallsThrough
   | .discard e => do
-    let t ← checkExprAs prog true e
+    let _ ← checkExprAs prog true e
     deadValue prog e
-    requireDroppable prog e t
   | .print args => do
     rejectCalledVar prog "print" (typeArgs prog args)
     operation (deferMatch? (some fun _ => pure ())
@@ -290,8 +276,6 @@ def checkSimple (prog : Program) (sig : FunDecl) : Stmt → CheckM Unit
       (args.attach.zipIdx.mapM fun (⟨e, _⟩, i) => do checkPrintArg prog e (isHole args i); mark) <* checkViewAccess prog args)
       (finishText prog false args)
     recordPrint
-    for a in args do
-      if let some t ← operandTy prog a then requireDroppable prog a t
   | .ret value => do
     match value, sig.origin with
     | none, os => do

@@ -28,7 +28,7 @@ position or by its name, or by position alone, and some may be left out.
 one value as `x`, and more than one by position only. `abs` and `repr` take
 `value`; `round` takes `number` and `ndigits`; `divmod` takes `numerator` and
 `denominator`; `pow` takes `base`, `exp` and `mod`; `swap` takes `lhs` and
-`rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
+`rhs`; `deinit` takes `value`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
 `str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
 and `prefix` by keyword only. `exit` takes nothing, or `code`.
@@ -78,7 +78,7 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 5764697404553395885
+MojoGrimoire.Check.libraryFunction 17809335569739376434
 
 MojoGrimoire.Check.listParameters 3007247097644048170
 
@@ -96,7 +96,7 @@ MojoGrimoire.Check.libraryGetter 8160876373639193374
 
 MojoGrimoire.Check.viewParameters 2032114059515036294
 
-MojoGrimoire.Check.mathParameters 8828152430808772598
+MojoGrimoire.Check.mathParameters 5538552595289376520
 
 MojoGrimoire.Check.assertParameters 14237413927124203834
 

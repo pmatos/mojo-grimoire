@@ -12,7 +12,8 @@ type an initializer that takes a value of it, which converts such a value
 where the variant is expected, and the methods that ask for, store and take
 one. A type that is listed twice is found at its first place. A variant can
 be copied, compared, written and hashed when a value of each of its types
-can.
+can. It has `set`, which destroys the value it holds, when each of them is
+`Deinitable` (#2051).
 -/
 
 namespace MojoGrimoire.Parse
@@ -71,13 +72,14 @@ def variantDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   let copies := ts.map (copyingOf prog)
   let equal := ts.all fun t => t != .noneType && equatable prog t
   let writes := ts.all fun t => t == .noneType || printable prog t
+  let dies := !ts.any (lacksBound prog · "Deinitable")
   let sd ← joined ((read (variantSource n firsts)).toList ++
     (if equal then (read (equalVariantSource n)).toList else []) ++
     (if writes then (read (writtenVariantSource ts)).toList else []))
   pure { sd with
-    methods := sd.methods ++ sd.earlierInits.mapIdx fun i fd => { fd with name := overloadName fd.name (i + 1) }
+    methods := (if dies then sd.methods else sd.methods.filter (!·.name.startsWith "$set")) ++ sd.earlierInits.mapIdx fun i fd => { fd with name := overloadName fd.name (i + 1) }
     copying := if copies.contains .none then .none else if copies.contains .explicit then .explicit else .implicit
-    conformances := ["Movable", "Deinitable"] ++ (if equal then ["Equatable"] else []) ++
+    conformances := ownTraits prog ts ++ (if equal then ["Equatable"] else []) ++
       (if writes then ["Writable"] else []) ++ (if ts.all (hashable prog) then ["Hashable"] else []) }
 
 end MojoGrimoire.Parse

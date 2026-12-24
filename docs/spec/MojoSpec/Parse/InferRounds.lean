@@ -26,7 +26,8 @@ The parameters of `$view[T]` are `read` ones instead, so what it returns
 cannot change. A name of a pattern that may not change its part refers to
 it through `$fixed[T]`, a function that gives a reference to its one argument
 through which that may not change. A function of the prelude is declared in the same way, for the
-types of the arguments of each call, and so are `repr`, `alloc` and `dealloc`.
+types of the arguments of each call, and so are `repr`, `alloc`, `dealloc` and
+the function that stands for a method that is used as a value.
 In a copy of a generic function with `*xs`, those types can be ones that only the
 inferred program has. The type of the name of a type is declared where a program first uses such a value.
 :::
@@ -44,11 +45,11 @@ outside this definition.
 ```pins
 MojoGrimoire.Parse.pickDecl? 9164899505229453107
 
-MojoGrimoire.Parse.declarePick 9323268851093515533
+MojoGrimoire.Parse.declarePick 18215386572753830932
 
-MojoGrimoire.Parse.inferRounds 17411390624191120806
+MojoGrimoire.Parse.inferRounds 17401497815837841104
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 6935798178534570586
+MojoGrimoire.Parse.functionDecl? 14556005770644087893
 ```

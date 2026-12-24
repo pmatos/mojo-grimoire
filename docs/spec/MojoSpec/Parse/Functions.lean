@@ -29,7 +29,8 @@ expects does not count.
 - `round` takes a number, and may take an `Int`, the number of digits.
 - `divmod` takes two numbers of one type, and `pow` takes three integers of
   one type. `pow` of two numbers is the operator `**`.
-- `swap` takes two places of one type.
+- `swap` takes two places of one type that is `Movable`.
+- `deinit` takes one value of a type that is `Deinitable`, and destroys it.
 - `any` and `all` take a range, a list or an array whose elements can be
   tested for truth, or one number.
 - `hex`, `bin` and `oct` take an integer or a `Bool`, which counts as 0
@@ -104,15 +105,15 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 3921068939892386648
+MojoGrimoire.Parse.TyEnv.fittingCall 17539524252071772213
 
-MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
+MojoGrimoire.Parse.TyEnv.functionCall 13244484702605142031
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
 MojoGrimoire.Parse.unmet 15747937701582916530
 
-MojoGrimoire.Parse.TyEnv.mathCall 12773019770374980451
+MojoGrimoire.Parse.TyEnv.mathCall 11387819822034631279
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
@@ -120,7 +121,7 @@ MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
 MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 6892519378012545168
+MojoGrimoire.Parse.explicitFunction 12247441639002621388
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 

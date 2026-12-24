@@ -85,6 +85,7 @@ import MojoSpec.Check.ArgLoad
 import MojoSpec.Check.Steps
 import MojoSpec.Check.Operation
 import MojoSpec.Check.Ownership
+import MojoSpec.Check.PartEnd
 import MojoSpec.Check.BoolCompare
 import MojoSpec.Check.Unary
 import MojoSpec.Check.Binary
@@ -120,6 +121,8 @@ import MojoSpec.Check.TraitDecls
 import MojoSpec.Check.Generics
 import MojoSpec.Check.Traits
 import MojoSpec.Check.Program
+import MojoSpec.Check.MayRaise
+import MojoSpec.Check.Abandoned
 import MojoSpec.Check.TypePhase
 import MojoSpec.Check.Need
 import MojoSpec.Check.FirstError
@@ -306,6 +309,8 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.Operation "Operations" MojoSpec.Check.Operation (level := 1)}
 
+{includeReadable "." MojoGrimoire.Check.PartEnd "Values that may end" MojoSpec.Check.PartEnd (level := 1)}
+
 {includeReadable "." MojoGrimoire.Check.Ownership "Checking explicit ownership" MojoSpec.Check.Ownership (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.BoolCompare "Literals compared with Booleans" MojoSpec.Check.BoolCompare (level := 1)}
@@ -393,6 +398,10 @@ reports.
 {includeReadable "." MojoGrimoire.Check.Rounds "The rounds" MojoSpec.Check.Rounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.SplitParts "Parts that die where paths split" MojoSpec.Check.SplitParts (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.MayRaise "Expressions that may raise" MojoSpec.Check.MayRaise (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.Abandoned "Values that a call must destroy" MojoSpec.Check.Abandoned (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.ReachedBodies "Bodies that a program reaches" MojoSpec.Check.ReachedBodies (level := 1)}
 

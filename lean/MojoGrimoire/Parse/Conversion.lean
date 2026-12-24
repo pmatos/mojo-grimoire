@@ -127,11 +127,14 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
 is a number, which its type alone gives, or the case of an `enum` that `p`
 names so (`caseOfEnum`), or the constant of `String` that it is
-(`TyEnv.textMember`). -/
+(`TyEnv.textMember`), or the method of a struct that it names
+(`methodNamed`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
-  env.textMember prog p <|> match p with
-  | .field (.var x) m =>
-    caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
+  let case := match p with
+    | .field (.var x) m => caseOfEnum prog ((env.lookup x).getD (.struct x)) m
+    | _ => none
+  env.textMember prog p <|> case <|> methodNamed prog (fun x => (env.lookup x).isSome) p <|> match p with
+  | .field (.var x) m => do
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?

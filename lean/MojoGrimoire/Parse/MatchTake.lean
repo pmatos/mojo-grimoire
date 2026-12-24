@@ -49,8 +49,8 @@ def patternParts (prog : Program) (p : Place) (t : Ty) (e : Expr) : Bool × List
 
 /-- Whether the pattern `e` can take a value of the type `t` apart: each name
 in it is a `var`, and none stands in alternatives, in a list, inside a value
-of an `Optional` that is matched further, or in a type with a destructor of
-its own. `fuel` bounds how deep the pattern nests. -/
+of an `Optional` that is matched further, in a type with a destructor of
+its own, or in a struct or a union that opts out of `Deinitable` (#2051). `fuel` bounds how deep the pattern nests. -/
 def takesApart (prog : Program) : Nat → Ty → Expr → Bool
   | 0, _, _ => false
   | fuel + 1, t, e =>
@@ -59,7 +59,8 @@ def takesApart (prog : Program) : Nat → Ty → Expr → Bool
     | .call "$varname" _ => true
     | .call f _ =>
       let owns := match t with
-        | .struct s => (findStruct prog s).any (·.deinit.isSome)
+        | .struct s => (findStruct prog s).any fun sd =>
+          sd.deinit.isSome || (sd.optsOut "Deinitable" && (tupleTypes? prog t).isNone && (heldTy? prog t).isNone)
         | _ => false
       let (_, parts) := patternParts prog (.var "_") t e
       ["$tuple", "$struct", "$case()"].contains f && !owns &&

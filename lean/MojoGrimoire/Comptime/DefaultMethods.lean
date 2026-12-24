@@ -77,7 +77,8 @@ def takingInit (p : Program) (sd : StructDecl) (d : Default) : Program × Struct
 /-- The program `p` where each struct has the default methods of its traits
 (`offeredDefaults`), with their default values, markers and decorators. When
 `stubs` holds, their bodies are left out, since those are checked where the
-trait stands. -/
+trait stands. Such a struct names each as `required`, which says that what dies in
+the body is looked at in the trait alone (`uncheckedEnds`). -/
 def withDefaults (p : Program) (stubs : Bool) : Program :=
   p.structs.foldl (init := { p with structs := [] }) fun q sd =>
     if sd.trait then { q with structs := q.structs ++ [sd] } else
@@ -90,6 +91,7 @@ def withDefaults (p : Program) (stubs : Bool) : Program :=
       let own := s!"{sd.name}.{overloadName d.source.name before}"
       let d := if stubs then { d with source := { d.source with body := stubBody } } else d
       let (q, sd) := if isInit then takingInit q sd d else takingMethods q sd [(d.trait, d.source, d.sig)]
+      let sd := if isInit || before != 0 then sd else { sd with required := sd.required ++ [d.source.name] }
       let copied {α : Type} (xs : List (Name × α)) : List (Name × α) := xs ++ ((xs.lookup d.key).map (own, ·)).toList
       ({ q with defaults := copied q.defaults, markers := copied q.markers, decorators := copied q.decorators }, sd)
     { q with structs := q.structs ++ [sd] }
