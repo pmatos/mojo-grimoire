@@ -59,16 +59,12 @@
     "iterators/rr_ty3": 1825,
     "iterators/rv_enum2": 1825,
     "iterators/rv_set": 1825,
-    "iterators/rv_slice": 1825,
-    "iterators/rv_view": 1825,
     "iterators/rv_zip": 1825,
     "iterators/zmlist": 1825,
     "iterators/zmnext": 1825,
     "iterators/zmnextl": 1825,
     "iterators/zp_ref": 1825,
     "iterators/zp_view": 1825,
-    "iterators/zp_view_mut": 1825,
-    "iterators/zp_view_mut_slice": 1825,
     "iterators/zp_view_slice": 1825
   }
 }

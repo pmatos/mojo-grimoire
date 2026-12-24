@@ -10,7 +10,6 @@
     "library-traits/bv_none": 1333,
     "library-traits/by_dict_key": 1770,
     "library-traits/by_register_static": 1333,
-    "library-traits/di_defaults_generic": 1333,
-    "library-traits/di_error_field": 1333
+    "library-traits/di_defaults_generic": 1333
   }
 }
