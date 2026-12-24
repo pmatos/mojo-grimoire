@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Slice
+import MojoGrimoire.Core.Quick.Slice
 
 /-!
 The reading of a slice `p[a:b:c]` as the call of `p`'s getter
