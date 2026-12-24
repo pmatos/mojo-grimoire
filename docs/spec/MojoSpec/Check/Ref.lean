@@ -41,7 +41,7 @@ list has an origin of its own. A `read` parameter of type `Int` or `Bool` has
 no memory origin, so an origin may not name one, which validation reports
 when no other declaration's resolution may fail first.
 
-:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.returnsPart MojoGrimoire.Check.bindReference
+:::readable MojoGrimoire.Check.checkRefCall MojoGrimoire.Check.checkRefCall_id MojoGrimoire.Check.locateResult MojoGrimoire.Check.returnsPart MojoGrimoire.Check.cutsText MojoGrimoire.Check.iteratesViews MojoGrimoire.Check.bindReference
 Locating the result of a call requires the same receiver, arguments
 and releases as borrowing it. Only the access to the result itself is
 omitted. In `ref r = f([1])`, where `f` returns a reference through its
@@ -52,6 +52,8 @@ the possible origins, their shapes, mutability and any temporary or
 consumed storage. A reference bound to a call that returns one points to a
 part of its origins that only the callee knows, so each of its shapes ends
 in the step $`\ast_r` of that reference (see invalidation).
+A list of views refers to the text that it was cut from, as each view in it
+does, so a change of the text ends the use of the list and of what is taken from it.
 :::
 
 :::readable MojoGrimoire.Check.stringNoOrigin (pin := MojoGrimoire.Check.refTarget) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -213,7 +215,7 @@ MojoGrimoire.Check.checkValueCall 17851200460654927912
 
 MojoGrimoire.Core.calleeMethod 6793433009822997282
 
-MojoGrimoire.Check.bindReference 15840132881666990464
+MojoGrimoire.Check.bindReference 346238585068516466
 
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
@@ -224,8 +226,11 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.returnsPart 8520168600208928654
 
-MojoGrimoire.Check.registerValue 7489020698177068489
+MojoGrimoire.Check.registerValue 2536412753328232167
 
 MojoGrimoire.Check.returnsHeld 12875574370223737325
 
+MojoGrimoire.Check.cutsText 17993564240434344843
+
+MojoGrimoire.Check.iteratesViews 14365141582391941078
 ```

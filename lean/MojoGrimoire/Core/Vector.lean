@@ -55,6 +55,13 @@ def VectorTy.mask (v : VectorTy) : VectorTy := ⟨.bool, v.length⟩
 def VectorTy.wellFormed (v : VectorTy) : Bool :=
   v.length != 0 && v.length == 2 ^ v.length.log2 && v.length ≤ 2 ^ 15
 
+/-- The least number of lanes that stands for an unknown one, where a
+declaration is checked for all values of its parameters. -/
+def unknownLength : Nat := 10 ^ 15
+
+/-- Whether the number of lanes of `v` is not known. -/
+def VectorTy.isOpen (v : VectorTy) : Bool := v.length ≥ unknownLength
+
 /-- The field of a vector that holds its lanes. -/
 def lanesField : Name := "$lanes"
 
@@ -68,6 +75,11 @@ structure VectorCall where
   self : VectorTy
   to : VectorTy := self
   deriving DecidableEq, Repr
+
+/-- Whether a number of lanes or a number in the brackets of `c` is not
+known. -/
+def VectorCall.isOpen (c : VectorCall) : Bool :=
+  c.self.isOpen || c.to.isOpen || c.args.any (·.natAbs ≥ unknownLength)
 
 /-- The start of the callee of every operation on vectors. -/
 def vectorPrefix : Name := "$simd$"

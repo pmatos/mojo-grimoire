@@ -4,6 +4,7 @@ import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.StandingLiterals
 import MojoGrimoire.Parse.RefValues
+import MojoGrimoire.Parse.TextLoops
 
 /-!
 Type inference for a statement that holds no block: the type of a variable
@@ -113,8 +114,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
-      if borrowedIterator t' then
-        let e := iteratorOrigin false e
+      if borrowedIterator t' || isView t' && !(e matches .place _) then
+        let e := if isView t' && !borrowedIterator t' then e else iteratorOrigin false e
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
         (.refDecl x e, TyEnv.locate prog { env.push x t' with fixed } (.refDecl x e))
@@ -214,14 +215,14 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let (e', _) := inferExpr prog env .unknown e
     match e' with
     | .method _ m _ => if m == arrayGetName then (.discard e', env) else (.expr e', env)
-    | _ => (.expr (writtenSetter prog env e'), env)
+    | _ => (.expr (writtenSetter prog env (unkeptPieces e')), env)
   | .discard (.call "print" args) =>
     match inferPrint prog env args with
     | .expr e => (.discard e, env)
     | s => (s, env)
   | .discard e =>
     let (a, t) := inferExpr prog env .unknown e
-    (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer a), env)
+    (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer (unkeptPieces a)), env)
   | .print args => (inferPrint prog env args, env)
   | .ret value =>
     (.ret (value.map fun e =>

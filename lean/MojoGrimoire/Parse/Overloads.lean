@@ -192,7 +192,7 @@ def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   | none => (f, funCandidates prog f)
   | some sd =>
     let cands := initCandidates prog sd
-    if cands.length < 2 then (f, []) else (methodCallee f "__init__", cands)
+    if cands.length < 2 && !sd.fields.any (·.1 == tagField) then (f, []) else (methodCallee f "__init__", cands)
 
 /-- The elements of the argument `e` when it is a list literal with no type
 of its own. -/
