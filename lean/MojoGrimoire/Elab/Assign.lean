@@ -168,6 +168,12 @@ def lateIndexSlots (ctx : Ctx) (getters : Bool) : Place → List (List Place)
         if getters || !isGetter ctx.prog e then loadPlaces ctx e else []).flatten :: inner
     else inner
 
+/-- The hidden variables of the temporaries in the indices of the place `p`. -/
+def indexTemps : Place → List Place
+  | .var _ | .deref .. => []
+  | .field p _ | .transferred p => indexTemps p
+  | .index p i => indexTemps p ++ tempsIn i
+
 /-- The slots that the assignment `p = e` gives a new value and whose old one
 must outlive `e`, which the call then copies and does not take, when the
 statement may raise: all of them when one is still used where the error goes
@@ -215,6 +221,8 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
   let valueUses := if defer then union (diff (uses sl e) (diff loads read)) (storedSlots ctx e)
     else uses sl e
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
+  -- A temporary of a late index is among what the store reads, and does not stay for that.
+  let pending := union pending (diff (diff (indexTemps p).reverse after) (placeDrops q))
   let e' := elabExpr (ctx.valueOf e) true e (union live old)
   let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
   let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q

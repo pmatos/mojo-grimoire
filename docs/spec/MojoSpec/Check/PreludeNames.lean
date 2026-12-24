@@ -63,6 +63,12 @@ and as the element type of a list, which give the error of its kind
 and have no kind here.
 :::
 
+:::readable MojoGrimoire.Check.collectionGenerics
+*Definition: generic types that need an import.* `BinaryHeap`, `BitSet`,
+`Counter`, `Deque`, `IndexList`, `LinkedList`, `Set` and `StaticTuple` are generic
+types as those of the prelude are, in a file that imports them.
+:::
+
 :::readable MojoGrimoire.Check.preludeNames
 *Definition: names of the prelude.* An assignment without `var` whose
 target is a name of the prelude, with no variable in scope of that name,
@@ -128,4 +134,6 @@ MojoGrimoire.Check.preludeOverloaded 15809434592723590194
 MojoGrimoire.Check.preludeDynamic 11727196893481145418
 
 MojoGrimoire.Check.rangeParams 2093361510422822175
+
+MojoGrimoire.Check.collectionGenerics 7829976781977749263
 ```

@@ -23,10 +23,15 @@ def openVectorLine : List Token → Option Nat
 
 /-- The line of the first type in the tokens that leaves parameters open
 (#2052): one of the library or of the program `prog` with `_` in its brackets,
-or one of the library with none after `:` or in brackets. `heads` are the names
+or one of the library with none after `:` or in brackets. So is a type that is a
+parameter of the type of another value, `x.T`. `heads` are the names
 before the brackets around. -/
 def openTypeLine (prog : Program) (heads : List Name) : List Token → Option Nat
-  | ⟨.ident x, _⟩ :: ⟨.sym "[", l⟩ :: ts => openTypeLine prog (x :: heads) (⟨.sym ",", l⟩ :: ts)
+  | ⟨.ident x, _⟩ :: ⟨.sym "[", l⟩ :: ts =>
+    if spelledGenerics.contains x && spelledOut 1 ts then some l else openTypeLine prog (x :: heads) (⟨.sym ",", l⟩ :: ts)
+  | ⟨.sym a, l⟩ :: ⟨.ident x, l'⟩ :: ⟨.sym ".", _⟩ :: ⟨.ident k, l''⟩ :: ts =>
+    if (a == ":" || a == "->") && Comptime.openLibrary.any (·.2.any (·.1 == k)) then some l
+    else openTypeLine prog heads (⟨.ident x, l'⟩ :: ⟨.ident k, l''⟩ :: ts)
   | ⟨.sym a, l⟩ :: ⟨.ident x, l'⟩ :: t :: ts =>
     let library := (Comptime.openLibrary.lookup x).isSome
     let around := heads.head?.any fun h => (Comptime.openLibrary.lookup h).isSome || (Check.findStruct prog h).isSome

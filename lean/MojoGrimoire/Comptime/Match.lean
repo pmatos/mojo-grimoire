@@ -1,5 +1,6 @@
 import MojoGrimoire.Comptime.Opened
 import MojoGrimoire.Comptime.VectorTypes
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Core.Tuple
 
 /-!
@@ -73,25 +74,53 @@ def appliedOf (r : Reader) (sc : Scope) (s : Name) :
     left := left.filter (open_.contains ·.name)
   return some (g, sig, given, pairs)
 
+/-- The arguments of the generic type `g` in the type `u`, if it applies `g`. -/
+def writtenArguments (g : Name) (u : Ty) : List Ty :=
+  match writtenTy u with
+  | .fn us r _ => if appliedGeneric? r == some g then us.toList.map (·.2.2) else []
+  | _ => []
+
 /-- The values that the type `u` has for the parameters of the declaration
 `g`, a struct of the program or a generic type of the library, if it is of
 that. -/
 def valuesOf (st : State) (g : Name) (u : Ty) : Option (List (Name × Meaning)) :=
   let library (values : List Meaning) := (libraryParams? st.source g).map fun ps => (ps.map (·.name)).zip values
+  let meaning (t : Ty) : Meaning := ((typeNumber? t).map fun k => .value (st.sizeValue k) .int).getD (.type t)
   match g, u with
   | "List", .list t => library [.type t]
   | "Array", .array t n => library [.type t, .value (st.sizeValue n) .int]
   | "Scalar", .num v => library [.value (st.dtypeOf v) dtypeTy]
   | "SIMD", u => u.vector?.bind fun v =>
     library [.value (st.dtypeOf v.lane) dtypeTy, .value (st.sizeValue v.length) lengthTy]
-  | g, .struct i => do
-    let (s, params) ← st.structs.lookup i
-    guard (g == s)
-    pure params
+  | g, .struct i => match st.structs.lookup i, writtenArguments g u with
+    | some (s, params), _ => if g == s then some params else none
+    | none, [] => none
+    | none, ts => library (ts.map meaning)
   | g, .fn us r _ => do
     guard (appliedGeneric? r == some g)
-    library (us.toList.map fun (_, _, t) => .type t)
+    library (us.toList.map fun (_, _, t) => meaning t)
   | _, _ => none
+
+/-- The generic type of the library that `t` applies, if it is one of
+`openLibrary` and no type of numbers or vectors. -/
+def genericIn? (t : Ty) : Option Name := do
+  let g ← match t with
+    | .list _ => some "List"
+    | .array .. => some "Array"
+    | .struct s => genericOf? s
+    | .fn _ r _ => appliedGeneric? r
+    | _ => none
+  guard ((openLibrary.lookup g).isSome && !isSimdName g)
+  pure g
+
+/-- Whether `t` applies `Deque` or `LinkedList`, to which a literal of a list
+converts. -/
+def isSequence (t : Ty) : Bool := (genericIn? t).any ["Deque", "LinkedList"].contains
+
+/-- What the parameter `k` of the generic type of the library that `t` applies
+is. -/
+def libraryMember? (st : State) (t : Ty) (k : Name) : Option Meaning := do
+  (← valuesOf st (← genericIn? t) t).lookup k
 
 mutual
 /-- Compares the type `p` of a parameter of a call, in the scope `sc` of its
@@ -106,10 +135,19 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
     | .listIter p _, .listIter u _ | .listIter p _, .list u | .listIter p _, .array u _ => matchTy r sc n p u f
     | .array p k, .array u k' => if k == k' then matchTy r sc n p u f else pure f
     | .struct s, u =>
-      if f.names.contains (paramName s) then return f.add (paramName s) (.type (settledTy u))
+      if f.names.contains (paramName s) then
+        return f.add (paramName s) (((typeNumber? u).map fun k => .value (st.sizeValue k) .int).getD (.type (settledTy u)))
       match nameParts s, u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg r sc n k (.value (st.sizeValue k') .int) (← matchArg r sc n t (.type u) f)
+      | some ("StaticTuple", [.brackets [(_, t), (_, k)]]), u => match writtenArguments "StaticTuple" u with
+        | [t', k'] => do
+          matchArg r sc n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) (← matchArg r sc n t (.type t') f)
+        | _ => pure f
+      | some ("IndexList", [.brackets [(_, k)]]), u | some ("BitSet", [.brackets [(_, k)]]), u =>
+        match writtenArguments (if s.startsWith "BitSet" then "BitSet" else "IndexList") u with
+        | [k'] => matchArg r sc n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
+        | _ => pure f
       | some ("SIMD", [.brackets [(_, t), (_, k)]]), u => do
         let x := match k with
           | .place (.var x) => paramName x
@@ -168,6 +206,15 @@ def matchArg (r : Reader) (sc : Scope) : Nat → Expr → Meaning → Found → 
     | _, _ => pure f
 end
 
+/-- Whether `x` is the name of a parameter that a type leaves open
+(`openTy`). -/
+def isOpened (x : Name) : Bool := x.startsWith "_" && (x.toList[1]?).any (·.isDigit)
+
+/-- Whether the type `t` leaves a parameter of its own open that has a default
+value (`defaultedLibrary`), for a function with the parameters `ps`. -/
+def opensDefault (ps : List CtParam) (t : Ty) : Bool :=
+  ps.any fun q => isOpened q.name && q.name.endsWith "__" && mentions q.name (Print.tyText t)
+
 /-- The types of the arguments of `fd` in one form for all that say the same:
 `f(x: P)`, `f(x: P[_, _])` and `f[k: Int, j: Int](x: P[k, j])` have one
 signature. `none` where no type applies a declaration with parameters. -/
@@ -178,6 +225,7 @@ def signatureShape (r : Reader) (fd : FunDecl) (sig : CtSig) : M (Option (List S
   let mut applies := false
   for a in fd.params do
     let mut text := Print.tyText a.ty
+    if own.any fun x => isOpened x && mentions x text then applies := true
     if let .struct s := a.ty then
       if let some (g, sig', given, pairs) ← appliedOf r { within := declScope fd.name } s then
         applies := true
@@ -189,7 +237,8 @@ def signatureShape (r : Reader) (fd : FunDecl) (sig : CtSig) : M (Option (List S
     for x in text.splitToList fun c => !(c.isAlphanum || c == '_') do
       if own.contains x && !seen.contains x then seen := seen ++ [x]
     let order := seen
-    texts := texts ++ [renamedWords (fun x => if order.contains x then s!"#{order.idxOf x}" else x) text]
+    let form := renamedWords (fun x => if order.contains x then s!"#{order.idxOf x}" else x) text
+    texts := texts ++ [if opensDefault sig.params a.ty then form ++ ", ..." else form]
   pure (if applies then some texts else none)
 
 end MojoGrimoire.Comptime

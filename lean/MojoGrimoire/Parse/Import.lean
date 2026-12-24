@@ -26,7 +26,10 @@ def mathConstants : List (Name × Decimal) :=
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
   [("std.atomic", ["Atomic"]),
-   ("std.collections", ["Dict", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
+    ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
+    ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1)),
@@ -81,17 +84,6 @@ def importLine (n : Nat) : P Unit := do
   importedNames m (← acceptSym "(") n
   expectNewline
 
-/-- The names that the lines `from M import a, b` of a file import. -/
-def importsOf (toks : List Token) : List Name :=
-  let step (acc : Nat × List Name) (t : Token) : Nat × List Name :=
-    match acc.1, t.tok with
-    | _, .ident "from" => (1, acc.2)
-    | 1, .ident "import" => (2, acc.2)
-    | 2, .ident x => (2, x :: acc.2)
-    | _, .newline => (0, acc.2)
-    | n, _ => (n, acc.2)
-  (toks.foldl step (0, [])).2
-
 /-- Whether the tokens `toks` bind the name `x`: a variable, a parameter, an
 argument by its name, or a declaration. -/
 def bindsName (x : Name) (toks : List Token) : Bool :=
@@ -100,6 +92,21 @@ def bindsName (x : Name) (toks : List Token) : Bool :=
     | .ident w, .ident y => y == x && ["var", "ref", "for", "def", "struct", "as"].contains w
     | .ident y, .sym s => y == x && (s == ":" || s == "=")
     | _, _ => false
+
+/-- The names that the lines `from M import a, b` of a file import. The prelude
+still has `alloc` of `std.memory`, so a file that uses it imports it (#1822). -/
+def importsOf (toks : List Token) : List Name :=
+  let step (acc : Nat × List Name) (t : Token) : Nat × List Name :=
+    match acc.1, t.tok with
+    | _, .ident "from" => (1, acc.2)
+    | 1, .ident "import" => (2, acc.2)
+    | 2, .ident x => (2, x :: acc.2)
+    | _, .newline => (0, acc.2)
+    | n, _ => (n, acc.2)
+  let names := (toks.foldl step (0, [])).2
+  let called := (toks.zip (toks.drop 1)).any fun (a, b) =>
+    a.tok == .ident "alloc" && [.sym "(", .sym "["].contains b.tok
+  if called && !names.contains "alloc" && !bindsName "alloc" toks then "alloc" :: names else names
 
 /-- The tokens `toks` with a literal for each use of a constant of
 `std.math` that the file imports, one of `imports`, and binds nowhere. A
@@ -115,6 +122,22 @@ def withConstants (imports : List Name) (toks : List Token) : List Token :=
       | _ => none
     (inImport, t.tok == .sym ".", (used.elim t fun v => { t with tok := .float v }) :: out)
   (toks.foldl step (false, false, [])).2.2.reverse
+
+/-- The tokens `toks` of a file that imports `imports`, where a type that is the
+name alone of a generic type of the library, neither imported nor declared,
+has a name that nothing declares, as `ownName` gives one before brackets. -/
+def withUnknownTypes (imports : List Name) (toks : List Token) : List Token :=
+  -- The result of a function stands before a `:`, which binds nothing.
+  let results := (toks.zip (.newline :: toks.map (·.tok))).filterMap fun (t, before) =>
+    if before == .sym "->" then none else some t
+  let unknown := importedGenerics.filter fun x =>
+    !imports.contains x && toks.any (·.tok == .ident x) && !bindsName x results
+  if unknown.isEmpty then toks else
+  let opens (t : Tok) : Bool := [.sym ":", .sym "->", .sym "[", .sym ","].contains t
+  (toks.zip ((.newline :: toks.map (·.tok)).zip ((toks.map (·.tok)).drop 1 ++ [.newline]))).map fun (t, before, after) =>
+    match t.tok with
+    | .ident x => if unknown.contains x && opens before && ![.sym "[", .sym "."].contains after then { t with tok := .ident (x ++ " ") } else t
+    | _ => t
 
 /-- The tokens `toks` of a file, whose calls `Set(…)` make a set where the
 file imports `Set`. A declaration or a member of that name stays as it is. -/

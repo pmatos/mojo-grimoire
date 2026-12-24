@@ -14,11 +14,13 @@ open MojoSpecSite
 *Definition: types of compile-time code.* A vector type whose number of lanes is
 no literal, `SIMD[DType.int8, n]`, makes the code that holds it compile-time code.
 So does a type with `_` in its brackets, and a type of the library that has
-parameters where they are not written: `x: SIMD`, `List[Array]`.
+parameters where they are not written, `x: SIMD`, `List[Array]`, or written by
+name, `Dict[V=Int, ...]`. So does a type that is a parameter of another value,
+`x.T`.
 :::
 
 ```pins
 MojoGrimoire.Parse.openVectorLine 14682276602277821403
 
-MojoGrimoire.Parse.openTypeLine 2974884003831037101
+MojoGrimoire.Parse.openTypeLine 556108922555612324
 ```

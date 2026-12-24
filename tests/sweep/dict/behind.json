@@ -17,11 +17,9 @@
     "dict/im_type_use": 1770,
     "dict/im_use_value": 1770,
     "dict/kt_dict": 1770,
-    "dict/kt_type_infer_param": 1770,
     "dict/l_ctor_bare": 1770,
     "dict/l_ctor_kw": 1770,
     "dict/l_one_param": 1770,
-    "dict/l_val_none": 1770,
     "dict/loop_index_keys_rev": 1770,
     "dict/loop_sub_vs_take": 1599,
     "dict/m_find": 1770,
@@ -55,19 +53,16 @@
     "dict/so_iter_print": 1770,
     "dict/so_keep_if": 1770,
     "dict/so_slice": 1770,
-    "dict/sy_type_kw": 1770,
     "dict/sy_type_three": 1770,
     "dict/t_capacity": 1770,
     "dict/t_capctor": 1770,
     "dict/t_fromkeys_kp": 1770,
-    "dict/t_hash_parts": 1770,
     "dict/t_misc": 1770,
     "dict/t_mixed_1": 1770,
     "dict/t_mixed_2": 1770,
     "dict/t_mixed_3": 1770,
     "dict/t_mixed_4": 1770,
     "dict/wt_direct": 1770,
-    "dict/wt_keys": 1770,
-    "dict/wt_tuplekey": 1770
+    "dict/wt_keys": 1770
   }
 }

@@ -15,17 +15,18 @@ open MojoSpecSite
 leave open: `V[_, 2](3)`, or `g(x)` with `comptime g = f[3, _]`. The arguments come
 before the default values. A constant with parameters is what it stands for, and
 the arguments of the struct that it names tell its own parameters. What stays open is
-`noMatchingInit` for a type.
+`noMatchingInit` for a type. `Deque(1, 2)` and `Counter("a")` take the type of their
+elements from the first argument.
 :::
 
 ```pins
 MojoGrimoire.Comptime.calleeParts 14279428244442753077
 
-MojoGrimoire.Comptime.openCallee 7462538509085618067
+MojoGrimoire.Comptime.openCallee 5995005628701853427
 
 MojoGrimoire.Comptime.inferThrough 5588332463026169502
 
 MojoGrimoire.Comptime.constructAll 15754900266606534026
 
-MojoGrimoire.Comptime.callFamily 3198558035835955638
+MojoGrimoire.Comptime.callFamily 1158125150444247057
 ```

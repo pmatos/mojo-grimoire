@@ -22,7 +22,11 @@ $$`\begin{array}{lcl}
 An import stands among the declarations of a file. It may name `Atomic` of the
 module `std.atomic`, `Hasher`,
 `Hashable` and `hash` of `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`.
+`std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
+`Deque` and `LinkedList` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
+and `Deque` from `deque`. `Variant`,
+`StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
+`variant`, `static_tuple` and `index`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing`,
@@ -47,8 +51,15 @@ forms and rules of their own.
 also before the line that imports it. `Atomic`, `Hasher`, `DictEntry`, `Set` and the
 names of `std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`,
 `std.pathlib`, `std.sys`, `std.os`, `std.os.path` and `std.time` are known only in
-a file that imports them. The other names above are known in every file. A set literal
+a file that imports them, but for `alloc`, which a file may call without. The
+other names above are known in every file. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
+:::
+
+:::readable MojoGrimoire.Parse.withUnknownTypes
+*Rule: a library type without its import.* The name of a generic type that needs an
+import, such as `Deque`, names nothing in a file that has neither the import
+nor a declaration of its own of that name: `x: Deque` is `unknownVariable` there.
 :::
 
 :::readable MojoGrimoire.Parse.mathConstants MojoGrimoire.Parse.withConstants MojoGrimoire.Parse.bindsName
@@ -75,9 +86,9 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 4046057740352710284
+MojoGrimoire.Parse.importable 14621224725310482113
 
-MojoGrimoire.Parse.importsOf 4390795571547344663
+MojoGrimoire.Parse.importsOf 16672648240080267133
 
 MojoGrimoire.Parse.mathConstants 6100342056306381533
 
@@ -90,4 +101,6 @@ MojoGrimoire.Parse.importedTwice 1745131527304208445
 MojoGrimoire.Parse.withBuildImports 1735447019280727184
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
+
+MojoGrimoire.Parse.withUnknownTypes 2689351581520842078
 ```

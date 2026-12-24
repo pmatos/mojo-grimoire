@@ -61,7 +61,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         let bounds ← boundsOf r sc p
         if p.bounds.isEmpty then addError (.invalidParameter p.name)
         let st ← get
-        let sd := boundedType st.out key p.name bounds
+        let sd := boundedType st.out (key.replace "#" "__of") p.name bounds
         let i := st.out.structs.length
         set { st with out := { st.out with
           markers := st.out.markers ++ boundMarkers st.out sd

@@ -15,11 +15,12 @@ open MojoSpecSite
 and `n` for its parameters. With `comptime Q = P[3, _]`, so does `Q[n]`.
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.valuesOf MojoGrimoire.Comptime.genericIn? MojoGrimoire.Comptime.isSequence MojoGrimoire.Comptime.libraryMember? MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
-takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
+takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
+and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides. The elements of `[]` have no type
 and give none.
@@ -37,10 +38,11 @@ open after its argument is a type mismatch, even when a later argument would
 tell it.
 :::
 
-:::readable MojoGrimoire.Comptime.signatureShape
+:::readable MojoGrimoire.Comptime.isOpened MojoGrimoire.Comptime.opensDefault MojoGrimoire.Comptime.signatureShape
 *Rule: equal signatures.* `f(x: P)`, `f(x: P[_, _])` and
 `f[k: Int, j: Int](x: P[k, j])` have the same signature: two of them in one file
-are a `duplicate`.
+are a `duplicate`. So are `f(x: List)` and `f(x: List[_])`, but not
+`f(x: Dict)` and `f(x: Dict[_, _])`, since the first leaves one more open.
 :::
 
 ```pins
@@ -60,13 +62,25 @@ MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
-MojoGrimoire.Comptime.valuesOf 5495595274806038221
+MojoGrimoire.Comptime.valuesOf 17173845589934436147
 
-MojoGrimoire.Comptime.matchTy 13535629009382292448
+MojoGrimoire.Comptime.matchTy 6016874743585339209
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 
 MojoGrimoire.Comptime.matchArg 9777811043838468934
 
-MojoGrimoire.Comptime.signatureShape 15859249755282790299
+MojoGrimoire.Comptime.signatureShape 6344113407325216914
+
+MojoGrimoire.Comptime.writtenArguments 7948343682011016938
+
+MojoGrimoire.Comptime.genericIn? 8450948271568846454
+
+MojoGrimoire.Comptime.isSequence 9599833643855221570
+
+MojoGrimoire.Comptime.libraryMember? 3188033890622211383
+
+MojoGrimoire.Comptime.isOpened 4974265094577434042
+
+MojoGrimoire.Comptime.opensDefault 13993875737403640585
 ```

@@ -16,11 +16,20 @@ list of arguments in brackets, and `Q[1][2]` the name `Q` with two. A name may b
 that of a constant, which stands for the type that is its value.
 :::
 
-:::readable MojoGrimoire.Comptime.openLibrary MojoGrimoire.Comptime.libraryParams? MojoGrimoire.Comptime.libraryTy MojoGrimoire.Comptime.openApplied?
+:::readable MojoGrimoire.Comptime.openLibrary MojoGrimoire.Comptime.countedLibrary MojoGrimoire.Comptime.libraryParams? MojoGrimoire.Comptime.opensLibrary MojoGrimoire.Comptime.libraryTy MojoGrimoire.Comptime.openApplied?
 *Definition: generic types of the library.* `List`, `Optional`, `Set`, `Dict`,
-`Array`, `SIMD` and `Scalar` have parameters as a struct of the program does, and
-may leave them open: `Array[_, 2]`, `SIMD[_, 4]`. A struct or a constant of the
-program that has such a name hides the type.
+`Array`, `SIMD`, `Scalar`, `StaticTuple`, `IndexList`, `BitSet`, `Counter`,
+`Deque`, `LinkedList` and `BinaryHeap` have parameters as a struct of the program
+does, and may leave them open or give them by name: `Array[_, 2]`, `SIMD[_, 4]`,
+`StaticTuple[size=2, T=_]`. The parameter of `Deque` and `LinkedList` is called
+`ElementType`, that of `Counter` is `V`. A struct or a constant of the program
+that has such a name hides the type.
+:::
+
+:::readable MojoGrimoire.Comptime.defaultedLibrary
+*Definition: a parameter with a default value.* `Dict`, `Set`, `Counter` and
+`IndexList` have one more parameter, which has a default value: `Dict[_, _]`
+leaves two open, and a bare `Dict` or `Dict[...]` three.
 :::
 
 :::readable MojoGrimoire.Comptime.opensIn MojoGrimoire.Comptime.openTy
@@ -53,17 +62,17 @@ MojoGrimoire.Comptime.renamedWords 9584472629053889744
 
 MojoGrimoire.Comptime.renamedTy 6493705099756607928
 
-MojoGrimoire.Comptime.openLibrary 3334740098333542533
+MojoGrimoire.Comptime.openLibrary 17011998106786914151
 
 MojoGrimoire.Comptime.libraryParams? 4506914039786793230
 
 MojoGrimoire.Comptime.libraryTy 365308964433133177
 
-MojoGrimoire.Comptime.openApplied? 16476915897956898646
+MojoGrimoire.Comptime.openApplied? 9919341906907569201
 
 MojoGrimoire.Comptime.opensIn 13720374554061601926
 
-MojoGrimoire.Comptime.openTy 17944722822156564046
+MojoGrimoire.Comptime.openTy 5445603109388981573
 
 MojoGrimoire.Comptime.openedSig 17331533011116694428
 
@@ -74,4 +83,10 @@ MojoGrimoire.Comptime.openedDecls 9956368010921736144
 MojoGrimoire.Comptime.takesOpen 9327436902599245500
 
 MojoGrimoire.Comptime.withOpened 7480278175319639660
+
+MojoGrimoire.Comptime.countedLibrary 10746673377682630665
+
+MojoGrimoire.Comptime.opensLibrary 398402283386830725
+
+MojoGrimoire.Comptime.defaultedLibrary 10127242466798157981
 ```

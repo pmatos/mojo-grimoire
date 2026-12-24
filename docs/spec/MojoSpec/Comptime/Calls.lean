@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`. The numbers in the brackets of a method of vectors
+is called, as in `Self.T()`. The index in `t.get[i]()` of a static tuple is a
+constant. The numbers in the brackets of a method of vectors
 may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 A closure has no method that the program can name, and a member of one is a variable that it
@@ -50,13 +51,13 @@ MojoGrimoire.Comptime.staticOpen 2723312884946095779
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 586766973207797158
+MojoGrimoire.Comptime.methodCall 57060129983179432
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
 MojoGrimoire.Comptime.callStep 13675600310235084491
 
-MojoGrimoire.Comptime.exprStep 1145457103294364809
+MojoGrimoire.Comptime.exprStep 6428532266802818500
 
 MojoGrimoire.Comptime.rebound? 5396950023555855006
 

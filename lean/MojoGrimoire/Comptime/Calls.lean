@@ -194,6 +194,14 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       if (((findStruct (← get).out x).bind (·.fields.lookup m)).any fun t => t matches .struct _) then
         return ← callValueAt r sc (.field q m) brackets args
     let args ← withTraitValues r p m (typeOf sc (.place q)) args
+    if !generic && isVariantMethod m && !brackets.isEmpty then
+      let ts ← brackets.mapM fun (_, e) => return match ← typeOrTraits? r sc e with
+        | some (.type t) => Print.tyText t
+        | _ => ""
+      return .method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args
+    if !generic && m == "get" then if let [(_, e)] := brackets then
+      if let .value e _ ← r.meaning { sc with static := true } .int e then
+        return .method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
     if !generic && structs.eraseDups.length < 2 && (← get).refs.isEmpty then finish "" q args else
@@ -277,7 +285,14 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
     -- The comparison and the shift of a number of lanes are those of an `Int`.
     let a ← if compares op || op matches .shiftLeft | .shiftRight then asInt r sc a else r.expr sc a
     pure (.binary op a (← asInt r sc b))
-  | .list t es => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
+  | .list t es => do
+    if let some (g, args) := openApplied? t then
+      return ← callFamily r sc 100 (.family g [] []) args (← es.mapM (r.expr sc))
+    if let .struct s := t then
+      if let (g, [args]) := splitText s then
+        if opensLibrary (← get).source g args then
+          return ← callFamily r sc 100 (.family g [] []) args (← es.mapM (r.expr sc))
+    pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>
     if let .place (.index (.field q m) i) := c then

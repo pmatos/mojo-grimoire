@@ -239,20 +239,19 @@ def libraryName (r : Reader) (sc : Scope) (m : Name) (brackets : List BracketArg
     pure (x.elim "" (· ++ "=") ++ Print.exprText 0 e)
   pure s!"{m}[{", ".intercalate args}]"
 
-/-- Whether `x` is the name of a parameter that a type leaves open
-(`openTy`). -/
-def isOpened (x : Name) : Bool := x.startsWith "_" && (x.toList[1]?).any (·.isDigit)
-
 /-- What an argument or a first value `e` of the type `u` tells of the
 parameters that the type `p` leaves open, when it converts to `p`: `3` to an
-`Optional`, a literal of a list to a vector or, with one element, to a number, and any value by an `@implicit`
-initializer. `own` is the scope of `p`. -/
+`Optional`, a literal of a list to a `Deque`, a `LinkedList`, a vector or, with one
+element, a number, and any value by an `@implicit` initializer. `own` is the scope of `p`. -/
 def matchConverted (r : Reader) (own : Scope) (p u : Ty) (e : Expr) (f : Found) : M Found := do
   let st ← get
   match p, u with
   | .fn ps g _, u => match appliedGeneric? g, ps.toList with
     | some "Optional", [(_, _, t)] => if u == .noneType then pure (f.names.foldl (·.add · (.type u)) f) else
       matchTy r own 100 t u f
+    | some _, [(_, _, t)] => match u, e with
+      | .array u _, .list .. => if isSequence p then matchTy r own 100 t u f else pure f
+      | _, _ => pure f
     | _, _ => pure f
   | .struct s, .array u _ => match nameParts s, e with
     | some ("Scalar", [.brackets [(_, t)]]), .list _ [_] => match u with

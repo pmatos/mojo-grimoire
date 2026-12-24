@@ -15,7 +15,7 @@ open MojoSpecSite
 what is open: by its type, or by a conversion that determines it, as in
 `var x: Optional = 3`. From then on `x` has that one type. A value that does not
 tell all is a `typeMismatch`, and a literal of a list for a vector of an unknown
-length is `noMatchingInit`. An open type inside the type of a variable,
+length, or `[]` for a `Deque` or a `LinkedList`, is `noMatchingInit`. An open type inside the type of a variable,
 `List[P[3, _]]`, is a `typeMismatch`, and an open type without a first value is
 `invalidType`. The same holds for `ref y: P = x`.
 
@@ -39,7 +39,7 @@ MojoGrimoire.Comptime.ownerOf 3098836395563312470
 
 MojoGrimoire.Comptime.holdsOpen 1682251579162403660
 
-MojoGrimoire.Comptime.completedTy 6647596601846262024
+MojoGrimoire.Comptime.completedTy 16112126834718353244
 
 MojoGrimoire.Comptime.openVariable 5502024887506581926
 

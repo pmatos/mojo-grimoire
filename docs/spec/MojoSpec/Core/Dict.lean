@@ -32,12 +32,27 @@ such call, of the elements, and so is `Set(…)`.
 another, which stands for `not (a in b)`.
 :::
 
-:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
+:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall
+*Definition: the types of the other collections.* `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
+`BitSet[n]` are types of the same kind. A counter holds what a dictionary to
+`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)` and
+`LinkedList(…)` without a type are calls until the arguments have given it.
+:::
+
+:::readable MojoGrimoire.Core.sizeKeywords MojoGrimoire.Core.makerNames MojoGrimoire.Core.keywordMaker?
+*Definition: arguments that only a keyword gives.* A deque takes `capacity`, `min_capacity`,
+`maxlen` and `shrink`, and before them the list `elements`. A heap takes
+`capacity`, and `BitSet[n]` another such set, `resized_from`. Those that are left out
+have the values 64, 64, no limit, `True` and 0.
+:::
+
+:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
-a comparison of tuples, or of shared owners, whose values lack it. The same holds
-for every method of a set that takes another set, even when it copies nothing.
+a comparison of tuples, or `==` and `!=` of variants or of shared owners, whose
+values lack it. The same holds for every method of a set that takes another set,
+even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
 ```pins
@@ -55,9 +70,9 @@ MojoGrimoire.Core.literalMethod 8295479410554209327
 
 MojoGrimoire.Core.copyingLookups 12769608295199296786
 
-MojoGrimoire.Core.constrainedLookup 2917328499212536434
+MojoGrimoire.Core.constrainedLookup 8888530128193964462
 
-MojoGrimoire.Core.constrainedMethod 9018075964600125945
+MojoGrimoire.Core.constrainedMethod 14668859905276595685
 
 MojoGrimoire.Core.setCall 6002696378027110187
 
@@ -70,4 +85,28 @@ MojoGrimoire.Core.inCall 13370227648203675311
 MojoGrimoire.Core.notInCall 12362436597748203830
 
 MojoGrimoire.Core.copyingSets 7250365542094946706
+
+MojoGrimoire.Core.isCounterTy 3852670328561720581
+
+MojoGrimoire.Core.counterCall 1097850571597027378
+
+MojoGrimoire.Core.isDequeTy 9490519687883689695
+
+MojoGrimoire.Core.isSequenceTy 1523954987971935208
+
+MojoGrimoire.Core.isBitSetTy 10243151636417788269
+
+MojoGrimoire.Core.dequeCall 5205626357834926310
+
+MojoGrimoire.Core.linkedListCall 10184252962306837332
+
+MojoGrimoire.Core.heldDequeCall 7437847561174009453
+
+MojoGrimoire.Core.sizeKeywords 3064856882929918489
+
+MojoGrimoire.Core.makerNames 2582523570554484240
+
+MojoGrimoire.Core.keywordMaker? 9234933305124341674
+
+MojoGrimoire.Core.copyingDeques 11168248475860437673
 ```

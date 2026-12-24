@@ -139,7 +139,8 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if m matches .type _ && t == dtypeTy then
     if (← sourceStruct? "DType").all isLibraryDType then return some (.value (← dtypeMember sc k) t)
   if let some m ← laneMember? t k then return some m
-  if let (.type (.list u), "T") := (m, k) then return some (.type u)
+  if m matches .type _ then
+    if let some m := libraryMember? (← get) t k then return some m
   match m with
   | .type t => match ← memberOf t k with
     | some m => some <$> forceOf r sc (← memberKey t k) m
@@ -156,13 +157,21 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   | .family .. => openMember r sc m k
   | _ => pure none
 
+/-- Whether the type named `s` applies a generic type of the library to
+numbers and to types that the program that is made has. -/
+def appliesKnown (st : State) (s : Name) : Bool :=
+  (genericIn? (.struct s)).any fun g =>
+    let ts := writtenArguments g (.struct s)
+    !ts.isEmpty && ts.all fun t => (typeNumber? t).isSome || (Ty.structNames t).all fun x => (findStruct st.out x).isSome
+
 /-- The type of the place `p`, whose members may be known at compile time. That of
 an argument of the declaration around `sc` may name parameters. -/
 def placeTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do
-  let isRead (t : Ty) (st : State) : Bool := (Ty.structNames t).all fun s =>
+  -- A type of the library whose arguments are not read yet is `$indexType`.
+  let isRead (t : Ty) (st : State) : Bool := t != hiddenTy "$indexType" && (Ty.structNames t).all fun s =>
     (findStruct st.out s).isSome || match nameParts s with
       | none => !isOpened s
-      | some (h, _) => (parametersOf st.source h).params.isEmpty || s.startsWith "SIMD[DType."
+      | some (h, _) => (parametersOf st.source h).params.isEmpty || s.startsWith "SIMD[DType." || appliesKnown st s
   if let some t ← typeOf sc (.place (← r.place { sc with static := false } p)) then
     if isRead t (← get) then return some t
   let .var x := p | return none
@@ -179,7 +188,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let start ← headOf r sc h
       let first ← match start, parts with
         | none, .brackets args :: rest =>
-          if args.any (isOpen ·) && (libraryParams? (← get).source h).isSome then pure (some (.family h [] [], parts)) else
+          if opensLibrary (← get).source h args then pure (some (.family h [] [], parts)) else
           match h, args with
           | "Array", [(_, t), (_, n)] => do
             let .type t ← r.meaning sc .unknown t | notType sc t
@@ -188,6 +197,19 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))
               | none => pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
+          | "StaticTuple", [(_, t), (_, n)] => do
+            let .type t ← r.meaning sc .unknown t | notType sc t
+            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
+            let k ← match (plainNorm e).int? with
+              | some k => pure k.toNat
+              | none => sizeOf e
+            pure (some (Meaning.type (appliedTy h [t, literalTy k]), rest))
+          | "IndexList", [(_, n)] | "BitSet", [(_, n)] => do
+            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
+            let k ← match (plainNorm e).int? with
+              | some k => pure k.toNat
+              | none => sizeOf e
+            pure (some (Meaning.type (appliedTy h [literalTy k]), rest))
           | "SIMD", args | "Scalar", args =>
             if (VectorTy.ofName? x).isSome then pure none else
             pure (some (Meaning.type (← vectorApplied r sc h args), rest))
@@ -200,7 +222,10 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
       let some (m, rest) := first
         | match parts, ← placeTy r sc (.var h) with
           -- What the type of an argument gives, in the types that come after it.
-          | [.member k], some t => memberMeaning r sc (.type t) k
+          | [.member k], some t => do
+            let m ← memberMeaning r sc (.type t) k
+            if m.isNone && (genericIn? t).isSome then reject sc (.unknownAttribute h k)
+            pure m
           | _, _ => pure none
       rest.foldlM (init := some m) fun m s => match m, s with
         | some m, .brackets args => some <$> applied r sc m args
@@ -211,7 +236,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | none, _ => pure none
   | .field q k => match ← r.known sc q with
     | some .dynamic | some (.held _) | none =>
-      if !(k == "dtype" || k == "length" || (← isMemberName k)) then pure none else
+      if !(openLibrary.any (·.2.any (·.1 == k)) || (← isMemberName k)) then pure none else
       match ← placeTy r sc q with
       | some t => memberMeaning r sc (.type t) k
       | none => pure none

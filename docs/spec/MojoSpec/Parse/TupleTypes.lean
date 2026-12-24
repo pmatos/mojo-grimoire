@@ -35,16 +35,18 @@ parentheses, separated by a comma and a space. A tuple of one element has a
 comma after it, `(7,)`, and the empty tuple is `()`.
 :::
 
-:::readable MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
+:::readable MojoGrimoire.Parse.undeclaredIn MojoGrimoire.Parse.elementTy MojoGrimoire.Parse.Ty.withTuples MojoGrimoire.Parse.FnParams.withTuples MojoGrimoire.Parse.staticCall MojoGrimoire.Parse.FunDecl.withTuples MojoGrimoire.Parse.namesTuples MojoGrimoire.Parse.appliedArguments
 *Rule: a written type of tuples.* `Tuple[A, B]` names a type of tuples when
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, and `Set[K]` one of sets. A $`K` that cannot be the type
-of a key (`keyTy`) is a `typeMismatch` wherever the type is written. Once the
-type before it has its name, `Atomic[T].m(…)` is a call of a method of that type.
+one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
+tuples, whose elements `staticElement` allows. `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
+`BitSet[n]` name types of the other collections. The elements of a heap must be `ordered`. A $`K` that cannot be the type
+of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
+Once the type before it has its name, `Atomic[T].m(…)` is a call of a method of that type.
 :::
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
@@ -53,7 +55,8 @@ type of tuples that it writes and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
-so are those of vectors, and `Slice`, after the type of its parts.
+so are those of vectors, and `Slice`, after the type of its parts. The call `Array[T, n]()` declares the type of
+its elements.
 :::
 
 ```pins
@@ -69,7 +72,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 15902759372485844303
+MojoGrimoire.Parse.Ty.withTuples 1829662210207065147
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -79,9 +82,9 @@ MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
-MojoGrimoire.Parse.programTuples 3764563751869752364
+MojoGrimoire.Parse.programTuples 10112494401455085214
 
-MojoGrimoire.Parse.declareTuple 2773255723350627250
+MojoGrimoire.Parse.declareTuple 317243684101075279
 
 MojoGrimoire.Parse.writtenTuples 16442205302628422366
 
@@ -90,4 +93,5 @@ MojoGrimoire.Parse.tuplePart 3580742161669009174
 MojoGrimoire.Parse.tupleComparison 7677090338647023350
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
+MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 ```

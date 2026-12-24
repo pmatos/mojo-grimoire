@@ -23,17 +23,21 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.openMember MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.openMember MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.appliesKnown MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
-be copied. A number or a vector `x` has the constants `x.dtype`, a `DType`, and
+be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
+`IndexList[n]` and `BitSet[n]` is a constant.
+A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
 
 A member of an open type is known when it needs nothing that is open: with
 `comptime Q = P[3, _]`, `Q.a` is `3` and `Q.b` is `arityMismatch`. An argument `x`
-of an open type has each parameter of it as `x.a`, also in the types after it.
+of an open type has each parameter of it as `x.a`, also in the types after it. So
+has a value of a generic type of the library: `x.T` for a `List`, `x.size` for a
+`BitSet`. A member that the type does not have is `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
@@ -57,9 +61,9 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.headOf 8066857034930710591
 
-MojoGrimoire.Comptime.memberMeaning 17239375064533914981
+MojoGrimoire.Comptime.memberMeaning 15936287370904110729
 
-MojoGrimoire.Comptime.knownStep 6390903188674731559
+MojoGrimoire.Comptime.knownStep 6799470998447206341
 
 MojoGrimoire.Comptime.meaningStep 9101702075448750504
 
@@ -69,7 +73,9 @@ MojoGrimoire.Comptime.openMember 2563034425130855678
 
 MojoGrimoire.Comptime.memberKey 13573109357443811778
 
-MojoGrimoire.Comptime.placeTy 7681278748213278942
+MojoGrimoire.Comptime.placeTy 18097386143959564771
 
 MojoGrimoire.Comptime.elementTy 11594883654117175637
+
+MojoGrimoire.Comptime.appliesKnown 825170669434358500
 ```

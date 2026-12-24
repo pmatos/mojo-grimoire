@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Names
+import MojoGrimoire.Core.StaticTuple
 
 /-!
 Open types where a type is inferred (#2052): the type of an argument, and of
@@ -78,15 +79,33 @@ def renamedTy (f : String → String) : Ty → Ty
 /-- The generic types of the library that may leave parameters open, with
 their parameters: the traits that bound a type, or the type of a value. -/
 def openLibrary : List (Name × List (Name × List Name)) :=
-  [("List", [("T", ["Copyable"])]), ("Optional", [("T", ["Movable", "Deinitable"])]), ("Set", [("T", ["KeyElement"])]),
-    ("Dict", [("K", ["KeyElement"]), ("V", ["Copyable", "Deinitable"])]), ("Array", [("T", ["Copyable"]), ("length", ["Int"])]),
-    ("SIMD", [("dtype", ["DType"]), ("length", ["SIMDLength"])]), ("Scalar", [("dtype", ["DType"])])]
+  let key := ["Copyable", "Deinitable", "Equatable", "Hashable"]
+  [("List", [("T", ["Copyable"])]), ("Optional", [("T", ["Movable", "Deinitable"])]), ("Set", [("T", key)]),
+    ("Dict", [("K", key), ("V", ["Copyable", "Deinitable"])]), ("Array", [("T", ["Copyable"]), ("length", ["Int"])]),
+    ("SIMD", [("dtype", ["DType"]), ("length", ["SIMDLength"])]), ("Scalar", [("dtype", ["DType"])]),
+    ("StaticTuple", [("T", ["ImplicitlyCopyable", "RegisterPassable", "Deinitable"]), ("size", ["Int"])]), ("IndexList", [("size", ["Int"])]),
+    ("BitSet", [("size", ["Int"])]), ("Counter", [("V", key)]), ("Deque", [("ElementType", ["Copyable", "Deinitable"])]),
+    ("LinkedList", [("ElementType", ["Copyable", "Deinitable"])]), ("BinaryHeap", [("T", ["Comparable", "Copyable", "Deinitable"])])]
+
+/-- The generic types of the library with a number among their parameters:
+where that is open, the type is written as its text. -/
+def countedLibrary : List Name := ["Array", "SIMD", "Scalar", "StaticTuple", "IndexList", "BitSet"]
+
+/-- The generic types of the library with one more parameter that has a default
+value, such as the hasher of a `Dict`: a type that leaves them out, or has `...`,
+leaves that open too, but `Dict[_, _]` does not. -/
+def defaultedLibrary : List Name := ["Set", "Dict", "Counter", "IndexList"]
 
 /-- The parameters of the generic type `g` of the library, if the program `p`
 declares nothing of its name. -/
 def libraryParams? (p : Program) (g : Name) : Option (List CtParam) := do
   guard !(p.structs.any (·.name == g) || p.constants.any fun c => c.owner.isNone && c.name == g)
   pure ((← openLibrary.lookup g).map fun (x, bounds) => { name := x, bounds })
+
+/-- Whether the arguments `args` of the generic type `g` of the library leave a
+parameter open, or name one. -/
+def opensLibrary (p : Program) (g : Name) (args : List BracketArg) : Bool :=
+  (libraryParams? p g).any fun ps => !isSimdName g && args.length < ps.length || args.any fun a => isOpen a || a.1.isSome
 
 /-- The generic type `g` of the library with the arguments `args`. -/
 def libraryTy (g : Name) (args : List Ty) : Ty :=
@@ -102,7 +121,7 @@ def openApplied? : Ty → Option (Name × List BracketArg)
     let g ← appliedGeneric? r
     let ts := ps.toList.map (·.2.2)
     guard (ts.contains (.struct "_") && (openLibrary.lookup g).isSome)
-    pure (g, ts.map fun t => (none, if t == .struct "_" then .place (.var "_") else typeValue t))
+    pure (g, ts.map fun t => (none, if t == .struct "_" then .place (.var "_") else ((typeNumber? t).map (.int ·)).getD (typeValue t)))
   | _ => none
 
 /-- The type `t` with a name, which `pre` begins, for each parameter that it
@@ -137,11 +156,15 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
         if let some u := (named.bind (·.value)).bind writtenType? then openTy p owner n top pre u else
         let library := (libraryParams? p h).filter fun _ => (top && lists.isEmpty) || lists.length == 1
         if let some ps := library then
-          match assignArgs h ps (lists.headD [(none, .place (.var "..."))]) with
+          let args := lists.headD [(none, .place (.var "..."))]
+          let end_ := if defaultedLibrary.contains h && args.any (·.2 == .place (.var "...")) then "__" else ""
+          match assignArgs h ps args with
           | .error _ => (t, [])
           | .ok given =>
             let parts := given.zipIdx.map fun ((q, es), i) => match es.head? with
-              | none => (Print.tyText (.struct s!"{pre}_{q.name}"), [{ q with name := s!"{pre}_{q.name}", kind := .inferred }])
+              | none =>
+                let x := s!"{pre}_{q.name}{end_}"
+                (x, [{ q with name := x, kind := .inferred }])
               | some e => match writtenType? e with
                 | some u =>
                   let (u, qs) := openTy p owner n false s!"{pre}_{i}" u
@@ -149,8 +172,8 @@ def openTy (p : Program) (owner : Option Name) : Nat → Bool → String → Ty 
                 | none => (Print.exprText 0 e, [])
             let qs := parts.flatMap (·.2)
             if qs.isEmpty then (t, []) else
-            if ["Array", "SIMD", "Scalar"].contains h then (.struct s!"{h}[{", ".intercalate (parts.map (·.1))}]", qs) else
-              (libraryTy h (parts.map (.struct ·.1)), qs)
+            if countedLibrary.contains h then (.struct s!"{h}[{", ".intercalate (parts.map (·.1))}]", qs) else
+              (libraryTy h (parts.map fun (s, _) => (preludeType? s).getD (.struct s)), qs)
         else
         match opensIn p owner 100 s with
         | some (all, open_) =>

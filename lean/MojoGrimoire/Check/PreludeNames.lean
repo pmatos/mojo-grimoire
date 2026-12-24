@@ -96,6 +96,12 @@ def preludeGenerics : List Name :=
    "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "VariadicList", "VariadicPack", "reflect"]
 
+/-- The generic types that a file must import, which are like those of the
+prelude there. In a file that does not, the parser gives their names a mark,
+so that they are of nothing. -/
+def collectionGenerics : List Name :=
+  ["BinaryHeap", "BitSet", "Counter", "Deque", "IndexList", "LinkedList", "Set", "StaticTuple"]
+
 /-- The names of `preludeNonTraits` that are compile-time values but no
 function: the origins, `SomeTypeList` and the package `std`. Each is
 "expected a type, not a value", `valueAsType`, as a variable's annotation,

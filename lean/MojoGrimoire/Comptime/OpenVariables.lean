@@ -79,6 +79,7 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
   let (p, qs) := openTy source owner 100 true "_0" t
   if qs.isEmpty then return ← r.ty static t
   if holdsOpen source owner t then reject sc (.typeMismatch (.struct "AnyType") t)
+  if e == .list .unknown [] && isSequence p then reject sc (.noMatchingInit t)
   let some u ← typeOf sc e | return .unknown
   let u := match p, u with
     | .list _, .array u _ => if e matches .list .. then .list u else .array u 0

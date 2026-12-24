@@ -85,7 +85,9 @@ expansion comes to it: only there is it known what the constants of the block ar
 The type of a variable is completed from its first value in the expansion. Only
 a bare `List`, `Array`, `SIMD` or `Scalar` stays with inference
 (`MojoGrimoire.Parse.bareDecl`), which did that before, also in programs without
-compile-time code. The rule is in
+compile-time code. The library's generic types are a table of names with their
+parameters and bounds (`MojoGrimoire.Comptime.openLibrary`): a new collection needs
+a line there. The rule is in
 [tests/sweep/open-types](../../tests/sweep/open-types/README.md).
 
 ## Code generic over number types

@@ -37,7 +37,7 @@ def openCallee (r : Reader) (sc : Scope) (p : Place) : M (Option (Meaning × Lis
         pure (if (signature? source g).isNone then none else some (.family g [] [])) else
       let cs ← candidates g
       if !cs.isEmpty then pure (if cs.all fun (_, _, sig) => sig == {} then none else some (.family g [] [])) else
-      if lists.any (·.any (isOpen ·)) && (libraryParams? source g).isSome then pure (some (.family g [] [])) else
+      if lists.any (opensLibrary source g ·) then pure (some (.family g [] [])) else
       if g.contains '.' then asOpen (← r.known sc h) else asOpen (← constantOf none "" [] g)
     | h => asOpen (← r.known sc h)
   let some head := head | return none
@@ -82,11 +82,13 @@ def callFamily (r : Reader) (sc : Scope) : Nat → Meaning → List BracketArg �
     let source := (← get).source
     if source.structs.any (·.name == g) then return ← constructOpen r sc g start brackets args
     if let some ps := libraryParams? source g then
-      if given.isEmpty && closed.isEmpty && brackets.isEmpty then return .call g args
-      -- The first value tells the type of the lanes of a vector, and none how many there are.
+      if given.isEmpty && closed.isEmpty && brackets.isEmpty && !importedGenerics.contains g then return .call g args
+      -- The first value tells the type of the lanes or of the elements, and none how many there are.
       let infer (f : Found) : M Found := do
-        let some a := args.head? | return f
-        let some v := (← typeOf sc a).bind (·.vector?) | return f
+        let some u := (← args.head?.mapM (typeOf sc)).join | return f
+        if ["Optional", "Set", "StaticTuple", "Counter", "Deque", "LinkedList"].contains g then
+          return (ps.head?.map (f.add ·.name (.type (settledTy u)))).getD f
+        let some v := u.vector? | return f
         return f.add "dtype" (.value ((← get).dtypeOf v.lane) dtypeTy)
       let params ← bindParams r sc g { params := ps } [] brackets infer (some (.noMatchingInit (.struct g))) start
       return construct (← libraryWith g params) args

@@ -117,7 +117,9 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     has one parameter and so wins over `f(x: P)` with its two
     (`ar_ov_open_vs_gen`). `f(x: P)`, `f(x: P[_, _])` and
     `f[k: Int, j: Int](x: P[k, j])` are the same signature, a `duplicate`
-    (`ar_overload_same`, `ar_overload_gen`).
+    (`ar_overload_same`, `ar_overload_gen`). A function that takes the argument
+    as it is wins over one that makes an `Optional` of it (`co_ov_set_optional`,
+    `co_ov_optional_convert`).
 13. **Inside another type** of an argument: `List[P[3, _]]`,
     `Optional[P[_, 4]]`, `Tuple[Int, P[_, 4]]`. There a bare name is not open:
     `List[P]` is a `typeMismatch` (`ar_nested_*`, `ar_list_nested*`,
@@ -157,6 +159,27 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
     from another value (`io_not_only*`). `//` stands once, and not first
     (`io_first`, `io_two_slashes`).
 
+### Generic types of the library
+
+19. **They follow the rule as structs do** (`co_*`): `List`, `Optional`, `Array`,
+    `Dict`, `Set`, `StaticTuple`, `IndexList`, `BitSet`, `Counter`, `Deque`,
+    `LinkedList` and `BinaryHeap`. Their parameters have names, which brackets and
+    members use: `Array[T=Int, length=2]`, `x.ElementType` for a `Deque`, `x.V`
+    for a `Counter` (`co_ar_kw_*`, `co_*_member*`). The name of the one of `List`
+    is only for members (`co_ov_list_kw`).
+20. **`Dict`, `Set`, `Counter` and `IndexList` have a parameter more**, with a
+    default value. A bare `Set` leaves it open and `Set[_]` does not, so both
+    may be declared, and `Set[_]` wins (`co_tw_*`, `co_ov_set_*`,
+    `co_ov_dict_dots`).
+21. **Literals** convert to an open type of their kind: that of a list to a
+    `List`, an `Array`, a `Deque` or a `LinkedList`, that of a dictionary to a
+    `Dict`, and `{1}` to a `Set`, a `Counter`, a `Deque` or a `LinkedList`
+    (`co_ov_literal_*`, `co_*_set_literal`, `co_se_list_literal`).
+22. **The body knows only the bounds** of the library's own parameter. They are
+    weak: with `d: Deque`, a value of the type `d.ElementType` has no `copy`, and
+    a `List` of such values, or of a `Dict`'s `d.K`, must be destroyed
+    explicitly (`co_de_member`, `co_me_deque`, `co_me_dict`, `co_me_set`).
+
 `random_*` are 50 of 750 random programs that bind the parameters of a random
 struct in one to three steps. The rule told the result of all but one, which
 is the bug below.
@@ -178,7 +201,7 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 ## What the model does not do
 
-486 of the 515 probes agree with the model. The others, in
+655 of the 691 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
 - `x[i].n` in brackets of a type (`ar_ref_result`);
@@ -186,19 +209,23 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
   `ar_op`), and of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
 - `*xs: P`, #1917 (`ar_variadic`), and a struct with a variadic parameter as the
   type of an argument (`ar_star_params*`);
-- a constant with parameters in a block (`pa_local*`), and an open `Tuple`, or an
-  open `Dict` as an argument (`ar_tuple_bare`, `va_tuple_*`, `ar_dict_bare`);
-- `None` for an open `Optional` that nothing reads (`va_opt_none`,
-  `va_opt_part_none`), and a list whose elements have an open type as a `mut`
-  argument (`ar_open_mut_list`);
+- a constant with parameters in a block (`pa_local*`), and an open `Tuple`
+  (`ar_tuple_bare`, `va_tuple_*`);
+- members of the type of an array (`co_me_array_type`), and the weak bounds of
+  rule 22, where the model lets an element be copied and destroyed;
+- a bound of the program that does not imply the library's own (`co_co_infer`);
+- `{1}` as a `Deque`, a `LinkedList` or a `Counter` (`co_*_set_literal`), and the
+  error for a dictionary as an `Optional` (`co_op_dict_literal`);
+- a list whose elements have an open type as a `mut` argument (`ar_open_mut_list`);
 - another class of the error (`ar_list_elem`, `ar_self_typed_open`,
   `io_not_only_bad`, `pa_default_val_bare`), an error where nothing uses the type
   (`al_dict_missing`), or a class at all where the model finds an error of syntax
-  (`al_arg_dup_kw` and the section above).
+  (`al_arg_dup_kw`, `co_ov_list_kw` and the section above).
 
 ## Probes
 
 `al_*`: names for open types and functions; `pa_*`: constants with
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
 variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
-`ne_*`: functions inside functions, and constants of a block.
+`ne_*`: functions inside functions, and constants of a block; `co_*`: generic
+types of the library.

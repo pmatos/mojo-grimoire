@@ -23,6 +23,11 @@ def firstOf {α β : Type} (other : M β) (f : α → M β) : List α → M β
     | .error (.rejected _) => firstOf other f as
     | .error e => throw e
 
+/-- How many parameters the types of the arguments of the function `c` leave
+open. -/
+def openCount (c : Nat × FunDecl × CtSig) : Nat :=
+  c.2.2.params.countP (isOpened ·.name) + c.2.1.params.countP (opensDefault c.2.2.params ·.ty)
+
 /-- The functions of the program named `g`, each with its index and its
 signature in brackets. -/
 def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
@@ -30,8 +35,7 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   let all := all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {})
   -- The fewer parameters the types of the arguments leave open, the better.
-  let opened (c : Nat × FunDecl × CtSig) := c.2.2.params.countP (isOpened ·.name)
-  pure (all.mergeSort fun a b => opened a ≤ opened b)
+  pure (all.mergeSort fun a b => openCount a ≤ openCount b)
 
 /-- The value that a use of the function `g` of the program is. -/
 def functionValue (r : Reader) (g : Name) : M Meaning := do
@@ -74,7 +78,12 @@ def libraryWith (g : Name) (params : List (Name × Meaning)) : M Ty := do
   | "Array", [.type t, .value n _] => pure (.array t (← count n "the size of an array"))
   | "Scalar", [.value d _] => pure (.num (← laneOf d))
   | "SIMD", [.value d _, .value n _] => pure (VectorTy.ty ⟨← laneOf d, ← count n "a number of lanes"⟩)
-  | _, ms => pure (libraryTy g (ms.filterMap fun | .type t => some t | _ => none))
+  | _, ms => do
+    let ts ← ms.mapM fun
+      | .type t => pure [t]
+      | .value n _ => return [literalTy (← count n "the size of a type")]
+      | _ => pure []
+    pure (libraryTy g ts.flatten)
 
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do

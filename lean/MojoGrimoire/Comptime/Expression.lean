@@ -57,6 +57,7 @@ def construct (t : Ty) (args : List Expr) : Expr :=
   | .string => .call "String" args
   | .num .bool => .call NumTy.bool.name args
   | .num k => .call k.name args
+  | .array .. => .call (Print.tyText t) args
   | .listIter _ (.pointer ..) => .list t args
   | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
 
@@ -88,6 +89,37 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (start : Start) (brackets
     pure (.call x (args ++ (← hiddenArgs (x ++ ".__init__"))))
   firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
 
+/-- Whether the argument `a` of the type `v` cannot be passed as the type `u`:
+instances of one generic type that differ, or types of which none converts to
+the other. The elements of a literal still convert, but no text to a number. -/
+def misfits (st : State) (u v : Ty) (a : Expr) : Bool :=
+  -- A value converts to an `Optional` as to what that holds.
+  let u := if genericIn? u == some "Optional" && !(genericIn? v == some "Optional") then
+      (((valuesOf st "Optional" u).getD []).findSome? fun | (_, .type t) => some t | _ => none).getD u
+    else u
+  let literal : Bool := match a with
+    | .list t _ => t == .unknown
+    | .call f _ => f.startsWith "$"
+    | _ => false
+  let ofProgram (t : Ty) : Bool := match t with
+    | .struct s => (st.structs.lookup s).isSome
+    | _ => false
+  let plain (t : Ty) := t matches .num _ | .bool | .string
+  let texts (t t' : Ty) : Bool := match t, t' with
+    | .string, .num _ | .num _, .string => true
+    | _, _ => false
+  match u, v, genericIn? u, genericIn? v with
+  | .struct x, .struct y, none, none =>
+    x != y && (st.structs.lookup x).any fun a => (st.structs.lookup y).any (·.1 == a.1)
+  | u, v, some g, some g' =>
+    if literal && g != g' && !(["List", "Array"].contains g' && ["List", "Array", "Deque", "LinkedList"].contains g) then true else
+    if !literal then g != g' || Print.tyText (settledTy u) != Print.tyText (settledTy v) else
+    let types (t : Ty) := (((genericIn? t).bind (valuesOf st · t)).getD []).filterMap fun | (_, .type t) => some t | _ => none
+    ((types u).zip (types v)).any fun (t, t') => texts t t'
+  | _, _, some _, none => plain v || ofProgram v
+  | u, _, none, some _ => plain u && !literal
+  | u, v, none, none => texts u v || plain u && ofProgram v
+
 /-- Rejects an argument whose type leaves parameters open there, when what these
 brackets give is not what its own type has: a `P[4, 5]` for a `P[3, _]`. `params`
 are the values of the parameters of the function, which takes `ps`, and `filled`
@@ -98,10 +130,9 @@ def fitsOpened (r : Reader) (sc : Scope) (ps : List Param) (params : List (Name 
   for (t, a) in filled do
     if all || params.any fun (x, _) => isOpened x && mentions x (Print.tyText t) then
       let u ← r.ty { sc with names := params, static := true, within := { sc.within with params := ps }, wrap := id } t
-      if let (.struct x, some (.struct y)) := (u, ← typeOf sc a) then
-        let st ← get
-        if x != y && (st.structs.lookup x).any (fun a => (st.structs.lookup y).any (·.1 == a.1)) then
-          reject sc (.typeMismatch u (.struct y))
+      let some v ← typeOf sc a | continue
+      let st ← get
+      if misfits st u v a then reject sc (.typeMismatch u v)
 
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets after what `start` has. -/
@@ -110,8 +141,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (brackets : Li
   let source := (← get).source
   let key (i : Nat) := overloadName g ((source.funs.take i).countP (·.name == g))
   let filled (i : Nat) (fd : FunDecl) := filledBy source (key i) fd.params args
-  let opened (c : Nat × FunDecl × CtSig) := c.2.2.params.countP (isOpened ·.name)
-  let overloaded := (← candidates g).length > 1 && (← candidates g).any (opened · > 0)
+  let overloaded := (← candidates g).length > 1
   let one (c : Nat × FunDecl × CtSig) : M Expr := do
     let (i, fd, sig) := c
     let given ← match filled i fd with
@@ -124,12 +154,21 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (start : Start) (brackets : Li
     let x ← requestFun r i params
     pure (.call x (args ++ (← hiddenArgs x)))
   let st ← get
-  let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
+  let all ← candidates g
+  let mut fits := all.filter fun c => ((one c).run st) matches .ok _
+  -- One that takes every argument as it is goes before one that wraps an
+  -- argument in an `Optional`.
+  let mut wraps : List Name := []
+  for (i, fd, _) in fits do
+    for (t, a) in (match filled i fd with | .ok given => given | .error _ => []) do
+      if genericIn? t == some "Optional" && ((← typeOf sc a).any fun u => genericIn? u != some "Optional") then
+        wraps := wraps ++ [key i]
+  if fits.any fun c => !wraps.contains (key c.1) then fits := fits.filter fun c => !wraps.contains (key c.1)
   let types (c : Nat × FunDecl × CtSig) := (c.2.1.params.map (·.ty), c.2.2.params.map (·.kind))
   if let c :: cs := fits then
-    if args.isEmpty && cs.any (types · == types c) || opened c > 0 && cs.any (opened · == opened c) then
+    if args.isEmpty && cs.any (types · == types c) || openCount c > 0 && cs.any (openCount · == openCount c) then
       return ← erroneous sc (.ambiguousCall g)
-  let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
+  let call := firstOf (reject sc (.unknownVariable g)) one (if fits.isEmpty then all else fits)
   let [(i, fd, sig)] ← candidates g | caught call fun _ => erroneous sc (.noMatchingInit (.struct g))
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
@@ -195,6 +234,13 @@ def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
   | none, t :: ts => if ts.all (· == t) then pure (.int 0) else pure i'
   | none, [] => pure i'
 
+/-- Whether the type `t`, as written or as declared, is one of variants, whose
+subscripts are types (#2059). -/
+def isVariantType (t : Ty) : Bool :=
+  match writtenTy t with
+  | .fn _ g _ => appliedGeneric? g == some "Variant"
+  | _ => false
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -211,6 +257,9 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .index q i => do
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
+      if let some t ← typeOf sc (.place q) then
+        if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
+          return .index (← r.place sc q) (typeValue u)
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do

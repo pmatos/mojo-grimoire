@@ -658,4 +658,54 @@ def main():
 "
   "duplicate"
 
+-- Generic types of the library.
+
+#guard prints "from std.collections import Deque
+from std.utils import StaticTuple
+def f(d: Deque) -> Int:
+    return len(d)
+def g(x: StaticTuple[_, 3]) -> Int:
+    return x.size
+def main():
+    var d: Deque[_] = [1, 2]
+    print(f(d), f([True]), g(StaticTuple[Int, 3](1, 2, 3)))
+"
+  ["2 1 3"]
+
+#guard prints "from std.collections import Set
+def f(x: Set) -> Int:
+    return 1
+def f(x: Set[_]) -> Int:
+    return 2
+def f(x: Optional) -> Int:
+    return 3
+def main():
+    print(f(Set[Int](1)), f(Optional[Int](1)))
+"
+  ["2 3"]
+
+#guard prints "def f(x: Array[T=Int, ...]) -> Int:
+    return len(x)
+def main():
+    var x: Array[length=2, T=Int] = [1, 2]
+    print(f(x))
+"
+  ["2"]
+
+#guard rejected "def f(x: List) -> Int:
+    return 1
+def f(x: List[_]) -> Int:
+    return 2
+def main():
+    print(0)
+"
+  "duplicate"
+
+#guard rejected "def f(d: Deque) -> Int:
+    return 1
+def main():
+    print(0)
+"
+  "unknownVariable"
+
 end MojoGrimoireTest.Comptime.OpenTypes
