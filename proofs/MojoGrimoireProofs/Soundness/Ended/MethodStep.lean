@@ -111,8 +111,8 @@ theorem sides_values {as : List (Side × Option Value)} {ws : List Value} (e : E
 
 /-- How a method of a list reads an argument that is no getter. -/
 theorem side_eq {load : Operand → EvalM Value} {getter : GetterCall} {o : Operand} (no : ∀ a b c d e, o ≠ .getter a b c d e) :
-    argSide load getter o = (do Pure.pure ((none, ← readOf load o), none)) := by
-  unfold argSide loadResult readOf
+    argSide load getter o = (do Pure.pure ((none, ← readOwn load o), none)) := by
+  unfold argSide loadResult readOwn
   cases o with
   | getter a b c d e => exact absurd rfl (no a b c d e)
   | _ => simp only [pure_bind, bind_assoc, map_eq_pure_bind]
@@ -200,10 +200,10 @@ theorem changeStep {n : Nat} {x m : Name} {b : Binding} {vs : List Value} {ty ty
     (flat : ∀ v ∈ vs, Flat v) (look : env.lookup x = some b) (full : h.full x = some true) (g : Good s S) (sc : Scope s.store S.store h env)
     {equal : Bool → Ty → Side → Side → EvalM Bool} {equal' : Nat → Bool → Ty → Side → Side → EvalM Bool} {drop : Value → EvalM Unit}
     {drop' : Nat → Value → EvalM Unit} {fuel' : Nat → Nat} {sides sides' : List Side} :
-    Sim t T (listMethodRun equal drop Pure.pure n ty b.ref m vs sides)
-      (fun N => listMethodRun (equal' N) (drop' N) Pure.pure (fuel' N) ty' b.ref m vs sides') s S (RessQ h h env s S) := by
-  obtain ⟨k, e, on, off⟩ := listMethodRun_eq (equal := equal) (drop := drop) (copy := Pure.pure) (fuel := n) (elem := ty) (r := b.ref) (sides := sides) is
-  obtain ⟨k', right⟩ := Classical.skolem.mp fun N => listMethodRun_eq (equal := equal' N) (drop := drop' N) (copy := Pure.pure) (fuel := fuel' N)
+    Sim t T (listMethodRun equal drop ownMemory n ty b.ref m vs sides)
+      (fun N => listMethodRun (equal' N) (drop' N) ownMemory (fuel' N) ty' b.ref m vs sides') s S (RessQ h h env s S) := by
+  obtain ⟨k, e, on, off⟩ := listMethodRun_eq (equal := equal) (drop := drop) (copy := ownMemory) (fuel := n) (elem := ty) (r := b.ref) (sides := sides) is
+  obtain ⟨k', right⟩ := Classical.skolem.mp fun N => listMethodRun_eq (equal := equal' N) (drop := drop' N) (copy := ownMemory) (fuel := fuel' N)
     (elem := ty') (r := b.ref) (sides := sides') is
   rw [e]
   simp only [fun N => (right N).1]
@@ -293,7 +293,7 @@ theorem methodStep {n : Nat} (O : ∀ m ≤ n, OperandOk q m) {x m : Name} {args
         obtain ⟨rfl, -⟩ := A
         rw [side_eq p.noGetter.1]
         simp only [side_eq p.noGetter.2]
-        exact (simReadOf g sc p k n).bind fun v w s' S' g ⟨e, f, e', fewer⟩ => .pure g ⟨⟨v, f, rfl, by rw [e]; rfl⟩, e', fewer⟩
+        exact (simReadOwn g sc p k n).bind fun v w s' S' g ⟨e, f, e', fewer⟩ => .pure g ⟨⟨v, f, rfl, by rw [e]; rfl⟩, e', fewer⟩
       · subst e'
         have size : listMethod m ws.length = true := by rw [len, length]; exact is
         rw [(sides_values e).1, (sides_values e).2]

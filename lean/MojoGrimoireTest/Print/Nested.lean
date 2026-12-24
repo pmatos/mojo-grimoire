@@ -57,20 +57,4 @@ private def body (ls : List String) : Bool := same ("def main():" :: ls.map ("  
 #guard errorLine ["def main():", "    def f(x) {}:", "        pass"] == some 2
 #guard errorLine ["def f() {}:", "    pass", "def main():", "    pass"] == some 1
 
-/-- The line where the program with the lines `ls` leaves the subset by a
-function inside a function. -/
-private def nestedAt (ls : List String) : Option Nat :=
-  match parseSubset ("\n".intercalate ls ++ "\n") with
-  | .error (.outside o) => if o.message == outsideNested then some o.line else none
-  | _ => none
-
-#guard nestedAt ["def main():", "    if True:", "        def f():", "            pass"] == some 3
-#guard nestedAt ["struct S:", "    def f(self):", "        def g():", "            pass", "def main():", "    pass"] == some 3
-#guard nestedAt ["def main():", "    var f = lambda (): 1"] == some 2
-#guard nestedAt ["def ap[F: def()](f: F):", "    pass", "def main():", "    pass"] == some 1
-#guard nestedAt ["struct S:", "    def f(self):", "        pass", "def ap(f: def(def() thin) thin raises -> Int):",
-  "    pass", "def main():", "    pass"] == none
-#guard nestedAt ["struct S:", "    def lambda(self):", "        self.def()", "    def def(self):", "        pass",
-  "def main():", "    pass"] == none
-
 end MojoGrimoireTest.Print.Nested

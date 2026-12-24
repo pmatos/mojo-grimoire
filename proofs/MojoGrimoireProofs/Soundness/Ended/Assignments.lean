@@ -231,6 +231,11 @@ theorem slot_list {c : Bool} {ty : Ty} (is : (slot c ty).list = true) : ∃ u, t
   | list u => exact ⟨u, rfl⟩
   | _ => cases is
 
+/-- No declared variable is memory with a number of places. -/
+theorem declared_noArray {ty : Ty} (k : (ty == .int || ty == .bool || ty == .list .int || ty == .list .bool) = true) : NoArray ty := by
+  rintro e n rfl
+  simp at k
+
 /-- No declared variable is a struct. -/
 theorem declared_flat {ty : Ty} (k : (ty == .int || ty == .bool || ty == .list .int || ty == .list .bool) = true) (sn : Name) :
     ty ≠ .struct sn := by
@@ -254,10 +259,8 @@ theorem declareStep {n : Nat} (E : ExprOk q n) {x : Name} {ty : Ty} {e : Expr} (
   refine Sim.bind (E true true k g sc) fun v w s' S' g' ⟨e, fl, m⟩ => ?_
   subst e
   simp only [fl.declared, pure_bind]
-  refine Sim.bindLeft (detAlloc _).own fun r st ⟨e, e'⟩ => ?_
-  subst e
-  cases (congrArg St.store e' : st = _)
-  refine Sim.bindRight (detAlloc _).det (.pure (g'.push (fun _ => fl.narrow.plain) fun _ => fl.narrow.plain) ?_)
+  have na := declared_noArray ht
+  refine Sim.sureLeft (detAllocAs _ na _) (Sim.bindRight (detAllocAs _ na _).det (.pure (g'.push (fun _ => fl.narrow.plain) fun _ => fl.narrow.plain).noted ?_))
   exact declared_left g' m.scope i (m.frame sc i f) hx ty (declared_flat ht) rfl slot_list (fun _ => ⟨rfl, fl.kept⟩) ⟨fl.narrow.plain.other, fl.narrow.plain.other⟩
     (.of m.grown m.grown')
 
@@ -281,10 +284,8 @@ theorem declareNone {n : Nat} {x : Name} {ty : Ty} (dc : declared x ty = true)
   | zero => exact Sim.fuel
   | succ n =>
     simp only [blank, pure_bind]
-    refine Sim.bindLeft (detAlloc _).own fun r st ⟨e, e'⟩ => ?_
-    subst e
-    cases (congrArg St.store e' : st = _)
-    refine Sim.bindRight (detAlloc _).det (.pure (g.push (fun _ => .inl rfl) fun _ => .inl rfl) ?_)
+    have na := declared_noArray ht
+    refine Sim.sureLeft (detAllocAs _ na _) (Sim.bindRight (detAllocAs _ na _).det (.pure (g.push (fun _ => .inl rfl) fun _ => .inl rfl).noted ?_))
     exact declared_left g sc i f hx ty (declared_flat ht) rfl slot_list (fun e => by cases e) ⟨rfl, rfl⟩ .refl
 
 end MojoGrimoire.Soundness.Ended
