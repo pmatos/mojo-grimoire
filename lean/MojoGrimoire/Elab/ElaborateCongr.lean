@@ -303,7 +303,7 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
     (SameMembers.refl (lateIndexSlots ctx true p).flatten)
   rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e hlive,
-    dying_congr _ _ _ h, retained_congr _ _ h]
+    dying_congr _ _ _ h, retained_congr _ _ h, SameMembers.diff_right (indexTemps p).reverse h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)
     (SameMembers.union (SameMembers.refl _) (SameMembers.union (SameMembers.refl _) hlive)) x]
 

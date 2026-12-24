@@ -59,8 +59,9 @@ This rule explains the recorded result of every probe in this folder.
    - So `print(T(1).n)` with `exit` later in the block, or in a block inside
      it, leaves `T(1)` alive (`t_field`, `t_nestend`), whatever made it and
      whatever reads it: a constructor, a function, `.copy()`, a method, an
-     index, a value that is not used (`t_get`, `t_chaincall`, `t_idx`,
-     `t_disc2`, `t_vard`). So do the arguments of the ending call itself
+     index, also one of a place that is assigned (`t_late_*`, `t_list_index*`),
+     a value that is not used (`t_get`, `t_chaincall`, `t_idx`, `t_disc2`,
+     `t_vard`). So do the arguments of the ending call itself
      (`tempnever*`, `tempord`, `t_argend*`). One that is moved into an owner
      dies there as always (`t_owncall`).
    - On a path that does not end, it dies where that path parts from the
