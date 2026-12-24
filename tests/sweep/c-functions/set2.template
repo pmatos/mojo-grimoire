@@ -72,11 +72,9 @@ def unm(a: Int, n: Int) -> c_int:
     return external_call["munmap", c_int](a, n)
 
 
-def memf(b: List[UInt8]) -> c_int:
-    var s = String("x")
-    var fd = external_call["memfd_create", c_int](s.as_c_string_span().ptr(), UInt32(0))
-    _ = external_call["pwrite", Int](fd, b.unsafe_ptr(), len(b), Int(0))
-    return fd
+def openf() -> c_int:
+    var s = String("f")
+    return external_call["open", c_int](s.as_c_string_span().ptr(), c_int(0))
 
 
 def seek(fd: c_int, o: Int, w: Int) -> Int:

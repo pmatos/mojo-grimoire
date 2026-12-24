@@ -98,10 +98,14 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
       | some e => valueOwn prog e
       | none => pure ()
     typedFirst own (throw (CheckError.duplicate x))
-  unless declarableTy prog t do
+  -- What elaboration holds a pointer in may have a type that no program can write.
+  unless declarableTy prog t || x.startsWith "%" && isPointer t do
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
-  if let some e := init then checkInitValue prog t e (checkExpr prog e)
+  if let some e := init then
+    checkInitValue prog t e (checkExpr prog e)
+    -- The type of a pointer names places, each of which the declaration uses.
+    if holdsPointer t then requireTargets t false
 
 /-- Checks the typed discard `_: t = e`, also written `var _: t = e`, or
 `_: t` with no value, which binds nothing (#401, #756). The type is checked

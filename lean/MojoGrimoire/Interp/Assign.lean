@@ -14,10 +14,13 @@ open MojoGrimoire.Core MojoGrimoire.Check
 `index` evaluates, outermost first, as the compiler does before it
 evaluates an assigned value (#205). Once an index is evaluated, `locate`
 locates the element it names, so that an index out of bounds stops the
-run there, before any index after it is evaluated. An assignment
+run there, before any index after it is evaluated. The offset of a pointer,
+`p[unsafe_offset=i]`, is evaluated before the value too (#1822). An assignment
 locates the element again once its value is evaluated. -/
 def fixIndices (index : Expr → EvalM Int) (locate : Place → EvalM Ref) : Place → EvalM Place
   | .var x => pure (.var x)
+  | .deref x (.method q "$offset" [i]) => do
+    pure (.deref x (.method (← fixIndices index locate q) "$offset" [.int (← index i)]))
   | .deref x e => pure (.deref x e)
   | .field q f => do pure (.field (← fixIndices index locate q) f)
   | .index q i => do

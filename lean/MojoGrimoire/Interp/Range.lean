@@ -40,6 +40,15 @@ def rangeValue (form : RangeForm) (r : IntRange) (idx : Int := 0) (k : IntKind :
   .struct t.name <| (t.fields.zipWith (fun field n => (field.1, integerValue k n)) values) ++
     (if form == .strided then [("idx", .int idx)] else [])
 
+/-- Every element lies between the bounds. When both fit, avoid
+wrapping each element of the list. The fuel bounds the list's length,
+as it bounds the depth of evaluation. Check it before building any part
+of the list, even when the length is too large for any machine. -/
+def rangeList (fuel : Nat) (r : IntRange) (k : IntKind := .int) : StepM Value := do
+  let n := r.length
+  if fuel < n then fail .outOfFuel
+  pure (.packed (r.foldr k (fun x es => integerValue k x :: es) []))
+
 /-- The value of a call of `range` with these bounds, whose type is that of
 the first. A range of floating-point numbers keeps its bounds and its step
 as they are given, even a step of zero (#1028). -/

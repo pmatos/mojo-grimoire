@@ -50,7 +50,8 @@ copied, and is `violatedConstraint` otherwise.
 A call of a field, $`S.f(e^*)`, is `unknownVariable` of $`S`, as other
 uses of a field with no value of the struct are. A call of a member that
 $`S` has and does not declare is an unknown attribute.
-The same holds of an optional value and what it holds.
+The same holds of an optional value and what it holds. An `OwnedPointer` has no
+`copy`, whatever it owns.
 :::
 
 :::readable MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise
@@ -85,7 +86,7 @@ MojoGrimoire.Check.implicitMembers 11426641313847022288
 
 MojoGrimoire.Check.hasMember 3274137854846114089
 
-MojoGrimoire.Check.uncopyable 17845624555628169130
+MojoGrimoire.Check.uncopyable 4254223564601064776
 
 MojoGrimoire.Check.lackedMember 17031351869270479104
 

@@ -118,4 +118,13 @@ def callTurned (call : FunDecl → List Arg → (Result → List Arg → EvalM U
   | ts => call { fd with params := inTurn ts fd.params } (inTurn ts as) (fun r _ => fin r as)
       fun _ => raised as
 
+/-- Whether `r` lies in memory of the program's own that holds no value yet, so
+that there is nothing to destroy (#2086). A type whose values need more than to
+be forgotten stops the run there. -/
+def nothingAt (prog : Program) (r : Ref) : EvalM Bool := do
+  unless (← inspectRef r).empty && (← inMemory r) do return false
+  if let .struct s _ ← inspectRef r then
+    if trivialType (trivialStructs prog.structs) (.struct s) then return true
+  throw (.outside "destroying a value that is not there")
+
 end MojoGrimoire.Interp

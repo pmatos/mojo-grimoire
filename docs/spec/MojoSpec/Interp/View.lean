@@ -41,17 +41,17 @@ compares two of them borrows them where they lie.
 :::
 
 ```pins
-MojoGrimoire.Interp.viewElem 15552558948169411212
+MojoGrimoire.Interp.viewElem 7708704409740353832
 
-MojoGrimoire.Interp.viewElems 12190874670280065600
+MojoGrimoire.Interp.viewElems 16980507842110782765
 
-MojoGrimoire.Interp.shownList 7909465291430691188
+MojoGrimoire.Interp.shownList 11848043890713736547
 
 MojoGrimoire.Interp.Side 18431170566254701218
 
 MojoGrimoire.Interp.below 18328533286486276491
 
-MojoGrimoire.Interp.shownSides 15243174629702103173
+MojoGrimoire.Interp.shownSides 7091984720734574675
 
 MojoGrimoire.Interp.gatheredElem 10509002377167147097
 ```
