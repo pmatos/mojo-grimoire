@@ -133,6 +133,7 @@ def TyEnv.binary (prog : Program) (env : TyEnv) (op : BinOp) (a b : Expr)
         | _ => .unknown)).1
       else (env.compared prog op ta false right).1
     else b₀
+  if let some r := env.sequenceComparison prog op (a', ta) (b', tb₀) then r else
   (.binary op (borrowedOperand op (seqTy ta) a') (borrowedOperand op (seqTy tb₀) b'),
     some (binaryResult op ta))
 

@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.filledSource MojoGrimoire.Parse.reservedSource MojoGrimoire.Parse.movedSource
+:::readable MojoGrimoire.Parse.filledSource MojoGrimoire.Parse.reservedSource
 *Rule: the constructors by keyword.* `List[T](length=n, fill=v)` is an empty
 list resized to `n` copies of `v`, which it borrows, with room for exactly
 `n`. `List[T](capacity=n)` is an empty list with room for `n`
@@ -20,6 +20,12 @@ elements. `List[T](move=xs^)` is the list `xs`, and moves no element.
 :::readable MojoGrimoire.Parse.filledArraySource
 *Rule: an array of one value.* `Array[T, n](fill=v)` holds `n` copies of
 `v`, which it borrows. Each copy is made where it stays.
+:::
+
+:::readable MojoGrimoire.Parse.madeArraySource
+*Definition: an array of default values in generic code.* Where $`n` is a
+parameter, `Array[T, n]()` is checked as a function that makes as many values
+`T()`. No such function runs: each instance of the generic code knows $`n`.
 :::
 
 :::readable MojoGrimoire.Parse.builtArraySource
@@ -42,16 +48,31 @@ dies. `xs * n` is a new empty list for $`n \le 0`, and otherwise a copy of
 `xs` on which `*= n` ran.
 :::
 
+:::readable MojoGrimoire.Parse.compared MojoGrimoire.Parse.equalSource MojoGrimoire.Parse.equalArraySource
+*Rule: equality.* `xs == ys` of two lists asks nothing of the elements when both
+are the same elements in memory: a list equals itself, also one that holds a
+value that is no number. Otherwise the lengths have to be the same, and then
+the elements are compared in order by `!=`, up to the first two that differ. Two
+arrays are always compared by their elements. `xs != ys` is no `xs == ys`.
+:::
+
+:::readable MojoGrimoire.Parse.beforeArraySource
+*Rule: the order of arrays.* At each position in turn `x < y` is asked, and then
+`y < x`. The first of these that holds decides which array comes first. When
+none holds, `<=` and `>=` hold, and `<` and `>` do not.
+:::
+
 :::readable MojoGrimoire.Parse.findSource
 *Rule: `try_index`.* `xs.try_index(v, start, stop)` searches as `index`
 does. It gives the index as an `Optional[Int]`, which is empty where `index`
 raises.
 :::
 
-:::readable MojoGrimoire.Parse.eachSource
+:::readable MojoGrimoire.Parse.eachSource MojoGrimoire.Parse.eachArraySource
 *Rule: `deinit_with`.* `xs^.deinit_with(f)` takes the list and calls `f`
 with each element, the first one first. The element goes to `f` with no
-move. When `f` borrows it, it is destroyed after the call.
+move. When `f` borrows it, it is destroyed after the call, so its type must be
+`Deinitable`. An array has the same method.
 :::
 
 :::readable MojoGrimoire.Parse.listSource
@@ -61,13 +82,11 @@ on how many bounds the call gives.
 :::
 
 ```pins
-MojoGrimoire.Parse.listSource 16772024917102559943
+MojoGrimoire.Parse.listSource 7833797981941521405
 
 MojoGrimoire.Parse.filledSource 4462184482140493363
 
 MojoGrimoire.Parse.reservedSource 10970092798490777960
-
-MojoGrimoire.Parse.movedSource 5330606616700062760
 
 MojoGrimoire.Parse.filledArraySource 5944578590625623607
 
@@ -84,6 +103,18 @@ MojoGrimoire.Parse.repeatSource 2596425042945721333
 MojoGrimoire.Parse.findSource 2410824155812231024
 
 MojoGrimoire.Parse.eachSource 4833745432519421357
+
+MojoGrimoire.Parse.madeArraySource 7216008883491795324
+
+MojoGrimoire.Parse.compared 16338369064656323977
+
+MojoGrimoire.Parse.equalSource 6583480611510640073
+
+MojoGrimoire.Parse.equalArraySource 1108633205900802164
+
+MojoGrimoire.Parse.beforeArraySource 476395000091084949
+
+MojoGrimoire.Parse.eachArraySource 9144066122352534297
 
 MojoGrimoire.Parse.builtArraySource 10873192532494741048
 ```

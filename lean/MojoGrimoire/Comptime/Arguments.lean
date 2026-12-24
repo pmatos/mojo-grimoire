@@ -117,8 +117,11 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     | .traits ks => pure (.traits ks)
     | .family g .. => reject sc (.typeMismatch (.struct "AnyType") (.struct g))
     | _ =>
+      let out := (← get).out
       let named := match e with
-        | .place p => (bracketed? p).map (·.1)
+        | .place p => (bracketed? p).map (·.1) <|> match p with
+          | .var x => if (nameParts x).isNone && (nameError out true x) matches some (.unknownVariable _) then some x else none
+          | _ => none
         | _ => none
       if let some g := named then
         let p := (← get).source
@@ -230,6 +233,10 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
         match lost with
         | none => checkBounds r (own all) p t
         | some e => if ((checkBounds r (own all) p t).run (← get)) matches .error (.rejected _) then reject sc e
+        if let some ks := found.hidden.lookup p.name then
+          let source := (← get).source
+          if (boundNames source (source.structs.length + 1) p.bounds).any ks.contains then
+            reject sc (lost.getD (.typeMismatch (.struct p.name) t))
         pure (.type t)
       | none, some (.types x ts _), _ => do
         ts.forM (checkBounds r sc p)
@@ -269,6 +276,13 @@ that `why` says do not fit. -/
 def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | .unexpected x => .unexpectedKeyword x
   | _ => .arityMismatch g k n
+
+/-- The error of a call of the function `g`, which has no parameters in
+brackets, with `brackets`. -/
+def noBrackets (g : Name) (brackets : List BracketArg) : CheckError :=
+  match brackets.findSome? (·.1) with
+  | some x => .unexpectedKeyword x
+  | none => .arityMismatch g 0 brackets.length
 
 /-- The name of the method `m` of the library with `brackets` after it, in which
 the constants of the scope `sc` have their values: `v.slice[K]()` for `K` = 2

@@ -93,6 +93,22 @@ def reflected (r : Reader) (sc : Scope) (args : List BracketArg) : M Meaning := 
   | .type t => return .handle t
   | _ => reject sc (.typeMismatch (.struct "AnyType") .unknown)
 
+/-- What the member `c` with parameters, named `k`, that a trait of the type
+parameter with the archetype `a` asks for is with the arguments `args` in
+brackets: a type of which the bounds are known, or an unknown value. -/
+def askedMember (r : Reader) (sc : Scope) (a k : Name) (c : CtConst) (args : List BracketArg) : M Meaning := do
+  let self := [("Self", Meaning.type (.struct a))]
+  let g := a ++ "." ++ k
+  let params ← bindParams r sc g c.sig self args
+  let key ← instanceKey g params
+  if let some ks := memberBounds (← get).source c then
+    if let some x := (← get).instances.lookup key then return .type (.struct x)
+    let sd ← declareBounded a s!"{k}{(← get).instances.length}" ks
+    modify fun st => { st with instances := (key, sd.name) :: st.instances }
+    return .type (.struct sd.name)
+  let t ← r.ty { sc with names := params ++ self } c.ty
+  return .value (← symbolFor (unknownNorm t key) t) t
+
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
   match m, args with
@@ -104,6 +120,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | _, _ => pure ()
   let .family g given closed := m | reject sc (.arityMismatch "" 0 args.length)
   if g == reflectWord then return ← reflected r sc args
+  if let some (a, k, c) ← askedFamily? g then return ← askedMember r sc a k c args
   let start : Start := (given, closed)
   let p := (← get).source
   if p.structs.any (·.name == g) then
@@ -135,5 +152,12 @@ def openMember (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Me
   match ← constantOf (some g) (meaningText (← get).table m ++ ".") [("Self", m)] k with
   | some m => some <$> force r sc m
   | none => pure none
+
+/-- Whether the type named `s` applies a generic type of the library to
+numbers and to types that the program that is made has. -/
+def appliesKnown (st : State) (s : Name) : Bool :=
+  (genericIn? (.struct s)).any fun g =>
+    let ts := writtenArguments g (.struct s)
+    !ts.isEmpty && ts.all fun t => (typeNumber? t).isSome || (Ty.structNames t).all fun x => (findStruct st.out x).isSome
 
 end MojoGrimoire.Comptime

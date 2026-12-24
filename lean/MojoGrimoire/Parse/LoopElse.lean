@@ -91,6 +91,9 @@ def loopParts (byCase : Bool) (c : Expr) (body : List Stmt) : List Stmt × Expr 
     | some (.decl x _ _) => x.startsWith condMark
     | _ => false
   let (first, rest) := body.span (!exits ·)
+  let hidden := hidden || first.any fun
+    | .refDecl x _ | .decl x _ _ => x.startsWith placeName
+    | _ => false
   match c, hidden, rest with
   | .bool true, true, .ifElse test _ _ :: rest => (first, test, rest)
   | _, _, _ => ([], c, body)
@@ -123,7 +126,7 @@ def ownNames (n : Nat) (ss : List Stmt) : List Stmt :=
   let own := ss.filterMap fun
     | .decl x _ _ | .refDecl x _ => some (x, x ++ "$else" ++ toString n)
     | _ => none
-  (Stmt.blockUnshadow [own] 0 ss).1
+  (Stmt.blockUnshadow [own] 0 shadowName ss).1
 
 /-- The statements `setup`, then the loop on `c` with the body `body`, and its
 `else` block `e`. The variables of `setup` and those that the condition needs

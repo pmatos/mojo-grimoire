@@ -1,16 +1,12 @@
 {
   "note": "Probes of tests/sweep/string-spans/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "string-spans/at_14": 1820,
     "string-spans/bs_kgen_niched_field_name": 1820,
     "string-spans/bs_origin": 1820,
     "string-spans/sc_nested_list": 1820,
     "string-spans/sc_take_span": 1820,
-    "string-spans/sc_two_origins": 1820,
     "string-spans/sp_append_span": 1820,
     "string-spans/sp_list_infer": 1820,
-    "string-spans/ternary_span_string": 1820,
-    "string-spans/ternary_span_string2": 1820,
     "string-spans/ternary_spans": 1820
   }
 }

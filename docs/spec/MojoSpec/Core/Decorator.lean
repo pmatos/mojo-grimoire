@@ -20,10 +20,13 @@ A decorator stands on a line of its own before a declaration. One that says how
 a declaration is compiled changes nothing in what a program does, but a wrong
 one, or two that disagree, is an error.
 
-:::readable MojoGrimoire.Core.DecoratorArg MojoGrimoire.Core.Decorator
+:::readable MojoGrimoire.Core.DecoratorArg MojoGrimoire.Core.Decorator MojoGrimoire.Core.Decorator.knowing
 *Definition: decorators.* A decorator has a name and, when it has parentheses, a
 list of arguments. An argument is a string, an integer, a member of
-`InlineLevel`, an expression whose value is one, or an argument given by name: a string, a truth value or a declaration.
+`InlineLevel`, an expression in `@inline` whose value is one, or an argument given by
+name: a string, a truth value or a declaration. Any other expression counts only for
+the names in it, which must be declared where the decorator stands: a struct's own
+parameters are known to its decorators.
 
 ```grammar MojoGrimoire.Core.DecoratorArg
 a
@@ -34,6 +37,8 @@ value    e
 keyText  k=\mathit{string}
 keyBool  k=b
 keyName  k=x
+other    e(x^*)
+keyOther k=e
 ```
 
 ```grammar MojoGrimoire.Core.Decorator
@@ -45,39 +50,59 @@ args  (a^*)^?
 
 :::readable MojoGrimoire.Core.alignmentOf
 *Rule: alignment.* `@align(n)` asks for an alignment of $`n` bytes. The first
-written counts when there are several.
+written counts when there are several. The layout of a type
+whose alignment is a parameter of its own, as in `@align(n)`, is outside the subset.
 :::
 
 :::readable MojoGrimoire.Core.InlineLevel MojoGrimoire.Core.InlineLevel.ofName? MojoGrimoire.Core.Decorator.level? MojoGrimoire.Core.alwaysInlined
 *Definition: inline levels.* A function is inlined into its callers as Mojo sees
-fit, always, always and without a trace for a debugger, or never.
+fit, always, always and without a trace for a debugger, always and by evaluating
+it, or never.
 
 ```grammar MojoGrimoire.Core.InlineLevel
 \ell
 automatic  \mathsf{automatic}
 always     \mathsf{always}
 nodebug    \mathsf{nodebug}
+builtin    \mathsf{builtin}
 never      \mathsf{never}
 ```
 
 `@inline(.x)` gives the level named $`x`. `@always_inline`, with or without empty
 parentheses, gives $`\mathsf{always}`, `@always_inline("nodebug")` gives
-$`\mathsf{nodebug}`, and `@no_inline` gives $`\mathsf{never}`. The first two
-levels of these three have the function always inlined.
+$`\mathsf{nodebug}`, `@always_inline("builtin")` gives $`\mathsf{builtin}`, and
+`@no_inline` gives $`\mathsf{never}`. The first two levels of these four have the
+function always inlined, and the third has a rule of its own (`checkEvaluated`).
+:::
+
+:::readable MojoGrimoire.Core.unfitBody MojoGrimoire.Core.constantKeyStart MojoGrimoire.Core.constantKey
+*Definition: marks among decorators.* A mark that no program can write stands among
+the decorators of a function whose body, as written, does not fit them. A program
+keeps the decorators of a constant under a key of its own, which has the name of the
+constant and that of the struct around it.
 :::
 
 ```pins
-MojoGrimoire.Core.alignmentOf 8782186048607843989
+MojoGrimoire.Core.alignmentOf 12118272770434788908
 
-MojoGrimoire.Core.DecoratorArg 10203800039225214698
+MojoGrimoire.Core.DecoratorArg 6139164605767857752
+
 
 MojoGrimoire.Core.Decorator 2964152912783708244
 
-MojoGrimoire.Core.InlineLevel 15266544119242487312
+MojoGrimoire.Core.InlineLevel 1497040201897578153
 
 MojoGrimoire.Core.InlineLevel.ofName? 3902823052672410040
 
-MojoGrimoire.Core.Decorator.level? 15608058942764390232
+MojoGrimoire.Core.Decorator.level? 5320477906584785157
 
 MojoGrimoire.Core.alwaysInlined 13056182600848558115
+
+MojoGrimoire.Core.Decorator.knowing 7740320820774535411
+
+MojoGrimoire.Core.unfitBody 9719471743940690660
+
+MojoGrimoire.Core.constantKey 16293498715010132811
+
+MojoGrimoire.Core.constantKeyStart 927958894928925559
 ```

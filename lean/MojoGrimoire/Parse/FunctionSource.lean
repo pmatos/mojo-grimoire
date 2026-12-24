@@ -67,10 +67,10 @@ def F(value: T) -> T:
     return value
 "
 
-/-- `abs` of a struct. -/
-def structAbsSource : String := "
+/-- `abs` or `round` of a struct, which its method `m` gives. -/
+def structMethodSource (m : Name) : String := "
 def F(value: T) -> T:
-    return value.__abs__()
+    return value." ++ m ++ "()
 "
 
 /-- `round` of a floating-point number, to the nearest whole number or to
@@ -265,18 +265,23 @@ def functionSource (g : Name) (ts : List Ty) : Option String :=
   | "min", _ | "max", _ => some (scanSource (g == "max") ts.length)
   | "abs", [.num (.int k)] => some (if k.signed then absSource else unsignedAbsSource)
   | "abs", [.num _] => some absSource
-  | "abs", [_] => some structAbsSource
+  | "abs", [_] => some (structMethodSource "__abs__")
   | "round", .num (.int _) :: us => some (roundIntSource (!us.isEmpty))
+  | "round", [.struct _] => some (structMethodSource "__round__")
   | "round", _ :: us => some (roundFloatSource (!us.isEmpty))
   | "divmod", .num (.int _) :: _ => some divmodIntSource
   | "divmod", _ => some divmodFloatSource
   | "pow", _ => some powModSource
   | "swap", _ => some swapSource
+  | "deinit", _ => some "\ndef F(var value: T):\n    pass\n"
   | "chr", _ => some chrSource
   | "any", [.num _] | "all", [.num _] => some anyNumberSource
   | "any", _ | "all", _ => some (anySource (g == "all"))
   | "assert", _ :: us => some (uncheckedSource (!us.isEmpty))
   | "arrayFilled", [.array _ n] => some (filledArraySource n)
+  | "arrayMade", [.array _ n] => some (madeArraySource n)
+  | "arrayEach", [.array _ n] => some (eachArraySource true n)
+  | "arrayEachRead", [.array _ n] => some (eachArraySource false n)
   | "arrayDefault", [.array t n] => some (builtArraySource n "" (if isOptionalTy t then "None" else "Element()"))
   | "arrayBuilt", [.array _ n] => some (builtArraySource n "fill_with: def(Int) thin -> Element" "fill_with(i)")
   | "otherType", [_] => some "def F() -> T:\n    _typeMissing()\n    return F()\n"

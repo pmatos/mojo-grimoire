@@ -21,8 +21,18 @@ when the Lean changes under it.
 *Rule: functions and methods.* The arguments bind to the parameters of the one
 overload that takes them. When the function has one form and they do not bind to
 it, the reason is the error; when it has several, no form matches. The names are
-covered where the arguments have no effects out of the order of the parameters,
-and no parameter is left out before one that is given.
+covered where no parameter is left out before one that is given, but for one
+that is 0 then: `xs.index(3, stop=2)` starts at 0.
+:::
+
+:::readable MojoGrimoire.Parse.Filler
+*Definition: what a call passes for a parameter.* It is an argument, by its place in
+the text, or the number that the library gives a parameter that is left out.
+:::
+
+:::readable MojoGrimoire.Parse.inTextOrder
+*Rule: the order of evaluation.* The arguments run in the order of the text, and
+fill the parameters after that: `s.replace(new=f(), old=g())` calls `f` first.
 :::
 
 :::readable MojoGrimoire.Parse.fillers
@@ -50,15 +60,19 @@ order. `None` as the separator is none, so the text is cut at whitespace.
 :::
 
 ```pins
-MojoGrimoire.Parse.leading 1168414775373922641
+MojoGrimoire.Parse.leading 10698552636184227038
 
-MojoGrimoire.Parse.bindLibrary 18313011417559220635
+MojoGrimoire.Parse.bindLibrary 15594618199745588458
 
 MojoGrimoire.Parse.bindText 13070852987243053864
 
-MojoGrimoire.Parse.fillers 5797976319766128661
+MojoGrimoire.Parse.fillers 17083518599711019756
 
 MojoGrimoire.Parse.bindSplit 15850434848161964860
+
+MojoGrimoire.Parse.Filler 13406266473767704703
+
+MojoGrimoire.Parse.inTextOrder 14094360062463005344
 
 MojoGrimoire.Parse.staticBytes 7298404620516485471
 ```

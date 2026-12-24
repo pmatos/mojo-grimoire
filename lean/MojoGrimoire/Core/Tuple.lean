@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Held
 
 /-!
 The types of tuples (#1332).
@@ -49,7 +49,7 @@ def noneCall : Name := "$none"
 
 /-- Whether `s` names a type of tuples (`tupleName`), and not a method of
 one, `Tuple[Int].__len__`. -/
-def isTupleName (s : Name) : Bool := s.startsWith "Tuple[" && s.endsWith "]"
+def isTupleName (s : Name) : Bool := s.startsWith "Tuple[" && (heldStruct s).endsWith "]"
 
 /-- Whether `t` is a type of tuples (`tupleName`). -/
 def isTupleTy : Ty → Bool

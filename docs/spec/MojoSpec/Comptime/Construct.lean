@@ -22,8 +22,8 @@ copies `x` when no initializer has a parameter of this name. A literal type has 
 
 :::readable MojoGrimoire.Comptime.callOf
 *Rule: calling a constant.* A constant that holds a type creates a value where
-it is called. The arguments of an array's type are its elements, unless one is
-given by name. A pointer's type takes an address, given by name. A constant that
+it is called. An array's type is constructed by its own constructors, which take no
+elements by position. A pointer's type takes an address, given by name. A constant that
 holds a function calls it. A call passes the variables that the closures among
 its arguments refer to. Any other value is
 called as a value of the running program is: a type with no `__call__` is
@@ -36,7 +36,8 @@ the call, so a list is no `notMaterializable` here.
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`, and without brackets so is a call of a struct whose claim does not
-hold. The initializers of that instance then compete as above.
+hold. The initializer that `Defaultable` derives is tried last, for a construction
+without arguments. The initializers of that instance then compete as above.
 :::
 
 ```pins
@@ -49,7 +50,7 @@ MojoGrimoire.Comptime.callOf 9065998734596557668
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
-MojoGrimoire.Comptime.constructOpen 8921852970086512223
+MojoGrimoire.Comptime.constructOpen 6294339421936619736
 
 MojoGrimoire.Comptime.structScope 4262812064832458511
 ```

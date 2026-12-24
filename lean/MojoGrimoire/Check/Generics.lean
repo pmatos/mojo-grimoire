@@ -1,6 +1,9 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
+import MojoGrimoire.Check.HeldTypes
+import MojoGrimoire.Core.OptOut
 import MojoGrimoire.Print.Type
 
 /-!
@@ -8,14 +11,13 @@ Generic functions and their instances (#1333).
 
 A generic function, `def g[T: K & L](x: T)`, is checked once, against its
 bounds: each of its type parameters stands for any type that meets them,
-a declaration of its own (an archetype, `StructDecl.archetype`) named
+a declaration (an archetype, `StructDecl.archetype`) named
 after the parameter and the function (`archetypeName`). A call runs an
 instance of the function, its declaration with each archetype replaced
 by a type: the call names the instance, `g[S]`, by its type arguments,
 written in the call or inferred from its arguments' types
-(`genericCall`). An instance exists only when its type arguments are
-types that meet the bounds; the call of any other names the error
-(`instanceError`).
+(`genericCall`). An instance exists only when its type arguments meet
+the bounds; the call of any other names the error (`instanceError`).
 -/
 
 namespace MojoGrimoire.Check
@@ -57,51 +59,77 @@ def decodeInstance (f : Name) : Option (Name × List String) :=
   | _ => none
 
 /-- The traits `ks` with those they inherit, by the traits of the
-program, `fuel` levels deep, and by those of the prelude
-(`preludeParents`). -/
+program and the prelude (`preludeParents`), `fuel` levels deep. -/
 def boundNames (prog : Program) : Nat → List Name → List Name
   | 0, ks => ks
   | n + 1, ks => ks ++ ks.flatMap fun k => match findStruct prog k with
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
     | none => preludeParents k
 
-/-- Whether a value of type `t` meets the bound `k`, where it stands for no
-others: the name of a type as a value none, and every other type `AnyType`; a
+/-- Whether the traits that `sd` names, with those they inherit, hold `k`; in
+the prelude `TrivialRegisterPassable` inherits what lets a value be moved,
+copied and destroyed. -/
+def givesBound (prog : Program) (sd : StructDecl) (k : Name) : Bool :=
+  let names := boundNames prog (prog.structs.length + 1) sd.conformances
+  names.contains k || names.contains "TrivialRegisterPassable" && (preludeParents "TrivialRegisterPassable").contains k
+
+/-- Whether a value of type `t` meets the bound `k`: the name of a type as a value none, and every other type `AnyType`; a
 struct or an archetype the traits it names and those they inherit, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied
-so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
-`TrivialRegisterPassable`; a number, `Bool`, `String` and `NoneType` the prelude's
-traits they conform to, and a list those that its elements give it. -/
-def conformsToOne (prog : Program) (t : Ty) (k : Name) : Bool :=
-  !isTypeValueTy t && (k == "AnyType" || match t with
+so, and a struct also `Movable` and `Deinitable`, unless it opts out of
+them (`StructDecl.optsOut`, #2051), and `RegisterPassable` with
+`TrivialRegisterPassable`; a number, `Bool`, `String`, `Error` and `NoneType` the prelude's
+traits they conform to, and a list or an array those that its elements give it.
+What meets the traits that `KeyElement` stands for meets it (`preludeParents`). -/
+def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
+  !isTypeValueTy t && (meets t k || (k == "KeyElement" && (preludeParents k).all (meets t)))
+where
+  /-- Whether the declaration of `t`, or what it holds, gives it the trait `k`. -/
+  meets (t : Ty) (k : Name) : Bool := k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
   | .struct s => match findStruct prog s with
     | some sd => !sd.trait &&
-      let names := boundNames prog (prog.structs.length + 1) sd.conformances
-      (names.contains k || (k == "RegisterPassable" && (names.contains "TrivialRegisterPassable" || sd.registerPassable && !sd.archetype)) ||
+      (givesBound prog sd k || (k == "RegisterPassable" && sd.registerPassable && !sd.archetype) ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
-        (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
-    | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)
-  | .list u | .array u _ =>
-    ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
-      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsToOne prog u k) ||
-      ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
+        (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.optsOut k))
+    | none => t == errorTy prog && errorTraits.contains k || s == "StaticString" && staticStringTraits.contains k
+  | .list u =>
+    ["Movable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
+      (k == "Deinitable" && (meets u k || !(u matches .struct _ | .list _ | .array ..))) || (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)
+  | .array u _ =>
+    ["Sized", "Iterable", "IterableOwned"].contains k || (["Movable", "Deinitable"].contains k && (meets u k || !(u matches .struct _ | .list _ | .array ..))) ||
+      (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
-  | t@(.listIter u l) => !isTextIter t && refConforms u l (conformsToOne prog u k) k
-  | _ => false)
-
-/-- Whether a value of type `t` meets the bound `k` (`conformsToOne`). A
-`KeyElement` is any type that meets the traits it combines, whether or not
-its declaration names it. -/
-def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
-  (if k == "KeyElement" then preludeParents k else [k]).all (conformsToOne prog t)
+  | t@(.listIter u l) => !isTextIter t && refConforms u l (meets u k) k
+  | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
 def isArchetype (prog : Program) (s : Name) : Bool :=
   (findStruct prog s).any (·.archetype)
+
+/-- Whether the values of the type `t` lack the trait `k`, `Movable` or
+`Deinitable`: `t` is a type parameter whose bound does not give it (#1333), the
+type of `self` in a trait that does not inherit it, a struct that opts out of it, or a type that holds one of these (#2051).
+`Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as they inherit
+it, and `Deinitable` only with itself or a trait that inherits it. -/
+def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool := match t with
+  | .struct s => match findStruct prog s with
+    | some sd =>
+      let given := if sd.trait then givesBound prog sd k else !(sd.archetype || sd.optsOut k) || conformsTo prog t k
+      !given && !(k == "Movable" && sd.copying != .none)
+    | none => false
+  | .array u _ => lacksBound prog u k
+  | .list u => k == "Deinitable" && lacksBound prog u k
+  | _ => false
+
+/-- The entries of a list of traits for `Movable` and `Deinitable` of a type of
+the library that holds values of the types `ts`: it opts out of each that one
+of them lacks (#2051). -/
+def ownTraits (prog : Program) (ts : List Ty) : List Name :=
+  ["Movable", "Deinitable"].map fun k => if ts.any (lacksBound prog · k) then "not " ++ k else k
 
 /-- The name of the type `t` as a type argument of an instance, which
 holds a `?` for a type that no instance takes. -/
@@ -140,18 +168,27 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
 /-- The type that the written type argument `a` denotes, or the error of
 a name of no type there: an integer literal or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
-unknown (`nameError`). -/
+unknown (`nameError`). The program declares every other type of the library
+that it writes with brackets. -/
 def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   match a with
   | "Bool" => pure .bool
   | "String" => pure .string
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
+    if let some t := preludeTy a then pure t else
     if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e
     | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
     | none, none => throw typeArgumentMismatch
+where
+  /-- The type of the prelude, not a number, that `a` names alone, unless the
+  program declares a struct of that name. -/
+  preludeTy (a : String) : Option Ty :=
+    if .struct a == errorTy prog then some (.struct a) else
+    if (findStruct prog a).isSome then none else
+    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else none
 
 /-- The type that the type argument `a` of an instance denotes: a list or an
 array of the type inside its brackets (`tyKey`), or the type of its name
@@ -240,59 +277,6 @@ def genericMethod (prog : Program) (t : Option Ty) (m : Name) : Option Name :=
   match t with
   | some (.struct s) => if (prog.generics.lookup (s ++ "." ++ m)).isSome then some (s ++ "." ++ m) else none
   | _ => none
-
-/-- The types of the elements of the tuples of type `t`, if `t` is a type
-of tuples that the program declares. -/
-def tupleTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
-  match t with
-  | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (·.2)) else none
-  | _ => none
-
-/-- The type of what the optional values of type `t` hold, if `t` is a type
-of them that the program declares. -/
-def heldTy? (prog : Program) (t : Ty) : Option Ty :=
-  match t with
-  | .struct s => if isOptionalName s then
-      match findStruct prog s with
-      | some { fields := [(_, .list u)], .. } => some u
-      | _ => none
-    else none
-  | _ => none
-
-/-- The types of the values that the variants of the type `t` hold, if `t` is
-a type of them that the program declares (#2059). -/
-def variantTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
-  match t with
-  | .struct s => if isVariantName s then
-      (findStruct prog s).map fun sd => sd.fields.filterMap fun (_, t) => match t with
-        | .list u => some u
-        | _ => none
-    else none
-  | _ => none
-
-/-- Whether `t` is a type parameter whose bound does not give the trait
-`k`: `Movable` comes with `Copyable` and `ImplicitlyCopyable` too, as
-they inherit it, and `Deinitable` only with itself or a trait that
-inherits it. A list, an array, a tuple or an optional value has
-`Deinitable` when what it holds does, `fuel` levels deep. A concrete type is
-never lacking here (#1333). -/
-def lacksWithin (prog : Program) (k : Name) : Nat → Ty → Bool
-  | fuel + 1, .list u | fuel + 1, .array u _ => k == "Deinitable" && lacksWithin prog k fuel u
-  | fuel, t@(.struct s) => match findStruct prog s with
-    | some sd =>
-      ((sd.archetype || sd.conformances.contains ("not " ++ k)) && !conformsTo prog t k) ||
-      match fuel with
-      | fuel + 1 => k == "Deinitable" &&
-        ((heldTy? prog t).toList ++ (tupleTypes? prog t).getD []).any (lacksWithin prog k fuel)
-      | 0 => false
-    | none => false
-  | _, _ => false
-
-/-- Whether a value of the type `t` lacks the trait `k` for a type parameter
-in it (`lacksWithin`), or `Deinitable` for memory of the program's own
-(`givenAway`, #1822). -/
-def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool :=
-  k == "Deinitable" && givenAway t || lacksWithin prog k (Print.tyText t).length t
 
 /-- The type parameters `arch`, bound as `binds`, with those that the
 parameter type `p` holds and `binds` lacks bound as the type `u` of an

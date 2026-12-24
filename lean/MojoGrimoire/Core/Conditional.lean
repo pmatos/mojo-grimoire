@@ -21,6 +21,22 @@ def condCall : Name := "$if"
 `x` and `e` (#1819). Its value is that of `x` after it. -/
 def assignCall : Name := "$assign"
 
+/-- The callee that stands for a call of the library, its first argument, whose
+own arguments are given in another order than that of the parameters (#1740): its
+second argument lists the place of each in the text, in which order they run. -/
+def turnedLibrary : Name := "$turned"
+
+/-- The callee of a static method called through a value, `p.f(…)` (#1819): its
+arguments are the place `p`, which the method does not use but which must be
+found first, and the call `S.f(…)`. -/
+def throughValueCall : Name := "$static"
+
+/-- The call that a `throughValueCall` runs once its value is found, and any other
+expression as it is (#1819). -/
+def staticFound : Expr → Expr
+  | .call "$static" [_, e] => e
+  | e => e
+
 /-- The callee that stands for the type written in `ref x: T = e` (#1819): the
 value of the `ref` is a call of it with an empty list of `T`s and `e`. -/
 def typedRefCall : Name := "$typed"
@@ -28,6 +44,15 @@ def typedRefCall : Name := "$typed"
 /-- The start of the names of the hidden variables that hold the values of
 conditionals, and what a statement evaluates before one. -/
 def condMark : Name := "$cond"
+
+/-- The start of the names of the hidden variables that stand for the `var`
+parameters of a call, which an argument is copied or moved into in its turn
+among the others. -/
+def turnMark : Name := condMark ++ "="
+
+/-- The start of the names of the hidden variables that hold a place, copied or
+moved, which is an element of a literal read before another is made. -/
+def elementMark : Name := condMark ++ "#"
 
 /-- Whether the place `p` stands for the value that a hidden variable holds
 (`condMark`), moved out of it: a value, and no storage that a reference can

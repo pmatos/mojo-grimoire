@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.givesValue MojoGrimoire.Check.fieldOfValue MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace MojoGrimoire.Check.requireStorable
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -67,9 +67,17 @@ comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
 is only typed, the origin and the right to change the variable are what it
-needs (`requireMovable`), unless the value is used by value. A value of a
-type parameter whose bound lacks `Movable` (`lacksBound`) cannot be moved
-at all: $`\mathsf{notMovable}`, once the place has a type.
+needs (`requireMovable`), unless the value is used by value. A value whose
+type lacks `Movable` (`lacksBound`) cannot become the value of another place,
+$`\mathsf{notMovable}` (`requireStorable`), but a call takes it where it stands,
+as its argument or its receiver.
+
+A field of a value that a call gives, at any depth, but no element of a
+tuple, is a part of a temporary (`fieldOfValue`). Where it is borrowed,
+`make().part^` is `make().part`: the temporary dies whole, when it would
+without `^`. Where the value would be taken, the temporary would be left in
+part, which is $`\mathsf{partiallyDestroyed}`, found with the other errors
+of what dies at the end.
 :::
 
 :::readable MojoGrimoire.Check.usePlace
@@ -78,7 +86,16 @@ of arrays or lists uses its operands, is read, uncopied;
 any other use copies it implicitly.
 :::
 
+:::readable MojoGrimoire.Check.requireOwnOrigin
+*Rule: what may be transferred.* `p^` needs a value with an origin of its own
+(`noOwnOrigin`). This is checked once `p` has a type: before it is asked whether
+the value is initialized, before a constant index is checked, and before the
+parameter that `p^` is passed to is looked at.
+:::
+
 ```pins
+MojoGrimoire.Check.requireOwnOrigin 2322444719589992844
+
 MojoGrimoire.Check.requireImplicitCopy 1763402909695428831
 
 MojoGrimoire.Check.copyLast 3655150698442419146
@@ -87,9 +104,9 @@ MojoGrimoire.Check.copyPlace 3917276739886927738
 
 MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
-MojoGrimoire.Check.requireMovable 2264020316388725305
+MojoGrimoire.Check.requireMovable 3657763920387788076
 
-MojoGrimoire.Check.requireTransferable 5889438203635303419
+MojoGrimoire.Check.requireTransferable 4544466626350061205
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
@@ -106,4 +123,10 @@ MojoGrimoire.Check.requireCopyable 12084719305364095369
 MojoGrimoire.Check.subscriptTransfer 11123895726164523646
 
 MojoGrimoire.Check.originless 10481888663176306343
+
+MojoGrimoire.Check.givesValue 1933195534364340867
+
+MojoGrimoire.Check.fieldOfValue 13605620759153962715
+
+MojoGrimoire.Check.requireStorable 15248205082827238355
 ```

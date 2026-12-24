@@ -1,0 +1,9 @@
+{"template": "whole.template", "cases": [
+{"name": "st_f_recursive", "statements": ["@stable(recursive=True)\ndef f1():\n    print(1)\ndef main():\n    f1()"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "@stable(recursive=True) is only valid on import statements"},
+{"name": "st_f_recursive_false", "statements": ["@stable(recursive=False)\ndef f1():\n    print(1)\ndef main():\n    f1()"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "'recursive' argument to @stable must be True"},
+{"name": "st_f_recursive_since", "statements": ["@stable(since=\"1.0\", recursive=True)\ndef f1():\n    print(1)\ndef main():\n    f1()"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "@stable accepts only one argument, either 'since' or 'recursive'"},
+{"name": "st_s_recursive", "statements": ["@stable(recursive=True)\nstruct S1:\n    pass\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "@stable(recursive=True) is only valid on import statements"},
+{"name": "st_k_recursive", "statements": ["@stable(recursive=True)\ncomptime k = 1\ndef main():\n    print(k)"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "@stable(recursive=True) is only valid on import statements"},
+{"name": "st_f_recursive_unknown", "statements": ["@stable(recursive=True)\n@no\ndef f1():\n    print(1)\ndef main():\n    f1()"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "@stable(recursive=True) is only valid on import statements"},
+{"name": "st_import", "statements": ["@stable(recursive=True)\nfrom std.math import sqrt\ndef main():\n    print(sqrt(4.0))"], "outcome": "finished", "stdout": ["2.0"]}
+]}

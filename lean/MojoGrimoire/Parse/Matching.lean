@@ -109,7 +109,7 @@ def BodyScope.runCase (sc : BodyScope) (base : Name) (s : Subject) (c : MatchCas
     if takes then
       if let some (x, y) := s.renamed? c.pattern c.names then
         let env := { env.push x s.ty with parts := n.parts.map ({ · with way := .taken }) }
-        return (Stmt.blockUnshadow [[(x, y)]] 0 (c.code env)).1
+        return (Stmt.blockUnshadow [[(x, y)]] 0 shadowName (c.code env)).1
       return ← asBlock do
         sc.takeWhole (fun i => ((c.names[i]?).map (·.2)).getD "_") s.place s.ty c.pattern
         let env := { (← get).env with parts := n.parts.map ({ · with way := .taken }) }

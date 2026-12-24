@@ -1,0 +1,31 @@
+{
+  "issue": 1594,
+  "title": "after an implicit move of one field into a var argument, another field of the struct holds garbage at -O3",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "struct Part:\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.n)\n\n\nstruct Pair:\n    var part: Part\n    var text: String\n\n    def __init__(out self):\n        self.part = Part(1)\n        self.text = \"x\"\n\n\ndef take(var s: String):\n    print(\"take\", s)\n\n\ndef main():\n    var p = Pair()\n    take(p.text)\n    p.text = \"y\"\n    print(p.text)\n",
+  "compiler": "prints `take x`, `y` and then `destroy` with a large number that changes with each run, at the default level; with -O0, -O1 and -O2 it prints `destroy 1`",
+  "fixed": "prints `take x`, `y`, `destroy 1` at every level",
+  "model": "prints `take x`, `y`, `destroy 1`",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] After an implicit move of one field into a `var` argument and an assignment to it, another field of the struct holds garbage at -O3\n\n### Bug description\n\n`take(p.text)` is the last use of `p.text` before `p.text = \"y\"`, so the compiler moves the field into the `var` parameter instead of copying it. At the default optimization level the other field of `p`, which nothing touches, then reads as garbage when it is destroyed, or printed.\n\n### Steps to reproduce\n\n```mojo\nstruct Part:\n    var n: Int\n\n    def __init__(out self, n: Int):\n        self.n = n\n\n    def __deinit__(deinit self):\n        print(\"destroy\", self.n)\n\n\nstruct Pair:\n    var part: Part\n    var text: String\n\n    def __init__(out self):\n        self.part = Part(1)\n        self.text = \"x\"\n\n\ndef take(var s: String):\n    print(\"take\", s)\n\n\ndef main():\n    var p = Pair()\n    take(p.text)\n    p.text = \"y\"\n    print(p.text)\n```\n\nRun `mojo run repro.mojo`.\n\n### Expected behavior\n\nIt prints `take x`, `y`, `destroy 1`. It does with `-O0`, `-O1` and `-O2`.\n\n### Actual behavior\n\nAt the default level, and with `-O3`, the last line is a large number that changes with each run, such as `destroy 140280816730192`.\n\nWhat makes it go away:\n\n- an explicit transfer, `take(p.text^)`;\n- no assignment to `p.text` after the call;\n- `var t = p.text` in place of the call;\n- the two fields declared in the other order;\n- a `String` in place of the `Int` in `Part`.\n\nIt stays when the program also reads the field, `print(p.text, p.part.n)`: that prints `y 1`, and then `destroy` with garbage.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. The issues of modular/modular were not searched for it yet."
+  },
+  "notes": [
+    "2026-12-24: found by the programs on when a field moves at its last use (#1594). It was run on the pin only, three times at the default level and once at each other level, not on a newer nightly."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled"
+  }
+}

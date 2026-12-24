@@ -129,7 +129,7 @@ MojoGrimoire.Check.leastDepth 10045191417037042161
 
 MojoGrimoire.Check.resolveUses 4000161692704219602
 
-MojoGrimoire.Check.resolveTraitsIn 6427126609746937031
+MojoGrimoire.Check.resolveTraitsIn 13503749250208043180
 
 MojoGrimoire.Check.resolveTraits 8560682157295934898
 
@@ -153,6 +153,10 @@ MojoGrimoire.Check.resolveHeld 12543036806642651907
 
 MojoGrimoire.Check.resolveNeed 11309307169452428682
 
+MojoGrimoire.Check.repeatsParam 6322035784065372361
+
+MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
+
 MojoGrimoire.Check.Turn 9796744951750374366
 
 MojoGrimoire.Check.Checks 686763451326476099
@@ -174,8 +178,4 @@ MojoGrimoire.Check.repaired 5895620523967736669
 MojoGrimoire.Check.resolveParts 17468455914488501182
 
 MojoGrimoire.Check.resolvePart 12937400349043706774
-
-MojoGrimoire.Check.repeatsParam 6322035784065372361
-
-MojoGrimoire.Check.anyRepeatsParam 8610399966025547153
 ```

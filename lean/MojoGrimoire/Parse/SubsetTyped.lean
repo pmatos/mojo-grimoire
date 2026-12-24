@@ -213,10 +213,10 @@ def TypedScope.clausesOutside (sc : TypedScope) : Nat → TyEnv → Expr → Exc
 
 /-- Walks the comprehensions in the own expressions of the statement `s`,
 whose index is `k`, and gives `s` with a typed variable for each, and the
-types in scope with these. -/
+types in scope with these. A list made of an iterable (`TyEnv.gathers`) has one too. -/
 def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
     Except (Nat × TypedExclusion) (Stmt × TyEnv) := do
-  if !Stmt.names compCall s then return (s, env)
+  if !Stmt.makesLists s then return (s, env)
   let (s, _) := (Stmt.visit (freshTargets clauseDepth) s).run env.vars.length
   ((Stmt.comprehensions s).forM (sc.gathered (sc.clausesOutside clauseDepth) env)).mapError (k, ·)
   pure ((Stmt.visit (BodyScope.typedStandIn { prog := sc.prog, result := sc.result, out := none }) s).run env)
@@ -225,7 +225,7 @@ def Stmt.compsOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (s : Stmt) :
 its blocks, as `Stmt.compsOutside` gives those of a statement. -/
 def TypedScope.headOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (e : Expr) :
     Except (Nat × TypedExclusion) (Expr × TyEnv) := do
-  if !Expr.names compCall e then return (e, env)
+  if !Stmt.makesLists (.discard e) then return (e, env)
   let (s, env) ← Stmt.compsOutside sc env k (.discard e)
   pure (if let .discard e := s then (e, env) else (e, env))
 

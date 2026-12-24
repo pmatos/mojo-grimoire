@@ -28,16 +28,15 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
         let _ ← placeTy prog p
         locateReads prog p)
       | .transfer p => (do
-        requireOwnOrigin prog p
+        requireOwnOrigin prog p (typePlace prog p)
         checkIndices prog p
-        discard (requireTransferable prog p))
+        unless ← fieldOfValue prog p do discard (requireTransferable prog p))
       | e => (do
         checkSetter prog e
         let dead := (← deadCall prog e).isSome
-        let t ← if dead then locateResult prog e else checkExprAs prog false e
+        let _ ← if dead then locateResult prog e else checkExprAs prog false e
         if (← tempOrigin prog false e) then
-          throw (CheckError.notAPlace (calleeOf e))
-        requireDroppable prog e t)) := by
+          throw (CheckError.notAPlace (calleeOf e)))) := by
   cases e <;> rfl
 
 /-- An expression statement that is a place only types and locates it: it
@@ -53,9 +52,9 @@ theorem checkSimple_expr_place (prog : Program) (sig : FunDecl) (p : Place) :
 not move the value out. -/
 theorem checkSimple_expr_transfer (prog : Program) (sig : FunDecl) (p : Place) :
     checkSimple prog sig (.expr (.transfer p)) = (do
-      requireOwnOrigin prog p
+      requireOwnOrigin prog p (typePlace prog p)
       checkIndices prog p
-      discard (requireTransferable prog p)) := rfl
+      unless ← fieldOfValue prog p do discard (requireTransferable prog p)) := rfl
 
 /-- An expression statement that is neither a place nor `p^` has no setter
 or returned reference to check. It validates just the expression. -/

@@ -17,9 +17,9 @@ What a type of tuples declares follows from the types of its elements.
 element, made in order. Its values are copied implicitly when those of
 every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
-tuple can always be moved. `__len__` gives the number of elements. A tuple
+tuple can be moved, and destroyed, when every element can. `__len__` gives the number of elements. A tuple
 is written, compared for equality, ordered and hashed when all of its elements
-are.
+are. It has a default value, and is passed in registers, when all of them have one or are so.
 :::
 
 :::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
@@ -41,7 +41,8 @@ after the first parenthesis and another before what follows the last element.
 each argument is a type of the prelude or of the program. Among them are
 other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element. A pointer whose origin is
-`MutUntrackedOrigin`, `ImmUntrackedOrigin` or `ImmStaticOrigin` may be one.
+`MutUntrackedOrigin`, `ImmUntrackedOrigin` or `ImmStaticOrigin` may be one, and so may a pointer
+or a view with an origin of places (`tupleOf`).
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
 one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
@@ -65,7 +66,7 @@ $`K` is a `typeMismatch` wherever the type is written.
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
 variant. An owner
-is `ArcPointer[T]` or `OwnedPointer[T]`. A character is `Codepoint`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+is `ArcPointer[T]` or `OwnedPointer[T]`. A character is `Codepoint`, and `Slice` is `Slice`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
@@ -90,7 +91,7 @@ a missing key `(1, 2)` is `DictKeyError[Tuple[<unprintable>, {}]]()`.
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
 *Definition: the types of tuples of a program.* A program declares every
-type of tuples that it writes and that its literals have, the types of the
+type of tuples that it writes, also as a type argument of a call, and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
@@ -99,7 +100,8 @@ its elements.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 6399070215500657702
+
+MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
@@ -107,11 +109,11 @@ MojoGrimoire.Parse.tupleEquality 14746945021260389601
 
 MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
-MojoGrimoire.Parse.tupleWriter 5840571217721222666
+MojoGrimoire.Parse.tupleWriter 9293986706815566267
 
-MojoGrimoire.Parse.elementTy 9911874619727845176
+MojoGrimoire.Parse.elementTy 10918267772702486850
 
-MojoGrimoire.Parse.Ty.withTuples 13157018250625022033
+MojoGrimoire.Parse.Ty.withTuples 18088999257061565746
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -119,19 +121,25 @@ MojoGrimoire.Parse.FunDecl.withTuples 8352642326874072036
 
 MojoGrimoire.Parse.namesTuples 9217875235653978446
 
-MojoGrimoire.Parse.appliedArguments 3174070851634484443
+MojoGrimoire.Parse.appliedArguments 16100233940435319173
 
-MojoGrimoire.Parse.programTuples 17675328373890919509
+MojoGrimoire.Parse.programTuples 6012371407408022634
 
-MojoGrimoire.Parse.declareTuple 9409316895748201911
+MojoGrimoire.Parse.declareTuple 3829985811116208612
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
 MojoGrimoire.Parse.tuplePart 3580742161669009174
 
-MojoGrimoire.Parse.tupleComparison 7677090338647023350
+MojoGrimoire.Parse.tupleComparison 7362675288113613462
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
+
+MojoGrimoire.Parse.structText 1509501771630592524
+
+MojoGrimoire.Parse.tableText 11849677309812516536
+
+MojoGrimoire.Parse.hashBuilderText 16462957466411959587
 
 MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 
@@ -140,12 +148,6 @@ MojoGrimoire.Parse.keyGenerics 17576854195470455567
 MojoGrimoire.Parse.Ty.writtenKey 17554933678540386534
 
 MojoGrimoire.Parse.FnParams.writtenKeys 17832489345333515181
-
-MojoGrimoire.Parse.structText 3588341019151328571
-
-MojoGrimoire.Parse.hashBuilderText 16462957466411959587
-
-MojoGrimoire.Parse.tableText 11849677309812516536
 
 MojoGrimoire.Parse.heldTyText 2403840689007176082
 ```

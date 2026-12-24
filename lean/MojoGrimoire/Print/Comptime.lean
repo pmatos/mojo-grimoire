@@ -36,10 +36,12 @@ def bracketsText (sig : CtSig) : String :=
 def claimsText (sig : CtSig) : String :=
   String.join (sig.claims.map (" where " ++ exprText 0 ·))
 
-/-- The text of the constant named `x`, with its parameters, type, claims and
+/-- The text of the constant named `x`, with its parameters, the traits that
+bound it, its type, claims and
 value. -/
-def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) : String :=
-  "comptime " ++ x ++ bracketsText sig ++ (if t == .unknown then "" else ": " ++ tyText t) ++
+def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) (bounds : List Name := []) : String :=
+  "comptime " ++ x ++ bracketsText sig ++
+    (if t != .unknown then ": " ++ tyText t else if bounds.isEmpty then "" else ": " ++ " & ".intercalate bounds) ++
     claimsText sig ++ (value.map (" = " ++ exprText 0 ·)).getD ""
 
 /-- The signature of the declaration that the program keeps under `key`
@@ -48,9 +50,11 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
   (prog.signatures.lookup key).getD
     { params := ((prog.generics.lookup key).getD []).map fun (t, bs) => { name := t, bounds := bs } }
 
-/-- The origin parameters that the pointers and the views in a type name, each with
-what such a pointer may do. A view of a text only reads, also when its origin is a
-parameter that may change what it names (`MojoGrimoire.Parse.namedByParam`). -/
+mutual
+/-- The origin parameters that the pointers and the views in a type name, also in the
+arguments of a type of tuples or of optional values, each with what such a pointer
+may do. A view of a text only reads, also when its origin is a parameter that may
+change what it names (`MojoGrimoire.Parse.namedByParam`). -/
 def typeOrigins : Ty → List (Name × PointerKind)
   | .listIter t (.pointer k (.parts ps)) =>
     ps.filterMap (fun p => (originName? p.root).map (·, k)) ++ typeOrigins t
@@ -61,7 +65,14 @@ def typeOrigins : Ty → List (Name × PointerKind)
   | .struct s => (heldParts s).2.flatMap fun (k, o) => match o with
     | .parts ps => ps.filterMap fun p => (originName? p.root).map (·, k)
     | _ => []
+  | .fn ps _ _ => FnParams.typeOrigins ps
   | _ => []
+
+/-- The origin parameters that the types of `ps` name (`typeOrigins`). -/
+def FnParams.typeOrigins : FnParams → List (Name × PointerKind)
+  | .nil => []
+  | .cons _ _ t ps => typeOrigins t ++ FnParams.typeOrigins ps
+end
 
 /-- What a program writes for the bound of an origin parameter. -/
 def originBound (kind : Option PointerKind) : String :=
@@ -115,13 +126,31 @@ def withOriginParams (prog : Program) : Program :=
       some (sd.name, { sig with params := inferred ++ os ++ rest })
   { prog with signatures := named none prog.funs ++ methods ++ structs ++ prog.signatures }
 
+/-- The text of an argument of a decorator. -/
+def decoratorArgText : DecoratorArg → String
+  | .text s => stringText s
+  | .number n => toString n
+  | .level x => "." ++ x
+  | .value e => exprText 0 e
+  | .keyText k s => k ++ "=" ++ stringText s
+  | .keyBool k b => k ++ "=" ++ (if b then "True" else "False")
+  | .keyName k x => k ++ "=" ++ x
+  | .other [] => "0.5"
+  | .other xs => " + ".intercalate xs
+  | .keyOther k => k ++ "=0"
+
+/-- The text of a decorator. -/
+def decoratorText (d : Decorator) : String :=
+  "@" ++ d.name ++ (d.args.map fun as => "(" ++ ", ".intercalate (as.map decoratorArgText) ++ ")").getD ""
+
 /-- The texts of the constants of `owner` that stand after exactly `k`
 other declarations or members, or after more when `k` is the number of all
-of them. One that an import declares stands in the import (`importLines`). -/
-def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List String :=
+of them: the lines of each, its decorators first. One that an import declares stands in the import (`importLines`). -/
+def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List (List String) :=
   (prog.constants.filter fun c =>
       c.owner == owner && !c.isForeign && (c.before == k || (k == size && c.before > k))).map
-    fun c => constText c.name c.sig c.ty c.value
+    fun c => ((prog.decorators.lookup (constantKey c.owner c.name)).getD []).map decoratorText ++
+      [constText c.name c.sig c.ty c.value c.bounds]
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
 its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions and types that it

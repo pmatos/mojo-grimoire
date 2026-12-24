@@ -126,15 +126,17 @@ def resolvedName (owner : Option Name) (f : Name) : Bool :=
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and
 the model resolves its calls (`resolvedName`). The markers of the `i`th
-stand under its internal name (`Program.markers`). -/
-def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl) : Bool :=
+stand under its internal name (`Program.markers`), and `statics` has it when it
+is static. -/
+def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl) (statics : List Name) : Bool :=
   match ds with
   | [] => false
   | d :: _ =>
     let key := owner.elim d.name (· ++ "." ++ d.name)
     resolvedName owner d.name &&
-      overloads prog ⟨owner, 0, d, false, {}⟩ (ds.zipIdx.map fun (fd, i) =>
-        ⟨owner, 0, fd, false, (prog.markers.lookup (overloadName key i)).getD {}⟩)
+      overloads prog { owner, line := 0, decl := d, raises := false } (ds.zipIdx.map fun (fd, i) =>
+        { owner, line := 0, decl := fd, raises := false, static := statics.contains (overloadName d.name i)
+          markers := (prog.markers.lookup (overloadName key i)).getD {} })
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -144,9 +146,9 @@ structure OverloadGroup where
 
 /-- The set of the declarations `ds` of one scope and name, when they are
 a supported overload set with more than one declaration. -/
-def groupOf (prog : Program) (owner : Option Name) (base : Name) (ds : List FunDecl) :
-    Option OverloadGroup :=
-  if ds.length < 2 || !supportedOverloads prog owner ds then none else some ⟨owner, base⟩
+def groupOf (prog : Program) (owner : Option Name) (base : Name) (ds : List FunDecl)
+    (statics : List Name := []) : Option OverloadGroup :=
+  if ds.length < 2 || !supportedOverloads prog owner ds statics then none else some ⟨owner, base⟩
 
 /-- The supported overload sets of the program `prog`: each name of a free
 function, and each name of a method of each struct, that the program
@@ -160,7 +162,7 @@ def overloadGroups (prog : Program) : List OverloadGroup :=
   let structGroups := prog.structs.flatMap fun sd =>
     let names := (sd.methods.map (·.name)).eraseDups
     names.filterMap fun n =>
-      groupOf prog (some sd.name) n (sd.methods.filter (·.name == n))
+      groupOf prog (some sd.name) n (sd.methods.filter (·.name == n)) sd.statics
   funGroups ++ structGroups
 
 /-- The declarations `ds` of one scope, with the internal name of each

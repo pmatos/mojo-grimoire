@@ -50,7 +50,8 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is a literal of a number, whether it is a writer, which
+it is a literal of a number, whether it is a writer, whether it is a constant that a `var` parameter
+copies, as `Int(3)` is and `2 + 2` is not (`copiedConstant`), which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, and whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
@@ -62,27 +63,35 @@ structure ResArg where
   constant : Bool := false
   number : Bool := false
   writes : Bool := false
+  copied : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
 
 /-- A declaration a call may run, and the name the call names it by, which
-is the internal name of an overloaded declaration (`overloadName`). -/
+is the internal name of an overloaded declaration (`overloadName`), and
+whether it is a static method. -/
 structure Candidate where
   name : Name
   fd : FunDecl
+  static : Bool := false
 
 /-- How well a candidate fits a call: the halves of the implicit conversions
 it needs, among which count its parameters `*xs` and `**k` when none of them takes
 an argument, one half each; whether one of them does (`Given.rank`); the convention
-mismatches of its arguments; whether it has a `*xs`; and its number of bound
-parameters. -/
+mismatches of its arguments; whether it has a `*xs`; its number of bound
+parameters; and whether it is a static method that a value calls. Such a method
+binds the value too, though it does not use it, and loses to a method that fits
+equally well (#1819). `fails` says that the candidate competes but cannot be called
+(`rejectsLiteral`). -/
 structure Score where
   conversions : Nat
   pack : Nat := 0
   mismatches : Nat
   star : Nat := 0
   bindings : Nat
+  static : Bool := false
+  fails : Bool := false
   deriving DecidableEq, Repr
 
 /-- What picking among the candidates of a call gives: the one it runs, no
@@ -162,8 +171,9 @@ def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
 
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p`, which are more for one taken in memory (`memoryMismatches`), such as a `*xs`, and none when it cannot be passed to it: a `mut` parameter takes only
-a place that may change, and no `out` parameter is a caller's. A constant `Bool` is
-copied for a `var` parameter, as a variable is. -/
+a place that may change, and no `out` parameter is a caller's. Some constants that are
+no literals, such as `True` or `Int(3)`, are copied for a `var` parameter, as a variable
+is. A list literal is no value of a view, so a `ref` view takes it at the cost of one more. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let reg := inRegister prog p.ty
   let lvalue := a.form matches .place _
@@ -171,8 +181,8 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let literal := a.untypedLiteral
   match p.conv with
   | .read => some (if literal then 1 else if a.inMemory || standsForPack p.name then memoryMismatches reg a else if value && !(reg && a.constant) then 1 else 0)
-  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue || a.constant && a.ty == some .bool then 2 else 0))
-  | .ref => some (if literal then 1
+  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue || a.copied then 2 else 0))
+  | .ref => some (if literal then (if p.ty matches .listIter _ (.view _) then 2 else 1)
     else (if reg then 1 else 0) + (if value && !(reg && a.constant) then 1 else 0))
   | .mutable => match a.form with
     | .place m => if m then some (if reg then 1 else 0) else none
@@ -184,7 +194,12 @@ converted to a `String` (#238, #1820), or by an `@implicit` initializer (#1753):
 temporary of its own. -/
 def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
   a.litFit.isNone && ((a.ty matches some (.str _) || a.ty == some staticText) && p.ty == .string ||
-    a.ty != some p.ty && !(a.ty matches some (.str _)) && a.initializes p.ty)
+    a.ty != some p.ty && a.initializes p.ty)
+
+/-- Whether the argument `a` is a value outside memory, which a `ref` parameter
+takes converted: a literal, or a value used by value that is no place (#1819). -/
+def ResArg.outsideMemory (prog : Program) (a : ResArg) : Bool :=
+  !a.form matches .place _ && a.ty.any fun t => byValueIn prog t || t matches .str _ | .noneType
 
 /-- Whether the argument `a` fits the parameter `p` only as an optional value that
 holds it. -/
@@ -201,17 +216,21 @@ def holdsRegister (prog : Program) : Ty → Bool
 
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p` (`argMismatches`). A temporary that a conversion makes costs none,
-whatever the convention, but binds no `mut` parameter; an optional value that
+whatever the convention, but binds no `mut` parameter, and a `ref` one only if it is
+made of a value outside memory; an optional value that
 one makes costs one when it holds a value passed by register. What the conversion
 of any value but a function makes that is passed by register itself counts as a
-constant. -/
+literal. -/
 def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
+  let binds := match p.conv with
+    | .mutable | .out => false
+    | .ref => a.outsideMemory prog
+    | _ => true
   if a.wrapped p then
-    if p.conv matches .mutable | .out then none else some (if holdsRegister prog p.ty then 1 else 0)
-  else if a.madeTemporary p && !inRegister prog p.ty then
-    if p.conv matches .mutable | .out then none else some 0
+    if binds then some (if holdsRegister prog p.ty then 1 else 0) else none
+  else if a.madeTemporary p && !inRegister prog p.ty then if binds then some 0 else none
   else if a.litFit.isNone && !(p.ty matches .fn ..) && inRegister prog p.ty && ((argConversions a p).getD 0) > 0 then
-    argMismatches prog { a with form := .value, constant := true } p
+    if binds then argMismatches prog { a with form := .value, constant := true, copied := false } p else none
   else argMismatches prog a p
 
 /-- What a call binds for the view of the type `t`: its origin and, if the type
@@ -246,36 +265,52 @@ def scoreArgs (prog : Program) : List Param → List ResArg → Option (Nat × N
     | _, _, _ => none
   | _, _ => none
 
+/-- Whether one of the parameters `ps` is a `ref` view that takes a list literal with
+no type of its own of `args`: the declaration competes, but it cannot be called
+(#1819). -/
+def rejectsLiteral (ps : List Param) (args : List ResArg) : Bool :=
+  (ps.zip args).any fun (p, a) => a.untypedLiteral && p.conv == .ref && p.ty matches .listIter _ (.view _)
+
+/-- The convention mismatch that the declaration `fd` has of its own: one when it
+may raise (#1819). -/
+def ownMismatch (fd : FunDecl) : Nat := if fd.raises then 1 else 0
+
 /-- How well the candidate `c` fits the arguments `args`, or none when one
 does not fit: the sums of each argument's implicit conversions and
-convention mismatches, and the candidate's bound parameters. A method's
-receiver is its first argument. -/
-def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
-  (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, 0, mism, 0, boundParams (funSig c.fd false).params⟩
+convention mismatches, with that of `ownMismatch`, and the candidate's bound
+parameters. A method's receiver is its first argument. A static method has no
+parameter for it, so when `received` holds, which says that the first argument
+is a receiver, the static method is given the others. -/
+def candidateScore (prog : Program) (args : List ResArg) (received : Bool) (c : Candidate) : Option Score :=
+  let static := received && c.static
+  let ps := (funSig c.fd false).params
+  let args := if static then args.tail else args
+  (scoreArgs prog ps args).map fun (conv, mism) =>
+    ⟨conv, 0, mism + ownMismatch c.fd, 0, boundParams ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then no argument for `*xs` or `**k`, then fewer convention
-mismatches, then no `*xs`, then fewer bound parameters. -/
+mismatches, then no `*xs`, then fewer bound parameters, and then a method rather than a
+static one. -/
 def Score.better (s t : Score) : Bool :=
-  s.conversions < t.conversions ||
-    (s.conversions == t.conversions && (s.pack < t.pack || s.pack == t.pack &&
-      (s.mismatches < t.mismatches || s.mismatches == t.mismatches &&
-        (s.star < t.star || s.star == t.star && s.bindings < t.bindings))))
+  let ranks := fun (u : Score) => [u.conversions, u.pack, u.mismatches, u.star, u.bindings, if u.static then 1 else 0]
+  ranks s < ranks t
 
 /-- The candidate a call runs among those that fit it, each with its score:
-the one that fits best (`Score.better`), none when none fits, and none of
-them when the best fit is a tie. -/
+the one that fits best (`Score.better`), none when none fits or the best one
+cannot be called, and none of them when the best fit is a tie. -/
 def pickScored (scored : List (Candidate × Score)) : Pick :=
   match scored with
   | [] => .noneFit
   | first :: rest =>
     let best := rest.foldl (fun (bc, bs) (c, s) => if s.better bs then (c, s) else (bc, bs)) first
-    if scored.countP (fun (_, s) => s == best.2) == 1 then .one best.1 else .ambiguous
+    if scored.countP (fun (_, s) => s == best.2) > 1 then .ambiguous
+    else if best.2.fails then .noneFit else .one best.1
 
-/-- The candidate a call of the arguments `args` runs among `cands`. -/
-def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
-  pickScored (cands.filterMap fun c => (candidateScore prog args c).map (c, ·))
+/-- The candidate a call of the arguments `args`, the first of which is the
+receiver when `received` holds, runs among `cands`. -/
+def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) (received : Bool := false) : Pick :=
+  pickScored (cands.filterMap fun c => (candidateScore prog args received c).map (c, ·))
 
 /-- What a call gives a candidate's parameters that take any number of arguments: how many it gives
 `*xs`, and how many `**k`; none for one that the candidate does not have (#1917). -/
@@ -298,12 +333,16 @@ def defaultArg (p : Param) : ResArg := { ty := some p.ty, form := .place false }
 /-- The candidate a call runs among `cands`, each with what the call gives its `*xs` and `**k`, the
 number of its parameters in brackets (`Markers.brackets`), its other
 parameters, and the argument that fills each, or its default value
-(`defaultArg`, #1740). The number of these does not count. -/
-def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List (Param × ResArg))) : Pick :=
+(`defaultArg`, #1740). The number of these does not count. A value makes the call
+when `received` holds. -/
+def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List (Param × ResArg)))
+    (received : Bool := false) : Pick :=
   pickScored (cands.filterMap fun (c, any, brackets, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv + any.empty, any.rank, mism, if any.xs.isSome then 1 else 0, brackets + originBindings ps⟩))
+      let static := received && c.static
+      (c, ⟨conv + any.empty, any.rank, mism + ownMismatch c.fd, if any.xs.isSome then 1 else 0,
+        brackets + originBindings ps + (if static then 1 else 0), static, rejectsLiteral ps args⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is
@@ -311,7 +350,7 @@ name, when they are an overload set the model renamed: one of them is
 def candidatesIn (ds : List FunDecl) (base : Name) : List Candidate :=
   if !ds.any (·.name == overloadName base 1) then [] else
     let ds := ds.filter fun fd => baseName fd.name == base
-    if decide (ds.map (·.name)).Nodup then ds.map fun fd => ⟨fd.name, fd⟩ else []
+    if decide (ds.map (·.name)).Nodup then ds.map fun fd => { name := fd.name, fd } else []
 
 /-- The declarations of the free function `base` that a call chooses
 among (`candidatesIn`). -/
@@ -329,7 +368,8 @@ chooses among (`candidatesIn`). -/
 def methodCandidates (prog : Program) (t : Ty) (base : Name) : List Candidate :=
   match t with
   | .struct s =>
-    let cs := (findStruct prog s).elim [] (candidatesIn ·.methods base)
+    let cs := (findStruct prog s).elim [] fun sd =>
+      (candidatesIn sd.methods base).map fun c => { c with static := sd.statics.contains c.name }
     let cs := cs.filter fun c => !cs.any (displaces ·.fd c.fd)
     -- A raising method with the same inputs and result as the supplied
     -- comparison does not displace it, even in a raising caller.

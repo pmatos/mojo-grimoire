@@ -1,0 +1,49 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Check.TextOps
+import MojoSpec.Check.TextViewOps
+import MojoSpec.Check.TextPieces
+import MojoSpec.Check.TextIters
+import MojoSpec.Check.TextGather
+import MojoSpec.Check.CodepointMembers
+import MojoSpec.Check.TextArgCode
+import MojoSpec.Check.SpanMembers
+import MojoSpec.Check.String
+import MojoSpec.Check.ForeignTexts
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on the operations on texts. It imports and includes the section
+of each module of its area, in reading order, so that a new section changes
+only this chapter (#525).
+-/
+
+#doc (Manual) "Operations on texts" =>
+
+A text is a `String`, a literal, or a view of a part of one. This chapter
+gives the operations and methods of texts and characters: which arguments each
+one takes, and the type of its result.
+
+{includeReadable "." MojoGrimoire.Check.TextOps "Operations that read a text" MojoSpec.Check.TextOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextViewOps "Operations that give a view of a text" MojoSpec.Check.TextViewOps (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextPieces "Operations that cut a text" MojoSpec.Check.TextPieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextIters "Iterators over a text" MojoSpec.Check.TextIters (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextGather "Lists of views" MojoSpec.Check.TextGather (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.CodepointMembers "Members of a codepoint" MojoSpec.Check.CodepointMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.TextArgCode "The arguments of a writer of text" MojoSpec.Check.TextArgCode (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SpanMembers "Members of a view of a text" MojoSpec.Check.SpanMembers (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.String "Signatures of String operations" MojoSpec.Check.String (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.ForeignTexts "Operations on texts for C" MojoSpec.Check.ForeignTexts (level := 1)}

@@ -83,12 +83,17 @@ both at once: it may name more places than $`x` and give up changing it. An
 address fits every type of target.
 :::
 
+:::readable MojoGrimoire.Check.samePointers
+*Definition: types that differ in origins.* Two pointers, or two values of one struct with
+an origin parameter, can differ in the places that their types name.
+:::
+
 :::readable MojoGrimoire.Check.pointerMismatch
 *Rule: the error of a conversion.* A pointer that does not convert is
 `typeMismatch` when the expected pointer can change its target, or when neither
 origin names a place. A failed conversion to a pointer that only reads
-is `unprovenConstraint`. As the argument of a call it is
-`typeMismatch`.
+is `unprovenConstraint`, and so is that of a tuple whose pointers all only read, since each
+element is converted. As the argument of a call it is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.joinPointers
@@ -122,7 +127,7 @@ MojoGrimoire.Check.pointerConverts 7277304162989461541
 
 MojoGrimoire.Check.pointerGiven 7969592305397296474
 
-MojoGrimoire.Check.pointerMismatch 8764981985643965570
+MojoGrimoire.Check.pointerMismatch 3460942851739720950
 
 MojoGrimoire.Check.joinPointers 6453886079006632885
 
@@ -138,4 +143,5 @@ MojoGrimoire.Check.namesPlaces 1058493485057409767
 
 MojoGrimoire.Check.pointerOf 14009650583406994390
 
+MojoGrimoire.Check.samePointers 16893217046991361466
 ```

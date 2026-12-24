@@ -16,11 +16,10 @@ and a block gives what stands for each in the program without compile-time
 code. Reading an expression at compile time gives what it means.
 :::
 
-:::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.signature? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.constantOf MojoGrimoire.Comptime.promised
+:::readable MojoGrimoire.Comptime.sourceStruct? MojoGrimoire.Comptime.declScope MojoGrimoire.Comptime.constMeanings MojoGrimoire.Comptime.constantOf
 *Definition: constants and their declarations.* A constant belongs to the
 file, to a struct or a trait, or to a block. `comptime a, b = e` declares one
-for each part of `e`. A constant that a trait declares without a value is known
-of a type parameter with that trait only by its type or its bounds.
+for each part of `e`.
 :::
 
 :::readable MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.isBasic MojoGrimoire.Comptime.declaredMeaning MojoGrimoire.Comptime.compute
@@ -63,11 +62,18 @@ is none is `typeMismatch`, but a name that nothing declares is
 `unknownVariable`.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.preludeType? MojoGrimoire.Comptime.dynamicError
+:::readable MojoGrimoire.Comptime.typeOf MojoGrimoire.Comptime.dynamicError
 *Definition: variables in compile-time code.* A variable of the running
 program has no value at compile time, so using one there is `valueAsType`, or
 the error of its type. The name of a type of the prelude, such as `Int` or
 `NoneType`, names that type there too.
+:::
+
+:::readable MojoGrimoire.Comptime.declares
+*Definition: declared names.* A struct or a function that stands for one with
+arguments, such as `B[X]`, is not one that the program declares: its body is
+checked where the program writes it. The body of a trait's default method is
+one that the program writes.
 :::
 
 :::readable MojoGrimoire.Comptime.traitMethodMarkers
@@ -76,7 +82,7 @@ call through a type parameter that has the trait.
 :::
 
 ```pins
-MojoGrimoire.Comptime.isPlainType 4668118949829399560
+MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
@@ -84,20 +90,15 @@ MojoGrimoire.Comptime.Reader 5288690669486932734
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
 
-MojoGrimoire.Comptime.signature? 11374485088318994690
-
 MojoGrimoire.Comptime.declScope 9991891437438598929
 
 MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 3501079796765900053
-
-MojoGrimoire.Comptime.promised 11507329040891233224
+MojoGrimoire.Comptime.constantOf 11349673168106351850
 
 MojoGrimoire.Comptime.force 8457803810505065450
 
-MojoGrimoire.Comptime.memberOf 13563154313877572830
-
+MojoGrimoire.Comptime.memberOf 16028227444949239675
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
@@ -107,9 +108,9 @@ MojoGrimoire.Comptime.notType 4832535411254205808
 
 MojoGrimoire.Comptime.typeOf 12589794044818846812
 
-MojoGrimoire.Comptime.preludeType? 9585822423802630004
-
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.declares 13726360160183679051
 
 MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 

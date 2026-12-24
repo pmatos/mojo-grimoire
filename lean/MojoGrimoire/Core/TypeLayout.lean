@@ -61,7 +61,7 @@ def structLayout (table : List (Name × TypeLayout)) (sd : StructDecl) (ds : Lis
     let held ← typeLayout table (heldBy f t)
     return ⟨.optional held.layout held.spare, false⟩
   let fields ← sd.fields.mapM fun f => typeLayout table f.2
-  return ⟨(Layout.aggregate (fields.map (·.layout))).raised ⟨(alignmentOf ds).log2⟩,
+  return ⟨(Layout.aggregate (fields.map (·.layout))).raised ⟨(← alignmentOf ds).log2⟩,
     ownsMemory sd.name || isTupleName sd.name && fields.any (·.spare)⟩
 
 /-- The layouts of the structs `structs`, with their decorators. Each round lays out the structs

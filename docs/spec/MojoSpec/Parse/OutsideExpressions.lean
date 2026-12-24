@@ -32,9 +32,7 @@ has a layout. Only then does the name carry the element size
 (`sizedMethodName`). Other uses of this name on a list are outside the subset.
 The inferred receiver type tells them apart from a struct's own field
 or method of the same name. When inference gives no receiver type,
-the member stays in the subset. A struct's static method called through
-a value, `x.m(…)`, is outside the subset: Mojo evaluates `x` and then
-calls the method without it.
+the member stays in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
@@ -54,7 +52,8 @@ annotation such as `List[Int]` denote a subscript. Its index is checked.
 *Views outside the subset.* A variable that holds a view and is declared
 with no initial value is outside the subset, since nothing in its
 declaration tells which elements it may show. So is a conditional expression
-one of whose values is a view.
+one of whose values is a view, unless it is known what both arms show
+(`TyEnv.knownViews`).
 :::
 
 :::readable MojoGrimoire.Parse.foreignTextMembers MojoGrimoire.Parse.outsideForeignText MojoGrimoire.Parse.foreignTaken MojoGrimoire.Parse.TypedScope.foreignTextOutside
@@ -76,8 +75,8 @@ or a comprehension. A copy or a transfer of such a list, its methods, such as `a
 :::
 
 :::readable MojoGrimoire.Parse.hiddenView MojoGrimoire.Parse.TyEnv.takesIterator
-*Views in other values.* A tuple, a dictionary or another value that holds a view and is no list
-is outside the subset, unless the view is a text for C. So is an iterator over a text as an argument of a function that has
+*Views in other values.* A dictionary, or another value that holds a view and is no list, tuple or optional
+value, is outside the subset, unless the view is a text for C. So is an iterator over a text as an argument of a function that has
 no rule for it.
 :::
 
@@ -107,16 +106,15 @@ An access on a copied range, such as `r.copy().end` or `iter(r).curr`,
 has a call as its receiver even when the copy has been given a temporary name.
 :::
 
-:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.outsideValueTransfer MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
+:::readable MojoGrimoire.Parse.outsideRepr MojoGrimoire.Parse.outsideBuiltinValue MojoGrimoire.Parse.TypedScope.boundValue MojoGrimoire.Parse.TyEnv.valueRooted MojoGrimoire.Parse.outsideValueLoop MojoGrimoire.Parse.TypedScope.methodOutside (pin := MojoGrimoire.Parse.inferSimpleStmt)
 *Rule: a field of a call that gives a value.* A field, element or method
 can be taken from what any call gives. A call that returns a reference
 gives a place. A call that returns a value, a construction, an operator or
 a copy gives a value, held in a temporary whose members are places. A
-successful `List.index` search supplies fresh storage too. Three accesses
+successful `List.index` search supplies fresh storage too. Two accesses
 on a value stay outside the subset: one on what `len`, `range`, `iter`,
-`next` or a function value gives, or on a copy of a range; a `for ref`
-loop over a member of a value; and a transfer `^` out of a member of a
-value, though not one out of the whole value. A string literal is a value of its own and none of these. For
+`next` or a function value gives, or on a copy of a range, and a `for ref`
+loop over a member of a value. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
 arguments or of a method that the receiver lacks, is rejected. The rule
@@ -131,7 +129,7 @@ and no assignment to an element.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 12929749105644056915
+MojoGrimoire.Parse.TypedScope.memberOutside 13987013681674515380
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 
@@ -153,9 +151,9 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 4027843235464321294
+MojoGrimoire.Parse.Place.typedOutside 3991064468430965701
 
-MojoGrimoire.Parse.Expr.typedOutside 9043967150880387436
+MojoGrimoire.Parse.Expr.typedOutside 12287507421448296996
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
@@ -171,11 +169,9 @@ MojoGrimoire.Parse.TyEnv.valueRooted 6027825087816157740
 
 MojoGrimoire.Parse.outsideValueLoop 16542123442229789933
 
-MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
-
 MojoGrimoire.Parse.TypedScope.methodOutside 4854740270056626001
 
-MojoGrimoire.Parse.inferSimpleStmt 15222794580010979220
+MojoGrimoire.Parse.inferSimpleStmt 1761455629384433441
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
 
@@ -199,7 +195,7 @@ MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
-MojoGrimoire.Parse.hiddenView 9363933766830563068
+MojoGrimoire.Parse.hiddenView 5307533265143909418
 
 MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
 

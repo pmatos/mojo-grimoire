@@ -100,9 +100,10 @@ def exprs (fuel : Nat) : P Expr := do
   return e
 
 /-- Reads what a statement binds, as `namePattern` does, where a part may be a
-place that exists already, which `placed` reads as such. -/
-def targetPattern (stop : Tok → Bool) (n : Nat) (placed : Expr → P Expr := fun e => .place <$> targetPlace e) :
-    P Expr :=
+place that exists already, one that a call finds if `calls` says so, which `placed` reads as
+such. -/
+def targetPattern (stop : Tok → Bool) (n : Nat) (calls : Bool := false)
+    (placed : Expr → P Expr := fun e => .place <$> targetPlace calls e) : P Expr :=
   namePattern (do placed (← chain n).toExpr) stop n
 
 /-- Whether a list pattern in the targets of an assignment, the tokens before

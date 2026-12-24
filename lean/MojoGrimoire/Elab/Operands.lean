@@ -37,6 +37,11 @@ structure Ctx where
   standing : Bool := false
   /-- The names that the function declares more than once. -/
   again : List Name := []
+  /-- The statement makes no copy through the reference that its call returns
+  before anything dies: a binding makes none, and the store of a bit copy that
+  the reference may point to makes it last. What the call last uses dies with
+  the statement's other values, though it returns a reference. -/
+  copiedLast : Bool := false
 
 /-- The slots that a function owns, in the order they die when several die at
 once, after the statement `s`. The variable declared last dies first, and
@@ -61,6 +66,15 @@ def Ctx.ownedAfter (ctx : Ctx) : Stmt → List Place
 expected builds the literals among its elements in their turn. -/
 def Ctx.valueOf (ctx : Ctx) (e : Expr) : Ctx :=
   { ctx with standing := standingLiteral e }
+
+/-- The context in which the value `e` of an assignment is elaborated, which
+the store copies last when `last` holds (`copiedLast`). -/
+def Ctx.stored (ctx : Ctx) (last : Bool) (e : Expr) : Ctx :=
+  { ctx.valueOf e with copiedLast := last }
+
+/-- The context in which what a `ref` names is elaborated: the binding copies
+nothing (`copiedLast`). -/
+def Ctx.bound (ctx : Ctx) : Ctx := { ctx with copiedLast := true }
 
 @[simp] theorem Ctx.valueOf_sl (ctx : Ctx) (e : Expr) : (ctx.valueOf e).sl = ctx.sl := rfl
 
@@ -356,7 +370,7 @@ instead, before the place. -/
 def Elaborated.opAt (ctx : Ctx) (top : Bool) (src e : Expr) (u pre post inner moved : List Place) :
     Elaborated Expr :=
   let s := splitPost ctx (if top then diff post (locSlots ctx.prog ctx.sl ctx.env src) else post)
-  .op e u pre s.1 (if top then s.2.filter fun q =>
+  .op e u pre s.1 (if top && (ctx.copiedLast || !returnsRef ctx.prog ctx.env src) then s.2.filter fun q =>
     (tempsIn e).contains q || (ctx.indexOwned && ctx.owned.contains q) else s.2) inner moved
 
 end MojoGrimoire.Elab

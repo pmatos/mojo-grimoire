@@ -23,7 +23,8 @@ the argument that does not fit is `typeMismatch`.
 spell in UTF-8. `String(from_utf8=b)` checks them, and raises an error that names the
 first byte that is not part of a character. `StringSpan` with either keyword is a view of the
 bytes, with their origin, and `StaticString` takes only the bytes of a literal. A list literal
-as `b` is one of `UInt8`.
+as `b` is one of `UInt8`. An iterator that a function makes, such as `reversed(b)`, fits
+neither keyword, `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Parse.codepointConversion
@@ -53,5 +54,5 @@ MojoGrimoire.Parse.textConversion 6195212689300180468
 
 MojoGrimoire.Parse.lastingBytes 5141324979436884193
 
-MojoGrimoire.Parse.TyEnv.decodedText 18083373265744727268
+MojoGrimoire.Parse.TyEnv.decodedText 3031660241257205717
 ```

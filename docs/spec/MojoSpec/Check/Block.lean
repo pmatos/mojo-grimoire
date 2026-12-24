@@ -30,9 +30,7 @@ $`\mathsf{Bool}`. A condition whose type lacks `__bool__` gives
 `__bool__` gives another type than $`\mathsf{Bool}`.
 
 * `if` needs a $`\mathsf{Bool}` condition and joins only branches that can run
-  and reach their ends, each a scope of its own; a variable that holds its
-  value after one of two such branches only is destroyed at the join
-  (`checkJoinEnds`). A `while` needs a $`\mathsf{Bool}` condition and a
+  and reach their ends, each a scope of its own. A `while` needs a $`\mathsf{Bool}` condition and a
   body that keeps what was initialized before the condition, since the
   condition runs again: a part that the condition moves out must be
   assigned again by the body. When the body can reach its end,
@@ -121,7 +119,7 @@ MojoGrimoire.Check.guardedHead 2088635954109061725
 
 MojoGrimoire.Check.checkCond 10188235283535324164
 
-MojoGrimoire.Check.checkStmt 12420768665198127129
+MojoGrimoire.Check.checkStmt 16219235409138608412
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -147,13 +145,13 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 12862833499536015428
+MojoGrimoire.Check.prepareRefs 16080641988455574327
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
+
+MojoGrimoire.Check.checkCases 14067683465522617173
 
 MojoGrimoire.Check.checkElse 16410378521004227033
 
 MojoGrimoire.Check.checkElseOf 2544194518087127830
-
-MojoGrimoire.Check.checkCases 14067683465522617173
 ```

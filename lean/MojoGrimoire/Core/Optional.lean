@@ -24,7 +24,7 @@ namespace MojoGrimoire.Core
 def optionalName (t : String) : Name := "Optional[" ++ t ++ "]"
 
 /-- Whether `s` names a type of optional values (`optionalName`). -/
-def isOptionalName (s : Name) : Bool := s.startsWith "Optional[" && s.endsWith "]"
+def isOptionalName (s : Name) : Bool := s.startsWith "Optional[" && (heldStruct s).endsWith "]"
 
 /-- Whether `t` is a type of optional values. -/
 def isOptionalTy : Ty → Bool
@@ -70,6 +70,13 @@ field. -/
 def heldBy (f : Name) : Ty → Ty
   | .list t => if isHeldField f then t else .list t
   | .array t n => if f == lanesField then t else .array t n
+  | t => t
+
+/-- The type of the field `f` of the type `t` as its values are held: a field
+that holds a value for its struct (`isHeldField`) does so itself, as an array of
+one element does. -/
+def heldInside (f : Name) : Ty → Ty
+  | .list t => if isHeldField f then .array t 1 else .list t
   | t => t
 
 /-- The callee of `a is b`, whose arguments are its operands, until their

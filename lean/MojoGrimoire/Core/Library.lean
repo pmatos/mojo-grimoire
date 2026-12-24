@@ -94,9 +94,8 @@ def holdsAllocation (s : Name) : Bool :=
   s.endsWith "]" && !(s.startsWith "$" || s.startsWith "Layout[") &&
     ["[Allocation[", " Allocation[", "[ThinAllocation[", " ThinAllocation["].any fun part => (s.splitOn part).length > 1
 
-/-- Whether a value of the type `t` cannot be destroyed, and must be given away on
-every path (#1822): memory of the program's own, or what the library makes of
-such values. -/
+/-- Whether a value of the type `t` holds memory of the program's own (#1822):
+it is such memory, or what the library makes of such values. -/
 def givenAway : Ty → Bool
   | .struct s => s.startsWith "Allocation[" || s.startsWith "ThinAllocation[" || holdsAllocation s
   | .list t | .array t _ => givenAway t
@@ -180,7 +179,7 @@ def assertCall : Name := "assert"
 declaration for each list of types of their arguments. -/
 def libraryFunctions : List Name :=
   ["min", "max", "abs", "round", "divmod", "pow", "swap", "any", "all", "hex", "bin", "oct",
-   "repr", "sort", "chr", assertCall]
+   "repr", "sort", "chr", assertCall, "deinit"]
 
 /-- The functions of `std.math` that a text of the library declares, as
 those of the prelude. Only a program that imports one has it. -/
@@ -297,8 +296,10 @@ def libraryHelpers : List Name :=
 /-- The constructors, operators and methods of a list that a text of the
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
-  ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayDefault", "arrayBuilt"]
+  ["listFilled", "listReserved", "listSum", "listAdd", "listProduct", "listRepeat",
+   "listFind", "listEach", "listEachRead", "listEqual", "listEqualReflected", "arrayFilled", "arrayMade",
+   "arrayEqual", "arrayEqualReflected", "arrayBefore", "arrayBeforeReflected",
+   "arrayDefault", "arrayBuilt", "arrayEach", "arrayEachRead"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

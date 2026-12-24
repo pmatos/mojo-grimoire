@@ -36,6 +36,7 @@ structure Declared where
   decl : FunDecl
   raises : Bool
   markers : Markers := {}
+  static : Bool := false
 
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function
@@ -110,6 +111,9 @@ structure PState where
   heldStructs : List (Name × List HeldSlot) := []
   /-- The origin parameters of the struct being read, each as `Self.o`. -/
   ownOrigins : List (Name × PointerKind) := []
+  /-- Whether the type being read stands inside a type of tuples or of optional
+  values, whose values hold what it describes. -/
+  inHolder : Bool := false
   /-- The struct being read, if it has origin parameters. -/
   ownStruct : Name := ""
   /-- Whether a `raise` of a t-string was read (#1820). -/
@@ -218,5 +222,14 @@ def expectNewline : P Unit := do
 def skipNewlines : Nat → P Unit
   | 0 => pure ()
   | fuel + 1 => do if (← peek) == some .newline then let _ ← next; skipNewlines fuel
+
+/-- Reads with `p` the types of what a value holds, where the type of a view
+names its origin as that of a pointer does, when `names` holds (#1822). -/
+def insideHolder {α : Type} (names : Bool) (p : P α) : P α := do
+  let outer := (← get).inHolder
+  modify fun s => { s with inHolder := names }
+  let r ← p
+  modify fun s => { s with inHolder := outer }
+  pure r
 
 end MojoGrimoire.Parse

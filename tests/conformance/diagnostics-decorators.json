@@ -1,0 +1,18 @@
+{
+  "note": "The messages about decorators that say who may use a declaration, how it lies in memory and that the compiler evaluates it itself, before those of diagnostics.json. A program gives its own reason in the message about an `@unavailable` function; those recorded here start it with `unavailable: `. See ./diagnostics.md.",
+  "patterns": [
+    {"pattern": "^'@always_inline\\(\"builtin\"\\)' does not support recursion$", "class": "inlinedRecursion"},
+    {"pattern": "^'@always_inline\\(\"builtin\"\\)' .*$", "class": "invalidDecorator"},
+    {"pattern": "^@align value exceeds maximum alignment \\(2\\^29\\)$", "class": "invalidDecorator"},
+    {"pattern": "^@stable (accepts only one argument, either 'since' or 'recursive'|only accepts keyword arguments 'since' or 'recursive'|requires a keyword argument \\('since' or 'recursive'\\), not a positional argument)$", "class": "invalidDecorator"},
+    {"pattern": "^(@stable\\(recursive=True\\) is only valid on import statements|'recursive' argument to @stable must be True)$", "class": "invalidDecorator"},
+    {"pattern": "^cannot reference unknown value '.*'$", "class": "invalidDecorator"},
+    {"pattern": "^'since' argument must be (a string literal|a valid version string \\(e\\.g\\. .*\\))$", "class": "invalidDecorator"},
+    {"pattern": "^@(deprecated|unavailable) and @(deprecated|stable) cannot be used together$", "class": "invalidDecorator"},
+    {"pattern": "^@unavailable (accepts either|requires) a reason message or a replacement symbol \\(with 'use'\\)$", "class": "invalidDecorator"},
+    {"pattern": "^@unavailable can only be applied to functions and methods$", "class": "invalidDecorator"},
+    {"pattern": "^unexpected function body in @unavailable function declaration, use '\\.\\.\\.'$", "class": "invalidDecorator"},
+    {"pattern": "^unavailable: .*$", "class": "unavailableFunction"},
+    {"pattern": "^'.*' is unavailable, use '.*' instead$", "class": "unavailableFunction"}
+  ]
+}

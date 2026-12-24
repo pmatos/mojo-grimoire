@@ -2,6 +2,7 @@ import MojoGrimoire.Core.TextSearch
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.LibraryKeywords
+import MojoGrimoire.Parse.Iterators
 
 /-!
 The functions of the prelude that read a text (#1820): `ord`, `ascii`, `atol`,
@@ -42,7 +43,7 @@ def lastingBytes : Expr → Bool
 
 /-- The text that the bytes of the inferred argument of `f` spell, when `f`
 converts bytes (`decodeKeywords`), as a `String` or a view of them. A list
-literal is one of bytes. -/
+literal is one of bytes, and an iterator that a function makes has none. -/
 def TyEnv.decodedText (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   if let some x := decodeKeywords.find? (staticBytes · == f) then
@@ -54,7 +55,9 @@ def TyEnv.decodedText (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (L
     | some (.view (.decode _)) => some textSpan
     | _ => none
   let [(e, u)] := args.get | none
-  if e matches .list .unknown [] then return (.call (noMatchName (if t == .string then "String" else "StringSpan")) [e], none)
+  let made : Bool := match e with | .call g _ => (iteratorOutside g).isSome | _ => false
+  if made || e matches .list .unknown [] then
+    return (.call (noMatchName (if t == .string then "String" else "StringSpan")) (iteratorLeaves 64 e), none)
   if e matches .list .. then
     let (e, _) := env.retype prog (.list (.num (.int .uint8))) e
     return (.call f [.method (.deref "$refWhole" e) wholeSlice []], some t)

@@ -29,11 +29,6 @@ def told (r : Reader) (sc : Scope) (c : Expr) : M (Option Bool × Claim × Expr)
     | .call "Bool" [v] | v => (plainNorm v).truth?
   pure (b, .truth (b.getD false), v)
 
-/-- The trait `k` of the program `p` and those that it inherits. -/
-def traitAndParents (p : Program) (k : Name) : List Name :=
-  let ks := (boundNames p (p.structs.length + 1) [k]).eraseDups
-  if ks.contains "ImplicitlyCopyable" && !ks.contains "Copyable" then ks ++ ["Copyable"] else ks
-
 /-- The claims `cs` with those that they give of the parents of a trait: a type
 parameter that has the trait `L(K)` has `K`. -/
 def withParents (st : State) (cs : List Claim) : List Claim :=
@@ -41,7 +36,7 @@ def withParents (st : State) (cs : List Claim) : List Claim :=
   known ++ known.flatMap fun c => st.conforms.flatMap fun (a, k, d, _) =>
     if c == d && isArchetype st.out a then
       let ks := traitAndParents st.source k
-      let ks := ks ++ (if ks.contains "Copyable" then ["Movable"] else []) ++ if ks.contains "Comparable" then ["Equatable"] else []
+      let ks := if ks.contains "Copyable" then ks ++ ["Movable"] else ks
       (ks.filter (· != k)).map (.fact s!"conforms_to({a}, {·})") else []
 
 /-- The traits that the struct `sd` has only under a condition, each with it. A
@@ -77,7 +72,7 @@ def givenBy (p : Program) (k : Name) : List Name := match k with
   | "Copyable" | "ImplicitlyCopyable" => ["copy"]
   | "Equatable" => ["__eq__", "__ne__"]
   | k => (p.structs.filter fun tr => tr.trait && tr.name == k).flatMap fun tr =>
-      (tr.methods.map (·.name)).filter (!tr.required.contains ·)
+      (tr.methods.filter (!tr.requires ·)).map (·.name)
 
 /-- The declaration `sd` as that of the struct `x` of the program, whose
 parameters are `params`: with the traits whose condition holds, and with the
@@ -116,7 +111,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
   let present := (sd.methods.zipIdx.filter fun (_, k) => !dropped.contains k).map (·.1)
   let (taken, _) := takenMethods { done with name := "Self", methods := present } (conformedTraits source done)
   let ts := conformedTraits source done
-  let statics := (taken.map (·.name)).filter fun m => ts.any (·.statics.contains m)
+  let statics := (taken.filter fun fd => ts.any (·.statics.contains fd.name)).map (sd.nextName ·.name)
   let done := { done with methods := sd.methods ++ taken, statics := sd.statics ++ statics }
   modify fun st => { st with decls := (x, done) :: st.decls }
   pure done

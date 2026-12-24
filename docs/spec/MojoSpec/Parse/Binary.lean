@@ -66,9 +66,12 @@ These choices preserve the order of a copy error and a type error.
 The rules for comparing literals apply the new expectation only
 to open literals. They keep each other operand as first inferred.
 `==` and `!=` between the names of two types come before all this, then those on
-an optional value, by the rule of optional values, then those on a view, by
-the rule of views, and then those on two lists or arrays, by the rule of their elements. An operator with a vector as an operand is one on vectors. The
-operators of a pointer are those that the section on inference for pointers gives.
+an optional value, by the rule of optional values, those on a view next, by the rule
+of views, and then those on two lists or arrays of views of a text, by the rule of
+their elements. An operator with a vector as an operand is one on vectors. Two
+lists or arrays whose elements have operators of their own are compared as the
+section on the operations of lists says (`sequenceComparison`). The operators of a
+pointer are those that the section on inference for pointers gives.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.wrongReference
@@ -91,7 +94,7 @@ one of numbers and Booleans, and `not` borrows a transfer.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.binary 5705963541922769298
+MojoGrimoire.Parse.TyEnv.binary 15258343017678605176
 
 MojoGrimoire.Parse.chooseBinary 2536118881008998199
 

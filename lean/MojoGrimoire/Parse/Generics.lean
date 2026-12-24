@@ -1,3 +1,5 @@
+import MojoGrimoire.Parse.CallNames
+import MojoGrimoire.Parse.MethodValues
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.WriteCalls
@@ -8,11 +10,10 @@ The archetypes and instances of generic functions (#1333).
 
 Each type parameter of a generic function stands, in the function's
 declaration, for its archetype (`MojoGrimoire.Check.archetypeName`): a
-declaration with no fields and no initializer, which conforms to the
-parameter's bounds and has every method they require, inherit or
-default, each as a requirement, `Self` standing for the archetype. The
+declaration with no fields, which conforms to the parameter's bounds
+and has every method they require, inherit or default, as a requirement, `Self` standing for the archetype. The
 operators that `Equatable` and `Comparable` promise are methods of it
-too. Its values are copied as its bounds say: implicitly under
+too. Its values copy as they say: implicitly under
 `ImplicitlyCopyable`, by `.copy()` under `Copyable`, and not at all
 otherwise. The archetypes stand just before their function, so that the
 bounds are checked there, and the function is checked once with them.
@@ -20,8 +21,7 @@ bounds are checked there, and the function is checked once with them.
 An instance of a generic function, named by its type arguments
 (`MojoGrimoire.Core.instanceName`), is the function's declaration with
 each archetype replaced by its type argument, in the types and in the
-calls it holds. A call of a method there keeps the names that the
-archetype's parameters have (`markVia`).
+calls it holds. A call of a method there keeps the archetype's names (`markVia`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -126,14 +126,33 @@ def explicitCall (prog : Program) (e : Expr) : Expr :=
     | none => e
   | e => e
 
+/-- The expression that makes a value of the type `t` with the arguments `args`,
+as `t(…)` written in the program does. -/
+def construct (t : Ty) (args : List Expr) : Expr :=
+  match t with
+  | .struct s => if s == staticName then .call "StaticString" args else
+      if isTupleName s || isOptionalName s then .list t args
+      else if s == heldStruct s then .call s args else .list t [.call (heldStruct s) args]
+  | .list u => if args.isEmpty then .list t [] else .listInit u args
+  | .bool => .call "Bool" args
+  | .string => .call "String" args
+  | .noneType => .call "NoneType" args
+  | .num .bool => .call NumTy.bool.name args
+  | .num k => .call k.name args
+  | .listIter _ (.pointer ..) => .list t args
+  | .array .. => .call (Print.tyText t) args
+  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
+
 /-- The names of the types and calls in a declaration with the type
-names `σ` replaced: the construction of a type, the type arguments of
+names `σ` replaced: the type arguments of
 an instance's name, the type that a static call `T.m(…)` names, and the types
-that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). -/
-def renameCall (σ : List (Name × String)) : Expr → Expr
+that a variant is asked for, `v[T]` and `v.isa[T]()` (#2059). The
+construction of a type is the call that `made` gives for its name. -/
+def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr → Expr) := fun _ => none) :
+    Expr → Expr
   | .call f args =>
-    match σ.lookup f, decodeInstance f with
-    | some g, _ => .call g args
+    match (made f <|> (σ.lookup f).map .call), decodeInstance f with
+    | some make, _ => make args
     | none, some (g, as) => .call (instanceName g (as.map (renameTypes σ [] ·.toList))) args
     | none, none => .call f args
   | .method p m args =>
@@ -168,15 +187,21 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
     !fromTraits.any (·.name == fd.name)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
-with the bounds `bs`, whose static methods are its traits'. -/
+with the bounds `bs`, whose static methods are its traits'. `Defaultable`
+gives it an initializer that takes nothing, and `TrivialRegisterPassable` a
+copy without a call. -/
 def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let a := archetypeName g t
-  let names := boundNames prog (prog.structs.length + 1) bs
+  let names := (boundNames prog (prog.structs.length + 1) bs).flatMap fun k => k :: preludeParents k
   let ms := boundMethods prog a bs
-  { name := a, fields := [], fieldwiseInit := false, init := none, deinit := none,
-    copying := if names.contains "ImplicitlyCopyable" then .implicit
+  { name := a, fields := [], fieldwiseInit := false, deinit := none
+    init := if !names.contains "Defaultable" then none else
+      some ⟨"__init__", [⟨.out, "self", .struct a⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩
+    copying := if names.contains "ImplicitlyCopyable" || names.contains "TrivialRegisterPassable" then .implicit
       else if names.contains "Copyable" then .explicit else .none,
-    methods := ms, conformances := bs, archetype := true, required := ms.map (·.name),
+    -- What it inherits shows only in the initializer that moves a value.
+    methods := ms, conformances := if names.contains "Movable" then (bs ++ ["Movable"]).eraseDups else bs,
+    archetype := true, required := ms.map (·.name), registerPassable := names.contains "TrivialRegisterPassable",
     statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
 
 /-- The markers of the methods of the archetype `a`, each those of the
@@ -237,12 +262,15 @@ def withArchetypes (prog : Program) : Program :=
 /-- The method call `e` in an instance whose type arguments `views` pairs
 with their archetypes, marked with these (`viaMethod`) when the names of
 the archetype's parameters matter: the call gives one, or the method of a
-type argument has a parameter that takes its name alone. -/
+type argument has a parameter that takes its name alone; or when a type
+argument has both a static method of that name and another. -/
 def markVia (prog : Program) (views : List (Name × Name)) : Expr → Expr
   | .method p m args =>
     let alone := prog.markers.any fun (key, mk) => mk.star.isSome &&
       views.any fun (s, _) => baseName key == s ++ "." ++ m
-    if alone || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
+    let mixed := prog.structs.any fun sd => sd.statics.any (baseName · == m) && views.any (·.1 == sd.name) &&
+      (sd.methods.countP (baseName ·.name == m)) > 1
+    if alone || mixed || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
     else .method p m args
   | e => e
 
@@ -258,78 +286,8 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let tys ← args.mapM fun a => (typeArgTy prog a).toOption
   let arch := tps.map (archetypeName g ·.1)
   let σ := arch.zip tys
-  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args)
+  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
-
-mutual
-/-- The names of the structs in the type `t`. -/
-def Ty.structNames : Ty → List Name
-  | .struct s => [s]
-  | .list t | .listIter t _ | .array t _ => Ty.structNames t
-  | .fn ps r _ => FnParams.structNames ps ++ Ty.structNames r
-  | _ => []
-
-/-- The names of the structs in the types of the parameters `ps`. -/
-def FnParams.structNames : FnParams → List Name
-  | .nil => []
-  | .cons _ _ t ps => Ty.structNames t ++ FnParams.structNames ps
-end
-
-/-- What `Expr.callNames` gives for a use of the name `x` that is no call. If
-`x` is a function, its value may be called elsewhere. -/
-def namedValue (x : Name) : Name := "$value of " ++ x
-
-mutual
-/-- The names of the functions that the place `p` calls, and of the structs
-in the types written there, and what it names (`namedValue`). -/
-def Place.callNames : Place → List Name
-  | .var x => namedValue x :: if isLibraryName x then [x] else []
-  | .field p _ | .transferred p => Place.callNames p
-  | .index p i => Place.callNames p ++ Expr.callNames i
-  | .deref _ e => Expr.callNames e
-
-/-- The names of the functions that the expression `e` calls, or names
-(`namedValue`). -/
-def Expr.callNames : Expr → List Name
-  | .place p | .transfer p | .copy p => Place.callNames p
-  | .call f args => f :: Expr.listCallNames args
-  | .method p m args =>
-    -- The name of a type before a method, as in `Atomic[Int].load(p)`.
-    let owner := match p with
-      | .var s => if isAppliedName s then [s] else []
-      | _ => Place.callNames p
-    m :: owner ++ Expr.listCallNames args
-  | .unary _ x | .temp _ x => Expr.callNames x
-  | .binary _ x y => Expr.callNames x ++ Expr.callNames y
-  | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
-  | .callValue t c args => Ty.structNames t ++ Expr.callNames c ++ Expr.listCallNames args
-  | .withDrops x .. => Expr.callNames x
-  | .funRef f => [namedValue f]
-  | _ => []
-
-/-- The names of the functions that the expressions `es` call. -/
-def Expr.listCallNames : List Expr → List Name
-  | [] => []
-  | e :: es => Expr.callNames e ++ Expr.listCallNames es
-end
-
-mutual
-/-- The names of the functions that the statement `st` calls. -/
-def Stmt.callNames : Stmt → List Name
-  | .decl _ t init => Ty.structNames t ++ (init.map Expr.callNames).getD []
-  | .refDecl _ e | .expr e | .discard e => Expr.callNames e
-  | .assign p e => Place.callNames p ++ Expr.callNames e
-  | .print args => "print" :: Expr.listCallNames args
-  | .ifElse c x y => Expr.callNames c ++ Stmt.blockCallNames x ++ Stmt.blockCallNames y
-  | .whileLoop c body => Expr.callNames c ++ Stmt.blockCallNames body
-  | .ret value => (value.map Expr.callNames).getD []
-  | _ => []
-
-/-- The names of the functions that the statements `body` call. -/
-def Stmt.blockCallNames : List Stmt → List Name
-  | [] => []
-  | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
-end
 
 /-- The names of the functions that the bodies of the program call or that
 write their values (`shownBy`), of the instances of generic methods that they

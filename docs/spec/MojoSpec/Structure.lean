@@ -20,6 +20,7 @@ import MojoSpec.Core.Chain
 import MojoSpec.Core.FloatRange
 import MojoSpec.Core.Callees
 import MojoSpec.Core.Syntax
+import MojoSpec.Core.Moves
 import MojoSpec.Core.Unmade
 import MojoSpec.Core.Slice
 import MojoSpec.Core.Range
@@ -43,6 +44,7 @@ import MojoSpec.Core.Foreign
 import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
+import MojoSpec.Core.OptOut
 import MojoSpec.Core.Keywords
 import MojoSpec.Core.Getters
 import MojoSpec.Core.LoopNames
@@ -111,6 +113,7 @@ import MojoSpec.Parse.ValueTransfer
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
+import MojoSpec.Parse.CallNames
 import MojoSpec.Parse.Generics
 import MojoSpec.Parse.Raised
 import MojoSpec.Parse.Handlers
@@ -168,6 +171,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.Syntax "Places, expressions and statements" MojoSpec.Core.Syntax (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Moves "Moves at a last use, as they are written" MojoSpec.Core.Moves (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Unmade "Values of a variable that dies at once" MojoSpec.Core.Unmade (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Slice "Slices" MojoSpec.Core.Slice (level := 1)}
@@ -212,6 +217,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.OptOut "Traits that a struct opts out of" MojoSpec.Core.OptOut (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
 
@@ -348,6 +355,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.Defaults "Comparison defaults" MojoSpec.Parse.Defaults (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.TraitDefaults "Methods from traits" MojoSpec.Parse.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CallNames "The names that a body calls" MojoSpec.Parse.CallNames (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
 

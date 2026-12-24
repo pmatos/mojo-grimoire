@@ -28,7 +28,7 @@ def entryDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
   let sd ← fromSource [("K", k), ("V", v), ("Entry", .struct s)] [] entrySource
   let copies := copyingOf prog k != .none && copyingOf prog v != .none
   pure { sd with copying := if copies then .explicit else .none
-                 conformances := ["Movable", "Deinitable"] }
+                 conformances := ownTraits prog [k, v] }
 
 /-- The types that the declaration of a dictionary from `k` to `v` names. -/
 def dictParts (k v : Ty) : List Name :=
@@ -52,7 +52,8 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) (held : String) : Option Str
     (if writes then (read writtenDictSource).toList else []))
   pure { sd with
     copying := if copies then .explicit else .none
-    conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
+    methods := if [k, v].any (lacksBound prog · "Deinitable") then sd.methods.filter (·.name != "clear") else sd.methods
+    conformances := ownTraits prog [k, v] ++ ["Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
 
 /-- The name of the type of a key of the type `k` or its count. -/
@@ -111,13 +112,15 @@ def setDecl (prog : Program) (s : Name) (t : Ty) (held : String) : Option Struct
   let σ := [("K", t), ("Elements", Ty.struct s), ("Maybe", .struct (optionalName (Print.tyText t))),
     ("Hasher", .struct hasherName)]
   let read := fromSource σ [("KEY", held)]
-  let copies := copyingOf prog t != .none
+  let dies := !lacksBound prog t "Deinitable"
+  let copies := dies && copyingOf prog t != .none
   let writes := printable prog t
   let sd ← joined ((read setSource).toList ++ (if copies then (read copiedSetSource).toList else []) ++
     (if writes then (read writtenSetSource).toList else []))
   pure { sd with
+    methods := if dies then sd.methods else sd.methods.filter fun fd => !["add", "clear"].contains fd.name
     copying := if copies then .explicit else .none
-    conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
+    conformances := ownTraits prog [t] ++ ["Sized", "Boolable", "Defaultable"] ++
       (if copies then ["Equatable", "Hashable"] else []) ++ if writes then ["Writable"] else [] }
 
 /-- The struct, named `s`, whose static method looks for a value of the type

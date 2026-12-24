@@ -67,10 +67,12 @@ def defaultValue (r : Reader) (sc : Scope) (p : Param) (e : Expr) (own : Bool :=
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
 a stub for its body. A type may ask for the type of a parameter before it
-(`typeOfMeaning`). It is the declaration `site` of the program. -/
-def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
+(`typeOfMeaning`). It is the declaration `site` of the program, in whose
+signature the claims `facts` are known to hold. -/
+def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "")
+    (facts : List Claim := []) : M FunDecl := do
   let after (params : List Param) : Scope :=
-    { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true }
+    { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true, facts }
   let params ← (← withSlots r (after []) fd.params).foldlM (init := []) fun (ps : List Param) p => do
     if standsForPack p.name && !isPack p.name then return ps ++ [p]
     pure (ps ++ [{ p with ty := ← noting site p.name do storedType (← r.ty (after ps) p.ty) }])

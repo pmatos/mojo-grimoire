@@ -147,33 +147,13 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   | .family .. => openMember r sc m k
   | _ => pure none
 
-/-- Whether the type named `s` applies a generic type of the library to
-numbers and to types that the program that is made has. -/
-def appliesKnown (st : State) (s : Name) : Bool :=
-  (genericIn? (.struct s)).any fun g =>
-    let ts := writtenArguments g (.struct s)
-    !ts.isEmpty && ts.all fun t => (typeNumber? t).isSome || (Ty.structNames t).all fun x => (findStruct st.out x).isSome
-
-/-- The type of the place `p`, whose members may be known at compile time. That of
-an argument of the declaration around `sc` may name parameters. -/
-def placeTy (r : Reader) (sc : Scope) (p : Place) : M (Option Ty) := do
-  -- A type of the library whose arguments are not read yet is `$indexType`.
-  let isRead (t : Ty) (st : State) : Bool := t != hiddenTy "$indexType" && (Ty.structNames t).all fun s =>
-    (findStruct st.out s).isSome || match nameParts s with
-      | none => !isOpened s && !isTypeOf s
-      | some (h, _) => (parametersOf st.source h).params.isEmpty || s.startsWith "SIMD[DType." || appliesKnown st s
-  if let some t ← typeOf sc (.place (← r.place { sc with static := false } p)) then
-    if isRead t (← get) then return some t
-  let .var x := p | return none
-  (sc.within.params.find? (·.name == x)).mapM fun a => r.ty { sc with static := true } a.ty
-
-/-- The list of the types of the fields that the call `e` gives, if it is
-`reflect[T].field_types()`. -/
-def fieldTypes? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
-  let .method p "field_types" [] := e | pure none
-  match ← r.known sc p with
-  | some (.handle t) => pure (some (.fieldTypes t))
-  | _ => pure none
+/-- What the member `k` of a value of the type `t` is, if it is known at compile
+time. A value of a type parameter has none of those that the traits ask for: only
+the type has them (`tests/sweep/associated-types/README.md`). -/
+def valueMember (r : Reader) (sc : Scope) (t : Ty) (k : Name) : M (Option Meaning) := do
+  if let .struct x := t then
+    if isArchetype (← get).out x && (← memberOf t k).isSome then reject sc (.unknownAttribute x k)
+  memberMeaning r sc (.type t) k
 
 /-- One step of finding what a place is at compile time. -/
 def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
@@ -217,13 +197,13 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | none, _ => pure none
         | some .dynamic, .member k :: rest => do
           let some t ← placeTy r sc (.var h) | pure none
-          pure ((← memberMeaning r sc (.type t) k).map (·, rest))
+          pure ((← valueMember r sc t k).map (·, rest))
         | some m, rest => pure (some (← force r sc m, rest))
       let some (m, rest) := first
         | match parts, ← placeTy r sc (.var h) with
           -- What the type of an argument gives, in the types that come after it.
           | [.member k], some t => do
-            let m ← memberMeaning r sc (.type t) k
+            let m ← valueMember r sc t k
             if m.isNone && (genericIn? t).isSome then reject sc (.unknownAttribute h k)
             pure m
           | _, _ => pure none
@@ -232,7 +212,15 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
         | some m, .member k => do
           match ← memberMeaning r sc m k with
           | some m => pure (some m)
-          | none => reject sc (.unknownAttribute h k)
+          | none =>
+            -- A call that needs a member of the type it was given finds that a
+            -- trait asks for one that is not there.
+            if let some (.type (.struct x)) := if h == "Self" then none else sc.names.lookup h then
+              let source := (← get).source
+              let asks := ((← sourceStruct? x).elim [] (conformedTraits source)).find? fun tr =>
+                source.constants.any fun c => c.owner == some tr.name && c.name == k
+              if let some tr := asks then throw (.rejected ⟨x, .traitConformance x tr.name⟩)
+            reject sc (.unknownAttribute h k)
         | some (.question t "field_types"), .called => pure (some (.fieldTypes t))
         | some _, .called => outside "a call in a type"
         | none, _ => pure none
@@ -252,7 +240,10 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
     | some .dynamic | some (.held _) | none =>
       if !(openLibrary.any (·.2.any (·.1 == k)) || (← isMemberName k)) then pure none else
       match ← placeTy r sc q with
-      | some t => memberMeaning r sc (.type t) k
+      | some t =>
+        -- What locates an array runs first, though its type has the length.
+        if k == "length" && t matches .array .. && !sc.static && Parse.foundOnce q then return none
+        valueMember r sc t k
       | none => pure none
     | some m => do
       let found ← memberMeaning r sc m k
@@ -305,6 +296,8 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | .method q "__getitem__" [] =>
     -- `P[]` gives no argument, and is no element of a value.
     if let some m@(.family ..) ← r.known sc q then return ← applied r sc m []
+  | .call "$asked" [.str a, .str k] => return .value (← symbolFor (unknownNorm t s!"{a}.{k}") t) t
+  | .call "$asked" [.str a, .str k, e] => return ← askedValue a k (← r.meaning sc .unknown e)
   | .call "$type" [.list t []] =>
     if let some (g, args) := openApplied? t then return ← applied r sc (.family g [] []) args
   | .call "$if" [c, a, b] =>

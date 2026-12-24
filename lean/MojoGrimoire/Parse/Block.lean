@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Assignment
 import MojoGrimoire.Parse.PatternSyntax
+import MojoGrimoire.Parse.StoredTarget
 
 /-!
 The parsing of statements and blocks.
@@ -133,11 +134,13 @@ def stmt (fuel : Nat) : P (List Stmt) :=
       let start := (← get).lines
       markStmt
       let binding ← loopKeyword
-      let bound ← targetPattern (fun _ => false) n
+      let target ← if ← isStored binding then storedTarget (chain n) else pure []
+      let bound ← if target.isEmpty then targetPattern (fun _ => false) n true else pure (.place (.var targetName))
       expectKw "in"
       let source ← expr n
       let (binding, bound) := ownBinding binding bound
       let (x, parts) := loopTarget binding bound
+      let parts := target ++ parts
       let _ ← markParts (.pass :: parts)
       let body ← withLocals (x :: boundIn parts) (block false n)
       loopElse start (.whileLoop (.call binding.header [source]) (.decl x .unknown none :: parts ++ body)) n

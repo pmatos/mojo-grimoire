@@ -18,7 +18,7 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.appliesKnown MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.fieldTypes? MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. When several
@@ -29,13 +29,18 @@ be copied. The number in `Array[T, n]`, `StaticTuple[T, n]`,
 `IndexList[n]` and `BitSet[n]` is a constant.
 A number or a vector `x` has the constants `x.dtype`, a `DType`, and
 `x.length`, whatever value `x` has. A `DType` has no such members.
-The `length` of an array type is its size, and the members of `reflect[T]` are
+The `length` of an array type is its size, and so is that of an array, `a.length`,
+also where `a` itself has no value at compile time. In the running program, an array
+that a call or a subscript finds is found first, and its length is read then.
+The members of `reflect[T]` are
 the questions of the next sections.
 
 An argument `x`
 of an open type has each parameter of it as `x.a`, also in the types after it. So
 has a value of a generic type of the library: `x.T` for a `List`, `x.size` for a
-`BitSet`. A member that the type does not have is `unknownAttribute`.
+`BitSet`. A member that the type does not have is `unknownAttribute`. When code that is run for a
+type needs a member that a trait of this type asks for and the type lacks, it is
+`traitConformance` of the type.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.elementTy MojoGrimoire.Comptime.tyStep
@@ -51,6 +56,13 @@ another type, or where a type parameter needs a type, it is a `typeMismatch`. Th
 struct are kept as written, beside the instance that its other arguments choose.
 :::
 
+:::readable MojoGrimoire.Comptime.valueMember
+*Rule: members of a value.* The constants and parameters of a struct are also
+members of its values: `x.k` is `Self.k` of the struct of `x`. A value of a type
+parameter has none: `x.E` and `x.k` are `unknownAttribute` where `x` has the type
+`T: P`, though `T.E` and `T.k` are members of `T`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
@@ -58,21 +70,17 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.headOf 11487119198390308102
 
-MojoGrimoire.Comptime.knownStep 11960399970301122670
+MojoGrimoire.Comptime.knownStep 3237485278438466314
 
 MojoGrimoire.Comptime.memberMeaning 6200275018119354452
 
-MojoGrimoire.Comptime.meaningStep 3420674251849047363
+MojoGrimoire.Comptime.meaningStep 9357807455700299095
 
 MojoGrimoire.Comptime.tyStep 7826957257418261046
 
-MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
-
 MojoGrimoire.Comptime.memberKey 13573109357443811778
-
-MojoGrimoire.Comptime.placeTy 9757456465056725437
 
 MojoGrimoire.Comptime.elementTy 6531360421520353872
 
-MojoGrimoire.Comptime.appliesKnown 825170669434358500
+MojoGrimoire.Comptime.valueMember 17928237283957287914
 ```

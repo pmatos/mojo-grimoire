@@ -1,7 +1,9 @@
 {
-  "program": 43809837259132,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "partiallyDestroyed",
-  "diagnostic": "field '(expression temporary).t' destroyed out of the middle of a value, preventing the overall value from being destroyed"
+  "program": 11784800217974,
+  "outcome": "finished",
+  "stdout": [
+    "3"
+  ],
+  "class": null,
+  "diagnostic": null
 }

@@ -12,10 +12,16 @@ open MojoSpecSite
 
 Some questions about a statement need only the types of its parts.
 
-:::readable MojoGrimoire.Parse.BodyScope.typedStandIn
+:::readable MojoGrimoire.Parse.standIn MojoGrimoire.Parse.BodyScope.typedStandIn
 *Definition: the type of a comprehension.* The type that a comprehension
 has where nothing expects one is found with the names of its clauses in scope. A
-variable of that type stands for the comprehension where only types matter.
+variable of that type stands for the comprehension where only types matter. So does
+one of the type of the list for `List(e)` when a loop makes it.
+:::
+
+:::readable MojoGrimoire.Parse.Stmt.makesLists
+*Definition: a statement that makes a list.* Its own expressions hold a
+comprehension, or a list made of one argument.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.comprehensions
@@ -24,7 +30,11 @@ expressions that no other of them holds, in the order of the text.
 :::
 
 ```pins
-MojoGrimoire.Parse.BodyScope.typedStandIn 11833864000190670019
+MojoGrimoire.Parse.BodyScope.typedStandIn 1082710897656922474
+
+MojoGrimoire.Parse.standIn 13801021897882737845
+
+MojoGrimoire.Parse.Stmt.makesLists 4655531475185449210
 
 MojoGrimoire.Parse.Stmt.comprehensions 13798489511976468484
 ```

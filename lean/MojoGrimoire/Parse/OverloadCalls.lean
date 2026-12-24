@@ -50,15 +50,6 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
       (·.origin.isSome)
   | _ => false
 
-/-- Whether a loop with the binding `b` over the iterable `source`, of
-type `t`, is one the model covers (#1594): `for var` and `for ref` over a
-range, `for var` over a list, and `for ref` over a list the loop borrows,
-a place or a reference result. -/
-def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
-    (t : Ty) : Bool :=
-  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. | .listIter _ (.view _) &&
-    (b == .var || isView t || source matches .place _ || env.refResult prog source)
-
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/
@@ -92,21 +83,27 @@ the types that it converts to, those of optional values that hold it (#1332)
 or of views of it (#1225), and those with an initializer that takes it
 (#1753). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
-  let form : ArgForm := match e with
-    | .place (.deref _ e) => if env.refResult prog e then .place (env.mutableAt prog e) else .value
-    | .transfer _ | .place (.transferred _) => .transfer
-    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
-    -- A view that a call gives is a value, although it has an origin.
-    | e => if env.refResult prog e && !t.any isView then .place (env.mutableAt prog e) else
+  -- A view that a call gives is a value, although it has an origin.
+  let given : Expr → ArgForm := fun e => if t.any isView then .value else match e with
+    | .call f _ => if let some (fixed, _) := pickArg? f then .place (!fixed) else
+      if env.refResult prog e then .place (env.mutableAt prog e) else
       match env.setterSubscript prog e with
       | some p => .place (env.freePlace prog p)
       | none => .value
+    | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
+  let form : ArgForm := match e with
+    -- The receiver of a method may be a transfer or what a call gives.
+    | .transfer _ | .place (.transferred _) => .transfer
+    | .place (.deref _ e) => given e
+    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
+    | e => given e
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
-  ⟨t, form, litFit, constantArg e, numLiteral e, t.any (conformsTo prog · "Writer"), wraps, initializes, false⟩
+  ⟨t, form, litFit, constantArg e, numLiteral e, t.any (conformsTo prog · "Writer"),
+    constantArg e && t != some .noneType && copiedConstant e, wraps, initializes, false⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a
@@ -139,7 +136,7 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || helperMethods.contains m) && isPointer t) then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
+  if (isVectorMethod m && t.vector?.isSome) || ((takesLanes m || helperMethods.contains m) && isPointer t) then [{ name := vectorMark, fd := ⟨m, [], t, [], none, false⟩ }]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
@@ -169,7 +166,7 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
       | some es => !env.knownLeavesAll prog es
       | none => t.isNone) then none else
     let rest := if method then args.get.tail else args.get
-    match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands with
+    match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
       some (build c.name (argsFor sig.params), some sig.result)

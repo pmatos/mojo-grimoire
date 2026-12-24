@@ -10,33 +10,37 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.movable
-*Definition: a variable that can move.* A
-variable can move at its last use unless it is a hidden variable, its
-copy is a bit copy of a struct that is not register-passable, or its
-type needs no destruction, where a copy and a move cannot be told
-apart.
-:::
-
-:::readable MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
+:::readable MojoGrimoire.Elab.placeMeets MojoGrimoire.Elab.exprMeets MojoGrimoire.Elab.exprsMeet MojoGrimoire.Elab.copiedOnly MojoGrimoire.Elab.movesTo MojoGrimoire.Elab.moveArg MojoGrimoire.Elab.movedArg MojoGrimoire.Elab.moveArgs MojoGrimoire.Elab.movedArgs
 *Rule: moves into arguments.* An argument of a call, a method call, a
-call of a function value or a list literal that is a variable itself,
-not a field, an element or a reference, moves when the parameter that
+call of a function value or a list literal that is a variable or a field,
+not an element or a reference, moves when the parameter that
 takes it owns it, a `var` or a `deinit` parameter or an element of the
-literal, the variable dies as the operation reads its operands, and it can
-move. It then no longer dies
+literal, it dies as the operation reads its operands, and it can move. A field
+dies there only when it is assigned again before it is read: otherwise it dies
+with its variable, and is copied. What moves no longer dies
 there: the parameter has its value. When the operation takes the variable
 several times, each destination but the last gets a copy, and the last one
 the value: `f(x, x)` copies `x` once. An operation that also borrows the
 variable, or reads a part of it once its operands are evaluated, copies it.
 :::
 
+:::readable MojoGrimoire.Elab.readsBeside
+*Rule: a field moves apart.* A field may move while the operation still reads
+another part of its variable, a part that it borrows or copies later. The
+field then moves into a temporary first, in the turn that its copy would have,
+and once more into its parameter: `f(h.t, h.n)` moves `h.t` twice, `f(h.t, 3)`
+once, and so does `f(h.u, h.t)` when both parameters are `var`, since the copy
+of `h.u` is made by then. The elements of a list literal move in their turn
+anyway.
+:::
+
 :::readable MojoGrimoire.Elab.takesReceiver
 *Rule: moves into a `var self`.* The receiver of a method whose `self` is a
 `var` parameter moves as an argument before the others would: `x.f(3)`, the
 last use of the variable `x`, gives its value to `self`, while `x.f(x)` gives
-`self` a copy and the value to the argument. A receiver that is a field or an
-element is copied. The whole value of a call, `mk(1).f(3)`, is held in a
+`self` a copy and the value to the argument. A field that dies there moves in
+the same way, and moves apart when an argument reads another part of its
+variable. A receiver that is an element is copied. The whole value of a call, `mk(1).f(3)`, is held in a
 temporary that the receiver is the only use of, and moves into a `var` or
 `deinit` `self` with no copy.
 :::
@@ -71,33 +75,31 @@ MojoGrimoire.Elab.stripPlace_movePlace 203318416123900622
 
 MojoGrimoire.Elab.movePlace 16741851590179862772
 
-MojoGrimoire.Elab.movable 10630556355784252432
+MojoGrimoire.Elab.copiedOnly 11562719444233830677
 
-MojoGrimoire.Elab.copiedOnly 13313035536184125305
+MojoGrimoire.Elab.movesTo 13290505652267389533
 
-MojoGrimoire.Elab.movesTo 250347435604934894
+MojoGrimoire.Elab.moveArg 1374335314276971214
 
-MojoGrimoire.Elab.moveArg 11629257677194724064
+MojoGrimoire.Elab.movedArg 18015057105570347249
 
-MojoGrimoire.Elab.movedArg 15800576356816179865
+MojoGrimoire.Elab.moveArgs 1147933162700763720
 
-MojoGrimoire.Elab.moveArgs 14262926264539669728
-
-MojoGrimoire.Elab.movedArgs 16093007273581368848
+MojoGrimoire.Elab.movedArgs 7894549130520125203
 
 MojoGrimoire.Elab.Deaths 10812144182719452807
 
-MojoGrimoire.Elab.Passing 14509934628403515166
+MojoGrimoire.Elab.Passing 10753855840304485478
 
 MojoGrimoire.Elab.Passing.deaths 11652805081524459936
 
-MojoGrimoire.Elab.Passing.settle 12368041654283782449
+MojoGrimoire.Elab.Passing.settle 8144154195002402178
 
 MojoGrimoire.Elab.paramsInTurn 13075427837390522147
 
-MojoGrimoire.Elab.passing 4563226712963819345
+MojoGrimoire.Elab.passing 6803767733200555831
 
-MojoGrimoire.Elab.moveOp 943695911689260144
+MojoGrimoire.Elab.moveOp 7852340533083691540
 
 MojoGrimoire.Elab.moveOps 3300850244875311578
 
@@ -105,9 +107,9 @@ MojoGrimoire.Elab.moveExpr 14750369231740954870
 
 MojoGrimoire.Elab.moveExprs 8178381700173918108
 
-MojoGrimoire.Elab.stripExpr_moveArg 11785769769899515611
+MojoGrimoire.Elab.stripExpr_moveArg 6677230837454073751
 
-MojoGrimoire.Elab.stripExprs_moveArgs 522846373883651173
+MojoGrimoire.Elab.stripExprs_moveArgs 14922736661557954015
 
 MojoGrimoire.Elab.stripExprs_settle 7806753451177650512
 
@@ -119,5 +121,13 @@ MojoGrimoire.Elab.stripExpr_moveExpr 6829063915364837886
 
 MojoGrimoire.Elab.stripExprs_moveExprs 17158287676302487833
 
-MojoGrimoire.Elab.takesReceiver 17976293956955820996
+MojoGrimoire.Elab.takesReceiver 4336082101135456186
+
+MojoGrimoire.Elab.placeMeets 17996192156121790528
+
+MojoGrimoire.Elab.exprMeets 1446073868796227224
+
+MojoGrimoire.Elab.exprsMeet 6453128672087910613
+
+MojoGrimoire.Elab.readsBeside 3554192325049031038
 ```

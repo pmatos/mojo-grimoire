@@ -131,6 +131,10 @@ def intOperation (k : IntKind) (op : BinOp) (p q : Poly) : Norm :=
   | .add => if polynomial then .int kind (Poly.addScaled kind 1 p q) else other
   | .sub => if polynomial then .int kind (Poly.addScaled kind (-1) p q) else other
   | .mul => if polynomial then .int kind (Poly.mul kind p q) else other
+  -- `/` cuts off the fraction, unless both are literals, which are exact.
+  | .div => match both with
+    | some (a, b) => if b == 0 then other else .int kind (.const (wrapTo kind (a.tdiv b)))
+    | none => other
   | .shiftLeft => match q.const? with
     | some n => if polynomial && 0 ≤ n && n < 64 then .int kind (Poly.mul kind p (.const (2 ^ n.toNat))) else other
     | none => other

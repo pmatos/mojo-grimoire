@@ -30,13 +30,6 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The outer call that supplies the target location. Calls in indices
-are separate operands of the subscript and stay there. -/
-def targetCall : Place → Option (Name × Expr)
-  | .deref x e => some (x, e)
-  | .var _ => none
-  | .field p _ | .index p _ | .transferred p => targetCall p
-
 /-- Whether a subscript of the place `p` is read late: `p` is a number, or a
 struct that declares the method `getter`, `__getitem__` or `__getattr__`, which
 reads the element, and the one that writes it, each taking the index as an
@@ -326,11 +319,18 @@ def savedValue (prog : Program) (env : TyEnv) : Stmt → Option (Stmt × Stmt)
     pure (.decl h .unknown (some rhs), .expr (.call f [.place p, .place (.var h)]))
   | _ => none
 
+/-- Whether the call `e` is a slice of one of two places that a conditional
+chooses, a view whose type the conditional hides until it is inferred. -/
+def slicesChoice : Expr → Bool
+  | .method (.deref _ (.call "$if" _)) m _ => (sliceOf m).isSome
+  | _ => false
+
 /-- Save the call's location before a write: a subscript whose getter
 returns a reference, and whose struct has no setter (`getsReference`), is
 a call of that getter (`getterCalls`), located before the value, also
 under a field or an element (`refSubscript`, #1582). A conditional that names
-one of two places is located first too (#1753).
+one of two places is located first too (#1753), and so is a slice of it
+(`slicesChoice`).
 An augmented assignment also saves computed indices for the read and write. Their names end in the
 number of names in scope, which each saved index increases, so that no two
 in a block are the same. With them comes what the inferred store then needs:
@@ -341,7 +341,7 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
     let p := if writesThrough prog env p
       then writtenCalls prog env (toString env.vars.length) p else p
     let (x, e) ← targetCall p
-    guard (e matches .call "$if" _ || env.refResult prog e)
+    guard (e matches .call "$if" _ || env.refResult prog e || slicesChoice e)
     pure ([.refDecl x e], .assign (rebase (.var x) p) rhs, id)
   | .expr (.call f [.place p, rhs]) => do
     let (_, op) ← augOps.find? (·.1 == f)

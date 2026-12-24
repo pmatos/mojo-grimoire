@@ -14,19 +14,15 @@ open MojoSpecSite
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`. The index in `t.get[i]()` of a static tuple is a
+is called, as in `Self.T()`. A function or a method that takes no parameters in
+brackets has no brackets: `arityMismatch`, or `unexpectedKeyword` when they name
+one. The index in `t.get[i]()` of a static tuple is a
 constant. The numbers in the brackets of a method of vectors
 may be constants or parameters. A method that doubles or halves a number of
 lanes that is not known, such as `join`, is outside the subset.
 A closure has no method that the program can name, and a member of one is a variable that it
 captures by `var`. A constant or a parameter that is declared as a `StaticString`
 has the method `unsafe_ptr` of that type, which a literal lacks.
-:::
-
-:::readable MojoGrimoire.Comptime.clauseStep
-*Rule: comprehensions.* A name that a comprehension binds hides a constant or a
-parameter of the same name within it. A comprehension in compile-time code is
-outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
@@ -46,14 +42,11 @@ others choose the instance. The origins stay in the type of the value.
 ```pins
 MojoGrimoire.Comptime.staticOpen 14022642036024319863
 
-MojoGrimoire.Comptime.methodCall 2250091889570403877
+MojoGrimoire.Comptime.methodCall 4886860866233817174
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 10983206704382544140
+MojoGrimoire.Comptime.callStep 6109336590617218711
 
-MojoGrimoire.Comptime.exprStep 12492550252569348657
-
-MojoGrimoire.Comptime.clauseStep 10593170892653091623
-
+MojoGrimoire.Comptime.exprStep 8700255231550117144
 ```

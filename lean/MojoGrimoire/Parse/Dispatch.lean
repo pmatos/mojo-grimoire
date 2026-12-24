@@ -143,13 +143,20 @@ def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name ×
   | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (heldStruct s, ·)
   | _ => none
 
+/-- The type of the element `i` of a tuple of the type `t`, when it holds a
+pointer (#1822). -/
+def pointerElement? (prog : Program) (t : Option Ty) (i : Expr) : Option Ty := do
+  let ts ← tupleTypes? prog (← t)
+  let k ← constInt i
+  (ts[k.toNat]?).filter fun u => 0 ≤ k && holdsPointer u
+
 /-- The type of the place `p`. -/
 def TyEnv.placeTy (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (env.placeTy prog p).bind fun t => (fieldOf prog t f).toOption
-  | .index p _ =>
+  | .index p i =>
     let t := env.placeTy prog p
-    env.indexResult t <|> (declaredMethod prog t "__getitem__").map (·.2.result)
+    pointerElement? prog t i <|> env.indexResult t <|> (declaredMethod prog t "__getitem__").map (·.2.result)
   | .transferred p => env.placeTy prog p
   | .deref _ (.call f args) =>
     if builtinRange prog f && !rangeArity args.length then env.invalidRange

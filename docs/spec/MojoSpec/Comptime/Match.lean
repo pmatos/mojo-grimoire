@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.parametersOf 12681902762796815199
 
 MojoGrimoire.Comptime.appliedOf 4690238292618625194
 
-MojoGrimoire.Comptime.Found 14504422743308148995
+MojoGrimoire.Comptime.Found 5667147947878018662
 
 MojoGrimoire.Comptime.Found.add 1301312761210807819
 
@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.mentions 11130917762983592811
 
 MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 16505231433273602560
+MojoGrimoire.Comptime.matchTy 6360850028692883323
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 

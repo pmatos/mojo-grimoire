@@ -1,0 +1,13 @@
+@fieldwise_init
+struct K(KeyElement, ImplicitlyCopyable):
+    var n: Int
+
+
+@fieldwise_init
+struct G[T: KeyElement & Deinitable & ImplicitlyCopyable](KeyElement, ImplicitlyCopyable):
+    var n: Self.T
+
+
+#each
+$body
+#end

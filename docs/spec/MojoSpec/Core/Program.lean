@@ -100,7 +100,7 @@ a move initializer for a struct that declares no conformance.
 * whether it is the archetype of a type parameter;
 * which of its methods are static, declared after `@staticmethod`: they
   take no receiver, and a call names them through the struct, $`S.m(e^*)`,
-  or through a type parameter, $`T.m(e^*)`;
+  through a type parameter, $`T.m(e^*)`, or through a value, $`p.m(e^*)`;
 * which of its initializers are declared `@implicit`, or synthesized by
   `@fieldwise_init("implicit")`: each converts a value where one of the
   struct is expected.
@@ -257,7 +257,6 @@ MojoGrimoire.Core.Param 15254264730588750988
 
 MojoGrimoire.Core.FunDecl 17134036899239707074
 
-
 MojoGrimoire.Core.FunDecl.resultOut 13934803187809654376
 
 MojoGrimoire.Core.Copying 6297036913896180406
@@ -337,5 +336,4 @@ MojoGrimoire.Core.FunDecl.error 5047227934822532230
 MojoGrimoire.Core.Markers.written 16445696680147194531
 
 MojoGrimoire.Core.FunDecl.originNames 3410804488762923773
-
 ```

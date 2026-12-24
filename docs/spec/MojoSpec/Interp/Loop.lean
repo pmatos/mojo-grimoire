@@ -47,7 +47,7 @@ The values that the scopes it leaves own were destroyed before it, where
 the destruction of values puts their ends.
 :::
 
-:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.dropFields MojoGrimoire.Interp.dropPresent MojoGrimoire.Interp.fieldByField MojoGrimoire.Interp.diesRaised MojoGrimoire.Interp.leaveRaised MojoGrimoire.Interp.unwindStep
+:::readable MojoGrimoire.Interp.protectedEnv MojoGrimoire.Interp.frameMark MojoGrimoire.Interp.unwindOrder MojoGrimoire.Interp.innermost MojoGrimoire.Interp.topCall MojoGrimoire.Interp.leadingDrops MojoGrimoire.Interp.dropFields MojoGrimoire.Interp.dropPresent MojoGrimoire.Interp.fieldByField MojoGrimoire.Interp.diesRaised MojoGrimoire.Interp.leaveRaised MojoGrimoire.Interp.unwindStep
 *Leaving a protected scope.* When a return or an error skips the end
 of the block, destroy its remaining owned values. Preserve the outer
 variables for the next clause. A mark separates the parameters of a body
@@ -104,7 +104,7 @@ MojoGrimoire.Interp.returnStmt 9961088903266673563
 
 MojoGrimoire.Interp.leadingDrops 16519393379777648078
 
-MojoGrimoire.Interp.topCall 7544131187031860338
+MojoGrimoire.Interp.topCall 5253136287851344096
 
 MojoGrimoire.Interp.unwindOrder 9458046489326294822
 
@@ -167,6 +167,8 @@ MojoGrimoire.Interp.completion 1116431021177563688
 MojoGrimoire.Interp.runCleanup 3027225114796857302
 
 MojoGrimoire.Interp.runCases 15874745916410871483
+
+MojoGrimoire.Interp.innermost 13802423614057213556
 
 MojoGrimoire.Interp.loopTest_eq 7121328529393542751
 ```

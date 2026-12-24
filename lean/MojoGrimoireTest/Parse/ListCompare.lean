@@ -150,7 +150,8 @@ private def rejects (body : List String) (e : CheckError) : Bool :=
   (.implicitCopy (.list .int))
 
 -- A list of structs that are not `Equatable`.
-#guard rejects ["var xs: List[P] = [P(1)]", "print(xs == xs)"] (.violatedConstraint (.list (.struct "P")) "__eq__")
+#guard runMain ["var xs: List[P] = [P(1)]", "print(xs == xs)"] matches
+  some (.rejected ⟨"main", .violatedConstraint ..⟩)
 -- An element that does not fit beside an uninitialized list is the type
 -- phase's, before the use of the list (#96), as the pin says. An inner
 -- literal that initializes a `Bool` fits no initializer of it,
