@@ -18,10 +18,12 @@ def seeds : List Nat := List.range 40
 /-- The variants of the programs of `seeds`, each with its seed, its
 kind, whether it is defined with its program's outcome, and its text. -/
 def checked : List (Nat × String × Bool × String) :=
-  seeds.flatMap fun seed => match runG Full.genProgram seed with
+  -- The seeds are checked side by side, since this is one of the longest tests.
+  let checks := seeds.map fun seed => Task.spawn fun _ => match runG Full.genProgram seed with
     | none => []
     | some p => (Variants.variants p).map fun (kind, v) =>
       (seed, kind, (defined v).isSome && defined v == defined p, v.print)
+  checks.flatMap Task.get
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
