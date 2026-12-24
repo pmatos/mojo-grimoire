@@ -4,8 +4,7 @@ import MojoGrimoireProofs.Check.ElaborationFoldedBodies
 /-!
 Whole-program acceptance depends only on the verdicts at the bodies selected
 by the original program. Instantiation already uses their single lowering.
-The two selection equalities connect to the independent proofs for folding
-and indexed calls.
+A program passes when its type and flow checks accept every body.
 -/
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab

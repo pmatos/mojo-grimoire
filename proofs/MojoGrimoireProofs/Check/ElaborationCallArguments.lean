@@ -1,6 +1,6 @@
 import MojoGrimoireProofs.Check.ArgCases
 import MojoGrimoireProofs.Check.ArgOrderFacts
-import MojoGrimoireProofs.Check.ElaborationCallState
+import MojoGrimoireProofs.Check.StateReads
 
 /-!
 A reachable successful pass of a named, non-alias argument reads a whole
@@ -12,14 +12,14 @@ namespace MojoGrimoire.Check.CallInput
 
 open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootCleanup CallBorrow CallLive
 
-theorem readonly_lookup (x : Name) : ReadOnly (lookup x) := by
-  intro s out v run
-  cases h : s.vars.find? (·.name == x) with
-  | none => simp [lookup,findVar,h] at run; contradiction
-  | some w =>
-    rw [lookup_visible x s w h] at run
-    injection run with same
-    exact (congrArg Prod.snd same).symm
+theorem readonly_expect (fit : Fit) (t u : Ty) : ReadOnly (expectArg fit t u) := by
+  unfold expectArg instThrow instCheck
+  repeat' first
+    | exact Preserves.pure _
+    | exact Preserves.throw _
+    | exact Preserves.get
+    | refine Preserves.bind ?_ fun _ => ?_
+    | split
 
 theorem readonly_mutable (x : Name) (fit : Fit) : ReadOnly (requireMutable (.var x) fit) := by
   unfold requireMutable

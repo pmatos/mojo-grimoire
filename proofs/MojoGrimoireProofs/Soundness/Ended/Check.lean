@@ -129,10 +129,11 @@ def block (p : Program) (muts : Exit) (h : Held) : List Stmt → Option After
     | some h => block p muts h rest
 end
 
-/-- Whether every end in the function `fd` meets a value and no read follows one. -/
+/-- Whether every end in the function `fd` meets a value and no read follows one. A function that
+gathers the arguments of a `*xs` is left out. -/
 def function (p : Program) (fd : FunDecl) : Bool :=
   let muts := ⟨fd.params.map (·.conv == .mutable), none⟩
-  fd.origin.isNone && match (params p fd.params).bind fun h => block p muts h fd.body with
+  fd.origin.isNone && !isGather fd.name && match (params p fd.params).bind fun h => block p muts h fd.body with
   | none => false
   | some none => true
   | some (some h) => ends muts h
@@ -154,7 +155,7 @@ def initializer (p : Program) (sd : StructDecl) (fd : FunDecl) : Bool :=
     | none => true
     | some h =>
       let muts := ⟨false :: ps.map (·.conv == .mutable), some t⟩
-      fd.origin.isNone && t.solid && self.conv == .out && self.name == "self" && (self.ty matches .struct _) && bareReturns fd.body && bareReturns (stripBlock fd.body) &&
+      fd.origin.isNone && !isGather fd.name && t.solid && self.conv == .out && self.name == "self" && (self.ty matches .struct _) && bareReturns fd.body && bareReturns (stripBlock fd.body) &&
         match block p muts (("self", { full := false, parts := some (t.all false), mine := true }) :: h) fd.body with
         | none => false
         | some none => true

@@ -25,9 +25,4 @@ open MojoGrimoire.Core MojoGrimoire.Elab SlotPreservation ElaborationFrame RootC
 def Fails {α β : Type} (act : CheckM α) (act' : CheckM β) (s lowered : State) : Prop :=
   ∀ e, act.run s = .error e → ∃ e', act'.run lowered = .error e'
 
-theorem catch_ok {α : Type} {x : CheckM α} {h : CheckError → CheckM α} {s : State} {v : α × State}
-    (ok : x.run s = .ok v) : (tryCatch x h).run s = .ok v := by
-  show tryCatch (x.run s) (fun e => (h e).run s) = _
-  rw [ok]; rfl
-
 end MojoGrimoire.Check.TypeCleanup

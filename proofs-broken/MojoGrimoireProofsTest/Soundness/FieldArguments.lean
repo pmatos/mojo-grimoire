@@ -59,17 +59,19 @@ private def outer := {start with vars := [paramState ⟨.mutable, "p", .struct "
 alongside a mutable borrow of its field, even when the caller's pair
 is bound below the root of a cell. -/
 example {locs mid checked out} {env : Env} (base : Ref)
-    (lookup : env.lookup "p" = some ⟨base, false, pairTy, false⟩)
+    (lookup : env.lookup "p" = some ⟨base, false, pairTy, false, none⟩)
     (frame : CellsApart start.vars env)
     (located : (locationArgs pairs [mutPair, mutInt] [.place (.var "p"), field "a"]).run start = .ok (locs, mid)) :
     (checkExclusive locs).run checked ≠ .ok ((), out) := by
   intro ok
   have one : FieldOrigin pairs start.vars env (.place (.var "p"), mutPair)
       ⟨base.loc, base.path ++ []⟩ :=
-    .direct (v := paramState ⟨.mutable, "p", pairTy⟩) rfl rfl (.inr (.inr rfl)) lookup (.inr rfl) rfl (fun _ => rfl)
+    .direct (v := paramState ⟨.mutable, "p", pairTy⟩) rfl rfl rfl (.inr (.inr rfl)) lookup
+      (mem_named (lookup_mem lookup) (isMark_ty nofun)) (.inr rfl) rfl (fun _ => rfl)
   have two : FieldOrigin pairs start.vars env (field "a", mutInt)
       ⟨base.loc, base.path ++ [.field "a"]⟩ :=
-    .direct (v := paramState ⟨.mutable, "p", pairTy⟩) rfl rfl (.inr (.inr rfl)) lookup (.inr rfl) rfl (fun _ => rfl)
+    .direct (v := paramState ⟨.mutable, "p", pairTy⟩) rfl rfl rfl (.inr (.inr rfl)) lookup
+      (mem_named (lookup_mem lookup) (isMark_ty nofun)) (.inr rfl) rfl (fun _ => rfl)
   have apart := fieldArgumentsApart located ok frame
   have read := (List.pairwise_cons.mp apart).1 _ (.head _) _ _ one two
     ⟨rfl, .inl (by rw [List.append_nil]; exact List.prefix_append _ _)⟩
@@ -93,7 +95,7 @@ private def bindRefs (env : Env) (ps : List Param) (es : List Expr) : Option (Li
 -- A borrowed scalar parameter is itself forwarded at its full path.
 private def scalar := {start with vars := [paramState mutInt]}
 #guard validate scalar [mutInt] [.place (.var "i")] matches .ok _
-#guard bindRefs [("i", ⟨⟨0, [.field "left", .field "a"]⟩, false, .int, false⟩)] [mutInt] [.place (.var "i")] ==
+#guard bindRefs [("i", ⟨⟨0, [.field "left", .field "a"]⟩, false, .int, false, none⟩)] [mutInt] [.place (.var "i")] ==
   some [⟨0, [.field "left", .field "a"]⟩]
 
 end MojoGrimoireTest.Soundness.FieldArguments

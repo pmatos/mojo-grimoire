@@ -16,9 +16,8 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Sound
 example {prog : Program} {store : Array Value} {vars outer : List VarState} {new env : Env}
     (frame : ScalarFrame prog store vars (new ++ env)) (k : Nat)
     (names : (vars.drop k).map VarState.name = outer.map VarState.name)
-    (start : (outer.map VarState.name).Perm (env.map Prod.fst)) :
+    (start : (outer.map VarState.name).Perm ((named env).map Prod.fst)) :
     RefFrame (vars.drop k) env ∧ PositionalRooted (vars.drop k) :=
-  ⟨frame.refs.exit_positional frame.positional k frame.distinct frame.envDistinct (names ▸ start),
-    frame.positional.drop k⟩
+  ⟨(frame.exit k names start).refs, frame.positional.drop k⟩
 
 end MojoGrimoireTest.Soundness.RefScope

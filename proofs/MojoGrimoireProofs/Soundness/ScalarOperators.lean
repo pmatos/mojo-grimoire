@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Operators
-import MojoGrimoire.Interp.Machine
+import MojoGrimoire.Interp.Operators
+import MojoGrimoireProofs.Check.EnvCases
 
 /-!
 Scalar operators preserve the types assigned by the checker. The arithmetic
@@ -55,5 +56,16 @@ theorem ValueOf.scalar {t : Ty} {v : Value} (h : ValueOf t v) (scalar : t = .int
   rcases h with ⟨-, rfl⟩ | h
   · rcases scalar with h | h <;> cases h
   · exact h
+
+/-- An accepted unary operation on a scalar, but a conversion, returns a value
+of its checked type. -/
+theorem scalarUnary {op : UnOp} {t result : Ty} {v : Value} (plain : noCast op = true)
+    (hv : ScalarValue t v) (checked : unaryTy op t = .ok result) :
+    ∃ w, ScalarValue result w ∧ unary op v = pure w := by
+  cases hv <;> cases op <;> first
+    | cases plain; done
+    | cases checked <;> exact ⟨_, .intLit _, rfl⟩
+    | cases checked <;> exact ⟨_, .int _, rfl⟩
+    | cases checked <;> exact ⟨_, .bool _, rfl⟩
 
 end MojoGrimoire.Soundness
