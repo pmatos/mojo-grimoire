@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Copies that nothing reads" =>
+#doc (Manual) "Copies and results that nothing reads" =>
 
 :::moduleDocs
 :::
@@ -19,6 +19,21 @@ no copy is made: no copy initializer
 runs, and no destructor for the variable. A copy that copies the bits of a
 type that is not register-passable is made all the same, and so is the copy of
 the target of a pointer into the variable that the pointer may point to.
+
+*Rule: a result that is not read.* A call that returns no reference and
+cannot raise itself builds its result in the new variable that it
+initializes. When the variable dies right after its declaration, the result
+dies as the call ends, before the temporaries that the call borrowed. An
+assignment, a call that may raise and a literal that holds the result end
+their temporaries first.
+:::
+
+:::readable MojoGrimoire.Elab.buildsResult
+*Definition: a call that builds its result in place.* It is a call of a
+function, a method, an initializer or a function value that does not raise,
+whatever its operands do. An explicit copy `x.copy()` and a list built from
+another, `List[T](x)`, are such calls. What a case of a `union` gives away moves
+into its variable, and is no such call.
 :::
 
 :::readable MojoGrimoire.Elab.stripBlock_withoutDrop MojoGrimoire.Elab.stripBlock_unmadeCopy
@@ -31,7 +46,9 @@ written.
 
 MojoGrimoire.Elab.withoutDrop 5124192080700293996
 
-MojoGrimoire.Elab.unmadeCopy 11505176552709409535
+MojoGrimoire.Elab.unmadeCopy 17656884225367980286
+
+MojoGrimoire.Elab.buildsResult 14913858742215203027
 
 MojoGrimoire.Elab.stripBlock_withoutDrop 4111776020477505999
 

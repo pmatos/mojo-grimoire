@@ -71,7 +71,7 @@ theorem Within.cases {S : Array Value} {r : Ref} {b : Binding} (is : Within r b)
     | some w => exact .inl ⟨w, ⟨v, loc ▸ cell, path ▸ e⟩, h.part e⟩
     | none => exact .inr ⟨v, j, loc ▸ cell, path, path ▸ e⟩
 
-theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure T (readRef r el) S w S := by
+theorem Has.readWhole {r : Ref} (h : Has S.store r w) (f : w.initialized = true) (el : Bool) : Sure T (readRef r el) S w S := by
   obtain ⟨v, cell, part⟩ := h
   have look : Sure T (inspectRef r) S w S := by
     intro D
@@ -82,9 +82,12 @@ theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure
     rfl
   unfold readRef
   refine look.bind ?_
-  have whole : (readValue w : EvalM Value) = Pure.pure w := by simp [readValue, f.initialized]
+  have whole : (readValue w : EvalM Value) = Pure.pure w := by simp [readValue, f]
   rw [whole]
   split <;> split <;> exact .pure
+
+theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure T (readRef r el) S w S :=
+  h.readWhole f.initialized el
 
 theorem Lacks.read {r : Ref} (h : Lacks S.store r) (el : Bool) (D : Nat) :
     (readRef r el).run (S.at T D) = (.error (.error .indexOutOfBounds), S.at T D) := by

@@ -3,7 +3,6 @@
   "behind": {
     "loop-else/tf_call_T_lit": 1753,
     "loop-else/tf_call_T_same": 1819,
-    "loop-else/tf_elem_paren": 1819,
     "loop-else/tf_lit_neg": 1819,
     "loop-else/tf_raise": 1819,
     "loop-else/tf_raise_2": 1819,
@@ -13,7 +12,6 @@
     "loop-else/tf_star_call": 1819,
     "loop-else/tf_tern": 1819,
     "loop-else/tf_tup_call": 1819,
-    "loop-else/tf_tup_plain": 1819,
     "loop-else/tf_ty_src_first": 1819,
     "loop-else/tf_val_add": 1819,
     "loop-else/tf_val_call_field": 1819,

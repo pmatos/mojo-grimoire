@@ -82,7 +82,8 @@ whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
-own (`unshadow`). In that program it finds the origins in the types of each
+own (`unshadow`), and replaces each `type_of(e)` in a signature by the type of
+$`e` (`signatureTypesOf`). In that program it finds the origins in the types of each
 signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
@@ -103,7 +104,6 @@ are found apart, by `parseSubset`.
 ```pins
 MojoGrimoire.Parse.FunDecl.inferStart 2592568685284215608
 MojoGrimoire.Parse.inferBlock 10057899735340341421
-
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
@@ -116,13 +116,13 @@ MojoGrimoire.Parse.inferProgram 3436192318865490020
 
 MojoGrimoire.Parse.inferRaw 604279422163108156
 
-MojoGrimoire.Parse.unlocated 7271762818729716733
-
-MojoGrimoire.Parse.lowered 16750777477956912390
+MojoGrimoire.Parse.lowered 4236734365285323096
 
 MojoGrimoire.Parse.loweredFun 3120456867071426152
 
 MojoGrimoire.Parse.parse 12017452527819454013
+
+MojoGrimoire.Parse.unlocated 7271762818729716733
 
 MojoGrimoire.Parse.supplied 13069366332078488350
 

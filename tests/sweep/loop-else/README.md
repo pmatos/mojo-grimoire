@@ -143,13 +143,14 @@ prints its argument and returns it, so it shows when the target is evaluated.
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 27
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 25
 probes on which it is behind:
 
-- several targets of which one is a place, such as `for (e(1), xs[0]) in …`
-  (`tf_star_call`, `tf_tup_*`, `ti_enum`, `ti_zip`, `ti_tups*`), and targets in
-  parentheses or that start with an operator (`tf_*_paren`, `tf_lit_neg`,
-  `tf_tern`, `tf_val_add`, `tf_val_elem`), which it does not read;
+- several targets of which one is a place that a call finds, such as
+  `for (e(1), xs[e(0)]) in …` (`tf_star_call`, `tf_tup_call`, `ti_enum`, `ti_zip`,
+  `ti_tups*`), a call in parentheses and targets that start with an operator
+  (`tf_*_paren`, `tf_lit_neg`, `tf_tern`, `tf_val_add`, `tf_val_elem`), which it does
+  not read;
 - a field of a value, which it assigns to (`tf_val_call_field`);
 - a target whose call can raise (`tf_raise*`, see above);
 - a source of which it does not know the type (`tf_ty_src_first`), and iterators

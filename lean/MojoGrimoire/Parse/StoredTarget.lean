@@ -1,7 +1,8 @@
 import MojoGrimoire.Parse.Expr
+import MojoGrimoire.Parse.Patterns
 
 /-!
-The place that a `for` assigns each value to, as in `for p.x in xs`.
+A `for` that assigns each value to what an expression names, as in `for f(i) in xs`.
 -/
 
 namespace MojoGrimoire.Parse
@@ -17,21 +18,15 @@ def isStored (b : LoopBinding) : P Bool := do
   | some (.int _), _ | some (.float _), _ | some (.str _), _ => pure true
   | _, _ => pure false
 
-/-- Whether the place `p` is a variable or a field of one, which nothing has to find. -/
-def isField : Place → Bool
-  | .var _ => true
-  | .field p _ => isField p
-  | _ => false
-
-/-- Reads the place that a `for` assigns each value to, which `chain` reads, as
-the assignment that starts its body (#1819). A place that an index or a call finds is
-first bound to a reference (`placeName`), since it is found once in each round. -/
+/-- Reads the place that a `for` assigns each value to, which `chain` reads, as the
+statements that start its body (`storeTarget`, #1819), or nothing, reading nothing,
+when it is the first of several targets. -/
 def storedTarget (chain : P Term) : P (List Stmt) := do
+  let start ← get
   let t ← chain
-  let value : Expr := .place (.var targetName)
-  match t with
-  | .place p => if isField p then return [.assign p value]
-  | _ => pure ()
-  pure [.refDecl placeName t.toExpr, .assign (.var placeName) value]
+  if ← atSym "," then
+    set start
+    return []
+  pure (storeTarget t.toExpr)
 
 end MojoGrimoire.Parse

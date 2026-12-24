@@ -58,21 +58,21 @@ theorem Sim.caught {x : EvalM Result} {y : Nat → EvalM Result} {Q R : RetPost}
 
 omit [NoCopies q] in
 theorem bodyStep {n : Nat} (B : ∀ m < n, BlockOk q m) {body : List Stmt} {a : After}
-    (k : block q κ.muts h body = some a) (fine : ∀ h', a = some h' → ends κ.muts h' = true) (g : Good s S)
+    (k : block q κ.exit h body = some a) (fine : ∀ h', a = some h' → ends κ.exit h' = true) (g : Good s S)
     (sc : Scope s.store S.store h κ.bound) (i : In κ (frameMark :: κ.bound)) (f : Frame κ s.store S.store) :
-    Sim t T (runBody q n false κ.bound body) (fun N => runBody (stripProgram q) N false κ.bound (stripBlock body)) s S (Back κ s.store.size) := by
+    Sim t T (runBody q n false κ.bound body) (fun N => runBody (stripProgram q) N false κ.bound (stripBlock body)) s S (Back κ s.store S.store) := by
   cases n with
   | zero => exact Sim.fuel
   | succ n =>
     refine Sim.succ ?_
     unfold runBody
-    refine (Sim.caught (Q := Back κ s.store.size) (R := Back κ s.store.size) (Sim.level ?_)).weaken fun _ _ _ _ _ b => b.elim id id
+    refine (Sim.caught (Q := Back κ s.store S.store) (R := Back κ s.store S.store) (Sim.level ?_)).weaken fun _ _ _ _ _ b => b.elim id id
     refine Sim.bind (B n (by omega) k g (.mark _ rfl sc) i f) fun e E s' S' g
       ⟨h', eq, e', _, sc', i', f', le⟩ => ?_
     subst e'
     have same := Ctx.ends i' sc' (fine h' eq)
-    refine Sim.bindLeft (ownDestroyOwned q n sc'.fit (fun _ h => h) g.left) fun _ st p => ?_
-    obtain ⟨St', d, P⟩ := detDestroyOwned (T := T) (stripProgram q) (g.size ▸ sc'.fit) (L :=
+    refine Sim.bindLeft (ownDestroyOwned q n sc'.fit.1 (fun _ h => h) g.left) fun _ st p => ?_
+    obtain ⟨St', d, P⟩ := detDestroyOwned (T := T) (stripProgram q) sc'.fit.2 (L :=
         Owned E) (fun _ h => h) g.right
     refine Sim.bindRight d ?_
     refine .pure ⟨g.output, g.system, p.size.trans (g.size.trans P.size.symm), p.plain g.left, P.plain g.right⟩ ?_
@@ -80,28 +80,30 @@ theorem bodyStep {n : Nat} (B : ∀ m < n, BlockOk q m) {body : List Stmt} {a : 
 
 omit [NoCopies q] in
 theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
-  intro env h fd ms as s S t T fin fin' raised raised' Q fine given all nodup g sc last
+  intro env h fd ms as s S t T fin fin' raised raised' Q _ fine given all nodup g sc last
   refine Sim.succ ?_
-  simp only [function, Bool.and_eq_true, List.all_eq_true] at fine
-  obtain ⟨⟨origin, params⟩, body⟩ := fine
+  simp only [function, Bool.and_eq_true] at fine
+  obtain ⟨origin, body⟩ := fine
+  obtain ⟨g₀, params⟩ : ∃ g₀, Ended.params q fd.params = some g₀ := by
+    cases e : Ended.params q fd.params with
+    | none => rw [e] at body; cases body
+    | some g₀ => exact ⟨g₀, rfl⟩
+  rw [params, Option.bind_some] at body
   have origin : fd.origin.isSome = false := by simpa using origin
-  have names : ∀ prm ∈ fd.params, prm.name ≠ "$frame" ∧ prm.conv ≠ .out := by
-    intro prm hp
-    refine ⟨by simpa using (params prm hp).2, ?_⟩
-    rcases (scalarParam_parts (params prm hp).1).1 with c | c | c <;> rw [c] <;> decide
-  have noOut : fd.params.find? (·.conv == .out) = none := List.find?_eq_none.mpr fun prm hp => by simpa using (names prm hp).2
+  have noOut : fd.params.find? (·.conv == .out) = none := List.find?_eq_none.mpr fun prm hp => by simpa using params_ins params prm hp
   unfold callFun
   refine Sim.level (Sim.releasing ?_)
-  refine Sim.bind (bindOk given names all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
+  refine Sim.bind (bindOk given params all nodup g sc) fun e E s₁ S₁ g₁ ⟨eq, b⟩ => ?_
   subst eq
   have small : ∀ l ∈ mutCells (fd.params.map (·.conv == .mutable)) E, l < s.store.size := fun l hl => by
     obtain ⟨x, hx, b', look, -, rfl⟩ := b.muts l hl
     obtain ⟨b₀, look', -, -, mem, -⟩ := sc.lookup (all x hx)
     rw [look] at look'; cases look'
     exact sc.lt _ mem
-  let κ : Ctx := ⟨s.store, S.store, fd.params.map (·.conv == .mutable), frameMark.2, E, b.named, by simp [b.length], small, g.size⟩
+  let κ : Ctx := ⟨s.store, S.store, ⟨fd.params.map (·.conv == .mutable), none⟩, frameMark.2, E, b.named, by simp [b.length], small, g.size, nofun⟩
   have inside : In κ (frameMark :: E) := by
-    refine ⟨?_, ?_, [], rfl⟩
+    have ins : ∀ p ∈ frameMark :: E, p.2.conv ≠ some .out := List.forall_mem_cons.mpr ⟨nofun, b.ins⟩
+    refine ⟨?_, ?_, ⟨[], rfl⟩, fun p hp out => absurd out (ins p hp), nofun, List.pairwise_of_forall_mem_list fun p hp _ _ out => ins p hp out.1⟩
     · intro l hl
       have : cells (frameMark :: E) = cells E := cells_mark _ E
       rw [this] at hl
@@ -111,9 +113,9 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
       | head => cases o
       | tail _ hp => exact b.owned l ⟨p, hp, o, e⟩
   have frame : Frame κ s₁.store S₁.store :=
-    ⟨b.size, g.size ▸ g₁.size ▸ b.size, fun l lt _ => b.left l lt, fun l lt _ => b.right l lt⟩
+    ⟨b.grown.but, b.grown'.but, fun l lt _ _ => b.left l lt, fun l lt _ _ => b.right l lt⟩
   have run : Sim t T (runBody q n false E fd.body) (fun N => runBody (stripProgram q) N false E (stripFun fd).body) s₁ S₁
-      (Back κ s₁.store.size) := by
+      (Back κ s₁.store S₁.store) := by
     split at body
     · cases body
     · rename_i k
@@ -133,13 +135,15 @@ theorem funStep {n : Nat} (B : ∀ m < n, BlockOk q m) : FunOk q (n + 1) := by
     rw [look] at look'; cases look'
     exact hc rfl
   have m : Moves h h env s.store S.store s₂.store S₂.store := by
-    refine ⟨sc.keep fr.size fun l hl => ?_, fun _ h => h, fr.size, fr.size', fun l lt no => fr.left l lt fun h => no (inHeld l h),
-      fun l lt no => fr.right l lt fun h => no (inHeld l h)⟩
+    have grown : Grown s.store s₂.store := fr.grown.all
+    have grown' : Grown S.store S₂.store := fr.grown'.all
+    refine ⟨sc.keep grown grown' fun l hl => ?_, fun _ h => h, grown, grown', fun l lt no => fr.left l lt (fun h => no (inHeld l h)) nofun,
+      fun l lt no => fr.right l lt (fun h => no (inHeld l h)) nofun⟩
     by_cases mem : l ∈ κ.cells
-    · exact same l mem
+    · exact same.1 l mem
     · obtain ⟨v, f, a, a'⟩ := sc.same l hl
       have lt := sc.lt l (held_sub sc l hl)
-      exact ⟨v, f, (fr.left l lt mem).trans a, (fr.right l (g.size ▸ lt) mem).trans a'⟩
+      exact ⟨v, f, (fr.left l lt mem nofun).trans a, (fr.right l (g.size ▸ lt) mem nofun).trans a'⟩
   exact (last w s₂ S₂ f g₂ m).up.bind fun _ _ s₃ S₃ g₃ k => .pure g₃ k
 
 end MojoGrimoire.Soundness.Ended
