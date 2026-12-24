@@ -103,13 +103,15 @@ theorem mayEnd_loop_right {prog : Program} {start : Nat} {v w : VarState}
   rw [← ty] at fine
   exact mayEnd_of_widens linked (Widens.joinMay_right cover) fine
 
-/-- Two branches that both reach their ends join variable by variable, so
+/-- Two branches that both reach their ends, neither in a handler that no
+error reaches, join variable by variable, so
 the results above apply to each variable of an `if`; the drops proof of
 #34 step 5 and #35 step 3 read the joined records through it. -/
-theorem joinStates_vars {a b : State} (left : a.live = true) (right : b.live = true) :
+theorem joinStates_vars {a b : State} (left : a.live = true) (right : b.live = true)
+    (reached : a.phantom = false) (reached' : b.phantom = false) :
     (joinStates a b).vars = List.zipWith
       (fun v w => { joinMay v w with uninit := joinUninit v.uninit w.uninit }) a.vars b.vars := by
   unfold joinStates
-  simp [left, right]
+  simp [left, right, reached, reached']
 
 end MojoGrimoire.Check

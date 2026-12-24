@@ -23,7 +23,7 @@ def Ends (ret : Result → Array Value → Prop) : Signal → Machine → Prop
   | .returned r, m => m.deferred = [] ∧ ret r m.store
   | .error .outOfFuel, _ | .error .indexOutOfBounds, _ | .error .negativePower, _
   | .error (.raised _), _ | .outside _, _ => True
-  | .error (.stuck _), _ | .error (.noValueAt ..), _ | .error (.exited _), _ | .exited _, _ | .raised _, _ => False
+  | .error (.stuck _), _ | .error (.noValueAt ..), _ | .error (.exited _), _ | .exited _, _ | .raised .., _ => False
 
 /-- A postcondition for a `return` can forget details. -/
 theorem Ends.mono {ret ret' : Result → Array Value → Prop} (imp : ∀ r store, ret r store → ret' r store) :
@@ -39,7 +39,7 @@ def Writable (m : Machine) : Prop := m.book.readOnly = []
 
 /-- A signal that a part of a program catches and goes on after. -/
 def Caught : Signal → Prop
-  | .returned _ | .raised _ => True
+  | .returned _ | .raised .. => True
   | _ => False
 
 /-- A successful computation gives a result and store satisfying the
