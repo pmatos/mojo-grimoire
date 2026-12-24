@@ -42,7 +42,8 @@ other types of tuples and `None`, which stands here for the type of the
 value `None`. A trait is no type of an element.
 `Optional[T]` names a type of optional values in the same way. Either may be
 the type of the elements of a list, an array or a view. `Dict[K, V]` names
-one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. A $`K` that cannot be the type
+one of dictionaries, `Set[K]` one of sets, and `Variant[A, B]` one of variants. `StaticTuple[T, 3]` and `IndexList[3]` name one of static
+tuples, whose elements `staticElement` allows. A $`K` that cannot be the type
 of a key (`keyTy`) is a `typeMismatch` wherever the type is written.
 :::
 
@@ -52,7 +53,8 @@ type of tuples that it writes and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
-so are those of vectors, and `Slice`, after the type of its parts.
+so are those of vectors, and `Slice`, after the type of its parts. The call `Array[T, n]()` declares the type of
+its elements.
 :::
 
 ```pins
@@ -68,7 +70,7 @@ MojoGrimoire.Parse.tupleWriter 10572961966328497560
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 
-MojoGrimoire.Parse.Ty.withTuples 5562158748586416608
+MojoGrimoire.Parse.Ty.withTuples 16367647063547768842
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -78,9 +80,9 @@ MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
-MojoGrimoire.Parse.programTuples 3764563751869752364
+MojoGrimoire.Parse.programTuples 10112494401455085214
 
-MojoGrimoire.Parse.declareTuple 8195359064700480084
+MojoGrimoire.Parse.declareTuple 14436053410385869894
 
 MojoGrimoire.Parse.writtenTuples 16442205302628422366
 

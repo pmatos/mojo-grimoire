@@ -22,7 +22,7 @@ def genericOf? (s : Name) : Option Name :=
 
 /-- The generic types that hold a hash table, the pairs of one, the hash of a
 value and the search for a value in another, with the number of their arguments. -/
-def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1)]
+def libraryGenerics : List (Name × Nat) := [("Dict", 2), ("DictEntry", 2), ("Set", 1), ("Hasher", 1), ("Contains", 2), ("SetLiteral", 1), ("StaticTuple", 2), ("IndexList", 1)]
 
 /-- The number of the arguments of the generic type `g`, if it is one of
 `libraryGenerics`. -/
@@ -35,7 +35,8 @@ def libraryTakes (g : Name) (n : Nat) : Bool := libraryArity g == some n || g ==
 /-- Whether `s` names one of `libraryGenerics` applied to its arguments. -/
 def isLibraryName (s : Name) : Bool :=
   (s.startsWith "Dict[" || s.startsWith "DictEntry[" || s.startsWith "Set[" || s.startsWith "Hasher[" ||
-    s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Variant[") &&
+    s.startsWith "Contains[" || s.startsWith "SetLiteral[" || s.startsWith "Variant[" ||
+    s.startsWith "StaticTuple[" || s.startsWith "IndexList[") &&
     s.endsWith "]"
 
 /-- The types that `MojoGrimoire.Parse.inputLibrary` declares under a name that
@@ -102,7 +103,7 @@ def libraryHelpers : List Name :=
 library declares, one declaration for each type of the elements (#1891). -/
 def listFunctions : List Name :=
   ["listFilled", "listReserved", "listMoved", "listSum", "listAdd", "listProduct", "listRepeat",
-   "listFind", "listEach", "listEachRead", "arrayFilled"]
+   "listFind", "listEach", "listEachRead", "arrayFilled", "arrayDefault", "arrayBuilt"]
 
 /-- The name of the method that makes an array of `n` elements of a list
 that holds as many, and moves none. -/

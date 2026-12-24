@@ -23,8 +23,7 @@ made. A variable of the running program has no value there.
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`. The arguments of an array's type are its elements, unless
-one is given by name.
+`noMatchingInit`. The type of an array is constructed by its own constructors.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
@@ -59,7 +58,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 16463636103739306670
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 7831230348631474544
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 

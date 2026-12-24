@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Range
+import MojoGrimoire.Parse.StaticTuples
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
@@ -78,7 +78,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     let ⟨p', t, _⟩ := inferBase prog env p
-    ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
+    memberPlace prog p' t f
   | .index p i =>
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
@@ -217,7 +217,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := env.structSlice prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    if let some r := variantCall? prog p' pt m typed then r else
+    if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
     let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
     if m != pointerMaker && (textMethod pt m || getter.isSome) then
@@ -266,7 +266,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
   | .list t es =>
     let t := env.collectionType prog true t
-    if let some r := appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
+    if let some r := staticCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u

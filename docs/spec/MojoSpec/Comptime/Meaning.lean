@@ -37,7 +37,8 @@ an error.
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
 constant is a constant: `N.x` makes a value of the field alone, so `N` need not
-be copied.
+be copied. The number of elements in `Array[T, n]`, `StaticTuple[T, n]` and
+`IndexList[n]` is a constant.
 :::
 
 :::readable MojoGrimoire.Comptime.meaningStep MojoGrimoire.Comptime.tyStep
@@ -69,7 +70,7 @@ MojoGrimoire.Comptime.headOf 17682802552757261879
 
 MojoGrimoire.Comptime.memberMeaning 7566845523613508169
 
-MojoGrimoire.Comptime.knownStep 5665861325486118787
+MojoGrimoire.Comptime.knownStep 18162381128030399088
 
 MojoGrimoire.Comptime.meaningStep 10763275435655861045
 

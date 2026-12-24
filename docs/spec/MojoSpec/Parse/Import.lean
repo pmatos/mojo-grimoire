@@ -21,7 +21,9 @@ $$`\begin{array}{lcl}
 
 An import stands among the declarations of a file. It may name `Hasher`,
 `Hashable` and `hash` of the module `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`.
+`std.collections`, and `DictEntry` of `std.collections.dict`. `Variant`,
+`StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
+`variant`, `static_tuple` and `index`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing` and
@@ -71,7 +73,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 4216684889742270452
+MojoGrimoire.Parse.importable 14882262756767955682
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

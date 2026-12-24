@@ -14,7 +14,9 @@ open MojoSpecSite
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
-variant. A struct of
+variant. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+`IndexList[3, int64]`. Inside another type, their number is written with its
+type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
 `Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
 starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
@@ -53,7 +55,7 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 12974125050994334736
+MojoGrimoire.Parse.structText 12617381323136585855
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -69,11 +71,11 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 6198844935340868840
+MojoGrimoire.Parse.reprSource 8822457916186963721
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
-MojoGrimoire.Parse.representable 15460287233251110117
+MojoGrimoire.Parse.representable 8966041879067596518
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 

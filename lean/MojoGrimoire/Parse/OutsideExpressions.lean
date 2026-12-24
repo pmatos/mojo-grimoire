@@ -164,6 +164,12 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   (found <|> turnsOutside true m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
 
+/-- What is outside the subset in the call of `f` with `n` arguments: a static
+tuple made from nothing or from another number of values than it has elements,
+of which some hold nothing (#2060). -/
+def staticOutside (f : Name) (n : Nat) : Option String :=
+  if isStaticTupleName f && n != 1 then some "a `StaticTuple` with elements that hold no value" else none
+
 /-- A pointer in a tuple or in an optional value is outside the subset
 (#1822): the text that names such a type hides what the pointer may point to. -/
 def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
@@ -255,7 +261,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let sig := if (env.lookup f).isSome then none else (callSig sc.prog f).toOption
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
-    (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
+    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>

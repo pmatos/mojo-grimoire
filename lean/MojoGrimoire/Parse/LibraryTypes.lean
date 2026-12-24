@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
+import MojoGrimoire.Parse.StaticTupleTypes
 import MojoGrimoire.Parse.TextTypes
 import MojoGrimoire.Parse.VariantTypes
 import MojoGrimoire.Parse.VectorTypes
@@ -25,6 +26,8 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Variant", ts => variantDecl prog s ts
+  | some "StaticTuple", [t, n] => (typeNumber? n).bind (staticTupleDecl prog s t)
+  | some "IndexList", [n] => (typeNumber? n).bind (indexListDecl s)
   | some "Hasher", [] => hasherDecl
   | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
@@ -38,6 +41,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "Dict", [k, v] => dictParts k v
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
   | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
+  | some "IndexList", [n] => ((typeNumber? n).map (staticTupleName "Int")).toList
   | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
   | _, _ => []
 

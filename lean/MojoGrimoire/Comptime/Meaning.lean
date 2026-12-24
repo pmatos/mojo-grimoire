@@ -223,6 +223,19 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
               | some k => pure (some (Meaning.type (.array t k.toNat), rest))
               | none => pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
+          | "StaticTuple", [(_, t), (_, n)] => do
+            let .type t ← r.meaning sc .unknown t | notType sc t
+            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
+            let k ← match (plainNorm e).int? with
+              | some k => pure k.toNat
+              | none => sizeOf e
+            pure (some (Meaning.type (appliedTy h [t, literalTy k]), rest))
+          | "IndexList", [(_, n)] => do
+            let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
+            let k ← match (plainNorm e).int? with
+              | some k => pure k.toNat
+              | none => sizeOf e
+            pure (some (Meaning.type (appliedTy h [literalTy k]), rest))
           | _, _ => pure none
         | none, _ => pure none
         | some m, rest => pure (some (← force r sc m, rest))

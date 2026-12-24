@@ -40,6 +40,11 @@ value of a new variant may be named, `value=x`. A name that no initializer has
 is an argument too many.
 :::
 
+:::readable MojoGrimoire.Parse.staticValues
+*Rule: arguments of a static tuple.* The one value for all elements of a new
+static tuple may be named, `fill=x`. Any other name is `noMatchingInit`.
+:::
+
 :::readable MojoGrimoire.Parse.atListField
 *Definition: a field of `List`.* After the prelude name `List`, a field is next when
 `.` and a name $`a` follow, and either `List` has no attribute $`a`, or $`a`
@@ -66,4 +71,6 @@ MojoGrimoire.Parse.appliedCallee 3395105416270465912
 MojoGrimoire.Parse.atVariantType 1739162804754270839
 
 MojoGrimoire.Parse.variantValues 1941355561996219395
+
+MojoGrimoire.Parse.staticValues 6523938117059805805
 ```

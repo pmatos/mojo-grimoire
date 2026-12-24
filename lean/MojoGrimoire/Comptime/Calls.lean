@@ -106,6 +106,9 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
         | some (.type t) => Print.tyText t
         | _ => ""
       return .method q (m ++ "[" ++ ", ".intercalate ts ++ "]") args
+    if !generic && m == "get" then if let [(_, e)] := brackets then
+      if let .value e _ ← r.meaning { sc with static := true } .int e then
+        return .method q (m ++ "[" ++ Print.exprText 0 e ++ "]") args
     -- The type of `q` matters where several methods have the name.
     let structs := ((← get).uncalled.filter (·.2.1 == m)).map (·.1)
     if !generic && structs.eraseDups.length < 2 then finish "" q args else

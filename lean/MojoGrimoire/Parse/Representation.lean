@@ -32,6 +32,15 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
     else if isVariantName s && depth ≥ 1 then
       some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
+    else if isIndexListName s then do
+      let [n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+    else if isStaticTupleName s then do
+      let [t, n] ← appliedArguments prog s | none
+      let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
+      pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
     else if isTupleName s || isOptionalName s || isVariantName s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
       let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant" else namedInModule depth "std.collections.optional" "Optional"
@@ -148,6 +157,14 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
     else if let some ts := variantTypes? prog t then
       pure (reprVariantSource head ts.length, parts ts)
+    else if isIndexListName s then pure (s!"
+def F(x: T) -> String:
+    return \"{head}(\" + String(x) + \")\"
+", [])
+    else if isStaticTupleName s then
+      let [t, n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
     else if isTupleName s then
       let ts ← appliedArguments prog s
       pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),
@@ -172,7 +189,7 @@ def representable (prog : Program) : Nat → Ty → Bool
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
-      else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
+      else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u
       else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true
 

@@ -14,7 +14,8 @@ open MojoSpecSite
 *Definition: the types of dictionaries, sets and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). `Set[T]` is the type of sets. `Variant[T, U]`,
-the type of variants, takes any number of types but none (`libraryTakes`). The other kinds of types serve only the
+the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
+take the number of their elements. The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one. Another, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
@@ -74,9 +75,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 10798960352584966296
+MojoGrimoire.Core.libraryGenerics 17101561505893530813
 
-MojoGrimoire.Core.isLibraryName 17437823747265497196
+MojoGrimoire.Core.isLibraryName 17860705229031944885
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -102,7 +103,7 @@ MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 9116930797915943856
+MojoGrimoire.Core.listFunctions 13863737091576025597
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 

@@ -174,7 +174,7 @@ MojoGrimoire.Interp.elementsEqual 9391821137548418686
 
 MojoGrimoire.Interp.listArgs 4914360506276527144
 
-MojoGrimoire.Interp.listMethodRun 14910790171224831041
+MojoGrimoire.Interp.listMethodRun 7207321615160503428
 
 
 MojoGrimoire.Interp.newLength 8366484751166757212

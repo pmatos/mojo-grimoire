@@ -31,7 +31,7 @@ type may have members after its brackets, as in `Box[Int].T`.
 
 :::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
 *Rule: types that need an import.* `Set[K]` is a type of sets,
-`Variant[A, B]` one of variants, and
+`Variant[A, B]` one of variants, `StaticTuple[T, 3]` and `IndexList[3]` one of static tuples, and
 `DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
 imports the name. In any other file it is a type of that name that the
 program declares, or none, although the program may have such values. The
@@ -78,11 +78,11 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 6688993760496639409
+MojoGrimoire.Parse.appliedPlace 17525054967193225935
 
 MojoGrimoire.Parse.called 11689167315280487961
 
-MojoGrimoire.Parse.importedGenerics 12971085074533169991
+MojoGrimoire.Parse.importedGenerics 12766857098833038132
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 

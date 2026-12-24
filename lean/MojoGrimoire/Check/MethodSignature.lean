@@ -156,7 +156,7 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "$intoIter", _ =>
     some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
   | "$takeFirst", _ => some ⟨some self, [], t, none, false⟩
-  | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "$build", _ | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
   | "extend$view", _ =>
     some ⟨some self, [⟨.read, "other", .listIter t (.view .inferred)⟩], .noneType, none, false⟩

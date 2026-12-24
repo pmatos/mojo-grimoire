@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: calling a method.* In a call of a static method on a struct
 without brackets, `Box.make(4)`, the parameters of the struct come from the
 arguments. A member of a type that is itself a type constructs a value when it
-is called, as in `Self.T()`.
+is called, as in `Self.T()`. The index in `t.get[i]()` of a static tuple is a
+constant.
 :::
 
 :::readable MojoGrimoire.Comptime.sameType
@@ -38,7 +39,7 @@ MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
 MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.methodCall 18039768024847145688
+MojoGrimoire.Comptime.methodCall 14213238427659805930
 
 MojoGrimoire.Comptime.methodStep 8442296851327400843
 

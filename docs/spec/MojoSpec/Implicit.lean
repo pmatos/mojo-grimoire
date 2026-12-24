@@ -10,6 +10,7 @@ import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
 import MojoSpec.Parse.DictSource
 import MojoSpec.Parse.DictTypes
+import MojoSpec.Parse.StaticTupleTypes
 import MojoSpec.Parse.VariantTypes
 import MojoSpec.Parse.SetSource
 import MojoSpec.Parse.LibraryTypes
@@ -37,6 +38,7 @@ import MojoSpec.Parse.FunctionDefaults
 import MojoSpec.Parse.Functions
 import MojoSpec.Parse.DictLoops
 import MojoSpec.Parse.DictValues
+import MojoSpec.Parse.StaticTuples
 import MojoSpec.Parse.VariantValues
 import MojoSpec.Parse.Iterators
 import MojoSpec.Parse.IteratorCalls
@@ -126,6 +128,8 @@ explicit, so that the later chapters see only programs that write them out.
 
 {includeReadable "." MojoGrimoire.Parse.VariantTypes "Declaring the types of variants" MojoSpec.Parse.VariantTypes (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.StaticTupleTypes "What static tuples have" MojoSpec.Parse.StaticTupleTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
@@ -175,6 +179,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.DictValues "Dictionary and set literals" MojoSpec.Parse.DictValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.VariantValues "Reading and asking variants" MojoSpec.Parse.VariantValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.StaticTuples "Making and asking static tuples" MojoSpec.Parse.StaticTuples (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Iterators "Loops over iterators of iterators" MojoSpec.Parse.Iterators (level := 1)}
 

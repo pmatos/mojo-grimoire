@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
@@ -259,7 +260,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t.toExpr with
       | .place (.var f) => trailers n (.expr (.call f args))
       | c@(.place (.field p m)) =>
-        trailers n (.expr (if (isVectorMethod m || isVariantMethod m) && m.endsWith "]" then .method p m args else .callValue .unknown c args))
+        trailers n (.expr (if (isVectorMethod m || isVariantMethod m || isStaticMethod m) && m.endsWith "]" then .method p m args else .callValue .unknown c args))
       | c => trailers n (.expr (.callValue .unknown c args))
     else pure t
 
@@ -314,10 +315,21 @@ def primary (fuel : Nat) : P Term :=
         | args =>
           return .expr (.listInit t args)
       if x == "Variant" && (← appliesHere x) && (← peek2) == some (.sym "(") then fail "a variant without its types"
+      if x == "StaticTuple" && (← appliesHere x) && (← peek2) == some (.sym "(") then
+        let _ ← next
+        expectSym "("
+        return .expr (.call (noMatchName x) ((← argList n).map (splitKeyword · |>.2)))
+      if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x && (← peek2) == some (.sym "(") then
+        let _ ← next
+        expectSym "("
+        let es ← exprList n ")"
+        return .expr (.list (appliedTy "IndexList" [literalTy es.length]) es)
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
         if ← atVariantType then return .expr (typeValue t)
+        if (x == "StaticTuple" || x == "IndexList") && (← atSym ".") then return .place (.var (Print.tyText t))
         expectSym "("
+        if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← argList n)))
         if x == "Variant" then return .expr (.list t (← variantValues (← argList n)))
         return .expr (.list t (← exprList n ")"))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then

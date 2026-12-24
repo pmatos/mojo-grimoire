@@ -287,7 +287,7 @@ def listMethodRun (equal : Bool → Ty → Side → Side → EvalM Bool) (drop :
     writeRef r (.list (es.set i v) cap)
     drop old
     pure (.value .none)
-  | "extend$int", [v] => listMethodOn r es cap "append" [v]
+  | "$build", [v] | "extend$int", [v] => listMethodOn r es cap "append" [v]
   | m, [k] =>
     if m == "extend" || extendsBySpan m then do
       let .list other _ := k | stuck "extend needs a list or an array"

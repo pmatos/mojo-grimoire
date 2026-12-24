@@ -14,12 +14,12 @@ open MojoSpecSite
 *Definition: the library types of a program.* A program declares each type
 of dictionaries that it uses, after the type of its pairs, each type of sets, and the
 type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
-A type of vectors is declared once.
+A type of vectors is declared once, and so is one of static tuples.
 :::
 
 ```pins
 
-MojoGrimoire.Parse.libraryDecl 1329340115642546468
+MojoGrimoire.Parse.libraryDecl 8938023669446273202
 
-MojoGrimoire.Parse.libraryParts 81842932125855330
+MojoGrimoire.Parse.libraryParts 12975080503880352333
 ```

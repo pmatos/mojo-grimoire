@@ -53,6 +53,12 @@ def variantValues (args : List Expr) : P (List Expr) := do
     fail "a variant made from another variant or by a function"
   pure (values ++ [.int 0])
 
+/-- The arguments `args` of the construction of a static tuple (#2060), whose
+one value may be given by its name, `fill`. No initializer has another name. -/
+def staticValues (args : List Expr) : P (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
+
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
 augmented or not, follows. -/

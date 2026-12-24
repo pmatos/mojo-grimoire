@@ -104,7 +104,7 @@ def tyText : Ty → String
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
       if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change

@@ -36,6 +36,12 @@ def State.sizeValue (st : State) (k : Nat) : Expr :=
   | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
   | none => .int k
 
+/-- The arguments of the generic type `g` in the type `u`, if it applies `g`. -/
+def writtenArguments (g : Name) (u : Ty) : List Ty :=
+  match writtenTy u with
+  | .fn us r _ => if appliedGeneric? r == some g then us.toList.map (·.2.2) else []
+  | _ => []
+
 mutual
 /-- Compares the type `p` of a parameter of a call with the type `u` of its
 argument, and gives what this tells of the open parameters. `structs` and
@@ -46,10 +52,17 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
     | .list p, .list u => matchTy st n p u f
     | .array p k, .array u k' => if k == k' then matchTy st n p u f else f
     | .struct s, u =>
-      if f.names.contains (paramName s) then f.add (paramName s) (.type (settledTy u)) else
+      if f.names.contains (paramName s) then
+        f.add (paramName s) (((typeNumber? u).map fun k => .value (st.sizeValue k) .int).getD (.type (settledTy u))) else
       match nameParts s, u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
+      | some ("StaticTuple", [.brackets [(_, t), (_, k)]]), u => match writtenArguments "StaticTuple" u with
+        | [t', k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) (matchArg st n t (.type t') f)
+        | _ => f
+      | some ("IndexList", [.brackets [(_, k)]]), u => match writtenArguments "IndexList" u with
+        | [k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
+        | _ => f
       | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
         | some (s, params) =>
           if s != h then f else

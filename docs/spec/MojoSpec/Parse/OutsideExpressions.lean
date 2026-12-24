@@ -57,6 +57,12 @@ declaration tells which elements it may show. So is a conditional expression
 one of whose values is a view.
 :::
 
+:::readable MojoGrimoire.Parse.staticOutside
+*A static tuple with holes.* A `StaticTuple` made from nothing, or from
+another number of values than it has elements, is outside the subset: some
+of its elements hold no value.
+:::
+
 :::readable MojoGrimoire.Parse.outsideHeldPointer MojoGrimoire.Parse.hidesPointer MojoGrimoire.Parse.outsideAnyPointer MojoGrimoire.Parse.pointsAnywhere MojoGrimoire.Parse.endShows MojoGrimoire.Parse.TyEnv.pointersOutside MojoGrimoire.Parse.TyEnv.pointerArgOutside
 *Pointers outside the subset.* A pointer in a tuple or in an optional value is
 outside the subset. So is a pointer with an origin of any value, such as
@@ -115,7 +121,7 @@ MojoGrimoire.Check.resolveMethodArgs 2868894479248901823
 
 MojoGrimoire.Parse.collectionApplication 2960108313166383729
 
-MojoGrimoire.Parse.primary 12014102865665192493
+MojoGrimoire.Parse.primary 6778408009033189959
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 
@@ -125,7 +131,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 7677448939620533676
 
-MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
+MojoGrimoire.Parse.Expr.typedOutside 11348548237295410914
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 
@@ -161,4 +167,5 @@ MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
 
 MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
 
+MojoGrimoire.Parse.staticOutside 7632616465781930213
 ```
