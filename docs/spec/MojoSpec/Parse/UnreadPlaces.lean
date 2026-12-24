@@ -35,4 +35,16 @@ once.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.settableIndex? 4300018748773657340
+
+MojoGrimoire.Parse.fitsIndex 3858483482082645616
+
+MojoGrimoire.Parse.unreadPlace? 14263400293689865196
+
+MojoGrimoire.Parse.namedPlace? 1658973897627583605
+
+MojoGrimoire.Parse.unreadIndex 18277375836825008411
+
+MojoGrimoire.Parse.unreadName 3507156048029463292
 ```

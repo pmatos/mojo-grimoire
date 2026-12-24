@@ -46,7 +46,7 @@ it. The comparisons can be called by name too, also on an array.
 :::
 
 ```pins
-MojoGrimoire.Parse.TyEnv.listMethodCall 7363104432786367010
+MojoGrimoire.Parse.TyEnv.listMethodCall 3907366329567575981
 
 MojoGrimoire.Parse.TypedArg 5473650941349002676
 
@@ -57,4 +57,10 @@ MojoGrimoire.Parse.innermost 9730581366507969571
 MojoGrimoire.Parse.TyEnv.listFunction 9189389649239117289
 
 MojoGrimoire.Parse.TyEnv.listOperation 11518089117560115824
+
+MojoGrimoire.Parse.comparison? 5783590363698943901
+
+MojoGrimoire.Parse.walked 6641147812838542841
+
+MojoGrimoire.Parse.TyEnv.sequenceComparison 7253664928850267295
 ```

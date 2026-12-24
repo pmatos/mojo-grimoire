@@ -75,7 +75,7 @@ on how many bounds the call gives.
 :::
 
 ```pins
-MojoGrimoire.Parse.listSource 16772024917102559943
+MojoGrimoire.Parse.listSource 1556618497989128073
 
 MojoGrimoire.Parse.filledSource 4462184482140493363
 
@@ -100,4 +100,12 @@ MojoGrimoire.Parse.findSource 2410824155812231024
 MojoGrimoire.Parse.eachSource 4833745432519421357
 
 MojoGrimoire.Parse.madeArraySource 7216008883491795324
+
+MojoGrimoire.Parse.compared 16338369064656323977
+
+MojoGrimoire.Parse.equalSource 6583480611510640073
+
+MojoGrimoire.Parse.equalArraySource 1108633205900802164
+
+MojoGrimoire.Parse.beforeArraySource 476395000091084949
 ```
