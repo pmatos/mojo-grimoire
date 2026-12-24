@@ -71,19 +71,6 @@ def declaredClaims (r : Reader) (key : Name) (sig : CtSig) (bound outer : List (
     conditionClaim c
   pure (← withFacts sc claims).facts
 
-/-- The claims that hold in the types of a signature: `facts`, and those of its
-own `where` in `sig`, the signature of the declaration `key` (`names` are in scope). One with an
-error tells nothing here, since `declaredClaims` reports it. -/
-def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (sig : CtSig)
-    (facts : List Claim := []) : M (List Claim) := do
-  if sig.claims.isEmpty then return facts
-  let sc : Scope := { names, within := declScope key, static := true, facts }
-  let extra := (← get).extra
-  let claims ← sig.claims.mapM fun c =>
-    caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
-  modify fun st => { st with extra }
-  pure (← withFacts sc claims.flatten).facts
-
 /-- Declares a function that holds the statements that check what stands in no
 body, if there are any, next in the order of the program. They are of the
 declaration `owner`, which names the function when it is of a file that the
@@ -299,13 +286,24 @@ def declared (r : Reader) : M Program := do
       let some sd := source.structs[i]? | pure ()
       let names := [("Self", Meaning.type (.struct sd.name))]
       let (outer, ms) := (owns[i]?).getD ([], [])
+      -- What a trait gives its parameters, and what a struct takes from it.
+      let given := source.defaults.filterMap fun (x, _) =>
+        if sd.trait && x.startsWith (sd.name ++ ".") then some (x, x, (defaultParams source x).1) else none
+      order := order ++ (← ordered do
+        if !given.isEmpty then
+          -- In a trait, `Self` is any type that has the trait.
+          let self := boundedType (← get).out sd.name "Self" [sd.name]
+          modify fun st => { st with out := { st.out with structs := st.out.structs ++ [self] } }
+          for (x, key, ps) in given do copyDefaults r key x ps [("Self", .type (.struct self.name))] true
+        for (x, key, ps) in if sd.trait then [] else inheritedKeys source sd do copyDefaults r key x ps names true
+        declareChecks)
       unless sd.trait do
         let sig := (signature? source sd.name).getD {}
         order := order ++ (← ordered do
           declaredConstants r (some sd.name) names fun _ => true
           declaredPromises r sd
-          for x in (source.defaults.map (·.1) ++ source.markers.map (·.1) ++ source.decorators.map (·.1)).eraseDups do
-            if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x names)
+          for x in declaredKeys source do
+            if x == sd.name || x.startsWith (sd.name ++ ".") then copyDefaults r x x (defaultParams source x).1 names true)
         let facts ← declaredClaims r sd.name sig outer [] []
         for (fd, k) in sd.replacedInits.zipIdx do
           if fd.name == "__init__" then body (.replaced i k) fd names facts []
@@ -322,7 +320,7 @@ def declared (r : Reader) : M Program := do
       let facts ← declaredClaims r o.key o.sig o.params [] [] o.source.params
       let nth (fds : List FunDecl) (y : Name) := (fds.take i).countP (·.name == y)
       copyDefaults r (overloadName o.source.name (nth source.funs o.source.name))
-        (overloadName o.name (nth (← get).out.funs o.name)) o.params
+        (overloadName o.name (nth (← get).out.funs o.name)) o.source.params o.params true
       order := order ++ (← ordered declareChecks)
       body (.func i) o.source o.params facts (o.params.map (·.1))
       order := order ++ [d]
@@ -344,9 +342,9 @@ def withStrings (prog : Program) : Program :=
 
 /-- The first error of the program `source` that its declarations have, for
 all values of their parameters: one of the types, or else one of what each
-path does with its variables. Otherwise what is known of its conditions.
+path does with its variables. Otherwise what the pass found, such as what is known of its conditions.
 `uncovered` finds a construct outside the subset. -/
-def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop (List (Nat × Option Bool)) := do
+def checkDeclared (uncovered : Program → Option String) (source : Program) : Except Stop State := do
   let (prog, st) ← (declared (reader readerFuel)).run { source, checking := true }
   if let some what := uncovered (withStrings prog) then throw (.outside what)
   let terms := inferRaw (withStrings prog)
@@ -355,15 +353,16 @@ def checkDeclared (uncovered : Program → Option String) (source : Program) : E
     let (reached, kept) := flowPart terms st.unchosen
     checkFlow reached false (missing.filter (kept ·.decl))
   checks.mapError fun r => .rejected (unmarked st.marks r)
-  pure st.decided
+  pure st
 
 /-- The program without compile-time code that runs as `source` does, where
 `uncovered` finds a construct outside the subset. -/
 def expand (uncovered : Program → Option String) (source : Program) : Except Stop Program := do
   let source := numbered source
-  let decided ← checkDeclared uncovered (withOpened source)
-  let (prog, _) ← (reached (reader readerFuel)).run
-    { source := withOpened (withDefaults source), checking := false, decided }
+  let found ← checkDeclared uncovered (withOpened source)
+  let (prog, st) ← (reached (reader readerFuel)).run
+    { source := withOpened (withDefaults source), checking := false, decided := found.decided, viaTrait := found.viaTrait }
+  if let some r := usedMark prog st.marks then throw (.rejected r)
   if let some what := uncovered prog then throw (.outside what)
   if prog.structs.any (writesNoName prog) then throw (.outside "a struct that writes its name with a parameter that has no text")
   pure prog

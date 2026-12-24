@@ -32,6 +32,21 @@ that of its parent, breaks a rule of a declared trait too, so its three
 messages have the class `traitConformance`
 ([the rule](../../tests/sweep/conditional-conformance/README.md#rule)).
 
+A list may also opt out of a trait, `not K` (#2051). A list that names a
+trait and opts out of it or of a parent it needs, that opts out of one
+twice, or that writes `not` where it has no meaning, breaks the same rule,
+so its eight messages are `traitConformance`. So is "cannot synthesize move
+constructor because field 'F' has non-movable and non-implicitly-copyable
+type 'T'": the struct conforms to `Movable`, by default, and cannot. A name
+in `not K` that is no trait keeps the class of any unknown name. The errors
+of `@explicit_destroy`, a decorator with a wrong argument or on a struct
+that is `Deinitable`, are `invalidDecorator`
+([the rule](../../tests/sweep/explicit-destruction/README.md#rule)).
+
+A struct that declares a copy or move initializer of its own beside
+`TrivialRegisterPassable`, or a move initializer beside `RegisterPassable`,
+is a `traitConformance` too (#2051).
+
 `TrivialRegisterPassable` sets two rules on a declaration, which the pin
 reports where it resolves the struct, as errors of its parse phase:
 
@@ -60,3 +75,13 @@ Where these errors come among the others of a declaration is in
 Rejected: one class per message, and two classes, one for a missing
 requirement and one for `TrivialRegisterPassable`'s rules (the human's
 ruling).
+
+Two traits that each give a default for one method, or for one `comptime`
+member, leave a struct with no choice between them, so "trait method
+requirement 'f' has conflicting default implementations in 'P' and 'Q'" and
+its form for a member are `traitConformance`: the struct lacks a member of
+its own (#2057,
+[the rule](../../tests/sweep/trait-inheritance/README.md#rule)). A trait that
+inherits a struct is `traitConformance` as a struct that does is. "cannot
+bind type 'M' to trait 'Copyable'" is `typeMismatch`, the class of a type
+argument that does not meet its bound.

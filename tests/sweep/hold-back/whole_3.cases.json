@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "k_clobber", "statements": ["from std.benchmark import clobber_memory\n\n\ndef main() raises:\n    var xs = [1]\n    clobber_memory()\n    print(xs)\n    clobber_memory(1)"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'clobber_memory': unexpected argument"},
+{"name": "k_clobber2", "statements": ["from std.benchmark import clobber_memory\n\n\ndef main() raises:\n    var xs = [1]\n    clobber_memory()\n    print(xs)"], "outcome": "finished", "stdout": ["[1]"]}
+]}

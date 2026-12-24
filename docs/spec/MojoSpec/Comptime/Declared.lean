@@ -16,6 +16,14 @@ is known to hold, and in the other its opposite. After `comptime assert c`, `c`
 is known. Where `conforms_to(T, K)` is known, `T` has what `K` promises.
 :::
 
+:::readable MojoGrimoire.Comptime.signatureFacts
+*Rule: claims in a signature.* The types of a signature may need the claims
+that the `where` after it makes: the result of
+`def f[n: Int]() -> S[n] where n > 0` may be an `S[n]` that needs `n > 0`.
+Those of a struct are known in the types of its fields and in the signatures
+of its methods.
+:::
+
 :::readable MojoGrimoire.Comptime.errorStmt MojoGrimoire.Comptime.inOtherFile MojoGrimoire.Comptime.visitedType MojoGrimoire.Comptime.declaredStep MojoGrimoire.Comptime.declaredBlock
 *Rule: compile-time statements in a declaration.* A body is checked once, for
 all values of its parameters. Both branches of a `comptime if` must be valid,
@@ -32,13 +40,13 @@ MojoGrimoire.Comptime.widen 8705453441604879001
 
 MojoGrimoire.Comptime.withFacts 16323363837926962858
 
-MojoGrimoire.Comptime.conditionClaim 428247077656817201
+MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 
 MojoGrimoire.Comptime.errorStmt 1357262150539369039
 
 MojoGrimoire.Comptime.visitedType 14615814120556870511
 
-MojoGrimoire.Comptime.declaredStep 10680884531203741620
+MojoGrimoire.Comptime.declaredStep 6902766704232818722
 
 MojoGrimoire.Comptime.declaredBlock 3236336531403964958
 

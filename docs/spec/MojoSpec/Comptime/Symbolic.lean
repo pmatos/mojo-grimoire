@@ -16,15 +16,13 @@ file. Those of a constant, of a parameter and of a claim stand where the
 declaration does.
 :::
 
-:::readable MojoGrimoire.Comptime.unknownParams MojoGrimoire.Comptime.declaredClaims MojoGrimoire.Comptime.signatureFacts
+:::readable MojoGrimoire.Comptime.unknownParams MojoGrimoire.Comptime.declaredClaims
 *Rule: parameters and claims of a declaration.* A parameter in brackets needs a
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
 parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold,
-and so they are in the types of the signature itself, whose result may be an
-`S[n]` that needs the claim that the `where` after it makes. Those of a struct
-are known in the types of its fields and in the signatures of its methods.
+and so they are in the signature itself.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -55,9 +53,6 @@ compile-time code.
 :::
 
 ```pins
-MojoGrimoire.Comptime.signatureFacts 17738431650009342090
-
-
 MojoGrimoire.Comptime.addError 14881037303580076214
 
 MojoGrimoire.Comptime.declareChecks 695390271135727560
@@ -82,11 +77,11 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 15648330851003187425
+MojoGrimoire.Comptime.declared 7769396270771022022
 
-MojoGrimoire.Comptime.checkDeclared 8052666155140943321
+MojoGrimoire.Comptime.checkDeclared 614082195418167239
 
-MojoGrimoire.Comptime.expand 17516817303307366975
+MojoGrimoire.Comptime.expand 17709519604320881024
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
