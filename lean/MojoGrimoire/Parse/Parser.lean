@@ -113,17 +113,6 @@ def functionTrait : Ty → Name
       (if r == .noneType then "" else " -> " ++ Print.tyText r)
   | t => Print.tyText t
 
-/-- The generic types that the parser reads applied to type arguments
-(`appliedTy`), beside `List` and `Array`. -/
-def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
-
-/-- Whether `s` is such a type where the parser stands: also one of
-`libraryGenerics` in the library's own text. -/
-def appliesHere (s : Name) : P Bool := do
-  let st ← get
-  pure (if importedGenerics.contains s then st.imports.contains s
-    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
-
 /-- A bare type name, before declarations and local bindings are
 resolved. A type used as an operand has the same spelling. -/
 def namedType : Name → Ty
@@ -331,7 +320,14 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
           return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
+        if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
+          -- A size that is no literal is an expression.
+          match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
+          | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
+          | _ => pure ()
+          return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
+        if s == "Variant" then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with
         | .ok (v, st) => set st; return v.ty
