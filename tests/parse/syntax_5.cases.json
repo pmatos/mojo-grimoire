@@ -19,7 +19,7 @@
 {"name": "syntax_prose_ic_c1y_c2e", "statements": ["def main():\n    if (1 +):\n        pass\n    elif nosuch:\n        pass\n    else:\n        pass\n    pass"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_if_c1_b1", "statements": ["def main():\n    if (1 +):\n        print(1 +)\n    elif True:\n        pass\n    else:\n        pass\n    pass"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_if_c1_c2", "statements": ["def main():\n    if (1 +):\n        pass\n    elif (1 +):\n        pass\n    else:\n        pass\n    pass"], "line": 2, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_if_b1_c2", "statements": ["def main():\n    if True:\n        print(1 +)\n    elif (1 +):\n        pass\n    else:\n        pass\n    pass"], "excused": "#1600", "line": 4, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_if_b1_c2", "statements": ["def main():\n    if True:\n        print(1 +)\n    elif (1 +):\n        pass\n    else:\n        pass\n    pass"], "line": 4, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_wc_c1y_b1e", "statements": ["def main():\n    while (1 +):\n        print(nosuch)\n    else:\n        pass"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_wc_c1y_b3e", "statements": ["def main():\n    while (1 +):\n        pass\n    else:\n        print(nosuch)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_fc_c1y_b1e", "statements": ["def main():\n    for i in (1 +):\n        print(nosuch)\n    else:\n        pass"], "line": 2, "diagnostic": "unexpected token in expression"},
