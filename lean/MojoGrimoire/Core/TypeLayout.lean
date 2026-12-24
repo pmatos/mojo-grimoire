@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.Layout
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Core.Program
+import MojoGrimoire.Core.Quick.Slice
 
 /-!
 The byte layout of each type (#1903): how many bytes its values take, and

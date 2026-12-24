@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Integer
+import MojoGrimoire.Core.Quick.Integer
 import MojoGrimoire.Core.RangeType
 
 /-!
