@@ -15,12 +15,13 @@ open MojoSpecSite
 its hash table through operations that no program can name. Each reads its
 arguments and gives a value. A table is given as a list of `Int`s, a hash as
 the `Int` with its bits, and a pair by its position in the list of pairs.
-One more operation says whether a string is part of another.
+One more operation says whether a string is part of another, and one fails
+when the function around it is instantiated.
 :::
 
 ```pins
 
-MojoGrimoire.Check.tableCalls 18445759986183582194
+MojoGrimoire.Check.tableCalls 827346081815640050
 
 MojoGrimoire.Check.tableSig 9727464553859702798
 ```

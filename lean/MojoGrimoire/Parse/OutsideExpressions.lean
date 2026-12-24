@@ -88,6 +88,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
+    if isVariantName s && unmodelledVariantMembers.contains (m.takeWhile (· != '[')).toString then
+      some s!"the member `{m}` of a variant" else
     if (findStruct sc.prog s).any (·.statics.contains m) then
       some "a static method called through a value" else vectorMemberOutside s m
   | _ => none
@@ -187,6 +189,12 @@ def TypedScope.methodOutside (sc : TypedScope) (env : TyEnv) (p : Place) (m : Na
   let sig := t.bind fun u => (methodSig sc.prog u m args.length).toOption
   (found <|> turnsOutside true m <|> viewListOutside t m <|> sc.memberOutside t m true <|> sc.sliceOutside env p t m <|>
     checkArgs (sig.elim [] (·.params)), env.methodResult t sig args.length)
+
+/-- What is outside the subset in the call of `f` with `n` arguments: a static
+tuple made from nothing or from another number of values than it has elements,
+of which some hold nothing (#2060). -/
+def staticOutside (f : Name) (n : Nat) : Option String :=
+  if isStaticTupleName f && n != 1 then some "a `StaticTuple` with elements that hold no value" else none
 
 /-- A pointer in a tuple or in an optional value is outside the subset
 (#1822): the text that names such a type hides what the pointer may point to. -/
@@ -303,7 +311,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
+    (keywordName? f).map outsideKeyword <|> staticOutside f args.length <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>
