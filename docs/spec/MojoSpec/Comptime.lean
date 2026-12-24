@@ -24,6 +24,8 @@ import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Symbolic
 import MojoSpec.Comptime.Program
 import MojoSpec.Parse.BuildSource
+import MojoSpec.Parse.IntrinsicSource
+import MojoSpec.Comptime.Instructions
 import MojoSpec.Parse.DTypeSource
 import MojoSpec.Core.DType
 
@@ -101,6 +103,10 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Instructions "Bodies that depend on types" MojoSpec.Comptime.Instructions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.IntrinsicSource "What an instruction gives" MojoSpec.Parse.IntrinsicSource (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DTypeSource "The type DType" MojoSpec.Parse.DTypeSource (level := 1)}
 

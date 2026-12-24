@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Instructions
 import MojoGrimoire.Comptime.PrintedName
 import MojoGrimoire.Parse.DefaultValues
 
@@ -36,14 +37,17 @@ def calledByLanguage (m : Name) : Bool :=
   m.startsWith "__" || m == "write_to" || m == "write_repr_to" || m.startsWith "$"
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
-body once, for no call. A function that runs instructions of the machine has
-none to read. -/
+body once, for no call. A function that asks about the processor or runs an
+instruction of it gets its body here (`processorBody`), if the model has one. -/
 def addTask (t : Task) : M Unit := do
   let st ← get
+  if st.checking then return
   let f := t.source.name
-  if !st.checking && machineFunctions.contains f && st.source.imported.contains f then
-    outside s!"a call of `{f}` that is reached"
-  modify fun st => if st.checking then st else { st with pending := t :: st.pending }
+  let t ← if !((machineFunctions ++ layoutQuestions).contains f && st.source.imported.contains f) then pure t else
+    match processorBody st t.source t.names with
+    | some body => pure { t with source := { t.source with body } }
+    | none => outside s!"a call of `{f}` that is reached"
+  modify fun st => { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
 a stub for its body. -/
@@ -340,6 +344,7 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
+    if needsProcessor st names then throw (.rejected ⟨st.current, .failedEvaluation⟩)
     let (now, later) := st.pending.partition (·.slot.mayRun st.out names)
     if now.isEmpty then return
     set { st with pending := later }

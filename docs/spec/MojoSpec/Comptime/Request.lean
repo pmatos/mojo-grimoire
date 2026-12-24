@@ -23,8 +23,10 @@ parameters, whether or not the call runs. Errors that only values tell, such as
 a `comptime assert` that fails, are errors of reached code alone. Within a
 function they come in the order of the text, then those of what it calls,
 *the last call first*. The methods that the language itself calls, such as
-`write_to`, stand in every struct that is reached. A program that reaches a call
-of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
+`write_to`, stand in every struct that is reached. A function that
+asks about the layout of a type or runs an instruction of the machine gets its
+body for each set of values. A program that reaches an instruction that has no
+meaning here is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.isMadeInit MojoGrimoire.Comptime.countedKey MojoGrimoire.Comptime.declaredKeys MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
@@ -60,7 +62,7 @@ MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
 MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
 
-MojoGrimoire.Comptime.addTask 16390306097663966308
+MojoGrimoire.Comptime.addTask 2490696285524851686
 
 MojoGrimoire.Comptime.stub 7248453679469731017
 
@@ -90,7 +92,7 @@ MojoGrimoire.Comptime.mayCall 2684821139519972312
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 13548279519738447845
+MojoGrimoire.Comptime.drainFor 7512722856835985281
 
 MojoGrimoire.Comptime.defaultValue 11903944133940832853
 

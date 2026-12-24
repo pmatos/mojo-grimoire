@@ -42,11 +42,13 @@ that has no value, and before a claim that does not hold.
 those of its struct: `p.m[3](x)`.
 :::
 
-:::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
+:::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.packPart? MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
 a literal, a constant or a parameter. A type that takes no parameters has no
-brackets: `arityMismatch`.
+brackets: `arityMismatch`. The two parts of a pack of registers are values and no
+places. An index that is only known when the program runs is `valueAsType` there,
+and what another index gives has a type without operations.
 :::
 
 ```pins
@@ -64,7 +66,7 @@ MojoGrimoire.Comptime.constructOpen 11051368017949026983
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.callOpen 4061735973315426428
+MojoGrimoire.Comptime.callOpen 1830103700253367349
 
 MojoGrimoire.Comptime.methodOpen 6422860911638667383
 
@@ -72,5 +74,7 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 187640759924517370
+MojoGrimoire.Comptime.placeStep 12922972807122453293
+
+MojoGrimoire.Comptime.packPart? 10453798646078213031
 ```

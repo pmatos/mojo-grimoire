@@ -194,7 +194,9 @@ def link_flags(program: Path) -> tuple[str, ...]:
 # The model's build is for a plain x86-64 processor, whatever machine runs
 # the suite, so a program that asks about the processor is built for that
 # one (docs/decisions/semantics-build.md, #1947).
-ASKS_PROCESSOR = re.compile(r"\b(CompilationTarget|simd_width_of)\b")
+ASKS_PROCESSOR = re.compile(
+    r"\b(CompilationTarget|simd_width_of|simd_byte_width|simd_bit_width)\b"
+)
 PLAIN_PROCESSOR = ("--target-cpu", "x86-64")
 
 

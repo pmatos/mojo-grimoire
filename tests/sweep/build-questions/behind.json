@@ -4,6 +4,10 @@
     "build-questions/as_no_constraints": 1947,
     "build-questions/as_no_type": 1947,
     "build-questions/as_unknown_arg": 1947,
+    "build-questions/b_big": 1947,
+    "build-questions/c_alignof": 1947,
+    "build-questions/c_cores_ct": 1947,
+    "build-questions/c_num": 1947,
     "build-questions/df_bad_default": 1947,
     "build-questions/df_dbg": 1947,
     "build-questions/df_dtype": 1947,
@@ -12,6 +16,11 @@
     "build-questions/df_str": 1947,
     "build-questions/df_str_ctif": 1947,
     "build-questions/df_str_no": 1947,
+    "build-questions/f_platmap": 1947,
+    "build-questions/f_platmap_type": 1947,
+    "build-questions/f_static_value": 1947,
+    "build-questions/f_target": 1947,
+    "build-questions/s_dtype": 1947,
     "build-questions/ta_as_value": 1947,
     "build-questions/ta_cores": 1947,
     "build-questions/ta_cores_ct": 1947,
@@ -21,6 +30,11 @@
     "build-questions/ta_platmap2": 1947,
     "build-questions/ta_platmap3": 1947,
     "build-questions/ta_size": 1947,
-    "build-questions/ta_width2": 1947
+    "build-questions/v_static1": 1947,
+    "build-questions/v_static_user": 1947,
+    "build-questions/w_all": 1947,
+    "build-questions/w_assign": 1947,
+    "build-questions/w_type_int": 1947,
+    "build-questions/w_value": 1947
   }
 }

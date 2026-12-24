@@ -62,10 +62,11 @@ vectors. A program has them only when it imports them, and may otherwise
 use their names for its own.
 :::
 
-:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.machineFunctions
+:::readable MojoGrimoire.Core.buildFunctions MojoGrimoire.Core.layoutQuestions MojoGrimoire.Core.registerBytes MojoGrimoire.Core.questionModule MojoGrimoire.Core.machineFunctions
 *Definition: the names of `std.sys`.* A program that imports one of these names
-gets a declaration of it. The first list asks about the build of the program.
-The second runs instructions of the machine, which are outside this semantics.
+gets a declaration of it. The first list asks about the build of the program, and
+the second is the part of it that depends on how a type lies in memory. The last
+runs instructions of the machine.
 :::
 
 ```pins
@@ -98,7 +99,7 @@ MojoGrimoire.Core.memoryFunctions 8886345776948814665
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
-MojoGrimoire.Core.buildFunctions 5713101325181437345
+MojoGrimoire.Core.buildFunctions 3297526655964589837
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
@@ -119,4 +120,10 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+
+MojoGrimoire.Core.layoutQuestions 14915739640497099312
+
+MojoGrimoire.Core.registerBytes 3140545889290838543
+
+MojoGrimoire.Core.questionModule 11372929149219478658
 ```

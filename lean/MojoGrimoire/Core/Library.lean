@@ -136,11 +136,25 @@ def libraryFunction? (f : Name) : Option (Name × String) := do
 the library declares (`MojoGrimoire.Parse.buildSource`). -/
 def buildFunctions : List Name :=
   ["CompilationTarget", "is_defined", "get_defined_int", "get_defined_bool", "is_gpu", "is_nvidia_gpu", "is_amd_gpu",
-   "is_apple_gpu", "has_accelerator"]
+   "is_apple_gpu", "has_accelerator", "simd_width_of", "simd_byte_width", "simd_bit_width", "bit_width_of", "is_64bit",
+   "is_32bit", "_RegisterPackType"]
 
-/-- The functions of `std.sys` that run instructions of the machine, which the
-model does not have. A program that calls one only where it is not reached is
-in the subset. -/
+/-- Those whose answer depends on how a type lies in memory. -/
+def layoutQuestions : List Name := ["simd_width_of", "bit_width_of"]
+
+/-- The number of bytes in a vector register of the processor. -/
+def registerBytes : Nat := 16
+
+/-- The module that declares the name `x` of `buildFunctions`, where `std.sys`
+does not export it. -/
+def questionModule (x : Name) : String :=
+  if ["is_64bit", "is_32bit"].contains x then "std.sys.info"
+  else if x == "_RegisterPackType" then "std.sys.intrinsics" else "std.sys"
+
+/-- The functions of `std.sys` that run instructions of the machine. The model
+has some of those that `llvm_intrinsic` names
+(`MojoGrimoire.Parse.intrinsicSource`). A program that calls another one only
+where it is not reached is in the subset. -/
 def machineFunctions : List Name := ["inlined_assembly", "llvm_intrinsic"]
 
 end MojoGrimoire.Core

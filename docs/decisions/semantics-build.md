@@ -10,11 +10,13 @@ machine (#1947). The rule and its probes are in
 A program can ask for which machine it is built, so the model must be a build
 for some machine. It has no `-D` flags, and is for Linux on a plain x86-64
 processor. That processor has none of the extensions a program asks about, so
-the portable branches run, and the model needs no vector instruction. It is a
+the portable branches run, and the model needs no instruction beyond those of
+every x86-64 processor. It is a
 real build, `mojo build --target-cpu x86-64`, not a machine of our own making.
 
-The scripts build a program that names `CompilationTarget` or `simd_width_of`
-with that flag (`target_flags` in `scripts/conformance_compiler.py`), and any
+The scripts build a program that names `CompilationTarget` or asks for the width
+of a register, `simd_width_of`, `simd_byte_width` or `simd_bit_width`, with that
+flag (`target_flags` in `scripts/conformance_compiler.py`), and any
 other program as before. So the recorded results do not depend on the machine
 that records them. Only the text of the main file is looked at, not that of
 the files it imports.
@@ -37,14 +39,35 @@ their value is not known.
 
 `inlined_assembly` and `llvm_intrinsic` take any number of arguments, which a
 declaration of the model cannot say yet (#1917). There is one declaration for
-each number that the file uses. Their body stops the pass as outside the subset
-when a run needs it (`MojoGrimoire.Comptime.addTask`), so that no claim is made
-about what an instruction does.
+each number that the file uses.
+
+## Bodies written when they are needed
+
+`simd_width_of[T]()` depends on the layout of `T`, and `llvm_intrinsic[name, R]`
+on a name. No declaration in the language can say either for all values. So the
+declaration that is checked says nothing of the result, and the body is written
+for each set of values that a run needs
+(`MojoGrimoire.Comptime.processorBody`), where the types are known. An
+instruction gets ordinary code for what it computes
+(`MojoGrimoire.Parse.intrinsicSource`), after the rule in
+[tests/sweep/instructions](../../tests/sweep/instructions/README.md). The checks
+and the interpreter see nothing new. One that is not in that list, and every
+`inlined_assembly`, stops the pass as outside the subset, so that no claim is
+made about what it does.
+
+Rejected: instructions as primitives of the core calculus, since each would add a
+case to every proof about it.
+
+`_RegisterPackType[A, B]` is a struct of the library with two fields. Its parts
+are read by methods, since `r[0]` is a value and no place. The model has it for
+two parts only: no instruction in the list gives another number.
 
 ## What waits
 
 - `get_defined_string` needs a value of the type `StaticString` (#1820).
-- `get_defined_dtype` and `simd_width_of` need a `DType` as a value (#1813).
+- `get_defined_dtype` needs a `DType` as a value (#1813).
+- Instructions on floating-point numbers, and those that a plain processor
+  lacks.
 - `platform_map` needs an `Optional` as a parameter.
 - A static method called through a value, `CompilationTarget().is_linux()`.
 - The number of processors and the optimization level depend on more than the

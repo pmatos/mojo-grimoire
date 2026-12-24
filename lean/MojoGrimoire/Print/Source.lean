@@ -121,10 +121,12 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
       else funLines 1 fd sig ds
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` that `prog` imports, one text for
+each module that declares them. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  (used.map questionModule).eraseDups.map fun m =>
+    [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
 imports of the generic types of the library that they use: apply, or call as

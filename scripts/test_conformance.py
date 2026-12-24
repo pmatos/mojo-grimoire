@@ -129,6 +129,8 @@ class Processor(unittest.TestCase):
         plain = ("--target-cpu", "x86-64")
         self.assertEqual(target_flags("CompilationTarget.has_avx2()"), plain)
         self.assertEqual(target_flags("simd_width_of[DType.int8]()"), plain)
+        self.assertEqual(target_flags("simd_byte_width()"), plain)
+        self.assertEqual(target_flags("simd_bit_width()"), plain)
 
     def test_any_other_program_is_built_as_before(self):
         self.assertEqual(target_flags("print(MyCompilationTarget)"), ())

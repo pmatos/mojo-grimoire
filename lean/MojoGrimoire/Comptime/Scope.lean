@@ -242,6 +242,7 @@ def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let names := boundNames prog (prog.structs.length + 1) bs
   { sd with
     copying := if names.contains "TrivialRegisterPassable" then .implicit else sd.copying
+    registerPassable := names.contains "TrivialRegisterPassable"
     init := if !names.contains "Defaultable" then sd.init else
       some ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩ }
 

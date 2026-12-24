@@ -219,6 +219,8 @@ default values. `lost` is the error when that fits no parameter or leaves one
 without a value. The parameters may name the ones before them, and `outer`. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none) : M (List (Name × Meaning)) := do
+  if g == "_RegisterPackType" && args.length != 2 && (← get).source.imported.contains g then
+    outside "a pack of registers that does not hold two"
   let given ← match assignArgs g sig.params args with
     | .ok given => pure given
     | .error e => reject sc e

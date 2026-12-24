@@ -14,9 +14,11 @@ build of the model has no flags, and is for Linux on a plain x86-64 processor
 (`tests/sweep/build-questions/README.md`).
 
 `inlined_assembly` and `llvm_intrinsic` are here too. A program may hold calls
-of them in the branches for other processors. What such a call does is not
-modelled: a program that reaches one is outside the subset
-(`MojoGrimoire.Core.machineFunctions`).
+of them in the branches for other processors. The body here says nothing of
+what a call does. A call of `llvm_intrinsic` that is reached gets another one if
+the model has the instruction (`MojoGrimoire.Comptime.processorBody`), and
+otherwise the program is outside the subset, as one that reaches
+`inlined_assembly` is. So it is for the questions about the layout of a type.
 -/
 
 namespace MojoGrimoire.Parse
@@ -57,6 +59,14 @@ def targetSource : String :=
         return " ++ isOneOf processorFeatures ++ "
 
     @staticmethod
+    def _arch() -> StaticString:
+        return \"x86-64\"
+
+    @staticmethod
+    def _os() -> StaticString:
+        return \"linux\"
+
+    @staticmethod
     def unsupported_target_error[*, operation: StaticString = \"\", note: StaticString = \"\"]():
         comptime assert False
 " ++ String.join (["is_linux", "is_x86"].map (method "True")) ++
@@ -64,6 +74,33 @@ def targetSource : String :=
       "is_apple_silicon", "is_apple_m1", "is_apple_m2", "is_apple_m3", "is_apple_m4", "is_apple_m5", "is_apple_m6",
       "has_sse4", "has_avx", "has_avx2", "has_avx512f", "has_fma", "has_vnni", "has_intel_amx",
       "has_neon", "has_neon_int8_dotprod", "has_neon_int8_matmul"].map (method "False"))
+
+/-- A question `x` about the layout of a type, which stands in brackets as a
+type or as a member of `DType`. A target may follow it when the file imports
+the name of its type, as `target` says, and there is only one. -/
+def layoutQuestionSource (x : Name) (target : Bool) : String :=
+  let one (param : String) := s!"def {x}[{param}]() -> Int:\n    while True:\n        pass\n\n"
+  let params := ["T: TrivialRegisterPassable", "dtype: DType"]
+  String.join ((params ++ if target then params.map (· ++ ", target: CompilationTarget") else []).map one)
+
+/-- `_RegisterPackType[A, B]`, the two results of one instruction. `r[0]` and
+`r[1]` read them (`MojoGrimoire.Comptime.packPart?`), and only the body of
+`llvm_intrinsic` builds one. -/
+def packTypeSource : String :=
+  "struct _RegisterPackType[A: TrivialRegisterPassable, B: TrivialRegisterPassable](TrivialRegisterPassable):
+    var _first: Self.A
+    var _second: Self.B
+
+    def __init__(out self, *, _first: Self.A, _second: Self.B):
+        self._first = _first
+        self._second = _second
+
+    def _read0(self) -> Self.A:
+        return self._first
+
+    def _read1(self) -> Self.B:
+        return self._second
+"
 
 /-- `inlined_assembly` or `llvm_intrinsic` for calls with `n` arguments, whose
 types are open: `text` is the name of its first parameter, and `more` those
@@ -75,9 +112,10 @@ def machineSource (f text more : String) (n : Nat) : String :=
     s!"TrivialRegisterPassable, *Ts: AnyType, {more}has_side_effect: Bool = True]({", ".intercalate args}) -> ResultType:\n" ++
     "    while True:\n        pass\n"
 
-/-- The text of the name `x` of `std.sys` for a file whose calls of it have the
-numbers `ns` of arguments. -/
-def buildSource (x : Name) (ns : List Nat) : String :=
+/-- The text of the name `x` of `std.sys` or a module in it for a file whose calls of it have the
+numbers `ns` of arguments, and which imports `CompilationTarget` if `target`
+holds. -/
+def buildSource (x : Name) (ns : List Nat) (target : Bool) : String :=
   match x with
   | "CompilationTarget" => targetSource
   | "is_defined" => "def is_defined[name: StaticString]() -> Bool:\n    return " ++ isOneOf standingFlags ++ "\n"
@@ -95,7 +133,11 @@ def get_defined_int[name: StaticString, default: Int]() -> Int:
 "
   | "inlined_assembly" => String.join (ns.map (machineSource x "asm" "constraints: StaticString, "))
   | "llvm_intrinsic" => String.join (ns.map (machineSource x "intrin" ""))
-  | x => s!"def {x}() -> Bool:\n    return False\n"
+  | "simd_width_of" | "bit_width_of" => layoutQuestionSource x target
+  | "simd_byte_width" => s!"def {x}() -> Int:\n    return {registerBytes}\n"
+  | "simd_bit_width" => s!"def {x}() -> Int:\n    return {8 * registerBytes}\n"
+  | "_RegisterPackType" => packTypeSource
+  | x => s!"def {x}() -> Bool:\n    return {if x == "is_64bit" then "True" else "False"}\n"
 
 /-- The number of the arguments without a name in the parentheses whose `(`
 the tokens `ts` follow. -/
@@ -131,7 +173,7 @@ own. -/
 def withBuildSources (toks : List Token) (prog : Program) : Program :=
   let asked := prog.imported.filter fun x => buildFunctions.contains x || machineFunctions.contains x
   if asked.isEmpty then prog else
-  match parseRaw ("\n".intercalate (asked.map fun x => buildSource x (callCounts x toks))) with
+  match parseRaw ("\n".intercalate (asked.map fun x => buildSource x (callCounts x toks) (asked.contains "CompilationTarget"))) with
   | .error _ => prog
   | .ok own =>
     let shifted := own.order.map fun

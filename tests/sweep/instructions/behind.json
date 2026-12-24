@@ -1,0 +1,11 @@
+{
+  "note": "Probes of tests/sweep/instructions/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "instructions/a_bool": 1947,
+    "instructions/a_flit": 1947,
+    "instructions/fl": 1947,
+    "instructions/g_float": 1947,
+    "instructions/ovf_vec": 1947,
+    "instructions/pack_copy": 1947
+  }
+}

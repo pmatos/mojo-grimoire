@@ -116,6 +116,14 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
   if let c :: cs := fits then
     if args.isEmpty && cs.any (types · == types c) then return ← erroneous sc (.ambiguousCall g)
   let call := firstOf (reject sc (.unknownVariable g)) one (← candidates g)
+  if (layoutQuestions.contains g && source.imported.contains g : Bool) then
+    -- Neither declaration takes it, so the compiler says which it tried.
+    if let some k := brackets.findSome? fun (_, e) => if e matches .call .. then dtypeName? e else none then
+      return ← erroneous sc (.unknownAttribute "AnyType" k)
+    return ← caught call fun
+      | .typeMismatch .. | .unexpectedKeyword _ | .arityMismatch .. | .invalidType _ =>
+        erroneous sc (.noMatchingInit (.struct g))
+      | e => erroneous sc e
   let [(i, fd, sig)] ← candidates g | call
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
@@ -178,6 +186,25 @@ def indexOf (sc : Scope) (i : Expr) (q : Place) (i' : Expr) : M Expr := do
   | none, t :: ts => if ts.all (· == t) then pure (.int 0) else pure i'
   | none, [] => pure i'
 
+/-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
+the value of one of them, which no code can change. -/
+def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
+  unless (← get).source.imported.contains "_RegisterPackType" do return none
+  let some t@(.struct s) ← typeOf sc (.place q) | return none
+  let some ("_RegisterPackType", _) := (← get).structs.lookup s | return none
+  let read (m : Name) : M (Option Expr) := do
+    callMethod r (some s) m
+    pure (some (.method q m []))
+  let i' ← asInt r sc i
+  match (plainNorm i').int? with
+  | some 0 => read "_read0"
+  | some 1 => read "_read1"
+  -- An element that is not there, or not known, has no type that can be used.
+  | some _ => some <$> erroneous sc (.notPrintable t)
+  | none =>
+    let running := sc.names.any fun (x, m) => m matches .dynamic && Expr.names x i
+    some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -193,6 +220,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .index q i => do
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
+      if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
