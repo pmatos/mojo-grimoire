@@ -20,7 +20,7 @@ refers to.
 :::
 
 ```pins
-MojoGrimoire.Comptime.calledStruct? 11885579916595427171
+MojoGrimoire.Comptime.calledStruct? 8544660765774679619
 
 MojoGrimoire.Comptime.calledValue? 16095696348268000590
 ```

@@ -46,6 +46,7 @@ alone does nothing as a statement, and printing one is `notPrintable`. A
 variable that holds the name of a type is a `StaticString`. A `def` in a block
 declares a plain function or makes a closure. What the closures in a statement refer to lives to
 the end of the statement. The name of a closure alone does nothing.
+A variable whose type leaves parameters open has them from its first value.
 A handler takes its error before anything else in it.
 :::
 
@@ -73,7 +74,7 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 9150528251535656008
+MojoGrimoire.Comptime.stmtStep 16280368382330164793
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
@@ -83,7 +84,7 @@ MojoGrimoire.Comptime.isNoValue 259464028416176414
 
 MojoGrimoire.Comptime.isText 561085264433481777
 
-MojoGrimoire.Comptime.nestedStep 8849150365578306870
+MojoGrimoire.Comptime.nestedStep 4866789716257355204
 
 MojoGrimoire.Comptime.keeping 10203168794917920879
 

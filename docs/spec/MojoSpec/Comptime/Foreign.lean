@@ -41,7 +41,7 @@ is a name that stands for nothing.
 ```pins
 MojoGrimoire.Comptime.foreignCall 2781862430299143629
 
-MojoGrimoire.Comptime.foreignResult 328219773093421285
+MojoGrimoire.Comptime.foreignResult 16632973761167058744
 
 MojoGrimoire.Comptime.fitsRegisters 14936306627902096131
 

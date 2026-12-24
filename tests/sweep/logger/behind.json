@@ -7,7 +7,6 @@
     "logger/lh_method_ref": 2048,
     "logger/li_pack": 2048,
     "logger/li_static": 2048,
-    "logger/li_tstring": 2048,
-    "logger/li_unbound": 2048
+    "logger/li_tstring": 2048
   }
 }

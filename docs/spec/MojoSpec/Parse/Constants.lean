@@ -18,8 +18,8 @@ $$`\begin{array}{lcl}
 \mathit{bound} & ::= & K~(\&~K)^* \mid \mathit{type}
 \end{array}`
 The parameters before `//` take their arguments only from the types of a
-call's arguments, and those after `*`, or after a parameter `*ns`, only by
-name. Whether a single name after `:` is a trait or the type of a value
+call's arguments and of the values of later parameters, and those after `*`, or after a parameter `*ns`, only by
+name. `//` stands at most once, and after a parameter. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A bound `K` may also be a function type that is
 not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
@@ -37,7 +37,9 @@ $$`\begin{array}{lcl}
 \end{array}`
 What reads as both a value and a type is a value. A constant without a value
 is a member of a trait. If that member is a type, its bounds follow the `:`,
-several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant in a block has a value and no parameters.
+several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant with parameters may claim something of them with
+`where`, as a function does. A constant in a block has a value, and one there with
+parameters is outside the subset.
 Where the type is a struct, a member of it may be written without its name:
 `comptime L: InlineLevel = .never`, also in the arms of a conditional.
 `comptime a, b = e` declares two constants from the parts of one tuple.
@@ -61,7 +63,7 @@ the `try`, and each is tried when those before it do not take the error.
 :::
 
 ```pins
-MojoGrimoire.Parse.ctParams 8792938530327420383
+MojoGrimoire.Parse.ctParams 5435514591848665987
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
 

@@ -130,7 +130,7 @@ def pairsText (args : List String) : String :=
 
 /-- The types of the library a construction of which fits no initializer as soon
 as it is read. -/
-def misfitNames : List Name := "StaticTuple" :: Parse.collectionNames
+def misfitNames : List Name := "StaticTuple" :: "IndexList" :: Parse.collectionNames
 
 /-- The text of the call `f` with arguments of the texts `args`. A construction
 that fits no initializer is written with keywords that no initializer has. -/

@@ -193,18 +193,18 @@ def viewOrigin (fuel : Nat) : P (Option (List Name)) := do
 
 /-- Reads the `[` that starts the parameters of a type, if it writes them. A
 type alone, or with `[_]` or `[...]`, has them from the value of its variable
-(`MojoGrimoire.Parse.bareDecl`, #1819). -/
-def writtenParams : P Bool := do
+(`MojoGrimoire.Parse.bareDecl`, #1819): these brackets are given, or none. -/
+def writtenParams : P (Option String) := do
   let next5 : List Tok := ((← get).toks.take 5).map (·.tok)
   match next5 with
-  | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip 3
-  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip 3
-  | .sym "[" :: _ => let _ ← next; pure true
-  | _ => pure false
+  | .sym "[" :: .ident "_" :: .sym "]" :: _ => skip "[_]"
+  | .sym "[" :: .sym "..." :: .sym "]" :: _ => skip "[...]"
+  | .sym "[" :: _ => let _ ← next; pure none
+  | _ => pure (some "")
 where
-  skip (n : Nat) : P Bool := do
-    modify fun st => { st with toks := st.toks.drop n }
-    pure false
+  skip (s : String) : P (Option String) := do
+    modify fun st => { st with toks := st.toks.drop 3 }
+    pure (some s)
 
 /-- Reads the default value of a parameter of the type `t` in a function
 type, one that a type can hold (`defaultText?`). -/
@@ -279,14 +279,15 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       return .struct (x ++ (← typeSuffix value (ty value argument fuel) fuel))
     match ← name with
     | "List" => do
-      unless ← writtenParams do return .struct "List"
+      if let some s ← writtenParams then return .struct ("List" ++ s)
       let t ← argument "List" (heldType (ty value argument fuel) true)
       let _ ← acceptSym ","
       expectSym "]"
       pure (.list (typeArgument t))
     | "Array" => do
       let st ← get
-      unless ← writtenParams do return .struct "Array"
+      if spelledOut 0 st.toks then return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
+      if let some s ← writtenParams then return .struct ("Array" ++ s)
       let t ← argument "Array" (heldType (ty value argument fuel))
       expectSym ","
       if let (some (.int n), some (.sym "]")) := (← peek, ← peek2) then
@@ -323,6 +324,8 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           return p.getD (appliedTy "Pointer" [t])
       if let some t ← foreignPointer? s fuel then return t
       if ← appliesHere s then
+        if spelledGenerics.contains s && (← atSym "[") && spelledOut 0 (← get).toks then
+          return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
         if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
           -- A size that is no literal is an expression.
           match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with

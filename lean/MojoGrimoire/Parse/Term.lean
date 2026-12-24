@@ -257,10 +257,10 @@ def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) :
   if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
     let es ← read values
     return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
-  unless x == "Variant" || x == "StaticTuple" || x == "Counter" || collectionNames.contains x do return none
+  unless ["Variant", "StaticTuple", "IndexList", "Counter"].contains x || collectionNames.contains x do return none
   unless ← appliesHere x do return none
   if x == "Variant" then fail "a variant without its types"
-  if x == "StaticTuple" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
+  if x == "StaticTuple" || x == "IndexList" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
   if x == "Counter" then return some (.call counterCall (← read values))
   some <$> (do collectionValue x none (← read args))
 
