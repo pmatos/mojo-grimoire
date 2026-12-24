@@ -42,17 +42,6 @@ def Stmt.blockValueDecl : List Stmt → Option (Ty × Option Expr)
   | s :: rest => Stmt.valueDecl s <|> Stmt.blockValueDecl rest
 end
 
-/-- The program `prog` with no body: inference needs only the types of the
-declarations. -/
-def bodiless (prog : Program) : Program :=
-  let bare (fd : FunDecl) : FunDecl := { fd with body := [.pass] }
-  { prog with
-    funs := prog.funs.map bare
-    structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map bare, methods := sd.methods.map bare
-                replacedInits := sd.replacedInits.map bare, deinit := sd.deinit.map fun _ => [.pass] }
-    order := [] }
-
 /-- The program `prog` with the default values that the declarations of `source`
 have and `prog` does not record yet. The pass that checks every declaration
 records them at the turn of each, but a call may come before. `0` stands for
@@ -70,10 +59,8 @@ declares `valueName` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
   let st ← get
-  let prog := bodiless (if st.checking then withLaterDefaults st.source prog else prog)
-  let r := match st.ready with
-    | some r => if r.raw == prog then r else ready prog
-    | none => ready prog
+  let prog := if st.checking then withLaterDefaults st.source prog else prog
+  let r := st.ready.elim (ready prog) (·.follow prog)
   let typed (r : Ready) (e : Expr) :=
     r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
   let (fd, r) := typed r e

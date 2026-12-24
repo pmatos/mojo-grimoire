@@ -134,7 +134,7 @@ MojoGrimoire.Parse.unlocated 7271762818729716733
 
 MojoGrimoire.Parse.inferDeclared 17515592532569200966
 
-MojoGrimoire.Parse.inferWithTuples 12762439976120020325
+MojoGrimoire.Parse.inferWithTuples 17715806121053309157
 
 MojoGrimoire.Parse.testedLoop 6407391156893366924
 

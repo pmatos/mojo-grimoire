@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
+:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.withLaterDefaults MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has. It
 depends on the signatures of the other declarations, not on their bodies. Those
@@ -48,9 +48,7 @@ MojoGrimoire.Comptime.Stmt.valueDecl 13211960499292483307
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
-MojoGrimoire.Comptime.bodiless 12511601043495227629
-
-MojoGrimoire.Comptime.typeWhere 2189281889999332028
+MojoGrimoire.Comptime.typeWhere 13507250101801129662
 
 MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
