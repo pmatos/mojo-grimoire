@@ -107,7 +107,8 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   | .string | .str _ => stringTraits.contains k
   | .struct s => match findStruct prog s with
     | some sd => !sd.trait &&
-      ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
+      let names := boundNames prog (prog.structs.length + 1) sd.conformances
+      (names.contains k || (k == "RegisterPassable" && names.contains "TrivialRegisterPassable") ||
         ((k == "Copyable" || k == "Movable") && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable") && !sd.conformances.contains ("not " ++ k)))
     | none => (s == "Error" && errorTraits.contains k) || (s == "StaticString" && staticStringTraits.contains k)

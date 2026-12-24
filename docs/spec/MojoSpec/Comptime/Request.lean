@@ -23,9 +23,11 @@ parameters, whether or not the call runs. Errors that only values tell, such as
 a `comptime assert` that fails, are errors of reached code alone. Within a
 function they come in the order of the text, then those of what it calls,
 *the last call first*. A function that is given closures is reached once for
-each set of them, since each has a type of its own. The methods that the language itself calls, such as
-`write_to`, stand in every struct that is reached. A program that reaches a call
-of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
+each set of them, since each has a type of its own. The methods that the
+language itself calls, such as `write_to`, stand in every struct that is
+reached. A function that asks about the layout of a type or runs an instruction
+of the machine gets its body for each set of values. A program that reaches an
+instruction that has no meaning here is outside this semantics.
 :::
 
 :::readable MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
@@ -51,23 +53,23 @@ MojoGrimoire.Comptime.instanceKey 17131451075489197517
 
 MojoGrimoire.Comptime.calledByLanguage 12176496177254125736
 
-MojoGrimoire.Comptime.addTask 16390306097663966308
+MojoGrimoire.Comptime.addTask 2490696285524851686
 
 MojoGrimoire.Comptime.bodyNames 12644834369614107284
 
-MojoGrimoire.Comptime.requestFun 6051083459491562848
+MojoGrimoire.Comptime.requestFun 14365359061412683930
 
 MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
 MojoGrimoire.Comptime.setStruct 13829556814565452560
 
-MojoGrimoire.Comptime.installMethod 14809827885649231176
+MojoGrimoire.Comptime.installMethod 1854145932844617865
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 5160274916550999190
+MojoGrimoire.Comptime.requestStruct 16243707954902566899
 
-MojoGrimoire.Comptime.requestMethod 16823612464770542094
+MojoGrimoire.Comptime.requestMethod 8756982542832918550
 
 MojoGrimoire.Comptime.readTask 5578105737377968534
 
@@ -77,7 +79,7 @@ MojoGrimoire.Comptime.mayCall 2684821139519972312
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 13548279519738447845
+MojoGrimoire.Comptime.drainFor 7512722856835985281
 
 MojoGrimoire.Comptime.signature 4654701159532102078
 

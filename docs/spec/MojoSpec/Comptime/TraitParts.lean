@@ -16,7 +16,8 @@ is copied, compared, hashed and written when the values in it are. Some traits
 it has whatever it holds: each of them can be moved, a list has a length and can
 be empty, and an `Optional` can be iterated over. So `conforms_to(List[T], Copyable)` is the
 same question as `conforms_to(T, Copyable)`. A tuple has such a trait when all
-its elements do. `KeyElement` is a short name for `Copyable`, `Hashable` and
+its elements do. A tuple or an `Optional` is also `RegisterPassable` when each
+type that it holds is, but never `TrivialRegisterPassable`. `KeyElement` is a short name for `Copyable`, `Hashable` and
 `Equatable` together.
 :::
 

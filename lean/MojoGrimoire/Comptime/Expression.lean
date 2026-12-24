@@ -126,6 +126,20 @@ def argumentCost (p : Param) (open_ : Bool) (t : Option Ty) (e : Expr) : Nat :=
 /-- Whether `a` comes before `b` in the order of lists. -/
 def costsLess (a b : List Nat) : Bool := decide (a < b)
 
+/-- Checks what the types among the values `params` of a call's brackets need: a
+type that holds values of a struct, such as `Optional[S]`, needs what `S` holds,
+and `S` alone needs nothing (#1597). -/
+def bracketChecks (params : List (Name × Meaning)) : M Unit := do
+  if !(← get).checking then return
+  for (_, m) in params do
+    let .type t := m | pure ()
+    if t matches .struct _ then continue
+    for x in Ty.structNames t do
+      let out := (← get).out
+      if (findStruct out x).any (!·.archetype) && ["Movable", "Deinitable"].all (conformsTo out (.struct x)) then
+        addExtra (.decl s!"check__v{(← get).fresh}" (.list (.struct x)) (some (.list .unknown [])))
+        modify fun st => { st with fresh := st.fresh + 1 }
+
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
 def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
@@ -140,6 +154,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
       | .error why => reject sc (misfit g fd.params.length args.length why)
     let params ← bindParams r sc g sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r (key i) fd.params [] args) (ps := fd.params)
     let x ← requestFun r i params
+    if !brackets.isEmpty then bracketChecks params
     pure (.call x (args ++ (← hiddenArgs x)))
   let st ← get
   let fits := (← candidates g).filter fun c => ((one c).run st) matches .ok _
@@ -164,6 +179,14 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
     | some c => if fits.length > 1 then pure [c.2] else candidates g
     | none => candidates g
   let call := firstOf (reject sc (.unknownVariable g)) one tried
+  if (layoutQuestions.contains g && source.imported.contains g : Bool) then
+    -- Neither declaration takes it, so the compiler says which it tried.
+    if let some k := brackets.findSome? fun (_, e) => if e matches .call .. then dtypeName? e else none then
+      return ← erroneous sc (.unknownAttribute "AnyType" k)
+    return ← caught call fun
+      | .typeMismatch .. | .unexpectedKeyword _ | .arityMismatch .. | .invalidType _ =>
+        erroneous sc (.noMatchingInit (.struct g))
+      | e => erroneous sc e
   let [(i, fd, sig)] ← candidates g | call
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
@@ -255,6 +278,25 @@ def isVariantType (t : Ty) : Bool :=
   | .fn _ g _ => appliedGeneric? g == some "Variant"
   | _ => false
 
+/-- What `q[i]` is when `q` is a pack of two registers, `_RegisterPackType[A, B]`:
+the value of one of them, which no code can change. -/
+def packPart? (r : Reader) (sc : Scope) (q : Place) (i : Expr) : M (Option Expr) := do
+  unless (← get).source.imported.contains "_RegisterPackType" do return none
+  let some t@(.struct s) ← typeOf sc (.place q) | return none
+  let some ("_RegisterPackType", _) := (← get).structs.lookup s | return none
+  let read (m : Name) : M (Option Expr) := do
+    callMethod r (some s) m
+    pure (some (.method q m []))
+  let i' ← asInt r sc i
+  match (plainNorm i').int? with
+  | some 0 => read "_read0"
+  | some 1 => read "_read1"
+  -- An element that is not there, or not known, has no type that can be used.
+  | some _ => some <$> erroneous sc (.notPrintable t)
+  | none =>
+    let running := sc.names.any fun (x, m) => m.isVariable && Expr.names x i
+    some <$> erroneous sc (if running then .valueAsType (placeRoot q) else .notPrintable t)
+
 /-- One step of the reading of a place. -/
 def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
   match ← r.known sc p with
@@ -274,6 +316,7 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
       if let some t ← typeOf sc (.place q) then
         if isVariantType t then if let some (.type u) ← typeOrTraits? r sc i then
           return .index (← r.place sc q) (typeValue u)
+      if let some e ← packPart? r sc (← r.place sc q) i then return ← heldPlaceOf e
       pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do

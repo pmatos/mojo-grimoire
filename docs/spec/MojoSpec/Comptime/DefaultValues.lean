@@ -35,7 +35,9 @@ MojoGrimoire.Comptime.countedKey 1990268200726222766
 
 MojoGrimoire.Comptime.declaredKeys 10011847455284485383
 
-MojoGrimoire.Comptime.copyDefaults 5911642526544133810
+MojoGrimoire.Comptime.copyDefaults 13841324362932729973
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
+
+MojoGrimoire.Comptime.stub 8321605584293457641
 ```

@@ -40,7 +40,9 @@ inferred. An argument can hold brackets and commas of its own, as in
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` unless it is marked as not so. The
+`Movable` and `Deinitable` unless it is marked as not so. A struct that is
+`TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
+around. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
@@ -139,7 +141,7 @@ MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 2448157315219330688
 
-MojoGrimoire.Check.conformsTo 4141563213965104567
+MojoGrimoire.Check.conformsTo 454015007578527364
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

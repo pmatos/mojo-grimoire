@@ -232,6 +232,8 @@ a claim may ask for the types of the parameters `ps` in parentheses. -/
 def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List (Name × Meaning))
     (args : List BracketArg) (infer : Found → M Found := pure) (lost : Option CheckError := none)
     (ps : List Param := []) : M (List (Name × Meaning)) := do
+  if g == "_RegisterPackType" && args.length != 2 && (← get).source.imported.contains g then
+    outside "a pack of registers that does not hold two"
   let given ← match assignArgs g sig.params args with
     | .ok given => pure given
     | .error e => reject sc e

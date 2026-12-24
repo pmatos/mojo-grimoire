@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 
 MojoGrimoire.Comptime.destroyed 8263084626781099956
 
-MojoGrimoire.Comptime.declaredPromises 12626938572358697119
+MojoGrimoire.Comptime.declaredPromises 3033401442490022227
 
 MojoGrimoire.Comptime.hasConditions 16948041332083700681
 

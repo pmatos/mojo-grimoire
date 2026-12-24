@@ -47,4 +47,5 @@ MojoGrimoire.Comptime.writesNoName 469397283117725036
 MojoGrimoire.Comptime.withLibraryTypes 14993769590102050849
 
 MojoGrimoire.Comptime.meetsBound 7003398108129392771
+
 ```

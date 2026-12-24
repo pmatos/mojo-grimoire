@@ -62,17 +62,17 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 3087735227949160235
+MojoGrimoire.Comptime.applied 16848028999210063359
 
-MojoGrimoire.Comptime.headOf 5613210454821232320
+MojoGrimoire.Comptime.headOf 16499723807306070266
 
-MojoGrimoire.Comptime.memberMeaning 12028562878893530241
+MojoGrimoire.Comptime.memberMeaning 16099232165063199347
 
-MojoGrimoire.Comptime.knownStep 17412516316937402159
+MojoGrimoire.Comptime.knownStep 511912967792124918
 
-MojoGrimoire.Comptime.meaningStep 15323222098388256016
+MojoGrimoire.Comptime.meaningStep 4043788542105661824
 
-MojoGrimoire.Comptime.tyStep 12819593994896009435
+MojoGrimoire.Comptime.tyStep 17090474538331242026
 
 MojoGrimoire.Comptime.fieldTypes? 13501067356709359151
 

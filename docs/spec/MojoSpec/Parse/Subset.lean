@@ -137,7 +137,9 @@ A field or a method after the call of an element is outside the subset.
 *Rule: programs with compile-time code.* A program has compile-time code when
 it has the word `comptime`, calls `materialize` or `conforms_to`, declares a
 constant, takes a parameter in brackets other than a type bounded by traits, or
-names a vector type whose parameters are not written out, or
+names a vector type whose parameters are not written out, gives a generic
+function a type with arguments of its own, `f[Optional[Int]]`, other than a list
+or an array (`appliedArgumentLine`), or
 has a default value that must be computed (`computedDefault`).
 The word `comptime` as the name of a method, `s.comptime()`, is no such code.
 The program that runs as it does (the section "Compile-time code") takes its
@@ -204,7 +206,7 @@ MojoGrimoire.Parse.subsetProgram 16161431433735618040
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 8951292898564531730
+MojoGrimoire.Parse.comptimeLine 9381169196631284270
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 

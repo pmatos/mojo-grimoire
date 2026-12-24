@@ -125,10 +125,11 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
 
 /-- The imports of the names of `std.sys` and `std.reflection` that `prog`
-imports, each as one text. -/
+imports, one text for each module that declares them. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  (if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]) ++
+  ((used.map questionModule).eraseDups.map fun m =>
+    [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
     if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []
 
 /-- The texts `decls` of the declarations of the program `prog`, after the

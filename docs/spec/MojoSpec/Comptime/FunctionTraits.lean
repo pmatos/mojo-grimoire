@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.fits 13164954265891576290
 
 MojoGrimoire.Comptime.callTypes 16891459871180580026
 
-MojoGrimoire.Comptime.meets 10550094259572313620
+MojoGrimoire.Comptime.meets 9112301893068217772
 
 MojoGrimoire.Comptime.traitMarkers 10257097360831373496
 

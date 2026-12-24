@@ -34,7 +34,7 @@ MojoGrimoire.Comptime.ordered 9259780124573370634
 
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
-MojoGrimoire.Comptime.Own 13746514105256447661
+MojoGrimoire.Comptime.Own 16539944587856765676
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
@@ -42,11 +42,8 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 5311957680701617697
+MojoGrimoire.Comptime.declared 13747458164908011589
 
 MojoGrimoire.Comptime.forgetting 118286320386605829
 
-MojoGrimoire.Comptime.writtenByFields 16398501932247684334
-
-MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

@@ -29,9 +29,11 @@ the value beside it, as in `var y: type_of(e) = v`.
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfMeaning 15424519677820037860
+MojoGrimoire.Comptime.typeOfMeaning 12539027971075850838
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 15210816849637897843
+MojoGrimoire.Comptime.errorOf 4079296096210534005
+
+MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 ```

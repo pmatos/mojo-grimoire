@@ -44,7 +44,7 @@ MojoGrimoire.Comptime.onlyOnce 8203426722464964622
 
 MojoGrimoire.Comptime.unknownParams 7130716652801675377
 
-MojoGrimoire.Comptime.declaredClaims 3901373190655325335
+MojoGrimoire.Comptime.declaredClaims 17584147800690534950
 
 MojoGrimoire.Comptime.conditionClaim 1870864407755693301
 

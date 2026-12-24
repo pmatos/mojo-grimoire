@@ -64,9 +64,15 @@ MojoGrimoire.Comptime.closureError 14480683990864750456
 
 MojoGrimoire.Comptime.withStrings 17695309885062924607
 
-MojoGrimoire.Comptime.checkDeclared 335247911012301741
+MojoGrimoire.Comptime.checkDeclared 10467787869959680822
 
-MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
+MojoGrimoire.Comptime.declaredTypeError 12882622182346265205
 
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.expand 17177806342377094130
+
+MojoGrimoire.Comptime.declarationTypes 4346074085508318814
+
+MojoGrimoire.Comptime.writtenByFields 16398501932247684334
+
+MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 ```

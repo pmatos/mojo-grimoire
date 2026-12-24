@@ -21,7 +21,7 @@ out one argument, and `*` those that are left. An argument may follow the
 name of its parameter and `=`. No name may be given twice.
 :::
 
-:::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
+:::readable MojoGrimoire.Parse.spellToken MojoGrimoire.Parse.endsValue MojoGrimoire.Parse.spaced MojoGrimoire.Parse.spell MojoGrimoire.Parse.closedBrackets MojoGrimoire.Parse.appliedArgumentLine MojoGrimoire.Parse.bracketText MojoGrimoire.Parse.typeSuffix
 *Definition: names with arguments.* A name with arguments in brackets, such
 as `Box[Int]` or `f[n + 1, b=True]`, is a name of its own, whose text has one
 spelling whatever spaces the file has. Two spellings of one argument are the
@@ -86,7 +86,7 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17896807311130682847
 
-MojoGrimoire.Parse.appliedPlace 17817278659213384447
+MojoGrimoire.Parse.appliedPlace 14187326533616618271
 MojoGrimoire.Parse.called 11689167315280487961
 MojoGrimoire.Parse.importedGenerics 9465583813599415622
 
@@ -113,4 +113,6 @@ MojoGrimoire.Parse.atTypeOf 4200528328911365128
 MojoGrimoire.Parse.appliedGenerics 9236024867036075726
 
 MojoGrimoire.Parse.appliesHere 11055070640883273546
+
+MojoGrimoire.Parse.appliedArgumentLine 6450200167069116119
 ```

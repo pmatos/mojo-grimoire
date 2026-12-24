@@ -300,8 +300,8 @@ def openVectorLine : List Token → Option Nat
 word `comptime` that names no method, a call of `materialize` or of
 `conforms_to`, a use of `type_of` or of `reflect`, or else the first declaration of `ds` with a default value that
 must be computed (#1689), or the first line when only parameters in brackets
-are such code (#1814), or that of a vector type with such code in its
-brackets. -/
+are such code (#1814), that of a vector type with such code in its
+brackets, or that of a type argument that needs it (`appliedArgumentLine`). -/
 def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Option Nat :=
   let names (t : Tok) : Bool := t == .ident "def" || t == .sym "."
   let calls (t : Tok) : Bool := [.sym "(", .sym "[", .sym "."].contains t
@@ -310,7 +310,8 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || (["materialize", "conforms_to", typeOfWord, "reflect", "Reflected"].any (t.tok == .ident ·) && calls a))
   nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
-    openVectorLine toks <|> if Comptime.usesComptime prog then some 1 else none
+    openVectorLine toks <|> appliedArgumentLine (prog.generics.map (·.1)) toks <|>
+    if Comptime.usesComptime prog then some 1 else none
 
 /-- The program `raw`, as parsed from the tokens `toks`, with the declarations
 of the library that read what surrounds it (`withInput`), and its functions

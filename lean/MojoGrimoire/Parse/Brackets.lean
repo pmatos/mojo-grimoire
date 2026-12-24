@@ -62,6 +62,21 @@ def closedBrackets : Nat → List Token → Option (List Tok × List Token)
     if depth == 0 then some ([t.tok], ts) else
       (closedBrackets depth ts).map fun (inner, rest) => (t.tok :: inner, rest)
 
+/-- The line of the first use of one of the generic functions and methods `fs`
+(`signatureKey`) among the tokens, `f[Optional[Int]]`, whose brackets hold the
+application of a type other than a list or an array. -/
+def appliedArgumentLine (fs : List Name) : List Token → Option Nat
+  | [] => none
+  | t :: ts =>
+    let applies (a b : Tok) : Bool := b == .sym "[" && match a with
+      | .ident n => n != "List" && n != "Array"
+      | _ => false
+    let found : Bool := match t.tok with
+      | .ident f => (fs.any fun k => (((k.splitOn "#").headD k).splitOn ".").getLast? == some f) && ts.head?.any (·.tok == .sym "[") &&
+        (closedBrackets 0 ts).any fun (inner, _) => (inner.zip (inner.drop 1)).any fun (a, b) => applies a b
+      | _ => false
+    if found then some t.line else appliedArgumentLine fs ts
+
 /-- An argument in brackets: the name of its parameter, if it is written,
 and the value or the type (`typeValue`). One left out is the name `_` or
 `*`. -/

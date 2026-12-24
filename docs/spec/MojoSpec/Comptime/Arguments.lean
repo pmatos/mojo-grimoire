@@ -108,11 +108,11 @@ MojoGrimoire.Comptime.paramTy 11225805325053522373
 
 MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 10140993249416114508
+MojoGrimoire.Comptime.checkBounds 8186311420032819205
 
-MojoGrimoire.Comptime.argumentFor 16920771927184494923
+MojoGrimoire.Comptime.argumentFor 7684595631940900716
 
-MojoGrimoire.Comptime.bindParams 10161592109770571265
+MojoGrimoire.Comptime.bindParams 12515630001533642288
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 

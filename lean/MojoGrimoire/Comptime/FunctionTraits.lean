@@ -119,8 +119,11 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
   match traitType? k with
   | some want => (callTypes st t).any (fits want)
   | none => match t with
-    | .fn .. => meetsBound st.out t k || ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
-        "TrivialRegisterPassable", "RegisterPassable"].contains k
+    -- A tuple or an optional value is written as such a type too, and has the traits of what it holds.
+    | .fn _ r _ =>
+      let held := (withLibraryTypes st.out t).2 matches .struct _
+      meetsBound st.out t k || (!held && ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
+        "RegisterPassable"].contains k) || ((appliedGeneric? r).isNone && k == "TrivialRegisterPassable")
     | _ => meetsBound st.out t k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/

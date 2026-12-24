@@ -76,9 +76,9 @@ value of it is copied, moved or destroyed only when a bound says so.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Meaning 5652634946091710259
+MojoGrimoire.Comptime.Meaning 15163380880802332063
 
-MojoGrimoire.Comptime.Scope 6258596012171414521
+MojoGrimoire.Comptime.Scope 75782946379988807
 
 MojoGrimoire.Comptime.Scope.dynamics 8447391553360699254
 
@@ -88,7 +88,7 @@ MojoGrimoire.Comptime.Slot 2406046419497958735
 
 MojoGrimoire.Comptime.Task 7608495314568406542
 
-MojoGrimoire.Comptime.State 5501919223788390400
+MojoGrimoire.Comptime.State 6499814080401080344
 
 MojoGrimoire.Comptime.M 10323409292544954956
 
@@ -122,7 +122,7 @@ MojoGrimoire.Comptime.symbolFor 7055509603171326300
 
 MojoGrimoire.Comptime.staticString 987384480723446131
 
-MojoGrimoire.Comptime.boundedType 8539687919168789551
+MojoGrimoire.Comptime.boundedType 11769782121651207944
 
 MojoGrimoire.Comptime.addExtra 715558979011149559
 

@@ -71,11 +71,11 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 3298610152152553985
+MojoGrimoire.Comptime.stmtStep 4327582315147599218
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 15984632979468376244
+MojoGrimoire.Comptime.blockStep 8780697426941010741
 
 MojoGrimoire.Comptime.isNoValue 16086819675609431976
 
