@@ -21,12 +21,9 @@ A generic function takes type parameters, each bound by traits, and a
 call runs it at types that meet those bounds. A struct's method may take
 type parameters too: it is then a generic method.
 
-:::readable MojoGrimoire.Check.archetypeName MojoGrimoire.Check.archetypesOf MojoGrimoire.Check.isInstance
+:::readable MojoGrimoire.Check.archetypesOf MojoGrimoire.Check.isInstance
 *Definition: the archetype of a type parameter.* Each type parameter of a
-generic function stands, in that function, for a type of its own, named
-after the parameter and the function, or the struct and the method, so
-that two functions' parameters of one name stay apart, as do those of the copies of
-a function with `*xs`. A function named as an instance of a generic
+generic function stands, in that function, for a type of its own. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -37,15 +34,17 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsToOne MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* The type of a type's name used as a value
 (`typeValueName`) meets no bound. Every other type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
 `Movable` and `Deinitable` unless it is marked as not so. A struct that is
 `TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
-around, and one that is `Comparable` is also `Equatable`. The
+around. The
 archetype of a type parameter meets its bounds and what they inherit.
+A type that is `Movable`, `Hashable` and `Equatable` meets `KeyElement`, which
+inherits those three (`preludeParents`).
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
@@ -130,17 +129,17 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 625419714501270164
-
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.tyKey 12107539151270095902
 
-MojoGrimoire.Check.boundNames 2376638610322132711
+MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 3662162760088715069
+MojoGrimoire.Check.conformsTo 14748166376044751086
+
+MojoGrimoire.Check.conformsToOne 3691679913673702336
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 

@@ -36,12 +36,14 @@ literal.
 `xs` as a tuple, `(1, 2)`, and `repr(xs)` as `VariadicList[Int]((Int(1), Int(2)))`.
 :::
 
-:::readable MojoGrimoire.Parse.Pack.block MojoGrimoire.Parse.Pack.loopBody
+:::readable MojoGrimoire.Parse.Pack.block MojoGrimoire.Parse.Pack.loopBody MojoGrimoire.Parse.unusedBefore
 *Rule: loops and uses.* `for x in xs` and `for ref x in xs` refer to each element
 in turn, and `for var x in xs` copies it. Only `ref x` of a `mut *xs` or a
 `var *xs` can change the element. `_ = xs^` and `for x in xs^` use a `var *xs`
 and leave its elements where they are. The elements of a `var *xs` live until the
-last use of `xs`, and then die together, the last one first:
+last use of `xs`, and then die together, the last one first, whatever their type
+is. If nothing uses them, they die at the start, before the parameters that stand
+before `*xs`:
 
 ```
 def f(var *xs: A):
@@ -51,7 +53,7 @@ def f(var *xs: A):
 ```
 :::
 
-:::readable MojoGrimoire.Parse.calledName MojoGrimoire.Parse.misusedUnpack MojoGrimoire.Parse.unpackIn MojoGrimoire.Parse.Pack.spread MojoGrimoire.Parse.Pack.unpacked
+:::readable MojoGrimoire.Parse.misusedUnpack MojoGrimoire.Parse.unpackIn MojoGrimoire.Parse.Pack.spread MojoGrimoire.Parse.Pack.unpacked
 *Rule: `*e` in a call.* `g(*xs)` gives all the elements of `xs` to the `*ys` of
 `g`, which must have the convention and the type of `*xs`; any other `e` there is
 a `typeMismatch`. Fixed parameters before `*ys` take the arguments before `*xs`,
@@ -63,7 +65,7 @@ other arguments for `*ys`, or in a call of a function that takes no `*ys`, is
 ```pins
 MojoGrimoire.Parse.PackDecl 7590138974035245119
 
-MojoGrimoire.Parse.PackDecl.called 7175154627811574258
+MojoGrimoire.Parse.PackDecl.called 6317622741406697767
 
 MojoGrimoire.Parse.PackDecl.before 14542294492288192252
 
@@ -107,13 +109,13 @@ MojoGrimoire.Parse.Pack.block 2566977461916539787
 
 MojoGrimoire.Parse.Pack.loopBody 17357189404834547491
 
-MojoGrimoire.Parse.calledName 8836022164801661726
-
 MojoGrimoire.Parse.misusedUnpack 10026213959974906794
 
-MojoGrimoire.Parse.unpackIn 10771363646914845466
+MojoGrimoire.Parse.unpackIn 10222151576114691086
 
 MojoGrimoire.Parse.Pack.spread 6512710186919364107
 
 MojoGrimoire.Parse.Pack.unpacked 11750621150953862352
+
+MojoGrimoire.Parse.unusedBefore 897724848179013142
 ```

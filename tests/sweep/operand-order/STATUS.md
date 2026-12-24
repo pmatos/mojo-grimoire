@@ -28,8 +28,6 @@ of the loop is to model:
   (`typeMismatch`): a store or `op=` through a getter whose index is a
   late getter or a literal holding one. `g_i_var_*_opeq`: `op=` through
   a getter that takes its index `var`, which the model rejects.
-  `g_i_mut_read_call_opeq`: a call as an index that the getter takes
-  `mut`, which the compiler rejects as not mutable and the model runs.
 - `r_set_conv_ref_mut_int` `mx[k[0]] = 1`: an element of an `Int` as
   an index that the getter takes `ref` and the setter `mut`. The compiler
   rejects it as `immutablePlace`; the model runs it.

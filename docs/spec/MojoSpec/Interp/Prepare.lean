@@ -153,7 +153,7 @@ MojoGrimoire.Interp.Result.read 11173268804495183915
 
 MojoGrimoire.Interp.loadElem 3510665910798578435
 
-MojoGrimoire.Interp.loadArgWith 14477672530473532433
+MojoGrimoire.Interp.loadArgWith 12379466409095443460
 
 MojoGrimoire.Interp.baseResult 10261201773000080295
 
@@ -167,5 +167,5 @@ MojoGrimoire.Interp.writesBack 4413474292020949594
 
 MojoGrimoire.Interp.backsIn 10549459628679171743
 
-MojoGrimoire.Interp.prepareCallArg 10870159081342945611
+MojoGrimoire.Interp.prepareCallArg 17355460777647896227
 ```

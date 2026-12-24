@@ -1,0 +1,15 @@
+{"template": "indices.template", "cases": [
+{"name": "wm_r_n", "statements": ["print(m[1, 2].n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "17", "del 17", "end 1 4", "del 4"]},
+{"name": "wm_r_calls", "statements": ["print(m[num(1), num(2)].n)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "num 2", "mget 1 2", "new 17", "17", "del 17", "end 1 4", "del 4"]},
+{"name": "wm_r_op", "statements": ["print(add(m[1, 2].n, num(3)))"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "mget 1 2", "new 17", "del 17", "add 17 3", "20", "end 1 4", "del 4"]},
+{"name": "wm_r_op2", "statements": ["print(add(m[1, num(2)].n, m[num(2), 1].n))"], "outcome": "finished", "stdout": ["new 4", "go", "num 2", "num 2", "mget 1 2", "new 17", "mget 2 1", "new 26", "del 17", "del 26", "add 17 26", "43", "end 1 4", "del 4"]},
+{"name": "wm_r_mix", "statements": ["print(add(q[1].n, m[1, 2].n), add(m[1, 2].n, q[1].n))"], "outcome": "finished", "stdout": ["new 4", "go", "qget 1", "new 4", "mget 1 2", "new 17", "del 4", "del 17", "add 4 17", "mget 1 2", "new 17", "qget 1", "new 4", "del 17", "del 4", "add 17 4", "21 21", "end 1 4", "del 4"]},
+{"name": "wm_r_get", "statements": ["print(m[1, 2].t.get())"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "get 17", "del 17", "17", "end 1 4", "del 4"]},
+{"name": "wm_r_t", "statements": ["one(m[1, 2].t, num(3))"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "mget 1 2", "new 17", "one 17 3", "del 17", "end 1 4", "del 4"]},
+{"name": "wm_r_var", "statements": ["var y = m[1, 2].t\nprint(y.n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "copy 17", "del 17", "117", "del 117", "end 1 4", "del 4"]},
+{"name": "wm_r_xs", "statements": ["print(m[1, 2].xs[num(1)])"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "mget 1 2", "new 17", "18", "del 17", "end 1 4", "del 4"]},
+{"name": "wm_r_g", "statements": ["print(add(g[1, 2].n, num(3)))"], "outcome": "finished", "stdout": ["new 4", "go", "gget 1 2", "new 18", "num 3", "del 18", "add 18 3", "21", "end 1 4", "del 4"]},
+{"name": "wm_r_k", "statements": ["print(add(k[1, by=2].n, num(3)))"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "kget 1 2", "new 19", "del 19", "add 19 3", "22", "end 1 4", "del 4"]},
+{"name": "wm_r_kn", "statements": ["print(k[by=num(2), i=num(1)].n)"], "outcome": "finished", "stdout": ["new 4", "go", "num 2", "num 1", "kget 1 2", "new 19", "19", "del 19", "end 1 4", "del 4"]},
+{"name": "wm_r_d", "statements": ["print(add(d[1, 2][3].n, num(3)))"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "dget 1 2", "qget 3", "new 23", "del 23", "add 23 3", "26", "end 1 4", "del 4"]}
+]}

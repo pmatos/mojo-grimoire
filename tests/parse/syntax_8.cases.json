@@ -33,5 +33,17 @@
 {"name": "syntax_prose_name_before_constant", "statements": ["def main():\n    x = = 3\n    print(N)\ncomptime N = zz"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_name_before_type_value", "statements": ["def main():\n    x = = 3\n    var a = Int"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_name_after_trait_default", "statements": ["trait T:\n    comptime C: Int\n    def f(self) -> Int:\n        return Self.C + zz\nstruct S(T):\n    pass\ndef main():\n    x = = 3"], "line": 8, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_name_before_default", "statements": ["def main():\n    x = = 3\ndef f(n: Int = zz):\n    pass"], "line": 2, "diagnostic": "unexpected token in expression"}
+{"name": "syntax_prose_name_before_default", "statements": ["def main():\n    x = = 3\ndef f(n: Int = zz):\n    pass"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_ko_del", "statements": ["def f(var **k: Int) raises:\n    del k[\"a\"]\n    print(k)\n\n\ndef main() raises:\n    f(b=2, a=1, c=3)"], "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_kd_novar", "statements": ["def f(**k: Int):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "variadic keyword arguments only support the 'var' convention; add 'var' before '**'"},
+{"name": "syntax_prose_kd_ref", "statements": ["def f(ref **k: Int):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "non-owned variadic keyword arguments are not supported yet"},
+{"name": "syntax_prose_kd_out", "statements": ["def f(out **k: Int):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "'out' convention must not be variadic"},
+{"name": "syntax_prose_kd_mut", "statements": ["def f(mut **k: Int):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "non-owned variadic keyword arguments are not supported yet"},
+{"name": "syntax_prose_kd_after", "statements": ["def f(var **k: Int, b: Int):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "'**' marker must be at end of argument list"},
+{"name": "syntax_prose_kd_two", "statements": ["def f(var **k: Int, var **j: Int):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "'**' marker must be at end of argument list"},
+{"name": "syntax_prose_kd_default", "statements": ["def f(var **k: Int = 3):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "variadic arguments must not have defaults"},
+{"name": "syntax_prose_kd_pack", "statements": ["def f[*Ts: Writable](var **k: *Ts):\n    pass\n\n\ndef main():\n    f()"], "line": 1, "diagnostic": "variadic unpacking with '*' requires a variadic argument"},
+{"name": "syntax_prose_kc_dup", "statements": ["def f(var **k: Int):\n    print(k)\n\n\ndef main():\n    f(a=1, a=2)"], "line": 6, "diagnostic": "keyword argument 'a' was already used; remove the duplicate"},
+{"name": "syntax_prose_ua_pos_after", "statements": ["def gg(x: Int, var **k: Int):\n    print(x, k)\n\n\ndef ff(var **k: Int) raises:\n    gg(**k^, 1)\n\n\ndef main() raises:\n    ff(a=1)"], "line": 6, "diagnostic": "positional argument must not follow keyword unpacking; move it before or convert to a keyword argument"},
+{"name": "syntax_prose_ua_tuple", "statements": ["def gg(x: Int, var **k: Int):\n    print(x, k)\n\n\ndef ff(var **k: Int) raises:\n    print((1, **k^))\n\n\ndef main() raises:\n    ff(a=1)"], "line": 6, "diagnostic": "unexpected token in expression"}
 ]}

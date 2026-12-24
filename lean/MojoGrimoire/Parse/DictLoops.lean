@@ -149,7 +149,7 @@ def TyEnv.holdPlace (env : TyEnv) (prog : Program) (p : Place) (t : Ty) :
 /-- The loop over the iterable `source` when it is a dictionary, a set, or
 what one of their methods gives to visit. The function `infer` types an
 expression. A collection whose elements cannot be copied can only be moved
-from. -/
+from. The dictionary of a `**k` keeps its pairs even when the loop owns it. -/
 def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Option Ty) (x : Name)
     (source : Expr) (b : LoopBinding) : Option ForLoop := do
   -- A linked list goes backwards only by the name of the method.
@@ -157,6 +157,13 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
     | .method p "__reversed__" [] => (Expr.call "reversed" [.place p], true)
     | e => (e, false)
   let ⟨source, part, back, takes⟩ := dictTraversal? source
+  -- The keys of the dictionary of a `**k` do not go backwards, nor those that `keys` gives.
+  let forward : Option Place := match source with
+    | .call "reversed" [.method p "keys" []] => some p
+    | .place p => if back && part == .keys then some p else none
+    | _ => none
+  if let some t := forward.bind fun p => (infer (.place p)).2 then
+    if isDictTy t && (isKeywordDictTy t || !back) then return ⟨[], .call (noMatchName "reversed") [], [], env, env⟩
   let (source, t) := infer source
   let t ← t
   let (elem, field) ← visited? prog t part
@@ -169,7 +176,8 @@ def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Opt
   let taking (outer : TyEnv) (setup : List Stmt) (items : Place) (take : Name) : ForLoop :=
     ⟨setup, .method items "__bool__" [], b.bind x elem (.method items take []),
       if b == .plain then outer.counter x elem else outer.push x elem, outer⟩
-  if !(source matches .place _) && !takes && !back && part == .keys && !env.refResult prog source then
+  if !(source matches .place _) && !takes && !back && part == .keys && !env.refResult prog source &&
+      !isKeywordDictTy t then
     return taking (env.push name t) [.decl name t (some source)] (.var name) "$next"
   let p := if let .place p := source then p else .deref ("$ref" ++ name) source
   -- `take_items` changes the dictionary, which a value may not be: the call says so.

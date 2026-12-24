@@ -71,7 +71,9 @@ def TyEnv.locatedLast (prog : Program) (env : TyEnv) (p : Place) : Bool :=
 /-- Whether the place `p` is a subscript that a setter writes, whose index is
 itself read late: after a value that is assigned to `p` is made. -/
 def TyEnv.lateIndex (prog : Program) (env : TyEnv) : Place → Bool
-  | .index q (.place p) => hasLateSubscripts prog && setsSubscript prog env (.index q (.place p)) && env.lateRead prog p
+  | .index q i =>
+    hasLateSubscripts prog && (indexValues i).any (fun | .place p => env.lateRead prog p | _ => false) &&
+      setsSubscript prog env (.index q i)
   | _ => false
 
 /-- Whether the operand `e` is a field of a subscript read late, a subscript
@@ -91,7 +93,8 @@ def TyEnv.settled (prog : Program) (env : TyEnv) (late : Bool := false) : Place 
   | .field p _ | .transferred p => env.settled prog late p
   | .index p i =>
     let waits := late && lateBase prog env p (getterOf i)
-    env.settled prog waits p && (fixedIndex i || i matches .place (.var _)) &&
+    env.settled prog waits p &&
+      (fixedIndex i || (indexValues i).all fun i => (constInt i).isSome || i matches .place (.var _)) &&
       (!getterSubscript prog env (.index p i) || waits)
   | .deref .. => false
 
@@ -100,6 +103,7 @@ is a constant, or a place that the call reads. -/
 def TyEnv.inert (prog : Program) (env : TyEnv) (late : Bool := false) : Expr → Bool
   | .place p | .transfer p => env.settled prog late p
   | .str _ | .funRef _ => true
+  | .call f es => if f == boundIndicesCall then es.attach.all fun ⟨e, _⟩ => env.inert prog late e else constantArg (.call f es)
   | e => constantArg e
 
 /-- Whether one of the operands `es` is a field of a subscript read late

@@ -70,6 +70,38 @@ know how many elements `xs` has, so it never takes a function with fixed
 parameters. The model does, among overloads, when the number fits. That is a known
 difference (`sp_unp_overl_mixed`).
 
+## Packs, `[*Ts: Trait](*a: *Ts)`
+
+Each argument has its own type, so there is no array that `a` could be. But the
+pass for compile-time code already gives each set of values in brackets a copy of
+the function, and the types are such values. So the copy has a parameter for each
+argument, `a*of0`, `a*of1`, and `a[i]`, whose index the pass knows, becomes one of
+them (`Comptime/Packs`). Nothing of `a` or `Ts` reaches inference, and nothing
+after this pass knows about packs, but for the order of the parameters, which is
+that of `*xs`.
+
+Two things need more than that:
+
+- A declaration is checked once for any number of arguments, where no index has a
+  value. There the text of the index stands for it: each text that the body uses
+  gets a parameter and a type of its own, known only by its bound. So `a[i]` used
+  twice is one place, and `a[0]` beside `a[1]` is no overlap. The number of
+  arguments is an unknown value, as a parameter `n: Int` is.
+- The arguments for a `var *a` die together. The pass writes `_ = a` after each
+  statement that uses an element, which the copy has as a use of each of its
+  parameters. The checker then finds the last one.
+
+The compiler destroys them earlier, before the last call that uses an element
+runs. The model does not follow this: the call would read a destroyed value, so it
+is reported as a likely bug of the compiler
+(`docs/conformance/compiler-bugs/issue-1917-owned-pack-element.json`).
+
+The alternative was a tuple of references as one argument. The calculus has no such
+value, and the checker would have needed a rule for each use of one.
+
+`[*ns: Int]` was already a list of values known at compile time. New is its text, and
+that `*ns` and `*Ts` can stand in brackets.
+
 ## Overloads with parameters in brackets
 
 The pass for compile-time code replaces a call of a generic function by a call of
@@ -106,7 +138,46 @@ A conversion by an `@implicit` initializer is found by inference, which runs aft
 pass. The model says that it does not cover a struct that has such an initializer with
 parameters in brackets.
 
+## Arguments by other names, `var **k: X`
+
+Such a function becomes one with a last parameter `var k: StringDict[X]`. This is what
+the call `f(**d^)` runs (`Parse.takingDictionary`). A call that gives arguments for `**k`
+runs a copy of the function made for their names, `f**a,b`, with one parameter for each
+of them, after the others. The body of the copy begins by building `k` and moving these
+parameters into it (`Parse.withKeys`). So conversions, copies, moves and deaths are those
+of ordinary parameters and of an ordinary dictionary. The names of the copies come
+from all the calls of the program (`Parse.programCalls`).
+
+The alternative was to build the dictionary in the caller. But then the arguments
+would be stored before a call that the choice among overloads has not made yet, and
+the errors would name a call of a dictionary's method.
+
+`StringDict[X]` is the dictionary type of the library's Mojo text with another hash
+(`Core.Hasher.ofKeyword`), which is known exactly, so that the entries die in the right
+order.
+
+## Such a function as a value
+
+A value of the type `def(*Int) thin -> Int` can be called with any number of arguments, while
+the program has one copy of the function for each number. So the type stands for a
+struct (`Parse.withCalledValues`). Its one field is the number of the function that the value is, and its
+`__call__` has the parameters of the type and calls that function with `*xs`. Then the
+copies, conversions, names and default values are those of an ordinary method. A type that converts to
+another one gives the struct of the other an `@implicit` initializer.
+
+The alternative was a function value in the calculus that stands for all the copies.
+Each check and each step of a run that knows function values would then have had to choose a copy.
+
+A `var` parameter of a call through a value, and one that stands for `*xs`, moves a
+variable given at its last use. Elaboration already marks that use (`Core.movedOf`), so
+the change is where a run reads the arguments (`Interp.prepareCallArg`).
+
+A copy has the parameters for `*xs` first, since they are converted first, but its
+parameters die in the order of the text. So elaboration looks up the declaration for the order
+in which they die (`Elab.writtenParams`).
+
 ## What is left
 
-Packs of several types, `[*ns: Int]`, `**k`, and such a function as a value. The
+A function value that differs from its type in more than names where there is only `**k`,
+an overloaded function as a value, and a pack passed on as one value. The
 [status](../../tests/sweep/variadics/README.md#status) lists the probes.

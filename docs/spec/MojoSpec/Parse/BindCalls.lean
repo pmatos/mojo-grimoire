@@ -29,6 +29,11 @@ that the struct of its value lacks is then an attribute that `__getattr__`
 answers, if the struct declares it, and what the attribute gives is called.
 :::
 
+:::readable MojoGrimoire.Parse.calledField
+*Rule: a field that is called.* `p.m(…)`, where `m` is a field and not a method, calls the value of the field. When
+that value takes any number of arguments, the call binds its arguments as one of the `__call__` of `p.m`.
+:::
+
 :::readable MojoGrimoire.Parse.bindCalled
 *Rule: calls of a value of a struct.* A call of a value whose struct has
 several `__call__`, one with a type parameter, or one with a default value is
@@ -57,15 +62,15 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 4390513363716360384
+MojoGrimoire.Parse.bindPlace 8851776076523283917
 
-MojoGrimoire.Parse.bindExpr 13447931798601696209
+MojoGrimoire.Parse.bindExpr 128097707377829121
 
-MojoGrimoire.Parse.bindCalled 16452209243019611361
+MojoGrimoire.Parse.bindCalled 17745970495781031896
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 10584459060873027930
+MojoGrimoire.Parse.bindCalls 15009900602422334884
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -84,4 +89,6 @@ MojoGrimoire.Parse.ownIterable? 11822751605835115387
 MojoGrimoire.Parse.iteratedPlace 9653897829747375087
 
 MojoGrimoire.Parse.askedMethod? 4180149425102674993
+
+MojoGrimoire.Parse.calledField 7421387775655761971
 ```
