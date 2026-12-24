@@ -127,9 +127,9 @@ MojoGrimoire.Parse.TypedScope.clausesOutside 11205159779852428793
 
 MojoGrimoire.Parse.TypedScope.withoutComps 15151651413569288012
 
-MojoGrimoire.Parse.Stmt.compsOutside 9815309000765524862
+MojoGrimoire.Parse.Stmt.compsOutside 10232926276139263162
 
-MojoGrimoire.Parse.TypedScope.headOutside 7168167409157645502
+MojoGrimoire.Parse.TypedScope.headOutside 17496672018160483698
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
 

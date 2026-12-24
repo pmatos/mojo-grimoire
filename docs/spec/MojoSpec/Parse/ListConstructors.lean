@@ -52,7 +52,7 @@ something of its own.
 ```pins
 MojoGrimoire.Parse.defaultArray 11367607545699957895
 
-MojoGrimoire.Parse.TyEnv.newList 17144083492379120188
+MojoGrimoire.Parse.TyEnv.newList 827616371927073311
 
 MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 

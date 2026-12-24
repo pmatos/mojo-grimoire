@@ -36,15 +36,9 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 12298040664626846242
+MojoGrimoire.Comptime.declared 830582968528533263
 
 MojoGrimoire.Comptime.declareOwn 15308974688058184696
 
-MojoGrimoire.Comptime.withInits 1069927226279221716
-
-MojoGrimoire.Comptime.expand 14488429180807728529
-
-MojoGrimoire.Comptime.destroyed 5496168256922207443
-
-MojoGrimoire.Comptime.forgetting 118286320386605829
+MojoGrimoire.Comptime.withInits 14448067540267868
 ```
