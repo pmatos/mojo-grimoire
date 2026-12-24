@@ -1,0 +1,15 @@
+{"template": "indices.template", "cases": [
+{"name": "wm_rd_if", "statements": ["if m[num(1), 2].n == 17:\n    print(\"yes\")"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "mget 1 2", "new 17", "del 17", "yes", "end 1 4", "del 4"]},
+{"name": "wm_rd_and", "statements": ["print(m[1, 2].n > 3 and m[2, 1].n > 100)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "del 17", "mget 2 1", "new 26", "del 26", "False", "end 1 4", "del 4"]},
+{"name": "wm_rd_tern", "statements": ["print(m[1, 2].n if num(1) == 1 else m[2, 1].n)"], "outcome": "finished", "stdout": ["new 4", "go", "num 1", "mget 1 2", "new 17", "del 17", "17", "end 1 4", "del 4"]},
+{"name": "wm_rd_tup", "statements": ["var a = (m[1, 2].n, num(3))\nprint(a[0])"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "mget 1 2", "new 17", "del 17", "17", "end 1 4", "del 4"]},
+{"name": "wm_rd_ref", "statements": ["ref y = m[1, 2].t\nprint(y.n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "17", "del 17", "end 1 4", "del 4"]},
+{"name": "wm_rd_lit", "statements": ["var l: List[T] = [m[1, 2].t, x, q[1].t]\nprint(l[0].n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "copy 4", "qget 1", "new 4", "copy 17", "del 17", "copy 4", "del 4", "117", "del 117", "del 104", "del 104", "end 1 4", "del 4"]},
+{"name": "wm_rd_mv", "statements": ["var y = m[1, 2].t^\nprint(y.n)"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "expression does not live in a memory location, so it need not be transferred"},
+{"name": "wm_rd_cmp", "statements": ["print(m[1, 1].n < m[1, 2].n < m[2, 1].n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 1", "new 16", "mget 1 2", "new 17", "del 16", "del 17", "mget 1 2", "new 17", "del 17", "mget 2 1", "new 26", "del 26", "True", "end 1 4", "del 4"]},
+{"name": "wm_rd_sub", "statements": ["print(m[1, 2].n - m[2, 1].n)"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "mget 2 1", "new 26", "del 17", "del 26", "-9", "end 1 4", "del 4"]},
+{"name": "wm_rd_abs", "statements": ["print(max(m[1, 2].n, num(3)))"], "outcome": "finished", "stdout": ["new 4", "go", "num 3", "mget 1 2", "new 17", "del 17", "17", "end 1 4", "del 4"]},
+{"name": "wm_rd_str", "statements": ["print(String(m[1, 2].n) + \"a\")"], "outcome": "finished", "stdout": ["new 4", "go", "mget 1 2", "new 17", "del 17", "17a", "end 1 4", "del 4"]},
+{"name": "wm_g_inc", "statements": ["inc(g[1, 2].n, 3)"], "outcome": "rejected", "class": "immutablePlace", "diagnostic": "invalid call to 'inc': value passed to mutable argument 'a' must be mutable"},
+{"name": "wm_g_dn", "statements": ["print(g[1, 2].t.n, g[num(1), 2].t.get())"], "outcome": "finished", "stdout": ["new 4", "go", "gget 1 2", "new 18", "num 1", "gget 1 2", "new 18", "get 18", "del 18", "18 18", "del 18", "end 1 4", "del 4"]}
+]}

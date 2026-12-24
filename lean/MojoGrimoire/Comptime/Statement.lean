@@ -94,7 +94,10 @@ def visited (r : Reader) (sc : Scope) (e : Expr) : M (List Meaning) := do
       if s == 0 then outside "a range with the step 0"
       let count := if s > 0 then (b - a + s - 1) / s else (a - b - s - 1) / (-s)
       return (List.range count.toNat).map fun (k : Nat) => .value (typed .int (.int (a + s * (k : Nat)))) .int
-  match ← r.meaning sc .unknown e with
+  if let some (q, .types ..) ← heldBy? r sc e then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")
+  let m ← r.meaning sc .unknown e
+  if let some (t, es) := heldValues? m then return es.map (.value · t)
+  match m with
   | .value (.list _ es) (.list u) | .value (.list _ es) (.array u _) =>
     pure (es.map fun e => .value (typed u e) u)
   | _ => outside "a `comptime for` over anything but a range, a list or an array"
@@ -177,6 +180,15 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   match s with
   | .pass | .loopExit _ | .drop _ | .dropIfPresent _ => pure (simple s)
   | .decl x t init =>
+    -- A constant is computed only where something uses it.
+    match (if (constName? x).isSome then none else init) with
+    | some (.transfer q) =>
+      if let some m@(.pack p ..) ← r.known sc q then
+        if p.conv != .owned then reject sc (.immutablePlace q)
+        return { out := [], scope := { sc with names := (x, m) :: sc.names } }
+    | some (.place q) =>
+      if (← r.known sc q) matches some (.pack ..) then reject sc (.implicitCopy (.struct "VariadicPack"))
+    | _ => pure ()
     if let some c := constName? x then
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
@@ -198,9 +210,12 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     pure { read with scope := { read.scope.dynamics [x] with texts } }
   | .refDecl x e =>
     if let .place p := e then
-      if let some (.value v _) ← r.known sc p then
+      match ← r.known sc p with
+      | some (.value v _) =>
         unless v matches .place _ do
           return { simple (.expr (.call (← markedUse sc v (.escapingReference x)) [])) with scope := sc.dynamics [x] }
+      | some m@(.pack ..) => return { out := [], scope := { sc with names := (x, m) :: sc.names } }
+      | _ => pure ()
     let e' ← match e with
       | .call "$typed" [.list t [], e] => do
         let (t, e) ← openVariable r sc t e
@@ -221,7 +236,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
         return { out := [], scope := sc }
       return simple (.expr (.call (← markedUse sc v (.immutablePlace p)) []))
     match known with
-    | some (.family ..) => reject sc (.immutablePlace p)
+    | some (.family ..) | some (.pack ..) => reject sc (.immutablePlace p)
     | some .uncaptured => let _ ← use r sc (placeRoot p) .uncaptured
     | _ => pure ()
     if let some part ← openPart? r sc p true then
@@ -270,6 +285,12 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   -- What nothing uses is not computed.
   | .discard (.call "$ct" _) => pure { out := [], scope := sc }
   | .discard e => do
+    if let some (q, .pack p n _) ← heldBy? r sc e then
+      if p.conv != .owned then
+        if e matches .transfer _ then reject sc (.immutablePlace q)
+        return { out := [], scope := sc }
+      let uses := (packPlaces p n).reverse.map fun q => Stmt.discard (.place q)
+      return { out := uses, scope := uses.foldl Scope.after sc }
     if let .place p := e then
       if let some (.value v _) ← r.known sc p then
         unless v matches .place _ do
@@ -277,6 +298,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
           return { out := [], scope := sc }
     pure (simple (.discard (← r.expr sc e)))
   | .print es => do
+    let es ← writtenArgs r sc es
     for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
     pure (simple (.print (← es.mapM (r.expr sc))))
   | .ret e => do pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
@@ -320,6 +342,8 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     match c, body with
     | .call f [source], .decl x t none :: rest =>
       if (loopBinding? f).isSome then
+        if let some (q, m) ← heldBy? r sc source then
+          if m matches .pack .. | .types .. then reject sc (.missingMethod (.struct (placeRoot q)) "__iter__")
         let source ← r.expr sc source
         let head : Stmt := .decl x t none
         let inner := (sc.inside fun rest => .whileLoop (.call f [source]) (head :: rest)).dynamics [x]

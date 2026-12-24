@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.CallShapes
 import MojoGrimoire.Parse.PackBody
 
 /-!
@@ -66,79 +67,12 @@ def PackDecl.copy (prog : Program) (ds : List PackDecl) (d : PackDecl) (name : N
     let value := Stmt.decl b.bare .unknown (some (.call packValue.name []))
     let body := b.block prog 0 d.fd.body
     let body := if namedIn b.bare body then value :: body else body
-    let fd := { d.fd with name, params, body := all :: body }
+    let fd := { d.fd with name, params, body := all :: unusedBefore d.fd.params body ++ body }
     if d.fd.origin.any fun os => os.any fun o => o == x || o.startsWith (x ++ ".") then
       ({ fd with result := .struct packStruct.name, body := [value, .ret (some (.place (.var b.bare)))]
                  origin := if n == 0 then none else some [packCopy x 0] }, [])
     else
       (fd, packGather f t n :: if p.conv == .read then [] else [packElement f t])
-
-/-- The name in `Expr.callSizes` of a call of the value of the variable `f`. -/
-def valueName (f : Name) : Name := "$value " ++ f
-
-mutual
-/-- The calls in the place `p`, each by the name it is written with and the
-number of its arguments given by position, or by the name that it is bound to. -/
-def Place.callSizes : Place → List (Name × Nat)
-  | .var _ => []
-  | .field p _ | .transferred p => Place.callSizes p
-  | .index p i =>
-    let n := ((indices? i).map (·.length)).getD 1
-    ("__getitem__", n) :: ("__setitem__", n) :: Place.callSizes p ++ Expr.callSizes i
-  | .deref _ e => Expr.callSizes e
-
-/-- The calls in the expression `e` (`Place.callSizes`). A call of a name may be
-one of the value of a variable. -/
-def Expr.callSizes : Expr → List (Name × Nat)
-  | .place p | .transfer p | .copy p => Place.callSizes p
-  | .call f args =>
-    let n := args.countP fun e => (splitKeyword e).1.isNone
-    (match boundName? f with
-      | some g => [(boundCallee (calleeTurns g).2, 0)]
-      | none => [(calledName f, n), (valueName f, n)]) ++ Expr.listCallSizes args
-  | .method p m args =>
-    ((decodeInstance m).elim m (·.1), args.countP fun e => (splitKeyword e).1.isNone) ::
-      Place.callSizes p ++ Expr.listCallSizes args
-  | .unary _ x | .temp _ x => Expr.callSizes x
-  | .binary _ x y => Expr.callSizes x ++ Expr.callSizes y
-  | .list _ es | .listInit _ es => Expr.listCallSizes es
-  | .callValue _ c args => ("__call__", args.length) :: Expr.callSizes c ++ Expr.listCallSizes args
-  | .withDrops x .. => Expr.callSizes x
-  | _ => []
-
-/-- The calls in the expressions `es` (`Place.callSizes`). -/
-def Expr.listCallSizes : List Expr → List (Name × Nat)
-  | [] => []
-  | e :: es => Expr.callSizes e ++ Expr.listCallSizes es
-end
-
-mutual
-/-- The calls in the statement `s` (`Place.callSizes`). -/
-def Stmt.callSizes : Stmt → List (Name × Nat)
-  | .decl _ _ init => (init.map Expr.callSizes).getD []
-  | .refDecl _ e | .expr e | .discard e => Expr.callSizes e
-  | .assign p e => Place.callSizes p ++ Expr.callSizes e
-  | .print args => Expr.listCallSizes args
-  | .ifElse c x y => Expr.callSizes c ++ Stmt.blockCallSizes x ++ Stmt.blockCallSizes y
-  | .whileLoop c body => Expr.callSizes c ++ Stmt.blockCallSizes body
-  | .ret value => (value.map Expr.callSizes).getD []
-  | _ => []
-
-/-- The calls in the statements `body` (`Place.callSizes`). -/
-def Stmt.blockCallSizes : List Stmt → List (Name × Nat)
-  | [] => []
-  | s :: rest => Stmt.callSizes s ++ Stmt.blockCallSizes rest
-end
-
-/-- The calls in the program (`Place.callSizes`). A call of a name that is a
-declaration's or `String`'s calls the value of no variable. -/
-def programCallSizes (prog : Program) : List (Name × Nat) :=
-  let bodies := prog.funs.map (·.body) ++ prog.structs.flatMap fun sd =>
-    (sd.init.map (·.body)).toList ++ sd.deinit.toList ++ sd.methods.map (·.body)
-  let declared := "String" :: (prog.funs.map (·.name) ++ prog.structs.map (·.name))
-  let values := declared.map valueName
-  (bodies.flatMap Stmt.blockCallSizes).eraseDups.filterMap fun (f, n) =>
-    if !f.startsWith (valueName "") then some (f, n) else if values.contains f then none else some ("__call__", n)
 
 /-- The declaration `fd` with each type parameter `tps` of the generic function
 `g` written as in the source again, not as its archetype. -/

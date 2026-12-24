@@ -192,13 +192,13 @@ def copyingOf (prog : Program) : Ty → Copying
 It cannot be written in source. -/
 def fieldEquality : Name := "$fieldEquality"
 
-/-- Whether the type `t` implements Equatable. Comparable inherits
-Equatable. A method named `__eq__` alone does not declare either trait. -/
+/-- Whether the type `t` implements Equatable. Comparable and KeyElement
+inherit Equatable. A method named `__eq__` alone does not declare either trait. -/
 def equatable (prog : Program) : Ty → Bool
   | .num _ | .bool | .string => true
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
-    sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
+    ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
   | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`
@@ -250,7 +250,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedLookup t m then throw (.violatedConstraint t m)
-      if isLibraryName s && m == "get" then throw (.noMatchingMethod m)
+      if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (uncopyable t)
       pure (copySig t)

@@ -22,8 +22,8 @@ member `x` of its own, which always comes first. -/
 def answersName (prog : Program) (t : Option Ty) (x : Name) : Bool :=
   match t with
   | some (.struct s) => (findStruct prog s).any fun sd =>
-      (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
-        (fieldTy sd x).isNone && !sd.methods.any (baseName ·.name == x)
+      (fieldTy sd x).isNone && (sd.methods.any fun fd => ["__getattr__", "__setattr__"].contains (baseName fd.name)) &&
+        !sd.methods.any (baseName ·.name == x)
   | _ => false
 
 /-- Whether the index `i` of a place is known before the program runs: a
@@ -38,6 +38,21 @@ def TyEnv.getterArgument (prog : Program) (env : TyEnv) (i : Expr) (infer : Ty �
   | some x => env.givenAs prog exp (inferConverted prog exp fun _ => (.str x, some (.str x)))
   | none => infer exp
 
+/-- What the value `q` is as the receiver of its getter `fd`: a value that no
+variable holds moves into a getter that takes its own. -/
+def TyEnv.getterSelf (prog : Program) (env : TyEnv) (q : Place) (fd : FunDecl) : Expr :=
+  match q, fd.params with
+  | .deref _ e, { conv := .owned, .. } :: _ => if env.refResult prog e then .place q else e
+  | _, _ => .place q
+
+/-- The call of the one getter that reads the place of the struct `t`'s value
+`q` at several indices, which `infer` infers for its parameters, with its result
+and its declaration (`TyEnv.getterCall`, #1599). -/
+def TyEnv.boundGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty)
+    (infer : List Param → List Expr) : Option (Expr × Option Ty × FunDecl) :=
+  (declaredMethod prog t "__getitem__").map fun (s, fd) =>
+    (.call (methodCallee s "__getitem__") (env.getterSelf prog q fd :: infer fd.params.tail), some fd.result, fd)
+
 /-- The call of the getter that reads the place of the struct `t`'s value `q` at
 the index `i`, with its result and its declaration: the overload that fits
 best, the instance of a generic one, or the one declaration. `infer` infers the
@@ -48,11 +63,7 @@ def TyEnv.getterCall (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) 
   let (s, fd) ← declaredMethod prog t m
   let arg := fun (prm : Option Param) =>
     indexArg prm i (env.getterArgument prog i infer ((prm.map (·.ty)).getD .unknown)).1
-  -- A value that no variable holds moves into a getter that takes its own.
-  let self := match q, fd.params with
-    | .deref _ e, { conv := .owned, .. } :: _ => if env.refResult prog e then .place q else e
-    | _, _ => .place q
-  let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (self :: as)
+  let build := fun n (as : List Expr) => Expr.call (methodCallee s n) (env.getterSelf prog q fd :: as)
   let typed := Thunk.mk fun _ => env.getterArgument prog i infer .unknown
   match (genericMethod prog t m).bind fun g => genericCall prog g [typed.get.2] with
   | some (g, ps, r) => return (build g [arg ps.head?], some r, { fd with name := g, result := r })

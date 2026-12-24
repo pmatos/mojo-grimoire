@@ -219,7 +219,7 @@ has this form.
 ## Errors with no class
 
 `P[..., 3]` and `P[..., ...]` (`al_dots_first`, `al_dots_twice`), `_` and `*_`
-for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
+for a variadic parameter (`va_tuple_part`,
 `va_tuple_star`), and `//` at the start or twice (`io_first`,
 `io_two_slashes`) are errors of syntax for the model.
 

@@ -11,8 +11,7 @@ Where a variable ends, at the end of its block or when the function
 returns, the parts it still holds are destroyed. The compiler destroys a
 struct whole, so a variable may not end with a field moved out and not
 assigned again while it still holds a part, nor partly built on some path,
-with a field never assigned while it holds another, as the human ruled
-(R, D-0003). A variable that holds nothing may end, unless a field was
+with a field never assigned while it holds another (D-0003). A variable that holds nothing may end, unless a field was
 moved out of a part held whole (#51). The `self` of `__deinit__`, and a
 `deinit` parameter of another method (#842), is the exception: its own
 fields may stay moved out, since it is being destroyed field by field. When a function returns, its `mut` parameters and the
@@ -112,7 +111,7 @@ def holdsMemory (prog : Program) (v : VarState) : Bool :=
 it holds one (`requireDeinitable`), and the `self` of a destructor that has
 not given away the memory in its fields (`holdsMemory`). -/
 def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
-  if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  if v.access == .owned && !standsForPack v.name && initialized v.uninit [] then requireDeinitable prog v.ty v.name
   else if v.access == .dying && holdsMemory prog v then
     flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
   else pure ()

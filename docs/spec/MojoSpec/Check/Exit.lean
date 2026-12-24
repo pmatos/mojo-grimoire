@@ -62,6 +62,7 @@ another owner, `y = x^`, a `var` argument or a `return`, hands the
 obligation on. The same holds for memory that must be given away
 (`givenAway`), and for the `self` of a `__deinit__` that has such memory in a
 field and does not give it away.
+An argument for `*xs` may be destroyed whatever its bound is.
 :::
 
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
@@ -246,7 +247,7 @@ MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
 MojoGrimoire.Check.requireDeinitable 13083521147133275556
 
-MojoGrimoire.Check.checkAbandoned 2754488794683123898
+MojoGrimoire.Check.checkAbandoned 7238383299742644550
 
 MojoGrimoire.Check.checkJoinEnds 11395164994509622053
 ```

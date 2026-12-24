@@ -35,12 +35,20 @@ def traitType? (k : Name) : Option Ty := do
   | .fn .. => some t
   | _ => none
 
+/-- The name in such a trait of the parameter `p`, the one at `i` of the function type. -/
+def traitParam (i : Nat) (p : Formal) : Name :=
+  let x := if p.name == "" then s!"a{i}" else bareName p.name
+  match p.kind with
+  | .variadic => packName x
+  | .keywords => keywordsMark ++ x
+  | _ => x
+
 /-- The trait of what a call takes as the function type `t` says. -/
 def traitOf (t : Ty) : StructDecl :=
   let k := functionTrait t
   let methods : List FunDecl := match t with
     | .fn ps r effect =>
-      let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, (typeParamName? x).getD s!"a{i}", t⟩ : Param)
+      let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, traitParam i (typeFormal x), t⟩ : Param)
       [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises := .ofEffect effect }]
     | _ => []
   { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
@@ -54,7 +62,9 @@ def traitMarkers (t : Ty) : Markers :=
   | .fn ps .. =>
     let slash := (ps.formals.takeWhile (·.kind == .positional)).length
     { slash := if slash == 0 then none else some (slash + 1)
-      star := (ps.formals.findIdx? (·.kind == .keyword)).map (· + 1) }
+      star := match ps.formals.findIdx? (·.kind == .variadic) with
+        | some i => some (i + 2)
+        | none => (ps.formals.findIdx? (·.kind == .keyword)).map (· + 1) }
   | _ => {}
 
 /-- The name of the trait `k`, with what its types stand for in the scope `sc`

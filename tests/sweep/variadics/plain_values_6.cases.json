@@ -1,0 +1,6 @@
+{"template": "plain_top.template", "cases": [
+{"name": "vl_s64", "statements": ["def h(g: def(*def(*Int) thin -> Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "outcome": "finished", "stdout": ["2"]},
+{"name": "vl_s65", "statements": ["def h(g: def(*(Int, Int)) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, found a tuple value; use 'Tuple[...]' to write a tuple type"},
+{"name": "vl_s66", "statements": ["def h(g: def(*3) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "outcome": "rejected", "class": "valueAsType", "diagnostic": "expected a type, not a value"},
+{"name": "vl_s69", "statements": ["def h(g: def(var *Int, mut k: Int) thin -> Int):\n    print(1)\n\n\ndef main():\n    print(2)"], "outcome": "finished", "stdout": ["2"]}
+]}

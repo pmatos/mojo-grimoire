@@ -22,9 +22,10 @@ def addError (e : CheckError) : M Unit := do addExtra (← errorStmt e)
 
 /-- The values that stand for the parameters in brackets `sig` of the
 declaration `key`, where `outer` are the names in scope. The archetypes of
-the types come next in the order of the program. -/
-def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name × Meaning)) :
-    M (List (Name × Meaning)) := do
+the types come next in the order of the program. `fds` are the declarations that
+may use the parameters. -/
+def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name × Meaning))
+    (fds : List FunDecl := []) : M (List (Name × Meaning)) := do
   let mut bound : List (Name × Meaning) := []
   let plain := sig.params.filter (·.kind == .either)
   if let some p := (plain.dropWhile (·.default.isNone)).find? (·.default.isNone) then
@@ -39,13 +40,17 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
       | none => do
         let bounds ← boundsOf r sc p
         if p.bounds.isEmpty then addError (.invalidParameter p.name)
-        let st ← get
-        let sd := boundedType st.out (key.replace "#" "__of") p.name bounds
-        let i := st.out.structs.length
-        set { st with out := { st.out with
-          markers := st.out.markers ++ boundMarkers st.out sd
-          structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
-        pure (Meaning.type (.struct sd.name))
+        let texts := if p.kind == .variadic then packIndices p.name fds else []
+        let xs := if p.kind != .variadic then [p.name] else (List.range (max 1 texts.length)).map (packSlot p.name)
+        let ts ← xs.mapM fun x => do
+          let st ← get
+          let sd := boundedType st.out (key.replace "#" "__of") x bounds
+          let i := st.out.structs.length
+          set { st with out := { st.out with
+            markers := st.out.markers ++ boundMarkers st.out sd
+            structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
+          pure (Ty.struct sd.name)
+        pure (if p.kind == .variadic then .types p.name ts (if texts.isEmpty then ["0"] else texts) else .type (ts.headD .unknown))
       | some t => if t == dtypeTy && p.kind != .variadic then pure (.value (dtypeValue ("$" ++ p.name)) t) else do
         if t == dtypeTy then let _ ← runningDType r (dtypeValue NumTy.bool.dtypeName)
         let lanes := t == lengthTy

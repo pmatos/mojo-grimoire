@@ -124,7 +124,7 @@ MojoGrimoire.Check.DeclChecks 2546371346932652264
 
 MojoGrimoire.Check.overloadKind 3920820879573277029
 
-MojoGrimoire.Check.initSignature 4113957942541088418
+MojoGrimoire.Check.initSignature 12504770562704062118
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
