@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Check.ElaborationFold
+import MojoGrimoire.Check.Folded
 
 /-! Folding observes the value inside a cleanup or a temporary fill. -/
 
