@@ -61,7 +61,7 @@ MojoGrimoire.Interp.mapTarget 4807235052358666665
 
 MojoGrimoire.Interp.locatedDrops_self 495791246421750440
 
-MojoGrimoire.Interp.fixIndices 9993183528283263295
+MojoGrimoire.Interp.fixIndices 2860258120474484228
 
 MojoGrimoire.Interp.assignTo 6034441196308961903
 ```

@@ -29,9 +29,10 @@ among overloads: their number, and which parameters have the type that one of th
 gives.
 :::
 
-:::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
+:::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.inBrackets MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
 *Definition: an argument given by keyword.* It is a name and a value. An
-argument with no name is positional.
+argument with no name is positional. A parameter of a function of the library that takes
+its argument in brackets has a name that no program can write.
 :::
 
 :::readable MojoGrimoire.Core.Misbinding MojoGrimoire.Core.misboundCallee MojoGrimoire.Core.misbinding?
@@ -103,4 +104,6 @@ MojoGrimoire.Core.givenPrefix 14801060496208980626
 MojoGrimoire.Core.givenCallee 7147990281097939407
 
 MojoGrimoire.Core.givenNames 15670333150891055908
+
+MojoGrimoire.Core.inBrackets 13436240247622381106
 ```

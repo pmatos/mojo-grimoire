@@ -55,7 +55,7 @@ whose arguments do not fit keeps the bare name, and is rejected
 
 :::readable MojoGrimoire.Check.textPointers
 Two methods of a String give a pointer to its first byte: `unsafe_ptr` and
-`unsafe_ptr_mut`. The section on the methods of a pointer describes them.
+`unsafe_ptr_mut`. A third, `as_c_string_span`, gives a text for a C function. The section on the methods of a pointer describes them.
 :::
 
 :::readable MojoGrimoire.Check.unmodelledStringMembers MojoGrimoire.Check.stringHasMember
@@ -152,7 +152,7 @@ MojoGrimoire.Check.stringInPlace 654483890710416237
 
 MojoGrimoire.Check.inPlaceCall 1784333262541732157
 
-MojoGrimoire.Check.unmodelledStringMembers 16392530047490123151
+MojoGrimoire.Check.unmodelledStringMembers 11317758938231521739
 
 MojoGrimoire.Check.stringHasMember 8766850790232919229
 
@@ -206,7 +206,8 @@ MojoGrimoire.Check.materialized 6346968065090968292
 
 MojoGrimoire.Check.StringOp.raises 17114573043357768444
 
-MojoGrimoire.Check.textPointers 352193824543576991
+MojoGrimoire.Check.textPointers 5538217608082740932
+
 MojoGrimoire.Check.stringSig 7499543613815255578
 
 MojoGrimoire.Check.StringOp.onlyView 8136012477547746715

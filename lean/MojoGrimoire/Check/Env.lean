@@ -294,13 +294,14 @@ mutual
 /-- Whether a parameter or a field may be declared with the type `t`:
 a number type, `Bool`, `String`, `NoneType`, a struct of the program, a trait (`isTraitName`,
 which no value converts to, and which is no type argument and no field's
-type, #1333), a list or an array of such values but traits,
-or a function type with unnamed parameters before distinct named ones,
-whose parameter types and whose result are such types (#418), and whose `abi`, if any, names conventions (#1907). -/
+type, #1333), what a text for C points to (#1907), a list or an array of such
+values but traits, or a function type of such types with unnamed parameters
+before distinct named ones (#418), and a known `abi` (#1907). -/
 def validTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .str _ | .noneType => true
-  | .struct s => Ty.struct s == errorTy prog || (dataStruct prog s).isSome || isTraitName prog s
-  | .listIter (.struct "$text") _ => true
+  | .struct s =>
+    Ty.struct s == errorTy prog || .struct s == foreignText || (dataStruct prog s).isSome || isTraitName prog s
+  | .listIter (.struct "$text") _ | .listIter .noneType (.pointer ..) => true
   | .list t | .listIter t _ | .array t _ => validTy prog t && !isTraitTy prog t
   | .fn ps r effect =>
     !(effect matches .abi _) && !badOrderInParams false ps && (repeatedParam [] ps).isNone &&

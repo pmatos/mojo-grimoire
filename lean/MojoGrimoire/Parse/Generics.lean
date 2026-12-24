@@ -285,7 +285,7 @@ def Expr.callNames : Expr → List Name
   | .unary _ x | .temp _ x => Expr.callNames x
   | .binary _ x y => Expr.callNames x ++ Expr.callNames y
   | .list t es | .listInit t es => Ty.structNames t ++ Expr.listCallNames es
-  | .callValue _ c args => Expr.callNames c ++ Expr.listCallNames args
+  | .callValue t c args => Ty.structNames t ++ Expr.callNames c ++ Expr.listCallNames args
   | .withDrops x .. => Expr.callNames x
   | .funRef f => [namedValue f]
   | _ => []
