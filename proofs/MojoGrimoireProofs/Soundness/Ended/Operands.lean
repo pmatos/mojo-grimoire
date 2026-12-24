@@ -1,4 +1,4 @@
-import MojoGrimoireProofs.Soundness.Ended.LoadOrder
+import MojoGrimoireProofs.Soundness.Ended.Loads
 
 /-!
 How an expression changes the memory of the two runs (`Moves`), and the operands
@@ -9,7 +9,7 @@ namespace MojoGrimoire.Soundness.Ended
 
 open MojoGrimoire.Core MojoGrimoire.Interp MojoGrimoire.Check
 
-variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program}
+variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held} {env : Env} {prog : Program} [NoCopies prog]
 
 /-- How a computation in the variables `env` leaves both stores: cells that no variable with a value names keep
 what they hold. -/
@@ -46,9 +46,9 @@ theorem Pair.move {s S s' S' : Array Value} {l : Option Late} {o O : Operand} (p
   cases l with
   | some l => exact p
   | none =>
-    obtain ⟨w, f, a, b | ⟨r, b, c, d, e, g⟩⟩ := p
+    obtain ⟨w, f, a, b | ⟨r, b, d, e, g⟩⟩ := p
     · exact ⟨w, f, a, .inl b⟩
-    · exact ⟨w, f, a, .inr ⟨r, b, c, by rw [m.right _ g e]; exact d, fun h => e (m.less _ h), Nat.lt_of_lt_of_le g m.size'⟩⟩
+    · exact ⟨w, f, a, .inr ⟨r, b, d.cell (m.right _ g e), fun h => e (m.less _ h), Nat.lt_of_lt_of_le g m.size'⟩⟩
 
 /-- An argument that waits for the operand `o` to be read, or holds its value already. -/
 def Waits (own : Bool) (p : Pending) (o : Operand) : Prop :=
@@ -75,81 +75,121 @@ theorem Args.move {s S s' S' : Array Value} {ps : List Param} {ls : List (Bool �
   | place a b c d _ ih => exact .place a b c d ih
   | value a b c d _ ih => exact .value a b c (d.move m) ih
 
+/-- The value that the operand `o` gives, read from the store `S`. -/
+def Gives (S : Array Value) (o : Operand) (w : Value) : Prop :=
+  o = .val w ∨ ∃ r, (o = .loc r ∨ ∃ ds, o = .last r ds) ∧ Has S r w
+
+/-- An argument waits for an element that its list no longer has. -/
+def Gone (S : Array Value) (p : Pending) : Prop := ∃ own o, Waits own p o ∧ Missing S o
+
 /-- What an argument gives when it is read from the store `S`. -/
 def Yields (S : Array Value) (p : Pending) (a : Arg) : Prop :=
   (∃ r, p = .arg (.place r) ∧ a = .place r) ∨
     ∃ own o w, Waits own p o ∧ a = .value w ∧ Flat w ∧
-      (o = .val w ∨ ∃ r, (o = .loc r ∨ ∃ ds, o = .last r ds) ∧ r.path = [] ∧ S[r.loc]? = some w)
+      Gives S o w
 
 /-- What the explicit run does when it reads one argument. -/
 def Step (S : Array Value) (env : Env) (h : Held) (p : Pending) (h' : Held) : Prop :=
   ((∃ r, p = .arg (.place r)) ∧ h' = h) ∨
     ∃ own o O l g, Waits own p o ∧ Pair S g env l o O ∧ afterLoad l h = some h'
 
-theorem Tri.nested {α : Type} {A : Nat → Prop} {F : Prop} {x : EvalM α} {P : α → St → Prop} (k : Nat)
-    (free : F ∨ ∀ d, A d → k ≤ d) (h : Tri (fun d => A (d + k)) F t x s P) : Tri A F t (nested k x) s P := by
-  intro d hd
-  rw [runReadNested]
-  split
-  · rename_i less
-    have less : d < k := less
-    rcases free with f | f
-    · exact .inl ⟨f, _, rfl⟩
-    · have := f d hd; omega
-  · rename_i enough
-    have enough : ¬ d < k := enough
-    have back : d - k + k = d := by omega
-    rw [runReadBind]
-    change (_ ∧ ∃ m, (match x.run (s.at t (d - k)) with
-      | (.ok a, s) => (releaseRead k a).run s
-      | (.error e, s) => (.error e, s)) = _) ∨ ∃ a s', (match x.run (s.at t (d - k)) with
-      | (.ok a, s) => (releaseRead k a).run s
-      | (.error e, s) => (.error e, s)) = _ ∧ _
-    rcases h (d - k) (show A (d - k + k) by rwa [back]) with ⟨f, m, e⟩ | ⟨a, s', e, h⟩
-    · exact .inl ⟨f, m, by rw [e]⟩
-    · rw [e]
-      refine .inr ⟨a, s', ?_, h⟩
-      change (Except.ok a, s'.at t (d - k + k)) = _
-      rw [back]
+theorem Fails.nested {α : Type} {x : EvalM α} {E : Machine → Prop} {d k : Nat} (enough : k ≤ d) (h : Fails x (s.at t (d - k)) E) :
+    Fails (nested k x) (s.at t d) E := by
+  obtain ⟨m, e, h⟩ := h
+  exact ⟨m, by rw [run_nested enough, e], h⟩
+
+theorem Tri.nested {α : Type} {own : Bool} {x : Nat → EvalM α} {P : α → St → Prop} {E : Machine → Prop} (k : Nat) (h : Tri own t x s P E) :
+    Tri own t (fun N => nested k (x N)) s P E := by
+  cases own with
+  | true =>
+    intro N d
+    by_cases enough : k ≤ d
+    · rcases h N (d - k) with ⟨m, e⟩ | ⟨a, s', e, h⟩ | h
+      · exact .inl ⟨m, by rw [run_nested enough, e]⟩
+      · rw [run_nested enough, e]
+        refine .inr (.inl ⟨a, s', ?_, h⟩)
+        change (Except.ok a, s'.at t (d - k + k)) = _
+        rw [Nat.sub_add_cancel enough]
+      · exact .inr (.inr (h.nested enough))
+    · rw [runReadNested, ite_eq_left (by change d < k; omega)]
+      exact .inl ⟨_, rfl⟩
+  | false =>
+    rcases h with ⟨a, s', e, h⟩ | ⟨K, h⟩
+    · exact .inl ⟨a, s', e.nested k, h⟩
+    · exact .inr ⟨K + k, fun N D hN hD => (h N (D - k) (by omega) (by omega)).nested (by omega)⟩
+
+/-- The other run may have a unit of fuel more. -/
+theorem Tri.succ {α : Type} {x : Nat → EvalM α} {P : α → St → Prop} {E : Machine → Prop}
+    (h : Tri false t (fun n => x (n + 1)) s P E) : Tri false t x s P E := by
+  rcases h with ⟨a, s', e, h⟩ | ⟨K, h⟩
+  · exact .inl ⟨a, s', e.succ, h⟩
+  · refine .inr ⟨K + 1, fun N D hN hD => ?_⟩
+    have := h (N - 1) D (by omega) (by omega)
+    simp only [Nat.sub_add_cancel (show 1 ≤ N by omega)] at this
+    exact this
 
 /-- The state of the explicit run while it reads the arguments. -/
 def At (S : Array Value) (env : Env) (h₀ : Held) (s₀ : St) (h : Held) (s : St) : Prop :=
   Fewer h₀ h env S s₀.store s.store ∧ ∃ st, s = { s₀ with store := st }
 
+theorem Pair.missing {S : Array Value} {l : Option Late} {o O : Operand} (p : Pair S h env l o O) : Missing S o ↔ l ≠ none ∧ Missing S O := by
+  cases l with
+  | none =>
+    obtain ⟨w, -, rfl, -⟩ := p
+    exact ⟨fun ⟨_, e, _⟩ => by (rcases e with e | ⟨_, e⟩ <;> cases e), fun h => absurd rfl h.1⟩
+  | some l =>
+    obtain ⟨b, r, -, -, -, rfl, rfl | ⟨rfl, -⟩⟩ := p
+    · exact ⟨fun ⟨_, e, m⟩ => by (rcases e with e | ⟨_, e⟩ <;> cases e); exact ⟨by simp, r, .inl rfl, m⟩,
+        fun ⟨_, _, e, m⟩ => by (rcases e with e | ⟨_, e⟩ <;> cases e); exact ⟨r, .inr ⟨_, rfl⟩, m⟩⟩
+    · exact ⟨fun m => ⟨by simp, m⟩, fun m => m.2⟩
+
+theorem Pair.gives {S : Array Value} {l : Option Late} {o O : Operand} (p : Pair S h env l o O) :
+    (Gives S o v → Gives S O v) ∧ (Readable S O v → Gives S o v) := by
+  cases l with
+  | none =>
+    obtain ⟨w, f, rfl, r⟩ := p
+    refine ⟨fun g => ?_, fun g => ?_⟩
+    · rcases g with g | ⟨_, g | ⟨_, g⟩, -⟩ <;> cases g
+      exact r.imp id fun ⟨r, e, has, _⟩ => ⟨r, .inl e, has⟩
+    · have : v = w := g.unique ⟨f, r.imp id fun ⟨r, e, has, _⟩ => ⟨r, e, has⟩⟩
+      exact .inl (by rw [this])
+  | some l =>
+    obtain ⟨b, r, -, -, -, rfl, o'⟩ := p
+    refine ⟨fun g => ?_, fun g => ?_⟩
+    · rcases o' with rfl | ⟨rfl, -⟩ <;> rcases g with g | ⟨_, g | ⟨_, g⟩, has⟩ <;> cases g <;> exact .inr ⟨r, .inl rfl, has⟩
+    · obtain ⟨-, g | ⟨_, g, has⟩⟩ := g <;> cases g
+      exact .inr ⟨r, o'.symm.imp (·.1) fun e => ⟨_, e⟩, has⟩
+
 theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step S.store env h p h')
     (a : At S.store env h₀ s₀ h s) :
-    Tri (fun _ => True) True t (loadArg prog n env p) s fun a s' => Yields S.store p a ∧ At S.store env h₀ s₀ h' s' := by
+    Tri true t (fun _ => loadArg prog n env p) s (fun a s' => Yields S.store p a ∧ At S.store env h₀ s₀ h' s')
+      (Stopped s₀ (Gone S.store p)) := by
   obtain ⟨f, st₀, rfl⟩ := a
   cases n with
-  | zero => exact fun _ _ => .inl ⟨trivial, _, rfl⟩
+  | zero => exact fun _ _ => .inl ⟨_, rfl⟩
   | succ n =>
     unfold loadArg
-    refine Tri.nested 1 (.inl trivial) ?_
+    refine Tri.nested 1 ?_
     rcases st with ⟨⟨r, rfl⟩, rfl⟩ | ⟨own, o, O, l, g, w, p', k⟩
     · exact .pure ⟨.inl ⟨r, rfl, rfl⟩, f, _, rfl⟩
-    · have run (own : Bool) (q : Pending) (w : Waits own q o) : Tri (fun _ => True) True t (do pure (.value (← loadOperand prog n env o)))
-          { s₀ with store := st₀ } fun a s' => Yields S.store q a ∧ At S.store env h₀ s₀ h' s' := by
-        refine (((ownLoad (s := { s₀ with store := st₀ }) f.scope p' k n).weaken (Nat.zero_le _) fun _ _ h => h).tri).bind ?_
-        rintro w' _ ⟨⟨⟨flat, r⟩, f'⟩, st, rfl⟩
-        refine .pure ⟨.inr ⟨own, o, w', w, rfl, flat, ?_⟩, f.trans f', _, rfl⟩
+    · have run (own : Bool) (q : Pending) (w : Waits own q o) : Tri true t (fun _ => do pure (.value (← loadOperand prog n env o)))
+          { s₀ with store := st₀ } (fun a s' => Yields S.store q a ∧ At S.store env h₀ s₀ h' s') (Stopped s₀ (Gone S.store q)) := by
         cases l with
         | none =>
-          obtain ⟨w₂, -, rfl, r'⟩ := p'
-          left
-          rcases r with rfl | ⟨r, rfl, path, cell⟩
-          · rcases r' with r' | ⟨_, r', -⟩ <;> cases r'; rfl
-          · rcases r' with r' | ⟨_, r', _, c, -⟩ <;> cases r'
-            rw [cell] at c; cases c; rfl
+          obtain ⟨w', flat, rfl, r⟩ := p'
+          cases k
+          cases n with
+          | zero => exact fun _ _ => .inl ⟨_, rfl⟩
+          | succ n =>
+            simp only [loadOperand]
+            refine (Tri.nested 1 (.pure (P := fun v s' => v = w' ∧ s' = { s₀ with store := st₀ }) ⟨rfl, rfl⟩)).bind ?_
+            rintro _ _ ⟨rfl, rfl⟩
+            exact .pure ⟨.inr ⟨own, _, _, w, rfl, flat, .inl rfl⟩, f, _, rfl⟩
         | some l =>
-          obtain ⟨b, look, path, rfl, o'⟩ := p'
-          right
-          rcases r with r | ⟨r, e, path, cell⟩
-          · cases r
-          · cases e
-            refine ⟨b.ref, ?_, path, cell⟩
-            rcases o' with o' | o'
-            · exact .inr ⟨_, o'⟩
-            · exact .inl o'.1
+          refine ((triLoad (s := { s₀ with store := st₀ }) f.scope p' k n).fails (E' := Stopped s₀ (Gone S.store q))
+            fun m h => ⟨⟨own, o, w, p'.missing.mpr ⟨by simp, h.1⟩⟩, h.2⟩).bind ?_
+          rintro w' _ ⟨⟨r, f'⟩, st, rfl⟩
+          exact .pure ⟨.inr ⟨own, o, w', w, rfl, r.1, p'.gives.2 r⟩, f.trans f', _, rfl⟩
       cases own with
       | true => cases w; exact run true _ rfl
       | false =>
@@ -159,7 +199,7 @@ theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step S.st
             cases l with
             | none => rfl
             | some l =>
-              obtain ⟨_, _, _, _, e | e⟩ := p'
+              obtain ⟨_, _, _, _, _, _, e | e⟩ := p'
               · cases e
               · cases e.1
           subst none
@@ -168,25 +208,47 @@ theorem ownArg {h₀ : Held} {s₀ : St} {p : Pending} (n : Nat) (st : Step S.st
           cases e
           exact .pure ⟨.inr ⟨false, _, w, .inr ⟨w, rfl, rfl⟩, rfl, flat, .inl rfl⟩, f, _, rfl⟩
 
-theorem detArg {p : Pending} {a : Arg} (y : Yields S.store p a) (notLast : ∀ own r ds, ¬ Waits own p (.last r ds))
-    {n : Nat} (hn : 3 ≤ n) : Det T 2 (loadArg prog n env p) S a S := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  unfold loadArg
-  refine Det.nested 1 (k := 1) ?_
-  rcases y with ⟨r, rfl, rfl⟩ | ⟨own, o, w, wait, rfl, flat, r⟩
-  · exact Det.pure
-  · have run : Det T 1 (do pure (Arg.value (← loadOperand prog n env o))) S (Arg.value w) S := by
-      refine (detLoad (O := o) (w := w) ⟨flat, ?_⟩ (by omega)).bind Det.pure
-      rcases r with r | ⟨r, rfl | ⟨ds, rfl⟩, h⟩
-      · exact .inl r
-      · exact .inr ⟨r, rfl, h⟩
+theorem detArg {p : Pending} (y : (∃ a, Yields S.store p a) ∨ Gone S.store p) (notLast : ∀ own r ds, ¬ Waits own p (.last r ds)) :
+    Tri false T (fun n => loadArg prog n env p) S (fun a S' => Yields S.store p a ∧ S' = S) (Stopped S (Gone S.store p)) := by
+  rcases y with ⟨a, y⟩ | ⟨own, o, wait, m⟩
+  · refine Tri.weaken (P := fun b S' => b = a ∧ S' = S) (Det.tri ?_) fun _ _ ⟨e, e'⟩ => ⟨e ▸ y, e'⟩
+    refine Det.succ ?_
+    unfold loadArg
+    refine Det.nested 1 ?_
+    rcases y with ⟨r, rfl, rfl⟩ | ⟨own, o, w, wait, rfl, flat, r⟩
+    · exact Det.pure
+    · have run : Det T (fun n => do pure (Arg.value (← loadOperand prog n env o))) S (Arg.value w) S := by
+        refine (detLoad (O := o) (w := w) ⟨flat, ?_⟩).bind Det.pure
+        rcases r with r | ⟨r, rfl | ⟨ds, rfl⟩, h⟩
+        · exact .inl r
+        · exact .inr ⟨r, rfl, h⟩
+        · exact (notLast _ _ _ wait).elim
+      cases own with
+      | true => cases wait; exact run
+      | false =>
+        rcases wait with rfl | ⟨w, rfl, rfl⟩
+        · exact run
+        · rcases r with r | ⟨_, r | ⟨_, r⟩, -⟩ <;> cases r
+          exact Det.pure
+  · obtain ⟨r, e, lacks⟩ := m
+    have loc : o = .loc r := by
+      rcases e with e | ⟨ds, rfl⟩
+      · exact e
       · exact (notLast _ _ _ wait).elim
+    subst loc
+    refine Tri.succ ?_
+    unfold loadArg
+    refine Tri.nested 1 ?_
+    have gone : Gone S.store p := ⟨own, _, wait, r, .inl rfl, lacks⟩
+    have run : Tri false T (fun n => do pure (Arg.value (← loadOperand prog n env (.loc r)))) S
+        (fun a S' => Yields S.store p a ∧ S' = S) (Stopped S (Gone S.store p)) := by
+      obtain ⟨K, h⟩ := detMissing (prog := prog) (env := env) (T := T) gone rfl lacks
+      exact .inr ⟨K, fun N D hN hD => (h N D hN hD).bind⟩
     cases own with
     | true => cases wait; exact run
     | false =>
-      rcases wait with rfl | ⟨w, rfl, rfl⟩
+      rcases wait with rfl | ⟨w, -, e⟩
       · exact run
-      · rcases r with r | ⟨_, r | ⟨_, r⟩, -⟩ <;> cases r
-        exact Det.pure
+      · cases e
 
 end MojoGrimoire.Soundness.Ended
