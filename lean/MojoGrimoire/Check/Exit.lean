@@ -11,8 +11,7 @@ Where a variable ends, at the end of its block or when the function
 returns, the parts it still holds are destroyed. The compiler destroys a
 struct whole, so a variable may not end with a field moved out and not
 assigned again while it still holds a part, nor partly built on some path,
-with a field never assigned while it holds another, as the human ruled
-(R, D-0003). A variable that holds nothing may end, unless a field was
+with a field never assigned while it holds another (D-0003). A variable that holds nothing may end, unless a field was
 moved out of a part held whole (#51). The `self` of `__deinit__`, and a
 `deinit` parameter of another method (#842), is the exception: its own
 fields may stay moved out, since it is being destroyed field by field. When a function returns, its `mut` parameters and the
@@ -100,17 +99,27 @@ def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
     flowThrowAt .ends (CheckError.missingExplicitDestruction name)
   else pure ()
 
+/-- Whether a field of `v` still holds memory of the program's own, which must be
+given away (`givenAway`, #1822). -/
+def holdsMemory (prog : Program) (v : VarState) : Bool :=
+  match v.ty with
+  | .struct s => (findStruct prog s).any fun sd =>
+      sd.fields.any fun (f, t) => givenAway t && initialized v.uninit [f]
+  | _ => false
+
 /-- Rejects the owned variable `v` where its value would be destroyed, when
-it holds one (`requireDeinitable`). An argument for `*xs` is destroyed whatever
-its type (#1917). -/
+it holds one (`requireDeinitable`), and the `self` of a destructor that has
+not given away the memory in its fields (`holdsMemory`). -/
 def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
   if v.access == .owned && !standsForPack v.name && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  else if v.access == .dying && holdsMemory prog v then
+    flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
   else pure ()
 
 /-- Rejects a variable that cannot end in its present state. Each direct
-field of destructor `self` may end independently. An owned value of a type
-parameter must be one that may be destroyed (`checkAbandoned`). A tuple
-taken apart ends with the elements left in it (`movesApart`). -/
+field of destructor `self` may end independently. An owned value must be one
+that may be destroyed (`checkAbandoned`). A tuple
+taken apart ends with the elements left (`movesApart`). -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
@@ -119,8 +128,8 @@ def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
-and every variable must be allowed to end, checked after, as the compiler
-reports a parameter left uninitialized first: the `mut` parameters in
+and every variable must be allowed to end. A parameter left uninitialized is
+reported first: the `mut` parameters in
 their order, then the `self` of `__init__`. The caller uses a `mut`
 parameter whole, so the compiler reports one that is itself built field by
 field as a use of it. -/

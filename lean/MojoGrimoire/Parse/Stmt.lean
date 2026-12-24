@@ -1,4 +1,3 @@
-import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Parse.CaseMember
 import MojoGrimoire.Parse.Import
 import MojoGrimoire.Parse.FileScope
@@ -77,7 +76,8 @@ says whether one follows. -/
 def memberEnd : P Bool := do
   let more ← lineEnd
   if more then
-    unless (← atKw "var") || (← atKw "pass") || ((← get).caseType.isSome && (← atKw "case")) do fail "expected a field or `pass` after `;`"
+    let case := (← get).caseType.isSome && (← atKw "case")
+    unless case || (← atKw "var") || (← atKw "pass") || (← atSym "...") do fail "expected a field or `pass` after `;`"
   pure more
 
 /-- Skips the docstring of a field or a case: a string literal alone on the
@@ -95,12 +95,11 @@ string literal there is a bare expression. -/
 def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     P (StructDecl × List Member) := do
   match ← peek with
-  | some (.ident "pass") => let _ ← next; pure (sd, ms)
+  | some (.ident "pass") | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "case") =>
     let r ← caseMember n sd ms
     if docs then memberDocstring
     pure r
-  | some (.sym "...") => let _ ← next; pure (sd, ms)
   | some (.ident "var") =>
     let _ ← next
     let f ← nonDiscardName
@@ -359,7 +358,8 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f
+        imported := ("Atomic" :: importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners).filter fun f =>
+          st.imports.contains f && !declared f
         cases := st.caseTypes }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "pass") | some (.ident "break") | some (.ident "continue") | some (.sym "...") =>
@@ -368,15 +368,6 @@ def decls : Nat → Program → P Program
       decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)
-
-/-- The names that a handler takes for a type when they stand alone: those of
-the structs that the tokens `toks` declare, and those of the library, `Set`
-among them when it is one of the `imports`. `StopIteration` is not, since the
-model raises an `Error` in its place. -/
-def structNames (imports : List Name) (toks : List Token) : List Name :=
-  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
-    | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
-    | _ => none
 
 /-- Parses the tokens `toks` of a program, before inference, and gives each
 function, method, initializer and destructor in the order of the file, as
@@ -389,7 +380,9 @@ def parseTokens (toks : List Token) :
   let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports, structs := structNames imports toks }
+    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports
+      structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))
+      ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

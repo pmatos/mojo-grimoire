@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Check.Errors
 
 /-!

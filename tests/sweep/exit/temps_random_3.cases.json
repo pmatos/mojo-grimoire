@@ -1,0 +1,3 @@
+{"template": "temps_random.template", "cases": [
+{"name": "r3_5_3", "statements": ["def f(c: Int):\n    var v1 = T(T(1).copy().n)\n    if c == 0:\n        v1.n += T(2).n\n    else:\n        if v1.n > 10:\n            if c == 2:\n                v1.n += join(make(v1.n), pick(T(3), pick(T(4), T(5).n).get()))\n                print(\"p6\", v1.n, v1.get())\n    print(\"p7\", T(8).get(), same(join(v1, v1)))\n    var v2 = T(9)\n    exit(4)", "def main():\n    f(3)"], "outcome": "failed", "stdout": ["copy 101", "p7 8 202"], "diagnostic": "exit 4"}
+]}

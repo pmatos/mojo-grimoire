@@ -23,9 +23,9 @@ structs that the declarations resolve in their order.
 stands after the other declarations of a program are those that inference of
 the whole program gives it. The instances of generic functions, the types of
 tuples and the functions of the prelude that the body needs are found in
-rounds, as for a program. A function with a parameter `*xs` has a copy for each
-number of arguments that calls give it, so there the body counts with the whole
-program.
+rounds, as for a program. What its calls that never return use is written out
+last. A function with a parameter `*xs` has a copy for each number of arguments
+that calls give it, so there the body counts with the whole program.
 :::
 
 ```pins
@@ -41,7 +41,7 @@ MojoGrimoire.Parse.Ready.withInstances 11291186685270983096
 
 MojoGrimoire.Parse.Ready.rounds 11353394230005175862
 
-MojoGrimoire.Parse.Ready.infer 9431413267597617144
+MojoGrimoire.Parse.Ready.infer 658766836991309926
 
 MojoGrimoire.Parse.needsCopies 3664524498815702105
 ```

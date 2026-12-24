@@ -72,12 +72,9 @@ theorem bodyStates_of_no_out (prog : Program) (fd : FunDecl) (ordinary : ∀ prm
     beq_eq_false_iff_ne.mpr (ordinary prm (List.mem_reverse.mp mem))
   simp [hb]
 
-/-- Checks the condition `c` of an `if` or a loop: it must be a `Bool`. The
-test of an `Int` or a list is `typeMismatch` in a program where a
-constant test makes code dead (`rejectFolded`, #346). -/
+/-- Checks the condition `c` of an `if` or a loop: it must be a `Bool`. -/
 def checkCond (prog : Program) (c : Expr) : CheckM Unit := do
   let t ← checkExpr prog c
-  if c matches .unary .truth _ then rejectFolded
   expect .bool t
 
 /-- The private heads for protected code, normal completion, cleanup, cleanup
@@ -143,7 +140,7 @@ typed as the call. Probing a result reads no argument and records no
 change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/
 def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
-  leaveEdge
+  leaveEdge prog
   if s matches .whileLoop .. && (← get).phantom then modify phantomOf
   modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do

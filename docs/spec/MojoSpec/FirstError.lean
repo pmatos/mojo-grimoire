@@ -1,0 +1,33 @@
+import VersoManual
+import MojoSpecSite.ReadableElab
+import MojoSpec.Parse.FileScope
+import MojoSpec.Parse.Pieces
+import MojoSpec.Parse.Cut
+import MojoSpec.Parse.FirstError
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+set_option pp.rawOnError true
+
+/-!
+The chapter on the first error of a file. It imports and includes the section of
+each module of its area, in reading order, so that a new section changes only
+this chapter (#525).
+-/
+
+#doc (Manual) "The first error of a file" =>
+
+An invalid file has one first error, which is the one that is reported. Syntax
+and types are not looked at one after the other. The lines at file scope come
+first. Then the declarations are read in an order of their own, statement by
+statement, and each statement has its types checked before the next is read. So
+an error of types can come before a syntax error that stands further down.
+
+{includeReadable "." MojoGrimoire.Parse.FileScope "Errors at file scope" MojoSpec.Parse.FileScope (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Pieces "The declarations of a file" MojoSpec.Parse.Pieces (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.Cut "The place of a syntax error" MojoSpec.Parse.Cut (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.FirstError "Which error comes first" MojoSpec.Parse.FirstError (level := 1)}

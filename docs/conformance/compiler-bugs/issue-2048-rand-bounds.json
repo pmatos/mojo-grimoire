@@ -1,0 +1,31 @@
+{
+  "issue": 2048,
+  "title": "`rand` on integers converts its bounds before it moves them into the range of the type",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.random import rand\n\n\ndef main():\n    var values = List(length=4, fill=UInt8(0))\n    rand(values, min=-100, max=100)\n    print(values)\n    var wide = List(length=4, fill=Int32(0))\n    rand(wide, min=0, max=1e30)\n    print(wide)\n",
+  "compiler": "builds it; at -O0 the program prints four 255s and four 0s, at the default level eight 0s",
+  "fixed": "fills the first list from 0 to 100, and the second from 0 to 2147483647",
+  "model": "has no `rand` yet; the program is left out of the probes, since its result depends on the level (tests/sweep/random/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `rand` on integers converts its bounds before it moves them into the range of the type\n\n### Bug description\n\nFor lists of integers `rand` moves `min` and `max` into the range of the element type. It first converts the bounds, which are `Float64`, to `Int64` or `UInt64`, and moves the result into the range afterwards. A bound that does not fit `Int64`, or a negative one for an unsigned type, is already wrong by then. The conversion has no defined result, so the output changes with the optimization level.\n\n### Steps to reproduce\n\n```mojo\nfrom std.random import rand\n\n\ndef main():\n    var values = List(length=4, fill=UInt8(0))\n    rand(values, min=-100, max=100)\n    print(values)\n    var wide = List(length=4, fill=Int32(0))\n    rand(wide, min=0, max=1e30)\n    print(wide)\n```\n\nRun `mojo build repro.mojo && ./repro`, then the same with `-O0`.\n\n### Expected behavior\n\nThe first list holds numbers from 0 to 100, and the second numbers from 0 to 2147483647.\n\n### Actual behavior\n\nWith `-O0`: `[255, 255, 255, 255]` and `[0, 0, 0, 0]`. With the default level: `[0, 0, 0, 0]` and `[0, 0, 0, 0]`.\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: no issue on modular/modular that a search for `random`, `rand` and `clamp` finds reports this. The library code behind it is unchanged in main at 342bd6a4."
+  },
+  "notes": [
+    "2026-12-23: the human asked on 2026-12-22 that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #1821. Found by the probes of #2048."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  }
+}

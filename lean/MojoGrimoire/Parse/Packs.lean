@@ -60,8 +60,7 @@ def PackDecl.copy (prog : Program) (ds : List PackDecl) (d : PackDecl) (name : N
     let f := d.key name
     let given (g : Name) : Name := if args.isEmpty then g else instanceName g args
     let b : Pack := { decl := d, param := p, size := n, ds, names := [x], element := given (elementName f) }
-    let all := if n == 0 then Stmt.decl x (.array t 0) (some (.list (.array t 0) [])) else
-      .refDecl x (.call (given (gatherName f)) (b.places.map .place))
+    let all := Stmt.refDecl x (.call (given (gatherName f)) (b.places.map .place))
     let params := spreadParams n d.fd.params
     let params := if name == d.fd.name then params else packFirst (·.name) d.receiver params
     let value := Stmt.decl b.bare .unknown (some (.call packValue.name []))
@@ -72,7 +71,7 @@ def PackDecl.copy (prog : Program) (ds : List PackDecl) (d : PackDecl) (name : N
       ({ fd with result := .struct packStruct.name, body := [value, .ret (some (.place (.var b.bare)))]
                  origin := if n == 0 then none else some [packCopy x 0] }, [])
     else
-      (fd, (if n == 0 then [] else [packGather f t n]) ++ if p.conv == .read then [] else [packElement f t])
+      (fd, packGather f t n :: if p.conv == .read then [] else [packElement f t])
 
 /-- The name in `Expr.callSizes` of a call of the value of the variable `f`. -/
 def valueName (f : Name) : Name := "$value " ++ f

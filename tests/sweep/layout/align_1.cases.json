@@ -1,0 +1,14 @@
+{"template": "align.template", "cases": [
+{"name": "al_low", "statements": ["size[One]()", "size[Eight]()"], "outcome": "finished", "stdout": ["4 4", "8 8"]},
+{"name": "al_high", "statements": ["size[Line]()", "size[Wide]()"], "outcome": "finished", "stdout": ["64 64", "128 128"]},
+{"name": "al_several", "statements": ["size[HighFirst]()", "size[LowFirst]()"], "outcome": "finished", "stdout": ["16 16", "4 4"]},
+{"name": "al_generic", "statements": ["size[Of[Int8]]()", "size[Of[Line]]()"], "outcome": "finished", "stdout": ["32 32", "64 64"]},
+{"name": "al_field", "statements": ["size[Holds]()", "size[Tuple[Int8, Line]]()"], "outcome": "finished", "stdout": ["24 8", "128 64"]},
+{"name": "al_empty", "statements": ["size[Empty]()"], "outcome": "finished", "stdout": ["0 16"]},
+{"name": "al_around", "statements": ["size[Array[Line, 3]]()", "size[Optional[Line]]()", "size[List[Line]]()"], "outcome": "finished", "stdout": ["192 64", "128 64", "24 8"]},
+{"name": "al_offsets", "statements": ["var h = Holds(1, Eight(2, 3), 4)", "print(at(h.e) - at(h), at(h.b) - at(h), at(h.e.y) - at(h))"], "outcome": "finished", "stdout": ["8 16 12"]},
+{"name": "al_addresses", "statements": ["var a = 1", "var l = Line(2)", "var b: Int8 = 3", "var w = Wide(4)", "print(at(l) % 64, at(w) % 128)", "_ = a", "_ = b"], "outcome": "finished", "stdout": ["0 0"]},
+{"name": "al_list", "statements": ["var xs: List[Wide] = [Wide(1), Wide(2)]", "print(at(xs[0]) % 128, at(xs[1]) - at(xs[0]))", "xs.append(Wide(3))", "print(at(xs[2]) - at(xs[0]), at(xs[0]) % 128)"], "outcome": "finished", "stdout": ["0 128", "256 0"]},
+{"name": "al_generic_list", "statements": ["var xs = [Of[Int](1), Of[Int](2)]", "print(at(xs[0]) % 32, at(xs[1]) - at(xs[0]))"], "outcome": "finished", "stdout": ["0 32"]},
+{"name": "al_alloc", "statements": ["var a = alloc(Layout[Wide](length=2))", "print(Int(a.unsafe_ptr()) % 128, Int(a.unsafe_ptr().unsafe_offset(1)) - Int(a.unsafe_ptr()))", "dealloc(a^)"], "outcome": "finished", "stdout": ["0 128"]}
+]}

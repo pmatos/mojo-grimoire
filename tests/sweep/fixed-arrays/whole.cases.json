@@ -1,0 +1,3 @@
+{"template": "whole.template", "cases": [
+{"name": "il_product", "statements": ["from std.itertools import product\nfrom std.utils import Index\n\n\ndef main() raises:\n    print(product(Index(2, 3, 4)))"], "outcome": "rejected", "class": "noMatchingInit", "diagnostic": "no matching function in call to 'product'"}
+]}

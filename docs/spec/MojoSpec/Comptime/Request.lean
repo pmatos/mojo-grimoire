@@ -16,29 +16,19 @@ parameters is an ordinary function or struct for each set of values that its
 parameters take, with a name of its own.
 :::
 
-:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
+:::readable MojoGrimoire.Comptime.addTask MojoGrimoire.Comptime.stub MojoGrimoire.Comptime.signature MojoGrimoire.Comptime.bodyNames MojoGrimoire.Comptime.requestFun MojoGrimoire.Comptime.requestPlain
 *Rule: functions that are reached.* `main` is reached, and so is each function
 that the code of a reached one calls, once for each set of values of its
 parameters, whether or not the call runs. Errors that only values tell, such as
 a `comptime assert` that fails, are errors of reached code alone. Within a
 function they come in the order of the text, then those of what it calls,
-*the last call first*. The methods that the language itself calls, such as
+*the last call first*. A function that is given closures is reached once for
+each set of them, since each has a type of its own. The methods that the language itself calls, such as
 `write_to`, stand in every struct that is reached. A program that reaches a call
 of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.defaultValue MojoGrimoire.Comptime.copyDefaults MojoGrimoire.Comptime.namedByDefaults
-*Rule: the value of a default.* A default value is computed as a constant of the
-type of its parameter, in the scope of its declaration: a parameter in brackets
-and `Self` have the values that the call gives them. Naming a parameter of the
-same function is `valueAsType`, and calling a function that raises is
-`raisingCall`. A default value that calls its own function, directly or through
-other default values, is `recursiveStruct`. These are errors of the declaration,
-whether or not anything calls it. For `a: X = 5`, where the type `X` is a
-parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
-:::
-
-:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
@@ -46,10 +36,13 @@ trait promises, come with it, and so do the cases of an `enum` or a `union`; any
 in brackets of its own, is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called. In a struct with parameters, its own name as the type of a parameter, such
-as the receiver, is `Self`.
+as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
+has the closure's name.
 An operator, a loop or a `with` calls a method that the program does not name. When
 several have that name and one has parameters in brackets, this specification does
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
+A struct whose operators name it with ever larger arguments is outside
+this semantics, after `mostInstances` types.
 :::
 
 :::readable MojoGrimoire.Comptime.readTask MojoGrimoire.Comptime.drain MojoGrimoire.Comptime.drainFor
@@ -59,6 +52,8 @@ the bodies that this may run, before the others.
 :::
 
 ```pins
+MojoGrimoire.Comptime.selfName 6851403333555694376
+
 MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517
@@ -67,33 +62,33 @@ MojoGrimoire.Comptime.addTask 16390306097663966308
 
 MojoGrimoire.Comptime.stub 10353641362692613632
 
-MojoGrimoire.Comptime.bodyNames 14983601729893521329
+MojoGrimoire.Comptime.bodyNames 6479891159022934070
 
-MojoGrimoire.Comptime.requestFun 6051083459491562848
+MojoGrimoire.Comptime.requestFun 14365359061412683930
 
 MojoGrimoire.Comptime.requestPlain 2480256666350284445
 
-MojoGrimoire.Comptime.installMethod 17816860157444359274
+MojoGrimoire.Comptime.installMethod 18257127958353464163
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 620460712777964282
+MojoGrimoire.Comptime.requestStruct 8050977112679794868
 
-MojoGrimoire.Comptime.requestMethod 11006219742613295004
+MojoGrimoire.Comptime.requestMethod 1375174180942012239
 
-MojoGrimoire.Comptime.readTask 14012566097227838622
+MojoGrimoire.Comptime.readTask 13694721229696098564
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
 MojoGrimoire.Comptime.drainFor 10249269164826204646
 
-MojoGrimoire.Comptime.defaultValue 11903944133940832853
+MojoGrimoire.Comptime.signature 4654701159532102078
 
-MojoGrimoire.Comptime.copyDefaults 5067991153137755467
+MojoGrimoire.Comptime.withSelf 7472261009514382392
 
-MojoGrimoire.Comptime.namedByDefaults 902360849212135256
+MojoGrimoire.Comptime.requestInit 15104513500588725648
 
-MojoGrimoire.Comptime.withSelf 8667157945310209179
+MojoGrimoire.Comptime.calledIn 15691668759741839749
 
-MojoGrimoire.Comptime.requestInit 7169358863517189277
+MojoGrimoire.Comptime.mostInstances 3711830000592913950
 ```

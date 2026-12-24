@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.lengthTy MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.numberIn
+:::readable MojoGrimoire.Comptime.lengthTy MojoGrimoire.Comptime.sizeOf MojoGrimoire.Comptime.numberIn MojoGrimoire.Comptime.State.sizeValue
 *Rule: numbers known at compile time.* The number of lanes of a vector, as the
 size of an array, is any value of type `Int` that is known at compile time. In a
 declaration with parameters it may depend on them. There, two arrays have one
@@ -19,13 +19,34 @@ of lanes. A number of another type, a `Bool` and a floating-point number are
 `typeMismatch`, and a variable of the running program is `valueAsType`.
 :::
 
-:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
+:::readable MojoGrimoire.Comptime.dtypeTy MojoGrimoire.Comptime.dtypeValue MojoGrimoire.Comptime.dtypeName? MojoGrimoire.Comptime.otherDTypes MojoGrimoire.Comptime.dtypeMember MojoGrimoire.Comptime.knownDType? MojoGrimoire.Comptime.namedDType MojoGrimoire.Comptime.dtypeOf? MojoGrimoire.Comptime.laneTypeIn
 *Definition: values of `DType`.* `DType.uint8` is a value at compile time that
 names the type of a scalar. A constant or a parameter may be one, and `.uint8`
 is short for it where a `DType` is expected: in the brackets of a vector type,
 of `pack_bits` and `bitcast`, and of a declaration with such a parameter.
-Values of `DType` in the running program, and vectors whose type of lanes is a
-parameter, are outside the subset.
+It may be computed, as any value of compile time: `Scalar[wide(a)]` for a
+function `wide` that gives a `DType`. A variable of the running program is no
+such value (`valueAsType`), and a name that is no member is `unknownAttribute`.
+The members that name types without a section here, such as `invalid`, are
+outside the subset, and so are the static methods of `DType`.
+:::
+
+:::readable MojoGrimoire.Comptime.laneOf MojoGrimoire.Comptime.State.dtypeOf
+*Rule: a number type that is a parameter.* In `def f[dt: DType](x: Scalar[dt])`
+the type `Scalar[dt]` is a number type of which nothing else is known. The
+declaration is checked once for it:
+
+- A literal converts to it, also one with a fraction, and nothing else does: no
+  `Int`, no `Int8` and no `Scalar[b]` for another parameter `b`. Only
+  `Scalar[dt](n)`, `x.cast[b]()` and `rebind[T](x)` convert.
+- It has every operation that some number type has, and what no number type has
+  is an error.
+
+Two such types are one type when their values of `DType` have one normal form.
+Each call then runs the function with a known number type in place of `dt`,
+which is an ordinary function. What that type does not have, such as `&` for a
+`Float32`, is `violatedConstraint` there. So `x + 100` wraps for an `Int8` and
+does not for an `Int`.
 :::
 
 :::readable MojoGrimoire.Comptime.vectorParams MojoGrimoire.Comptime.vectorApplied
@@ -64,17 +85,17 @@ MojoGrimoire.Comptime.dtypeValue 17311526491650766792
 
 MojoGrimoire.Comptime.dtypeName? 8479165728753243847
 
-MojoGrimoire.Comptime.dtypeMember 8980017178181642896
+MojoGrimoire.Comptime.dtypeMember 6260103190241570996
 
-MojoGrimoire.Comptime.dtypeOf? 16703391120960938923
+MojoGrimoire.Comptime.dtypeOf? 2967261372698388865
 
-MojoGrimoire.Comptime.laneTypeIn 16712868016030345951
+MojoGrimoire.Comptime.laneTypeIn 2252048247818658313
 
 MojoGrimoire.Comptime.vectorParams 14726237378990137570
 
 MojoGrimoire.Comptime.vectorApplied 4001300954604452605
 
-MojoGrimoire.Comptime.vectorCallee 196770828316759164
+MojoGrimoire.Comptime.vectorCallee 254737003623789731
 
 MojoGrimoire.Comptime.isStaticType 14962170365166208575
 
@@ -85,4 +106,16 @@ MojoGrimoire.Comptime.lengthIn? 16524285353768510964
 MojoGrimoire.Comptime.asInt 12708994159475270614
 
 MojoGrimoire.Comptime.takesLength 7609772702938885185
+
+MojoGrimoire.Comptime.otherDTypes 8156455199652627995
+
+MojoGrimoire.Comptime.knownDType? 9467146482770991335
+
+MojoGrimoire.Comptime.namedDType 6126695001580036058
+
+MojoGrimoire.Comptime.laneOf 10357252447955066856
+
+MojoGrimoire.Comptime.State.dtypeOf 3968521827465457933
+
+MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 ```

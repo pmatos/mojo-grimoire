@@ -86,12 +86,14 @@ def needsCopies (prog : Program) (fd : FunDecl) : Bool :=
 
 /-- What inference makes of the function `fd`, as parsed, among the
 declarations of `r`, and these with the declarations that it needs, for the
-next function. Where a parameter `*xs` may take arguments, the whole program is
-inferred. -/
+next function. What its calls that never return use is written out at the end,
+as in the whole program (`withNever`). Where a parameter `*xs` may take arguments, the
+whole program is inferred. -/
 def Ready.infer (r : Ready) (fd : FunDecl) : FunDecl × Ready :=
   if needsCopies r.raw fd then
     let prog := inferRaw { r.raw with funs := r.raw.funs ++ [fd] }
     ((prog.funs.find? (·.name == fd.name)).getD fd, r) else
-  Ready.rounds (FunDecl.withTuples r.base (loweredFun r.raw fd)) roundLimit r
+  let (q, r) := Ready.rounds (FunDecl.withTuples r.base (FunDecl.typesOf r.base (loweredFun r.raw fd))) roundLimit r
+  (if r.named.structs.any (·.name == neverName) then neverFun r.named q else q, r)
 
 end MojoGrimoire.Parse

@@ -188,8 +188,8 @@ Steps 1 to 3 of #1917 are done, and rules 1 to 9 are modelled
 lists the probes on which the model disagrees, by cause:
 
 - `**k`, rules 10 to 12 (`kw_*`);
-- all the arguments of a pack given on as one value (`pk_a_pass`), `None` among
-  them (`pk_b_none`), the text of a tuple's type among the types of a pack
+- all the arguments of a pack given on as one value (`pk_a_pass`), the text
+  of a tuple's type among the types of a pack
   (`pk_b_list`), `S[]` before a static method (`sb_b4`), and `in` or `List(…)` on
   values in brackets (`vp_v20`, `vp_v23`);
 - a function with `*xs` as a value or as a type (`fv_*`), and nested functions

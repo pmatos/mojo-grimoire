@@ -226,7 +226,9 @@ table instead (point 8), and a dictionary literal copies each pair twice.
       takes bytes only (`hs_update_int`).
     - A struct without one gives its fields in order (`hs_derive_*`). A
       field without a hash is an error only when a value is hashed
-      (`hs_derive_bad_unused`, `hs_nested_unhashable`).
+      (`hs_derive_bad_unused`, `hs_nested_unhashable`). So does one whose
+      `__hash__` is declared `raises`: it is never called
+      (`hs_raising_hash`).
 12. **Imports.** `Hasher` and `Set` are known only where the file imports
     them, `from std.hash import Hasher`, on any line among its
     declarations (`im_last`, `im_no_import`). Names of the prelude may be

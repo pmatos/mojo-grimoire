@@ -51,7 +51,7 @@ def taggedCall (x tag : Name) (args : List Expr) : Expr :=
 
 /-- Whether `fd` is an initializer that no source declares so (`addInit`). -/
 def isAddedInit (fd : FunDecl) : Bool :=
-  isMadeInit fd || (fd.params.getLast?).any (·.name.startsWith "$of")
+  isMadeInit fd || fd.params.any (·.name.startsWith "$of")
 
 /-- All initializers that the struct `sd` declares, but those that copy or move,
 in their order. -/

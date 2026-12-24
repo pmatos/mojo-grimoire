@@ -20,7 +20,7 @@ Two forms of call are checked with the checks of their arguments given:
 a call of a name that the program does not declare, which may be one of
 the standard library's, and a method call.
 
-:::readable MojoGrimoire.Check.builtinCall
+:::readable MojoGrimoire.Check.builtinCall MojoGrimoire.Check.endsBroken
 *Rule: a call of an undeclared name.* The error that a handler catches
 has the type `Error`. `Error(e)` and `raise` check their message as `print`
 checks its arguments; a bare `raise` needs a current error. A type of error
@@ -32,6 +32,8 @@ arguments (`checkRange`). The functions `iter` and `next` on a range
 follow the rules of `checkIteration`. A `for` loop copies the range.
 Testing and advancing both read the cursor. The test gives `Bool`, and
 advancing gives the element type (`checkCursor`).
+A variable that a call that never returns finds with a part moved out is
+`partiallyDestroyed`.
 A call of an overloaded name that no declaration fits is
 `noMatchingInit`, or `noMatchingMethod` for $`p.m(e^*)`, and one that
 two declarations fit equally well is `ambiguousCall`, and one whose
@@ -59,5 +61,7 @@ type names (`settledSig`).
 ```pins
 MojoGrimoire.Check.checkMethodCall 10952027295843773891
 
-MojoGrimoire.Check.builtinCall 10505588435786815511
+MojoGrimoire.Check.builtinCall 2461047471421272830
+
+MojoGrimoire.Check.endsBroken 316704749769568211
 ```

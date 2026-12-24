@@ -36,7 +36,7 @@
 {"name": "syntax_prose_ko_if_body_junk", "statements": ["def main():\n    if True:\n        print(nosuch)\n    else\n        pass"], "line": 4, "diagnostic": "expected ':' after else"},
 {"name": "syntax_prose_ko_var_type_init", "statements": ["def main():\n    var x: Nosuch = 1 +"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_ko_assign_lhs", "statements": ["def main():\n    nosuch = 1 +"], "line": 3, "diagnostic": "unexpected token in expression"},
-{"name": "syntax_prose_ko_chain", "statements": ["def main():\n    var a = nosuch = 1 +"], "excused": "#1600", "line": 3, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_ko_chain", "statements": ["def main():\n    var a = nosuch = 1 +"], "line": 3, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_ko_import_local", "statements": ["def main():\n    import nosuch\n    print(1 +)"], "excused": "#1600", "line": 2, "diagnostic": "unable to locate module 'nosuch'"},
 {"name": "syntax_prose_ko_scope_two", "statements": ["x\nfrom std.math import\ndef main(): pass"], "line": 1, "diagnostic": "expressions must not appear at file scope; move this into a function body"},
 {"name": "syntax_prose_ko_scope_two2", "statements": ["from std.math import\nx\ndef main(): pass"], "line": 2, "diagnostic": "construct name to import may not appear at the start of the line"},

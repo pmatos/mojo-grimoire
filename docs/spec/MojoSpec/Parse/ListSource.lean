@@ -22,6 +22,12 @@ elements. `List[T](move=xs^)` is the list `xs`, and moves no element.
 `v`, which it borrows. Each copy is made where it stays.
 :::
 
+:::readable MojoGrimoire.Parse.builtArraySource
+*Rule: an array of built elements.* `Array[T, n]()` holds `n` values `T()`, and
+`Array[T, n](fill_with=f)` the values `f(0)`, `f(1)` and so on, in that order. Each is
+built where it stays, so none moves.
+:::
+
 :::readable MojoGrimoire.Parse.sumSource MojoGrimoire.Parse.addSource
 *Rule: `+` and `+=`.* `xs + ys` copies `xs`, then moves the elements of
 `ys` to the end of the copy. It takes `ys`, so a plain variable there is
@@ -78,4 +84,6 @@ MojoGrimoire.Parse.repeatSource 2596425042945721333
 MojoGrimoire.Parse.findSource 2410824155812231024
 
 MojoGrimoire.Parse.eachSource 4833745432519421357
+
+MojoGrimoire.Parse.builtArraySource 10873192532494741048
 ```

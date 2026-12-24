@@ -43,7 +43,7 @@ MojoGrimoire.Comptime.taggedMarkers 4733187244690364638
 
 MojoGrimoire.Comptime.taggedCall 13836323853099741747
 
-MojoGrimoire.Comptime.isAddedInit 9895715935458025944
+MojoGrimoire.Comptime.isAddedInit 11110247702474598522
 
 MojoGrimoire.Comptime.writtenInits 1356936073691854324
 

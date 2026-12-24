@@ -84,7 +84,8 @@ whose name a variable hides (`markHidden`) and the fields of the type `List`
 (`markPreludeFields`), replaces `Self` in each
 struct's fields and methods (`resolveSelf`), gives each loop counter and
 declaration that shadows a variable of an enclosing block a name of its
-own (`unshadow`). In that program it finds the origins in the types of each
+own (`unshadow`), and replaces each `type_of(e)` in a signature by the type of
+$`e` (`signatureTypesOf`). In that program it finds the origins in the types of each
 signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
@@ -96,7 +97,8 @@ every declaration
 (`inferRaw`), with each instance of a generic function that a body calls
 declared after the others (`inferInstances`) and each type of tuples that
 the program uses declared after those (`inferWithTuples`), and each transfer that a
-call borrows written as a borrowed place (`borrowProgram`).
+call borrows written as a borrowed place (`borrowProgram`). What a call that
+never returns uses is written out last (`withNever`).
 Each initializer that a struct declares before its last gets a name of its
 own (`renameInits`), and is read as a method is. The constructs outside the subset
 are found apart, by `parseSubset`.
@@ -115,13 +117,11 @@ MojoGrimoire.Parse.inferFun 942712822048125985
 
 MojoGrimoire.Parse.inferStruct 1130725438402214616
 
-MojoGrimoire.Parse.inferProgram 11033903488176167484
+MojoGrimoire.Parse.inferProgram 3436192318865490020
 
 MojoGrimoire.Parse.inferRaw 604279422163108156
 
-MojoGrimoire.Parse.unlocated 7271762818729716733
-
-MojoGrimoire.Parse.lowered 16750777477956912390
+MojoGrimoire.Parse.lowered 4236734365285323096
 
 MojoGrimoire.Parse.loweredFun 3120456867071426152
 
@@ -129,7 +129,9 @@ MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.supplied 8533347287350499779
 
-MojoGrimoire.Parse.inferDeclared 14384103182248681081
+MojoGrimoire.Parse.unlocated 7271762818729716733
+
+MojoGrimoire.Parse.inferDeclared 17515592532569200966
 
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 

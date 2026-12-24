@@ -12,7 +12,8 @@ namespace MojoGrimoireTest.Parse.GetterWrites
 open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- A struct with fields, `H`, whose field `t` prints when it dies; one whose
-subscripts are read late, `Q`; one whose subscripts are a `Q`, `O`; and
+subscripts are read late, `Q`; one whose subscripts are a `Q`, `O`; one whose
+subscripts are integers, `C`; one that takes its index for itself, `K`; and
 functions that print. -/
 private def lib : List String := [
   "struct T(ImplicitlyCopyable):", "    var n: Int",
@@ -31,18 +32,27 @@ private def lib : List String := [
   "@fieldwise_init", "struct W(Copyable):", "    var n: Int",
   "    def __getitem__(self, i: Int) -> T:", "        print(\"read\", i)", "        return T(self.n + i)",
   "    def __setitem__(mut self, i: Int, v: T):", "        print(\"write\", i, v.n)", "        self.n = v.n",
+  "@fieldwise_init", "struct C(Copyable):", "    var n: Int",
+  "    def __getitem__(self, i: Int) -> Int:", "        print(\"count\", i)", "        return self.n + i",
+  "    def __setitem__(mut self, i: Int, v: Int):", "        print(\"keep\", i, v)", "        self.n = v",
+  "struct K(Copyable):", "    var n: Int", "    def __init__(out self):", "        self.n = 0",
+  "    def __getitem__(self, var i: T) -> Q:", "        print(\"take\", i.n)", "        return Q(self.n)",
+  "    def __setitem__(mut self, var i: T, v: Q):", "        print(\"put\", i.n, v.n)", "        self.n = v.n",
   "def num(n: Int) -> Int:", "    print(\"num\", n)", "    return n",
   "def inc(mut a: Int, b: Int):", "    print(\"inc\", a, b)", "    a += b",
   "def make() -> Q:", "    return Q(5)"]
 
 /-- What `main` prints for the lines `body`, after it makes one of each struct,
-or the class of the error that the program has, if that is `immutablePlace`. -/
+or the class of the error that the program has, if that is `immutablePlace` or
+`uninitializedUse`. -/
 private def outcome (body : List String) : Option (List String) :=
-  let main := ["def main():", "    var q = Q(5)", "    var o = O(50)", "    var w = W(20)"]
+  let main := ["def main():", "    var q = Q(5)", "    var o = O(50)", "    var w = W(20)",
+    "    var c = C(30)", "    var k = K()"]
   match parseSubset ("\n".intercalate (lib ++ main ++ body.map ("    " ++ ·))) with
   | .ok prog => match run prog 1000000 with
     | .finished ls => some ls
     | .rejected ⟨_, .immutablePlace _⟩ => some ["immutablePlace"]
+    | .rejected ⟨_, .uninitializedUse _⟩ => some ["uninitializedUse"]
     | _ => none
   | .error _ => none
 
@@ -63,6 +73,21 @@ private def outcome (body : List String) : Option (List String) :=
 -- An index is read by each call of the getter and the setter.
 #guard outcome ["q[q[2].n].n = 3"] == some ["get 2", "get 7", "get 2", "set 7 3 13"]
 #guard outcome ["var i = 1", "i, q[i].n = 3, 4"] == some ["get 3", "set 3 4 9"]
+
+-- The last index of a write is read by the setter alone.
+#guard outcome ["o[1][c[num(2)]].n = 3"] ==
+  some ["num 2", "outer 1", "count 2", "get 32", "count 2", "outer 1", "set 32 3 84", "store 1 3"]
+
+-- A value made for an index that the getter takes is not there for the setter.
+#guard outcome ["k[T(1)].n = 2"] == some ["uninitializedUse"]
+#guard outcome ["var x = T(1)", "k[x].n = 2"] == some ["take 1", "del 1", "del 1", "put 1 2", "del 1"]
+
+-- A literal of an expected type makes its values before it calls the getters
+-- whose fields it reads.
+#guard outcome ["var v: List[Int] = [q[1].n, c[2]]", "print(v[0], v[1])"] == some ["count 2", "get 1", "6 32"]
+#guard outcome ["var v = [q[1].n, c[2]]", "print(v[0], v[1])"] == some ["get 1", "count 2", "6 32"]
+#guard outcome ["var v: List[List[Int]] = [[q[1].n, c[2]], [num(3)]]", "print(v[0][1])"] ==
+  some ["count 2", "get 1", "num 3", "32"]
 
 -- An unpacking assignment reads both values before it stores.
 #guard outcome ["q[1].n, q[2].n = q[2].n, q[1].n"] ==

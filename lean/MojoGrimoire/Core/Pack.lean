@@ -28,7 +28,7 @@ def bareName (x : Name) : Name := (packOf? x).getD x
 def packCopy (f : Name) (n : Nat) : Name := f ++ "*" ++ toString n
 
 /-- Whether the parameter `x` of a copy stands for one of the arguments of `*xs`
-(`packCopy`). -/
+(`packCopy`). Such a one is destroyed whatever its type. -/
 def standsForPack (x : Name) : Bool := x.contains '*'
 
 /-- The parameters `ps`, whose names `name` gives, of the copy of a function, with

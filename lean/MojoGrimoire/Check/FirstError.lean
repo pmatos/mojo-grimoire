@@ -347,7 +347,9 @@ def firstRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
     resolveBody prog fd.name fd (checkFun prog false .type .ends · resolved)
     laterDecls prog (← get).structs fd.name
   | .struct i _ => match prog.structs[i]? with
-    | some sd => resolveContents prog sd.name
+    | some sd => match sd.trait, sd.fields.head? with
+      | true, some (_, t) => throw ⟨sd.name, .invalidType t⟩
+      | _, _ => resolveContents prog sd.name
     | none => pure ()
 
 /-- The turn of a declaration in the second round: the members of a struct
@@ -357,8 +359,6 @@ def secondRound (prog : Program) (resolved : List Name) : Decl → ResolveM Unit
   | .func _ => pure ()
   | .struct i ms => do
     let some sd := prog.structs[i]? | return
-    if sd.trait then
-      if let some (_, t) := sd.fields.head? then throw ⟨sd.name, .invalidType t⟩
     let ordered := (membersByName sd ms).filter (!suppliedMethod sd ·)
     for m in ordered do
       if let .method j := m then resolveMethod prog false sd j
