@@ -33,7 +33,9 @@ the hasher gives at the end.
    `fd_12`, a literal of a dictionary, asks for `Equatable` first).
 4. **One that does not fit is beside the default**, by the rule for defaults in
    [writing](../writing/README.md) (`hc_overload*`, `hr_old`, `hr_raises`,
-   `hr_mutself`). A trait that inherits `Hashable` and has a `__hash__` of its
+   `hr_mutself`, `bd_1` to `bd_12`), and `hash(x)` always runs the one that
+   fits (`bd_15`, `bd_16`). One with `mut h: DefaultHasher` does not fit, and a
+   direct call with such a hasher runs it (`bd_13`). A trait that inherits `Hashable` and has a `__hash__` of its
    own clashes with the default (`hc_trait_default`: `traitConformance`).
 
 ### What a hasher is given

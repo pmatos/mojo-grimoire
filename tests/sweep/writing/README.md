@@ -91,12 +91,17 @@ and `write_repr_to` among them.
       (`td_raises`, `rq_raises*`);
     - when they differ in the result, in `mut self`, or in an extra parameter
       with a default value, a direct call is `ambiguousCall` (`td_result_call`,
-      `td_mutself`, `rd_result*`, `rd_mutself`, `rd_extra_def`), but the struct
-      may still be used where the trait is asked for, which takes the default
+      `td_mutself`, `rd_result*`, `rd_mutself`, `rd_extra_def`, `bd_3`,
+      `bd_6`), unless the receiver is a value that no variable holds, which no
+      `mut self` takes (`bd_2`). The struct
+      may be used all the same where the trait is asked for, which takes the default
       (`td_mutself_nocall`, `rq_result`, `rq_mutself`);
+    - with `var self` a call on such a value runs the own one (`bd_14`, and
+      [members-places](../members-places/README.md));
     - a static method, or one whose type parameters ask for more, stands
       beside the default as well (`td_static`, `rq_static`,
-      `td_generic_method*`).
+      `td_generic_method*`), and a call that both fit runs the static one,
+      which has fewer parameters (`bd_22`).
 14. **What asks for the trait always takes the default then**: `print`,
     `String`, a generic function, another default (`rd_both`, `rq_raises`,
     `rd_inner`). `write_to(self, mut w: String)` is therefore not what `print`
@@ -105,7 +110,8 @@ and `write_repr_to` among them.
 15. `write_repr_to` with no own version writes the default form with each
     field's `repr`, whatever `write_to` does (`xe_repr_to_only`,
     `df_only_repr*`, `rq_two_repr`). The two defaults do not call each other;
-    own ones may (`xe_repr_to_calls_to`, `xe_mutual`).
+    own ones may (`xe_repr_to_calls_to`, `xe_mutual`). An own one that does
+    not fit stands beside it as in 13 (`bd_1` to `bd_11`).
 
 ### `^` after a value
 

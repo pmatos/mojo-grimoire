@@ -40,7 +40,7 @@ that has parts, it writes part by part, each once. A write to a writer of any ty
 has a name of its own, since it counts even a single value.
 :::
 
-:::readable MojoGrimoire.Check.writesItself MojoGrimoire.Check.writeMethod
+:::readable MojoGrimoire.Check.ownWriter? MojoGrimoire.Check.suppliedRepr MojoGrimoire.Check.writesItself MojoGrimoire.Check.writeMethod
 *Definition: a struct that writes itself.* A struct writes itself with
 its own `def write_to(self, mut w: Some[Writer])`, which gives its text
 to `w` with `w.write(…)`. The names of the two parameters are free. A `write_to` that raises, gives a value or takes
@@ -74,11 +74,15 @@ MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
 MojoGrimoire.Check.printable 14462579336099826482
 
-MojoGrimoire.Check.writesItself 2231391483983764746
+MojoGrimoire.Check.writesItself 8404530393257109918
 
 MojoGrimoire.Check.writeMethod 6687767035384021591
 
 MojoGrimoire.Check.writtenStructs 14487148817243995742
 
 MojoGrimoire.Check.writesUncopyable 12494931878482322875
+
+MojoGrimoire.Check.ownWriter? 11243036664160863087
+
+MojoGrimoire.Check.suppliedRepr 15509243409238464980
 ```

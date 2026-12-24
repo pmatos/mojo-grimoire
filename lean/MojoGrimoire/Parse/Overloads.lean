@@ -34,7 +34,7 @@ and of an initializer written `S(…)` (`resolvedName`). The other overload sets
 subset (#417): those of `print`, `len` and `range`; those of a method
 that the language calls by an operator, a subscript, a test, a call of a
 value or a copy, whose name is a special name `__m__` or `copy`, but not
-those that a `with` calls. A call that
+`__hash__` and those that a `with` calls. A call that
 fits two declarations equally well names `ambiguousName f`, which validation rejects as
 `ambiguousCall`, as the compiler does (#761). -/
 
@@ -114,11 +114,11 @@ scope `owner`: a free function's, but `print`, `len` and `range`, which
 name the standard library's too, and a method's, but one that the
 language calls by an operator, a subscript, a test, a call of a value, a
 construction or a copy, whose name is a special name `__m__` or `copy`. The
-`__enter__` and `__exit__` that a `with` calls are resolved (#1821). -/
+`__enter__` and `__exit__` that a `with` calls are resolved (#1821), and `__hash__`. -/
 def resolvedName (owner : Option Name) (f : Name) : Bool :=
   match owner with
   | none => !["print", "len", "range"].contains f
-  | some _ => ["__init__", "__enter__", "__exit__"].contains f || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
+  | some _ => ["__init__", "__enter__", "__exit__", "__hash__"].contains f || f != "copy" && !(f.startsWith "__" && f.endsWith "__")
 
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and
@@ -274,6 +274,8 @@ or of views of it (#1225), and those with an initializer that takes it
 (#1753). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
   let form : ArgForm := match e with
+    | .place (.transferred _) => .transfer
+    | .place (.deref _ e) => if env.refResult prog e then .place (env.mutableAt prog e) else .value
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | .transfer _ => .transfer
     | e => if env.refResult prog e then .place (env.mutableAt prog e) else

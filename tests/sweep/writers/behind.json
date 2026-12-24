@@ -5,7 +5,6 @@
     "writers/ch_dict": 2056,
     "writers/ch_set": 2056,
     "writers/ch_tstr": 2056,
-    "writers/eo_ambiguous": 2056,
     "writers/eo_own_trait_both": 2056,
     "writers/eo_own_trait_req": 2056,
     "writers/eo_trait_inherits": 2056,

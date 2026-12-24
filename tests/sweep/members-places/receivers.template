@@ -1,0 +1,16 @@
+@fieldwise_init
+struct B(Movable):
+    var a: A
+
+
+def mk() -> A:
+    return A(1)
+
+
+def r(ref a: A) -> ref[a] A:
+    return a
+
+
+#each
+$body
+#end

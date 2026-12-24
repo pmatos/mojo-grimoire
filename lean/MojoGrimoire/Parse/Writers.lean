@@ -1,4 +1,6 @@
+import MojoGrimoire.Check.Overloads
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Print.Type
 
 /-!
 The writers of the structs that declare `Writable` (#1333).
@@ -15,8 +17,9 @@ i=In(n=2))`.
 Such a struct with no `write_to` of its own has the default as its
 `write_to`, which a call may name too. Each such struct also gets a method
 that `print` and `String` call (`MojoGrimoire.Check.writeMethod`),
-`def $write_to(self, mut writer: String)`: it calls `write_to` when that fits,
-and otherwise writes the default. Both come after the struct's own members, which the
+`def $write_to(self, mut writer: String)`: it calls the `write_to` that fits,
+or else the default. A `write_to` that does not fit leaves the default beside it,
+as one more overload (`withDefault`). Both come after the struct's own members, which the
 text of the program orders, so neither is part of its text.
 -/
 
@@ -40,20 +43,36 @@ with the body `body`. -/
 def writerDecl (s m : Name) (body : List Stmt) : FunDecl :=
   ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType, body, none, false⟩
 
+/-- The struct `sd` with the default `default` that a trait of the library has
+for its methods `base`, and the name of the one that the trait uses. It is `own`, the
+method of the struct that fits, which stands for the default, or else the default. That
+is one more overload, under the name of one that it displaces (`displaces`), if
+any. -/
+def withDefault (sd : StructDecl) (base : Name) (own : Option FunDecl) (default : Name → FunDecl) :
+    Name × StructDecl :=
+  let last := overloadName base (sd.methods.countP (baseName ·.name == base))
+  match own, sd.methods.find? fun fd => baseName fd.name == base && displaces (default "") fd with
+  | some fd, _ => (fd.name, sd)
+  | none, some raising =>
+    let ms := sd.methods.map fun fd => if fd.name == raising.name then { fd with name := last } else fd
+    (raising.name, { sd with methods := ms ++ [default raising.name] })
+  | none, none => (last, { sd with methods := sd.methods ++ [default last] })
+
 /-- The struct `sd` with its writers, if it declares `Writable`:
-`Writable`'s default as its
-`write_to` when it has none, and the method that `print` calls
-(`writeMethod`), a call of `write_to` when that fits (`writesItself`) and
-the default otherwise (`defaultBody`). -/
+`Writable`'s default (`defaultBody`) as one more `write_to` unless it has one
+that fits (`ownWriter?`, `withDefault`), and the method that `print` calls
+(`writeMethod`), a call of the one of the two that it has. The default of
+`write_repr_to` stands beside its own ones too. -/
 def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
   if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" then sd
   else
-    let default := defaultBody prog sd
-    let own := if sd.methods.any (·.name == "write_to") then []
-      else [writerDecl sd.name "write_to" default]
-    let sd' := { sd with methods := sd.methods ++ own }
-    let body := if writesItself prog sd' then [Stmt.expr (.method (.var "self") "write_to" [.place (.var "writer")])]
-      else default
+    let (writer, sd') := withDefault sd "write_to" (ownWriter? prog sd) (writerDecl sd.name · (defaultBody prog sd))
+    let given := [Expr.place (.var "self"), .place (.var "writer")]
+    let repr := [Stmt.expr (.call (functionName reprWriter [Print.tyText (.struct sd.name)]) given)]
+    let m := "write_repr_to"
+    let sd' := if sd.methods.any (baseName ·.name == m)
+      then (withDefault sd' m (ownWriter? prog sd m) (writerDecl sd.name · repr)).2 else sd'
+    let body := [Stmt.expr (.call (methodCallee sd.name writer) given)]
     { sd' with methods := sd'.methods ++ [writerDecl sd.name writeMethod body] }
 
 end MojoGrimoire.Parse

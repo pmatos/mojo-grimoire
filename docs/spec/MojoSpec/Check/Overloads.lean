@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.displaces MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -112,7 +112,9 @@ methods of that name (`methodCandidates`), when the program declares
 more than one, each under a name of its own (`candidatesIn`). If a
 comparison trait supplies the same operands and result as a raising
 method, only the supplied method competes. A raising comparison with a
-different signature remains a candidate.
+different signature remains a candidate. In the same way a default of a trait
+takes the calls of a method of the struct that differs from it only in that it
+raises (`displaces`).
 A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
 step, but not for a `mut` parameter.
 :::
@@ -148,7 +150,7 @@ MojoGrimoire.Check.candidatesIn 6681463918776989922
 
 MojoGrimoire.Check.funCandidates 7047399105977546629
 
-MojoGrimoire.Check.methodCandidates 2636779788388213453
+MojoGrimoire.Check.methodCandidates 2865778846487842382
 
 MojoGrimoire.Check.ResArg.madeTemporary 6316361028963181035
 
@@ -157,4 +159,6 @@ MojoGrimoire.Check.convertedMismatches 3725021511266973158
 MojoGrimoire.Check.pickScored 1398022621155173497
 
 MojoGrimoire.Check.pickBound 13382332611601509433
+
+MojoGrimoire.Check.displaces 8913110319966086103
 ```

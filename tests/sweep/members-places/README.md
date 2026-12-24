@@ -73,6 +73,11 @@ subscript with a setter is changed in a copy, which is then stored back.
    method is overloaded, it is `noMatchingMethod` (`e_mut_overload`,
    `s_list_pop`). A method that takes `var self` or `deinit self` takes the
    value itself, with no copy (`m_*_own`, `m_*_eat`, `t_var_self_chain`).
+   Of two methods that differ only in their `self`, a temporary and `a^` take
+   the one with `var self`, and a variable, a field, an element and a
+   reference the other one, whatever that is. No temporary takes `mut self`, so
+   beside it `ref self` is called on one. Of `self` and `ref self` all take
+   `self` (`rc_*`, `t_overload_var`).
 3. **A static method does not use its receiver.** In `E.make(5)` with a
    static `make`, the calls inside `E` run in step 1, and what they give
    dies at once, unused, before the arguments are evaluated (`m_*_make`,

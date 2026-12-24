@@ -1,9 +1,9 @@
 {
   "note": "Probes of tests/sweep/hashers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "hashers/bd_13": 2056,
     "hashers/dh_11": 2056,
     "hashers/hc_dict_field": 2056,
-    "hashers/hc_overload": 2056,
     "hashers/hc_overload_direct": 2056,
     "hashers/hc_seq": 2056,
     "hashers/hc_trait_default": 2056,
@@ -36,9 +36,6 @@
     "hashers/ho_struct_field": 2056,
     "hashers/ho_update_self": 2056,
     "hashers/ho_values": 2056,
-    "hashers/hr_mutself": 2056,
-    "hashers/hr_old": 2056,
-    "hashers/hr_raises": 2056,
     "hashers/kg_derived_all": 2056,
     "hashers/ky_calls": 2056,
     "hashers/ky_field_mut": 2056,

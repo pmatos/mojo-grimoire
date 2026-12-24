@@ -14,16 +14,29 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- Whether the struct `sd` declares a method `m` that fits `Writable`'s,
+/-- Whether the method `fd` is the default of `write_repr_to`, a call of the
+function that writes a representation (`Core.reprWriter`). -/
+def suppliedRepr (fd : FunDecl) : Bool :=
+  match fd.body with
+  | [.expr (.call f _)] => (libraryFunction? f).any (·.1 == reprWriter)
+  | _ => false
+
+/-- The method `m` of the struct `sd` that fits `Writable`'s,
 `def write_to(self, mut w: Some[Writer])`: it takes any writer by position, and
-it neither raises nor gives a value. The names of its parameters are free. The other such method is
+it neither raises nor gives a value. The names of its parameters are free, and
+it may be one of several of its name. The other such method is
 `write_repr_to`, for `repr`. -/
-def writesItself (prog : Program) (sd : StructDecl) (m : Name := "write_to") : Bool :=
-  sd.methods.any fun fd => fd.name == m && !fd.raises && fd.result == .noneType &&
+def ownWriter? (prog : Program) (sd : StructDecl) (m : Name := "write_to") : Option FunDecl :=
+  sd.methods.find? fun fd => baseName fd.name == m && !fd.raises && fd.result == .noneType && !suppliedRepr fd &&
     match fd.params with
     | [⟨.read, _, .struct s⟩, ⟨.mutable, _, t⟩] =>
-      s == sd.name && t == .struct writerName && !(methodMarkers prog s m).keywordOnly 1
+      s == sd.name && t == .struct writerName && !(methodMarkers prog s fd.name).keywordOnly 1
     | _ => false
+
+/-- Whether the struct `sd` declares a method `m` that fits `Writable`'s
+(`ownWriter?`). -/
+def writesItself (prog : Program) (sd : StructDecl) (m : Name := "write_to") : Bool :=
+  (ownWriter? prog sd m).isSome
 
 /-- The method that writes a value of a struct that declares `Writable`
 to a `String`, as `print` writes it: its own `write_to` if it fits

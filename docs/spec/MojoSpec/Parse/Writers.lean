@@ -18,7 +18,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 How a value of a struct that declares `Writable` is written.
 
-:::readable MojoGrimoire.Parse.defaultBody MojoGrimoire.Parse.writerDecl MojoGrimoire.Parse.withWriters
+:::readable MojoGrimoire.Parse.defaultBody MojoGrimoire.Parse.writerDecl MojoGrimoire.Parse.withDefault MojoGrimoire.Parse.withWriters
 *Rule: `Writable`'s default.* A struct that declares `Writable` and has no
 `write_to` of its own takes `Writable`'s, which writes the struct's name
 as its file gives it, with the values of its parameters if it has any, then, in parentheses and separated by `, `, each field's name, `=` and
@@ -32,6 +32,26 @@ one. Its writer calls its `write_to` when that fits `Writable`'s,
 and otherwise writes the default: a struct whose `write_to` raises is
 written as if it had none. A struct with a field that cannot be written may be
 declared, and Mojo rejects a program that runs a function which writes one so.
+
+A struct may have a `write_to` that does not fit, such as one with one more
+parameter. The default is then a method of the struct too, one more overload of
+the name, and `print` runs the default (`withDefault`). The same holds of
+`write_repr_to` and of the `__hash__` of `Hashable`:
+
+```
+struct A(Writable):
+    def __init__(out self): pass
+    def write_to(self, mut w: Some[Writer], n: Int): w.write("a")
+
+def main():
+    var s = String()
+    A().write_to(s)        # the default, "A()"
+    A().write_to(s, 1)     # the struct's own, "a"
+```
+
+When the own method takes the same arguments and has another result or a
+`mut self`, a call that fits both is `ambiguousCall`. When it differs only in
+that it raises, each call runs the default (`Check.displaces`).
 :::
 
 ```pins
@@ -39,5 +59,7 @@ MojoGrimoire.Parse.defaultBody 5893673190380344110
 
 MojoGrimoire.Parse.writerDecl 2538867648876508293
 
-MojoGrimoire.Parse.withWriters 15399556352244339594
+MojoGrimoire.Parse.withWriters 16081911604325437178
+
+MojoGrimoire.Parse.withDefault 6906939044708868177
 ```

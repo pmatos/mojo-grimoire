@@ -63,7 +63,7 @@ names are the standard library's too, and of a method, but one that the
 language calls by an operator, a subscript, a test, a call of a value or a
 copy. These methods have a special name `__m__` or `copy`. The initializers
 of a struct are in the subset, and so are the methods `__enter__` and
-`__exit__`, which a `with` calls.
+`__exit__`, which a `with` calls, and `__hash__`.
 :::
 
 :::readable MojoGrimoire.Parse.OverloadGroup MojoGrimoire.Parse.groupOf MojoGrimoire.Parse.overloadGroups MojoGrimoire.Parse.renameDecls MojoGrimoire.Parse.renameOverloads
@@ -105,7 +105,8 @@ a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, as one of a variable that may does, and an
 $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
 transfer, a call that returns a reference being a place, which may
-change when what it points into may, and a subscript of a struct that
+change when what it points into may, any other call that is a receiver being
+a value, as in `A(1).f()`, and a subscript of a struct that
 declares a setter being a place, which may change when its receiver may
 (`TyEnv.setterSubscript`): `h(s[0])` picks `h(x: Int)` over
 `h(var x: Int)`, where with no setter the call is ambiguous,
@@ -162,7 +163,7 @@ MojoGrimoire.Parse.overloads 11583705832682948278
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
-MojoGrimoire.Parse.resolvedName 5941516474804860537
+MojoGrimoire.Parse.resolvedName 12035693627085066617
 
 MojoGrimoire.Parse.supportedOverloads 12204191816112982094
 
@@ -188,7 +189,7 @@ MojoGrimoire.Parse.constantArg 2506521597989654545
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 3828861715202533340
+MojoGrimoire.Parse.TyEnv.resArg 13705405569844861585
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 

@@ -210,12 +210,19 @@ among (`candidatesIn`). -/
 def funCandidates (prog : Program) (base : Name) : List Candidate :=
   candidatesIn prog.funs base
 
+/-- Whether the method `d`, a default of a trait, is what each call of the
+method `fd` of the struct runs, since the two differ only in that `fd` raises. -/
+def displaces (d fd : FunDecl) : Bool :=
+  fd.raises && !d.raises && d.result == fd.result &&
+    d.params.map (fun p => (p.conv, p.ty)) == fd.params.map fun p => (p.conv, p.ty)
+
 /-- The declarations of the method `base` of the type `t` that a call
 chooses among (`candidatesIn`). -/
 def methodCandidates (prog : Program) (t : Ty) (base : Name) : List Candidate :=
   match t with
   | .struct s =>
     let cs := (findStruct prog s).elim [] (candidatesIn ·.methods base)
+    let cs := cs.filter fun c => !cs.any (displaces ·.fd c.fd)
     -- A raising method with the same inputs and result as the supplied
     -- comparison does not displace it, even in a raising caller.
     if cs.any (·.fd.raises) && cs.any (suppliedComparison ·.fd) then
