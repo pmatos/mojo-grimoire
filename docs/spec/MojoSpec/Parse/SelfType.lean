@@ -54,7 +54,7 @@ fixed size.
 :::readable MojoGrimoire.Parse.FunDecl.withSelfSignature MojoGrimoire.Parse.FunDecl.withSelf MojoGrimoire.Parse.resolveSelf
 *Definition: Self in a program.* In each struct's methods, initializers,
 destructor and destructor declarations, `Self` is the struct: in the
-types of their parameters and results, and inside their bodies. The
+types of their parameters, results and errors, and inside their bodies. The
 same substitution applies to each field of the struct. If a field
 type in `Box` uses a getter of `U`, the getter's result `Self` denotes
 `U`. Free functions keep `Self` as written.
@@ -83,5 +83,5 @@ MojoGrimoire.Parse.FnParams.withSelf 14916172399001312213
 
 MojoGrimoire.Parse.indexWithSelf 17945998974165624089
 
-MojoGrimoire.Parse.FunDecl.withSelfSignature 7106216764225556981
+MojoGrimoire.Parse.FunDecl.withSelfSignature 10378557691941814302
 ```

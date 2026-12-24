@@ -39,7 +39,8 @@ $`\mathsf{Int}` by the operations on Strings, and to `Float64` as `atof` reads i
 `Optional(x)` and `Atomic(x)` hold $`x`, and `ArcPointer(x)` owns it. `NoneType()` is a value of the type of `None`. `hash(x)` has its own rule (`hashConversion`), and so
 have the functions of the prelude, such as `min` (`TyEnv.functionCall`) and `ord` (`textFunction`).
 `Span(x)` is a view of the elements of $`x`, and `List(x)` a list of copies
-of them.
+of them. `repr(xs)` names the type of a parameter `*xs`, and `List(xs)` fits no
+initializer.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.typeMember (pin := MojoGrimoire.Parse.numberBound)
@@ -57,7 +58,7 @@ MojoGrimoire.Parse.TyEnv.numberConversion 5987823949663376497
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 18172158013800246834
+MojoGrimoire.Parse.TyEnv.conversion 11506401614691976118
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
@@ -65,5 +66,5 @@ MojoGrimoire.Parse.TyEnv.typeMember 4577291949146284689
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 12994035106625681502
+MojoGrimoire.Parse.elementsConversion 3134453499216491084
 ```

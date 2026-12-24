@@ -43,7 +43,7 @@ on the system.
 :::readable MojoGrimoire.Interp.writeText
 *Rule: writing.* What is written to the standard output is printed, in order with
 what `print` prints. What is written to the standard error output is kept
-apart. What a program writes to a file that it opened only to read is lost, and
+apart, and is lost at compile time. What a program writes to a file that it opened only to read is lost, and
 nothing is raised.
 :::
 
@@ -63,8 +63,7 @@ a call that asks for it is outside the subset.
 :::
 
 ```pins
-
-MojoGrimoire.Interp.onFile 6805004855084368545
+MojoGrimoire.Interp.onFile 14683961012190050664
 
 MojoGrimoire.Interp.lookAt 5934274836044802979
 
@@ -72,11 +71,11 @@ MojoGrimoire.Interp.looking 3870008994306738558
 
 MojoGrimoire.Interp.changing 7761689500286738548
 
-MojoGrimoire.Interp.makeParents 16754642085788508470
+MojoGrimoire.Interp.makeParents 18012692296294764200
 
-MojoGrimoire.Interp.openFile 15950658381594714928
+MojoGrimoire.Interp.openFile 12330366256816406531
 
-MojoGrimoire.Interp.makeAll 17890295062503638682
+MojoGrimoire.Interp.makeAll 5474667912868818747
 
 MojoGrimoire.Interp.removeParents 10247376716745498350
 
@@ -84,11 +83,11 @@ MojoGrimoire.Interp.readBytes 15935822166934749630
 
 MojoGrimoire.Interp.seekFrom 13532178605413533755
 
-MojoGrimoire.Interp.writeText 8419846020114480410
+MojoGrimoire.Interp.writeText 10929985735030661056
 
-MojoGrimoire.Interp.inputLine 11711546191636536450
+MojoGrimoire.Interp.inputLine 6845825747945579981
 
-MojoGrimoire.Interp.inputResult 14889524154838052046
+MojoGrimoire.Interp.inputResult 4337709253131511236
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 ```

@@ -104,7 +104,7 @@ MojoGrimoire.Core.stringAffixMatches 16656637012084168879
 
 MojoGrimoire.Core.integerOfText 14891151995127345376
 
-MojoGrimoire.Interp.stringResult 10242915062159472470
+MojoGrimoire.Interp.stringResult 6873035382232775035
 
 MojoGrimoire.Interp.countIn 8368126203256578751
 

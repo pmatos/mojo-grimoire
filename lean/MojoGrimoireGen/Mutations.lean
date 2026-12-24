@@ -62,7 +62,7 @@ def foreignCode : List (String × (Program → Program)) := [
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ foreignCode ++ [
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ unpacked ++ foreignCode ++ mishandled ++ [
   ("invalidCapture", fun p => atEnd p (captureOf [movedImm])),
   ("notCaptured", fun p => atEnd p (captureOf []))]
 

@@ -34,7 +34,8 @@ number that only literals make is an `Int`. A range
 subscript gives an integer value. In `r[i][0]`, the range is located
 before evaluating `i` and read after it. The resulting integer is
 fixed before its lane index is evaluated. A reference to that lane
-requires a temporary.
+requires a temporary. An index into `xs`, for a parameter `*xs`, gives the
+location of that argument.
 :::
 
 ```pins
@@ -48,7 +49,7 @@ MojoGrimoire.Interp.refIndices 12676003229828564566
 
 MojoGrimoire.Interp.byRefIndices 2449144994136085699
 
-MojoGrimoire.Interp.indexedRef 12559677530984718095
+MojoGrimoire.Interp.indexedRef 5313146960996821531
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
 ```

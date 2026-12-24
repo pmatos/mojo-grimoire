@@ -65,7 +65,8 @@ e & ::= & p \mathrel{:=} e \\
 p & ::= & x \mid p.f \mid p[e^+] \mid p\,\hat{}.f
 \end{array}`
 
-An argument $`e` of a call may be given by keyword, $`x=e` (`argList`). A
+An argument $`e` of a call may be given by keyword, $`x=e`, or be $`*e`, which
+gives each value of a parameter `*xs` (`argList`). A
 `lambda` has the form that `lambdaRest` gives, and is looser than every
 operator. The
 rows run from the loosest operators to the tightest, and the operators of
@@ -158,6 +159,7 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 13216480013236956615
+
 MojoGrimoire.Parse.primary 12764517423521472851
 
 MojoGrimoire.Parse.exprList 9371572756956909137
@@ -174,7 +176,7 @@ MojoGrimoire.Parse.powRest 4297962087386811192
 
 MojoGrimoire.Parse.binaryLevels 2220298516056654354
 
-MojoGrimoire.Parse.argList 9064142663652099344
+MojoGrimoire.Parse.argList 9106749715037130520
 
 MojoGrimoire.Parse.condRest 6619654977932855498
 

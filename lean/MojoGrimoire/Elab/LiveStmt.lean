@@ -46,7 +46,7 @@ def Slots.armParts (sl : Slots) (c : Expr) : Slots :=
 
 /-- Whether `e` is the call of a `raise` statement. -/
 def raiseCall : Expr → Bool
-  | .call "$raise" _ => true
+  | .call "$raise" _ | .call "$throw" _ => true
   | _ => false
 
 mutual

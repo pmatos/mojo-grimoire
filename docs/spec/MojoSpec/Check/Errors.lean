@@ -32,7 +32,9 @@ of these classes, each with the names or types it concerns:
 
 * a raising call or a `raise` without permission to propagate or a
   handler to catch it, or a bare `raise` without a current error
-  (`raisingCall`),
+  (`raisingCall`), a `try` whose body can raise a type of error that none of its
+  handlers takes (`unhandledError`), and a handler for the rest that errors of
+  types with nothing in common reach (`noCommonError`),
 
 * type parameters: a transfer out of a value of a type parameter whose
   bound does not give `Movable` (`notMovable`), and a value of one whose
@@ -59,7 +61,8 @@ of these classes, each with the names or types it concerns:
   (`constantIndexOutOfBounds`), a value that
   `print` cannot print (`notPrintable`), a call with the wrong number of
   arguments (`arityMismatch`), an argument given by a keyword that fills
-  no parameter (`unexpectedKeyword`), a call of a C function that passes or
+  no parameter (`unexpectedKeyword`), `*e` in a call that cannot take it
+  (`badUnpack`), a call of a C function that passes or
   takes values of other kinds than an earlier one (`conflictingSignature`), and
   an initialization of a type whose
   arguments fit no initializer (`noMatchingInit`, one class however they
@@ -147,8 +150,18 @@ initializer `S.__init__`, a destructor `S.__deinit__`, a struct `S` for
 its fields, or nothing for an error about the whole program.
 :::
 
+:::readable MojoGrimoire.Core.CaseFault.error
+*Definition: the errors of patterns and cases.* A pattern that is none or fits
+no value of the type is `invalidPattern`, a case or a field that the type lacks
+`unknownAttribute`, a value written for the type of a pattern `valueAsType`, and an
+unknown name there `invalidType`. A case with no type is `caseWithoutType`, and a
+reference to a new value used by value `escapingReference`.
+:::
+
 ```pins
-MojoGrimoire.Check.CheckError 10490168587636285978
+MojoGrimoire.Core.CaseFault.error 16421899882076073151
+
+MojoGrimoire.Check.CheckError 9075068372575410617
 
 MojoGrimoire.Check.Rejection 11806667538347354827
 ```
