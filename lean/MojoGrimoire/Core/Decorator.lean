@@ -82,6 +82,14 @@ file, or of the struct or trait `owner`. -/
 def constantKey (owner : Option Name) (x : Name) : Name :=
   constantKeyStart ++ (owner.map (· ++ ".")).getD "" ++ x
 
+/-- The alignment that the decorators `ds` ask for: that of the first `@align`,
+a power of two. One that is computed is not known here. -/
+def alignmentOf (ds : List Decorator) : Option Nat :=
+  match ds.find? (·.name == "align") with
+  | none => some 1
+  | some ⟨_, some [.number n]⟩ => some n.toNat
+  | some _ => none
+
 /-- Whether the decorators `ds` have their function always inlined. -/
 def alwaysInlined (ds : List Decorator) : Bool :=
   ds.any fun d => d.level? == some .always || d.level? == some .nodebug

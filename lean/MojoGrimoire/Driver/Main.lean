@@ -111,7 +111,9 @@ def RunError.name : RunError → String
   | .outOfFuel => "outOfFuel"
   | .indexOutOfBounds => "indexOutOfBounds"
   | .negativePower => "negativePower"
+  | .noValueAt n what => s!"noValueAt (address {n}: {what})"
   | .raised msg => s!"raised ({msg})"
+  | .exited code => s!"exit ({code % 256})"
   | .stuck what => s!"stuck ({what})"
 
 /-- The fuel of a run unless the command line gives another. -/

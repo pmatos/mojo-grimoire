@@ -27,6 +27,24 @@ untracked, static or of any value. The name says whether the pointer can change
 its target: `MutAnyOrigin` can, `ImmAnyOrigin` only reads.
 :::
 
+:::readable MojoGrimoire.Parse.originConstants MojoGrimoire.Parse.untrackedName?
+*Definition: other names of an origin.* A constant of the file may name such an
+origin, as in `comptime Raw = MutUntrackedOrigin`. The result of a function and the
+type of a view may have the origins `MutUntrackedOrigin` and
+`ImmUntrackedOrigin`.
+:::
+
+:::readable MojoGrimoire.Parse.pointerCast
+*Definition: casts.*
+
+$$`\begin{array}{lcl}
+\mathit{cast} & ::= & e\mathsf{.unsafe\_bitcast}\mathtt{[}\mathit{type}\mathtt{]()} \mid e\mathsf{.unsafe\_origin\_cast}\mathtt{[}\mathit{origin}\mathtt{]()} \\
+ & \mid & e\mathsf{.unsafe\_mut\_cast}\mathtt{[}(\mathsf{True} \mid \mathsf{False})\mathtt{]()}
+\end{array}`
+
+What a cast does not name stays as it is.
+:::
+
 :::readable MojoGrimoire.Parse.originBound?
 *Definition: origin parameters.* A function takes an origin with
 `[o: Origin]`, `[o: MutOrigin]` or `[o: ImmOrigin]`. A pointer with the origin
@@ -55,9 +73,15 @@ MojoGrimoire.Parse.pointerPath 11257653208464581926
 
 MojoGrimoire.Parse.pointerPlaces 7610346083448225915
 
-MojoGrimoire.Parse.pointerOrigin 16120360052908901867
+MojoGrimoire.Parse.pointerOrigin 363155495538962524
 
 MojoGrimoire.Parse.pointerArgs 11899159192229463895
 
 MojoGrimoire.Parse.pointerApplied 17946473749394083565
+
+MojoGrimoire.Parse.originConstants 2985617008820772206
+
+MojoGrimoire.Parse.untrackedName? 14549115127219251831
+
+MojoGrimoire.Parse.pointerCast 11143356371588834118
 ```

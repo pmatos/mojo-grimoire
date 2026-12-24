@@ -26,7 +26,7 @@ expression is the call `$assign(x, e)`. The binding `ref x: T = e` is
 `ref x = $typed(…, e)`, whose first argument holds the type $`T`.
 :::
 
-:::readable MojoGrimoire.Core.staticCall MojoGrimoire.Core.staticFound
+:::readable MojoGrimoire.Core.throughValueCall MojoGrimoire.Core.staticFound
 *Definition: a static method called through a value.* `p.f(e)`, with $`f` static,
 is the call `$static(p, S.f(e))` until what finds $`p` stands before the
 statement. The place holds no operand of the call.
@@ -76,7 +76,7 @@ MojoGrimoire.Core.fixedParam 11028255852856109423
 
 MojoGrimoire.Core.fixedArg? 2199096708677829483
 
-MojoGrimoire.Core.staticCall 5649530510441178217
+MojoGrimoire.Core.throughValueCall 1797070700133623018
 
 MojoGrimoire.Core.staticFound 10081275525095294392
 ```

@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.Callees
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
@@ -188,6 +189,7 @@ are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
   if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
+  if let some e := (allocationCreation? prog f args).filter fun _ => (env.lookup f).isNone then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
@@ -238,7 +240,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
 `Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is
 an argument like any other; of a method of a value; or of a value that a field holds. A
 static method called through a value is one called on its struct, once the value is
-found (`staticCall`, #1819). A method of the
+found (`throughValueCall`, #1819). A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
@@ -269,7 +271,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       if let some e := writeText? prog env s p m names values then e else
       let cs := throughValue (viewCallees prog views s m)
       let static := fun g => cs.any fun c => c.cand.static && c.cand.name == g
-      let found := fun e => if foundFreely p then e else .call staticCall [.place p, e]
+      let found := fun e => if foundFreely p then e else .call throughValueCall [.place p, e]
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length && !cs.any (·.cand.static) then .method p m args else
       if plain && !marked cs && cs.length == 1 && held.isEmpty then found (.call (methodCallee s m) args) else

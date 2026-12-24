@@ -25,9 +25,10 @@ for any fixed schedule of releases after copies, and for the releases due
 before each getter of a literal.
 :::
 
-:::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.copiedReferent_exits MojoGrimoire.Elab.diesFirst_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.buildPlaces_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storedSlots_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssign_exits
-*Theorem.* An assignment borrows the same places and keeps the same
-slots until the store, those of an index read late included. A value built in place still replaces the same
+:::readable MojoGrimoire.Elab.borrowOf_exits MojoGrimoire.Elab.borrowArgs_exits MojoGrimoire.Elab.copiedReferent_exits MojoGrimoire.Elab.diesFirst_exits MojoGrimoire.Elab.buildInPlace_exits MojoGrimoire.Elab.buildPlaces_exits MojoGrimoire.Elab.keptSlots_exits MojoGrimoire.Elab.storedSlots_exits MojoGrimoire.Elab.storeSplit_exits MojoGrimoire.Elab.lateIndexSlots_exits MojoGrimoire.Elab.elabAssignWith_exits
+*Theorem.* For given old values that must outlive its value, an assignment
+borrows the same places and keeps the same slots until the store, those of an
+index read late included. A value built in place still replaces the same
 value. All destruction before and after the store stays in the same
 order.
 :::
@@ -64,7 +65,7 @@ MojoGrimoire.Elab.keptSlots_exits 5661049497405741796
 
 MojoGrimoire.Elab.storeSplit_exits 2823038805663323935
 
-MojoGrimoire.Elab.elabAssign_exits 10812590868979425840
+MojoGrimoire.Elab.elabAssignWith_exits 13361828895873509402
 
 MojoGrimoire.Elab.elabPrintOps_exits 8441872616626150891
 
