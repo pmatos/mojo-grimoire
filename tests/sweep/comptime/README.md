@@ -67,6 +67,13 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    `use_mut_method`), bound with `ref` (`const_ref`, `use_ref_field`) or
    moved from (`const_transfer`, `use_transfer`).
 
+   A constant with parameters may have claims, which stand after its type:
+   `comptime M[a: Int]: Int where a > 0 = a` (`cw_*`, `w_const_*`). They are
+   checked before the type and the value (`w_const_order*`), hold in its value,
+   and are asked for where it is used, by
+   [the rule for functions](../comptime-params/README.md#claims-where-and-conforms_to):
+   `M[0]` is `violatedConstraint`, and in generic code the claim must be proved.
+
 ### Computing a constant
 
 5. **The initializer is checked where it stands**, used or not
@@ -203,6 +210,10 @@ language does not have. The others have theirs in
 |---|---|
 | only traits may contain a comptime member without an initializer | `const_no_value` |
 | expected '…' after '…' | `const_expr_noparen` |
+
+Four programs with a claim on a constant are left out, as their message has no
+class: a claim in brackets with a second value that is no string, a claim that
+generic code does not prove, and a function as a claim.
 
 ## Status
 

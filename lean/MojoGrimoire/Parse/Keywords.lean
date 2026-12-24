@@ -277,6 +277,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match t with
     | some (.struct s) =>
       if let some e := writeText? prog env s p m names values then e else
+      if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else

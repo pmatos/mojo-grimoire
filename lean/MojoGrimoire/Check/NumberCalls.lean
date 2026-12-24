@@ -1,6 +1,7 @@
 import MojoGrimoire.Core.BitFunctions
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
+import MojoGrimoire.Core.Sine
 import MojoGrimoire.Check.HashCalls
 
 /-!
@@ -35,12 +36,13 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
   | _ => none
 
 /-- The names of the functions of numbers: those of one or two floating-point
-numbers, the product and sum of three, a number times a power of two, the
+numbers, those whose steps depend on the type and whether they have a result, the
+product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
 there is one, those of the bits of an integer and a turn of them. -/
 def numberFunctions : List Name :=
-  floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++ bitFunctionTable.map (·.1) ++
-    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn"]
+  floatFunctions.map (·.1) ++ scalarFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++
+    bitFunctionTable.map (·.1) ++ ["hassin", "hascos", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -55,6 +57,7 @@ def numberSig (f : Name) : Option Signature := do
   | "copysign" | "remainder" => some (readingSig [t, t] t)
   | "scale" => some (readingSig [t, .num (.int .int32)] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
+  | "hassin" | "hascos" => some (readingSig [t] .bool)
   | _ => some (readingSig [t] t)
 
 /-- The start of the name that a call of a function that a program imports
@@ -69,7 +72,7 @@ def unmetMark : String := "$unmet "
 when there is one: floating-point numbers (`true`) or integers. -/
 def numbersOfKind (f : Name) : Option Bool :=
   match f with
-  | "remainder" | "frexp" | "ldexp" => some true
+  | "remainder" | "frexp" | "ldexp" | "log" | "sin" | "cos" => some true
   | "align_up" | "align_down" => some false
   | f => if bitFunctions.contains f then some false else none
 
@@ -84,6 +87,7 @@ has. The count that a turn of bits takes in brackets is its second one. -/
 def mathSig (f : Name) : Option Signature :=
   match f with
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
+  | "log" | "sin" | "cos"
   | "assert_true" | "assert_false" => some (numbers 1)
   | "copysign" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
   | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)

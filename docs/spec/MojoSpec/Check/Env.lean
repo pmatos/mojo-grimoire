@@ -252,7 +252,7 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 5324369628345262979
+MojoGrimoire.Check.fieldOf 14598039689872623989
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 

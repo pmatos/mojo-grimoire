@@ -17,6 +17,13 @@ argument. For a floating-point number it is the exact result rounded once.
 integer is its whole root, rounded down.
 :::
 
+:::readable MojoGrimoire.Parse.sineSource
+*Rule: `exp`, `log`, `sin` and `cos`.* They take a floating-point number and give
+one of its type. The section on exponentials and sines says which digits the
+result has. A sine or a cosine whose last digit is not known ends the run outside
+the subset.
+:::
+
 :::readable MojoGrimoire.Parse.exactPairSource MojoGrimoire.Parse.copySignSource
 *Rule: `copysign` and `remainder`.* `copysign(x, y)` is $`x` with the sign
 of $`y`. Among integers, 0 has no sign of its own and counts as positive.
@@ -90,12 +97,13 @@ choose the text, as for a function of the prelude.
 :::
 
 ```pins
+MojoGrimoire.Parse.sineSource 15753613726425776084
 
 MojoGrimoire.Parse.exactSource 11919318988641829305
 
 MojoGrimoire.Parse.wholeSource 6473510417893839380
 
-MojoGrimoire.Parse.exactNames 9254581131579338740
+MojoGrimoire.Parse.exactNames 4117351463334801873
 
 MojoGrimoire.Parse.exactPairSource 13724820495075737164
 
@@ -133,5 +141,5 @@ MojoGrimoire.Parse.permSource 10837827524067671204
 
 MojoGrimoire.Parse.combSource 6399476793527856147
 
-MojoGrimoire.Parse.mathSource 7727784903816345822
+MojoGrimoire.Parse.mathSource 10174503138855774729
 ```

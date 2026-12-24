@@ -27,6 +27,7 @@ import MojoSpec.Core.FloatPowerInt
 import MojoSpec.Core.FloatPowerLog
 import MojoSpec.Core.FloatPowerExp
 import MojoSpec.Core.FloatPower
+import MojoSpec.Core.Sine
 import MojoSpec.Core.FloatPrint
 import MojoSpec.Core.FloatSpecial
 import MojoSpec.Core.FloatOperands
@@ -190,6 +191,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.FloatPowerExp "Exponentials for powers" MojoSpec.Core.FloatPowerExp (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPower "Floating-point exponents" MojoSpec.Core.FloatPower (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Sine "Exponentials and sines" MojoSpec.Core.Sine (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.FloatPrint "Printing floating-point numbers" MojoSpec.Core.FloatPrint (level := 1)}
 

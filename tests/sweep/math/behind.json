@@ -1,12 +1,12 @@
 {
   "note": "Probes of tests/sweep/math/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
+    "math/ma_e_kwbad": 1824,
     "math/ma_exact": 1824,
-    "math/ma_exp_int": 1824,
-    "math/ma_exp_intv": 1824,
     "math/ma_floordunder": 1824,
     "math/ma_gcd_list": 1824,
     "math/ma_modimp2_noimp": 1824,
+    "math/ma_s_close": 1824,
     "math/me_flrt": 1824,
     "math/me_pix": 1824,
     "math/mf_pirep": 1824

@@ -67,7 +67,7 @@ def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ stringText text ++ ")"
+  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves

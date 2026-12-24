@@ -222,6 +222,13 @@ def withDeclarations (prog lib : Program) : Program :=
 asks for them. -/
 def argumentsVar : Name := "$arguments"
 
+/-- What `e.get_stack_trace()` gives for an error `e`: nothing, since a run
+records where an error was raised only when a variable of its environment asks. -/
+def stackTraceSource : String := "
+def _stackTrace(e: Error) -> Optional[String]:
+    return None
+"
+
 /-- The names of `std.os` for what `seek` counts from, and their values. -/
 def whenceNames : List (Name × Int) := [("SEEK_SET", 0), ("SEEK_CUR", 1), ("SEEK_END", 2)]
 
@@ -272,6 +279,7 @@ def inputLibrary (toks : List Token) (prog : Program) : Program × Bool :=
     (if opens || path || handle || !system.isEmpty then
       [handleSource] ++ (if status then [statusSource, pathSource ++ pathStatusSource] else [pathSource]) else []) ++ (if opens then [withTextForm openSource] else []) ++
     (if callsName toks "input" && !taken "input" then [inputSource] else []) ++
+    (if toks.any (·.tok == .ident "get_stack_trace") then [stackTraceSource] else []) ++
     (if arguments then [argumentsSource] else []) ++ system.map (withTextForm ·.2) ++ (asked kindSources).map (·.2) ++
     (if temporary.isEmpty then [] else temporaryDirectorySource :: temporary.map (·.2)) ++
     (if outputs.isEmpty && !logs then [] else [descriptorSource]) ++ outputs.map (·.2)

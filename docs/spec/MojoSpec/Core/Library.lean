@@ -34,7 +34,7 @@ call of a function of this kind too.
 :::readable MojoGrimoire.Core.smallNames MojoGrimoire.Core.randomNames
 *Definition: the small names of the library.* These are functions, types and
 constants of the library that a file must import, each with the module that has
-it. The exceptions are `debug_assert` and `breakpoint`, which every file has.
+it. The exceptions are `debug_assert`, `breakpoint` and `InlineLevel`, which every file has.
 :::
 
 :::readable MojoGrimoire.Core.hiddenFileTypes
@@ -94,7 +94,7 @@ MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
 MojoGrimoire.Core.libraryHelpers 9312160774152729725
 
-MojoGrimoire.Core.mathFunctions 14738869062811582049
+MojoGrimoire.Core.mathFunctions 6708662531802972853
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
@@ -126,7 +126,7 @@ MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 13335518251177885376
 
-MojoGrimoire.Core.smallNames 5219191890267447341
+MojoGrimoire.Core.smallNames 16335620833534825917
 
 MojoGrimoire.Core.randomNames 4558647430156373534
 ```

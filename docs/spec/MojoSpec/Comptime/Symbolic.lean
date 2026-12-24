@@ -21,7 +21,7 @@ declaration does.
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
+parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold, and so they are in the value of a constant that has them.
 :::
 
 :::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -64,7 +64,7 @@ MojoGrimoire.Comptime.unknownParams 14809874135695179724
 
 MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 
-MojoGrimoire.Comptime.declaredConstants 10096530892992035157
+MojoGrimoire.Comptime.declaredConstants 6282389977931928356
 
 MojoGrimoire.Comptime.declaredPromises 6434970970838816744
 

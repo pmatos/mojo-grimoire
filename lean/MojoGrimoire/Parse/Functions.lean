@@ -97,6 +97,7 @@ def TyEnv.mathCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List
   | "sqrt" | "floor" | "ceil" | "trunc" => same 1 t (float || integer)
   | "copysign" => same 2 t (float || integer)
   | "remainder" => same 2 t float
+  | "exp" | "log" | "sin" | "cos" => same 1 t float
   | "ceildiv" => same 2 t (float || integer)
   | "align_up" | "align_down" => same 2 t integer
   | "fma" | "clamp" => same 3 t (float || integer)

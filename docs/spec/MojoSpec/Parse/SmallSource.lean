@@ -16,7 +16,9 @@ the declaration of it above. The build is the one that the section on questions
 about the build describes, so `is_64bit()` holds, `optimization_level` is 3,
 `debug_level` is `none`, and `get_defined_string[A, d]()` is $`d`. What
 `breakpoint()` does has no meaning here. `sep` of `std.os` and `dir_separator` of
-`std.pathlib.path` are the text `/`.
+`std.pathlib.path` are the text `/`. `InlineLevel` has four members, `automatic`,
+`always`, `nodebug` and `never`, and needs no import. A constant or a parameter may
+hold one, for a decorator `@inline(e)`.
 :::
 
 :::readable MojoGrimoire.Parse.debugAssertSource MojoGrimoire.Parse.messageCounts
@@ -37,7 +39,7 @@ where the program is, so it has no meaning here; that of a call with no place is
 :::
 
 ```pins
-MojoGrimoire.Parse.smallSource 2232586655986986305
+MojoGrimoire.Parse.smallSource 12065637061640439641
 
 MojoGrimoire.Parse.besideTypes 17438990138592110737
 

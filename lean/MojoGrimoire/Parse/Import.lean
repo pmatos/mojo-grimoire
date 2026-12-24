@@ -161,11 +161,17 @@ def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
 
 /-- The program `prog` with the names of `std.sys` and of `smallNames` that the
 lines of its file, whose tokens are `toks`, import and it does not declare,
-among those it imports. A call of `debug_assert` or `breakpoint` needs no import. -/
+among those it imports. A call of `debug_assert` or `breakpoint` needs no import, and
+nor does `InlineLevel`, which is among them where a file does more with it than
+name a level in a decorator or assign to the name. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
   let everywhere := ["debug_assert", "breakpoint"].filter fun x =>
     (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident x && (b.tok == .sym "(" || b.tok == .sym "[")
+  let given := prog.decorators.any (·.2.any fun d => (d.args.getD []).any (· matches .value _))
+  let levels := given || (toks.zip ((toks.drop 1).zip (toks.drop 2))).any fun (a, b, c) =>
+    c.tok == .ident "InlineLevel" && a.tok != .ident "inline" && !(b.tok matches .newline | .indent _ | .dedent)
+  let everywhere := if levels then "InlineLevel" :: everywhere else everywhere
   let used := (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).filter fun x =>
     (imports.contains x || everywhere.contains x) && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }

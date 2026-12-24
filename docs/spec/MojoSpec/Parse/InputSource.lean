@@ -46,6 +46,12 @@ close it, and the errors of the first two name the path.
 gives the next line of standard input. The prompt is empty when it is left out.
 :::
 
+:::readable MojoGrimoire.Parse.stackTraceSource
+*Rule: stack traces.* `e.get_stack_trace()` of an error `e` is an optional text
+of the calls that were running where `e` was raised. It is `None`: a run records
+them only when a variable of its environment asks for it.
+:::
+
 :::readable MojoGrimoire.Parse.argumentsSource MojoGrimoire.Parse.argumentsVar MojoGrimoire.Parse.bindArguments
 *Rule: `argv`.* `argv()` gives a view of the arguments that cannot change them.
 The first is the name of the program. The list that the view shows lives as long
@@ -73,6 +79,8 @@ give views of its parts, those of a file that write bytes, and the fields of wha
 :::
 
 ```pins
+MojoGrimoire.Parse.stackTraceSource 827338545439351581
+
 MojoGrimoire.Parse.handleSource 11868658275169528535
 
 MojoGrimoire.Parse.openSource 14608007806829039972
@@ -95,7 +103,7 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 11923281425228961313
 
-MojoGrimoire.Parse.inputLibrary 1226564203541054375
+MojoGrimoire.Parse.inputLibrary 815015655202248838
 
 MojoGrimoire.Parse.withInput 14469655257722277553
 

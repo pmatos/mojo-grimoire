@@ -127,13 +127,17 @@ def fnConv : P (Option Conv) := do
     else pure none
   | _ => pure none
 
-/-- Reads `abi("…")` if it is next, and gives its text (#1907). The text may be
-any constant, but the model reads a literal alone. -/
+/-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
+member of `CallingConvention`, which gives `.x`. It may be any constant, but the
+model reads these forms alone. -/
 def abiEffect : P (Option String) := do
   unless ← acceptKw "abi" do return none
   unless ← acceptSym "(" do fail "expected '(' after 'abi'"
-  let some (.str text) ← peek | fail "an `abi` whose text is not a literal"
-  let _ ← next
+  let text ← match ← next with
+    | .str text => if text.startsWith "." then fail "the text of an `abi`" else pure text
+    | .sym "." => pure ("." ++ (← memberName))
+    | .ident "CallingConvention" => do expectSym "."; pure ("." ++ (← memberName))
+    | _ => fail "an `abi` whose text is not a literal"
   expectSym ")"
   pure (some text)
 
@@ -158,8 +162,8 @@ def effects (type : Bool) : P (Bool × Effect) := do
       if abi.isSome then fail "'abi()' effect was already specified"
       abi := some text
   match abi with
-  | none | some "Mojo" | some "mojo" => pure (thin, raises)
-  | some "C" | some "c" =>
+  | none | some "Mojo" | some "mojo" | some ".mojo" => pure (thin, raises)
+  | some "C" | some "c" | some ".c" =>
     if raises then fail "'abi(\"C\")' function may not be marked 'raises'"
     pure (thin, .abiC)
   | some text => pure (thin, .abi text)

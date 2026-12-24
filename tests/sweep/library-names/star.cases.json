@@ -1,0 +1,4 @@
+{"template": "whole.template", "cases": [
+{"name": "star_testing", "statements": ["from std.testing import *\ndef main() raises:\n    assert_equal(1, 1)\n    assert_true(True)\n    print(\"ok\")"], "outcome": "finished", "stdout": ["ok"]},
+{"name": "star_math", "statements": ["from std.math import *\ndef main() raises:\n    print(sqrt(4.0), ceil(2.5), pi)"], "outcome": "finished", "stdout": ["2.0 3.0 3.141592653589793"]}
+]}

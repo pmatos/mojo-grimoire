@@ -7,6 +7,10 @@
     "comptime/const_no_value": 1814,
     "comptime/const_type_generic_unbound": 1814,
     "comptime/const_underscore": 1814,
+    "comptime/cw_member": 1814,
+    "comptime/cw_nested": 1814,
+    "comptime/cw_noparam": 1814,
+    "comptime/cw_type": 1814,
     "comptime/decl_alias_except": 1814,
     "comptime/decl_param_alias_bare": 1814,
     "comptime/decl_partial_under": 1814,
@@ -26,6 +30,11 @@
     "comptime/use_ct_paren_type": 1814,
     "comptime/use_mat_type": 1814,
     "comptime/use_optional_none": 1814,
-    "comptime/use_ret_ref": 1814
+    "comptime/use_ret_ref": 1814,
+    "comptime/w_const_defbad": 1814,
+    "comptime/w_const_partial": 1814,
+    "comptime/w_in_type": 1814,
+    "comptime/w_in_typebad": 1814,
+    "comptime/w_unmet_trait": 1814
   }
 }

@@ -112,7 +112,7 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
 of each of its names of `smallNames` that not every file has. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  let small := smallNames.filter fun (x, _) => prog.imported.contains x && x != "debug_assert" && x != "breakpoint"
+  let small := smallNames.filter fun (x, _) => prog.imported.contains x && !["debug_assert", "breakpoint", "InlineLevel"].contains x
   (if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]) ++
     small.map fun (x, m) => [s!"from {m} import {x}"]
 

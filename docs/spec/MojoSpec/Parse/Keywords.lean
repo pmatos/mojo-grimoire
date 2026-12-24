@@ -57,7 +57,8 @@ any other, by position or as `self=x`. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`). A call of a library's function on
-paths that is given a place of the type `String` runs its form for texts.
+paths that is given a place of the type `String` runs its form for texts. The stack trace of an
+error (`stackTraceSource`) is a function of the error.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.bindCall 7317236784436505892
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 10267976840935752596
+MojoGrimoire.Parse.bindMethod 13612425749402625209
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 

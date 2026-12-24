@@ -3,6 +3,7 @@
   "behind": {
     "raising/g_print_temp_raises": 1593,
     "raising/raise_destructor_calls": 1593,
+    "raising/st_import": 2048,
     "raising/try_hidden_temp_order": 1593,
     "raising/try_kept_for_handler": 1593,
     "raising/try_part_assign": 1593

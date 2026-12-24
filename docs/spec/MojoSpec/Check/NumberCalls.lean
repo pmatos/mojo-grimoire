@@ -14,9 +14,9 @@ open MojoSpecSite
 *Definition: the hidden functions of numbers.* For each type of numbers
 there are functions that give a whole number near a value, a square root, the
 parts of a number, a product and a sum rounded once, a number times a power of
-two, the digits of an integer, a power by a modulus, and the text of the
-codepoint with a number, or say whether there is such a power or such a
-codepoint. Others count, reverse or turn the bits of an integer. They read
+two, an exponential, a logarithm, a sine and a cosine, the digits of an integer, a power by a modulus, and the text of the
+codepoint with a number, or say whether there is such a power, such a
+codepoint or a known sine. Others count, reverse or turn the bits of an integer. They read
 arguments of that one type, but the exponent of a power of two is an `Int32`,
 and the places of a turn are an `Int`. No program can name them: the functions of the
 standard library are written with them.
@@ -41,33 +41,33 @@ have several declarations, and a call that fits none is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
-*Rule: numbers of the wrong kind.* `remainder`, `frexp` and `ldexp` need
+*Rule: numbers of the wrong kind.* `remainder`, `frexp`, `ldexp`, `log`, `sin` and `cos` need
 floating-point numbers, and `align_up`, `align_down` and the functions of
 `std.bit` integers. A call of one
-of them with numbers of the other kind is a `violatedConstraint`.
+of them with numbers of the other kind is a `violatedConstraint`. `exp` of an integer
+is `noMatchingInit`.
 :::
 
 ```pins
-
 MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 15785227025470156752
+MojoGrimoire.Check.numberFunctions 1477067984580422906
 
-MojoGrimoire.Check.numberSig 1403128513736485818
+MojoGrimoire.Check.numberSig 7236175072093286053
 
 MojoGrimoire.Check.unfitSig 16825792846227633388
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 6813887233339443611
+MojoGrimoire.Check.mathSig 8130271186641419415
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
 MojoGrimoire.Check.unmetMark 17589033570321219970
 
-MojoGrimoire.Check.numbersOfKind 4535695508822559803
+MojoGrimoire.Check.numbersOfKind 9079523651945032414
 
 MojoGrimoire.Check.unmetError? 4916325630157056944
 

@@ -62,7 +62,7 @@ or a field reads it as that name.
 :::readable MojoGrimoire.Parse.withBuildImports
 *Definition: the imported questions.* A program records the names of `std.sys`
 that it imports, and those of small functions of the library. A call of
-`debug_assert` or `breakpoint` needs no import.
+`debug_assert` or `breakpoint` needs no import, nor does the type `InlineLevel`.
 :::
 
 :::readable MojoGrimoire.Parse.importedTwice
@@ -89,7 +89,7 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 14950305697970204310
+MojoGrimoire.Parse.withBuildImports 15890900471346466027
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
 

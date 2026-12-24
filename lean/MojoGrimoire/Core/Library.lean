@@ -66,7 +66,7 @@ those of the prelude. Only a program that imports one has it. -/
 def mathFunctions : List Name :=
   ["sqrt", "floor", "ceil", "trunc", "copysign", "remainder", "fma", "clamp", "ceildiv",
    "align_up", "align_down", "isclose", "isnan", "isinf", "isfinite", "modf", "frexp", "ldexp",
-   "gcd", "lcm", "factorial", "comb", "perm"]
+   "gcd", "lcm", "factorial", "comb", "perm", "exp", "log", "sin", "cos"]
 
 /-- The asserts of `std.testing` that a text of the library declares. Only a
 program that imports one has it. -/
@@ -151,9 +151,10 @@ def randomNames : List Name :=
 
 /-- The small functions and constants of the library that a text of the library
 declares (`MojoGrimoire.Parse.smallSource`, #2079), each with a module that has
-it. Every file has `debug_assert` and `breakpoint` without an import. -/
+it. Every file has `debug_assert`, `breakpoint` and `InlineLevel` without an import. -/
 def smallNames : List (Name × String) :=
   [("debug_assert", "std.builtin.debug_assert"), ("breakpoint", "std.builtin.breakpoint"),
+   ("InlineLevel", "std.builtin.inline_level"),
    ("platform_map", "std.sys.info"), ("is_64bit", "std.sys.info"), ("is_32bit", "std.sys.info"),
    ("get_defined_string", "std.sys"), ("optimization_level", "std.sys.compile"),
    ("debug_level", "std.sys.compile"), ("sanitize_address", "std.sys.compile"),

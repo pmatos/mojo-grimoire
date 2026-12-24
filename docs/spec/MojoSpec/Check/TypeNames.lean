@@ -73,7 +73,8 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 :::readable MojoGrimoire.Check.abiError
 *Definition: conventions that do not exist.* The text of an `abi` is converted
 to `CallingConvention`. One that names no conventions does not convert, which
-is `typeMismatch`.
+is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and one
+that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
@@ -187,5 +188,5 @@ MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
 
-MojoGrimoire.Check.abiError 9313158401731806181
+MojoGrimoire.Check.abiError 15250179365022808785
 ```

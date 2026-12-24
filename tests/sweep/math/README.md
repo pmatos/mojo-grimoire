@@ -79,34 +79,46 @@ last point says what no rule covers yet.
    `isnan`, `isinf`, `isfinite`, `inf` and `nan` are what they say
    (`ma_isnan`, `ma_inf`). `pi`, `tau` and `e` are float literals
    (`ma_consts`, `ma_const_ty`).
-8. **Open: the last digits of the other functions.** `exp`, `log`,
-   `log10`, `sin`, `cos`, `tan`, `atan`, `cbrt`, `log1p`, `expm1`, `sinh`,
-   `cosh`, `tanh`, `hypot`, `atan2`, `exp2` and `log2` are close to the
-   true value, but not always the float nearest to it, so nothing short of
-   the library's own steps predicts every digit. `ma_exact` holds arguments
-   whose result is exact. The table gives the largest error on 900 random
-   arguments each, in units of the last place.
+8. **`exp` and `log`** are the two halves of a power with a fractional
+   exponent (`FloatPower` in the model), with the same steps and roundings. In
+   half precision they are computed in single precision. They take floats alone: an integer is `noMatchingInit` for `exp`
+   and `violatedConstraint` for `log`, as for `sin` and `cos` (`ma_e_int*`).
+9. **`sin` and `cos`** come from the C library of the machine. Their result is
+   the float nearest to the true value, but for true values close to the middle
+   of two floats: the largest error was 0.516 units of the last place in 2.9
+   million doubles, and 0.56 in single precision. In half precision they are
+   computed in single precision. So the result is certain when the true value
+   is further from the middle than that, for about 94 of 100 doubles and 86 of
+   100 singles.
+10. **Open: the last digits of the other functions.** `log10`, `tan`, `atan`,
+   `cbrt`, `log1p`, `expm1`, `sinh`, `cosh`, `tanh`, `hypot`, `atan2`, `exp2`
+   and `log2` are close to the true value, but not always the float nearest to
+   it, so nothing short of the library's own steps predicts every digit.
+   `ma_exact` holds arguments whose result is exact. The table gives the largest
+   error on 900 random arguments each, in units of the last place.
 
    | Function | Largest error |
    | --- | --- |
-   | `exp`, `log`, `log10`, `sin`, `cos`, `tan`, `atan`, `cbrt`, `log1p`, `expm1` | under 0.9 |
+   | `log10`, `tan`, `atan`, `cbrt`, `log1p`, `expm1` | under 0.9 |
    | `sinh`, `cosh` | about 1 |
    | `tanh` | 2.3 |
    | `exp2` | 359 |
    | `log2` | right to about 9 digits (`modular/modular#7095`) |
 
-   The model step has to choose: leave these outside the model, or accept
-   any result within a bound.
-
 ## In the model
 
-The model follows points 1 to 7. It does not have the functions of point 8,
-`inf` and `nan`, a function of
-`std.math` used as a value, `import std.math`, or a struct with a `floor` of its
+The model follows points 1 to 9. Where point 9 leaves the last digit of a sine
+open, the program is outside it (`ma_s_close`). It does not have the functions of
+point 10, vectors as arguments of points 8 and 9,
+`inf` and `nan`, a function of `std.math` used as a value, `import std.math`, or a struct with a `floor` of its
 own. Where a result is not recorded because it is not predictable, such as
 `factorial(21)`, the model ends the program. The list is in `behind.json`.
 
 ## Predictions
+
+Points 8 and 9: `exp` and `log` were right on 20,007 doubles, 20,007 singles and
+all 65,536 half precision numbers each. The sine rule gave the digits of the
+compiler on 20,000 doubles, 20,000 singles and all half precision numbers.
 
 1,200 random floats for each function of one argument in point 3, and 900
 to 1,500 pairs for each function of two arguments in points 3 to 6, were

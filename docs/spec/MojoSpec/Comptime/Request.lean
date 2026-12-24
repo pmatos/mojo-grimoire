@@ -36,7 +36,8 @@ same function is `valueAsType`, and calling a function that raises is
 `raisingCall`. A default value that calls its own function, directly or through
 other default values, is `recursiveStruct`. These are errors of the declaration,
 whether or not anything calls it. For `a: X = 5`, where the type `X` is a
-parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
+parameter, whether `5` is an `X` is asked only of a call that leaves `a` out. The levels that decorators compute
+(`namedLevels`) are found at the same place.
 :::
 
 :::readable MojoGrimoire.Comptime.setStruct MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod
@@ -69,7 +70,7 @@ MojoGrimoire.Comptime.stub 7248453679469731017
 
 MojoGrimoire.Comptime.bodyNames 2635075173479120396
 
-MojoGrimoire.Comptime.copyDefaults 5911642526544133810
+MojoGrimoire.Comptime.copyDefaults 4138242172492911163
 
 MojoGrimoire.Comptime.requestFun 6051083459491562848
 

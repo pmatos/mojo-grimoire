@@ -96,6 +96,10 @@ This rule explains the recorded result of every probe in this folder.
    `is_trivially_deinitable[T]` (`std.traits`) are constants without a call
    (`op_triv`).
 
+10. `from std.testing import *` and `from std.math import *` bring the public
+    names of the module (`star_*`), as
+    [modules](../modules/README.md) says for any file.
+
 ## Not recorded
 
 | What | Result |
@@ -103,6 +107,8 @@ This rule explains the recorded result of every probe in this folder.
 | a `debug_assert[assert_mode="safe"]` that fails | `At: FILE:LINE:COLUMN: Assert Error: message` with the full path of the file and the messages written together, then an illegal instruction and a dump of the stack (#172) |
 | `breakpoint()` that is reached | the program stops |
 | `call_location()` in a function without `@inline(.always)` | its own line at `-O0`, the line of a caller at `-O3` |
+| `Process.run` of `std.os.process`, `std.subprocess.run` | start another program of the machine, so they stay outside the model |
+| `getpid` | neither `std.os` nor `std.os.process` has this name |
 | `platform_map` from `std.sys`, `is_big_endian`, `is_debug_build` from `std.sys` | there are no such names; the message has no class |
 
 `fn_name_int` and `op_string3` are recorded without a class, a failed

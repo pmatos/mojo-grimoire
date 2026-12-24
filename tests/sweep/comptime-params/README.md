@@ -109,6 +109,9 @@ compile-time code does what the same code would do at run time.
    method that it cannot use (`where_method*`). Overloads may differ in
    `where` (`where_overload`), but one without it is as good as one with it,
    so the call is ambiguous when both fit (`where_overload_plain`).
+   There may be several, `where a where b`, and all must hold (`w_fn_two`,
+   `w_struct_two`). A claim may carry a message for its error, a string
+   literal: `where (a > 0, "text")` (`q_msg*`).
    A trait may be conformed to under a `where` (`where_cond_conf*`), by the
    rule of [conditional-conformance](../conditional-conformance/README.md).
 9. **What proves a claim** at a place is: the `where` of the function and of

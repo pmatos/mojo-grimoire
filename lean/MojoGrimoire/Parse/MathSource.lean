@@ -226,6 +226,15 @@ def F(n: T, k: T) -> T:
     return result
 "
 
+/-- A sine or a cosine, `g`, which has a result where `Has` followed by `g`
+holds. -/
+def sineSource (g : String) : String := "
+def F(value: T) -> T:
+    if not Has" ++ g ++ "(value):
+        _outside(\"a sine or a cosine whose last digit the library of the machine decides\")
+    return " ++ g ++ "(value)
+"
+
 /-- The text of the function `g` of `std.math` for arguments of the types
 `ts`, if it takes them. -/
 def mathSource (g : Name) (ts : List Ty) : Option String :=
@@ -233,6 +242,8 @@ def mathSource (g : Name) (ts : List Ty) : Option String :=
   match g with
   | "sqrt" => some (exactSource (if float then "Sqrt" else "Root"))
   | "floor" | "ceil" | "trunc" => some (if float then exactSource g.capitalize else wholeSource)
+  | "exp" | "log" => some (exactSource g.capitalize)
+  | "sin" | "cos" => some (sineSource g.capitalize)
   | "copysign" => some (if float then exactPairSource "CopySign" else copySignSource)
   | "remainder" => some (exactPairSource "Remainder")
   | "fma" => some (fmaSource float)
@@ -256,6 +267,7 @@ def mathSource (g : Name) (ts : List Ty) : Option String :=
 def exactNames : List (Name × Name) :=
   [("Floor", "floor"), ("Ceil", "ceil"), ("Sqrt", "sqrt"), ("Root", "root"), ("Fma", "fma"),
    ("CopySign", "copysign"), ("Remainder", "remainder"), ("Fraction", "fraction"),
-   ("Exponent", "exponent"), ("Scale", "scale")]
+   ("Exponent", "exponent"), ("Scale", "scale"), ("Exp", "exp"), ("Log", "log"), ("Sin", "sin"),
+   ("Cos", "cos"), ("HasSin", "hassin"), ("HasCos", "hascos")]
 
 end MojoGrimoire.Parse

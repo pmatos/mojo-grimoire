@@ -64,7 +64,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
-\mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s))^* \\
+\mathit{effects} & ::= & (\mathsf{thin} \mid \mathsf{raises} \mid \mathsf{abi}(s) \mid \mathsf{abi}(.x))^* \\
 \mathit{num} & ::= & \mathsf{Int} \mid \mathsf{Int8} \mid \mathsf{UInt8} \mid \cdots \\
  & \mid & \mathsf{Scalar}[\mathsf{DType}.x] \mid \mathsf{SIMD}[\mathsf{DType}.x, n] \\
 \mathit{origin} & ::= & \_ \mid \mathsf{origin\_of}(p^+) \mid x.\mathsf{origin}
@@ -191,7 +191,7 @@ MojoGrimoire.Parse.textView 15546385681446800892
 
 MojoGrimoire.Parse.bareTextView 16998758143144136241
 
-MojoGrimoire.Parse.abiEffect 9273732734901484451
+MojoGrimoire.Parse.abiEffect 12570528749496438159
 
-MojoGrimoire.Parse.effects 18043837504134737374
+MojoGrimoire.Parse.effects 9426600987498395208
 ```

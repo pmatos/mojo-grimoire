@@ -1,0 +1,17 @@
+{"template": "whole.template", "cases": [
+{"name": "cpar", "statements": ["comptime AddOne[a: Int]: Int = a + 1\ndef main():\n    print(AddOne[2])"], "outcome": "finished", "stdout": ["3"]},
+{"name": "cw_ok", "statements": ["comptime M[a: Int, b: Int]: Int where a < b = a + b\ndef main():\n    print(M[1, 2], M[b=5, a=3])"], "outcome": "finished", "stdout": ["3 8"]},
+{"name": "cw_bad", "statements": ["comptime M[a: Int, b: Int]: Int where a < b = a + b\ndef main():\n    print(M[3, 2])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "violated constraint"},
+{"name": "cw_badunused", "statements": ["comptime M[a: Int, b: Int]: Int where a < b = a + b\ncomptime X = M[3, 2]\ndef main():\n    print(1)"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "violated constraint"},
+{"name": "cw_msg", "statements": ["comptime M[a: Int]: Int where (a > 0, \"positive\") = a\ndef main():\n    print(M[0])"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "violated constraint"},
+{"name": "cw_msgok", "statements": ["comptime M[a: Int]: Int where (a > 0, \"positive\") = a\ndef main():\n    print(M[1])"], "outcome": "finished", "stdout": ["1"]},
+{"name": "cw_notype", "statements": ["comptime M[a: Int] where a > 0 = a * 2\ndef main():\n    print(M[4])"], "outcome": "finished", "stdout": ["8"]},
+{"name": "cw_two", "statements": ["comptime M[a: Int]: Int where a > 0 where a < 9 = a\ndef main():\n    print(M[4])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "cw_and", "statements": ["comptime M[a: Int]: Int where a > 0 and a < 9 = a\ndef main():\n    print(M[4])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "cw_generic2", "statements": ["comptime M[a: Int]: Int where a > 0 = a\ndef f[n: Int]() -> Int where n > 0:\n    return M[n]\ndef main():\n    print(f[3]())"], "outcome": "finished", "stdout": ["3"]},
+{"name": "cw_nested", "statements": ["def main():\n    comptime M[a: Int]: Int where a > 0 = a\n    print(M[4])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "cw_member", "statements": ["struct S:\n    comptime M[a: Int]: Int where a > 0 = a\ndef main():\n    print(S.M[4])"], "outcome": "finished", "stdout": ["4"]},
+{"name": "cw_type", "statements": ["comptime V[n: Int]: AnyType where n > 0 = SIMD[DType.int32, n]\ndef main():\n    var v: V[4] = 1\n    print(v)"], "outcome": "finished", "stdout": ["[1, 1, 1, 1]"]},
+{"name": "cw_noparam", "statements": ["comptime M: Int where 1 < 2 = 3\ndef main():\n    print(M)"], "outcome": "rejected", "class": "notPrintable", "diagnostic": "invalid call to 'print': an element of 'values' with type '__generator_type Int where True' does not conform to trait 'Writable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "cw_nonbool", "statements": ["comptime M[a: Int]: Int where a = a\ndef main():\n    print(M[1])"], "outcome": "finished", "stdout": ["1"]}
+]}

@@ -74,6 +74,15 @@ def smallSource (ns : List Nat) (x : Name) : String :=
 def breakpoint():
     _outside(\"a breakpoint that is reached\")
 "
+  | "InlineLevel" => "
+@fieldwise_init
+struct InlineLevel(TrivialRegisterPassable, Equatable):
+    var _value: Int
+    comptime automatic = Self(0)
+    comptime always = Self(1)
+    comptime nodebug = Self(2)
+    comptime never = Self(3)
+"
   | "platform_map" => "
 def platform_map[operation: StaticString = \"\", *, linux: Int = 0, macos: Int = 0]() -> Int:
     comptime assert False
