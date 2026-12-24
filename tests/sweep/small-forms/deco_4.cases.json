@@ -1,6 +1,6 @@
 {"template": "whole.template", "cases": [
 {"name": "dc_s_kw_arg", "statements": ["@always_inline(level=\"nodebug\")\ndef f1() -> Int:\n    return 1\n\ndef main():\n    print(f1())"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "'@always_inline' operand must be \"nodebug\" or \"builtin\""},
-{"name": "dc_s_explicit_destroy", "statements": ["@explicit_destroy\nstruct S1:\n    def __init__(out self):\n        pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "diagnostic": "@explicit_destroy requires an argument: `@explicit_destroy(\"...\")`"},
+{"name": "dc_s_explicit_destroy", "statements": ["@explicit_destroy\nstruct S1:\n    def __init__(out self):\n        pass\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "invalidDecorator", "diagnostic": "@explicit_destroy requires an argument: `@explicit_destroy(\"...\")`"},
 {"name": "dc_b_arith", "statements": ["@always_inline(\"builtin\")\ndef f1(n: Int) -> Int:\n    return n * 2 - 1\n\ndef main():\n    print(f1(3))"], "outcome": "finished", "stdout": ["5"]},
 {"name": "dc_b_cmp", "statements": ["@always_inline(\"builtin\")\ndef f1(n: Int) -> Bool:\n    return n < 2\n\ndef main():\n    print(f1(3))"], "outcome": "finished", "stdout": ["False"]},
 {"name": "dc_b_and", "statements": ["@always_inline(\"builtin\")\ndef f1(n: Int) -> Bool:\n    return n < 2 and n > 0\n\ndef main():\n    print(f1(3))"], "outcome": "finished", "stdout": ["False"]},
