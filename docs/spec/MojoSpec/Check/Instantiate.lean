@@ -81,7 +81,7 @@ temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -105,21 +105,14 @@ flow errors are looked for only in the bodies that the main file reaches
 (`flowPart`).
 
 A temporary origin argument in a place's index is named and dies when
-the index is read. A program that the tiers accept and that holds a
-constant test that makes code dead (`programFolds`) is rejected at
-its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
-(`checkFolded`).
+the index is read.
 What the calls of C functions pass is compared last (`checkForeign`).
 :::
 
-:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded
-*Tests in a program that folds.* The bodies written in the source
-are checked again in the type phase, with the test of an
-$`\mathsf{Int}` or a list rejected (`State.folds`). Free functions come
-in declaration order, followed by the members of the structs. The
-first such test rejects the program where it occurs. This pass runs
-only after the three tiers succeed, so an error in any tier takes
-precedence.
+:::readable MojoGrimoire.Check.sourceBodies
+*Definition: the bodies of a program.* The bodies written in the source
+are the free functions, in declaration order, followed by the members of
+the structs.
 :::
 
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
@@ -127,6 +120,8 @@ Acceptance gives the same explicit program used for instantiation. Ownership bec
 :::
 
 ```pins
+MojoGrimoire.Check.sourceBodies 15351563697874847144
+
 MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
@@ -169,15 +164,9 @@ MojoGrimoire.Check.checkTiers 16066552619662772628
 
 MojoGrimoire.Check.checkProgramAs 15640291473189876333
 
-MojoGrimoire.Check.checkWithBodies 3809086419078931040
+MojoGrimoire.Check.checkProgram 16345751021748880262
 
-MojoGrimoire.Check.checkProgram 6147689488679271285
-
-MojoGrimoire.Check.sourceBodies 15351563697874847144
-
-MojoGrimoire.Check.checkFolded 10209733799211596866
-
-MojoGrimoire.Check.checkedElaboration 6287164787967278119
+MojoGrimoire.Check.checkedElaboration 1378460266384543723
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 

@@ -233,7 +233,6 @@ def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op
         discard (typeArg prog a)
         literalArgs prog a true
       let ta ← arg.run (!op.isArithmetic) false none false id
-      if op == .not && builtinTested ta then rejectFolded
       checkedUnaryTy prog op a ta
     loc_eq := by intros; simp [locOfAs]
     run_eq := by intros; unfold checkExprAs; simp only [arg.run_eq] }

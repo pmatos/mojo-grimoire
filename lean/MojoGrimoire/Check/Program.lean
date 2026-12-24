@@ -64,8 +64,7 @@ where
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with the test of an `Int` or a
-list when `folds` does (`State.folds`), and from the structs that the
+the flow phase up to the stage `stage`, from the structs that the
 declarations resolve in their order (`resolved`, `State.resolved`), which
 a caller that checks many bodies finds once (#880).
 When the body has a
@@ -75,14 +74,14 @@ the function returns a result, it gives the missing return. The flow phase
 reports either before its other errors (`checkFlow`). Otherwise the state
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (folds : Bool := false) (owner : Option (Option Name) := none)
+    (owner : Option (Option Name) := none)
     (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
-      stage, folds, resolved, raises := fd.raises }
+      stage, resolved, raises := fd.raises }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)

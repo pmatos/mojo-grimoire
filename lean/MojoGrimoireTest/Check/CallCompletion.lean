@@ -116,13 +116,13 @@ private def observedChanges : CheckM (List Place) := do
   let s ← get
   unless a.uninit == [[]] && b.uninit == [[]] && s.changes.length == 0 && s.events.isEmpty do
     throw (.unknownVariable "completion-order")
-  if s.folds then throw (.duplicate "changed")
-  modify ({ · with folds := true })
+  if s.standing then throw (.duplicate "changed")
+  modify ({ · with standing := true })
   pure [ys, n]
 
 private def observedState : State :=
   { moved "n" taken with
-    phase := .inst, folds := true, events := [.call "f"],
+    phase := .inst, standing := true, events := [.call "f"],
     changes := (ChangeLog.empty.push ("ys", [])).push ("n", []) }
 
 #guard same ((finishCallWith prog false false "f" taking [.transfer xs, literal [n]] []

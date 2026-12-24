@@ -74,30 +74,22 @@ private def bi : List String :=
 #guard runMain ["if 0:", "    print(len(xs))"] == some (.finished [])
 #guard runMain ["if 1.5:", "    print(1)", "print(not 0, not 0.5)"] == some (.finished ["1", "True False"])
 
--- Not yet: another constant test, which the
--- compiler folds, and code it makes dead is no use of what it names: the
--- pin destroys a value used only there earlier than the model (#346). The
--- model keeps the `typeMismatch` it gave before #187, unless the dead
--- operand is a literal.
-#guard runMain ["var r = 1 or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
-#guard runMain ["var r = True or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+-- A test of an `Int` or a list stands beside any constant test, in the code
+-- that the test makes dead or elsewhere (#346).
+#guard runMain ["var r = 1 or len(xs)", "print(r)"] == some (.finished ["1"])
+#guard runMain ["var r = True or len(xs)", "print(r)"] == some (.finished ["True"])
 #guard runMain ["print(1 or 2, 0 or x, not 0)"] == some (.finished ["1 2 True"])
--- So does any test of an `Int` or a list in a function that holds such a
--- test, a `Bool` literal one or one the compiler folds from `and` and `or`.
-#guard runMain ["if False:", "    print(not len(xs))"] matches
-  some (.rejected ⟨"main", .typeMismatch ..⟩)
-#guard runMain ["var r = True or not len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
-#guard runMain ["var r = (1 or 0) or len(xs)"] matches some (.rejected ⟨"main", .typeMismatch ..⟩)
-#guard runMain ["if 1 < 2:", "    print(x and z)", "else:", "    print(len(xs))"] matches
-  some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runMain ["if False:", "    print(not len(xs))", "print(3)"] == some (.finished ["3"])
+#guard runMain ["var r = True or not len(xs)", "print(r)"] == some (.finished ["True"])
+#guard runMain ["var r = (1 or 0) or len(xs)", "print(r)"] == some (.finished ["1"])
+#guard runMain ["if 1 < 2:", "    print(x and z)", "else:", "    print(len(xs))"] ==
+  some (.finished ["0"])
 #guard runMain ["var t = True", "if t:", "    print(x and z)", "else:", "    print(len(xs))"] ==
   some (.finished ["0"])
-#guard runMain ["if True == False:", "    print(len(xs))", "print(x and z)"] matches
-  some (.rejected ⟨"main", .typeMismatch ..⟩)
--- Whichever body of the program holds the constant test (#346).
+#guard runMain ["if True == False:", "    print(len(xs))", "print(x and z)"] == some (.finished ["0"])
 #guard ((parse ("\n".intercalate ["def h(k: Int) -> Bool:", "    return not k", "def main():",
     "    var b = True", "    if False:", "        print(b)", "    print(h(1))"])).toOption.map
-    (run · 100000)) matches some (.rejected ⟨"h", .typeMismatch ..⟩)
+    (run · 100000)) == some (.finished ["False"])
 
 -- The model computes an integer literal expression at full precision and
 -- narrows it to an `Int` where the compiler does (#433).

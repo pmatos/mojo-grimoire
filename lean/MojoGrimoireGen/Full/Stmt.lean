@@ -169,7 +169,7 @@ def testOf (env : Env) (sh : Shape) (always : Bool := false) : GC Expr := do
   newStatement
   let text ← if env.features.strings && (← lift (chance 1 8)) then readPlace env .string else pure none
   let e ← match text with
-    | some p => pure (emptyTest (.place p))
+    | some p => pure (.place p)
     | none => genE env .bool sh.exprDepth
   let c ← get
   newStatement

@@ -142,7 +142,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           if ← lift (chance 1 2) then
             return some (.method r (← lift (pick ["startswith", "endswith"] "startswith")) [← textArg env d])
           pure (some (.method r (← lift (pick textTests "isupper")) []))),
-        (strings, do pure ((← readPlace env .string).map fun p => .unary .not (emptyTest (.place p)))),
+        (strings, do pure ((← readPlace env .string).map fun p => .unary .not (.place p))),
         (4, do
           let op ← lift (pick [.lt, .le, .gt, .ge, .eq, .ne] .lt)
           let a ← genE env .int d
@@ -258,7 +258,7 @@ termination_by (d, 5)
 is tested for being empty. -/
 def condition (env : Env) (d : Nat) : GC Expr := do
   if env.features.strings && (← lift (chance 1 6)) then
-    if let some p ← readPlace env .string then return emptyTest (.place p)
+    if let some p ← readPlace env .string then return .place p
   genE env .bool d
 termination_by (d, 1)
 

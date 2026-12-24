@@ -3,8 +3,6 @@
   "behind": {
     "literal-types/i1255": 1598,
     "literal-types/i138": 1598,
-    "literal-types/l_lit_index": 1598,
-    "literal-types/o_or_bool_of": 1598,
-    "literal-types/o_or_typed": 1598
+    "literal-types/l_lit_index": 1598
   }
 }

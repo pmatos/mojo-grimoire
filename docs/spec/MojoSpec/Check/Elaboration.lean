@@ -53,7 +53,7 @@ MojoGrimoire.Check.checkSource 3862711915650792949
 
 MojoGrimoire.Check.checkSource_eq 675990494247098976
 
-MojoGrimoire.Check.checkElaborated 1112843861428763494
+MojoGrimoire.Check.checkElaborated 17702760497752189968
 
 MojoGrimoire.Check.destructorOf_elabProgram 12038320931965133889
 
