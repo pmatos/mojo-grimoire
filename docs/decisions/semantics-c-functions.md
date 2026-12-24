@@ -24,6 +24,20 @@ function does in [tests/sweep/c-functions](../../tests/sweep/c-functions/README.
 - **Files** are those of [the system of the run](semantics-input.md). A call on
   standard output or error is outside the subset, because what a program prints
   is a list of lines and no file.
+- **A call of the system by the instruction `syscall`** has a table of its own
+  (`MojoGrimoire.Interp.systemCall`), by the numbers of Linux on x86-64
+  ([tests/sweep/system-calls](../../tests/sweep/system-calls/README.md)). The C
+  functions `open`, `read`, `close`, `lseek`, `mmap`, `munmap`, `madvise`,
+  `clock_gettime` and `getrusage` are the same operations with -1 for each error
+  (`orMinusOne`), so files and memory have one meaning for both. A call that the
+  table does not have is outside the subset. Rejected: reading the text of
+  `inlined_assembly` as a program for the processor, of which this one
+  instruction is what programs need.
+- **Such a call is a call of a function value**, as one of a C function is. Its
+  name holds the registers of the arguments (`systemCallName`), which the
+  constraints give. `inlined_assembly` gets this body where its parameters are
+  known (`systemCallBody?`), and with any other text it stays outside the subset
+  once it is reached.
 - **A new thread runs to its end when it is made** (`startThread`), which is one
   of the orders that a machine may choose. Rejected: running the parts of
   threads in turn, which no program with one thread at a time needs.

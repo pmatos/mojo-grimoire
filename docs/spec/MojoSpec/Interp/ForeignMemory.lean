@@ -10,8 +10,9 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Interp.ForeignResult MojoGrimoire.Interp.wordBytes MojoGrimoire.Interp.readWord MojoGrimoire.Interp.writeWords MojoGrimoire.Interp.longestText
-*Definition: words in memory.* A word is 8 bytes, the lowest first.
+:::readable MojoGrimoire.Interp.ForeignResult
+*Definition: the result of a C function.* A C function gives integers, each of the
+width that C declares.
 :::
 
 :::readable MojoGrimoire.Interp.hide MojoGrimoire.Interp.hidden?
@@ -38,21 +39,8 @@ an address that the program chooses.
 A division by 0 ends a program with a signal, so it is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.openPath MojoGrimoire.Interp.readDescriptor
-*Definition: files for C.* `open` opens a file to be read and gives its
-descriptor. The path ends at the first zero byte. `read` copies bytes from the
-position of an open file to an address, and gives how many: none at the end.
-Both give -1 when they fail. To open a file for more than reading is outside
-the subset.
-:::
-
-:::readable MojoGrimoire.Interp.startDate MojoGrimoire.Interp.readTime MojoGrimoire.Interp.sleepFor MojoGrimoire.Interp.readUse
-*Definition: time and use.* `clock_gettime` stores seconds and nanoseconds of
-the clock of the run. The clock of the date is ahead of it by a fixed time.
-`nanosleep` moves the clock on by the time that is asked for. `getrusage` stores
-the time on the clock as the time used, how much memory has an address as
-the most memory used, and 0 for all else. A program may find other numbers on a
-machine.
+:::readable MojoGrimoire.Interp.sleepFor
+*Definition: sleep.* `nanosleep` moves the clock on by the time that is asked for.
 :::
 
 :::readable MojoGrimoire.Interp.joinThread
@@ -64,6 +52,8 @@ one thread is outside the subset.
 
 :::readable MojoGrimoire.Interp.memoryFunctions MojoGrimoire.Interp.runOnMemory
 *Definition: the table.* The table says what each of these functions takes.
+`open`, `read`, `clock_gettime` and `getrusage` call the system and give -1 for
+each of its errors.
 `strtoull` stores the address where the number ends, unless the address for it
 is 0. `malloc_trim` finds no memory to give back. The functions for the
 attributes of a thread accept every stack of 16,384 bytes or more, and give 22
@@ -71,4 +61,24 @@ for a smaller one. A smaller stack changes nothing that a program can see.
 :::
 
 ```pins
+
+MojoGrimoire.Interp.ForeignResult 7293169697927459237
+
+MojoGrimoire.Interp.hide 17854645004356939554
+
+MojoGrimoire.Interp.hidden? 11986062911850768743
+
+MojoGrimoire.Interp.bigNumber 12962617573508907952
+
+MojoGrimoire.Interp.readBig 17707895147620200627
+
+MojoGrimoire.Interp.runBig 11116690558107354272
+
+MojoGrimoire.Interp.sleepFor 3069772157024007685
+
+MojoGrimoire.Interp.joinThread 8878514997309733328
+
+MojoGrimoire.Interp.memoryFunctions 13835698710974338334
+
+MojoGrimoire.Interp.runOnMemory 4714908312316524346
 ```

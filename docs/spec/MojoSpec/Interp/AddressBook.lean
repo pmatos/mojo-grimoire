@@ -16,7 +16,7 @@ program sees is not defined. The following is: each part of a value lies at the
 address of the whole plus the offset that the layout of its type gives, and an
 address leads back to the value as long as the value is there.
 
-:::readable MojoGrimoire.Interp.AddressEntry MojoGrimoire.Interp.AddressBook MojoGrimoire.Interp.AddressBook.ofStructs MojoGrimoire.Interp.AddressBook.add
+:::readable MojoGrimoire.Interp.AddressEntry MojoGrimoire.Interp.firstAddress MojoGrimoire.Interp.AddressBook MojoGrimoire.Interp.AddressBook.ofStructs MojoGrimoire.Interp.AddressBook.add
 *Definition: the address book.* An entry says which addresses the memory of a
 variable has, or the memory with the elements of a list. It gives the first
 address, the number of bytes, the type of what lies there and its place in the
@@ -26,7 +26,9 @@ value that is gone never leads to another value. After each entry some addresses
 unused.
 
 Memory that the program asked the system for has an entry too. It can be given
-back in parts, and the entry names the ranges that are gone.
+back in parts, and the entry names the ranges that are gone. Values get
+addresses from 2^45 on, so that the lower ones are free for a program that
+chooses the addresses of such memory.
 
 Each entry starts at an address that is a multiple of 64, which suits every type.
 :::
@@ -41,6 +43,12 @@ lies at its start.
 *Definition: looking up an address.* The entry of an address is the last one
 that starts at the address or before it, if the address is not past its end. The
 address just after the last element of a list belongs to the list's memory.
+:::
+
+:::readable MojoGrimoire.Interp.AddressBook.within MojoGrimoire.Interp.AddressBook.addAt
+*Definition: memory at a chosen address.* An entry for such memory goes to its
+place in the order of the addresses. When it lies in a gap of older memory that
+was given back in parts, the older entry goes on after it.
 :::
 
 :::readable MojoGrimoire.Interp.AddressBook.plainTy MojoGrimoire.Interp.AddressBook.pathTo
@@ -66,11 +74,11 @@ list is then found by the number that its memory has in the book.
 ```pins
 MojoGrimoire.Interp.AddressEntry 12476239083282875660
 
-MojoGrimoire.Interp.AddressBook 11333694944348047318
+MojoGrimoire.Interp.AddressBook 7223120051763825271
 
 MojoGrimoire.Interp.AddressBook.ofStructs 16549452489992050012
 
-MojoGrimoire.Interp.AddressBook.add 12903106477448558101
+MojoGrimoire.Interp.AddressBook.add 9000590589647198578
 
 MojoGrimoire.Interp.AddressBook.stride 8016048956071042742
 
@@ -78,9 +86,9 @@ MojoGrimoire.Interp.AddressBook.alignment 5378394268137989319
 
 MojoGrimoire.Interp.AddressBook.field 9944583453813840679
 
-MojoGrimoire.Interp.AddressBook.bisect 3526222898873176291
+MojoGrimoire.Interp.AddressBook.bisect 6964777580311759568
 
-MojoGrimoire.Interp.AddressBook.find 15787953214480685316
+MojoGrimoire.Interp.AddressBook.find 11361318566510487964
 
 MojoGrimoire.Interp.AddressBook.plainTy 4981708834602417186
 
@@ -95,4 +103,10 @@ MojoGrimoire.Interp.AddressBook.window 345750267940093249
 MojoGrimoire.Interp.Value.bufferPath 13845609513467693305
 
 MojoGrimoire.Interp.Value.mayHoldList 12691053587459328428
+
+MojoGrimoire.Interp.firstAddress 16857131331696400500
+
+MojoGrimoire.Interp.AddressBook.within 17725377264960383576
+
+MojoGrimoire.Interp.AddressBook.addAt 3184232840680824092
 ```

@@ -22,15 +22,19 @@ def pageEnd (n : Nat) : Nat := (n + (pageSize - 1)) / pageSize * pageSize
 
 /-- New memory of `size` bytes, a multiple of a page's size, which holds the
 bytes `bytes`, if they are given, and else zeros. A program may only read the
-bytes that are given. Gives its address. -/
-def reserve (size : Nat) (bytes : Option ByteArray := none) : EvalM Nat := do
+bytes that are given. It is at the address `place`, if that is given, where all
+of it is free. Gives its address. -/
+def reserve (size : Nat) (bytes : Option ByteArray := none) (place : Option Nat := none) : EvalM Nat := do
   let home ← alloc .uninit
   let i ← modifyGet fun m =>
-    let book := { m.book with free := pageEnd m.book.free }
-    let (book, i) := book.add .unknown size home false
-    -- No value shares a page with memory that can be given back.
+    let (book, i) := match place with
+      | some start => m.book.addAt start .unknown size home
+      | none =>
+        let (book, i) := { m.book with free := pageEnd m.book.free }.add .unknown size home false
+        -- No value shares a page with memory that can be given back.
+        ({ book with free := pageEnd book.free }, i)
     (i, { m with book := { book with
-      free := pageEnd book.free, places := book.places.insert home.loc i
+      places := book.places.insert home.loc i
       entries := book.entries.modify i ({ · with reserved := true }) } })
   let start ← entryStart i
   if let some bytes := bytes then
@@ -44,30 +48,30 @@ def reserve (size : Nat) (bytes : Option ByteArray := none) : EvalM Nat := do
       readOnly := home.loc :: m.book.readOnly } }
   pure start
 
-/-- The entries with a byte from `low` on and before `high`, with their
-numbers. -/
-def entriesIn (low high : Nat) : EvalM (List (Nat × AddressEntry)) := do
-  let book := (← get).book
-  let first := (book.bisect low 0 book.entries.size).getD 0
-  let last := (book.bisect (high - 1) 0 book.entries.size).map (· + 1) |>.getD 0
-  pure ((List.range (last - first)).filterMap fun k => do
-    let e ← book.entries[first + k]?
-    guard (low < e.start + e.size && !e.gone)
-    return (first + k, e))
+/-- The parts of the memory from `low` on and before `high` that are not among
+`used`, each from an address on and before another one. -/
+def freeParts (low high : Nat) (used : List (Nat × Nat)) : List (Nat × Nat) :=
+  used.foldl (init := [(low, high)]) fun parts (a, b) =>
+    (parts.flatMap fun (c, d) => [(c, min d a), (max c b, d)]).filter fun (c, d) => c < d
+
+/-- What of the memory from `low` on and before `high` is not in use. -/
+def unusedParts (low high : Nat) : EvalM (List (Nat × Nat)) := do
+  pure (((← get).book.within low high).foldl (init := [(low, high)]) fun parts (_, e) =>
+    let held := freeParts e.start (e.start + e.size) e.gaps
+    parts.flatMap fun (c, d) => freeParts c d held)
 
 /-- Whether the bytes from `low` on and before `high` are all in memory that a
 program asked for and did not give back. A program that names memory of its
 values there leaves the subset. -/
 def isReserved (low high : Nat) : EvalM Bool := do
-  let es ← entriesIn low high
-  if es.any (!·.2.reserved) then throw (.outside "a request to the system about the memory of a value")
-  pure <| es.any fun (_, e) =>
-    e.start ≤ low && high ≤ e.start + e.size && !e.gaps.any fun (a, b) => a < high && low < b
+  if ((← get).book.within low high).any (!·.2.reserved) then
+    throw (.outside "a request to the system about the memory of a value")
+  pure (← unusedParts low high).isEmpty
 
 /-- Gives the memory from `low` on and before `high` back, both the start of a
 page. -/
 def release (low high : Nat) : EvalM Unit := do
-  for (i, e) in ← entriesIn low high do
+  for (i, e) in (← get).book.within low high do
     unless e.reserved do throw (.outside "giving back the memory of a value")
     let whole := low ≤ e.start && e.start + e.size ≤ high
     if whole then modify fun m => { m with store := m.store.set! e.home.loc .uninit }
@@ -77,7 +81,7 @@ def release (low high : Nat) : EvalM Unit := do
 /-- Makes the bytes from `low` on and before `high` what they were at first, in
 memory that a program asked for. -/
 def clear (low high : Nat) : EvalM Unit := do
-  for (i, e) in ← entriesIn low high do
+  for (i, e) in (← get).book.within low high do
     if e.ty == .unknown || (← get).book.readOnly.contains e.home.loc then pure ()
     else if low ≤ e.start && e.start + e.size ≤ high then
       -- All of it is as it was at first.

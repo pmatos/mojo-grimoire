@@ -1,11 +1,12 @@
 import MojoGrimoire.Interp.Operand
 import MojoGrimoire.Interp.ForeignMemory
-import MojoGrimoire.Core.Foreign
+import MojoGrimoire.Core.SystemCall
 
 /-!
 Calls of C functions (#1907), and what those do that take and give numbers.
-`MojoGrimoire.Interp.ForeignMemory` has those that read and write memory. A
-function that is in neither is outside the subset.
+`MojoGrimoire.Interp.ForeignMemory` has those that read and write memory, and
+`MojoGrimoire.Interp.SystemCall` what the system does, which a program may also
+call itself. A function that is in none of them is outside the subset.
 
 C takes the low bits of a number that is wider than what the function
 declares, and a program takes the low bits of a wider result. The other way
@@ -67,61 +68,17 @@ def shiftLetter (first to : Int) (c : Int) : EvalM ForeignResult := do
   if c < -1 || c > 255 then throw (.outside "a character that is no byte, given to a C function")
   pure [(.int32, if first ≤ c && c < first + 26 then c - first + to else c)]
 
-/-- An operation of C on the open file `d`, which gives an integer of the kind
-`k`, -1 when it fails. The model does not say what a program does with its
-standard output and error. -/
-def onDescriptor (k : IntKind) (d : Int) (act : Nat → System → Answer (Int × System)) :
-    EvalM ForeignResult := do
-  if d == 1 || d == 2 then throw (.outside "a C function on standard output or error")
-  if d < 0 then return [(k, -1)]
-  match ← onSystem (act d.toNat) with
-  | .ok n => pure [(k, n)]
-  | .error _ => pure [(k, -1)]
-
-/-- Whether all bits of `n` are among those of `among`. -/
-def onlyFlags (n among : Nat) : Bool := n &&& among == n
-
-/-- `mmap(at, n, protection, flags, d, offset)`: new memory, in pages, and
-where it starts, or -1. The memory is of zero bytes with the flag 0x20, and
-else of the bytes of the open file `d`. What depends on the machine, how much
-memory there is, is outside the subset. -/
-def mapMemory (at_ n protection flags d offset : Int) : EvalM Int := do
-  if n ≤ 0 || n ≥ 2 ^ 47 || offset % pageSize != 0 then return -1
-  let kind := flags % 4
-  if kind == 0 then return -1
-  if at_ != 0 || kind == 3 || !onlyFlags flags.toNat 0x2C023 then throw (.outside "a call of `mmap` of this form")
-  if flags.toNat &&& 0x20 != 0 then
-    if protection != 3 then throw (.outside "memory that a program may not both read and write")
-    if n > 2 ^ 32 && flags.toNat &&& 0x4000 == 0 || n > 2 ^ 44 then throw (.outside s!"{n} bytes of memory")
-    return ← reserve (pageEnd n.toNat)
-  if d < 0 then return -1
-  let found ← onSystem fun s => match s.opened.lookup d.toNat with
-    | none => .failed .badDescriptor
-    | some f => .done ((f, s.contents f.target), s)
-  let .ok (f, bytes) := found | return -1
-  let bytes := bytes.extract offset.toNat bytes.size
-  if protection != 1 || !(f.target matches .file _) || pageEnd n.toNat > pageEnd bytes.size then
-    throw (.outside "a file mapped to memory in this form")
-  reserve (pageEnd n.toNat) (some (bytes.extract 0 (pageEnd n.toNat)))
-
-/-- `munmap(at, n)`: gives back the pages with the `n` bytes from `at_`. -/
-def unmapMemory (at_ n : Int) : EvalM Int := do
-  if at_ < 0 || at_ % pageSize != 0 || n ≤ 0 || n > 2 ^ 47 then return -1
-  release at_.toNat (pageEnd (at_ + n).toNat)
-  pure 0
-
-/-- `madvise(at, n, what)`: only the advice 4, that the pages with the `n`
-bytes from `at_` are not needed, changes something: those that are in use, also
-when others are not, which gives -1. -/
-def adviseMemory (at_ n what : Int) : EvalM Int := do
-  if (8 ≤ what && what ≤ 13) || (16 ≤ what && what ≤ 25) || what == 100 || what == 101 then
-    throw (.outside s!"the advice {what} of `madvise`")
-  if what < 0 || (4 < what && what < 14) || 15 < what || at_ < 0 || at_ % pageSize != 0 || n < 0 then return -1
-  if n == 0 then return 0
-  let (low, high) := (at_.toNat, pageEnd (at_ + n).toNat)
-  let all ← isReserved low high
-  if what == 4 then clear low high
-  pure (if all then 0 else -1)
+/-- Runs a call of the system with the numbers `args` for the registers
+`registers`, and gives its result. A call that reads a register which the
+program does not set is outside the subset. -/
+def runSystemCall (registers : List String) (args : List Number) : EvalM ForeignResult := do
+  let given := registers.zip args
+  let some n := (given.lookup "rax").bind (foreignInt .int32)
+    | throw (.outside "a call of the system whose number is of less than 32 bits")
+  let some (ks, call) := systemCall n | throw (.outside s!"the system call {n}")
+  let some ns := (systemRegisters.tail.zip ks).mapM fun (r, k) => (given.lookup r).bind (foreignInt k)
+    | throw (.outside s!"the system call {n} with fewer arguments, or shorter ones, than the system reads")
+  return [(.int64, ← call ns)]
 
 /-- Runs the C function `f` with the numbers `args`, and gives its results.
 Numbers past those that `f` takes are ignored. -/
@@ -131,6 +88,7 @@ def runForeign (f : Name) (args : List Number) : EvalM ForeignResult := do
     let some ns := (ks.zip args).mapM fun (k, x) => foreignInt k x
       | throw (.outside s!"an argument of the C function `{f}` that is not what C declares")
     pure ns
+  if let some registers := systemCall? f then return ← runSystemCall registers args
   match f with
   | "abs" => return magnitude .int32 ((← take [.int32]).headD 0)
   | "labs" | "llabs" => return magnitude .int64 ((← take [.int64]).headD 0)
@@ -142,32 +100,19 @@ def runForeign (f : Name) (args : List Number) : EvalM ForeignResult := do
     return [(.int64, a.tdiv b), (.int64, a.tmod b)]
   | "srand" => do discard (take [.uint32]); return []
   | "usleep" => do discard (take [.uint32]); return [(.int32, 0)]
-  | "close" =>
-    onDescriptor .int32 ((← take [.int32]).headD 0) fun d s => match s.closeFile d with
-      | .done s => .done (0, s)
-      | .failed e => .failed e
-      | .outside what => .outside what
+  | "close" => return [(.int32, orMinusOne (← closeDescriptor ((← take [.int32]).headD 0)))]
   | "lseek" =>
     let [d, n, how] ← take [.int32, .int64, .int32] | return []
-    let whence? : Option Whence := match how with
-      | 0 => some .start
-      | 1 => some .here
-      | 2 => some .fromEnd
-      | _ => none
-    let some whence := whence? | return [(.int64, -1)]
-    onDescriptor .int64 d fun d s => match s.seek d n whence with
-      | .done (k, s) => .done (k, s)
-      | .failed e => .failed e
-      | .outside what => .outside what
+    return [(.int64, orMinusOne (← seekIn d n how))]
   | "mmap" =>
     let [at_, n, protection, flags, d, offset] ← take [.int64, .int64, .int32, .int32, .int32, .int64] | return []
-    return [(.int64, ← mapMemory at_ n protection flags d offset)]
+    return [(.int64, orMinusOne (← mapMemory at_ n protection flags d offset))]
   | "munmap" =>
     let [at_, n] ← take [.int64, .int64] | return []
-    return [(.int32, ← unmapMemory at_ n)]
+    return [(.int32, orMinusOne (← unmapMemory at_ n))]
   | "madvise" =>
     let [at_, n, what] ← take [.int64, .int64, .int32] | return []
-    return [(.int32, ← adviseMemory at_ n what)]
+    return [(.int32, orMinusOne (← adviseMemory at_ n what))]
   | _ =>
     let some ks := memoryFunctions.lookup f | throw (.outside s!"the C function `{f}`")
     runOnMemory f (← take ks)

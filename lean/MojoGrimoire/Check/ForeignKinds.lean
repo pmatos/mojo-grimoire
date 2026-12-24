@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.State
+import MojoGrimoire.Core.SystemCall
 
 /-!
 What a program and a C function pass each other (#1907).
@@ -18,8 +19,10 @@ open MojoGrimoire.Core
 /-- What the instantiation of a call of the C function `f` finds, which passes
 values of the types `ps` and takes one of the type `r`: a `String` among them,
 which C cannot take, or their kinds. It is nothing for a type whose kinds the
-model does not have, which `MojoGrimoire.Parse.foreignOutside` names. -/
+model does not have, which `MojoGrimoire.Parse.foreignOutside` names, and for a
+call of the system, which is no function. -/
 def foreignEvent (prog : Program) (f : Name) (ps : FnParams) (r : Ty) : Option InstEvent :=
+  if (systemCall? f).isSome then none else
   let ts := ps.toList.map (·.2.2)
   if ts.any (· matches .string | .str _) then some (.fail (.violatedConstraint .string externalCall)) else do
   let args ← ts.mapM (foreignKinds prog)

@@ -14,7 +14,8 @@ open MojoSpecSite
 *Rule: a call of a C function.* A `String` cannot pass to a C function: the
 call breaks a constraint of `external_call` (`violatedConstraint`), which shows
 once the call can run. Any other call is noted with the kinds of its arguments
-and of its result.
+and of its result. A call of the system is no function, so two of them may pass
+different kinds.
 :::
 
 :::readable MojoGrimoire.Check.recordPrint
@@ -39,5 +40,5 @@ MojoGrimoire.Check.checkForeign 220585852872904957
 
 MojoGrimoire.Check.recordPrint 15116563801195256463
 
-MojoGrimoire.Check.foreignEvent 12989166948533273927
+MojoGrimoire.Check.foreignEvent 9591829151115221660
 ```

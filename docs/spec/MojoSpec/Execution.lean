@@ -13,6 +13,7 @@ import MojoSpec.Interp.Range
 import MojoSpec.Interp.Thunk
 import MojoSpec.Interp.Foreign
 import MojoSpec.Interp.ForeignMemory
+import MojoSpec.Interp.SystemCall
 import MojoSpec.Core.ForeignNumbers
 import MojoSpec.Interp.Builtins
 import MojoSpec.Interp.HashCalls
@@ -86,6 +87,8 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.Foreign "What C functions do" MojoSpec.Interp.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ForeignMemory "C functions on memory" MojoSpec.Interp.ForeignMemory (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.SystemCall "What the system does" MojoSpec.Interp.SystemCall (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ForeignNumbers "Numbers that C functions compute" MojoSpec.Core.ForeignNumbers (level := 1)}
 

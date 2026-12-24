@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.PrintedName
+import MojoGrimoire.Comptime.SystemCall
 
 /-!
 The structs and functions of the program that a run needs.
@@ -36,13 +37,16 @@ def calledByLanguage (m : Name) : Bool :=
 
 /-- Adds the task of a body. The pass that checks every declaration reads each
 body once, for no call. A function that runs instructions of the machine has
-none to read. -/
+none to read, but for one that calls the system (`systemCallBody?`). -/
 def addTask (t : Task) : M Unit := do
   let st ← get
+  if st.checking then return
   let f := t.source.name
-  if !st.checking && machineFunctions.contains f && st.source.imported.contains f then
-    outside s!"a call of `{f}` that is reached"
-  modify fun st => if st.checking then st else { st with pending := t :: st.pending }
+  let t ← if !(machineFunctions.contains f && st.source.imported.contains f) then pure t else
+    match systemCallBody? t.source t.names with
+    | some body => pure { t with source := { t.source with body } }
+    | none => outside s!"a call of `{f}` that is reached"
+  modify fun st => { st with pending := t :: st.pending }
 
 /-- The signature of the function `fd` in the scope of the names `names`, with
 a stub for its body. -/

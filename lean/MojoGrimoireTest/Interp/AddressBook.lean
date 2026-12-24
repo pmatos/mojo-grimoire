@@ -32,7 +32,22 @@ private def starts : List Nat := filled.entries.toList.map (·.start)
 -- The end of an entry belongs to it, and the next address to none.
 #guard (starts.zip [1, 100, 0]).map (fun (a, n) => filled.find (a + n)) == [some 0, some 1, some 2]
 #guard (starts.zip [1, 100, 0]).map (fun (a, n) => filled.find (a + n + 1)) == [none, none, none]
-#guard book.find 65536 == none
+#guard book.find firstAddress == none
+
+/-! An entry at a chosen address is found there, and older memory goes on after
+it. The entry 0 has 300 bytes from 1000 on, of which those from 1100 to 1200 were
+given back, and the entry 1 lies there. -/
+
+private def chosen : AddressBook :=
+  let (b, i) := book.addAt 1000 .unknown 300 ⟨0, []⟩
+  let b := { b with entries := b.entries.modify i ({ · with gaps := [(1100, 1200)] }) }
+  ((b.addAt 1100 .unknown 100 ⟨1, []⟩).1.add .int 8 ⟨2, []⟩ false).1
+
+#guard [999, 1000, 1099, 1100, 1199, 1200, 1300, 1301].map chosen.find ==
+  [none, some 0, some 0, some 1, some 1, some 0, some 0, none]
+#guard chosen.find firstAddress == some 2
+#guard (chosen.within 1050 1150).map (·.1) == [0, 1]
+#guard (chosen.within 1000 1300).map (·.1) == [0, 1]
 
 /-! Which part of `Outer` starts at an offset depends on the wanted type. -/
 

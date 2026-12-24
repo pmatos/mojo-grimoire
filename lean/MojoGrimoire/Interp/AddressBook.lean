@@ -11,8 +11,15 @@ holds it gets an entry: where it starts, how many bytes it has, the type of
 what lies there, and the place in the store. That memory is a whole variable,
 or the buffer with the elements of a list, which keeps its address when the
 list moves. An address is never used twice, and there is a gap after each
-entry, so that no address past the end of one falls into another. So the
-entries are in the order of their addresses, and one is found by bisection.
+entry, so that no address past the end of one falls into another.
+
+A program may also ask the system for memory at an address that it chooses
+(`addAt`). The addresses that the model gives start far above those that
+programs choose, so that the two do not meet. The entries have numbers in the
+order in which they were made, and `order` has the numbers in the order of the
+addresses, each with the address from which on it is the one to look at, so that
+the entry of an address is found by bisection. An entry is there twice when new
+memory lies between two parts of it.
 -/
 
 namespace MojoGrimoire.Interp
@@ -35,14 +42,19 @@ structure AddressEntry where
   reserved : Bool := false
   gaps : List (Nat × Nat) := []
 
-/-- The entries, in the order of their addresses, the first free address, the
-entry of each location that has one, the types of the locations that hold an
+/-- The first address that a value gets, as systems keep the memory of a program
+far from its start. -/
+def firstAddress : Nat := 2 ^ 45
+
+/-- The entries, where they are in the order of the addresses, the first free
+address, the entry of each location that has one, the types of the locations that hold an
 array, whose value looks like that of a list, the entries of the texts in each
 location, the locations that hold memory which a program may only read, and
 the layouts of the structs of the program. -/
 structure AddressBook where
   entries : Array AddressEntry := #[]
-  free : Nat := 65536
+  order : Array (Nat × Nat) := #[]
+  free : Nat := firstAddress
   places : Std.HashMap Nat Nat := {}
   arrays : Std.HashMap Nat Ty := {}
   texts : Std.HashMap Nat (List (List Step × Nat)) := {}
@@ -78,15 +90,16 @@ def add (book : AddressBook) (ty : Ty) (size : Nat) (home : Ref) (buffer : Bool)
     AddressBook × Nat :=
   ({ book with
      entries := book.entries.push { start := book.free, size, ty, home, buffer }
+     order := book.order.push (book.free, book.entries.size)
      free := (book.free + size) / 64 * 64 + 128 }, book.entries.size)
 
-/-- The number of the last entry from `lo` and before `lo + n` that starts at
-`address` or before it. -/
+/-- Where in the order of the addresses the last entry is, from `lo` and before
+`lo + n`, that starts at `address` or before it. -/
 def bisect (book : AddressBook) (address : Nat) (lo : Nat) : Nat → Option Nat
   | 0 => none
   | n + 1 =>
     let half := n / 2
-    if (book.entries[lo + half]?).any (·.start ≤ address) then
+    if (book.order[lo + half]?).any (·.1 ≤ address) then
       (book.bisect address (lo + half + 1) (n - half)).orElse fun _ => some (lo + half)
     else book.bisect address lo half
 termination_by n => n
@@ -94,10 +107,35 @@ decreasing_by all_goals omega
 
 /-- The number of the entry that has `address`, or that ends there. -/
 def find (book : AddressBook) (address : Nat) : Option Nat := do
-  let i ← book.bisect address 0 book.entries.size
+  let (_, i) ← book.order[← book.bisect address 0 book.order.size]?
   let e ← book.entries[i]?
   guard (address ≤ e.start + e.size)
   return i
+
+/-- The entries with a byte from `low` on and before `high`, with their
+numbers, but for memory that was given back. -/
+def within (book : AddressBook) (low high : Nat) : List (Nat × AddressEntry) :=
+  let first := (book.bisect low 0 book.order.size).getD 0
+  let stop := ((book.bisect (high - 1) 0 book.order.size).map (· + 1)).getD 0
+  let numbers := ((List.range (stop - first)).filterMap (book.order[first + ·]?)).map (·.2)
+  numbers.eraseDups.filterMap fun i => do
+    let e ← book.entries[i]?
+    guard (low < e.start + e.size && !e.gone)
+    return (i, e)
+
+/-- The book with an entry as `add` makes it, but at the address `start`, from
+which on `size` bytes are free, and its number. -/
+def addAt (book : AddressBook) (start : Nat) (ty : Ty) (size : Nat) (home : Ref) : AddressBook × Nat :=
+  let i := book.entries.size
+  let stop := start + size
+  let before := book.order.filter (·.1 < stop)
+  -- Memory on both sides of the new one goes on after it.
+  let around := before.filter fun (_, k) => (book.entries[k]?).any fun e => !e.gone && stop < e.start + e.size
+  let after := book.order.filter (stop ≤ ·.1)
+  let goesOn := if after.any (·.1 == stop) then #[] else around.back?.toArray.map fun (_, k) => (stop, k)
+  ({ book with
+     entries := book.entries.push { start, size, ty, home, buffer := false }
+     order := before.filter (·.1 < start) ++ #[(start, i)] ++ goesOn ++ after }, i)
 
 /-- The type `t` without the origins of its pointers, which change nothing in
 memory. -/
