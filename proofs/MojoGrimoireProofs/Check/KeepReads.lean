@@ -26,6 +26,14 @@ theorem requireInPlace_readonly (f : Name) (args : List Expr) : ReadOnly (requir
   unfold requireInPlace
   keep_steps
 
+theorem refResult_readonly (prog : Program) (asRef : Bool) (sig : Signature) (args : List Expr) :
+    ReadOnly (refResult prog asRef sig args) := by
+  unfold refResult
+  keep_steps
+  all_goals
+    unfold flowThrow flowThrowAt flowCheckAt
+    keep_steps
+
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireInPlace_readonly _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (reject_called_state _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (resolve_callee_state _ _ _).observed)
@@ -68,12 +76,19 @@ macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (locationAr
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (changedArgs_readonly _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (throughGetter_readonly _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (copiedValue_readonly _ _).observed)
+theorem copyPlace_readonly (prog : Program) (p : Place) : ReadOnly (copyPlace prog p) := by
+  unfold copyPlace
+  keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact copyPlace_readonly _ _)
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (passPlace_readonly _ _ _ _ _ _).observed)
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact recordChange_vars _ _ _)
+
+theorem subscript_vars (prog : Program) (p : Place) (k : Nat) : SameVars (subscript prog p k) := by
+  unfold subscript
+  keep_steps
 
 theorem instThrow_vars (err : CheckError) : SameVars (instThrow err) := by
   unfold instThrow instCheck

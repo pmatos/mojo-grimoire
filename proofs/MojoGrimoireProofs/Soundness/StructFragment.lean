@@ -199,6 +199,32 @@ theorem opStmt_expr {prog : Program} {L R : List Name} {P : List (Name × Ty)} {
     (opExpr prog P e = true ∧ opListUses prog L R e = true) ∨ opListMutation prog L R P e = true := by
   simpa only [opStmt, Bool.or_eq_true, Bool.and_eq_true] using h
 
+/-- Every recognized mutation has a known list receiver, a mutation
+name, and ordinary scalar arguments that need no temporary borrow. -/
+theorem opListPop_args {prog : Program} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListPop prog L R P e = true) :
+    ∃ x args, e = .method (.var x) "pop" args ∧ x ∈ L ∧ opArgs prog P args = true := by
+  unfold opListPop at h
+  split at h
+  · rename_i x
+    exact ⟨x, [], rfl, List.contains_iff_mem.mp (Bool.and_eq_true_iff.mp h).1, by simp [opArgs]⟩
+  · rename_i x i
+    simp only [Bool.and_eq_true, List.contains_iff_mem] at h
+    exact ⟨x, [i], rfl, h.1.1.1, by simp [opArgs, opArg_of_expr h.1.2]⟩
+  · cases h
+
+theorem opListMutation_args {prog : Program} {L R : List Name} {P : List (Name × Ty)} {e : Expr}
+    (h : opListMutation prog L R P e = true) :
+    ∃ x name args, e = .method (.var x) name args ∧ x ∈ L ∧
+      (name = "append" ∨ name = "pop") ∧ opArgs prog P args = true := by
+  unfold opListMutation at h
+  split at h
+  · rename_i x a
+    simp only [Bool.and_eq_true, List.contains_iff_mem] at h
+    exact ⟨x, "append", [a], rfl, h.1.1.1, .inl rfl, by simp [opArgs, opArg_of_expr h.1.2]⟩
+  · obtain ⟨x, args, eq, named, ops⟩ := opListPop_args h
+    exact ⟨x, "pop", args, eq, named, .inr rfl, ops⟩
+
 /-- A function of the fragment takes scalar parameters and struct
 parameters, none named like one of its list variables, returns no
 reference, a `None`, an `Int` or a `Bool`, and has a body in the
@@ -223,7 +249,6 @@ theorem opFun_refs {prog : Program} {fd : FunDecl} (h : opFun prog fd = true) :
   intro prm mem inR
   have out := (h.1.1.1 prm mem).2
   simp [inR] at out
-
 
 mutual
 /-- A statement of the grammar with no reference names binds no

@@ -15,11 +15,28 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 /-- The variable a place of fields starts from, and the path of its fields:
-`x.f.g` gives `x` and `[f, g]`. Any other place gives none. -/
+`x.f.g` gives `x` and `[f, g]`. Any other place gives none, and so does a
+place that goes through an element of a tuple, `x[0]`. -/
 def fieldSteps : Place → Option (Name × List Step)
   | .var x => some (x, [])
-  | .field q f => (fieldSteps q).map fun (x, steps) => (x, steps ++ [.field f])
+  | .field q f => if isElementField f then none else (fieldSteps q).map fun (x, steps) => (x, steps ++ [.field f])
   | _ => none
+
+/-- A path to a field is a path to the place it is in and one step more. -/
+theorem fieldSteps_field {q : Place} {f : Name} {r : Name × List Step} (h : fieldSteps (.field q f) = some r) :
+    ∃ a, fieldSteps q = some a ∧ (a.1, a.2 ++ [.field f]) = r := by
+  simp only [fieldSteps] at h
+  split at h
+  · cases h
+  · exact Option.map_eq_some_iff.mp h
+
+/-- No field of a path is an element of a tuple. -/
+theorem fieldSteps_named {q : Place} {f : Name} {r : Name × List Step} (h : fieldSteps (.field q f) = some r) :
+    isElementField f = false := by
+  simp only [fieldSteps] at h
+  split at h
+  · cases h
+  · exact Bool.eq_false_iff.mpr ‹_›
 
 /-- A path of fields that leads somewhere splits at any of its steps. -/
 theorem FieldPath.split {prog : Program} {t u : Ty} {before after : List Step}
@@ -46,7 +63,7 @@ theorem interpTy_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     cases path
     rfl
   | .field q f, steps, u, h, path => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at h
+    replace h := fieldSteps_field h
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := h
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, rfl⟩ := eq
@@ -71,7 +88,7 @@ theorem fieldsPart {prog : Program} {env : Env} {x : Name} {b : Binding} (lookup
     simp only [List.append_nil, placePart, lookupVar, lookup]
     exact ReadOnly.pure _ _
   | .field q f, steps, _, n, path, h => by
-    simp only [fieldSteps, Option.map_eq_some_iff] at h
+    replace h := fieldSteps_field h
     obtain ⟨⟨y, inner⟩, hq, eq⟩ := h
     simp only [Prod.mk.injEq] at eq
     obtain ⟨rfl, rfl⟩ := eq
@@ -110,6 +127,41 @@ theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
   | succ n =>
     simp only [placeRef]
     exact ReadOnly.nested 1 ((fieldsPart lookup m p steps u n path h).bind (ReadOnly.pure _ m))
+
+mutual
+/-- A whole value has no list, so a copy of it with memory of its own is the
+value itself. -/
+theorem WholeValue.apart_self {prog : Program} {t : Ty} {v : Value} :
+    WholeValue prog t v → ∀ n, v.apart n = v
+  | .scalar typed, n => by cases typed <;> cases n <;> rfl
+  | .struct _ fields, 0 => rfl
+  | .struct _ fields, n + 1 => by rw [Value.apart, fields.apart_self n]
+
+theorem WholeFields.apart_self {prog : Program} {ds : List (Name × Ty)} {fs : List (Name × Value)} :
+    WholeFields prog ds fs → ∀ n, (fs.map fun (f, w) => (f, Value.apart n w)) = fs
+  | .nil, _ => rfl
+  | .cons head tail, n => by
+    rw [List.map_cons, tail.apart_self n]
+    simp only [head.apart_self n]
+end
+
+/-- Without a copy initializer, copying a whole value gives the value. -/
+theorem copiedWhole {prog : Program} {t : Ty} {w : Value} (structs : ∀ sd ∈ prog.structs, sd.copyInit = none)
+    (whole : WholeValue prog t w) (fuel : Nat) (ev : Evaluators) (m : Machine) :
+    ReadOnly (copied prog fuel ev w) m w := by
+  have none : ownsInits prog true = false := by
+    simp only [ownsInits, declaresInit, ite_true, List.any_eq_false]
+    intro sd mem
+    simp [structs sd mem]
+  unfold copied
+  rw [none]
+  intro depth
+  left
+  simp only [Bool.false_eq_true, ite_false]
+  unfold ownMemory
+  rw [runReadBind, runGet]
+  simp only [whole.apart_self, ite_self]
+  rfl
 
 /-- A scalar has no memory of its own that a copy would need anew. -/
 theorem ownScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (m : Machine) : ReadOnly (ownMemory w) m w := by

@@ -17,14 +17,6 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
-theorem refResult_readonly (prog : Program) (asRef : Bool) (sig : Signature) (args : List Expr) :
-    ReadOnly (refResult prog asRef sig args) := by
-  unfold refResult
-  keep_steps
-  all_goals
-    unfold flowThrow flowThrowAt flowCheckAt
-    keep_steps
-
 theorem passIntElem_readonly (prog : Program) (fit : Fit) (prm : Param) (p : Place) :
     ReadOnly (passIntElem prog fit prm p) := by
   unfold passIntElem
@@ -168,9 +160,6 @@ theorem copiedValue_readonly (prog : Program) : (e : Expr) → ReadOnly (copiedV
   | .withDrops e .. => by simp only [copiedValue]; exact copiedValue_readonly prog e
   | .place _ | .call .. | .method .. | .int _ | .bool _ | .str _ | .transfer _ | .copy _ | .unary ..
   | .binary .. | .list .. | .listInit .. | .temp .. => by simp only [copiedValue]; keep_steps
-theorem copyPlace_readonly (prog : Program) (p : Place) : ReadOnly (copyPlace prog p) := by
-  unfold copyPlace
-  keep_steps
 
 theorem passPlace_readonly (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (p : Place) :
     ReadOnly (passPlace prog fit callee c t p) := by
@@ -182,10 +171,6 @@ theorem recordChange_vars (prog : Program) (p : Place) (apart : Bool) : SameVars
 
 theorem changePlace_vars (prog : Program) (p : Place) : SameVars (changePlace prog p) :=
   recordChange_vars prog p false
-
-theorem subscript_vars (prog : Program) (p : Place) (k : Nat) : SameVars (subscript prog p k) := by
-  unfold subscript
-  keep_steps
 
 theorem instRecord_vars (e : InstEvent) : SameVars (instRecord e) := by
   intro s out a run

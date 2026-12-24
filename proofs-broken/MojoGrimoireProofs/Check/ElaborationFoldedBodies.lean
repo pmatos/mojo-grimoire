@@ -1,9 +1,9 @@
 import MojoGrimoireProofs.Check.ElaborationFlow
 
 /-!
-A folded condition requests validation across the ordered free functions and
-actual struct members. Each such declaration has a source counterpart,
-including the destructor whose receiver fields end independently.
+The recheck of an elaborated program visits the bodies of its free functions
+and of its struct members. Each has a source counterpart, including the
+destructor, whose receiver fields end independently.
 -/
 
 namespace MojoGrimoire.Check.ValidationPreservation
@@ -52,13 +52,4 @@ theorem sourceBodies_witness (p : Program) (a : NamedFun) (member : a ∈ source
         simp only [h,List.mem_filterMap]
         exact ⟨m,hm,base⟩
 
-/-- It suffices to preserve successful folded validation of each individual
-body. The declaration schedule and lookup are discharged here. -/
-theorem folded_of_bodies (p : Program) (sim : ∀ a b, LoweredBody p a b →
-    Accepts (checkBody p false .type .ends a true) → Accepts (checkBody (elabProgram p) false .type .ends b true))
-    (ok : checkFolded p = .ok ()) : checkFolded (elabProgram p) = .ok () := by
-  apply (folded_iff _).mpr
-  intro a mem
-  obtain ⟨fd,found,pair⟩ := sourceBodies_witness p a mem
-  exact sim fd a.2 pair ((folded_iff _).mp ok (a.1,fd) found)
 end MojoGrimoire.Check.ValidationPreservation

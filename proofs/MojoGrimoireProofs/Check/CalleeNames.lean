@@ -5,10 +5,10 @@ Which names of callees are no internal name of an operation of the model. The
 model names its own operations with a `$` in front, writes the turns of a
 call's arguments behind a `#`, and names a method by its struct and a dot. A
 name that a program can write for a function has none of these
-(`plainName`), so it satisfies every condition of `OrdinaryCallee` but one:
-`abs`, `divmod`, `swap`, `chr` and `hash` have a signature of their own while
-the program declares no function of that name. A call of a plain name that the
-program declares finds that declaration, whatever the name.
+(`plainName`), so it satisfies every condition of `OrdinaryCallee` but one: the
+standard library takes some names first (`takenNames`). A call of a plain name
+that the program declares finds that declaration, whatever the name, also when
+the standard library has a function of that name (`unfitNames`).
 -/
 
 namespace MojoGrimoire.Check
@@ -175,12 +175,14 @@ theorem caseFault_unmarked {f : String} (h : f.startsWith "$" = false) : caseFau
   split <;> first | exact absurd ‹_› (no _) | rfl
 
 /-- A plain name is no internal name of an operation of the model: it
-satisfies each condition of `OrdinaryCallee` but `unfit`. -/
+satisfies each condition of `OrdinaryCallee` but `standard`. -/
 theorem plainName_external {f : Name} (h : plainName f = true) :
     stringOp f = none ∧ numInPlaceSig f = none ∧ (hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f) = none ∧
-      (f == tupleCall || f == dictCall) = false ∧ (f == fromAddress) = false ∧ (f == noneCall) = false ∧ vectorSig f = none ∧ (f == isCall) = false ∧
-      (f == isNotCall) = false ∧ misbinding? f = none ∧ missingInPlace f = none ∧ unmetMethod? f = none ∧
-      (f == setCall) = false ∧ (f == inCall || f == notInCall) = false ∧ (f == chainMisfit) = false ∧ (f == fallsCall) = false ∧ caseFault? f = none ∧ f.startsWith "#" = false := by
+      (f == tupleCall || f == dictCall) = false ∧ (f == fromAddress) = false ∧ (f == noneCall) = false ∧ VectorCall.ofName? f = none ∧ (f == isCall) = false ∧
+      (f == isNotCall) = false ∧ misbinding? f = none ∧ missingInPlace f = none ∧ unmetMethod? f = none ∧ (f == setCall) = false ∧
+      (f == inCall || f == notInCall) = false ∧ (f == chainMisfit) = false ∧
+      (f == fallsCall) = false ∧ caseFault? f = none ∧
+      f.startsWith "#" = false := by
   obtain ⟨dollar, turns, -⟩ := plainName_parts h
   have marked {p : String} (mark : p.startsWith "$" = true) := startsWith_unmarked dollar mark
   have other {g : String} (mark : g.startsWith "$" = true) := ne_unmarked dollar mark
@@ -204,7 +206,7 @@ theorem plainName_external {f : Name} (h : plainName f = true) :
   · simp [other (g := tupleCall) (by decide +kernel), other (g := dictCall) (by decide +kernel)]
   · simp [other (g := fromAddress) (by decide +kernel)]
   · simp [other (g := noneCall) (by decide +kernel)]
-  · simp [vectorSig, VectorCall.ofName?, marked (p := vectorPrefix) (by decide +kernel), guard, failure]
+  · simp [VectorCall.ofName?, marked (p := vectorPrefix) (by decide +kernel), guard, failure]
   · simp [other (g := isCall) (by decide +kernel)]
   · simp [other (g := isNotCall) (by decide +kernel)]
   · simp [misbinding?, dollar]
@@ -217,12 +219,29 @@ theorem plainName_external {f : Name} (h : plainName f = true) :
   · simp [other (g := chainMisfit) (by decide +kernel)]
   · simp [other (g := fallsCall) (by decide +kernel)]
 
-/-- A plain name is an ordinary callee, unless the standard library has a
-function of the name with a signature of its own (`unfitSig_plain`). -/
-theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (unfit : unfitSig f = none) :
-    OrdinaryCallee f := by
-  obtain ⟨a, b, c, d, ad, e, v, i, j, k, l, m, s, w, u, o, x, n⟩ := plainName_external h
-  exact ⟨a, b, c, d, ad, e, v, i, j, k, l, m, s, w, u, o, x, n, unfit⟩
+/-- The names of the standard library that the checker and the interpreter take
+before they look for a function of the program. -/
+def takenNames : List Name := ["String", "range", "iter", "next", "Error"]
+
+/-- A plain name is an ordinary callee, unless the standard library takes it
+first. -/
+theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ takenNames) : OrdinaryCallee f := by
+  obtain ⟨a, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, y, n⟩ := plainName_external h
+  have dollar := (plainName_parts h).1
+  have marked {p : String} (mark : p.startsWith "$" = true) := startsWith_unmarked dollar mark
+  have other {g : String} (mark : g.startsWith "$" = true) := ne_unmarked dollar mark
+  refine ⟨a, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, y, n, (plainName_parts h).2.2, ?_, ?_, ?_, ?_⟩
+  · simp only [stringMethod, marked (p := "$String") (by decide +kernel)]; rfl
+  · simp only [takenNames, List.mem_cons, List.not_mem_nil, or_false, not_or] at free
+    simp [standardCall, free, other (g := "$broken") (by decide +kernel), other (g := "$typeMissing") (by decide +kernel),
+      other (g := "$caught") (by decide +kernel), other (g := "$raise") (by decide +kernel),
+      other (g := "$String$write") (by decide +kernel), other (g := "$success") (by decide +kernel),
+      other (g := "$leaving") (by decide +kernel), other (g := rangeMore) (by decide +kernel),
+      other (g := rangeNext) (by decide +kernel)]
+  · simp [other (g := "$finally") (by decide +kernel), other (g := "$try") (by decide +kernel),
+      other (g := "$cases") (by decide +kernel)]
+  · simp [stringLiteralCall, literalOperatorCall, marked (p := "$StringLiteral$") (by decide +kernel),
+      marked (p := "$StringLiteralOp$") (by decide +kernel)]
 
 /-- The functions of the standard library that a call finds with a signature
 of their own, when the program declares none of that name. -/
@@ -248,11 +267,12 @@ name. -/
 theorem callSig_plain {prog : Program} {f : Name} {fd : FunDecl} (h : plainName f = true)
     (noStruct : findStruct prog f = none) (found : findFun prog f = some fd) :
     callSig prog f = .ok (funSig fd false) := by
-  obtain ⟨a, b, c, d, ad, e, v, i, j, k, l, m, s, w, u, o, x, n⟩ := plainName_external h
+  obtain ⟨a, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, y, n⟩ := plainName_external h
   have method := (plainName_parts h).2.2
   have string : stringSig f = none := by simp [stringSig, a]
+  replace v : vectorSig f = none := by simp [vectorSig, v]
   have struct : calleeStruct prog f = none := by simp [calleeStruct, n, noStruct]
-  simp only [callSig, string, b, c, d, ad, e, v, i, j, k, l, m, s, w, u, o, x, struct, findCallee, found, method, Bool.or_false, Bool.false_eq_true, ite_false]
+  simp only [callSig, string, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, y, Bool.or_false, struct, findCallee, found, method, Bool.false_eq_true, ite_false]
   rfl
 
 /-- A call of a plain name that the program declares neither for a struct nor
@@ -261,12 +281,13 @@ checker takes `len` and `print` before it asks for a signature. -/
 theorem callSig_undeclared {prog : Program} {f : Name} {sig : Signature} (h : plainName f = true)
     (noStruct : findStruct prog f = none) (missing : findFun prog f = none) (accepted : callSig prog f = .ok sig) :
     f ∈ unfitNames := by
-  obtain ⟨a, b, c, d, ad, e, v, i, j, k, l, m, s, w, u, o, x, n⟩ := plainName_external h
+  obtain ⟨a, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, y, n⟩ := plainName_external h
   have method := (plainName_parts h).2.2
   have string : stringSig f = none := by simp [stringSig, a]
+  replace v : vectorSig f = none := by simp [vectorSig, v]
   have struct : calleeStruct prog f = none := by simp [calleeStruct, n, noStruct]
   refine Decidable.byContradiction fun other => ?_
-  simp only [callSig, string, b, c, d, ad, e, v, i, j, k, l, m, s, w, u, o, x, struct, findCallee, missing, method, unfitSig_plain h other, Bool.or_false,
+  simp only [callSig, string, b, c, d, ad, e, v, i, j, k, l, m, o, p, q, x, y, Bool.or_false, struct, findCallee, missing, method, unfitSig_plain h other,
     Bool.false_eq_true, ite_false] at accepted
   repeat' split at accepted
   all_goals first | cases accepted | (simp at accepted)

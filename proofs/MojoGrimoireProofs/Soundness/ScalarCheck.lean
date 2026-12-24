@@ -15,6 +15,32 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 the flow phase. -/
 def Strict (s : Check.State) : Prop := s.live = true ∧ s.phase = .flow
 
+/-- What the checker holds of the errors that leave a statement: whether one
+could have left it so far, and the clauses around it that would handle one. -/
+abbrev errorEdges (s : Check.State) : Bool × List Clause := (s.raising, s.tries)
+
+/-- A state of the ordinary type or flow phase, where no error could have left
+the statement so far, and no clause of a `try` is around it. -/
+structure ScalarMode (s : Check.State) : Prop where
+  phase : s.phase = .flow ∨ s.phase = .type
+  quiet : errorEdges s = (false, [])
+
+/-- The mode of a state does not depend on the changes it records. -/
+theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : ChangeLog) :
+    ScalarMode {s with changes := c} :=
+  ⟨mode.phase, mode.quiet⟩
+
+/-- A state from which a literal condition rules an edge out is in the same
+mode. -/
+theorem ScalarMode.taking {s : Check.State} (mode : ScalarMode s) (c : Expr) (b : Bool) :
+    ScalarMode (s.taking c b) :=
+  ⟨mode.phase, mode.quiet⟩
+
+/-- The checker still validates ownership on an edge that can be taken. -/
+theorem Strict.taking {s : Check.State} (strict : Strict s) {c : Expr} {b : Bool} (taken : canTake c b = true) :
+    Strict (s.taking c b) :=
+  ⟨by simp [State.taking, strict.1, taken], strict.2⟩
+
 /-- A reference bound with `ref` of a checked function whose list
 variables are `L`, whose references are `R` and whose struct parameters
 are `P`: a name of `R`, of neither a list variable nor a struct parameter,
@@ -22,7 +48,7 @@ an `Int` or a `Bool`, pointing into a whole variable, and never into a
 temporary. -/
 def RefLocal (L R : List Name) (P : List (Name × Ty)) (v : VarState) : Prop :=
   v.name ∈ R ∧ v.name ∉ L ∧ P.lookup v.name = none ∧ (v.ty = .int ∨ v.ty = .bool) ∧
-    ∃ y ss m, v.access = .alias [.var y] ss m false
+    ∃ y ss m, v.access = .alias [.var y] ss m false ∧ ss = [(y, [])]
 
 /-- The variables of a checked function whose list variables are `L`,
 whose references are `R` and whose struct parameters are `P`: each is a
@@ -46,7 +72,7 @@ def VarShape (a : Access) : Prop :=
 into one whole variable that may point into no temporary. -/
 theorem LocalVars.shape {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) {v : VarState} (mem : v ∈ vars) : VarShape v.access := by
-  rcases h v mem with ⟨access, -⟩ | ⟨-, -, -, -, z, ss, m, access⟩
+  rcases h v mem with ⟨access, -⟩ | ⟨-, -, -, -, z, ss, m, access, -⟩
   · exact .inl access
   · exact .inr ⟨z, ss, m, access⟩
 
@@ -115,14 +141,37 @@ theorem LocalVars.struct {L R : List Name} {P : List (Name × Ty)} {vars : List 
 /-- Every reference among the variables points into a whole variable. -/
 theorem LocalVars.varOrigins {L R : List Name} {P : List (Name × Ty)} {vars : List VarState}
     (h : LocalVars L R P vars) : Check.RefFacts.VarOrigins vars := by
-  intro v mem os ss m tmp access o mem'
-  rcases h v mem with ⟨scalar, -⟩ | ⟨-, -, -, -, y, m', ss', alias⟩
+  refine ⟨fun v mem os ss m tmp access => ?_, fun v mem => ?_⟩
+  case refine_2 =>
+    rcases h v mem with ⟨-, -, ⟨-, ⟨-, ty | ty⟩ | ⟨-, u, ty, scalar⟩⟩ | ⟨-, -, S, ty⟩⟩ | ⟨-, -, -, ty, -⟩
+    · rw [ty]; rfl
+    · rw [ty]; rfl
+    · rw [ty]; rcases scalar with rfl | rfl <;> rfl
+    · rw [ty]; rfl
+    · rcases ty with ty | ty <;> rw [ty] <;> rfl
+  rcases h v mem with ⟨scalar, -⟩ | ⟨-, -, -, -, y, ss', m', alias, shape⟩
   · rcases scalar with h | h | h <;> rw [h] at access <;> cases access
   · rw [alias, Check.Access.alias.injEq] at access
-    rw [← access.1, List.mem_singleton] at mem'
-    exact ⟨y, mem'⟩
+    obtain ⟨rfl, rfl, -⟩ := access
+    subst shape
+    exact ⟨fun o mem' => ⟨y, List.mem_singleton.mp mem'⟩, by simp [Check.splitPlace_var]⟩
 
 namespace ScalarCheck
+
+/-- Where the checker does not validate ownership, a flow check is skipped. -/
+theorem flowCheckAt_loose {s : Check.State} (mode : ScalarMode s) (loose : ¬ Strict s)
+    (k : Stage) (check : CheckM Unit) : (flowCheckAt k check).run s = .ok ((), s) := by
+  have skip : (s.live && s.phase == .flow && (k == .uses || s.stage == .ends)) = false := by
+    cases live : s.live with
+    | false => rfl
+    | true =>
+      rcases mode.phase with h | h
+      · exact absurd ⟨live, h⟩ loose
+      · rw [h]; rfl
+  change (if (s.live && s.phase == .flow && (k == .uses || s.stage == .ends)) = true
+    then check else pure ()).run s = _
+  rw [skip]
+  rfl
 
 theorem indicesOf_var (prog : Program) (x : Name) :
     checkIndices prog (.var x) = pure () :=
@@ -160,8 +209,95 @@ theorem typeOf_var {prog : Program} {s : Check.State} {x : Name} {v : VarState}
   rw [Check.placeTy, bindOk _ (lookup_found found)]
   rfl
 
+theorem implicitScalar {prog : Program} {s : Check.State} {t : Ty}
+    (scalar : t = .int ∨ t = .bool) : (requireImplicitCopy prog t).run s = .ok ((), s) := by
+  rw [requireImplicitCopy, StateT.run_bind]
+  show (if s.copyChecks = true then _ else pure () : CheckM Unit).run s = _
+  cases s.copyChecks with
+  | false => rfl
+  | true => rcases scalar with h | h <;> subst t <;> rfl
+
 end ScalarCheck
 
 open ScalarCheck
+
+/-- A successful read of a scalar variable gives its type and keeps
+the state. Where the checker validates ownership, it is initialized. -/
+theorem readPlaceAs {prog : Program} {s s' : Check.State} {x : Name} {v : VarState} {t : Ty}
+    (mode : ScalarMode s) (found : s.vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
+    (ok : (readPlace prog (.var x)).run s = .ok (t, s')) :
+    t = v.ty ∧ s' = s ∧ (Strict s → initialized v.uninit [] = true) := by
+  rw [readPlace_eq, bindOk _ (typeOf_var found)] at ok
+  obtain ⟨_, mid, ready, rest⟩ := Check.CallInput.bind_success ok
+  cases rest
+  have init := requireReadable_init (p := .var x) found
+    (fun os ss m tmp eq => by rcases access with h | h | h <;> rw [h] at eq <;> cases eq)
+    (fun os eq => by rcases access with h | h | h <;> rw [h] at eq <;> cases eq) ready
+  cases valid : initialized v.uninit [] && !(v.moved ++ v.pieces).any ([].isPrefixOf ·) with
+  | true =>
+    simp only [requireInit, splitPlace, valid, ite_true] at init
+    cases init
+    exact ⟨rfl, rfl, fun _ => (Bool.and_eq_true_iff.mp valid).1⟩
+  | false =>
+    simp only [requireInit, splitPlace, valid, Bool.false_eq_true, ite_false] at init
+    by_cases strict : Strict s
+    · unfold flowThrow flowThrowAt flowCheckAt at init
+      obtain ⟨_, _, got, init⟩ := Check.CallInput.bind_success init
+      cases got
+      simp [strict.1, strict.2] at init
+      cases init
+    · simp only [flowThrow, flowThrowAt] at init
+      rw [flowCheckAt_loose mode strict .uses _] at init
+      cases init
+      exact ⟨rfl, rfl, fun h => absurd h strict⟩
+
+/-- A successful check of a scalar variable in either phase gives
+its declared type and leaves the state unchanged. Where the checker
+validates ownership, the variable is initialized. -/
+theorem checkedVariableAs {prog : Program} {s s' : Check.State} {x : Name} {v : VarState}
+    {asRef : Bool} {t : Ty} (mode : ScalarMode s)
+    (found : s.vars.find? (·.name == x) = some v) (access : ScalarAccess v.access)
+    (scalar : v.ty = .int ∨ v.ty = .bool)
+    (check : (checkExprAs prog asRef (.place (.var x))).run s = .ok (t, s')) :
+    t = v.ty ∧ s' = s ∧ (Strict s → initialized v.uninit [] = true) := by
+  simp only [checkExprAs, indicesOf_var, pure_bind, usePlace] at check
+  cases asRef with
+  | true => exact readPlaceAs mode found access check
+  | false =>
+    change (copyPlace prog (.var x)).run s = _ at check
+    unfold copyPlace at check
+    cases read : (readPlace prog (.var x)).run s with
+    | error e => rw [bindError _ read] at check; contradiction
+    | ok pair =>
+      obtain ⟨u, mid⟩ := pair
+      obtain ⟨rfl, rfl, init⟩ := readPlaceAs mode found access read
+      rw [bindOk _ read, bindOk _ (implicitScalar scalar)] at check
+      cases check
+      exact ⟨rfl, rfl, init⟩
+
+/-- The checker rejects a variable with no binding in its frame. -/
+theorem unknownVariable {prog : Program} {s : Check.State} {x : Name}
+    (unknown : s.vars.find? (·.name == x) = none) (asRef : Bool) :
+    (checkExprAs prog asRef (.place (.var x))).run s = .error (unknownName x) := by
+  have found : (findVar x).run s = .ok (none, s) := by
+    change Except.ok (ε := CheckError) (s.vars.find? (·.name == x), s) = _
+    rw [unknown]
+  have noVar : (Check.lookup x).run s = .error (unknownName x) := by
+    unfold Check.lookup
+    rw [bindOk _ found]
+    rfl
+  have noTy : (Check.placeTy prog (.var x)).run s = .error (unknownName x) := by
+    rw [Check.placeTy]
+    exact bindError _ noVar
+  have noRead : (readPlace prog (.var x)).run s = .error (unknownName x) := by
+    unfold readPlace
+    exact bindError _ noTy
+  simp only [checkExprAs, indicesOf_var, pure_bind, usePlace]
+  cases asRef with
+  | true => exact noRead
+  | false =>
+    change (copyPlace prog (.var x)).run s = _
+    unfold copyPlace
+    exact bindError _ noRead
 
 end MojoGrimoire.Soundness

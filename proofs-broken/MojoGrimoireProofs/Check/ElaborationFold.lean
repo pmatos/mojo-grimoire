@@ -47,6 +47,22 @@ theorem listFolds_of_strip_eq {as bs : List Expr} (h : stripExprs as = stripExpr
 theorem placeFolds_of_strip_eq {p q : Place} (h : stripPlace p = stripPlace q) :
     Place.folds p = Place.folds q := by rw [← placeFolds_strip p, h, placeFolds_strip]
 
+theorem folds_append (a b : List Stmt) : blockFolds (a ++ b) = (blockFolds a || blockFolds b) := by
+  induction a with
+  | nil => simp [blockFolds]
+  | cons s rest ih => simp [blockFolds, ih, Bool.or_assoc]
+
+theorem folds_dropList (l : List Place) (ifPresent : Place → Bool) :
+    blockFolds (l.map fun p => if ifPresent p then .dropIfPresent p else .drop p) = false := by
+  induction l with
+  | nil => rfl
+  | cons p rest ih => cases h : ifPresent p <;> simp [blockFolds, Stmt.folds, h, ih]
+
+theorem folds_drops (owned d : List Place) (ifPresent : Place → Bool) :
+    blockFolds (drops owned d ifPresent) = false := by
+  unfold drops
+  exact folds_dropList _ ifPresent
+
 theorem folds_dropsAfter (ctx : Ctx) (kept d : List Place) (ifPresent : Place → Bool) :
     blockFolds (dropsAfter ctx kept d ifPresent) = false := by
   unfold dropsAfter
@@ -94,6 +110,16 @@ theorem folds_elabBody (prog : Program) (sl : Slots) (env : TyEnv) (params : Lis
     blockFolds (elabBody prog sl env params body entry) = blockFolds body := by
   simp [elabBody_live, folds_append, folds_drops, folds_elabBlockLive]
 
+theorem folds_tempDecls (ds : List (Nat × Ty)) : blockFolds (tempDecls ds) = false := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [tempDecls, List.map_cons, List.reverse_cons, folds_append] at *
+    simp [ih, blockFolds, Stmt.folds]
+
+theorem folds_withTemps (s : Stmt) (acc : Temps) : blockFolds (withTemps s acc).1 = Stmt.folds s := by
+  simp [withTemps, folds_append, folds_tempDecls, blockFolds]
+
 mutual
 theorem folds_tempStmt (prog : Program) (env : TyEnv) (k : Nat) (s : Stmt) :
     blockFolds (tempStmt prog env k s).1 = Stmt.folds s := by
@@ -119,6 +145,17 @@ end
 end FoldPreservation
 
 open FoldPreservation
+
+/-- Skipping the entry drop of the out result keeps the dead constant tests. -/
+theorem folds_skipEntry (r : Name) (b : List Stmt) : blockFolds (skipEntry r b) = blockFolds b := by
+  induction b with
+  | nil => rfl
+  | cons s rest ih =>
+    cases s with
+    | drop p =>
+      simp only [skipEntry]
+      split <;> simp [blockFolds, Stmt.folds, ih]
+    | _ => rfl
 
 theorem folds_insertRead (xs : List Name) (ops : List Place) (s : Stmt) (hs : (dropOf s).isSome)
     (l : List Stmt) : blockFolds (insertRead xs ops dropOf s l) = blockFolds (s :: l) := by

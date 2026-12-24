@@ -68,32 +68,4 @@ theorem dropStmtOrder {prog : Program} {n : Nat} {refs : Bool} {env : Env} {s : 
     rw [execStmt, ← bind_assoc]
     exact RunsAs.nested 1 (first.bind fun _ t h => RunsAs.pure ⟨rfl, h⟩)
 
-/-- The order of the destruction of a struct with no destructor: once it
-is found whole, its fields are destroyed in the order the value holds
-them, each from the machine that the one before it leaves. -/
-theorem fieldsOrder {prog : Program} {n : Nat} {s : Name} {fs : List (Name × Value)} {sd : StructDecl}
-    {m : Machine} {post : Machine → Prop} (found : Check.Declares prog s sd) (noDeinit : sd.deinit = none)
-    (built : (Value.struct s fs).initialized = true)
-    (order : InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post) :
-    RunsAs (destroy prog (n + 1) (.struct s fs)) m fun _ t => post t := by
-  simp only [destroy, initialized_present built, Bool.false_eq_true, ite_false]
-  refine RunsAs.nested 3 ?_
-  simp only [built, Check.dataStruct_found found.found, noDeinit, Bool.true_or, ite_true]
-  exact order.runs
-
-/-- A complete value of a struct with no destructor holds its fields in
-the order of their declaration, and destroying it destroys them in that
-order, each from the machine that the one before it leaves. -/
-theorem declaredFieldsOrder {prog : Program} {W : Ty → Value → Prop} (rel : Wholes prog W) {s : Name}
-    {sd : StructDecl} {v : Value} (whole : W (.struct s) v) (found : Check.Declares prog s sd)
-    (noDeinit : sd.deinit = none) :
-    ∃ fs, v = .struct s fs ∧ fs.map Prod.fst = sd.fields.map Prod.fst ∧
-      ∀ (n : Nat) (m : Machine) (post : Machine → Prop),
-        InOrder (fun x : Name × Value => unless x.2.empty do destroy prog n x.2) fs m post →
-          RunsAs (destroy prog (n + 1) v) m fun _ t => post t := by
-  obtain ⟨fs, rfl⟩ := rel.struct whole
-  obtain ⟨-, sd', found', names, -⟩ := rel.fields whole
-  cases found.unique found'
-  exact ⟨fs, rfl, names, fun _ _ _ order => fieldsOrder found noDeinit (rel.initialized whole) order⟩
-
 end MojoGrimoire.Soundness

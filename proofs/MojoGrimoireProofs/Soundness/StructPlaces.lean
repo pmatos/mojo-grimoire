@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Soundness.ListUseGrammar
+import MojoGrimoireProofs.Check.EnvCases
 
 /-!
 Which struct places the shared proof can use. The same field paths
@@ -25,12 +26,19 @@ def placeRoot : Place → Option Name
   | .field q _ => placeRoot q
   | _ => none
 
+/-- Whether `s` is the name of a struct with members of its own beside its
+fields: a type of optional values or the type of a range. -/
+def ownMembers (s : Name) : Bool := isOptionalName s || s == codepointName || (rangeType? (.struct s)).isSome
+
 /-- The type of the place of fields `p` whose variable has the type `t`:
-each field is one that the struct of the type before it declares. -/
+each field is one that the struct of the type before it declares. An
+element of a tuple is no such field. -/
 def pathTy (prog : Program) (t : Ty) : Place → Option Ty
   | .var _ => some t
   | .field q f => match pathTy prog t q with
-    | some (.struct s) => (findStruct prog s).bind (fieldTy · f)
+    | some (.struct s) =>
+      if ownMembers s || isElementField f then none
+      else (prog.structs.find? (·.name == s)).bind (declaredTy · f)
     | _ => none
   | _ => none
 

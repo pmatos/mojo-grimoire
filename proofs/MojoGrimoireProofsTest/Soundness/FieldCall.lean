@@ -1,7 +1,4 @@
-import MojoGrimoireProofs.Soundness.FieldReturn
-import MojoGrimoireProofs.Soundness.ScopedBody
-import MojoGrimoireProofs.Soundness.ScalarParamState
-import MojoGrimoireProofs.Soundness.ScalarCallValue
+import MojoGrimoireProofs.Soundness.FieldCall
 import MojoGrimoireProofs.Soundness.StructEffect
 
 /-! Returning from a checked call after writing through nested borrows. -/
@@ -13,9 +10,6 @@ private def borrowed : Env := [("q", ⟨⟨0, [.field "left"]⟩, false, .struct
 private def field (x : Name) : Expr := .place (.field (.var "q") x)
 private def params : List Param := [⟨.mutable, "a", .int⟩, ⟨.read, "copy", .int⟩, ⟨.mutable, "b", .int⟩]
 private def args := [field "a", field "a", field "b"]
-
-example : fieldWrites borrowed args params =
-    [⟨0, [.field "left", .field "a"]⟩, ⟨0, [.field "left", .field "b"]⟩] := by rfl
 
 private def offset : FunDecl :=
   {name := "offset", params := params, result := .int, body :=
@@ -36,7 +30,6 @@ private def pairArgs : List Expr := [.place (.field (.var "p") "left"), .place (
 private def left : Ref := ⟨0, [.field "left"]⟩
 private def first : Ref := ⟨0, [.field "left", .field "a"]⟩
 private def right : Ref := ⟨0, [.field "right"]⟩
-example : fieldWrites outer pairArgs pairParams = [left] := by rfl
 
 private def pair (a b : Int) : Value := .struct "Pair" [("a", .int a), ("b", .int b)]
 

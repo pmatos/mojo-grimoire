@@ -1,4 +1,5 @@
 import MojoGrimoireProofs.Check.ArgOrderFacts
+import MojoGrimoireProofs.Check.LocationReads
 
 /-! Successful scalar checks inspect the current frame. The type checker
 may reject an expression at an earlier diagnostic, but a successful
@@ -15,6 +16,20 @@ far, satisfy the postcondition and change nothing in the frame but the
 changes recorded. An error needs no recovery in a soundness proof. -/
 def CheckReads {α : Type} (x : CheckM α) (s : Check.State) (post : α → Prop) : Prop :=
   ∀ c a s', x.run {s with changes := c} = .ok (a, s') → s' = {s with changes := s'.changes} ∧ post a
+
+/-- How the operation that the checker is in reads its operands: whether an
+operand's late getters wait for the operation, where the changes that wait
+start, and whether a list literal stands. -/
+structure Booking where
+  slotted : Bool
+  slotFrom : Nat
+  standing : Bool
+
+/-- The state `s` inside an operation booked as `k`. Checking an operand
+gives the same in each, since an operand of the fragment has no late getter
+and no list literal. -/
+abbrev booked (s : Check.State) (k : Booking) : Check.State :=
+  {s with slotted := k.slotted, slotFrom := k.slotFrom, standing := k.standing}
 
 namespace CheckReads
 
@@ -43,6 +58,14 @@ theorem bind {α β : Type} {x : CheckM α} {f : α → CheckM β} {s} {P Q}
 theorem agrees {α : Type} {x y : CheckM α} {s} {post : α → Prop} (h : CheckReads x s post)
     (same : SameOk y x) : CheckReads y s post :=
   fun c a s' ok => h c a s' ((same _ _).mp ok)
+
+/-- A check that leaves the state as it was changes nothing but the
+changes recorded: it reads the state. -/
+theorem ofReadOnly {α : Type} {x : CheckM α} (h : CallInput.ReadOnly x) (s : Check.State) :
+    CheckReads x s (fun _ => True) := by
+  intro c a s' ok
+  obtain rfl := h _ _ _ ok
+  exact ⟨rfl, trivial⟩
 
 theorem fail {α : Type} {s} {post : α → Prop} (err : CheckError) :
     CheckReads (throw err) s post := by
@@ -161,11 +184,120 @@ theorem typedFirst {α : Type} {x : CheckM α} {s} {P} (pre : CheckM Unit)
 the check only to report what else it rejects, then fails. -/
 theorem copyLastRetry {α : Type} (x : CheckM α) (err : CheckError) (s : Check.State) :
     CheckReads (do
-      unless err matches .implicitCopy _ do throw err
+      unless err matches .implicitCopy _ | .recursiveStruct _ do throw err
       modify ({ · with copyChecks := false })
       discard x
       throw err : CheckM α) s (fun _ => False) := by
   repeat' first | exact fail _ | (apply afterAny; intro _ _) | split
+
+theorem copyLast {α : Type} {x : CheckM α} {s} {P} (h : CheckReads x s P) :
+    CheckReads (Check.copyLast x) s P :=
+  catchAll h fun err => (copyLastRetry x err s).weaken fun _ f => f.elim
+
+/-- A handler that ends by throwing never succeeds, so the check reads what
+it reads without the handler. -/
+theorem rethrow {α : Type} {x : CheckM α} {s} {P} (error : CheckError → CheckM CheckError)
+    (h : CheckReads x s P) : CheckReads (tryCatch x fun err => do throw (← error err)) s P :=
+  catchAll h fun _ => afterAny fun _ _ => fail _
+
+/-- Putting a misfit before the copies does not change what a check reads. -/
+theorem misfitBeforeCopies {α : Type} {x : CheckM α} {s} {P} (typing : CheckM Unit)
+    (h : CheckReads x s P) : CheckReads (Check.misfitBeforeCopies typing x) s P := by
+  refine catchAll h fun err => ?_
+  dsimp only
+  split
+  · exact afterAny fun _ _ => afterAny fun _ _ => fail _
+  · exact afterAny fun _ _ => fail _
+
+/-- Deferring the errors of a match does not change what it reads. -/
+theorem deferMatch {α : Type} {x : CheckM α} {s} {P} (rest : CheckError → CheckM Unit)
+    (h : CheckReads x s P) : CheckReads (Check.deferMatch rest x) s P :=
+  rethrow _ h
+
+/-- Deferring the errors of a match, when something follows it, does not
+change what it reads. -/
+theorem deferMatch? {α : Type} {x : CheckM α} {s} {P} (rest : Option (CheckError → CheckM Unit))
+    (typing : CheckM Unit) (h : CheckReads x s P) :
+    CheckReads (Check.deferMatch? rest typing x) s P := by
+  cases rest with
+  | none => exact h
+  | some rest => exact rethrow _ h
+
+/-- Putting off the errors of the last part of a check does not change what
+the check reads. -/
+theorem deferTail {α β : Type} {x : CheckM α} {y : α → CheckM β} {s} {P : β → Prop}
+    (rest : Option (CheckError → CheckM Unit)) (typing : CheckM Unit) (h : CheckReads (x >>= y) s P) :
+    CheckReads (x >>= fun a => Check.deferMatch? rest typing (y a)) s P := by
+  cases rest with
+  | none => exact h
+  | some rest =>
+    intro c b s' ok
+    change (x {s with changes := c}).bind _ = _ at ok
+    cases hx : x {s with changes := c} with
+    | error err => simp [hx, Except.bind] at ok
+    | ok pair =>
+      obtain ⟨a, mid⟩ := pair
+      rw [hx] at ok
+      change Except.tryCatch (y a mid) _ = _ at ok
+      cases hy : y a mid with
+      | ok pair =>
+        rw [hy] at ok
+        cases ok
+        refine h c b s' ?_
+        change (x {s with changes := c}).bind _ = _
+        rw [hx]
+        exact hy
+      | error err =>
+        rw [hy] at ok
+        exact ((afterAny fun _ _ => fail _ : CheckReads (do
+          throw (← deferredError rest (y a) err (inTypePhase typing))) mid (fun _ => False))
+            mid.changes b s' ok).2.elim
+
+/-- An operation checks its operands with its slots open, and what follows
+them once they are closed again. In between no change waits for it: its
+operands defer none. -/
+theorem operation {α β : Type} {x : CheckM α} {f : α → CheckM β} {s : Check.State} {P Q}
+    (h : CheckReads x {s with slotted := true, slotFrom := s.deferred.size} P)
+    (k : ∀ a, P a → CheckReads (f a) {s with slotFrom := s.deferred.size} Q) :
+    CheckReads (Check.operation x f) s Q := by
+  intro c b s' ok
+  change (x {{s with slotted := true, slotFrom := s.deferred.size} with changes := c}).bind _ = _ at ok
+  cases hx : x {{s with slotted := true, slotFrom := s.deferred.size} with changes := c} with
+  | error err => simp [hx, Except.bind] at ok
+  | ok pair =>
+    obtain ⟨a, sa⟩ := pair
+    obtain ⟨eq, ha⟩ := h c a sa hx
+    rw [hx] at ok
+    change (f a {sa with slotted := s.slotted}).bind _ = _ at ok
+    have at' : ({sa with slotted := s.slotted} : Check.State) =
+        {{s with slotFrom := s.deferred.size} with changes := sa.changes} := by rw [eq]
+    rw [at'] at ok
+    cases hf : f a {{s with slotFrom := s.deferred.size} with changes := sa.changes} with
+    | error err => simp [hf, Except.bind] at ok
+    | ok pair =>
+      obtain ⟨b', sb⟩ := pair
+      obtain ⟨eq', hb⟩ := k a ha sa.changes b' sb hf
+      rw [hf] at ok
+      change Except.ok (b', {sb with slotFrom := s.slotFrom}) = _ at ok
+      cases ok
+      exact ⟨by rw [eq'], hb⟩
+
+/-- A check of an argument reads the state when it does wherever a list
+literal that stands may hold the argument. -/
+theorem asElement {α : Type} {x : CheckM α} {s : Check.State} {P} (callee : Name) (e : Expr)
+    (h : ∀ b, CheckReads x {s with standing := b} P) : CheckReads (Check.asElement callee e x) s P := by
+  intro c a s' ok
+  change (withStanding (s.standing && elementCallee callee && builtInTurn e) x) {s with changes := c} = _ at ok
+  generalize (s.standing && elementCallee callee && builtInTurn e) = b at ok
+  change (x {{s with standing := b} with changes := c}).bind _ = _ at ok
+  cases hx : x {{s with standing := b} with changes := c} with
+  | error err => simp [hx, Except.bind] at ok
+  | ok pair =>
+    obtain ⟨a', t⟩ := pair
+    obtain ⟨eq, ha⟩ := h b c a' t hx
+    rw [hx] at ok
+    cases ok
+    exact ⟨by rw [eq], ha⟩
 
 /-- A loop whose body only reads changes nothing but the changes recorded. -/
 theorem forIn_unit {α : Type} {s : Check.State} (xs : List α)
@@ -181,6 +313,23 @@ theorem forIn_unit {α : Type} {s : Check.State} (xs : List α)
     cases step with
     | done => exact CheckReads.pure _ trivial
     | yield b => exact ih (fun y mem => h y (.tail _ mem))
+
+/-- A loop whose body only reads, and never stops early, gives what its body
+gives for each element. -/
+theorem forIn_each {α : Type} {s : Check.State} {P : α → Prop} (xs : List α)
+    (f : α → PUnit → CheckM (ForInStep PUnit))
+    (h : ∀ x ∈ xs, CheckReads (f x PUnit.unit) s (fun step => step = .yield PUnit.unit ∧ P x)) :
+    CheckReads (forIn xs PUnit.unit f) s (fun _ => ∀ x ∈ xs, P x) := by
+  induction xs with
+  | nil => exact CheckReads.pure _ (fun _ mem => nomatch mem)
+  | cons x rest ih =>
+    rw [List.forIn_cons]
+    apply CheckReads.bind (h x (.head _))
+    rintro _ ⟨rfl, holds⟩
+    refine (ih fun y mem => h y (.tail _ mem)).weaken fun _ all y mem => ?_
+    rcases List.mem_cons.mp mem with rfl | later
+    · exact holds
+    · exact all y later
 
 end CheckReads
 
@@ -228,6 +377,12 @@ theorem catchAll {α : Type} {x : CheckM α} {s} {handler : CheckError → Check
 theorem never {α : Type} {x : CheckM α} {s} {Q : α → Check.State → Prop}
     (h : CheckReads x s (fun _ => False)) : CheckDoes x s Q :=
   ofReads h fun _ _ _ f => f.elim
+
+/-- A check that copies last satisfies what the check gives: the retry
+after an implicit copy never succeeds. -/
+theorem copyLast {α : Type} {x : CheckM α} {s} {Q} (h : CheckDoes x s Q) :
+    CheckDoes (Check.copyLast x) s Q :=
+  catchAll h fun err => never (CheckReads.copyLastRetry x err s)
 
 end CheckDoes
 

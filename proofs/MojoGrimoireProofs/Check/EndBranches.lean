@@ -109,6 +109,7 @@ the results above apply to each variable of an `if`; the drops proof of
 theorem joinStates_vars {a b : State} (left : a.live = true) (right : b.live = true) :
     (joinStates a b).vars = List.zipWith
       (fun v w => { joinMay v w with uninit := joinUninit v.uninit w.uninit }) a.vars b.vars := by
-  simp [joinStates, left, right]
+  unfold joinStates
+  simp [left, right]
 
 end MojoGrimoire.Check
