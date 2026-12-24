@@ -1,5 +1,4 @@
-import MojoGrimoire.Comptime.Meaning
-import MojoGrimoire.Comptime.Decided
+import MojoGrimoire.Comptime.PartsRead
 
 /-!
 The statements of a program with their compile-time code replaced by the plain
@@ -20,14 +19,6 @@ chosen branch, after which the claims and constants still are
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- A use of each variable of the running program in `sc` whose value one of
-the blocks reads. -/
-def usesOf (sc : Scope) (blocks : List (List Stmt)) : List Stmt :=
-  let reads (x : Name) := blocks.any fun ss => (Stmt.blockReadsFirst x ss).1
-  let made (x : Name) := sc.within.params.any fun p => p.name == x && p.conv == .out
-  let xs := (sc.names.filter fun (x, m) => m.isVariable && reads x && !made x).map (·.1)
-  xs.eraseDups.map fun x => .discard (.place (.var x))
 
 /-- A condition that is false, but not known to be before the program runs. -/
 def neverTaken : Expr := .binary .eq (.num (.ofInt (.int .int) 0)) (.num (.ofInt (.int .int) 1))
@@ -275,7 +266,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let (chosen, others) ← chooseArm r sc (armsOf 10000 n.toNat c a b)
     let body ← r.block (sc.inside fun rest => .ifElse (.bool true) rest []) chosen
     -- Another branch may go on where the chosen one does not.
-    let uses := usesOf sc (if ends 100 body then others.map (· ++ sc.next) else others)
+    let uses ← othersOf r sc chosen others
     if body.isEmpty && uses.isEmpty then return { out := [], scope := sc }
     let s : Stmt := if uses.isEmpty then .ifElse (.bool true) body [] else
       .ifElse neverTaken (uses ++ stubBody) (if body.isEmpty then [.pass] else body)
@@ -302,7 +293,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
     let rounds ← values.mapM fun m => do
       let ss ← r.block { inner with names := (x, m) :: inner.names } body
       pure (if ss.isEmpty then [Stmt.pass] else ss)
-    let out := roundsLoop k rounds (usesOf sc [body])
+    let out := roundsLoop k rounds (← usesOf r sc body)
     pure { out, scope := out.foldl Scope.after sc }
   | .whileLoop c body => do
     match c, body with

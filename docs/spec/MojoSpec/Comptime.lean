@@ -32,6 +32,7 @@ import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Grant
 import MojoSpec.Comptime.Decided
+import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.Statement
 import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
@@ -147,6 +148,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Grant "What a claim gives a type" MojoSpec.Comptime.Grant (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Decided "Conditions known in every instance" MojoSpec.Comptime.Decided (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 

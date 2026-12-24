@@ -16,13 +16,11 @@ and the others leave no code. Errors that only values tell are not errors of a
 branch that is not chosen.
 :::
 
-:::readable MojoGrimoire.Comptime.usesOf MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
-*Rule: values that another branch uses.* Unless its condition is known in
-every instance, a `comptime if` is an `if` for the death of values: a variable
-that only another branch reads dies where the chosen one begins, but not the
-`self` that an initializer makes. When the
-chosen branch does not go on, what follows the `comptime if` is read by the
-others.
+:::readable MojoGrimoire.Comptime.neverTaken MojoGrimoire.Comptime.Scope.inside
+*Definition: a path beside the one that runs.* The other branches stand as one
+branch with a condition that is false and not known to be. It uses the values
+that they read. The body of a `comptime for` may run no more, so what it reads
+is used after each round.
 :::
 
 :::readable MojoGrimoire.Comptime.visited MojoGrimoire.Comptime.roundsLoop
@@ -61,8 +59,6 @@ MojoGrimoire.Comptime.Arm 6307352101634534089
 MojoGrimoire.Comptime.armsOf 12495596135554359949
 
 MojoGrimoire.Comptime.chooseArm 9401049110678183650
-
-MojoGrimoire.Comptime.usesOf 11198057357803292542
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
