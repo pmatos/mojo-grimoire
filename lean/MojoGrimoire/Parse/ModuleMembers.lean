@@ -4,9 +4,9 @@ import MojoGrimoire.Parse.ModuleRename
 The members of a struct that a program of several files needs (#1817).
 
 Of a struct of another file, a program needs its fields, its initializers,
-its destructor and the methods that its traits require. Any other method or
+its destructor and the methods and constants that its traits require. Any other method or
 constant it needs only when something uses it, so an error in one that
-nothing uses is never reported. A member counts as used when a declaration
+nothing uses is never reported. A docstring goes with its field or constant. A member counts as used when a declaration
 that the program needs has a member of its name after a `.`, on any value.
 -/
 
@@ -41,6 +41,28 @@ def memberNameOf (ts : List Token) : Option Name :=
   | .ident "def" :: .ident x :: _ | .ident "comptime" :: .ident x :: _ => some x
   | _ => none
 
+/-- Whether a string literal alone on the line after the member `m` is its
+docstring: a constant or a field, with no `;` at the end of its line. -/
+def takesDocstring (m : List Token) : Bool :=
+  let declares := match (afterDecorators m.length m).head?.map (·.tok) with
+    | some (.ident x) => x == "comptime" || x == "var"
+    | _ => false
+  declares && (m.dropLast.getLast?.map (·.tok)) != some (.sym ";")
+
+/-- The member `m` of a struct and those after it, with the docstring of each
+constant and field joined to it, so that the program holds the two together
+or neither. `open_` says whether a docstring of `m` may follow. A `pass`
+stands before any other string literal alone on its line, which is an error
+whichever members the program holds. -/
+def joinDocstrings (open_ : Bool) (m : List Token) : List (List Token) → List (List Token)
+  | [] => [m]
+  | p :: ps =>
+    match p with
+    | [⟨.str _, line⟩, ⟨.newline, _⟩] =>
+      if open_ then joinDocstrings false (m ++ p) ps
+      else m :: [⟨.ident "pass", line⟩, ⟨.newline, line⟩] :: joinDocstrings false p ps
+    | _ => m :: joinDocstrings (takesDocstring p) p ps
+
 /-- The item `i`, a declaration of another file, as the joined program holds
 it: a struct with none of its members yet. -/
 def holdItem (i : Item) : Walk Held := do
@@ -57,7 +79,9 @@ def holdItem (i : Item) : Walk Held := do
   | true, opening :: _, closing :: _ =>
     let decorators := i.tokens.take (i.tokens.length - body.length)
     let (head, under) ← renameLines (some (joinedName (← get).mark r.number)) [] header
-    let members := joinDecorators (fileScopePieces 0 [] (block.drop 1).dropLast)
+    let members := match joinDecorators (fileScopePieces 0 [] (block.drop 1).dropLast) with
+      | [] => []
+      | m :: ms => joinDocstrings (takesDocstring m) m ms
     return {
       tokens := decorators ++ head ++ [opening], file := r, body := under
       conforms := header.any (·.tok == .sym "(")
@@ -80,7 +104,7 @@ def usedMembers : List Token → List Name
   | [] => []
 
 /-- Whether the program needs the member `m` of a struct, given what it
-uses, `used`, and the methods that traits require, `required`. -/
+uses, `used`, and the members that traits require, `required`. -/
 def needsMember (used : Name → Bool) (required : List Name) (conforms : Bool) (m : HeldMember) : Bool :=
   match m.name with
   | none => true
@@ -94,12 +118,13 @@ def needsMember (used : Name → Bool) (required : List Name) (conforms : Bool) 
 calls. -/
 def libraryRequired : List Name := ["write_to", "write_repr_to", "copy", "hash"]
 
-/-- The methods that the traits among the items `is` declare. -/
-def requiredMethods (is : List Item) : List Name :=
+/-- The methods and the constants that the traits among the items `is`
+declare. -/
+def requiredMembers (is : List Item) : List Name :=
   is.flatMap fun i => match i.form with
     | .declares .trait _ => (i.tokens.zip (i.tokens.drop 1)).filterMap fun (a, b) =>
       match a.tok, b.tok with
-      | .ident "def", .ident x => some x
+      | .ident "def", .ident x | .ident "comptime", .ident x => some x
       | _, _ => none
     | _ => []
 
