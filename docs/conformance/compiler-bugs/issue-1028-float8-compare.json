@@ -34,9 +34,9 @@
     "notes": "provisional, until the human has discussed it with Modular"
   },
   "nightly": {
-    "version": "1.4.0.dev2026121305",
-    "checked": "2026-12-22",
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
     "reproduces": true,
-    "result": "the pin, at -O0, -O1, -O3 and the default level; no newer nightly was run"
+    "result": "as on the pin, at the default level and with -O0 (run 51495674456 of `nightly-mojo.yml`, which ran the reproducer only). On the pin: at -O0, -O1, -O3 and the default level"
   }
 }
