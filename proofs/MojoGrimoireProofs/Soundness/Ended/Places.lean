@@ -20,8 +20,15 @@ def ExprOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' : Held} {e : 
 
 @[inherit_doc ExprOk]
 def ResultOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' : Held} {e : Expr} {s S : St}
-  {t T : Thunk (List Name)} (d st st' : Bool), expr q h e = some h' → Good s S → Scope s.store S.store h env →
-  Sim t T (evalResult q n env e d st) (fun N => evalResult (stripProgram q) N env (stripExpr e) d st') s S (RessQ h h' env s S)
+  {t T : Thunk (List Name)} (d D st st' : Bool), (d = true → ∀ p, stripExpr e ≠ .place p) → expr q h e = some h' → Good s S → Scope s.store S.store h env →
+  Sim t T (evalResult q n env e d st) (fun N => evalResult (stripProgram q) N env (stripExpr e) D st') s S (DropQ d D h h' env s S)
+
+omit [NoCopies q] in
+/-- The results of an expression that both runs keep. -/
+theorem ResultOk.kept {n : Nat} (Rs : ResultOk q n) {e : Expr} (st st' : Bool) (k : expr q h e = some h') (g : Good s S) (sc : Scope s.store S.store h env) :
+    Sim t T (evalResult q n env e false st) (fun N => evalResult (stripProgram q) N env (stripExpr e) false st') s S (RessQ h h' env s S) :=
+  (Rs false false st st' nofun k g sc).weaken fun _ _ _ _ _ ⟨_, _, w, e, e', a, b, f, m⟩ =>
+    ⟨w, by rw [e, a.2 rfl], by rw [e', b.2 rfl], f, m⟩
 
 @[inherit_doc ExprOk]
 def OperandOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' : Held} {e : Expr} {l : Option Late}
@@ -43,10 +50,10 @@ def calls (q : Program) (h : Held) (e : Expr) (pre post : List Place) : Option H
 
 @[inherit_doc ExprOk]
 def CallOk (q : Program) (n : Nat) : Prop := ∀ {env : Env} {h h' : Held} {e : Expr}
-  {pre early post : List Place} {s S : St} {t T : Thunk (List Name)} (d : Bool), calls q h e pre (early ++ post) = some h' →
+  {pre early post : List Place} {s S : St} {t T : Thunk (List Name)} (d D : Bool), calls q h e pre (early ++ post) = some h' →
   Good s S → Scope s.store S.store h env →
   Sim t T (evalCall q n env e pre early post d)
-    (fun N => evalCall (stripProgram q) N env (stripExpr e) [] [] [] d) s S (RessQ h h' env s S)
+    (fun N => evalCall (stripProgram q) N env (stripExpr e) [] [] [] D) s S (DropQ d D h h' env s S)
 
 /-- The value of a list literal, whose elements are the operands `es`. -/
 def literalOf (prog : Program) (n : Nat) (env : Env) (es : List Expr) (st : Bool) : EvalM Value := do
@@ -162,21 +169,25 @@ theorem simRead {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {x : Name} {g 
   exact Sim.apart (has.read f true).own (has'.read f true).det fun a st ⟨e, e'⟩ => by
     rw [e']; exact ⟨g, e, e ▸ f, m⟩
 
-/-- What the explicit run gives of a place with ends around it, where the other run only locates the place. -/
-abbrev SpotEnds (p : Place) (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun a A s' S' =>
-  ∃ x g b r w, Names q h p x g ∧ env.lookup x = some b ∧ Within r b ∧ a = .value w ∧ A = .ref r ∧ Has S'.store r w ∧
+/-- What the explicit run gives of a place with ends around it, where the other run only locates the place.
+A value that nothing uses (`d`) is gone. -/
+abbrev SpotEnds (p : Place) (d : Bool) (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun a A s' S' =>
+  ∃ x g b r w, Names q h p x g ∧ env.lookup x = some b ∧ Within r b ∧ a = .value (cond d .none w) ∧ A = .ref r ∧ Has S'.store r w ∧
     Flat w ∧ Moves h h' env s.store S.store s'.store S'.store
 
 /-- A place with ends around it, whose value the explicit run reads after the ends `pre`. -/
 theorem simEnds {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early post : List Place}
     (acc : expr q h (.withDrops (.place p) pre early post) = some h') (good : Good s S) (sc : Scope s.store S.store h env)
-    (m : Nat) (ev : Evaluators) :
+    (m : Nat) (ev : Evaluators) (d : Bool) :
     Sim t T (do
       let r ← placeResult q n env p
       dropAll q m env pre
       let v ← (do copied q m ev (← r.read) : EvalM Value)
+      let v ← match (if d then some (destroy q m) else none : Option (Value → EvalM Unit)) with
+        | some destroy => do destroy v; Pure.pure .none
+        | none => Pure.pure v
       dropAll q m env (early ++ post)
-      Pure.pure (Result.value v)) (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p h h' env s S) := by
+      Pure.pure (Result.value v)) (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p d h h' env s S) := by
   obtain ⟨x, g, g', is, k, ds, k', ds', -⟩ := place_ends acc
   refine (simPlace E is k good sc).thenLeft fun a A s' S' good ⟨b, r, w, look, _, wi, e, e', has, has', f, mv⟩ => ?_
   subst e e'
@@ -188,14 +199,22 @@ theorem simEnds {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early pos
   refine (sureCopied (S := { s' with store := st }) _ _ _ _).own.and fun v' st' ⟨e, e'⟩ => ?_
   subst e
   cases (congrArg St.store e' : st' = st)
-  refine (ownDropAll (s := { s' with store := st }) f₁.scope ds' m).and fun _ st f₂ => ?_
-  have f₃ := f₁.trans f₂
-  exact .pure ⟨f₃.good good rfl rfl, x, g, b, r, v', is, look, wi, rfl, rfl, has', f, mv.trans f₃.moves⟩
+  have rest : Own t (do dropAll q m env (early ++ post); Pure.pure (Result.value (cond d .none v'))) { s' with store := st } fun a s'' =>
+      Good s'' S' ∧ SpotEnds (q := q) p d h h' env s S a (.ref r) s'' S' := by
+    refine (ownDropAll (s := { s' with store := st }) f₁.scope ds' m).and fun _ st f₂ => ?_
+    have f₃ := f₁.trans f₂
+    exact .pure ⟨f₃.good good rfl rfl, x, g, b, r, v', is, look, wi, rfl, rfl, has', f, mv.trans f₃.moves⟩
+  cases d with
+  | false => exact rest
+  | true =>
+    refine (f.ownDestroy q m).and fun _ st' e => ?_
+    cases (congrArg St.store e : st' = st)
+    exact rest
 
 omit [NoCopies q] in
 /-- The other run reads the place that it located. -/
 theorem SpotEnds.read {x : EvalM Result} {p : Place}
-    (sim : Sim t T x (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p h h' env s S)) :
+    (sim : Sim t T x (fun N => placeResult (stripProgram q) N env (stripPlace p)) s S (SpotEnds (q := q) p false h h' env s S)) :
     Sim t T x (fun N => readAt (stripProgram q) N env (stripPlace p)) s S (ResQ h h' env s S) := by
   have := sim.bind (f := Pure.pure) (g := fun _ r => r.read) (Q' := ResQ h h' env s S)
     fun a A s' S' g ⟨_, _, _, r, w, _, _, _, e, e', has, f, m⟩ => by

@@ -25,6 +25,7 @@ theorem PlainValue.unmade {e : Expr} (plain : PlainValue e) (y : Name) : e.unmad
   unfold Expr.unmade?
   split
   · exact absurd rfl (plain.kept _ _ _ _)
+  · exact absurd rfl (plain.kept _ _ _ _)
   · rfl
 
 /-- A declaration of a value that the program writes runs as written. -/
@@ -92,6 +93,7 @@ theorem standing_same (prog : Program) (env : Env) : ∀ (n : Nat) (e : Expr),
       cases e with
       | withDrops op pre early post => exact absurd rfl (kept _ _ _ _)
       | list t es => exact absurd rfl (single _ _)
+      | listInit t es => rcases es with _ | ⟨_, _ | _⟩ <;> first | with_reducible rfl | simp only [again] | rfl
       | _ => first | with_reducible rfl | simp only [again] | rfl
 
 /-- A value that is no literal is evaluated the same way where a literal

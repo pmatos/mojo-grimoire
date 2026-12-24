@@ -123,6 +123,18 @@ abbrev ResQ (h h' : Held) (env : Env) (s S : St) : Post Result Value := fun r w 
 abbrev RessQ (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun r r' s' S' =>
   ∃ w, r = .value w ∧ r' = .value w ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store
 
+/-- What is left of the result `w` when it dies at once if `d`: a value with no parts. -/
+def Stays (d : Bool) (v w : Value) : Prop := Flat v ∧ (d = false → v = w)
+
+theorem Stays.same {d : Bool} {w : Value} (f : Flat w) : Stays d w w := ⟨f, fun _ => rfl⟩
+
+theorem Stays.dropped {d : Bool} {w : Value} (f : Flat w) : Stays d (if d then .none else w) w := by
+  cases d <;> simp [Stays, Flat, f]
+
+/-- What each run gives where it may drop the result at once: the explicit run if `d`, the other if `D`. -/
+abbrev DropQ (d D : Bool) (h h' : Held) (env : Env) (s S : St) : Post Result Result := fun r r' s' S' =>
+  ∃ v v' w, r = .value v ∧ r' = .value v' ∧ Stays d v w ∧ Stays D v' w ∧ Flat w ∧ Moves h h' env s.store S.store s'.store S'.store
+
 /-- What an operand gives. -/
 abbrev OpQ (l : Option Late) (h h' : Held) (env : Env) (s S : St) : Post Operand Operand := fun o O s' S' =>
   Pair s'.store S'.store h' env l o O ∧ Moves h h' env s.store S.store s'.store S'.store
@@ -165,7 +177,7 @@ theorem ends_read {p : Program} {x : Name} {pre early post : List Place}
 
 theorem ownVarBody {p : Program} (sc : Scope s.store S.store h env) {x : Name} {pre early post : List Place}
     (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') {b : Binding} (at1 : At1 S.store env x b v)
-    (n : Nat) (d st : Bool) : ∃ X, evalResult prog (n + 1) env (.withDrops (.place (.var x)) pre early post) d st = nested 1 X ∧
+    (n : Nat) (st : Bool) : ∃ X, evalResult prog (n + 1) env (.withDrops (.place (.var x)) pre early post) false st = nested 1 X ∧
       Own t X s fun w s' => w = .value v ∧ Fewer h h' env S.store s.store s'.store := by
   obtain ⟨m, k⟩ := expr_ends k
   refine ⟨_, by simp only [evalResult, ends_transfer m]; rfl, ?_⟩
@@ -174,12 +186,12 @@ theorem ownVarBody {p : Program} (sc : Scope s.store S.store h env) {x : Name} {
 
 theorem ownVarEnds {p : Program} (sc : Scope s.store S.store h env) {x : Name} {pre early post : List Place}
     (k : expr p h (.withDrops (.place (.var x)) pre early post) = some h') {b : Binding} (at1 : At1 S.store env x b v)
-    (n : Nat) (d st : Bool) : Own t (evalResult prog n env (.withDrops (.place (.var x)) pre early post) d st) s
+    (n : Nat) (st : Bool) : Own t (evalResult prog n env (.withDrops (.place (.var x)) pre early post) false st) s
       fun w s' => w = .value v ∧ Fewer h h' env S.store s.store s'.store := by
   cases n with
   | zero => exact Own.fuel
   | succ n =>
-  obtain ⟨X, e, own⟩ := ownVarBody (prog := prog) (t := t) sc k at1 n d st
+  obtain ⟨X, e, own⟩ := ownVarBody (prog := prog) (t := t) sc k at1 n st
   rw [e]
   exact Own.nested 1 own
 
