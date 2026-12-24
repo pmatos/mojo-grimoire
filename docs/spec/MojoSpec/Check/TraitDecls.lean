@@ -52,7 +52,7 @@ changes or owns it, never the reverse. A default value does not make an
 extra parameter optional.
 :::
 
-:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.preludeRequirement.preludeMethods MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
@@ -90,8 +90,6 @@ MojoGrimoire.Check.convFits 12371108438776378521
 MojoGrimoire.Check.fitsRequirement 10987225221619663724
 
 MojoGrimoire.Check.preludeRequirement 14480355705907997331
-
-MojoGrimoire.Check.preludeRequirement.preludeMethods 2312304404468128606
 
 MojoGrimoire.Check.unmetTrait 12586680189529407596
 

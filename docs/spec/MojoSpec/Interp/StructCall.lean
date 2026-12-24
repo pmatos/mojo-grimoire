@@ -72,7 +72,8 @@ store, in these cases:
   `a = f(a)`, in `a = f(a^)`, and for every element of a list, or other
   values die between that operation and the store (`heldAtTop`);
 - that operation is a call that may raise (`raisesAtTop`), so that $`p` is
-  written only when there is a value for it.
+  written only when there is a value for it. The call of `__next__` that a loop
+  makes for its next element is none of these (`isNextElement`).
 
 A call that returns a reference makes no value (`refersAtTop`): the copy of
 what it refers to is made once the call is done. So neither case holds for it
@@ -167,13 +168,13 @@ MojoGrimoire.Interp.movedFrom 7547423013609794865
 
 MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 12239546744382991548
+MojoGrimoire.Interp.methodCallWith 15071146464433632642
 
 MojoGrimoire.Interp.heldAtTop 8383093634292865755
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 360229673276892241
+MojoGrimoire.Interp.storeMoved 6533987509830739437
 
 MojoGrimoire.Interp.storeSelf 6033724966122723984
 

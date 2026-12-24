@@ -48,7 +48,7 @@ MojoGrimoire.Parse.TyEnv.libraryCopy 570239164931891390
 
 MojoGrimoire.Parse.writtenType? 10782392706475893913
 
-MojoGrimoire.Parse.ofBareType 6312949218274138670
+MojoGrimoire.Parse.ofBareType 17629240878167589993
 
 MojoGrimoire.Parse.unmoved 15509610509155120455
 ```

@@ -214,7 +214,7 @@ MojoGrimoire.Check.sliceOn 15613469117265028076
 
 MojoGrimoire.Check.contiguousMethod 14371442504336860805
 
-MojoGrimoire.Check.holdsCompared 8006664917358206604
+MojoGrimoire.Check.holdsCompared 970140086634946424
 
 MojoGrimoire.Check.listEquality? 12654575975683306315
 ```

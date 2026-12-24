@@ -22,8 +22,6 @@ A number of lanes of the type `SIMDLength` makes no value of the running program
 here, and a `DType` makes one of the struct `DType`.
 :::
 
-:::
-
 :::readable MojoGrimoire.Comptime.bracketChecks
 *Rule: types in the brackets of a call.* A type there that holds values of a
 struct, such as `Optional[S]`, `List[S]` or `Tuple[S, Int]`, needs what `S` holds,

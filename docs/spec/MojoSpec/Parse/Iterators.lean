@@ -106,7 +106,7 @@ MojoGrimoire.Parse.reversingMethod 903202648463551642
 
 MojoGrimoire.Parse.typedArgument 11543560207119734629
 
-MojoGrimoire.Parse.TyEnv.valueLoop 5679065238119333826
+MojoGrimoire.Parse.TyEnv.valueLoop 2683457437546544407
 
 MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
@@ -126,7 +126,7 @@ MojoGrimoire.Parse.TyEnv.sharedPlace? 17361598562592137377
 
 MojoGrimoire.Parse.TyEnv.walkable 2657024058965550292
 
-MojoGrimoire.Parse.TyEnv.bindable 2467863197167071532
+MojoGrimoire.Parse.TyEnv.bindable 8941681142615342199
 
 MojoGrimoire.Parse.namedElement 15175936285368971068
 

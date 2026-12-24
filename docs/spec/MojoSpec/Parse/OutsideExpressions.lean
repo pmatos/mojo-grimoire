@@ -154,9 +154,9 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 1440784085636019750
+MojoGrimoire.Parse.Place.typedOutside 18108224114434748668
 
-MojoGrimoire.Parse.Expr.typedOutside 7861360021222669410
+MojoGrimoire.Parse.Expr.typedOutside 1525018438239674570
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 

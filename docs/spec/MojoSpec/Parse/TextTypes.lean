@@ -14,6 +14,7 @@ open MojoSpecSite
 *Definition: `StaticString`.* A `StaticString` is a value that can be copied without
 being asked for, compared, hashed and written, and `StaticString()` is empty. The
 language orders two of them by `<`, but the type is not `Comparable`. A write gives its text.
+`__int__` and `__float__` read it as a number, and raise when it is none.
 :::
 
 :::readable MojoGrimoire.Parse.codepointSource MojoGrimoire.Parse.codepointDecl
@@ -31,7 +32,7 @@ write of it reads, so a later change of a hole's variable shows.
 
 ```pins
 
-MojoGrimoire.Parse.staticSource 6205890621797777148
+MojoGrimoire.Parse.staticSource 3343061044290943590
 
 MojoGrimoire.Parse.staticDecl 16688951777459488098
 

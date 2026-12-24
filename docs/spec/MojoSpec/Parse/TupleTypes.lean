@@ -118,7 +118,7 @@ MojoGrimoire.Parse.tupleComparison 7677090338647023350
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 14757598499523207392
+MojoGrimoire.Parse.structText 5778380375522469913
 
 MojoGrimoire.Parse.argumentText 6764655002317384077
 
