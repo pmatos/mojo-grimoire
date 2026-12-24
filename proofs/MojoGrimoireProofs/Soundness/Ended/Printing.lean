@@ -76,7 +76,7 @@ theorem shownPart_eq (o : Operand) : ∃ made : Option Bool, ∀ load : Operand 
 
 /-- An operand of `print` is read alike in both runs. -/
 theorem simPart {l : Option Late} {o O : Operand} {g : Held} (good : Good s S) (sc : Scope s.store S.store h env)
-    (p : Pair S.store g env l o O) (k : afterLoad l h = some h') (n : Nat) :
+    (p : Pair s.store S.store g env l o O) (k : afterLoad l h = some h') (n : Nat) :
     Sim t T (shownPart (loadOperand q n env) (.inr o)) (fun N => shownPart (loadOperand prog N env) (.inr O)) s S fun a A s' S' =>
       (∃ w, Flat w ∧ Shows a w ∧ Shows A w) ∧ S' = S ∧ Fewer h h' env S.store s.store s'.store := by
   obtain ⟨made, left⟩ := shownPart_eq o

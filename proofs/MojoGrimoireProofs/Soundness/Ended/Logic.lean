@@ -53,18 +53,18 @@ theorem logicWith_eq {prog : Program} {operand : Expr → EvalM Operand} {force 
       | (simp [Flat] at f; done)
       | simp only [pure_bind, due, settle, bind_assoc, Bool.false_eq_true, ite_false]
 
-theorem held_join {l : Nat} : ∀ {env : Env} {a b : Held}, a.map (·.1) = b.map (·.1) → l ∈ held (join a b) env →
+theorem held_join {l : Nat} : ∀ {env : Env} {a b : Held}, Ended.names a = Ended.names b → l ∈ held (join a b) env →
     l ∈ held a env ∧ l ∈ held b env
   | [], a, b, _, m => by cases a <;> cases b <;> simp [held] at m
   | (x, d) :: env, [], b, e, m => by cases b <;> simp_all [join, held]
-  | (x, d) :: env, _ :: _, [], e, m => by simp at e
+  | (x, d) :: env, _ :: _, [], e, m => by simp [Ended.names] at e
   | (x, d) :: env, (y, c) :: a, (z, c') :: b, e, m => by
-    simp only [List.map_cons, List.cons.injEq] at e
+    simp only [Ended.names, List.map_cons, List.cons.injEq] at e
     simp only [join, List.zipWith_cons_cons, held] at m ⊢
     split at m
     · rename_i mark
       simp only [mark, ite_true]
-      exact held_join (a := (y, c) :: a) (b := (z, c') :: b) (by simp [e]) m
+      exact held_join (a := (y, c) :: a) (b := (z, c') :: b) (by simp [Ended.names, e]) m
     · rename_i var
       simp only [var, ite_false, List.mem_append] at m ⊢
       rcases m with m | m
@@ -77,7 +77,7 @@ theorem held_join {l : Nat} : ∀ {env : Env} {a b : Held}, a.map (·.1) = b.map
       · have := held_join e.2 m
         exact ⟨.inr this.1, .inr this.2⟩
 
-theorem joined_some {a b g : Held} (k : joined a b = some g) : g = join a b ∧ a.map (·.1) = b.map (·.1) := by
+theorem joined_some {a b g : Held} (k : joined a b = some g) : g = join a b ∧ Ended.names a = Ended.names b := by
   unfold joined at k
   split at k
   · rename_i e; cases k; exact ⟨rfl, e⟩
@@ -209,7 +209,8 @@ theorem logicStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ∀ m < n, Resul
     simp only [afterLoad, Late.load, Option.bind_eq_bind, Option.bind_eq_some_iff, Ended.drops, List.foldlM_nil, Option.pure_def,
       Option.some.injEq] at kl
     obtain ⟨g₂, k, rfl⟩ := kl
-    obtain ⟨rfl, k⟩ := read_some k
+    obtain ⟨rfl, k⟩ := reads_some k
+    obtain ⟨is, k⟩ := is.seen k
     rw [stripExpr]
     refine Sim.bind (Q := fun o O s' S' => ∃ r w, o = .loc r ∧ O = .loc r ∧ Has s'.store r w ∧ Has S'.store r w ∧ Flat w ∧
       Moves h g₂ env s.store S.store s'.store S'.store) ?_ fun o O s₁ S₁ g₁ ⟨r, w, e, e', has, has', f, m⟩ => ?_
@@ -218,9 +219,8 @@ theorem logicStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ∀ m < n, Resul
       | zero => exact .fuel
       | succ n =>
       simp only [evalOperand_place]
-      refine Sim.nested 1 1 ((simLocate (fun m hm => E m (by omega)) is g sc).bind fun a A s' S' g ⟨b, r, _, _, _, e, e', val, m⟩ => ?_)
+      refine Sim.nested 1 1 ((simSight (fun m hm => E m (by omega)) is k g sc).bind fun a A s' S' g ⟨b, r, w, _, _, e, e', has, has', f, m⟩ => ?_)
       subst e e'
-      obtain ⟨w, has, has', f⟩ := val k
       exact .pure g ⟨r, w, rfl, rfl, has, has', f, m⟩
     subst e e'
     obtain ⟨r₁, e, e₁⟩ := loc r
@@ -281,7 +281,7 @@ theorem logicStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m) (Rs : ∀ m < n, Resul
       refine Sim.bindRight (detAlloc _).det ?_
       rw [e', e]
       refine ((settleSim (s₁ := s₁.spare) (S₁ := S₁.spare) (E (n + 1) (Nat.le_refl _)) kd f (detTakeSpare f).own
-        (detTakeSpare f).det ?_ ?_ way (g₁.push f.plain f.plain) g₁.spare
+        (detTakeSpare f).det ?_ ?_ way (g₁.push (fun _ => f.plain) fun _ => f.plain) g₁.spare
         (spare_moves g₁ m.scope).scope)).weaken fun a b s' S' _ ⟨e, f, m'⟩ =>
           ⟨e, f, (m.trans (spare_moves g₁ m.scope)).trans m'⟩
       · refine (detTakeSpare f).own.and fun w st ⟨e, e'⟩ => ?_
