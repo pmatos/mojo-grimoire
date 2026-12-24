@@ -182,4 +182,6 @@ MojoGrimoire.Elab.stripExpr_clearEarly 9085040476002626549
 MojoGrimoire.Elab.stripExpr_ite_clearEarly 9621261796138962849
 
 MojoGrimoire.Elab.stripBlock_wayCopies 11264974393443538444
+
+MojoGrimoire.Elab.stripExpr_dropsLast 90115523713909967
 ```

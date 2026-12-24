@@ -144,7 +144,7 @@ theorem elabBody_live (prog : Program) (sl : Slots) (env : TyEnv) (params : List
         !(declared.any fun p => (splitPlace p).1 == (splitPlace q).1)
       let owned := sl.result ++ orphans ++ owned
       let paramsAndParts := orphans ++ params.flatMap fun p => p :: sl.partsIn p
-      let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body⟩ body sl.kept
+      let block := elabBlockLive ⟨prog, sl, owned, env, paramsAndParts, false, [], false, declaredAgain body, false⟩ body sl.kept
       drops owned (diff (params ++ entry) block.1) ++ block.2 := by
   simp only [elabBody]
   have h := fun ctx => elabBlockTree_live (A := sl.kept) (A' := sl.kept) ctx body (SameMembers.refl _)

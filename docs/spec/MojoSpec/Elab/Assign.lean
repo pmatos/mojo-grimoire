@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 An assignment evaluates the indices of its target, then its value, and
 stores the value; the drops that end a statement follow it.
 
-:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
+:::readable MojoGrimoire.Elab.topOperands MojoGrimoire.Elab.topDirect MojoGrimoire.Elab.topPlaces MojoGrimoire.Elab.topReads MojoGrimoire.Elab.topDrops MojoGrimoire.Elab.readsPointee MojoGrimoire.Elab.mayRefer MojoGrimoire.Elab.copiesLast MojoGrimoire.Elab.storeSplit MojoGrimoire.Elab.replacesField MojoGrimoire.Elab.dropsLast MojoGrimoire.Elab.beforeStore MojoGrimoire.Elab.keptSlots MojoGrimoire.Elab.storedSlots MojoGrimoire.Elab.dropGroups MojoGrimoire.Elab.dropsAfter MojoGrimoire.Elab.lateIndexSlots MojoGrimoire.Elab.topEarly MojoGrimoire.Elab.clearEarly MojoGrimoire.Elab.oldKept MojoGrimoire.Elab.elabAssignWith MojoGrimoire.Elab.elabAssign
 *Definition: assignments.* In $`p = e`, the indices of $`p` are evaluated
 before $`e`, and a value whose last use is one of them dies there, before
 the value. An index into an $`\mathsf{Int}`, which the setter
@@ -110,7 +110,13 @@ reference may refer to must live until then:
   (`mayRefer`), the copy is made first, apart from $`p`. Then all that the
   reference may refer to and that is used last dies, the old value of $`p`
   among it, and the copy moves into $`p`. So `a = either(b, a)` copies, then
-  destroys the old $`a` and $`b`, the last declared first.
+  destroys the old $`a` and $`b`, the last declared first;
+- when the reference may refer to $`p` and the copy only copies bits
+  (`copiesLast`), the store makes the copy last, in $`p` itself. The values
+  that the reference cannot refer to and that were declared after $`p` die
+  first, then the old value of $`p`. All others die after the store. So
+  `a = either(b, a)` destroys the old $`a`, copies $`b` and then destroys
+  $`b`, in whichever order the two were declared.
 
 When the statement may raise, the old value of $`p` must outlive $`e` if any
 part of it is still read where the error goes (`oldKept`): $`p` then keeps it.
@@ -141,7 +147,7 @@ MojoGrimoire.Elab.topReads 10586522573058088970
 
 MojoGrimoire.Elab.topDrops 14128727219849332156
 
-MojoGrimoire.Elab.storeSplit 11337248465266839298
+MojoGrimoire.Elab.storeSplit 10897615422548507628
 
 MojoGrimoire.Elab.beforeStore 5838444273762088771
 
@@ -151,7 +157,7 @@ MojoGrimoire.Elab.dropsAfter 7243756097705669432
 
 MojoGrimoire.Elab.oldKept 12232253906782848437
 
-MojoGrimoire.Elab.elabAssignWith 18176711292706122449
+MojoGrimoire.Elab.elabAssignWith 6206716137056977451
 
 MojoGrimoire.Elab.elabAssign 10561204056110601240
 
@@ -167,4 +173,10 @@ MojoGrimoire.Elab.clearEarly 7790957344425519749
 
 MojoGrimoire.Elab.readsPointee 15594823945673659468
 
+
+MojoGrimoire.Elab.mayRefer 4409813556330097546
+
+MojoGrimoire.Elab.replacesField 2953605196572823143
+
+MojoGrimoire.Elab.dropsLast 5049577415066682620
 ```

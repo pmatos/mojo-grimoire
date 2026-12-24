@@ -16,7 +16,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Elab.stripExpr_endAt MojoGrimoire.Elab.stripExpr_endIn MojoGrimoire.Elab.stripExprs_endInArgs MojoGrimoire.Elab.stripPlace_endInPlace MojoGrimoire.Elab.stripExpr_keepingOld MojoGrimoire.Elab.stripExpr_endBeforeStore
+:::readable MojoGrimoire.Elab.stripExpr_endAt MojoGrimoire.Elab.stripExpr_endIn MojoGrimoire.Elab.stripExprs_endInArgs MojoGrimoire.Elab.stripPlace_endInPlace MojoGrimoire.Elab.stripExpr_keepingOld MojoGrimoire.Elab.stripExpr_sparingOld MojoGrimoire.Elab.stripExpr_endBeforeStore
 *Lemma: expressions.* Ending values inside an expression changes none of its
 operations: with the destructions erased, it is the same expression. The proof
 is by mutual induction on expressions, lists of them and places.

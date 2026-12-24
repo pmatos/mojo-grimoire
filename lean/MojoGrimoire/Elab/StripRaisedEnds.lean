@@ -130,6 +130,13 @@ theorem stripExpr_keepingOld (p : Place) (e : Expr) : stripExpr (keepingOld p e)
   unfold keepingOld
   split <;> simp [stripExpr]
 
+theorem stripExpr_sparingOld (p : Place) (e : Expr) : stripExpr (sparingOld p e) = stripExpr e := by
+  unfold sparingOld
+  repeat' split
+  all_goals first
+    | rfl
+    | (dsimp only; split <;> simp [stripExpr])
+
 theorem stripExpr_endBeforeStore (p : Place) (ds : List Place) (e : Expr) :
     stripExpr (endBeforeStore p ds e) = stripExpr e := by
   unfold endBeforeStore
@@ -145,7 +152,7 @@ theorem stripStmt_endStmt (st : Standing) (ds : List Place) (old : Bool) (s : St
   case h_7 =>
     dsimp only
     repeat' split
-    all_goals simp [stripStmt, Flat.simple, stripExpr_endIn, stripPlace_endInPlace, stripExpr_endBeforeStore]
+    all_goals simp [stripStmt, Flat.simple, stripExpr_endIn, stripPlace_endInPlace, stripExpr_endBeforeStore, stripExpr_sparingOld]
   all_goals
     repeat' split
     all_goals simp [stripStmt, Flat.simple, stripExpr_endIn, stripExprs_endInArgs]

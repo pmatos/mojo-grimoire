@@ -49,7 +49,6 @@
     "fixed-arrays/il_set": 2060,
     "fixed-arrays/il_tuple": 2060,
     "fixed-arrays/il_var_int": 2060,
-    "fixed-arrays/ow_ar_default_gen": 2060,
     "fixed-arrays/ow_ar_default_nested": 2060,
     "fixed-arrays/ow_ar_fw_order": 2060,
     "fixed-arrays/ow_ar_iter_break": 2060,

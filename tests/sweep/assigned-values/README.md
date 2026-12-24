@@ -86,6 +86,14 @@ it.
    `var a = f(z, y)` have the same two groups (`rr_h_disc`, `rr_h_declu`), and so
    has an element of a list literal (`rr_j_*`). A call that is a statement of its
    own reads no reference: there all die in one order (`rr_k_x_*`).
+   A type whose copy copies bits, with no copy initializer and not passed in
+   registers, differs when `p` is part of what the reference may refer to. The
+   copy is then made last, in `p`, with no move: first die the values declared
+   after `p` that the reference cannot refer to, then the old `p`, and after the
+   copy all the others (`rb_g_ay_*`, `rb_g_m_two_l`, `rb_i_fA*`, `rb_i_eA*`). If
+   the reference does refer to `p`, as in `x = same(x)`, the compiled program
+   so copies a value that is destroyed already, and prints another number on
+   each run: a compiler bug (D-0012). No probe records that.
 
 80 random programs with such assignments to variables, fields and elements,
 in branches, loops and `mut` parameters, gave rules 5 and 7. Before
@@ -111,10 +119,12 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
 - `rr_*`: a call that returns a reference, with the structs and functions of
   `refs.template`: `W` prints no moves, `Q` is register-passable and `M` prints
   its copies and moves. `mh(z, x)` refers to `z`, and `m2(z, x)` to either.
+- `rb_*`: the same programs with types whose copy copies bits
+  (`bits.template`).
 
 ## Status
 
-The model agrees with 395 of the 403 probes. The other 8 are in
+The model agrees with 522 of the 530 probes. The other 8 are in
 `behind.json`, by cause:
 
 - Rule 4, the last use of `p` as the argument of a `var` parameter: the model

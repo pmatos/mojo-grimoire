@@ -128,6 +128,14 @@ theorem mayRefer_exits (p : Place) (e : Expr) : mayRefer (ctx.withExits x) p e =
   simp only [mayRefer, withExits_sl, refPlaces_exits]
   rfl
 
+theorem copiesLast_exits (p : Place) (e : Expr) :
+    copiesLast (ctx.withExits x) p e = copiesLast ctx p e := by
+  simp only [copiesLast, mayRefer_exits]
+  rfl
+
+theorem stored_exits (last : Bool) (e : Expr) :
+    (ctx.withExits x).stored last e = (ctx.stored last e).withExits x := rfl
+
 theorem replacesField_exits (p : Place) (e : Expr) :
     replacesField (ctx.withExits x) p e = replacesField ctx p e := by
   simp only [replacesField, mayRefer_exits, withExits_sl]
@@ -135,7 +143,7 @@ theorem replacesField_exits (p : Place) (e : Expr) :
 
 theorem storeSplit_exits (p : Place) (e e' : Expr) (d : List Place) :
     storeSplit (ctx.withExits x) p e e' d = storeSplit ctx p e e' d := by
-  simp only [storeSplit, topDirect, topReads, mayRefer_exits, withExits_sl, locSlots_exits, refPlaces_exits]
+  simp only [storeSplit, topDirect, topReads, copiesLast_exits, mayRefer_exits, withExits_sl, locSlots_exits, refPlaces_exits]
   rfl
 
 theorem lateIndexSlots_exits (g : Bool) (p : Place) :
@@ -146,7 +154,8 @@ theorem lateIndexSlots_exits (g : Bool) (p : Place) :
 
 theorem elabAssignWith_exits (old : List Place) (p : Place) (e : Expr) (after : List Place) :
     elabAssignWith (ctx.withExits x) old p e after = elabAssignWith ctx old p e after := by
-  simp only [elabAssignWith, mayRefer_exits, replacesField_exits, lateIndexSlots_exits, storeSplit_exits, buildInPlace_exits, buildPlaces_exits, valueOf_exits, elabExpr_exits, elabPlace_exits,
+  simp only [elabAssignWith, copiesLast_exits, mayRefer_exits, replacesField_exits, lateIndexSlots_exits,
+    storeSplit_exits, buildInPlace_exits, buildPlaces_exits, stored_exits, elabExpr_exits, elabPlace_exits,
     storedSlots_exits, keptSlots_exits, consumedIn_exits, consumedIndex_exits, partlyMoved_exits, withExits_sl,
     uses_exits, locSlots_exits, dying_exits, moves_exits]
   rfl

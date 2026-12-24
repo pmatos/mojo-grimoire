@@ -45,9 +45,11 @@ def buildsResult (prog : Program) : Expr → Bool
   | _ => false
 
 /-- The statements `rest` without the destruction of the variable or field `y`,
-if it is among the destructions that they start with. -/
+if it is among the destructions that they start with. One that checks whether
+`y` still has a value, since an error may have left it none, counts too. -/
 def withoutDrop (y : Place) : List Stmt → Option (List Stmt)
   | .drop p :: rest => if p == y then some rest else (withoutDrop y rest).map (.drop p :: ·)
+  | .dropIfPresent p :: rest => if p == y then some rest else (withoutDrop y rest).map (.dropIfPresent p :: ·)
   | _ => none
 
 /-- Whether `e` copies through a pointer that may point to the variable `y`
@@ -92,13 +94,14 @@ theorem stripBlock_withoutDrop {y : Place} {rest rest' : List Stmt} (h : without
   | cons s rest ih =>
     unfold withoutDrop at h
     split at h
-    · rename_i p tail eq
-      cases eq
-      split at h
-      · cases h
-        simp [stripBlock, stripStmt]
-      · obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
-        simp [stripBlock, ih hm]
+    iterate 2
+      · rename_i p tail eq
+        cases eq
+        split at h
+        · cases h
+          simp [stripBlock, stripStmt]
+        · obtain ⟨mid, hm, rfl⟩ := Option.map_eq_some_iff.mp h
+          simp [stripBlock, ih hm]
     · cases h
 
 /-- A copy that is not made erases to the copy. -/

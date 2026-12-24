@@ -69,6 +69,12 @@ the place `p`, to a part of it, or to what holds it. -/
 def mayRefer (ctx : Ctx) (p : Place) (e : Expr) : Bool :=
   returnsRef ctx.prog ctx.env e && (refPlaces ctx.prog ctx.sl ctx.env e).any (overlaps p ·.place)
 
+/-- Whether the assignment `p = e` makes a bit copy (`bitCopied`) through a
+reference that may point to `p`: the store then makes the copy, after the old
+value of `p` and all that `e` last uses have died. -/
+def copiesLast (ctx : Ctx) (p : Place) (e : Expr) : Bool :=
+  mayRefer ctx p e && (placeTyOf ctx.prog ctx.env p).any (bitCopied ctx.prog)
+
 /-- The slots of `d` that die before the store, in the order of `owned`,
 when the value of `e` waits until they have died: the top operation of `e`
 reads the old value of `p` where it is (#252), directly or, for a slot,
@@ -83,7 +89,7 @@ def storeSplit (ctx : Ctx) (p : Place) (e e' : Expr) (d : List Place) : Option (
     if ctx.owned.contains x then d.filter (ctx.owned.takeWhile (· != x)).contains else []
   let raising := raisesAtTop ctx.prog (placeTyOf ctx.prog ctx.env) e
   let waits := (locSlots ctx.prog ctx.sl ctx.env e).isEmpty
-  let copied := returnsRef ctx.prog ctx.env e
+  let copied := returnsRef ctx.prog ctx.env e && !copiesLast ctx p e
   if ctx.sl.isSlot p then
     if raising && waits then some d
     else if !(topReads ctx e).any (overlaps p) then none
@@ -236,7 +242,7 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
   let valueUses := if defer then union (diff (uses sl e) (diff loads read)) (storedSlots ctx e)
     else uses sl e
   let (q, pending) := elabPlace ctx p (union after (union valueUses read)) defer
-  let e' := elabExpr (ctx.valueOf e) true e (union live old)
+  let e' := elabExpr (ctx.stored (copiesLast ctx p e) e) true e (union live old)
   let atStore := if splitPlace.indexed p && (buildPlaces ctx e).isSome then topEarly e'.out else []
   let gone := diff e'.dropped atStore ++ consumedIn ctx e ++ consumedIndex ctx p ++ placeDrops q
   let out := dropsLast (if replacesField ctx p e then [p] else [])
@@ -254,7 +260,7 @@ def elabAssignWith (ctx : Ctx) (old : List Place) (p : Place) (e : Expr) (after 
   let through := (sl.aliases.lookup x).isSome || readsPointee ctx e
   match (storeSplit ctx p e e'.out d).map fun pre =>
       if through then pre.filter fun r => !dead.any (belowPlace · r)
-      else if mayRefer ctx p e then pre else diff pre (locSlots ctx.prog sl ctx.env e) with
+      else if mayRefer ctx p e && !copiesLast ctx p e then pre else diff pre (locSlots ctx.prog sl ctx.env e) with
   | none =>
     .assign q out :: dropsAfter ctx (if stored || !returned.isEmpty then kept else []) dead guarded
   | some pre =>

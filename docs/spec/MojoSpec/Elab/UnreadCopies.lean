@@ -17,7 +17,9 @@ reference, or the element that a loop over a borrowed list or array visits.
 When the variable or the field dies right after it, and is not the place that it copies,
 no copy is made: no copy initializer
 runs, and no destructor for what it would fill. A field dies there when it is
-assigned again before anything reads it. A copy that copies the bits of a
+assigned again before anything reads it. The rule is the same where the
+destruction first checks whether the variable still has a value, as after an
+assignment whose call may raise. A copy that copies the bits of a
 type that is not register-passable is made all the same, and so is the copy of
 the target of a pointer into the variable that the pointer may point to. So is
 a copy through a reference that may refer to the old value of what it fills
@@ -49,7 +51,7 @@ written.
 
 MojoGrimoire.Elab.withoutDrop 10414209607099599298
 
-MojoGrimoire.Elab.unmadeCopy 15312474502327580528
+MojoGrimoire.Elab.unmadeCopy 9383496847890614075
 
 MojoGrimoire.Elab.buildsResult 14913858742215203027
 
@@ -58,4 +60,6 @@ MojoGrimoire.Elab.stripBlock_withoutDrop 10482088379847646443
 MojoGrimoire.Elab.stripBlock_unmadeCopy 13988976940392890788
 
 MojoGrimoire.Elab.copiesItself 16734709289272506187
+
+MojoGrimoire.Elab.outlivesCopy 18165137722714255944
 ```

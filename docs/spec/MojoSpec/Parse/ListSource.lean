@@ -84,4 +84,6 @@ MojoGrimoire.Parse.repeatSource 2596425042945721333
 MojoGrimoire.Parse.findSource 2410824155812231024
 
 MojoGrimoire.Parse.eachSource 4833745432519421357
+
+MojoGrimoire.Parse.madeArraySource 7216008883491795324
 ```

@@ -164,6 +164,26 @@ def endBeforeStore (p : Place) (ds : List Place) (e : Expr) : Expr :=
       .withDrops (.withDrops e [] [] []) (if old then pre.filter (!placeOverlaps p ·) else pre) ds []
     | e => .withDrops (.withDrops (if old then keepingOld p e else e) [] [] []) [] ds []
 
+/-- The value `e` of an assignment without the old value of `p` among what dies
+once its operation is done, or between that and the store. -/
+def sparingOld (p : Place) : Expr → Expr
+  | .withDrops (.withDrops e [] [] []) pre [] [] =>
+    let pre := pre.filter (!placeOverlaps p ·)
+    if pre.isEmpty then e else .withDrops (.withDrops e [] [] []) pre [] []
+  | .withDrops e pre early post =>
+    .withDrops e (pre.filter (!placeOverlaps p ·)) (early.filter (!placeOverlaps p ·)) (post.filter (!placeOverlaps p ·))
+  | e => e
+
+/-- Whether the old value of `p` is among the places `ds`, which die right after
+the operation at the top of `e`, since that may raise and gives no reference to
+it. The assignment then does not destroy it once more (`sparingOld`). -/
+def endsOldAtTop (st : Standing) (p : Place) (ds : List Place) (e : Expr) : Bool :=
+  topRaises e && ds.contains p && !(locSlots st.prog st.sl st.env e).any (placeOverlaps p)
+where
+  topRaises : Expr → Bool
+    | .withDrops e .. => topRaises e
+    | e => raisesAtOp st.prog e
+
 /-- The statement `s`, where the places `ds` die right after the last
 operation that may raise, and so does the value that it replaces if `old`. -/
 def endStmt (st : Standing) (ds : List Place) (old : Bool) (s : Stmt) : Stmt :=
@@ -179,7 +199,8 @@ def endStmt (st : Standing) (ds : List Place) (old : Bool) (s : Stmt) : Stmt :=
       let own := ownTarget st p
       let ds := apartFrom (if own then [p] else reachUses st p) ds
       let ds := if own && old && (placeTyOf st.prog st.env p).any needsDrop then amongEnds st p ds else ds
-      .assign p (if raisesLast st e then endBeforeStore p ds e else endIn st ds e)
+      .assign p (if raisesLast st e then endBeforeStore p ds e
+        else endIn st ds (if endsOldAtTop st p ds e then sparingOld p e else e))
   | s => s
 
 /-- The branches of the way out that follows a statement, after the drops at

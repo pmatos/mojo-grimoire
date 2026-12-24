@@ -49,17 +49,11 @@ operands are its arguments, and a method call's include its receiver; those
 that its parameters do not take by value are read where they are, in order.
 :::
 
-:::readable MojoGrimoire.Elab.bitCopyType MojoGrimoire.Elab.bitCopyStructs MojoGrimoire.Elab.bitCopied MojoGrimoire.Elab.copiedVar
-*Definition: a copy that copies bits.* A copy of an `Int`, a `Bool`, a
-function value, `None`, or an array of such values copies its bits, and
-so does a copy of a struct whose fields all copy their bits, whatever
-destructors the struct and its fields have. A `String` or a list copies
-its allocation. A struct that is not register-passable and whose copy
-copies its bits, such as one of `Int` fields, or of fields of such
-structs, is copied at the last use of a variable that holds it, and the
-variable then dies: by `return x`, and by giving $`x` to any destination
-that owns it. A variable of any other type moves out at its last use
-instead. In both cases the type must be implicitly copyable: `return x^`
+:::readable MojoGrimoire.Elab.copiedVar
+*Definition: a variable that `return` copies.* A variable whose type is copied
+by copying its bits and is not register-passable (`bitCopied`) is copied by
+`return x`, and then dies. A variable of any other type moves out at its last
+use instead. In both cases the type must be implicitly copyable: `return x^`
 moves any variable.
 :::
 
@@ -123,13 +117,7 @@ MojoGrimoire.Elab.refOperands 4963611756762969320
 
 MojoGrimoire.Elab.elabReturn 11632533025642592955
 
-MojoGrimoire.Elab.bitCopied 17208664444227872007
-
 MojoGrimoire.Elab.copiedVar 13900068677846393746
-
-MojoGrimoire.Elab.bitCopyType 5359255004501245550
-
-MojoGrimoire.Elab.bitCopyStructs 1994276349281940360
 
 MojoGrimoire.Elab.copiesFrom 17910482026165641700
 

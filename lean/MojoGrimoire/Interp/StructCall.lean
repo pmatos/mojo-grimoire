@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.BitCopies
 import MojoGrimoire.Interp.ListMethods
 import MojoGrimoire.Interp.Loop
 import MojoGrimoire.Interp.Release
@@ -211,16 +212,18 @@ where
 its target, with no move, unless `e` takes it out of a place (`takesValue`),
 or is a call that may raise and gives a value (`raisesAtTop`), or the target
 held its old value until `e` was done, as in `a = f(a)` and `a = f(a^)`
-(`heldAtTop`): it then moves there last. -/
+(`heldAtTop`): it then moves there last. A bit copy (`bitCopied`) through the
+reference that a call returns never moves: the store makes it in the target. -/
 def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : Place) (e : Expr)
     (v : Value) (r : Ref) : EvalM Unit := do
   let old ← inspectRef r
   writeRef r v.narrow
   unless old.empty do ev.destroy old
   let refers := refersAtTop prog (placeTy prog env) e
+  let t := placeTy prog env p
   if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p refers e ||
-      !refers && raisesAtTop prog (placeTy prog env) e) then
-    writeRef r (← moved prog fuel ev (placeTy prog env p) (← take r))
+      !refers && raisesAtTop prog (placeTy prog env) e) && !(refers && t.any (bitCopied prog)) then
+    writeRef r (← moved prog fuel ev t (← take r))
 
 /-- The result of an operation that may raise, after which the values in `pre`
 die, and those in `ends`, which only an error still needed, if they are there. -/

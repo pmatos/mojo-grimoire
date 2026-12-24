@@ -147,7 +147,7 @@ MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 9116930797915943856
+MojoGrimoire.Core.listFunctions 7746673395390910771
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 

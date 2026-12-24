@@ -210,4 +210,6 @@ MojoGrimoire.Elab.methodSigOn 4413961290988164323
 MojoGrimoire.Elab.givesView 5332538554143268102
 
 MojoGrimoire.Elab.heldSlots 4167505036860902023
+
+MojoGrimoire.Elab.returnsRef 10705801054979845871
 ```

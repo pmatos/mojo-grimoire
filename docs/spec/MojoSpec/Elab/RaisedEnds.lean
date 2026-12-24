@@ -57,7 +57,7 @@ among them. In $`a and give(n)` the values die in $`give` if it is called, and
 after the whole operation if it is not.
 :::
 
-:::readable MojoGrimoire.Elab.ownTarget MojoGrimoire.Elab.amongEnds MojoGrimoire.Elab.keepingOld MojoGrimoire.Elab.endBeforeStore
+:::readable MojoGrimoire.Elab.ownTarget MojoGrimoire.Elab.amongEnds MojoGrimoire.Elab.keepingOld MojoGrimoire.Elab.endBeforeStore MojoGrimoire.Elab.sparingOld MojoGrimoire.Elab.endsOldAtTop
 *Definition: the old value of an assignment.* The value that an assignment
 replaces is needed until nothing can raise any more, so it is one of these
 values. They die in the reverse order of their declaration. The old value of a
@@ -76,7 +76,9 @@ except:
 ```
 
 the values die in the order $`w`, the old value of $`t`, $`v`, and then the
-result is stored.
+result is stored. When the old value ends with the others once the call has
+returned (`endsOldAtTop`), the assignment does not destroy it again
+(`sparingOld`).
 :::
 
 :::readable MojoGrimoire.Elab.endStmt

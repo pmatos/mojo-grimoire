@@ -77,7 +77,8 @@ store, in these cases:
 A call that returns a reference makes no value (`refersAtTop`): the copy of
 what it refers to is made once the call is done. So neither case holds for it
 unless the old value of $`p` outlives the copy, because the reference may
-refer to it.
+refer to it. A copy that only copies bits (`bitCopied`) is made in $`p` even
+then, and never moves.
 
 What only an error of an operation still needed dies once the operation has
 its result, before that result is stored (`endHeld`). A path may have moved
@@ -167,11 +168,11 @@ MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
 MojoGrimoire.Interp.methodCallWith 5731570110739270905
 
-MojoGrimoire.Interp.heldAtTop 16026019759944357493
+MojoGrimoire.Interp.heldAtTop 8383093634292865755
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 7585826617577521343
+MojoGrimoire.Interp.storeMoved 1943434457942319736
 
 MojoGrimoire.Interp.storeSelf 6033724966122723984
 
@@ -186,4 +187,6 @@ MojoGrimoire.Interp.literalOf 12492027251311778131
 MojoGrimoire.Interp.bound 11634590901432452502
 
 MojoGrimoire.Interp.endHeld 12911813657951304750
+
+MojoGrimoire.Interp.refersAtTop 7079829167466537655
 ```

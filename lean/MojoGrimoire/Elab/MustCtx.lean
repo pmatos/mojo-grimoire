@@ -82,6 +82,9 @@ theorem plain (c : Ctx) : { c with mustWrite := w }.plain = { c.plain with mustW
 theorem valueOf (c : Ctx) (e : Expr) :
     { c with mustWrite := w }.valueOf e = { c.valueOf e with mustWrite := w } := rfl
 
+theorem stored (c : Ctx) (last : Bool) (e : Expr) :
+    { c with mustWrite := w }.stored last e = { c.stored last e with mustWrite := w } := rfl
+
 theorem elements (es : List Expr) (pre : List Place) :
     elementDrops { ctx with mustWrite := w } es pre = elementDrops ctx es pre := by
   simp only [elementDrops, operandLoads, load ctx w]
@@ -189,7 +192,9 @@ theorem assign (p : Place) (e : Expr) (after : List Place)
     (h : retained ctx.sl w after (.assign p e) = retained ctx.sl ctx.mustWrite after (.assign p e)) :
     elabAssign { ctx with mustWrite := w } p e after = elabAssign ctx p e after := by
   have old : oldKept { ctx with mustWrite := w } p e = oldKept ctx p e := rfl
-  simp only [elabAssign, elabAssignWith, old, h, place w ctx, valueOf w ctx, expr w (ctx.valueOf _), consumed ctx w, index ctx w,
+  have last : copiesLast { ctx with mustWrite := w } p e = copiesLast ctx p e := rfl
+  simp only [elabAssign, elabAssignWith, old, h, place w ctx, last, stored w ctx, expr w (ctx.stored _ _),
+    consumed ctx w, index ctx w,
     moved ctx w, build ctx w, built ctx w, lateIndices ctx w]
   rfl
 
