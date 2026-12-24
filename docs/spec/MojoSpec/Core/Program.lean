@@ -238,6 +238,12 @@ its slot.
 :::
 
 ```pins
+MojoGrimoire.Core.Index 16821419063443864100
+
+MojoGrimoire.Core.declaresInit 16580581977765240897
+
+MojoGrimoire.Core.repeats 13509520608891842315
+
 MojoGrimoire.Core.Param 15254264730588750988
 
 MojoGrimoire.Core.FunDecl 14878663229391555261
@@ -254,7 +260,7 @@ MojoGrimoire.Core.Member 8544974430947916921
 
 MojoGrimoire.Core.Decl 13623199464113873727
 
-MojoGrimoire.Core.Program 2814332230387884692
+MojoGrimoire.Core.Program 9379553017583434
 
 MojoGrimoire.Core.StructDecl.defaultMembers 10544422209786645744
 
