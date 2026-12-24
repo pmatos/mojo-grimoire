@@ -8,7 +8,6 @@
     "c-library/cmp_run_strings": 2086,
     "c-library/destroy_n": 2086,
     "c-library/destroy_n_kw": 2086,
-    "c-library/file_handle": 2086,
     "c-library/fopen_missing": 2086,
     "c-library/fopen_opaque": 2086,
     "c-library/math": 2086,

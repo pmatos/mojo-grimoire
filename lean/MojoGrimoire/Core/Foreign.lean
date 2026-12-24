@@ -125,9 +125,16 @@ def heldPointer? (prog : Program) (s : Name) : Option Ty := do
   | .listIter _ (.pointer ..) => some t
   | _ => none
 
+/-- Whether `s` names, as a program writes it, the type of the optional values
+that hold a pointer or a text for C. -/
+def holdsAddress (s : Name) : Bool :=
+  let held := ((s.drop "Optional[".length).takeWhile (· != '[')).toString
+  s.startsWith "Optional[" &&
+    (["Pointer", "MutPointer", "ImmPointer", "CStringSpan"].contains held || (opaqueNames.lookup held).isSome)
+
 /-- The kinds of the numbers and addresses that a value of the type `t` holds,
 where `fuel` bounds the depth of its fields: none for `None`. An optional
-pointer is an address, which is 0 for nothing. -/
+pointer passes the number of its address, which is 0 for nothing. -/
 def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | _, .noneType => some []
   | _, .bool => some [.truth]
@@ -136,8 +143,7 @@ def foreignParts (prog : Program) : Nat → Ty → Option (List ForeignKind)
   | _, .listIter _ (.pointer ..) => some [.address]
   | n + 1, .array t k => (foreignParts prog n t).map fun ks => (List.replicate k ks).flatten
   | n + 1, .struct s => do
-    if (heldPointer? prog s).isSome || s.startsWith "Optional[Pointer[" || s.startsWith "Optional[CStringSpan" then
-      return [.address]
+    if (heldPointer? prog s).isSome || holdsAddress s then return [.word]
     let sd ← prog.structs.find? (·.name == s)
     return (← sd.fields.mapM fun (_, t) => foreignParts prog n t).flatten
   | _, _ => none

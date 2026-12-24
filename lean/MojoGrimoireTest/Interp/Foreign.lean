@@ -117,6 +117,28 @@ def main():
 "
   "conflictingSignature"
 
+-- Mojo's `getenv` calls the one of C, and takes a number.
+#guard gives "from std.ffi import c_int, external_call
+from std.os import getenv
+def main():
+    var t = String(\"A\")
+    print(getenv(\"A\"))
+    print(external_call[\"getenv\", c_int](t.unsafe_ptr()))
+"
+  "conflictingSignature"
+
+-- An optional pointer passes a number, not an address.
+private def optional (second : String) := s!"from std.ffi import c_char, c_int, external_call
+def main():
+    var t = [c_char(65), c_char(0)]
+    print(Bool(external_call[\"strchr\", Optional[Pointer[c_char, MutUntrackedOrigin]]](t.unsafe_ptr(), c_int(65))))
+    print(external_call[\"strchr\", {second}](t.unsafe_ptr(), c_int(66)) {if second == "Int" then "== 0" else "[]"})
+"
+
+#guard prints (optional "Int") ["True", "True"]
+
+#guard gives (optional "Pointer[c_char, MutUntrackedOrigin]") "conflictingSignature"
+
 #guard prints "from std.ffi import external_call
 def main():
     print(external_call[\"close\", Int32](Int32(-1)))

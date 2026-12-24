@@ -20,10 +20,9 @@ others may follow.
 :::
 
 :::readable MojoGrimoire.Check.recordPrint
-*Rule: the calls in the library.* `print` calls the C functions `write`, with a
-number of 32 bits, an address and a number of 64 bits, and `close`, with a
-number of 32 bits. So a program that prints and calls `close` itself with an
-`Int` is not valid.
+*Rule: the calls of `print`.* `print` calls six C functions (`writingCalls`),
+`write` and `close` among them. It gives `close` a number of 32 bits. So a
+program that prints and calls `close` itself with an `Int` is not valid.
 :::
 
 :::readable MojoGrimoire.Check.checkForeign

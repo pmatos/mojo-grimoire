@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.State
+import MojoGrimoire.Check.LibraryForeign
 
 /-!
 What a program and a C function pass each other (#1907).
@@ -6,8 +6,8 @@ What a program and a C function pass each other (#1907).
 No declaration says what a C function takes, so each call of it does, with the
 types of its arguments and of its result. All calls of one C function that the
 program can reach agree on the kinds of these (`ForeignKind`), or of those that
-they call fixed (`num_fixed_args`, #2086), those in the library included:
-`print` calls `write` and `close`. None of them is of a function that the
+they call fixed (`num_fixed_args`, #2086), those in the library included
+(`MojoGrimoire.Check.LibraryForeign`). None of them is of a function that the
 program exports (`exports`). A program that breaks this is rejected after every
 other error is looked for (`tests/sweep/c-calls/README.md`).
 -/
@@ -34,8 +34,7 @@ def foreignEvent (prog : Program) (f : Name) (fixed : Option Nat) (ps : FnParams
 
 /-- Records the calls of C functions in the library's `print`. -/
 def recordPrint : CheckM Unit := do
-  instRecord (.foreign "write" [.half, .address, .word] [.word])
-  instRecord (.foreign "close" [.half] [.half])
+  writingCalls.forM instRecord
 
 /-- Rejects the bodies `reached` of the program, given what the check of each
 of `bodies` records, when two calls in them of one C function do not agree on

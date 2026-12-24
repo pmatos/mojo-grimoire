@@ -59,15 +59,16 @@ a pointer to `NoneType` with the origin `o`. A pointer of the type
 of an error, and the functions `get_errno` and `set_errno`.
 :::
 
-:::readable MojoGrimoire.Core.heldPointer? MojoGrimoire.Core.foreignParts MojoGrimoire.Core.foreignKinds
+:::readable MojoGrimoire.Core.heldPointer? MojoGrimoire.Core.holdsAddress MojoGrimoire.Core.foreignParts MojoGrimoire.Core.foreignKinds
 *Definition: the kinds of a value.* A struct, a tuple or an array passes its
 bytes, eight at a time. So a struct with two fields of type `Int` passes the
 same as two arguments of type `Int`, and one with a single `Int` the same as an
 `Int`. Only values of at most two such parts are in the subset, each of them a
 number of 64 bits or an address, and those that hold one number of 32 bits.
 A result may also be two numbers of 32 bits.
-`None` passes nothing. An `Optional` of a pointer passes the address, or 0 when it
-holds nothing. Every pointer and every function passes an address.
+`None` passes nothing. An `Optional` of a pointer passes the number of the address, as
+an `Int` does, or 0 when it holds nothing (`holdsAddress` finds its type by name).
+Every pointer and every function passes an address.
 :::
 
 ```pins

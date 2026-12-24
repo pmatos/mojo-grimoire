@@ -83,7 +83,8 @@ that $`f` names. Destroying a value of a struct calls the destructor it
 declares, `__deinit__` or its older name `__del__`, or else the destructor
 that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
-(`MojoGrimoire.Check.checkInst`).
+(`MojoGrimoire.Check.checkInst`). A call of a function of the library records the
+calls of C functions in it (`libraryCalls`).
 :::
 
 :::readable MojoGrimoire.Check.refResult
