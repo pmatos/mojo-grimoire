@@ -140,6 +140,6 @@ need something that it does not have yet:
 - two methods of a generic struct that have equal types for one type argument
   (`gen_mb_3`, `gen_mb_4`, `gen_iq_*`): each struct `Qq[Int]` would need the choice
   that was made for all types;
-- `Some[Trait]` (`kinds_12`, `kinds_44`), `None` as a type argument (`gen_er_none`, `gen_er_arg`),
+- `Some[Trait]` (`kinds_12`, `kinds_44`),
   and brackets on a name that has no parameters in brackets
   (`gen_ex_plain`, `gen_tv_plain`, `gen_me_06_1`), which is another error.

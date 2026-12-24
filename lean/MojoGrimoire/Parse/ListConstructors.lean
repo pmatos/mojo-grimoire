@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Keywords
 import MojoGrimoire.Parse.TupleTypes
+import MojoGrimoire.Parse.TupleValues
 
 /-!
 The constructors of a list that take their arguments by keyword (#1891):
@@ -57,22 +58,37 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
 def arrayKeywords : List Name :=
   ["copy", "move", "uninitialized", "unsafe_assume_initialized", "__list_literal__"]
 
+/-- Whether `T()` makes a value of the type `t`: an array whose elements have a
+default value, and a struct with an initializer of no arguments. -/
+def hasDefault (prog : Program) : Ty → Bool
+  | .array t n => n == 0 || (defaultElement prog t).isSome || hasDefault prog t
+  | .struct s => isOptionalName s || (findStruct prog s).any fun sd =>
+      (sd.init.toList ++ sd.methods.filter (initName ·.name)).any fun fd => fd.params.length == 1 && !sd.archetype
+  | _ => false
+
 /-- The new array that a call of `f` with the arguments `args`, given by the
 names `names`, makes: `Array[E, n](fill=v)`, where `v` is an `E` that can be
-copied, or converts to one. A call that names only one of `arrayKeywords`
-stays as it is, and any other that names a parameter has no matching constructor. -/
+copied, or converts to one, `Array[E, n]()`, where `E` has a default value, and
+`Array[E, n](fill_with=f)`, where `f` gives an `E` for each index. A call that
+names only one of `arrayKeywords` stays as it is, and any other has no matching
+constructor. -/
 def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option Name)) (args : List Expr)
     (typed : Thunk (List TypedArg)) : Option Expr := do
-  guard ((f == "Array" || f.startsWith "Array[") && names.any (·.isSome))
+  guard (f.startsWith "Array[" || f == "Array" && (names.any (·.isSome) || builtinName prog f && (env.lookup f).isNone))
   if let [x] := names.filterMap id then
     if arrayKeywords.contains x then return .call f args
   let filled : Option Expr := do
-    let [some "fill"] := names | none
-    let [r] := typed.get | none
     let [.array t n] ← appliedArguments prog (tupleName [f]) | none
-    guard (copyingOf prog t != .none)
-    let e ← argumentFor prog env t r
-    pure (.call (functionName "arrayFilled" [Print.tyText (.array t n)]) [e])
+    let made (g : Name) (es : List Expr) := Expr.call (functionName g [Print.tyText (.array t n)]) es
+    match names, typed.get with
+    | [], _ => if (defaultElement prog t).isSome || hasDefault prog t then some (made "arrayDefault" []) else none
+    | [some "fill"], [r] =>
+      guard (copyingOf prog t != .none)
+      pure (made "arrayFilled" [← argumentFor prog env t r])
+    | [some "fill_with"], [(e, some (.fn ps u .plain))] =>
+      guard (ps.types == [.int] && u == t)
+      pure (made "arrayBuilt" [e])
+    | _, _ => none
   pure (filled.getD (.call (noMatchName f) (typed.get.map (borrowedTransfer ·.1))))
 
 /-- The call of `f` with the arguments `args`, whose own calls are bound: a

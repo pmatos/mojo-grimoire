@@ -49,6 +49,9 @@ default type here, so `1` converts through an `Int` and not through a
 values of any other parameter. A transfer `e` that the parameter only borrows
 moves nothing. Any value that can be written converts to the library's `Error`,
 which takes its text.
+A variant holds a value only of exactly one of its types. A value of any other
+type is an error of the instance (`otherType`). A list of indices converts a
+tuple and a list literal (`indexListFrom`).
 :::
 
 ```pins
@@ -60,7 +63,7 @@ MojoGrimoire.Parse.initCandidates 236664251889591762
 
 MojoGrimoire.Parse.implicitInit? 9489190089786814721
 
-MojoGrimoire.Parse.converted? 9145318857465794322
+MojoGrimoire.Parse.converted? 5078176106411956144
 
 MojoGrimoire.Parse.textArg 5409782508753643892
 

@@ -108,6 +108,7 @@ are found apart, by `parseSubset`.
 MojoGrimoire.Parse.FunDecl.inferStart 13840157502979250910
 
 MojoGrimoire.Parse.inferBlock 2910157267954851437
+
 MojoGrimoire.Parse.borrowReturned 12332865618774445651
 
 MojoGrimoire.Parse.borrowReturnedIn 12841862630703243879
@@ -130,7 +131,7 @@ MojoGrimoire.Parse.supplied 8533347287350499779
 
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
-MojoGrimoire.Parse.inferDeclared 14384103182248681081
+MojoGrimoire.Parse.inferDeclared 17515592532569200966
 
 MojoGrimoire.Parse.inferWithTuples 12762439976120020325
 

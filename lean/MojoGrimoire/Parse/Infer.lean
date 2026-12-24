@@ -216,6 +216,7 @@ leave a function come last (`withConversions`, #1918). -/
 def inferDeclared (prog : Program) : Program :=
   let renamed := supplied prog
   let infer := fun (p : Program) =>
+    let p := p.indexed
     let resolved := resolvedInOrder p
     borrowProgram (withConversions
       { p with structs := p.structs.map (inferStruct p resolved), funs := p.funs.map (inferFun p resolved) })

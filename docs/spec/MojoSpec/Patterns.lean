@@ -1,5 +1,6 @@
 import VersoManual
 import MojoSpecSite.ReadableElab
+import MojoSpec.Core.Variant
 import MojoSpec.Parse.CaseTypes
 import MojoSpec.Parse.CaseErrors
 import MojoSpec.Parse.CaseValues
@@ -32,7 +33,8 @@ part of the value, or with `var` a variable of its own. And a value that
 belongs to the `match` alone can be taken apart: its parts then move into the
 variables. This chapter says what each statement does in terms of ordinary
 ones, tests, references, copies and moves, and the later chapters say what
-those do.
+those do. A `Variant` of the library, whose values are of one of several types,
+is stored as the values of a `union` are.
 
 {includeReadable "." MojoGrimoire.Parse.CaseTypes "The members of an enum and a union" MojoSpec.Parse.CaseTypes (level := 1)}
 
@@ -49,3 +51,5 @@ those do.
 {includeReadable "." MojoGrimoire.Parse.MatchTake "Taking a value apart" MojoSpec.Parse.MatchTake (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Matching "The statements with patterns" MojoSpec.Parse.Matching (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Variant "The types of variants" MojoSpec.Core.Variant (level := 1)}

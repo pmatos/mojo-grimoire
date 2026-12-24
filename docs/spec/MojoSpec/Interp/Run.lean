@@ -81,7 +81,7 @@ MojoGrimoire.Interp.printedLines 5917512577899096102
 
 MojoGrimoire.Interp.runText 16483371409331907317
 
-MojoGrimoire.Interp.runMainIn 12814637018821993303
+MojoGrimoire.Interp.runMainIn 11706812349000932195
 
 MojoGrimoire.Interp.runMainIn.outcome 14594059823940208007
 

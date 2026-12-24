@@ -61,7 +61,8 @@ when there is no value of the program: when the address is not that of
 any memory, when the value was moved, destroyed or replaced by a list with other
 memory, or when the value there needs fewer bytes than the wanted type. This holds for a
 write too. `unsafe_write` is an exception: it may write to memory of a list or an array that has room for a
-value and holds none.
+value and holds none. In memory from `alloc` any write may do so, at any type of
+numbers, while a read of what was never written is outside the subset.
 
 Real programs have no defined meaning in these cases, so the end of
 the program is no prediction of what they do.
@@ -98,5 +99,5 @@ MojoGrimoire.Interp.bufferHome 14564538666360951010
 
 MojoGrimoire.Interp.noValue 5635338432059573114
 
-MojoGrimoire.Interp.placeAt 14378448085687844510
+MojoGrimoire.Interp.placeAt 6800892714538911600
 ```

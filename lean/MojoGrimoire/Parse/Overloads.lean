@@ -6,7 +6,7 @@ import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Operators
-import MojoGrimoire.Check.Overloads
+import MojoGrimoire.Check.Quick.Overloads
 import MojoGrimoire.Check.StructResolution
 
 /-!
@@ -150,7 +150,8 @@ function, and each name of a method of each struct, that the program
 declares more than once and that is supported, in the order of the
 program's declarations. -/
 def overloadGroups (prog : Program) : List OverloadGroup :=
-  let funNames := (prog.funs.map (·.name)).eraseDups
+  let prog := prog.indexed
+  let funNames := ((prog.funs.map (·.name)).filter (repeats prog)).eraseDups
   let funGroups := funNames.filterMap fun n =>
     groupOf prog none n (prog.funs.filter (·.name == n))
   let structGroups := prog.structs.flatMap fun sd =>
@@ -163,6 +164,7 @@ def overloadGroups (prog : Program) : List OverloadGroup :=
 declaration of a supported overload set of `groups`, and unchanged
 otherwise, in their order. -/
 def renameDecls (groups : List OverloadGroup) (owner : Option Name) (ds : List FunDecl) : List FunDecl :=
+  if !groups.any (·.owner == owner) then ds else
   let renamed (seen : List Name) (fd : FunDecl) : FunDecl :=
     let base := fd.name
     if groups.any (fun g => g.owner == owner && g.base == base) then

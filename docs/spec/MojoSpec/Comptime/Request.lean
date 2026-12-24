@@ -28,7 +28,7 @@ each set of them, since each has a type of its own. The methods that the languag
 of `inlined_assembly` or `llvm_intrinsic` is outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
+:::readable MojoGrimoire.Comptime.withSelf MojoGrimoire.Comptime.selfName MojoGrimoire.Comptime.calledIn MojoGrimoire.Comptime.installMethod MojoGrimoire.Comptime.callMethod MojoGrimoire.Comptime.mostInstances MojoGrimoire.Comptime.requestStruct MojoGrimoire.Comptime.requestMethod MojoGrimoire.Comptime.requestInit
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
@@ -36,7 +36,8 @@ trait promises, come with it, and so do the cases of an `enum` or a `union`; any
 in brackets of its own, is reached when something calls
 it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called. In a struct with parameters, its own name as the type of a parameter, such
-as the receiver, is `Self`.
+as the receiver, is `Self`. A closure in a method keeps `Self` as the type of the method's receiver, so its own receiver
+has the closure's name.
 An operator, a loop or a `with` calls a method that the program does not name. When
 several have that name and one has parameters in brackets, this specification does
 not cover the struct. An `__exit__` that no `with` calls (`neverExit`) is no obstacle.
@@ -51,6 +52,8 @@ the bodies that this may run, before the others.
 :::
 
 ```pins
+MojoGrimoire.Comptime.selfName 6851403333555694376
+
 MojoGrimoire.Comptime.instanceIdent 9804797474500648451
 
 MojoGrimoire.Comptime.instanceKey 17131451075489197517

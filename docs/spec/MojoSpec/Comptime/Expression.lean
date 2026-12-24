@@ -23,8 +23,8 @@ program here.
 
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.firstOf
 *Rule: constructing a value of a type.* A type of the library that is called constructs
-a value from the arguments. The arguments of an array's type are its elements, unless
-one is given by name. A pointer's type takes an address, given by name.
+a value from the arguments. The type of an array is constructed by its own constructors.
+A pointer's type takes an address, given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
@@ -40,10 +40,10 @@ those of its struct: `p.m[3](x)`. Among several methods of one name a call runs 
 one that fits it best, the receiver being its first argument.
 :::
 
-:::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
+:::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter. A type that takes no parameters has no
+a literal, a constant or a parameter. The index of a variant is a type. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
@@ -52,7 +52,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 3590265661426759584
 
-MojoGrimoire.Comptime.construct 3440478470858900245
+MojoGrimoire.Comptime.construct 2833734507214985095
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
@@ -66,5 +66,6 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 15866867285567432717
+MojoGrimoire.Comptime.placeStep 9780587900635727039
+MojoGrimoire.Comptime.isVariantType 10844200516059690277
 ```

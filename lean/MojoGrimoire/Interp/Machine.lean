@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
 import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Check.Cycles
+import MojoGrimoire.Check.Quick.Callees
 import MojoGrimoire.Check.Places
 
 /-!
