@@ -20,6 +20,12 @@ is $`t` itself. The mask of a vector type has a boolean scalar for each lane.
 *Rule: the number of lanes.* It is a power of two, at most 32768.
 :::
 
+:::readable MojoGrimoire.Core.unknownLength MojoGrimoire.Core.VectorTy.isOpen MojoGrimoire.Core.VectorCall.isOpen
+*Definition: an unknown number of lanes.* Where a declaration is checked for all
+values of its parameters, a number that no vector has stands for each number
+of lanes, or number in brackets, that is not known.
+:::
+
 :::readable MojoGrimoire.Core.VectorCall MojoGrimoire.Core.VectorCall.name MojoGrimoire.Core.VectorCall.ofName? MojoGrimoire.Core.vectorPrefix MojoGrimoire.Core.vectorOutside MojoGrimoire.Core.fillCallee
 *Definition: an operation on vectors.* It is named by a method or a function,
 the numbers in its brackets, the type of the vector it is called on, and one
@@ -34,6 +40,13 @@ lanes. An operation whose result nothing fixes has no meaning here.
 beside those of the operators. Many take a value or more in brackets: the
 target of `cast`, an offset, the lanes that `shuffle` picks, or the number of
 lanes that a reduction leaves.
+:::
+
+:::readable MojoGrimoire.Core.laneMoves MojoGrimoire.Core.laneMoveName MojoGrimoire.Core.laneMove? MojoGrimoire.Core.takesLanes
+*Definition: vectors in memory.* A pointer to a number reads and writes a vector
+with `unsafe_load` and `unsafe_store`: its lanes are numbers one after the other
+in memory. The brackets after the name hold the number of lanes, one unless
+they say more.
 :::
 
 :::readable MojoGrimoire.Core.pickLanes MojoGrimoire.Core.turnLanes MojoGrimoire.Core.moveLanes MojoGrimoire.Core.interleaveLanes MojoGrimoire.Core.deinterleaveLanes MojoGrimoire.Core.putLanes
@@ -73,6 +86,14 @@ set when the lane $`i` of a vector of boolean scalars is true.
 :::
 
 ```pins
+MojoGrimoire.Core.laneMoves 6741491516825519088
+
+MojoGrimoire.Core.laneMoveName 13768508245077618512
+
+MojoGrimoire.Core.laneMove? 10424861502691282308
+
+MojoGrimoire.Core.takesLanes 12419150643993993474
+
 
 MojoGrimoire.Core.VectorTy 17078541942651140933
 
@@ -141,4 +162,10 @@ MojoGrimoire.Core.recastBits? 12692599333233102286
 MojoGrimoire.Core.packTruths 12921232905115282684
 
 MojoGrimoire.Core.unsignedOf? 10746773375968682551
+
+MojoGrimoire.Core.unknownLength 6774751688796258908
+
+MojoGrimoire.Core.VectorTy.isOpen 12514193540127117086
+
+MojoGrimoire.Core.VectorCall.isOpen 6378823081204499940
 ```

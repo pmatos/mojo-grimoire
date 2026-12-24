@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Core.Program
 
 /-!

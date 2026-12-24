@@ -43,6 +43,11 @@ args  (a^*)^?
 ```
 :::
 
+:::readable MojoGrimoire.Core.alignmentOf
+*Rule: alignment.* `@align(n)` asks for an alignment of $`n` bytes. The first
+written counts when there are several.
+:::
+
 :::readable MojoGrimoire.Core.InlineLevel MojoGrimoire.Core.InlineLevel.ofName? MojoGrimoire.Core.Decorator.level? MojoGrimoire.Core.alwaysInlined
 *Definition: inline levels.* A function is inlined into its callers as Mojo sees
 fit, always, always and without a trace for a debugger, or never.
@@ -62,6 +67,8 @@ levels of these three have the function always inlined.
 :::
 
 ```pins
+MojoGrimoire.Core.alignmentOf 8782186048607843989
+
 MojoGrimoire.Core.DecoratorArg 10203800039225214698
 
 MojoGrimoire.Core.Decorator 2964152912783708244

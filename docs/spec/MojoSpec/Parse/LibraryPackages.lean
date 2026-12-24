@@ -5,17 +5,21 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "The packages of the library: readable blocks" =>
+#doc (Manual) "All modules of the library: readable blocks" =>
 
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.libraryPackages
-*Definition: the names of a package.* A package of the library has the names that
-its own file `__init__` imports or declares. The table gives them for each
-package.
+:::readable MojoGrimoire.Parse.otherModules MojoGrimoire.Parse.libraryTable MojoGrimoire.Parse.inLibraryModule
+*Definition: the names of a module of the library.* A package has the names that
+its own file imports or declares, and so has a module. The tables give them for
+each package and module.
 :::
 
 ```pins
-MojoGrimoire.Parse.libraryPackages 12075026378089817118
+MojoGrimoire.Parse.otherModules 16747758086816911563
+
+MojoGrimoire.Parse.libraryTable 17210790153769036754
+
+MojoGrimoire.Parse.inLibraryModule 906525925142498502
 ```

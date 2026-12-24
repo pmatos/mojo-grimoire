@@ -1,10 +1,12 @@
 import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.Pointer
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.HashCalls
 import MojoGrimoire.Interp.NumberCalls
 import MojoGrimoire.Interp.InputCalls
 import MojoGrimoire.Interp.TableCalls
+import MojoGrimoire.Interp.SystemCalls
 
 /-!
 The value that a call of one of the standard library's builtins gives, in
@@ -95,6 +97,13 @@ def readingResult (result : List Value → Option Value) :=
     | some v => pure v
     | none => stuck "a call on values that it does not take"
 
+/-- The value of a call of the function `f` on numbers. The run ends there
+when `f` is one that stops it (`stopCode?`, #1906). -/
+def numberValue (f : Name) (args : List Value) : EvalM Value := do
+  if let some code := stopCode? f args then fail (.exited code)
+  let some v := numberResult f args | stuck "a call on values that it does not take"
+  pure v
+
 /-- Load the arguments before releasing the values last used by the
 call. A range passed to `iter` is read by value. For `next` the place
 itself advances. A loop uses its own private cursor. A String operation
@@ -113,11 +122,18 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     return ← if (Check.hashedTy? f).isSome then hashIntoResult (prepare sig.params args) load drop cleanup
       else readingResult (hashResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.numberSig f then
-    return ← readingResult (numberResult f) (prepare sig.params args) load drop cleanup
+    return ← computedResult (numberValue f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.inputSig f then
     return ← computedResult (inputResult f) (prepare sig.params args) load drop cleanup
   if let some sig := Check.tableSig f then
     return ← readingResult (tableResult f) (prepare sig.params args) load drop cleanup
+  if let (some g, some sig) := (Check.systemCall? f, Check.systemSig f) then
+    let ps ← prepare sig.params args
+    let args ← load ps
+    let v ← systemStep g (← args.mapM (·.read))
+    drop
+    cleanup ps (pure v) args
+    return .value v
   let release := drop *> cleanup [] (pure .none) []
   let finish (v : Value) : EvalM Result := do
     release
@@ -129,6 +145,7 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     if f == "$raise" then throw (.raised msg)
     pure (.value (.error msg))
   | "$none", _ => finish .none
+  | "$fromAddress", [a] => finish (.pointer (.address (addressWord (← asInt (← read a)))))
   | "len", [a] => finish (← lenOf (read a))
   | "iter", [a] => finish (← read a)
   | "next", [a] => finish (← advanceRange (← reference a))
@@ -150,7 +167,7 @@ def outputNumber (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
 
 /-- Writes the line of a `print` with the arguments `args` to the output that
 they name, and gives the temporaries that die after it. The values of a
-`write` on an output (`directMark`) go there one by one. -/
+`write` on an output (`TextLayout.directMark`) go there one by one. -/
 def printLine (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
     (args : List Expr) (call : GetterCall) : EvalM (List Value) := do
   let (given, output) := splitOutput args

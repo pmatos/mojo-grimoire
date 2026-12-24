@@ -102,7 +102,7 @@ MojoGrimoire.Core.IntOperands 3057490238260841699
 
 MojoGrimoire.Core.IntOperand.common 3484060267775218315
 
-MojoGrimoire.Core.IntKind 12538009696366988942
+MojoGrimoire.Core.IntKind 8421904139608728273
 
 MojoGrimoire.Core.ScalarInt.order? 130239788818423623
 
@@ -126,7 +126,7 @@ MojoGrimoire.Core.IntLiteralResult 4237126303961041213
 
 MojoGrimoire.Core.IntOp.evalLiteral 7366511904533364640
 
-MojoGrimoire.Core.IntKind.width 9203908657130596544
+MojoGrimoire.Core.IntKind.width 3161502578893315509
 
 MojoGrimoire.Core.literalBits 5350116506790160534
 ```

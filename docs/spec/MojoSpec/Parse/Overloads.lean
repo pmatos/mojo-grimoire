@@ -87,7 +87,8 @@ place, so that the order of its declarations is the same.
 :::readable MojoGrimoire.Parse.callCandidates
 *Definition: what a call chooses among.* A call of a function's name chooses
 among the declarations of that name, and a call of a struct's name among its
-initializers when it has several.
+initializers when it has several. An `enum` or a `union` always makes this
+choice, since a program does not see the initializer that its cases use.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.coveredBinding
@@ -170,13 +171,13 @@ MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
 MojoGrimoire.Parse.groupOf 3012262113869843045
 
-MojoGrimoire.Parse.overloadGroups 14998970350921980567
+MojoGrimoire.Parse.overloadGroups 4630393462055891425
 
-MojoGrimoire.Parse.renameDecls 15105904314370526722
+MojoGrimoire.Parse.renameDecls 2936343014872744319
 
 MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
-MojoGrimoire.Parse.callCandidates 15306046701635044320
+MojoGrimoire.Parse.callCandidates 3282194245808817376
 
 MojoGrimoire.Parse.untypedList 2971266419241208922
 
@@ -192,8 +193,6 @@ MojoGrimoire.Parse.TyEnv.resArg 3143466843332646476
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
-
-
 MojoGrimoire.Parse.TyEnv.overloadCall 8951425927711003362
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 3704770248087719016
@@ -206,7 +205,7 @@ MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
 MojoGrimoire.Parse.vectorMark 9525331593954097670
 
-MojoGrimoire.Parse.valueCandidates 12218153067981489253
+MojoGrimoire.Parse.valueCandidates 10114131705910993402
 
-MojoGrimoire.Parse.vectorMethodCall 1379817413052376832
+MojoGrimoire.Parse.vectorMethodCall 14695074720169594331
 ```

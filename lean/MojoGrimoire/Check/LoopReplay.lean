@@ -127,7 +127,7 @@ mutual
 scope reruns its state changes, consulting saved visits inside it. -/
 def stmt (prog : Program) (sig : FunDecl) : Stmt → Replay
   | .ifElse c yes no =>
-    if guardedHead c then remember (checkStmt prog sig (.ifElse c yes no))
+    if guardedHead c || c == casesHead then remember (checkStmt prog sig (.ifElse c yes no))
     else do
       checkCond prog c
       let s0 ← get
@@ -168,9 +168,10 @@ theorem stmt_eq (prog : Program) (sig : FunDecl) (s : Stmt) :
     simp only [stmt, scope_eq prog sig body, loop_eq, bind_assoc, pure_bind]
     simp [remember]
   case ifElse c yes no =>
-    by_cases h : guardedHead c
+    by_cases h : (guardedHead c || c == casesHead) = true
     · simp only [stmt, h, ite_true]
-    simp only [stmt, checkStmt, h, Bool.false_eq_true, ite_false, scope_eq prog sig yes, scope_eq prog sig no, remember,
+    simp only [Bool.or_eq_true, not_or] at h
+    simp only [stmt, checkStmt, h.1, h.2, Bool.or_self, Bool.false_eq_true, ite_false, scope_eq prog sig yes, scope_eq prog sig no, remember,
       branches, bind_assoc, pure_bind]
   all_goals simp only [stmt, checkStmt]
 

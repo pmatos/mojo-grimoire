@@ -16,8 +16,8 @@ def unmodelledSpanMembers : List Name :=
    "codepoint_slices_reversed", "codepoints", "copy", "count_graphemes", "__fspath__",
    "grapheme_indices", "graphemes", "graphemes_reversed", "__hash__", "_interleave",
    "_justify",
-   "_kgen_niched_field_name", "__merge_with__", "origin", "__radd__", "__reversed__", "split",
-   "split_at_grapheme", "splitlines", "_strip", "to_python_object", "_unchecked_get_byte",
+   "_kgen_niched_field_name", "__merge_with__", "origin", "__radd__", "__reversed__",
+   "split_at_grapheme", "_strip", "to_python_object", "_unchecked_get_byte",
    "unsafe_ptr", "write_repr_to", "write_to"]
 
 /-- The members of a view that are values and not methods. -/
@@ -30,7 +30,7 @@ def overloadedSpanMembers : List Name :=
 /-- Whether a view of a text has the operation of the method `m`: all but
 those that change the text, and the copy, which is another view. -/
 def onView (m : Name) : Bool :=
-  match StringOp.ofMethod m with
+  m == "split" || match StringOp.ofMethod m with
   | none | some .append | some .copy => false
   | _ => true
 

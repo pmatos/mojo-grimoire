@@ -1,0 +1,4 @@
+{"template": "plain_main.template", "cases": [
+{"name": "jn_two_args", "statements": ["print(\"+\".join(\"a\", \"b\"))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'join': unexpected argument"},
+{"name": "ps_int_conv", "statements": ["var s = String(1, 2)\ns.write(1, 2)\ns.write()\nprint(s)"], "outcome": "finished", "stdout": ["1212"]}
+]}

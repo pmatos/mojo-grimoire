@@ -140,13 +140,11 @@ are left out (`wholeOrigin`).
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember MojoGrimoire.Check.typeField
-*Rule: a member that a struct's name lacks.* In $`S.m`, where $`S` names a
-struct and no variable in scope, a member $`m` that $`S` lacks is rejected
-before $`S` is looked up as a variable, so before the value assigned,
-the indices and the arguments: an unknown attribute of $`S`, or
-`notCopyable` for `copy`. A member that $`S` has leaves $`S` to be looked
-up, which is `unknownVariable`. Typing a field $`p.f` applies this rule,
-types $`p`, then the field.
+*Rule: when a lacked member is found.* In $`S.m`, where $`S` names a type, a
+function or a module and no variable in scope, a member $`m` that $`S` lacks is
+rejected before $`S` is looked up as a variable, so before the value assigned,
+the indices and the arguments. Typing a field $`p.f` applies this rule, types
+$`p`, then the field.
 :::
 
 :::readable MojoGrimoire.Check.rejectLackedMember_run MojoGrimoire.Check.rejectLackedMember_readOnly
@@ -196,13 +194,13 @@ MojoGrimoire.Check.requireInit 4401835159486752308
 
 MojoGrimoire.Check.readPlace 1457241651888432666
 
-MojoGrimoire.Check.memberTy 4847563098848955871
+MojoGrimoire.Check.memberTy 1152226667263336559
 
-MojoGrimoire.Check.rejectLackedMember 7907146443898830272
+MojoGrimoire.Check.rejectLackedMember 4033111727523030277
 
 MojoGrimoire.Check.typeField 8484225438859229530
 
-MojoGrimoire.Check.rejectLackedMember_run 12619234539472519557
+MojoGrimoire.Check.rejectLackedMember_run 6941655394339735547
 
 MojoGrimoire.Check.rejectLackedMember_readOnly 7183768292038720395
 
@@ -213,7 +211,6 @@ MojoGrimoire.Check.typedPrefix 10143429120434420934
 MojoGrimoire.Check.rangeIndexed 14575964578788004778
 
 MojoGrimoire.Check.checkAssign 185417831217421211
-
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
@@ -239,7 +236,7 @@ MojoGrimoire.Check.invalidates 13277035451238714991
 
 MojoGrimoire.Check.throughPart 9971586746758471018
 
-MojoGrimoire.Check.placeShapes 5416031631883292534
+MojoGrimoire.Check.placeShapes 6338167760496725505
 
 MojoGrimoire.Check.intIndexed 4667376468820158541
 

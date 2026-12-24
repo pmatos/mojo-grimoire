@@ -23,8 +23,11 @@ def $pick[T](c: Bool, ref a: T, ref b: T) -> ref [a, b] T:
 ```
 
 The parameters of `$view[T]` are `read` ones instead, so what it returns
-cannot change. A function of the prelude is declared in the same way, for the
-types of the arguments of each call, and so is `repr`.
+cannot change. A name of a pattern that may not change its part refers to
+it through `$fixed[T]`, a function that gives a reference to its one argument
+through which that may not change. A function of the prelude is declared in the same way, for the
+types of the arguments of each call, and so are `repr`, `alloc` and `dealloc`. The
+type of the name of a type is declared where a program first uses such a value.
 :::
 
 :::readable MojoGrimoire.Parse.inferRounds MojoGrimoire.Parse.roundLimit
@@ -38,14 +41,13 @@ outside this definition.
 :::
 
 ```pins
+MojoGrimoire.Parse.pickDecl? 9164899505229453107
 
-MojoGrimoire.Parse.pickDecl? 2623384167642624063
-
-MojoGrimoire.Parse.declarePick 12081410486128052531
+MojoGrimoire.Parse.declarePick 12711422958123256270
 
 MojoGrimoire.Parse.inferRounds 17401497815837841104
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 13203909676661308621
+MojoGrimoire.Parse.functionDecl? 14556005770644087893
 ```

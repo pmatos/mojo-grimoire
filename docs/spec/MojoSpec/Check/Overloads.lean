@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.textConversions MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.textConversions MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundParams MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -132,17 +132,15 @@ MojoGrimoire.Check.Score 14156634775943543667
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 2038925438897531068
+MojoGrimoire.Check.argConversions 4506917287617887710
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
 MojoGrimoire.Check.argMismatches 13209263581695625064
 
-MojoGrimoire.Check.boundCount 11843099986985802190
-
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 13980903529413035763
+MojoGrimoire.Check.candidateScore 3642014264840737178
 
 MojoGrimoire.Check.Score.better 7717919698454973506
 
@@ -160,7 +158,9 @@ MojoGrimoire.Check.convertedMismatches 13876400231299012613
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 13382332611601509433
+MojoGrimoire.Check.pickBound 13470600458520370322
+
+MojoGrimoire.Check.boundParams 2048162139661138989
 
 MojoGrimoire.Check.textConversions 11947997173296384739
 ```

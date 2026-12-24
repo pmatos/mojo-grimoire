@@ -13,6 +13,10 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
+theorem passPlace_read (prog : Program) (fit : Fit) (callee : Name) (t : Ty) (p : Place) :
+    passPlace prog fit callee .read t p = (do expectArg fit t (← readPlace prog p)) := by
+  first | (rw [passPlace]; done) | (rw [passPlace]; rfl) | (unfold passPlace; rfl) | (rw [passPlace] <;> (intros; contradiction))
+
 /-- A place passed to a parameter is checked by its indices, then, through
 the element of an `Int` passed `mut` or `ref`, as the temporary the
 compiler passes (`passIntElem`), and otherwise passed at the parameter's
@@ -147,6 +151,15 @@ theorem changedArgs_cons (prog : Program) (prm : Param) (prms : List Param) (a :
         | none => pure rest
       | _, _ => pure rest) := by
   first | (rw [changedArgs]; done) | (rw [changedArgs]; rfl) | (unfold changedArgs; rfl) | (rw [changedArgs] <;> (intros; contradiction))
+
+/-- A call that reads no getter late, and gives no view of a string, is
+read late from where it is located. -/
+theorem lateLocs_call (prog : Program) {f : Name} (args : List Expr) (h : lateGetter prog f = false)
+    (noText : stringOp f = none) : lateLocs prog (.call f args) = locsOf prog (.call f args) := by
+  have still (ps : List Place) : viewedLocs prog (.call f args) ps = pure ps := by
+    unfold viewedLocs
+    split <;> simp_all
+  rw [lateLocs]; simp [h, still]
 
 theorem lateLocs_place (prog : Program) (p : Place) : lateLocs prog (.place p) = pure [p] := by
   first | (rw [lateLocs]; done) | (rw [lateLocs]; rfl) | (unfold lateLocs; rfl) | (rw [lateLocs] <;> (intros; contradiction))

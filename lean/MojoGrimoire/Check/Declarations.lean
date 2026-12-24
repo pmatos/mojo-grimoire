@@ -17,6 +17,15 @@ def checkDistinct : List Name → Except CheckError Unit
   | [] => pure ()
   | x :: xs => if xs.contains x then throw (.duplicate x) else checkDistinct xs
 
+/-- Checks that no struct of the program `prog` has the name of another one or
+of a function, and that no declaration is named `std`, the name of the
+standard library in every file (#1597). -/
+def checkFileNames (prog : Program) : Except CheckError Unit := do
+  let structs := prog.structs.map (·.name)
+  checkDistinct structs
+  if let some s := structs.find? fun s => (findFun prog s).isSome then throw (.duplicate s)
+  if structs.contains "std" || (findFun prog "std").isSome then throw (.duplicate "std")
+
 /-- Rejects a struct `sd` with two fields of one name, or with a method
 named as one of its fields, `duplicate`, the first of the fields and
 then of the methods in their order. -/

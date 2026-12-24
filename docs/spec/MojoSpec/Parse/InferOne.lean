@@ -23,7 +23,8 @@ structs that the declarations resolve in their order.
 stands after the other declarations of a program are those that inference of
 the whole program gives it. The instances of generic functions, the types of
 tuples and the functions of the prelude that the body needs are found in
-rounds, as for a program.
+rounds, as for a program. What its calls that never return use is written out
+last.
 :::
 
 ```pins
@@ -40,6 +41,6 @@ MojoGrimoire.Parse.Ready.withInstances 11291186685270983096
 
 MojoGrimoire.Parse.Ready.rounds 2727248772278900260
 
-MojoGrimoire.Parse.Ready.infer 7584387678360377857
+MojoGrimoire.Parse.Ready.infer 6126438291485175352
 
 ```

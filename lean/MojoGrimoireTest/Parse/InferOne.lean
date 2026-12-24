@@ -63,4 +63,11 @@ private def structs : List String := [
   "def h(mut p: P):", "    f(p)[] = 3", "    var n = g(f(p), p)", "    print(n)",
   "def main():", "    var p = P(1, [2])", "    h(p)", "    print(p.a)"]
 
+-- What a call that never returns uses is written out in each function.
+#guard agrees [
+  "from std.sys import exit",
+  "def fail(code: Int) -> Never:", "    exit(code)",
+  "def f(var xs: List[Int]) -> Int:", "    if len(xs) == 0:", "        fail(2)", "    return xs[0]",
+  "def main():", "    print(f([1]))", "    exit(0)"]
+
 end MojoGrimoireTest.Parse.InferOne

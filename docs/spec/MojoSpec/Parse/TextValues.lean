@@ -15,11 +15,12 @@ open MojoSpecSite
 and `StaticString`.
 :::
 
-:::readable MojoGrimoire.Parse.givenText
+:::readable MojoGrimoire.Parse.givenText MojoGrimoire.Parse.viewedPieces
 *Rule: conversions between texts.* Where a `StringSpan` is expected, any text fits: a
 view of all of it is taken. Where a `StaticString` is expected, a literal
 fits, and nothing else. Where a `String` is expected, a literal or a `StaticString`
 fits, and a `StringSpan` does not: `String(v)` makes the copy.
+The parts of a literal become a list of views where that is expected.
 :::
 
 ```pins
@@ -34,5 +35,7 @@ MojoGrimoire.Parse.staticOf 11601159756622008025
 
 MojoGrimoire.Parse.wholeTextOf 6141199918967657381
 
-MojoGrimoire.Parse.givenText 10129174073502460559
+MojoGrimoire.Parse.givenText 843146966428928344
+
+MojoGrimoire.Parse.viewedPieces 9962990323543936606
 ```

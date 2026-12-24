@@ -23,11 +23,31 @@ for each part of `e`. A constant that a trait declares without a value is known
 of a type parameter with that trait only by its type or its bounds.
 :::
 
-:::readable MojoGrimoire.Comptime.force
+:::readable MojoGrimoire.Comptime.isPlainType MojoGrimoire.Comptime.isBasic MojoGrimoire.Comptime.declaredMeaning MojoGrimoire.Comptime.compute
 *Rule: a constant is computed when it is used.* It is computed at most once
 for each set of values of the parameters around it, in the scope of its own
 declaration. A constant that nothing uses is checked, but not computed. One
-that needs its own value is `recursiveStruct`.
+that needs its own value is `recursiveStruct`. A constant with a declared type
+holds a value of that type, or a type when that is a trait, so
+`comptime C: Int = Int` is `typeMismatch`. A parameter in brackets does not
+convert: with `[N: Int]`, `comptime K: Bool = N` is `typeMismatch` too.
+:::
+
+:::readable MojoGrimoire.Comptime.nestedLimit MojoGrimoire.Comptime.forceOf MojoGrimoire.Comptime.isGiven
+*Rule: a constant does not name itself.* A constant with parameters, or of a
+struct with parameters, that needs itself with other ones is `recursiveStruct`
+too, as in `comptime F[n: Int] = n * F[n - 1]`. A constant may call a function
+whose body needs the constant again. It may also need itself through a type that
+a parameter stands for: with `comptime C: Int = Self.X.C + 1` in a struct
+`B[X: T]`, the `C` of `B[B[A]]` needs that of `B[A]`, and `B` does not name itself.
+:::
+
+:::readable MojoGrimoire.Comptime.checkerOf MojoGrimoire.Comptime.force MojoGrimoire.Comptime.markedUse
+*Rule: a constant is checked when it is first used.* Its own errors come
+before those of the statement that uses it, at the place of the use among what
+that statement needs: in `f(zz, N)` the unknown `zz` comes before an error in
+the value of `N`. So `comptime A = B` reports the error of `B` before its own.
+A constant that is wrong is an error only once, however often it is used.
 :::
 
 :::readable MojoGrimoire.Comptime.memberOf MojoGrimoire.Comptime.isMemberName
@@ -50,7 +70,16 @@ the error of its type. The name of a type of the prelude, such as `Int` or
 `NoneType`, names that type there too.
 :::
 
+:::readable MojoGrimoire.Comptime.traitMethodMarkers
+*Rule: markers in a trait.* The markers `/` and `*` of a trait's method hold for a
+call through a type parameter that has the trait.
+:::
+
 ```pins
+MojoGrimoire.Comptime.isPlainType 9481613131335148780
+
+MojoGrimoire.Comptime.isBasic 6723348988203480327
+
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
 MojoGrimoire.Comptime.sourceStruct? 9385721607632723159
@@ -65,7 +94,7 @@ MojoGrimoire.Comptime.constantOf 15713614287339604202
 
 MojoGrimoire.Comptime.promised 12231161122837599063
 
-MojoGrimoire.Comptime.force 6957040282646543675
+MojoGrimoire.Comptime.force 8457803810505065450
 
 MojoGrimoire.Comptime.memberOf 7209269443240763368
 
@@ -80,4 +109,20 @@ MojoGrimoire.Comptime.typeOf 12589794044818846812
 MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
+
+MojoGrimoire.Comptime.forceOf 8211945508216084212
+
+MojoGrimoire.Comptime.compute 14981228321074564138
+
+MojoGrimoire.Comptime.checkerOf 3204071274765615411
+
+MojoGrimoire.Comptime.markedUse 11389480625134654546
+
+MojoGrimoire.Comptime.nestedLimit 6020195918978852370
+
+MojoGrimoire.Comptime.declaredMeaning 13008362897799805142
+
+MojoGrimoire.Comptime.isGiven 3210727148293896283
 ```

@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.CodepointMembers
 import MojoGrimoire.Check.State
 import MojoGrimoire.Check.PointerValid
 import MojoGrimoire.Check.PreludeAttributes
@@ -25,7 +26,7 @@ def bindsSourceName (x name : Name) : Bool :=
 def findVar (x : Name) : CheckM (Option VarState) := do
   pure ((← get).vars.find? (·.name == x))
 
-/-- The variable named `x` that is innermost in scope. -/
+/-- The innermost variable named `x` in scope. -/
 def lookup (x : Name) : CheckM VarState := do
   let some v ← findVar x | throw (unknownName x)
   pure v
@@ -97,6 +98,7 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
     else fieldOf prog t f
   | .str _ =>
     if let some err := boundTextMember true f then .error err else fieldOf prog t f
+  | .struct "Codepoint[]" => (boundCodepointMember f).elim (fieldOf prog t f) .error
   | t =>
     if (isOptionalTy t || isView t) && (methodSig prog t f 0).isOk then
       .error (.unsupportedBoundMethod f)
@@ -104,23 +106,23 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
       .error (.immutablePlace (.var f))
     else fieldOf prog t f
 
-/-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
-with no variable in scope of that name, and the struct lacks `m`
-(`lackedMember`, #1037). A member that the struct has is left to the lookup
+/-- Rejects the member `m` of the place `p` when `p` is the name of a type,
+with no variable in scope of that name, and the type lacks `m`
+(`lackedError?`, #1037). A member that a struct has is left to the lookup
 of `p`, which reports `unknownVariable`. -/
 def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
   if let .var x := p then
     if (← findVar x).isNone then
-      if let some sd := findStruct prog x then
-        unless hasMember sd m do throw (lackedMember x m)
+      if let some err := lackedError? prog x m then throw err
 
 /-- The check of a lacked member, by the form of the place: only a name that
-no variable in scope has, of a struct that lacks the member, fails it. -/
+no variable in scope has, of a type that lacks the member, fails it. -/
 theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
     (rejectLackedMember prog p m).run s = match p with
       | .var x =>
-        if (s.vars.find? (·.name == x)).isNone && (findStruct prog x).any (!hasMember · m)
-        then .error (lackedMember x m) else .ok ((), s)
+        match if (s.vars.find? (·.name == x)).isNone then lackedError? prog x m else none with
+        | some err => .error err
+        | none => .ok ((), s)
       | _ => .ok ((), s) := by
   cases p with
   | var x =>
@@ -130,12 +132,8 @@ theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : Stat
     cases s.vars.find? (·.name == x) with
     | some v => rfl
     | none =>
-      cases hs : findStruct prog x with
-      | none => rfl
-      | some sd =>
-        change StateT.run (if hasMember sd m then pure () else throw (lackedMember x m) : CheckM Unit) s =
-          if (!hasMember sd m) = true then Except.error (lackedMember x m) else Except.ok ((), s)
-        cases hasMember sd m <;> rfl
+      generalize lackedError? prog x m = lacked
+      cases lacked <;> rfl
   | field _ _ | index _ _ | transferred _ | deref _ _ => rfl
 
 /-- The check of a lacked member changes nothing. -/
@@ -349,7 +347,10 @@ reference is a list, as the compiler reads it (#1395). -/
 def placeShapes (prog : Program) (p : Place) : CheckM (List Shape) := do
   let (_, steps) ← shapeOf prog p
   match (← get).vars.find? (·.name == (splitPlace p).1) with
-  | some ⟨_, _, .alias _ ss _ _, _, _, _, _, _⟩ => pure (ss.map fun (x, s) => (x, s ++ steps))
+  | some ⟨_, t, .alias _ ss _ _, _, _, _, _, _⟩ =>
+    -- A view that a list of views holds shows what the list does (#1820).
+    let steps := if isView t && (t matches .list _) then steps.drop 1 else steps
+    pure (ss.map fun (x, s) => (x, s ++ steps))
   | _ => pure [((splitPlace p).1, steps)]
 
 /-- Rejects unless the place `p` of the variable `v` is initialized, with no

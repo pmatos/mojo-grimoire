@@ -13,7 +13,7 @@ statements at the end of `main`, which may use the program's structs and
 functions, or a declaration of its own when the program has none that
 fits. Every class of the file is reached:
 
-- `duplicate`, `typeMismatch`, `invalidType`, `unknownVariable`, `unknownAttribute`,
+- `duplicate`, `typeMismatch`, `typeAsValue`, `invalidType`, `unknownVariable`, `unknownAttribute`,
   `notAList`, `noMatchingMethod`, `violatedConstraint`, `implicitCopy`,
   `uninitializedUse`, `invalidatedReference`, `transferFromElement`,
   `negativeIndex`, `constantIndexOutOfBounds`, `ambiguousStringLength`,
@@ -44,8 +44,8 @@ fits. Every class of the file is reached:
   whose type parameter's bound is only `Writable`, that returns its `var`
   parameter with `^` or leaves it;
 - `consumingManager` by a `with` on a struct of its own;
-- the classes of compile-time code and `conflictingSignature` by code of its
-  own (`MojoGrimoireGen.Mutations`);
+- the classes of compile-time code and of closures, and
+  `conflictingSignature`, by code of its own (`MojoGrimoireGen.Mutations`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
   (`decorated`).
 
@@ -134,6 +134,7 @@ program. -/
 def inMain : List (String × (Program → Program)) := [
   ("duplicate", fun p => atEnd p [.decl "m0" .int (some (.int 0)), .decl "m0" .int (some (.int 0))]),
   ("typeMismatch", fun p => atEnd p [.decl "m0" .int (some (.bool true))]),
+  ("typeAsValue", fun p => atEnd p [.decl "m0" .unknown (some (.place (.var "Int")))]),
   ("invalidType", fun p => atEnd p [.decl "m0" .unknown (some (.list .unknown []))]),
   ("unknownVariable", fun p => atEnd p [.print [.place (.var "m0")]]),
   ("unknownAttribute", fun p =>

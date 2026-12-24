@@ -24,7 +24,6 @@
     "view-types/op_repr": 1225,
     "view-types/op_reversed": 1225,
     "view-types/op_ternary_true": 1225,
-    "view-types/op_to_array": 1225,
     "view-types/op_tuple": 1225,
     "view-types/sl_C_i": 1225,
     "view-types/sl_IS": 1225,

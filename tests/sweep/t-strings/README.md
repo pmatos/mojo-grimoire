@@ -20,7 +20,8 @@ written.
      conditional expressions, `:=`, line breaks and comments (`ts_nested*`,
      `ts_strlit_in`, `tx_dict_in*`, `tx_colon_str`, `tx_nl_in`,
      `tx_comment_in`).
-   - Escapes work as in other literals; `rt` and `tr` are raw, and the letters
+   - Escapes work as in other literals, but an unknown one is no error: it is
+     the character after the backslash (`ts_escape_unknown`); `rt` and `tr` are raw, and the letters
      may be capitals (`ts_escape`, `ts_raw`, `tx_rawbrace`). `t"""` spans
      lines (`ts_triple`).
    - T-strings side by side join into one, over lines too (`ts_adjacent`,
@@ -38,7 +39,7 @@ written.
    no length, no loop and no subscript (`ts_concat`, `ts_eq`, `ts_bool`,
    `ts_method`, `tx_len`, `tx_iter`, `tx_index*`).
    - It is `Writable`, so it goes wherever such a value goes: `print`,
-     `String(t"...")`, `writer.write`, `format`, `Error(t"...")`, a
+     also to an output or a file (`ts_out*`), `String(t"...")`, `writer.write`, `format`, `Error(t"...")`, a
      parameter `Some[Writable]`, and a hole of another t-string
      (`tx_write_to`, `tx_generic`, `tx_format`, `tx_error_raise`, `tb_29`).
      `raise t"..."` raises an `Error` with its text (`tx_raise_t`).
@@ -101,6 +102,7 @@ These programs are left out of the probes, as their diagnostic has no class:
 | program | what the compiler says |
 | --- | --- |
 | `{x!r}`, `{x:>4}`, `{x=}`, `{}`, `{1, 2}`, `{x = 3}`, `{*xs}`, `{return}`, `t"{x"` | a syntax error: a hole holds one expression and nothing else (#1600) |
+| `raise t"{x}"` in the body of a `try` | the error's type is the t-string's, not `Error`, and its origins aren't in scope in the `except` |
 | `t"{Int}"` | a type is no value |
 | `"a" t"b{x}"` | a syntax error: a literal and a t-string do not join |
 | more than 255 bytes of text between two holes | "constraint failed" when the function is instantiated; a function never called is accepted |
@@ -119,6 +121,10 @@ These programs are left out of the probes.
   `argumentExclusivity`, as they are for the view without the t-string.
   The draft of a report is in
   [issue-1820-t-string-view.json](../../../docs/conformance/compiler-bugs/issue-1820-t-string-view.json).
+- **A t-string in another one** (found 2026-12-23). `print(t"[{t}]")`, where the
+  variable `t` holds `t"{y}"`, prints garbage for `y` when `y` is assigned
+  later and `t` is written once more. With `-O0` it is right. The draft is in
+  [issue-1820-t-string-nested.json](../../../docs/conformance/compiler-bugs/issue-1820-t-string-nested.json).
 - **A lone `}`** in the text, `t"x}"`, should be a syntax error. The compiler
   accepts it in a function that is never called, and otherwise fails to
   instantiate the function. The draft is in

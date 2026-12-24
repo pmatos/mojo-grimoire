@@ -1,0 +1,7 @@
+{
+  "program": 89017602562344,
+  "outcome": "rejected",
+  "stdout": [],
+  "class": "violatedConstraint",
+  "diagnostic": "function instantiation failed: constraint failed: an 'enum' must have its discriminant as its only field"
+}

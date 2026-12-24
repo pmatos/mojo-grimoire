@@ -28,7 +28,8 @@ of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
 - a $`\mathsf{Bool}` or a boolean scalar with the name `fill`, for a mask.
 
 Any other arguments are `noMatchingInit`. The meaning of a construction with
-fewer or more values than lanes is not fixed. `v.cast[DType.t]()` converts each
+fewer or more values than lanes is not fixed. Where the number of lanes is not
+known yet, any number of values fits. `v.cast[DType.t]()` converts each
 lane.
 :::
 
@@ -44,6 +45,18 @@ the one that it names.
 An argument of a method becomes a vector as the operand of an operator does. A
 literal that `insert` puts in a vector stays a literal. A method without an
 argument that it needs is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.pointerLanes
+*Rule: vectors in memory.* For a pointer `p` to a number,
+`p.unsafe_load[width=4]()` reads a vector of four lanes and
+`p.unsafe_store[width=4](v)` writes one. A store takes the width from its value
+when it is not given, and one number fills all the lanes. With two
+arguments, or one for a load, the first is an offset, as for `unsafe_offset`.
+An `alignment` changes nothing. A pointer to anything else than a number, even to a
+`Bool`, has neither method, and a value of another width or type does not fit:
+`noMatchingMethod`. The parameters `volatile`, `invariant` and `non_temporal`
+are outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.vectorFunction
@@ -71,6 +84,8 @@ the program declares hides the one of its name.
 :::
 
 ```pins
+MojoGrimoire.Parse.pointerLanes 941077819358263772
+
 
 MojoGrimoire.Parse.Operand 3802302213847027960
 
@@ -82,7 +97,7 @@ MojoGrimoire.Parse.vectorOperator 9755984951410206019
 
 MojoGrimoire.Parse.vectorUnary 2119671600382334959
 
-MojoGrimoire.Parse.vectorOf 8933178982413400727
+MojoGrimoire.Parse.vectorOf 5205655753159991492
 
 MojoGrimoire.Parse.vectorFilled 18405125786587401016
 

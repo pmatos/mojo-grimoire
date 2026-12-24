@@ -19,6 +19,13 @@ type, and a power by a modulus has the type of
 its base.
 :::
 
+:::readable MojoGrimoire.Interp.stopCode?
+*Definition: the end of the program.* The function that ends the program gives
+no value but a code, its argument.
+:::
+
 ```pins
 MojoGrimoire.Interp.numberResult 7706259588363626321
+
+MojoGrimoire.Interp.stopCode? 3172077726084565445
 ```

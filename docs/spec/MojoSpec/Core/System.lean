@@ -19,7 +19,7 @@ when the Lean changes under it.
 
 A program can read files, its standard input, its arguments and the
 variables of its environment, and it can change some of them. The language
-does not say what a program finds there. A run is therefore a function of the
+does not say what a program finds there, or what a clock shows. A run is therefore a function of the
 program and of its *surroundings*. With none given, a program finds an empty
 directory, an empty input, no variables, and no argument but its own name.
 
@@ -51,6 +51,13 @@ other, the first that gives no result says what the whole gives.
 and has no `=` in it. Setting a variable that exists replaces its text only
 when the program asks for that. Removing one that does not exist changes
 nothing.
+:::
+
+:::readable MojoGrimoire.Core.clockStep MojoGrimoire.Core.System.readClock MojoGrimoire.Core.System.wait
+*Definition: the clock.* The clock shows a number of nanoseconds. Each reading
+moves it on by 1000, and a wait by the time asked for, rounded up. So the clock never
+goes back, and a program that reads it until some time has passed ends. The
+language allows any other clock that never goes back.
 :::
 
 :::readable MojoGrimoire.Core.Entry MojoGrimoire.Core.outermost MojoGrimoire.Core.System.entry MojoGrimoire.Core.System.start MojoGrimoire.Core.System.walk MojoGrimoire.Core.System.follow MojoGrimoire.Core.maxLinks MojoGrimoire.Core.System.resolve MojoGrimoire.Core.System.find
@@ -103,7 +110,7 @@ takes them at its end, wherever the position is.
 :::
 
 ```pins
-MojoGrimoire.Core.System 16865878596974493466
+MojoGrimoire.Core.System 11242148721450451859
 
 MojoGrimoire.Core.FilePlace 12546638905021881111
 
@@ -164,6 +171,12 @@ MojoGrimoire.Core.System.seek 4531919966630327727
 MojoGrimoire.Core.overwrite 3912827730881489914
 
 MojoGrimoire.Core.System.write 8104431973696040041
+
+MojoGrimoire.Core.clockStep 1240302353896070995
+
+MojoGrimoire.Core.System.readClock 15240905969291956142
+
+MojoGrimoire.Core.System.wait 9201655664747164054
 
 MojoGrimoire.Core.temporaryRoot 5212276138012812045
 

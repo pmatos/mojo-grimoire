@@ -6,7 +6,7 @@ import MojoGrimoire.Parse.Initializers
 import MojoGrimoire.Parse.OptionalTypes
 import MojoGrimoire.Check.Ref
 import MojoGrimoire.Check.Operators
-import MojoGrimoire.Check.Overloads
+import MojoGrimoire.Check.Quick.Overloads
 import MojoGrimoire.Check.StructResolution
 
 /-!
@@ -150,7 +150,8 @@ function, and each name of a method of each struct, that the program
 declares more than once and that is supported, in the order of the
 program's declarations. -/
 def overloadGroups (prog : Program) : List OverloadGroup :=
-  let funNames := (prog.funs.map (·.name)).eraseDups
+  let prog := prog.indexed
+  let funNames := ((prog.funs.map (·.name)).filter (repeats prog)).eraseDups
   let funGroups := funNames.filterMap fun n =>
     groupOf prog none n (prog.funs.filter (·.name == n))
   let structGroups := prog.structs.flatMap fun sd =>
@@ -163,6 +164,7 @@ def overloadGroups (prog : Program) : List OverloadGroup :=
 declaration of a supported overload set of `groups`, and unchanged
 otherwise, in their order. -/
 def renameDecls (groups : List OverloadGroup) (owner : Option Name) (ds : List FunDecl) : List FunDecl :=
+  if !groups.any (·.owner == owner) then ds else
   let renamed (seen : List Name) (fd : FunDecl) : FunDecl :=
     let base := fd.name
     if groups.any (fun g => g.owner == owner && g.base == base) then
@@ -190,7 +192,7 @@ def callCandidates (prog : Program) (f : Name) : Name × List Candidate :=
   | none => (f, funCandidates prog f)
   | some sd =>
     let cands := initCandidates prog sd
-    if cands.length < 2 then (f, []) else (methodCallee f "__init__", cands)
+    if cands.length < 2 && !sd.fields.any (·.1 == tagField) then (f, []) else (methodCallee f "__init__", cands)
 
 /-- The elements of the argument `e` when it is a list literal with no type
 of its own. -/
@@ -318,14 +320,14 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if isVectorMethod m && t.vector?.isSome then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
+  if (isVectorMethod m && t.vector?.isSome) || (takesLanes m && isPointer t) then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
 its receiver, with the others (`vectorMethod`). -/
 def vectorMethodCall (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
-  | (.place (.deref _ a), t) :: rest => vectorMethod m (a, t) rest
-  | self :: rest => vectorMethod m self rest
+  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> vectorMethod m (a, t) rest
+  | self :: rest => pointerLanes m self rest <|> vectorMethod m self rest
   | [] => none
 
 /-- The call of the overloaded name `f` among the declarations `cands`,

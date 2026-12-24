@@ -107,12 +107,14 @@ A text becomes one of another type as `textConversions` says, and
 an integer literal any number type but `Int` at a cost of one, and so does
 a `Bool` the boolean
 scalar (#1331), and a value or `None` an optional value (`ResArg.wraps`).
-An argument whose type the caller could not find fits any known type. -/
+An argument whose type the caller could not find fits any known type. A
+pointer fits as `pointerCost` says. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 2 else none
   | none, some t =>
     if t == p.ty then some (if a.integer then 1 else 0)
+    else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if let some n := textConversions t p.ty then some n
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 2 else some 0
@@ -160,11 +162,12 @@ def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :
     argMismatches prog { a with form := .value, constant := true } p
   else argMismatches prog a p
 
-/-- The number of bound parameters of the declaration `fd`: those a caller
-passes, and an origin for each `ref` parameter and for each view, which the
-compiler binds too. -/
-def boundCount (ps : List Param) : Nat :=
-  ps.length + ps.countP (·.conv == .ref) + ps.countP (·.ty matches .listIter _ (.view _))
+/-- The number of bound parameters among the parameters `ps`: those a caller
+passes, an origin for each `ref` parameter and for each view, which the
+compiler binds too, and what it gives for the pointers (`pointerBindings`). -/
+def boundParams (ps : List Param) : Nat :=
+  ps.length + ps.countP (·.conv == .ref) + ps.countP (·.ty matches .listIter _ (.view _)) +
+    pointerBindings (ps.map (·.ty))
 
 /-- The halves of implicit conversions and the convention mismatches of the
 arguments `args` passed to the parameters `ps`; none when one does not
@@ -183,7 +186,7 @@ convention mismatches, and the candidate's bound parameters. A method's
 receiver is its first argument. -/
 def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
   (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, mism, boundCount (funSig c.fd false).params⟩
+    ⟨conv, mism, boundParams (funSig c.fd false).params⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
 conversions, then fewer convention mismatches, then fewer bound
@@ -215,7 +218,7 @@ def pickBound (prog : Program) (cands : List (Candidate × List (Param × ResArg
   pickScored (cands.filterMap fun (c, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, mism, boundCount ps⟩))
+      (c, ⟨conv, mism, boundParams ps⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

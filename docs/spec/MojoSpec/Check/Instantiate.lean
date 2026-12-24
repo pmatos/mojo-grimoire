@@ -35,7 +35,8 @@ written first (`MojoGrimoire.Check.Fit`).
 Each block contributes its reachable
 statements. It also says whether control can continue past them and
 whether a `break` can leave the enclosing loop. A `return`, a `break` and
-a `continue` each cut off the rest of the block. When the result of a
+a `continue` each cut off the rest of the block, and so does the failure of a
+case, after which the cases behind it are reachable. When the result of a
 test follows from literals, only the selected branch of an `if` is
 reachable. The `__exit__` for errors of a `with` is reachable only when an
 error of the body reaches it. Otherwise either branch can continue or break. A loop
@@ -80,7 +81,7 @@ temporary, if any. The last-call-first rule below visits this
 destruction before the element comparison.
 :::
 
-:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkWithBodies MojoGrimoire.Check.checkProgram
+:::readable MojoGrimoire.Check.instantiate MojoGrimoire.Check.checkInstBodies MojoGrimoire.Check.checkInst MojoGrimoire.Check.checkSplitParts MojoGrimoire.Check.checkTiers MojoGrimoire.Check.checkProgramAs MojoGrimoire.Check.checkProgram
 *Rule: instantiation.* A body is instantiated once. Its own errors come
 first, in the order of the body: a literal of $`\mathsf{Int}`s of the
 wrong length, and a constant index out of an array's or an
@@ -104,21 +105,14 @@ flow errors are looked for only in the bodies that the main file reaches
 (`flowPart`).
 
 A temporary origin argument in a place's index is named and dies when
-the index is read. A program that the tiers accept and that holds a
-constant test that makes code dead (`programFolds`) is rejected at
-its first test of an $`\mathsf{Int}` or a list, as `typeMismatch`
-(`checkFolded`).
+the index is read.
 What the calls of C functions pass is compared last (`checkForeign`).
 :::
 
-:::readable MojoGrimoire.Check.sourceBodies MojoGrimoire.Check.checkFolded
-*Tests in a program that folds.* The bodies written in the source
-are checked again in the type phase, with the test of an
-$`\mathsf{Int}` or a list rejected (`State.folds`). Free functions come
-in declaration order, followed by the members of the structs. The
-first such test rejects the program where it occurs. This pass runs
-only after the three tiers succeed, so an error in any tier takes
-precedence.
+:::readable MojoGrimoire.Check.sourceBodies
+*Definition: the bodies of a program.* The bodies written in the source
+are the free functions, in declaration order, followed by the members of
+the structs.
 :::
 
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
@@ -126,6 +120,8 @@ Acceptance gives the same explicit program used for instantiation. Ownership bec
 :::
 
 ```pins
+MojoGrimoire.Check.sourceBodies 15351563697874847144
+
 MojoGrimoire.Check.stmtDrops 8098375499638887040
 
 MojoGrimoire.Check.keptDrops 2120073856334405599
@@ -138,7 +134,7 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 15040401720153465554
+MojoGrimoire.Check.instStmt 470244817801938732
 
 MojoGrimoire.Check.instBody 17104160685273062651
 
@@ -160,7 +156,7 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 11831296173471069116
+MojoGrimoire.Check.checkInstBodies 13762568795785592570
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
@@ -168,15 +164,11 @@ MojoGrimoire.Check.checkTiers 16066552619662772628
 
 MojoGrimoire.Check.checkProgramAs 15640291473189876333
 
-MojoGrimoire.Check.checkWithBodies 3809086419078931040
+MojoGrimoire.Check.checkProgram 16345751021748880262
 
-MojoGrimoire.Check.checkProgram 6147689488679271285
+MojoGrimoire.Check.checkedElaboration 14447933419267757724
 
-MojoGrimoire.Check.sourceBodies 15351563697874847144
 
-MojoGrimoire.Check.checkFolded 10209733799211596866
-
-MojoGrimoire.Check.checkedElaboration 6287164787967278119
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 

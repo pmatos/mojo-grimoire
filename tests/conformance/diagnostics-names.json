@@ -1,0 +1,11 @@
+{
+  "note": "The messages about names of types, functions and modules that stand as values (#1597), before those of diagnostics.json. See ./diagnostics.md.",
+  "patterns": [
+    {"pattern": "^(dynamic type values not permitted yet(; .*)?|cannot use package name '.*' as a runtime value)$", "class": "typeAsValue"},
+    {"pattern": "^cannot implicitly convert '.*' type as a value to an instance of '.*'; did you mean to instantiate '.*'\\?$", "class": "typeMismatch"},
+    {"pattern": "^no '.*' candidates have type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '.*': cannot convert function to non-function type '.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid call to '__call__': parameter '_Self' has '.*' type, but value has type 'Any(Struct|Trait)\\[.*\\]'$", "class": "typeMismatch"},
+    {"pattern": "^types are not subscriptable$", "class": "notAList"}
+  ]
+}

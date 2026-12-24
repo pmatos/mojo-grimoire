@@ -42,6 +42,15 @@ A view has `__eq__`, `__ne__` and `__bool__`, and a view of a text
 what the operations on texts allow.
 :::
 
+:::readable MojoGrimoire.Check.lackedMethod
+*Rule: the name of a type as an operand.* A method that a type lacks is
+`missingMethod`. The name of a type $`T` lacks every method, but when $`T`
+itself has the method, the error is that the name is no value of $`T`:
+`Int + 1` is `typeMismatch`, and `A + 1` is `missingMethod` for a struct `A`
+without `__add__`. The equality of a `String` has several overloads, so none
+of them fits, `noMatchingMethod`.
+:::
+
 :::readable MojoGrimoire.Check.boolLiteralMisfit
 *Rule: a $`\mathsf{Bool}` compared with an empty literal.* When the left
 operand of $`<`, $`\le`, $`>`, $`\ge`, $`==` or $`!=` is a
@@ -206,7 +215,7 @@ MojoGrimoire.Check.repeatMisfit 14448370702168320740
 
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
+MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
 
 MojoGrimoire.Check.textual 13132904508370128358
 
@@ -221,4 +230,6 @@ MojoGrimoire.Check.literalNumTy? 9730629463759670394
 MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
+
+MojoGrimoire.Check.lackedMethod 18329530827999506852
 ```

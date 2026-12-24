@@ -1,65 +1,105 @@
+import MojoGrimoire.Interp.PointerTarget
 import MojoGrimoire.Interp.String
+import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Check.PointerMethods
 
 /-!
 What a pointer's methods do (#1822). A pointer holds the location of its
-target. An offset leads from an element of a list or an array to another
-one of the same list. The model gives a value to no pointer past the last
-element, or beside a value that is no element.
+target, or its address, when it was made of a number (#1903).
 -/
 
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The location of the target of a pointer to a value of type `t`. -/
-def pointee (_ : Ty) : PointerTarget → EvalM Ref
-  | .place r => pure r
+/-- The first of `n` new places for values of the type `t`, each of which holds
+`blank`: no value yet, or the fields of a struct without theirs. -/
+def newMemory (t : Ty) (n : Int) (blank : Value) : EvalM Ref := do
+  let n := n.toNat
+  let r ← allocAs (.array t n) (.list ((Storage.empty : Storage Value).pushMany n blank) n)
+  pure { r with path := [.elem 0] }
 
-/-- The target `k` values after `target`, each of type `t`. -/
-def PointerTarget.offset (_ : Ty) (target : PointerTarget) (k : Int) : EvalM PointerTarget :=
-  match target with
-  | .place r =>
-    if k == 0 then pure target else
-    match r.path.reverse with
-    | .elem i :: above =>
-      if 0 ≤ i + k then pure (.place { r with path := above.reverse ++ [.elem (i + k).toNat] })
-      else throw (.outside "a pointer before the first element")
-    | _ => throw (.outside "a pointer moved from a value that is no element")
+/-- Gives back the memory that `r` is in. A value left there is not
+destroyed, and no place is there any more. -/
+def freeMemory (r : Ref) : EvalM Unit := writeRef ⟨r.loc, []⟩ (.list .empty 0)
 
-/-- How many values, each of type `t`, `b` lies after `a`. -/
-def PointerTarget.distance (_ : Ty) : PointerTarget → PointerTarget → EvalM Int
-  | .place a, .place b =>
-    if a == b then pure 0 else
-    match a.path.reverse, b.path.reverse with
-    | .elem i :: above, .elem j :: below =>
-      if a.loc == b.loc && above == below then pure (j - i)
-      else throw (.outside "the distance between values of two owners")
-    | _, _ => throw (.outside "the distance between values of two owners")
+/-- What the methods of a pointer do with a value: `destroy` destroys one, `move`
+gives what moving it gives, and `blank` is a value of a type that is still to be
+built. -/
+structure ValueSteps where
+  destroy : Value → EvalM Unit
+  move : Value → EvalM Value
+  blank : Ty → EvalM Value
 
 /-- Runs the method `m` of a pointer to `target`, a value of type `t`, with
-the arguments `vs`. -/
-def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) : EvalM Result := do
+the arguments `vs`. A value that `unsafe_write` puts into memory moves there, and
+moves again when `unsafe_take_pointee` takes it out. -/
+def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (steps : ValueSteps) :
+    EvalM Result := do
   let moved (k : Int) : EvalM Result := do pure (.value (.pointer (← target.offset t k)))
   match m, vs with
   | "__getitem__", [] => do pure (.ref (← pointee t target))
   | "$offset", [k] => do pure (.ref (← pointee t (← target.offset t (← asInt k))))
+  | "$span", [n] => do
+    let n := (← asInt n).toNat
+    -- A view of nothing needs no memory, wherever it starts.
+    if n == 0 then return .ref (← alloc (.view (← alloc (.list .empty 0)) 0 0))
+    let r ← pointee t target
+    let .elem i :: above := r.path.reverse
+      | throw (.outside "a view of a value that is no element of a list or an array")
+    pure (.ref (← alloc (.view { r with path := above.reverse } i n)))
+  | "$size", [] => do pure (.value (.int (← strideOf t)))
+  | "$align", [] => do
+    let some n := (← get).book.alignment t
+      | throw (.outside s!"the alignment of a value of type {Print.tyText t}")
+    pure (.value (.int n))
+  | "$new", [k] => do pure (.value (.pointer (.place (← newMemory t (← asInt k) (← steps.blank t)))))
+  | "$held", [] => pure (.value (.pointer target))
+  | "$free", [] => do
+    freeMemory (← match target with
+      -- Memory for nothing has no place.
+      | .place ⟨loc, [.elem 0]⟩ => do
+        if (← get).book.arrays[loc]? matches some (.array _ 0) then pure ⟨loc, []⟩ else pointee t target (vacant := true)
+      | _ => pointee t target (vacant := true))
+    pure (.value .none)
+  | "$address", [] => do pure (.value (.int (wrap (← target.number t))))
   | "unsafe_offset", [k] | "__add__", [k] => do moved (← asInt k)
-  | "__sub__", [.pointer other] => do pure (.value (.int (← other.distance t target)))
+  | "__sub__", [.pointer other] | "offset_from", [.pointer other] => do pure (.value (.int (← other.distance t target)))
+  | "unsafe_write", [v] => do
+    let r ← pointee t target (vacant := true)
+    writeRef r (← steps.move v)
+    pure (.value .none)
+  | "unsafe_store", [v] | "$write", [v] => do
+    writeRef (← pointee t target (vacant := true)) v
+    pure (.value .none)
+  | "unsafe_take_pointee", [] => do pure (.value (← steps.move (← take (← pointee t target))))
+  | "unsafe_load", [] => do pure (.value (← readRef (← pointee t target)))
+  | "unsafe_deinit_pointee", [] => do
+    destroyRef (← pointee t target) steps.destroy
+    pure (.value .none)
+  | "unsafe_mut_cast", [] => pure (.value (.pointer target))
+  | "unsafe_bitcast", [] | "unsafe_origin_cast", [] => do
+    pure (.value (.pointer (.address (addressWord (← target.number t)))))
   | "as_imm", [] | "copy", [] => pure (.value (.pointer target))
-  | "__eq__", [.pointer other] => pure (.value (.bool (target == other)))
-  | "__ne__", [.pointer other] => pure (.value (.bool (target != other)))
-  | m, [.pointer other] => do
+  | m, args => match laneMove? m, args with
+  | some ("unsafe_load", v), [] => do
+    let xs ← (List.range v.length).mapM fun (i : Nat) => do readRef (← pointee t (← target.offset t (i : Nat)))
+    pure (.value (.ofLanes v xs))
+  | some ("unsafe_store", _), [v] => do
+    let some xs := v.lanes? | stuck "a store of what is no vector"
+    for (x, i) in xs.zipIdx do writeRef (← pointee t (← target.offset t i) (vacant := true)) x
+    pure (.value .none)
+  | _, [.pointer other] => do
     let some op := BinOp.ofMethod m | stuck s!"unknown method {m} of a pointer"
-    binary op (.int (← other.distance t target)) (.int 0) >>= fun v => pure (.value v)
+    binary op (.int (← target.order t other)) (.int 0) >>= fun v => pure (.value v)
   | _, _ => stuck s!"unknown method {m} of a pointer"
 
 /-- Calls the method `m` of the pointer to `target`, of type `t`, with the
 arguments that `load` gives for its parameters. -/
 def pointerCall (t : Option Ty) (target : PointerTarget) (m : Name) (args : List Expr)
-    (load : List Param → List Expr → EvalM (List Arg)) : EvalM Result := do
+    (load : List Param → List Expr → EvalM (List Arg)) (steps : ValueSteps) : EvalM Result := do
   let some (.listIter u k) := t | stuck "a pointer with no pointer type"
   let some sig := pointerMethod u k m args.length | stuck s!"unknown method {m} of a pointer"
-  pointerRun u target m (← (← load sig.params args).mapM (·.read))
+  pointerRun u target m (← (← load sig.params args).mapM (·.read)) steps
 
 end MojoGrimoire.Interp

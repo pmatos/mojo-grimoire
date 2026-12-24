@@ -2,8 +2,11 @@ import VersoManual
 import MojoSpecSite.ReadableElab
 import MojoSpec.Reference
 import MojoSpec.Structure
+import MojoSpec.SeveralFiles
 import MojoSpec.Comptime
+import MojoSpec.FirstError
 import MojoSpec.Implicit
+import MojoSpec.Patterns
 import MojoSpec.Validation
 import MojoSpec.Elaboration
 import MojoSpec.Destruction
@@ -56,10 +59,11 @@ $`A`. $`\epsilon` is the empty sequence, and $`|s|` the length of the
 sequence $`s`.
 
 The chapters follow the life of a program. Structure gives the syntax of
-programs. Compile-time code says what runs before the program does, and what
-is left of it. What a program leaves implicit fills in the types and calls that
+programs, and programs of several files says how their files become one.
+Compile-time code says what runs before the program does, and what is left of it. What a program leaves implicit fills in the types and calls that
 a program does not write out. Validation decides which programs are valid,
-and which error an invalid one reports. Destruction of values says where a
+and which of its errors of types an invalid one reports, and the chapter after
+it where a syntax error stands among these. Destruction of values says where a
 valid program destroys each value, and execution says what it does when it
 runs. Soundness states what validation guarantees about execution.
 
@@ -72,11 +76,17 @@ describes.
 
 {include 1 MojoSpec.Structure}
 
+{include 1 MojoSpec.SeveralFiles}
+
 {include 1 MojoSpec.Comptime}
 
 {include 1 MojoSpec.Implicit}
 
+{include 1 MojoSpec.Patterns}
+
 {include 1 MojoSpec.Validation}
+
+{include 1 MojoSpec.FirstError}
 
 {include 1 MojoSpec.Elaboration}
 

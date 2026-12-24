@@ -26,10 +26,7 @@ including the receiver of a method that declares its `self` `out` outside
 *Rule: blocks.* A statement that holds no block, including a standalone
 expression, is checked by the rule of statements. A condition needs a
 $`\mathsf{Bool}`. A condition whose type lacks `__bool__` gives
-`missingMethod` (`MojoGrimoire.Parse.inferCond`). The test
-$`\mathsf{truth}\ c` of an $`\mathsf{Int}` or a list gives `typeMismatch`
-in a program that holds a constant test that makes code dead
-(`rejectFolded`).
+`missingMethod` (`MojoGrimoire.Parse.inferCond`).
 
 * `if` needs a $`\mathsf{Bool}` condition and joins only branches that can run
   and reach their ends, each a scope of its own; a variable that holds its
@@ -58,6 +55,10 @@ in a program that holds a constant test that makes code dead
   leaves only reachable breaks as possible exits. A `break` or a
   `continue` of a loop nested in the body belongs to
   that loop alone.
+
+* A case of a `match` is a scope. The cases after it start from what the case
+  leaves where it fails, joined, and cannot be reached when it never fails. The
+  state after the `match` joins what each case leaves at its end.
 
 A block checks its statements in order, and the changes recorded for
 operands start afresh with each statement, and no change that a late
@@ -106,14 +107,19 @@ A statement that uses the target of a pointer needs every place that the pointer
 may point to whole.
 :::
 
+:::readable MojoGrimoire.Check.checkCases
+*Definition: a case and those after it.* They are checked in the order of the
+text, each from the failures of the one before it.
+:::
+
 ```pins
 MojoGrimoire.Check.checkGuarded 10582379116367721114
 
 MojoGrimoire.Check.guardedHead 2088635954109061725
 
-MojoGrimoire.Check.checkCond 7909191457462506766
+MojoGrimoire.Check.checkCond 16985464523194442396
 
-MojoGrimoire.Check.checkStmt 13149571370269837133
+MojoGrimoire.Check.checkStmt 4473116723452581430
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -139,8 +145,10 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 1798338354225325586
+MojoGrimoire.Check.prepareRefs 9610514573468545947
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
 
+
+MojoGrimoire.Check.checkCases 14067683465522617173
 ```

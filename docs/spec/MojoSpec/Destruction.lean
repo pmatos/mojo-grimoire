@@ -11,6 +11,7 @@ import MojoSpec.Elab.LiveSummary
 import MojoSpec.Elab.LiveSummaryStmt
 import MojoSpec.Elab.ExitSlots
 import MojoSpec.Elab.LiveTree
+import MojoSpec.Elab.ExitInputs
 import MojoSpec.Elab.LiveTreeInputs
 import MojoSpec.Elab.Temps
 import MojoSpec.Elab.Late
@@ -95,6 +96,8 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.LiveTree "The summaries of a body" MojoSpec.Elab.LiveTree (level := 1)}
 
+{includeReadable "." MojoGrimoire.Elab.ExitInputs "The destinations inside a block" MojoSpec.Elab.ExitInputs (level := 1)}
+
 {includeReadable "." MojoGrimoire.Elab.LiveTreeInputs "The summaries with their destinations" MojoSpec.Elab.LiveTreeInputs (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.Temps "Temporaries of returned references" MojoSpec.Elab.Temps (level := 1)}
@@ -152,7 +155,7 @@ explicit as a `drop` of the value, so that execution destroys only what a
 
 {includeReadable "." MojoGrimoire.Elab.Elaborate "Points of destruction" MojoSpec.Elab.Elaborate (level := 1)}
 
-{includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
+{includeReadable "." MojoGrimoire.Elab.UnreadCopies "Copies and results that nothing reads" MojoSpec.Elab.UnreadCopies (level := 1)}
 
 {includeReadable "." MojoGrimoire.Elab.SourceDeaths "The death of what is copied" MojoSpec.Elab.SourceDeaths (level := 1)}
 

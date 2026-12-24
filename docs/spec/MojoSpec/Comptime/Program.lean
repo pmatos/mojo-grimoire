@@ -21,7 +21,7 @@ code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type parameter of a static method, an
 argument declared `Some[K]`, a statement of compile time, or a default value
 that is computed (`computedDefault`), or when it imports a question about the
-build or a small name of the library. Any other program stays as it is.
+build, has a value of `DType` or names a small function or type of the library. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -46,11 +46,11 @@ first such call has the error.
 :::
 
 ```pins
-MojoGrimoire.Comptime.reader 7597429976786301951
+MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 2007894682240574309
+MojoGrimoire.Comptime.usesComptime 2023236909368549337
 
 MojoGrimoire.Comptime.takesSome 9081133294777348782
 
@@ -66,7 +66,7 @@ MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
 MojoGrimoire.Comptime.withDefaults 13093609428976260506
 
-MojoGrimoire.Comptime.reached 3683011106456992640
+MojoGrimoire.Comptime.reached 17611890656123206083
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

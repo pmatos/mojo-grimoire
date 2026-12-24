@@ -110,4 +110,48 @@ def main():
 "
   ["g", "two 1 2", "del 1", "del 2"]
 
+/-- The program whose functions, structs and constants are `ls`. -/
+private def declares (ls : List String) : String := "\n".intercalate (ls ++ ["def main():", "    pass", ""])
+
+-- A constant is checked where it is first used, before what follows there.
+#guard rejected (declares ["def f():", "    var a: Bool = N", "    yy()", "comptime N = zz"])
+  "unknownVariable" "N"
+#guard rejected (declares ["def f():", "    zz()", "    _ = N", "comptime N: Bool = 1"])
+  "unknownVariable" "f"
+-- The value of a constant is checked before the constant.
+#guard rejected (declares ["comptime A: Bool = B", "comptime B: Int = True"]) "typeMismatch" "B"
+-- One that needs its own value is a cycle, though a use of it is discarded.
+#guard rejected (declares ["def f():", "    _ = N", "comptime N = N", "def g(a: Nope):", "    pass"])
+  "recursiveStruct" "N"
+-- A signature needs the constants in its types.
+#guard rejected (declares ["def f():", "    g(zz)", "def g(a: Array[Int, N]):", "    pass", "comptime N = yy"])
+  "unknownVariable" "N"
+-- An unused constant of a function comes after all bodies of functions.
+#guard rejected (declares ["def f():", "    comptime L: Bool = 1", "def g():", "    zz()"])
+  "unknownVariable" "g"
+-- One of a struct has its turn among the members.
+#guard rejected (declares ["struct S:", "    def m(self):", "        pass", "    comptime N: Bool = 1",
+    "    def n(self):", "        zz()"]) "typeMismatch" "S"
+-- Names declared twice come before everything else.
+#guard rejected (declares ["def f():", "    zz()", "comptime N = 1", "comptime N = 2"]) "duplicate" "N"
+-- A trait that inherits from itself is a cycle.
+#guard rejected (declares ["comptime N = 1", "trait Q(P):", "    pass", "trait P(Q):", "    pass"])
+  "recursiveStruct" "Q"
+-- In a struct and in a trait too, where what they hold is needed, and before
+-- the value (`twice_after_fn_cc`, `twice_trait_e`, `twice_before_fn_cc`).
+#guard rejected (declares ["struct S:", "    comptime x = yy", "    var x: Int", "def f():", "    zz()"])
+  "duplicate" "S"
+#guard rejected (declares ["struct S(T):", "    pass", "def f():", "    zz()", "trait T:", "    comptime x: Int",
+    "    comptime x: Int"]) "duplicate" "T"
+#guard rejected (declares ["def f():", "    zz()", "struct S:", "    comptime x = 1", "    comptime x = 2"])
+  "unknownVariable" "f"
+-- A constant cannot repeat a parameter in the outermost block, and a repeated
+-- variable has its value looked at first (`twice_body_*`).
+#guard rejected (declares ["def f(b: Int):", "    comptime b = zz"]) "duplicate" "f"
+#guard rejected (declares ["def f():", "    comptime b = 1", "    var b = zz"]) "unknownVariable" "f"
+#guard rejected (declares ["def f():", "    zz()", "comptime std = 1"]) "duplicate" "std"
+-- A constant is called like any value (`call_const_*`).
+#guard rejected (declares ["comptime N = 1", "def f():", "    _ = N(2)"]) "missingMethod" "f"
+#guard rejected (declares ["comptime N = 1", "def f():", "    _ = N(zz)"]) "unknownVariable" "f"
+
 end MojoGrimoireTest.Comptime.Constants

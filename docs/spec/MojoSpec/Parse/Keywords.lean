@@ -59,6 +59,7 @@ program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`). A call of a library's function on
 paths that is given a place of the type `String` runs its form for texts. The stack trace of an
 error (`stackTraceSource`) is a function of the error.
+`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -87,11 +88,11 @@ MojoGrimoire.Parse.boundTo 10205437308149437846
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 7317236784436505892
+MojoGrimoire.Parse.bindCall 9361342929280080959
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 13612425749402625209
+MojoGrimoire.Parse.bindMethod 8597170546996179498
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 

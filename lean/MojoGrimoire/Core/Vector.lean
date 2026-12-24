@@ -55,6 +55,13 @@ def VectorTy.mask (v : VectorTy) : VectorTy := ⟨.bool, v.length⟩
 def VectorTy.wellFormed (v : VectorTy) : Bool :=
   v.length != 0 && v.length == 2 ^ v.length.log2 && v.length ≤ 2 ^ 15
 
+/-- The least number of lanes that stands for an unknown one, where a
+declaration is checked for all values of its parameters. -/
+def unknownLength : Nat := 10 ^ 15
+
+/-- Whether the number of lanes of `v` is not known. -/
+def VectorTy.isOpen (v : VectorTy) : Bool := v.length ≥ unknownLength
+
 /-- The field of a vector that holds its lanes. -/
 def lanesField : Name := "$lanes"
 
@@ -68,6 +75,11 @@ structure VectorCall where
   self : VectorTy
   to : VectorTy := self
   deriving DecidableEq, Repr
+
+/-- Whether a number of lanes or a number in the brackets of `c` is not
+known. -/
+def VectorCall.isOpen (c : VectorCall) : Bool :=
+  c.self.isOpen || c.to.isOpen || c.args.any (·.natAbs ≥ unknownLength)
 
 /-- The start of the callee of every operation on vectors. -/
 def vectorPrefix : Name := "$simd$"
@@ -116,6 +128,27 @@ def vectorMethods : List Name :=
 /-- Whether `m`, perhaps with arguments in brackets, names one of
 `vectorMethods`. -/
 @[irreducible] def isVectorMethod (m : Name) : Bool := vectorMethods.contains (m.takeWhile (· != '[')).toString
+
+/-- The methods of a pointer to a number that read or write several, one
+after the other in memory, as the lanes of a vector (#1903). -/
+def laneMoves : List Name := ["unsafe_load", "unsafe_store"]
+
+/-- The name of the method `m` of `laneMoves` for the vectors `v`. -/
+def laneMoveName (m : Name) (v : VectorTy) : Name :=
+  if v.length == 1 then m else s!"{m}${v.lane.dtypeName}:{v.length}"
+
+/-- The method and the type of vectors that `laneMoveName` gave the name
+`m`. -/
+@[irreducible] def laneMove? (m : Name) : Option (Name × VectorTy) := do
+  let [fn, v] := m.splitOn "$" | none
+  guard (laneMoves.contains fn)
+  let [lane, length] := v.splitOn ":" | none
+  pure (fn, ⟨← NumTy.ofDType? lane, ← length.toNat?⟩)
+
+/-- Whether the brackets after the name `m` of a method may hold the number of
+lanes of a vector. -/
+@[irreducible] def takesLanes (m : Name) : Bool :=
+  isVectorMethod m || laneMoves.contains (m.takeWhile (· != '[')).toString
 
 /-! # Moving lanes -/
 

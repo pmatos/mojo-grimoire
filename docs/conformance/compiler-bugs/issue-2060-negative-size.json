@@ -1,0 +1,39 @@
+{
+  "issue": 2060,
+  "title": "`StaticTuple[Int, -1]` ends the compiler with \"SmallVector unable to grow\"",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.utils import StaticTuple\n\n\ndef main():\n    var t = StaticTuple[Int, -1]()\n    print(len(t))\n",
+  "compiler": "at the default level the compiler ends with `LLVM ERROR: SmallVector unable to grow. Requested capacity (18446744073709551615) is larger than maximum value for size type (4294967295)`; with -O0 it rejects the program",
+  "fixed": "proposed, not ruled: rejects the program at every level",
+  "model": "has no `StaticTuple` yet (#2060), and no probe shows the bug, since the recorder does not store a compiler that ends",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] [stdlib] `StaticTuple[Int, -1]` ends the compiler with \"SmallVector unable to grow\"\n\n### Bug description\n\nA `StaticTuple` with a negative size is rejected with `-O0`. At the default level the compiler ends with an LLVM error and a stack dump, and says nothing about the program.\n\n### Steps to reproduce\n\n```mojo\nfrom std.utils import StaticTuple\n\n\ndef main():\n    var t = StaticTuple[Int, -1]()\n    print(len(t))\n```\n\nRun `mojo build repro.mojo`.\n\n### Expected behavior\n\nThe error that `-O0` gives: \"function instantiation failed\", with the place in the program.\n\n### Actual behavior\n\n```\nLLVM ERROR: SmallVector unable to grow. Requested capacity (18446744073709551615) is larger than maximum value for size type (4294967295)\nPlease submit a bug report to https://github.com/modular/modular/issues and include the crash backtrace along with all the relevant source codes.\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [
+      "https://github.com/modular/modular/issues/1664"
+    ],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. Checked read-only that day: modular/modular#1664, closed, asked that a `StaticTuple` of -1 elements be an error, which it is with -O0 today; no report has this crash."
+  },
+  "notes": [
+    "2026-12-23: the human's rule of 2026-12-22 has likely compiler bugs that the probing threads find reported under #177. So this has a draft and no decision-log entry. Found by the probe st_negsize of #2060, which is not recorded."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "proposed as a bug, not ruled; if Modular says that this is meant, it is not a bug"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026121305",
+    "checked": "2026-12-23",
+    "reproduces": true,
+    "result": "ends with the LLVM error at the default level, and is rejected with -O0; no newer nightly was run"
+  }
+}

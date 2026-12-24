@@ -29,7 +29,7 @@ literal, as in `where (n > 0, "too small")`. The claims of a constant stand
 between its type and its `=`.
 :::
 
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.memberValue MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.memberValue MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
 \mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type})^?~(\mathsf{where}~e)^*~(= (e \mid \mathit{type}))^? \\
@@ -40,13 +40,13 @@ is a member of a trait. A constant in a block has a value and no parameters.
 Where the type is a struct, a member of it may be written without its name:
 `comptime L: InlineLevel = .never`, also in the arms of a conditional.
 `comptime a, b = e` declares two constants from the parts of one tuple.
-A string literal alone on the line after a constant of the file, a struct or a
-trait is its docstring.
+A string literal after a constant on its line is the constant's docstring, and so
+is one alone on the line after a constant of the file, a struct or a trait. A
+constant of the file that names an origin of the library, such as
+`MutUntrackedOrigin`, is another name of that origin (`originConstants`).
 :::
 
 ```pins
-MojoGrimoire.Parse.memberValue 12337082487268592523
-
 MojoGrimoire.Parse.ctParams 8792938530327420383
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
@@ -59,15 +59,19 @@ MojoGrimoire.Parse.ctClaims 13267698148265462445
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 
-MojoGrimoire.Parse.constValue 14225108803560291616
+MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 17679465580116387702
+MojoGrimoire.Parse.constDecl 16156893565320860550
 
-MojoGrimoire.Parse.ctConstant 508252997028534277
+MojoGrimoire.Parse.ctConstant 3389018872929814417
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
+MojoGrimoire.Parse.lineDocstring 6830251554830353584
+
 MojoGrimoire.Parse.boundName 2835737795456299521
+
+MojoGrimoire.Parse.memberValue 12337082487268592523
 ```

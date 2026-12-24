@@ -123,8 +123,11 @@ EMPTY_OPTIONAL = (
     "to check whether the `Optional` is empty before calling `.value()`, "
     "or use `.or_else()` to provide a default value."
 )
-EMPTY_OPTIONAL_LINE = re.compile(
-    r"ABORT: (/[^\0]+):[1-9][0-9]*:[1-9][0-9]*: " + re.escape(EMPTY_OPTIONAL)
+# What `v[T]` says of a variant that holds another type (#2059).
+OTHER_TYPE = "get: wrong variant type"
+PROGRAM_LINE = re.compile(
+    r"ABORT: (/[^\0]+):[1-9][0-9]*:[1-9][0-9]*: "
+    f"({re.escape(EMPTY_OPTIONAL)}|{re.escape(OTHER_TYPE)})"
 )
 
 EMPTY_TAKE = EMPTY_OPTIONAL.replace(".value()", ".take()")
@@ -138,9 +141,15 @@ TEXT_FAILURES = (
     r"chr\(-?[0-9]+\) is not a valid Unicode codepoint",
     r"Layout: `length` must be >= 0",
 )
+# The failures of the methods of a variant that take out its value (#2059).
+VARIANT_FAILURES = (
+    "taking the wrong type!",
+    "taking out the wrong type!",
+    r"Variant\.deinit_with: wrong variant type",
+)
 LIBRARY_LINE = re.compile(
     r"ABORT: Mojo/stdlib/std/(?:\w+/)*\w+\.mojo:[1-9][0-9]*:[1-9][0-9]*: "
-    f"({'|'.join((re.escape(EMPTY_TAKE), re.escape(NEGATIVE_POWER), *TEXT_FAILURES))})"
+    f"({'|'.join((re.escape(EMPTY_TAKE), re.escape(NEGATIVE_POWER), *TEXT_FAILURES, *VARIANT_FAILURES))})"
 )
 
 
@@ -150,10 +159,10 @@ def failed_output(stdout: str, program: Path) -> tuple[tuple[str, ...], str | No
     # A cached build can name the same file in an earlier checkout (#1332).
     if (
         output
-        and (abort := EMPTY_OPTIONAL_LINE.fullmatch(output[-1]))
+        and (abort := PROGRAM_LINE.fullmatch(output[-1]))
         and abort.group(1).endswith("/" + program.name)
     ):
-        return output[:-1], EMPTY_OPTIONAL
+        return output[:-1], abort.group(2)
     # The library names its own source, not the program's (#1331, #1332, #1820).
     if output and (abort := LIBRARY_LINE.fullmatch(output[-1])):
         return output[:-1], abort.group(1)

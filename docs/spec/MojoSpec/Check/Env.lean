@@ -67,7 +67,8 @@ parameters of `__init__` after `self` or, for fieldwise construction, one
 either initializer the construction is rejected; a trait or the
 archetype of a type parameter has none, and its construction is
 `noMatchingInit`, and so is a literal of a tuple, a set or a dictionary whose
-elements give no type. An `in` whose right operand cannot be searched is `missingMethod`.
+elements give no type, or of a tuple that holds the name of a type.
+An `in` whose right operand cannot be searched is `missingMethod`.
 A chain of comparisons that give no one type passed by value is `typeMismatch`.
 Otherwise a call names
 the function $`f`, or the method that the callee $`f` names, with its
@@ -96,7 +97,8 @@ of a member called on that name. A call
 of an overloaded function that no declaration fits, `f$?`, is no
 matching function, and a call of an overloaded method that none fits,
 `m$?`, is no matching method; a call of either that two declarations
-fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`).
+fit equally well, `f$!` or `m$!`, is ambiguous (`ambiguousCall`). A pattern or a
+case that is wrong is the call of a name that says why, and has that error.
 For a construction, a failed match names the struct and a tie names
 `__init__`.
 $`p.m(e^*)` calls a method of the type of $`p`: one of
@@ -141,42 +143,6 @@ operator, the method name is preserved and the diagnostic is
 function mismatch instead.
 :::
 
-:::readable MojoGrimoire.Check.builtinPrint
-*Definition: the standard library's print.* `print(…)` on a line of its
-own is the `print` statement when the program declares no struct and no
-function named `print`, and no variable in scope has that name. A struct
-or a function of that name hides it, as one named `range` hides `range`,
-and inference makes the statement a call of it.
-:::
-
-:::readable MojoGrimoire.Check.builtinName
-*Rule: a name of the prelude.* An assignment without `var` whose target is
-a name of the standard library's prelude, with no variable in scope of
-that name, assigns the library's declaration, which may not change. A
-struct or a function of the program of that name hides it. Names used
-while resolving signatures are a smaller list: the declarations treated
-as builtins, rather than every immutable prelude target.
-:::
-
-:::readable MojoGrimoire.Check.builtinRange (pin := MojoGrimoire.Check.rangeParams)
-*Definition: the standard library's range.* A call of $`f` is the
-standard library's `range` when $`f` is `range` and the program declares
-no struct and no function of that name; validation also needs
-that no variable in scope has it. It then takes one, two or three
-numbers, each `read`: the end; the start and the end; or the
-start, the end and the step. Called with no argument it is given one
-parameter, and with more than three, three; validation rejects a wrong
-number of arguments itself.
-:::
-
-:::readable MojoGrimoire.Check.builtinIteration MojoGrimoire.Check.iterationResult MojoGrimoire.Check.iterationMisfit (pin := MojoGrimoire.Check.rangeMethod) (pin := MojoGrimoire.Check.rangeMethodBuilder)
-*Iterator results.* A variable, function or struct named `iter` or
-`next` hides the corresponding library function. Applied to a range,
-the library's `iter` gives a range of the same type and `next` gives
-an element of that range's scalar type. An integer, a Boolean
-and `None` fit neither function.
-:::
-
 :::readable MojoGrimoire.Check.declaredResult
 *Result of an ordinary call.* A resolved signature supplies the type of
 the result. The built-in `len` gives an `Int` without a declaration.
@@ -195,14 +161,13 @@ $`?` is never copied.
 
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
-type of a number, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
+type of a number, $`\mathsf{Bool}`, `String`, `NoneType`, the built-in `Error`, a struct of the program, a
 trait, of the program or the prelude, a
 list or an array of values of such a type but a trait, or a function type whose
 unnamed parameters precede its named ones, whose named parameters
 have distinct names, whose parameters have such types
-whose result is one or $`\mathsf{None}`, and whose `abi`, if any, names
-conventions, and no other. The same holds for a function's result, unless it is
-`None`, and for the elements of a list or an array type that a program
+whose result is one, and whose `abi`, if any, names
+conventions, and no other. The same holds for a function's result and for the elements of a list or an array type that a program
 writes. A trait is accepted as a type, but no value converts to it, so
 a function whose result is a trait cannot return. Range types and the types of quoted literals are available by
 inference.
@@ -238,19 +203,8 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 `deinit`: Mojo transfers $`q` into it. Any other receiver is passed by
 its convention.
 :::
-
 ```pins
-MojoGrimoire.Check.rangeMethod 15859336576579010222
-
-MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
-
-MojoGrimoire.Check.iterationMisfit 13558840212062395865
-
-MojoGrimoire.Check.iterationResult 12211267176712237581
-
-MojoGrimoire.Check.builtinIteration 14960901605216731727
-
-MojoGrimoire.Check.declaredResult 12428125447265203069
+MojoGrimoire.Check.declaredResult 5992515401720121925
 
 MojoGrimoire.Check.fieldOf 14598039689872623989
 
@@ -264,21 +218,13 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 12040314703672788342
+MojoGrimoire.Check.callSig 9181452774549476312
 
-MojoGrimoire.Check.methodSig 13364380705120332208
-
-MojoGrimoire.Check.builtinPrint 5034768518519786675
-
-MojoGrimoire.Check.builtinName 17728861036149340203
-
-MojoGrimoire.Check.builtinRange 7744336694334978188
-
-MojoGrimoire.Check.rangeParams 2093361510422822175
+MojoGrimoire.Check.methodSig 5622294511398875794
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 11495101596347875093
+MojoGrimoire.Check.validTy 5574098569240332081
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -300,7 +246,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 13651859797095699032
+MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
 ```

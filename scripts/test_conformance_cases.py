@@ -246,6 +246,9 @@ class LibraryFailure(unittest.TestCase):
             ("string/string_span", "codepoint index is out of bounds: -1"),
             ("string/string", "chr(1114112) is not a valid Unicode codepoint"),
             ("alloc", "Layout: `length` must be >= 0"),
+            ("utils/variant", "taking the wrong type!"),
+            ("utils/variant", "taking out the wrong type!"),
+            ("utils/variant", "Variant.deinit_with: wrong variant type"),
         ):
             with self.subTest(reason=reason):
                 line = f"ABORT: Mojo/stdlib/std/{file}.mojo:481:18: {reason}"

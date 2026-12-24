@@ -1,5 +1,5 @@
 import MojoGrimoireGen.Full.Env
-import MojoGrimoire.Check.Folded
+import MojoGrimoire.Core.Syntax
 
 /-!
 The keys of the calls that a program selects a member of (#1866).
@@ -9,31 +9,18 @@ follows, `String(n).upper()`, a key of its own (`Place.deref`): the number
 of those before it in the text of its function. A generator makes the parts
 of a statement in another order than the text has them, so it leaves each
 key empty, and `keyed` gives a finished function all of them at once.
-
-The same walk settles the tests of a string, `if s:` and `not s`. The
-checker rejects one in a program where a constant test makes code dead
-(`programFolds`, #346), which only the whole program tells, and the check
-of the elaborated program does so too where a `finally` stands anywhere,
-since elaboration may leave a constant test there
-(`r_test_after_finally.mojo.held` in `tests/sweep/finally/`). A generator
-writes such a test with `emptyTest`, and there the walk turns it into a
-comparison with the empty text.
 -/
 
 namespace MojoGrimoireGen.Full
 
-open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoireGen
+open MojoGrimoire.Core MojoGrimoireGen
 
 /-- The place that a member of the value of `e` is selected from, whose key
 `keyed` gives. -/
 def valuePlace (e : Expr) : Place := .deref "" e
 
-/-- The test of the string `e`, which `keyed` settles. -/
-def emptyTest (e : Expr) : Expr := .unary .truth e
-
-/-- The monad of the walk: whether a constant test makes code dead in the
-program, and the number of the next key. -/
-abbrev Keyed := ReaderT Bool (StateM Nat)
+/-- The monad of the walk: the number of the next key. -/
+abbrev Keyed := StateM Nat
 
 mutual
 /-- The place `p` with its keys, from the number in the state on. -/
@@ -78,12 +65,6 @@ def keyExpr : Expr → Keyed Expr
   | .method p m es => do
     let p ← keyPlace p
     pure (.method p m (← keyExprs es))
-  | .unary .not (.unary .truth a) => do
-    let a ← keyExpr a
-    pure (if ← read then .binary .eq a (.str "") else .unary .not a)
-  | .unary .truth a => do
-    let a ← keyExpr a
-    pure (if ← read then .binary .ne a (.str "") else a)
   | .unary op a => do pure (.unary op (← keyExpr a))
   | .binary op a b => do
     let a ← keyExpr a
@@ -137,33 +118,17 @@ def keyBlock : List Stmt → Keyed (List Stmt)
     pure (s :: (← keyBlock ss))
 end
 
-/-- The function `fd` with the keys that the parser gives it, in a program
-where a constant test makes code dead when `folds` holds. -/
-def keyed (folds : Bool) (fd : FunDecl) : FunDecl :=
-  { fd with body := (keyBlock fd.body folds).run' 0 }
+/-- The function `fd` with the keys that the parser gives it. -/
+def keyed (fd : FunDecl) : FunDecl :=
+  { fd with body := (keyBlock fd.body).run' 0 }
 
 /-- The struct or trait `sd`, as `keyed`. -/
-def keyedStruct (folds : Bool) (sd : StructDecl) : StructDecl :=
-  { sd with init := sd.init.map (keyed folds), methods := sd.methods.map (keyed folds),
-            deinit := sd.deinit.map fun b => (keyBlock b folds).run' 0 }
+def keyedStruct (sd : StructDecl) : StructDecl :=
+  { sd with init := sd.init.map keyed, methods := sd.methods.map keyed,
+            deinit := sd.deinit.map fun b => (keyBlock b).run' 0 }
 
-mutual
-/-- Whether the statement `s` is a `finally` or holds one. -/
-def finallyIn : Stmt → Bool
-  | .ifElse c a b => c == .call "$finally" [] || finallyInBlock a || finallyInBlock b
-  | .whileLoop _ b => finallyInBlock b
-  | _ => false
-
-/-- Whether one of the statements `ss` is a `finally` or holds one. -/
-def finallyInBlock : List Stmt → Bool
-  | [] => false
-  | s :: ss => finallyIn s || finallyInBlock ss
-end
-
-/-- The program `prog` with the keys that the parser gives it, and its tests
-of strings settled. -/
+/-- The program `prog` with the keys that the parser gives it. -/
 def keyedProgram (prog : Program) : Program :=
-  let folds := programFolds prog || prog.funs.any (finallyInBlock ·.body)
-  { prog with structs := prog.structs.map (keyedStruct folds), funs := prog.funs.map (keyed folds) }
+  { prog with structs := prog.structs.map keyedStruct, funs := prog.funs.map keyed }
 
 end MojoGrimoireGen.Full

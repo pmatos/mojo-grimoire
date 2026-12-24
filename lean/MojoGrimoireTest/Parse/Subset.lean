@@ -54,15 +54,18 @@ private def inMain (body : List String) : List String :=
 #guard runLines (inMain ["\"\"\"Docs.\"\"\"", "print(\"a\", (\"b\"), 1)"]) ==
   some (.finished ["a b 1"])
 #guard runLines (inMain ["var s = \"a\""]) == some (.finished [])
-#guard outside (inMain ["for i in \"b\": var s = \"a\""]) 7 outsideFor
-#guard outside (inMain ["for i in \"abc\": pass"]) 7 outsideFor
+#guard outside (inMain ["for i in Optional(1): var s = \"a\""]) 7 outsideFor
+#guard outside (inMain ["for i in Optional(2): pass"]) 7 outsideFor
 #guard outside (inMain ["var xs: List[Int] = [1]", "for i in xs: print(reversed(range(1)))"]) 8
   outsideIterator
-#guard outside (inMain ["for i in f(\"a\"): pass"]) 7 outsideFor
-#guard outside (inMain ["for i in P(3).x: pass"]) 7 outsideFor
 #guard outside (inMain ["for i in len(3).x: pass"]) 7 outsideFor
-#guard outside (inMain ["for i in range(3).end: pass"]) 7 outsideFor
-#guard outside (inMain ["var n = P(3).x", "for i in n: pass"]) 8 outsideFor
+#guard outside (inMain ["for i in range(3).end: pass"]) 7 outsideBuiltinValue
+-- A value that no loop can go over is an error of the program (#1597), after
+-- one within it.
+#guard runLines (inMain ["for i in f(\"a\"): pass"]) matches some (.rejected ⟨"main", .typeMismatch ..⟩)
+#guard runLines (inMain ["for i in P(3).x: pass"]) matches some (.rejected ⟨"main", .missingMethod ..⟩)
+#guard runLines (inMain ["var n = P(3).x", "for i in n: pass"]) matches
+  some (.rejected ⟨"main", .missingMethod ..⟩)
 #guard runLines (inMain ["for i in range(P(3).x): print(i)"]) == some (.finished ["0", "1", "2"])
 #guard outside ["@fieldwise_init", "struct Q(Copyable):", "    var ps: List[Int]",
   "def main():", "    for ref i in Q([1]).ps: pass"] 5 outsideValueLoop
@@ -119,8 +122,8 @@ private def rangeArguments (params args : String) (message : Option String := no
 
 -- For two excluded arguments the first wins, even when it is the
 -- parameter's annotation that puts the argument outside the subset.
-#guard rangeArguments "y: range, n: Int" "r, r.dtype" outsideRange
-#guard rangeArguments "n: Int, y: range" "r.dtype, r" "the compile-time member `dtype`"
+#guard rangeArguments "y: range, n: Int" "r, r.Element" outsideRange
+#guard rangeArguments "n: Int, y: range" "r.Element, r" "the compile-time member `Element`"
 #guard rejects (inMain ["var xs = List[Int](range(3), 4)"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var xs = List[Int](range(range(3)))"]) (.noMatchingInit (.list .int))
 #guard rejects (inMain ["var xs = List[Int](range(\"a\"))"]) (.noMatchingInit (.list .int))

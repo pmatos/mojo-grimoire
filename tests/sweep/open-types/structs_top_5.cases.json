@@ -1,0 +1,8 @@
+{"template": "structs_top.template", "cases": [
+{"name": "va_part_bad", "statements": ["def main():\n    var x: P[3, _] = P[4, 4](1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'P[Int(4), Int(4)]' value to 'P[Int(3), _]'"},
+{"name": "va_ref_open", "statements": ["def main():\n    var x = P[3, 4](1)\n    ref y: P = x\n    print(y)"], "outcome": "finished", "stdout": ["P[3 : SIMD[DType.int, 1], 4 : SIMD[DType.int, 1]](n=1)"]},
+{"name": "va_tern", "statements": ["def main():\n    var c = True\n    var x: P = P[3, 4](1) if c else P[3, 4](2)\n    print(x)"], "outcome": "finished", "stdout": ["P[3 : SIMD[DType.int, 1], 4 : SIMD[DType.int, 1]](n=1)"]},
+{"name": "va_then_assign", "statements": ["def main():\n    var x: P = P[3, 4](1)\n    x = P[3, 5](1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'P[Int(3), Int(5)]' value to 'P[Int(3), Int(4)]'"},
+{"name": "va_type_arg", "statements": ["def main():\n    print(len(List[P]()))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'AnyStruct[P[_, _]]'"},
+{"name": "va_type_arg_under", "statements": ["def main():\n    print(len(List[P[3, _]]()))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'List' parameter 'T' has 'AnyType' type, but value has type 'AnyStruct[P[Int(3), _]]'"}
+]}
