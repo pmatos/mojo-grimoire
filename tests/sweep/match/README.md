@@ -216,7 +216,7 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
 folders, 1,558 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 61 in the folders' `behind.json`:
+and agrees with all but the 58 in the folders' `behind.json`:
 
 - Forms that other features bring: types with cases that have parameters, and
   `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
