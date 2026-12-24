@@ -1,0 +1,6 @@
+from std.utils import StaticTuple
+
+
+#each
+$body
+#end

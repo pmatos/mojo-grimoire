@@ -1,0 +1,28 @@
+{
+  "note": "Probes of tests/sweep/bitset/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "bitset/bs_all": 2061,
+    "bitset/bs_all_big": 2061,
+    "bitset/bs_bad_arg": 2061,
+    "bitset/bs_basic": 2061,
+    "bitset/bs_copy": 2061,
+    "bitset/bs_copy_m": 2061,
+    "bitset/bs_eq": 2061,
+    "bitset/bs_in": 2061,
+    "bitset/bs_iter": 2061,
+    "bitset/bs_neg": 2061,
+    "bitset/bs_oob": 2061,
+    "bitset/bs_oob_const": 2061,
+    "bitset/bs_oob_test": 2061,
+    "bitset/bs_operators": 2061,
+    "bitset/bs_ops": 2061,
+    "bitset/bs_param": 2061,
+    "bitset/bs_range": 2061,
+    "bitset/bs_resize": 2061,
+    "bitset/bs_resize_trunc": 2061,
+    "bitset/bs_sieve": 2061,
+    "bitset/bs_simd": 2061,
+    "bitset/bs_size": 2061,
+    "bitset/bs_zero": 2061
+  }
+}
