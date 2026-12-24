@@ -108,6 +108,26 @@ def _root_.MojoGrimoire.Check.PassedOrigin.viewed (a : PassedOrigin) (t : Ty) : 
     else .of (if isView a.ty then a.places else a.places.map fun p => { p with steps := p.steps ++ [.element] })
   ⟨t, origin, .reading⟩
 
+/-- The type of the part of a value of the type `t` to which `steps` lead. -/
+def partAt (prog : Program) (t : Ty) : List OriginStep → Option Ty
+  | [] => some t
+  | .field f :: steps => do partAt prog (← (fieldOf prog t f).toOption) steps
+  | .element :: steps => match t with
+    | .list u | .array u _ => partAt prog u steps
+    | _ => none
+  | _ => none
+
+/-- The receiver `l` of a method with a result of the type `t`. Where `t` is that of a
+pointer, or of a view whose type names its origin, and `l` is a view of a text, a part that
+is a `String` stands for its bytes (#1822). -/
+def Located.givenTo (prog : Program) (env : OriginEnv) (l : Located) (t : Ty) : Located :=
+  let l := l.owned
+  if !(isTextSpan l.ty && t matches .listIter _ (.held ..) | .listIter _ (.pointer ..)) then l else
+  { l with origin := match l.origin with
+    | .parts ps => .parts (ps.map fun q =>
+        if ((env q.root).bind fun v => partAt prog v.ty q.steps) == some .string then { q with steps := q.steps ++ [.element] } else q)
+    | o => o }
+
 mutual
 /-- The place `p`, if its type is known. -/
 def placeAt (prog : Program) (env : OriginEnv) : Place → Option Located
@@ -169,7 +189,7 @@ def exprTyAt (prog : Program) (env : OriginEnv) : Expr → Option Ty
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let self ← sig.self
-    return substOrigins sig.allParams (⟨self.name, l.ty, l.owned.origin.places, passedKind self.conv (some l)⟩ ::
+    return substOrigins sig.allParams (⟨self.name, l.ty, (l.givenTo prog env sig.result).origin.places, passedKind self.conv (some l)⟩ ::
       passedArgs prog env sig.params args) sig.result
   | .int _ => some .int
   | .num x => some (.num x.ty)
@@ -216,7 +236,7 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     (args : List Expr) : Signature :=
   if !(holdsPointer sig.result || sig.params.any (holdsPointer ·.ty)) then sig else
   let recv := match sig.self, self.bind (placeAt prog env) with
-    | some s, some l => [⟨s.name, l.ty, l.owned.origin.places, passedKind s.conv (some l)⟩]
+    | some s, some l => [⟨s.name, l.ty, (l.givenTo prog env sig.result).origin.places, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
   let subst := substOrigins sig.allParams passed

@@ -146,13 +146,7 @@ MojoGrimoire.Check.tyKey 12107539151270095902
 
 MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.intTraits 13516554495937027151
-
-MojoGrimoire.Check.boolTraits 9705158589051177863
-
-MojoGrimoire.Check.stringTraits 2448157315219330688
-
-MojoGrimoire.Check.conformsTo 2330002980412611628
+MojoGrimoire.Check.conformsTo 10008786039848255852
 
 
 MojoGrimoire.Check.isArchetype 17180173998674508891

@@ -58,7 +58,7 @@ held in a variable or given to a function, is outside the subset.
 
 :::readable MojoGrimoire.Parse.changingIterator
 *Rule: `enumerate` changes its list.* `enumerate(xs)` takes $`xs` as a list that may change,
-so the loop invalidates the references into $`xs`. `zip`, `map` and `filter` do not.
+so the loop invalidates the references into $`xs`. A loop over a view changes nothing. `zip`, `map` and `filter` do not.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.heldPlaces MojoGrimoire.Parse.TyEnv.sharedPlace?
@@ -116,7 +116,7 @@ MojoGrimoire.Parse.TyEnv.leafSteps 18163231323608064367
 
 MojoGrimoire.Parse.iterated? 13135849711279192345
 
-MojoGrimoire.Parse.TyEnv.steps 8465368680471308592
+MojoGrimoire.Parse.TyEnv.steps 11474381191748583135
 
 
 MojoGrimoire.Parse.iteratorLeaves 16012816725639989862

@@ -204,14 +204,12 @@ MojoGrimoire.Check.fieldOf 15470316784652088399
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 1464303115138656191
+MojoGrimoire.Check.typeName 9424640056065941764
 
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
-
-MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 14275459525072428935
 

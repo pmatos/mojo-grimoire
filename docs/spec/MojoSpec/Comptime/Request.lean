@@ -74,18 +74,14 @@ MojoGrimoire.Comptime.requestPlain 3765981065597449628
 MojoGrimoire.Comptime.installMethod 12433724244764392163
 
 
-MojoGrimoire.Comptime.requestStruct 2956275201601339620
+MojoGrimoire.Comptime.requestStruct 293456345050308602
 
 
 MojoGrimoire.Comptime.callMethod 4180040303622043728
 
-MojoGrimoire.Comptime.requestStruct 16179997116671303500
-
 MojoGrimoire.Comptime.requestMethod 14692595315165277764
 
-MojoGrimoire.Comptime.readTask 4188822192031319406
-
-MojoGrimoire.Comptime.readTask 10673292113999148393
+MojoGrimoire.Comptime.readTask 9574859081853041818
 
 
 MojoGrimoire.Comptime.drain 5596963616545546507

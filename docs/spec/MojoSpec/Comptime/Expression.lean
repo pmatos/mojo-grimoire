@@ -79,20 +79,16 @@ MojoGrimoire.Comptime.use 6570613228362473124
 
 MojoGrimoire.Comptime.construct 316250563301409921
 
-MojoGrimoire.Comptime.callOpen 13325344653810002494
+MojoGrimoire.Comptime.callOpen 12901916455756562839
 
-MojoGrimoire.Comptime.candidates 5230888744865368244
-
-MojoGrimoire.Comptime.callOpen 13658835305315702
-
-MojoGrimoire.Comptime.methodOpen 12825779909253883819
+MojoGrimoire.Comptime.methodOpen 11087554096589572533
 
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 16605620159400481092
+MojoGrimoire.Comptime.placeStep 1563706330121326815
 
 MojoGrimoire.Comptime.isVariantType 10844200516059690277
 

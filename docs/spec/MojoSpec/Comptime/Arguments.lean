@@ -84,19 +84,7 @@ MojoGrimoire.Comptime.libraryName 12153364278985541004
 
 MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
 
-MojoGrimoire.Comptime.Found 2552256058076135932
-
-MojoGrimoire.Comptime.Found.add 7975054571568858716
-
-MojoGrimoire.Comptime.paramName 3362934714494985796
-
-MojoGrimoire.Comptime.matchTy 12618814392356190372
-
-MojoGrimoire.Comptime.matchAll 5624205009082076937
-
-MojoGrimoire.Comptime.matchArg 16628884705901815354
-
-MojoGrimoire.Comptime.inferFrom 5345165052309885421
+MojoGrimoire.Comptime.inferFrom 12693875774800899054
 
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
@@ -111,9 +99,7 @@ MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 4315657985592516433
 
-MojoGrimoire.Comptime.argumentFor 4994438697353866034
-
-MojoGrimoire.Comptime.argumentFor 13543548026390769616
+MojoGrimoire.Comptime.argumentFor 16826311374605384814
 
 
 MojoGrimoire.Comptime.bindParams 7608086899680764034
@@ -121,8 +107,6 @@ MojoGrimoire.Comptime.bindParams 7608086899680764034
 MojoGrimoire.Comptime.inferDefaults 9311882428155651342
 
 MojoGrimoire.Comptime.matchConverted 18300958310086966932
-
-MojoGrimoire.Comptime.writtenArguments 7948343682011016938
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
 

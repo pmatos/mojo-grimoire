@@ -35,10 +35,10 @@ parameters in order, each with its origin. A view of a text shows its bytes, as 
 shows its elements.
 :::
 
-:::readable MojoGrimoire.Check.PassedOrigin.viewed
+:::readable MojoGrimoire.Check.PassedOrigin.viewed MojoGrimoire.Check.partAt MojoGrimoire.Check.Located.givenTo
 *Rule: the origin of a view of a text.* A view of a `String` has the bytes of the
 text as its origin, and can only read them. A part of a view has the origin of
-that view. A view of a literal has the static origin, which never ends.
+that view. The same holds for a pointer to the bytes that a view of a text shows. A view of a literal has the static origin, which never ends.
 :::
 
 :::readable MojoGrimoire.Check.passedKind MojoGrimoire.Check.referred MojoGrimoire.Check.Signature.settled
@@ -76,12 +76,10 @@ MojoGrimoire.Check.Located.join 2515578781658185622
 
 MojoGrimoire.Check.placeAt 214915262205749410
 
-MojoGrimoire.Check.exprAt 2574834014170255744
-
-MojoGrimoire.Check.exprAt 9559172973757028214
+MojoGrimoire.Check.exprAt 10649710072806754832
 
 
-MojoGrimoire.Check.exprTyAt 658828880722284010
+MojoGrimoire.Check.exprTyAt 5691054926684282337
 
 MojoGrimoire.Check.elemTyAt 12184528933862307497
 
@@ -92,7 +90,7 @@ MojoGrimoire.Check.passedArgs 8782072872706991326
 MojoGrimoire.Check.referred 4586702209141078026
 
 
-MojoGrimoire.Check.Signature.settled 3354317245874675271
+MojoGrimoire.Check.Signature.settled 10656749491851507859
 
 MojoGrimoire.Core.OriginPart.resolve 2077095875169846055
 
@@ -104,4 +102,7 @@ MojoGrimoire.Check.Located.owned 8355683315601536628
 
 MojoGrimoire.Check.PassedOrigin.viewed 11045625731139599760
 
+MojoGrimoire.Check.partAt 10238747113167944497
+
+MojoGrimoire.Check.Located.givenTo 7063966435239946915
 ```

@@ -120,8 +120,8 @@ def textPointer (m : Name) : Option Signature :=
     some ⟨some ⟨conv, pointedSelf, .string⟩, [],
       .listIter t (.pointer kind (.parts [⟨pointedSelf, steps⟩])), none, false⟩
   match m with
-  | "unsafe_ptr" => sig .read (.num (.int .uint8)) .reading
-  | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing
+  | "unsafe_ptr" => sig .read (.num (.int .uint8)) .reading [.element]
+  | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing [.element]
   | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
 

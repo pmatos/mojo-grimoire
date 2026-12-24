@@ -20,10 +20,11 @@ parameter can change when the caller's place can. A reference has the places
 that it is bound to.
 :::
 
-:::readable MojoGrimoire.Check.textSteps MojoGrimoire.Check.neededShapes
-*Rule: pointers into a text.* A view of a text has the origin of the text, and so does a pointer
-to one of its bytes. Any change of the text, an assignment included, ends the use of such a
-pointer, as a change of a list ends that of a pointer to an element.
+:::readable MojoGrimoire.Check.textSteps
+*Rule: pointers into a text.* A variable that is a view of a text stands for the text. The type of
+a pointer to one of its bytes, and that of a view that names its origin, lead to the bytes, a part of the
+text. Any change of the text, an assignment included, ends the use of such a pointer, as a change of
+a list ends that of a pointer to an element.
 :::
 
 :::readable MojoGrimoire.Check.pointeesOf MojoGrimoire.Check.pointees
@@ -102,6 +103,5 @@ MojoGrimoire.Check.openedSelf 9971354718543624459
 
 MojoGrimoire.Check.textSteps 14763846538677389068
 
-MojoGrimoire.Check.neededShapes 15936821737229065577
 
 ```

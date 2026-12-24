@@ -5,6 +5,8 @@
     "type-arguments/m_asg_s": 1822,
     "type-arguments/m_asg_t": 1822,
     "type-arguments/m_exp_6": 1822,
+    "type-arguments/m_fsl_s": 1822,
+    "type-arguments/m_fsl_t": 1822,
     "type-arguments/m_fst_t": 1822,
     "type-arguments/m_opt_e": 1822,
     "type-arguments/m_opt_p": 1822,
@@ -21,9 +23,6 @@
     "type-arguments/s_bra_s": 1822,
     "type-arguments/s_dec_s": 1822,
     "type-arguments/s_ma3_s": 1822,
-    "type-arguments/s_par_p": 1822,
-    "type-arguments/s_par_s": 1822,
-    "type-arguments/s_par_v": 1822,
     "type-arguments/s_st_s": 1946,
     "type-arguments/s_sx_s": 1822,
     "type-arguments/s_sy_s": 1822

@@ -129,7 +129,7 @@ def TyEnv.steps (prog : Program) : Nat → TyEnv → List (Name × Ty) → Expr 
     | "enumerate", [a, start] => do
       let (a, u) ← typed a
       let s := (← env.steps prog fuel used a u).moved 1
-      let s := if a matches .call .. then s else { s with setup := s.setup.map changingIterator }
+      let s := if a matches .call .. then s else { s with setup := if isView u then s.setup else s.setup.map changingIterator }
       let count := "$count" ++ toString s.env.vars.length
       let n := "$got" ++ toString (s.env.vars.length + 1 + s.names.length)
       pure { s with

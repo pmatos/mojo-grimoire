@@ -156,7 +156,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 1440784085636019750
 
-MojoGrimoire.Parse.Expr.typedOutside 7861360021222669410
+MojoGrimoire.Parse.Expr.typedOutside 2822113136381926772
 
 MojoGrimoire.Parse.Expr.listTypedOutside 12500714107396281799
 
@@ -176,21 +176,7 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 8549872915665889586
-
-MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
-
-MojoGrimoire.Parse.hidesPointer 2584958154764037380
-
-MojoGrimoire.Parse.outsideAnyPointer 17138588052397058979
-
-MojoGrimoire.Parse.pointsAnywhere 6008277531887022620
-
-MojoGrimoire.Parse.endShows 5150095364245875905
-
-MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
-
-MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
+MojoGrimoire.Parse.inferSimpleStmt 11112959575235264966
 
 
 MojoGrimoire.Parse.foreignTextMembers 10833816008588933655
@@ -215,7 +201,7 @@ MojoGrimoire.Parse.TypedScope.heldTemplate 11783815235134433051
 
 MojoGrimoire.Parse.staticOutside 7632616465781930213
 
-MojoGrimoire.Parse.hiddenView 13089945254682010796
+MojoGrimoire.Parse.hiddenView 9363933766830563068
 
 MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
 

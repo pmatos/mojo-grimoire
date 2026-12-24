@@ -91,7 +91,7 @@ MojoGrimoire.Comptime.addHead 17408732111478807941
 
 MojoGrimoire.Comptime.lambdaBody 2541295190414095150
 
-MojoGrimoire.Comptime.declarePlain 18291947176791179173
+MojoGrimoire.Comptime.declarePlain 10146712794541897404
 
 
 MojoGrimoire.Comptime.Taken 1967776556474569356
@@ -112,7 +112,7 @@ MojoGrimoire.Comptime.loopOf 10270253286626401182
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.makeClosure 16383556492865222442
+MojoGrimoire.Comptime.makeClosure 18415486261846805825
 
 
 MojoGrimoire.Comptime.addHeadCopy 17778586394612014383

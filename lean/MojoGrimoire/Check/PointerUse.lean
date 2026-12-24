@@ -18,8 +18,9 @@ def Access.canChange : Access → Bool
   | _ => true
 
 /-- The steps `s` from a value of the type `t` without the last one, which leads
-to the bytes of a text: a view of a text has the origin of the text, as its
-`unsafe_ptr` does (#1820). -/
+to the bytes of a text: a variable that is a view of a text stands for the text
+itself (#1820). A type that names the origin of the view, or of a pointer into it,
+leads to the bytes (`Located.givenTo`). -/
 def textSteps (t : Ty) : List ShapeStep → List ShapeStep
   | [.listElem] => if t matches .list _ then [.listElem] else []
   | .listElem :: s => .listElem :: textSteps (match t with | .list u => u | _ => .unknown) s
@@ -68,22 +69,6 @@ struct name, and whether they may be changed through it. -/
 def openedSelf (prog : Program) (os : List OriginPart) (self : Option Param) (p : Place) : CheckM (List Place × Bool) := do
   let vars := (← get).vars
   pure ((self.map fun s => openedPlaces prog os s (.place p) vars).getD ([], true))
-
-/-- The shapes that the pointers in a value of type `t` need to stay
-(`originShapes`): a pointer to the bytes of a text, whose origin is that of the
-text, leads into it as one to an element of a list does (#1820). -/
-def neededShapes (prog : Program) (t : Ty) : CheckM (List Shape) :=
-  (originParts t).mapM fun q => do
-    let (x, s) := q.shape
-    if pointsToByte t && (← tryCatch (placeTy prog q.place) fun _ => pure .unknown) == .string then
-      pure (x, s ++ [.listElem])
-    else pure (x, s)
-where
-  /-- Whether `t` is a pointer to a byte, or a value that holds one. -/
-  pointsToByte : Ty → Bool
-    | .listIter t (.pointer ..) => t == .num (.int .uint8) || pointsToByte t
-    | .list t | .array t _ | .listIter t _ => pointsToByte t
-    | _ => false
 
 /-- The signature `sig` as a call that passes `args`, with the receiver
 `self`, meets it (`Signature.settled`). -/

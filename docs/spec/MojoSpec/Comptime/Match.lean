@@ -64,9 +64,9 @@ MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
 
-MojoGrimoire.Comptime.valuesOf 17173845589934436147
+MojoGrimoire.Comptime.valuesOf 8810571363566678179
 
-MojoGrimoire.Comptime.matchTy 6016874743585339209
+MojoGrimoire.Comptime.matchTy 16505231433273602560
 
 MojoGrimoire.Comptime.matchAll 11082660199755909251
 

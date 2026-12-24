@@ -195,7 +195,7 @@ MojoGrimoire.Check.rangeIndexBase.indexed 14746953453833084920
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 
-MojoGrimoire.Check.typeName 1464303115138656191
+MojoGrimoire.Check.typeName 9424640056065941764
 
 
 
