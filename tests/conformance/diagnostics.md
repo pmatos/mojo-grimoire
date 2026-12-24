@@ -282,7 +282,8 @@ Two other errors concern how much of a value has been initialized.
   to 'Movable'” gives `notMovable`, and “'x' abandoned without being
   explicitly destroyed: unhandled explicitly destroyed type 'K'”, or any
   other text there, since a struct may give its own (#1945), for a
-  variable or an `(expression temporary)`, gives
+  variable, a value or an `(expression temporary)`, or for a list, an array,
+  a tuple or an `Optional` that holds such a value, gives
   `missingExplicitDestruction`: the two classes the human ruled on
   2026-12-16 for a type parameter's value moved without `Movable` or left
   to be destroyed without `Deinitable` (#1333).
