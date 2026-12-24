@@ -1,10 +1,11 @@
-import MojoGrimoire.Parse.InferUnpack
+import MojoGrimoire.Parse.InferElements
 import MojoGrimoire.Parse.StructSlices
 import MojoGrimoire.Parse.Templates
 
 /-!
 Type inference for one statement that holds no block, where it stands in
-its block: a statement of a pattern stands for several (`inferUnpack`), an
+its block: a statement of a pattern stands for several (`inferUnpack`,
+`TyEnv.takeElement`), an
 assignment to a slice for a call (`inferWrites`), a
 write saves what its place evaluates (`bindTargets`), and a `return` in a
 function whose result is an `out` parameter initializes that parameter.
@@ -114,10 +115,16 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
+    if let some r := env.testLength sc.prog sc.result s then r else
+    let s := env.takeElement sc.prog s
     let simple (env : TyEnv) (s : Stmt) :=
       match inferWrites sc.prog sc.result env s rest sc.kept with
       | some r => r
       | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
-    (env.templateLines sc.prog simple s).getD (simple env s)
+    if let some (read, store) := env.readElement s then
+      let (first, env) := simple env read
+      let (last, env) := simple env store
+      (first ++ last, env)
+    else (env.templateLines sc.prog simple s).getD (simple env s)
 
 end MojoGrimoire.Parse

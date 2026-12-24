@@ -58,6 +58,7 @@ s & ::= & \mathsf{pass} \mid \mathsf{break} \mid \mathsf{continue} \mid \mathsf{
  & \mid & \mathsf{for}~p~\mathsf{in}~e~\mathit{block}~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~if}~e~\mathit{block}~(\mathsf{elif}~e~\mathit{block})^*~(\mathsf{else}~\mathit{block})^? \\
  & \mid & \mathsf{comptime~for}~\mathit{pattern}~\mathsf{in}~e~\mathit{block} \\
+ & \mid & \mathsf{comptime~match}~e :~\mathsf{newline}~\mathit{case}^+ \mid \mathsf{comptime~guard}~e~\mathsf{else}~\mathit{block} \\
  & \mid & \mathsf{try}~\mathit{block}~(\mathit{except}^+~(\mathsf{else}~\mathit{block})^?)^?~(\mathsf{finally}~\mathit{block})^? \\
  & \mid & \mathsf{with}~\mathit{item}~(,~\mathit{item})^*~\mathit{block} \\
 \mathit{except} & ::= & \mathsf{except}~(\mathit{type}~(\mathsf{as}~x)^? \mid \mathsf{as}~x \mid x)^?~\mathit{block} \\
@@ -149,7 +150,7 @@ MojoGrimoire.Parse.simpleStmt 1210785584711593531
 
 MojoGrimoire.Parse.simpleStmts 4886519076748254491
 
-MojoGrimoire.Parse.stmt 12410889367742402914
+MojoGrimoire.Parse.stmt 435731247017266503
 
 MojoGrimoire.Parse.ifRest 16605302224698217248
 
@@ -167,5 +168,5 @@ MojoGrimoire.Parse.matchRest 6745490528970366584
 
 MojoGrimoire.Parse.matchCases 4280872141688784528
 
-MojoGrimoire.Parse.guardRest 16691738756304893301
+MojoGrimoire.Parse.guardRest 13964784329083315891
 ```

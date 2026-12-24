@@ -201,6 +201,7 @@ def exprText (ctx : Nat) : Expr → String
         (exprText l a ++ (if f == isCall then " is " else if f == inCall then " in "
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == elementsPart then "[" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "]"
     else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
     else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
@@ -215,6 +216,8 @@ def exprText (ctx : Nat) : Expr → String
   -- A name declared where a value stands, which the checker rejects.
   | .call "$var" [e] => "(var " ++ exprText 14 e ++ ")"
   | .call "$ref" [e] => "(ref " ++ exprText 14 e ++ ")"
+  -- The part `*p` of a list pattern in a comprehension.
+  | .call "$star" [e] => "*" ++ exprText 14 e
   | .call "$comp" [e] =>
     let (element, clauses) := compText e
     if compMethod e == "append" then "[" ++ element ++ clauses ++ "]" else "{" ++ element ++ clauses ++ "}"
@@ -232,6 +235,7 @@ def exprText (ctx : Nat) : Expr → String
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if f == unpackCall then "*" ++ argsText args
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
+    else if f == elementsPart then "[" ++ argsText args ++ "]"
     else if f == setCall then "{" ++ argsText args ++ "}"
     else if f == counterCall then "Counter(" ++ argsText args ++ ")"
     else if f == dequeCall then "Deque(" ++ argsText args ++ ")"

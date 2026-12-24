@@ -18,7 +18,7 @@ of this chapter.
 :::readable MojoGrimoire.Comptime.isStaticMethod MojoGrimoire.Comptime.givesMethodTypes MojoGrimoire.Comptime.iterationTraits MojoGrimoire.Comptime.unresolvedRepeat MojoGrimoire.Comptime.usesComptime
 *Definition: programs with compile-time code.* A program has compile-time
 code when it declares a constant, a parameter in brackets that is more than a
-type with traits as its bounds, a type parameter of a static method, or of one
+type with traits as its bounds, a type with cases and parameters, a type parameter of a static method, or of one
 of several functions or methods of a name whose calls are resolved
 (`resolvedName`), an argument of an open type or declared
 `Some[K]`, a statement of compile time,
@@ -48,7 +48,7 @@ MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 3090578666709757331
+MojoGrimoire.Comptime.usesComptime 17188322898572828743
 
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 

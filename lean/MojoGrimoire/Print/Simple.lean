@@ -48,28 +48,56 @@ def simpleText : Stmt → String
   | .dropIfPresent p => "pass  # drop if present " ++ placeText p
   | .ifElse .. | .whileLoop .. => "pass"
 
+/-- Whether the statement `s` of a pattern takes what `*` stands for
+(`restItems`). -/
+def takesRest : Stmt → Bool
+  | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .discard e => (e matches .place (.index _ (.call "$rest" _)))
+  | _ => false
+
 /-- The word before a part that the statement `s` binds, in a pattern that
-binds as `kind` says: none where it binds so too. -/
+binds as `kind` says: none where it binds so too, and none for the view that a
+`for` gives to the name after `*`. -/
 def partMark (kind : PatternKind) (s : Stmt) : String :=
   match kind, s with
-  | .ref, .decl .. | .assign, .decl .. => "var "
+  | .ref, .decl .. => if takesRest s then "" else "var "
+  | .assign, .decl .. => "var "
   | .var, .refDecl .. | .assign, .refDecl .. | .var, .discard _ => "ref "
   | _, _ => ""
 
+/-- The texts `parts` of a pattern in brackets for the hidden variable `h` with
+the part `*_`, for which no statement stands, where the statements `ms` of the
+pattern say that there is one. -/
+def withSkipped (h : Name) (ms : List Stmt) (parts : List String) : List String :=
+  let opened := ms.any fun
+    | .expr (.call "$length" [.place (.var x), _, .bool more]) => x == h && more
+    | _ => false
+  let own := ms.filter (patternOwner? · == some h)
+  if !opened || own.any takesRest then parts else
+  let star := own.findSome? fun
+    | .decl _ _ (some e) | .refDecl _ e | .assign _ e | .discard e => match e with
+      | .place (.index _ (.call "$item" [_, _, .int (.ofNat k)])) => some k
+      | _ => none
+    | _ => none
+  parts.take (star.getD 0) ++ ["*_"] ++ parts.drop (star.getD 0)
+
 /-- The text of the pattern that takes apart the hidden variable `h`, among
-the statements `ms` of the whole pattern (`unpackInto`), which binds as
-`kind` says: the names or places of its parts, with a comma after a single
-one, and each nested pattern in parentheses, which `fuel` bounds. -/
-def patternText (kind : PatternKind) (ms : List Stmt) : Nat → Name → String
+the statements `ms` of the whole pattern (`unpackInto`, `elementsInto`), which
+binds as `kind` says: the names or places of its parts, those of a tuple with a
+comma after a single one and in parentheses when `inner` holds, those of a
+sequence in brackets. `fuel` bounds how deep patterns nest. -/
+def patternText (kind : PatternKind) (ms : List Stmt) (inner : Bool := false) : Nat → Name → String
   | 0, _ => ""
   | fuel + 1, h =>
-    let parts := (partsOf h ms).map fun
-      | .decl x t e =>
-        if isUnpacked x then "(" ++ patternText kind ms fuel x ++ ")" else partMark kind (.decl x t e) ++ x
-      | .refDecl x e => partMark kind (.refDecl x e) ++ x
-      | .assign p _ => placeText p
-      | s => partMark kind s ++ "_"
-    ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
+    let parts := (ms.filter fun s => patternOwner? s == some h && !(s matches .expr _)).map fun s =>
+      (if takesRest s then "*" else "") ++ match s with
+        | .decl x _ _ =>
+          if isUnpacked x || isHeldSequence x then patternText kind ms true fuel x else partMark kind s ++ x
+        | .refDecl x _ => partMark kind s ++ x
+        | .assign p _ => placeText p
+        | s => partMark kind s ++ "_"
+    if isHeldSequence h then "[" ++ ", ".intercalate (withSkipped h ms parts) ++ "]" else
+    let text := ", ".intercalate parts ++ (if parts.length == 1 then "," else "")
+    if inner then "(" ++ text ++ ")" else text
 
 /-- The text `p` of a pattern, in parentheses when its first part has a word
 of its own, which would be that of the whole pattern without them. -/
@@ -79,7 +107,9 @@ def wholePattern (p : String) : String :=
 /-- The word before the whole pattern of the statements `ms`, and how it
 binds: as the first of an assignment, a `var` and a `ref` that a part has. -/
 def patternWord (ms : List Stmt) : String × PatternKind :=
-  let bound := ms.filter fun s => !(match s with | .decl x .. => isUnpacked x | _ => false)
+  let bound := ms.filter fun
+    | .decl x .. => !isUnpacked x && !isHeldSequence x
+    | s => !(s matches .expr _)
   if bound.any (· matches .assign (.var _) _) then ("", .assign)
   else if bound.any (· matches .decl ..) then ("var ", .var)
   else if bound.any (· matches .refDecl ..) then ("ref ", .ref) else ("", .assign)
@@ -88,7 +118,7 @@ def patternWord (ms : List Stmt) : String × PatternKind :=
 pattern is the statements `ms`. -/
 def unpackText (ms : List Stmt) (h : Name) (t : Ty) (e : Expr) : String :=
   let (word, kind) := patternWord ms
-  word ++ wholePattern (patternText kind ms unpackDepth h) ++ (if t == .unknown then "" else ": " ++ tyText t) ++
+  word ++ wholePattern (patternText kind ms false unpackDepth h) ++ (if t == .unknown then "" else ": " ++ tyText t) ++
     " = " ++ exprText 0 e
 
 /-- The lines at the depth `d` of the statement `s` of a pattern, before the
@@ -99,9 +129,10 @@ the place that a `for` stores into (`targetName`). -/
 def patternLines (d : Nat) (s : Stmt) (rest : List Stmt) : Option (List String) :=
   match s, rest with
   | .decl "$unpack" t (some e), rest => some (line d (unpackText (patternSplit rest).1 unpackName t e))
+  | .decl "$unlist" t (some e), rest => some (line d (unpackText (patternSplit rest).1 sequenceName t e))
   | .decl "$typed" t (some e), .assign p _ :: _ =>
     some (line d (placeText p ++ ": " ++ tyText t ++ " = " ++ exprText 0 e))
   | .assign _ (.transfer (.var "$typed")), _ | .assign _ (.place (.var "$target")), _ => some []
-  | s, _ => (stmtPart? s).map fun _ => []
+  | s, _ => (patternOwner? s).map fun _ => []
 
 end MojoGrimoire.Print

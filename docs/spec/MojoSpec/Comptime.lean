@@ -26,6 +26,7 @@ import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
 import MojoSpec.Comptime.Operators
+import MojoSpec.Comptime.CasePatterns
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.SystemCall
 import MojoSpec.Comptime.Made
@@ -39,6 +40,7 @@ import MojoSpec.Comptime.TypeOf
 import MojoSpec.Comptime.Reflection
 import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
+import MojoSpec.Comptime.Matching
 import MojoSpec.Comptime.Grant
 import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.OpenVariables
@@ -155,6 +157,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Operators "Operators with parameters in brackets" MojoSpec.Comptime.Operators (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.CasePatterns "Patterns for the cases of a type with parameters" MojoSpec.Comptime.CasePatterns (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
@@ -178,6 +182,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Reflection "The members of `reflect[T]`" MojoSpec.Comptime.Reflection (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Matching "Patterns of compile-time code" MojoSpec.Comptime.Matching (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Grant "What a claim gives a type" MojoSpec.Comptime.Grant (level := 1)}
 

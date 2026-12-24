@@ -40,7 +40,8 @@ with parameters in brackets is not called for it.
 `comptime assert c, m` leaves none either, and its condition must hold in every
 instance that is reached, or it is `violatedConstraint`. A constant is not a place: it is `immutablePlace` to
 assign to it, also with an operator such as `+=`. A constant that is discarded, `_ = N`, is not made. A branch of an
-`if` whose condition is known is not reached. A variable of a literal type is
+`if` whose condition is known is not reached. A tuple pattern of compile-time code is `invalidPattern`
+for a constant that is no tuple of its length. A variable of a literal type is
 a name for the literal: assigning it any other value is `typeMismatch`. A type
 alone does nothing as a statement, and printing one is `notPrintable`. A
 variable that holds the name of a type is a `StaticString`. A `def` in a block
@@ -74,7 +75,7 @@ MojoGrimoire.Comptime.visited 16031715382078746022
 
 MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
-MojoGrimoire.Comptime.stmtStep 16280368382330164793
+MojoGrimoire.Comptime.stmtStep 11282404929426138901
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 

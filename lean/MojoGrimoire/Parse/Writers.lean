@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Printable
+import MojoGrimoire.Parse.CaseMethods
 
 /-!
 The writers of the structs that declare `Writable` (#1333).
@@ -9,7 +10,7 @@ declares one that fits `Writable`'s (`MojoGrimoire.Check.writesItself`).
 Otherwise they write it as `Writable`'s default does: the struct's name,
 then, in parentheses and separated by `, `, each field as its name, `=` and
 what the field's value writes, a String without quotes and a struct as it
-writes itself. So `S(1, True, "x", In(2))` writes `S(a=1, b=True, s=x,
+writes itself; a type with cases, its name, the case and what that holds. So `S(1, True, "x", In(2))` writes `S(a=1, b=True, s=x,
 i=In(n=2))`.
 
 Such a struct with no `write_to` of its own has the default as its
@@ -47,7 +48,9 @@ def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
   if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" ||
       !printable prog (.struct sd.name) then sd
   else
-    let default := [Stmt.expr (.method (.var "w") "write" (defaultParts prog sd))]
+    let default := match prog.cases.find? (·.name == sd.name) with
+      | some t => caseWriter prog t sd
+      | none => [Stmt.expr (.method (.var "w") "write" (defaultParts prog sd))]
     let own := if sd.methods.any (·.name == "write_to") then []
       else [writerDecl sd.name "write_to" default]
     let sd' := { sd with methods := sd.methods ++ own }

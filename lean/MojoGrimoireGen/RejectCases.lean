@@ -26,7 +26,7 @@ def cases : List (String × (Program → Program)) := [
   ("invalidCase", fun p =>
     let maker : FunDecl := { name := "m1", params := [], result := .struct "M0", body := makerBody 0 [] }
     { addStruct p { plainStruct "M0" [] with fieldwiseInit := false, methods := [maker], statics := ["m1"] } with
-      cases := [⟨"M0", false, [("m1", true)]⟩] })]
+      cases := [{ name := "M0", union := false, cases := [("m1", true)] }] })]
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def allMutations : List (String × (Program → Program)) := mutations ++ cases

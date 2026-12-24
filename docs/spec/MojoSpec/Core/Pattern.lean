@@ -68,12 +68,13 @@ whether one pattern matches. `guard c` asks for a condition. The block of a
 `guard` ends in a mark that no way through the program may reach.
 :::
 
-:::readable MojoGrimoire.Core.CaseType MojoGrimoire.Core.tagField MojoGrimoire.Core.heldPrefix MojoGrimoire.Core.isHeldField MojoGrimoire.Core.isCaseField MojoGrimoire.Core.caseField MojoGrimoire.Core.isFieldOfCase
+:::readable MojoGrimoire.Core.CaseType MojoGrimoire.Core.CaseType.isNamed MojoGrimoire.Core.tagField MojoGrimoire.Core.heldPrefix MojoGrimoire.Core.isHeldField MojoGrimoire.Core.isCaseField MojoGrimoire.Core.caseField MojoGrimoire.Core.isFieldOfCase
 *Definition: types with cases.* An `enum` is a type whose values are its
 cases. A value of a `union` has one of its cases and holds the values that the
 case declares. Such a type is a struct with hidden fields: one tells the case
 by its number, in the order of the declaration, and each value that a case
-holds has a field, which is empty while the value has another case.
+holds has a field, which is empty while the value has another case. A pattern may
+name the type without its arguments.
 :::
 
 :::readable MojoGrimoire.Core.caseHolder?
@@ -136,7 +137,7 @@ MojoGrimoire.Core.isMatchHead 1617599730227975717
 
 MojoGrimoire.Core.fallsCall 4862291449398121386
 
-MojoGrimoire.Core.CaseType 16737849363940834391
+MojoGrimoire.Core.CaseType 4999397057539454074
 
 MojoGrimoire.Core.tagField 15108653572141817328
 
@@ -161,4 +162,6 @@ MojoGrimoire.Core.makerBody 13638643892010821948
 MojoGrimoire.Core.isMakerBody 12110886150726965679
 
 MojoGrimoire.Core.payloadName 4846414047285020767
+
+MojoGrimoire.Core.CaseType.isNamed 2779380268982798731
 ```

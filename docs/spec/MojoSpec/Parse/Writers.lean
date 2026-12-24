@@ -26,7 +26,8 @@ the field's text: a String without quotes, a struct as it writes itself.
 So with `struct In(Writable)` holding `n` and `struct S(Writable)` holding
 `a: Int`, `b: Bool`, `s: String` and `i: In`, `print(S(1, True, "x",
 In(2)))` writes `S(a=1, b=True, s=x, i=In(n=2))`, and an empty struct
-writes `S()`. Its writer calls its `write_to` when that fits `Writable`'s,
+writes `S()`. A type with cases writes its name, a dot, the name of the case and
+what the case holds. Its writer calls its `write_to` when that fits `Writable`'s,
 and otherwise writes the default: a struct whose `write_to` raises is
 written as if it had none.
 :::
@@ -36,5 +37,5 @@ MojoGrimoire.Parse.defaultParts 1118317997164127756
 
 MojoGrimoire.Parse.writerDecl 381195626526046367
 
-MojoGrimoire.Parse.withWriters 7716461473691462074
+MojoGrimoire.Parse.withWriters 1655240674401063466
 ```

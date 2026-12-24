@@ -108,8 +108,8 @@ def unresolvedRepeat (key : Name) (sig : CtSig) : Bool :=
   | _ => false
 
 /-- Whether the program declares a constant, a parameter in brackets that
-is no plain type parameter bounded by traits, an argument whose type leaves
-parameters open, a static method with type parameters, whose calls name no
+is no plain type parameter bounded by traits, a type with cases and
+parameters, an argument whose type leaves parameters open, a static method with type parameters, whose calls name no
 receiver that says which struct's it is, a function or a method with type
 parameters among several of its name whose calls the model resolves
 (`resolvedName`), or a default value that must be computed, gives type
@@ -121,6 +121,7 @@ def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions ++ smallNames.map (·.1)).contains then true else
   if p.structs.any isLibraryDType then true else
+  if p.cases.any fun t => (signature? p t.name).isSome then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || p.structs.any (·.conformances.any fun k => iterationTraits.any (·.1 == k)) || takesOpen p ||
     givesMethodTypes p || p.signatures.any (fun (key, sig) => !unresolvedRepeat key sig) ||

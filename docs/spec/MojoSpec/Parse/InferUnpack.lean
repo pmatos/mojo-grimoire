@@ -13,12 +13,6 @@ open MojoSpecSite
 What a pattern means depends on the type of its value and on whether the
 value is a place.
 
-:::readable MojoGrimoire.Parse.Place.names MojoGrimoire.Parse.Expr.names MojoGrimoire.Parse.Expr.listNames MojoGrimoire.Parse.Stmt.names MojoGrimoire.Parse.Stmt.blockNames
-*Definition: naming a variable.* A statement names a variable when the
-variable occurs anywhere in it, as the root of a place, as what is called or
-as what is declared.
-:::
-
 :::readable MojoGrimoire.Parse.readsPlace MojoGrimoire.Parse.placesOnly MojoGrimoire.Parse.placeOrPlaces MojoGrimoire.Parse.TyEnv.gotten
 *Definition: a value read as a place.* A place is read where it is, except a
 subscript of a struct that has a getter by value and no setter, which makes
@@ -29,21 +23,14 @@ in the literal of an assignment `a, b = s[i], x` and a place in that of
 both, and a field `s[i].f` is a place in both.
 :::
 
-:::readable MojoGrimoire.Parse.Stmt.reads MojoGrimoire.Parse.Expr.reads MojoGrimoire.Parse.Expr.listReads MojoGrimoire.Parse.Place.reads
-*Definition: a statement that reads a name itself.* A statement reads the
-variables that it names wherever its own expressions are evaluated each time
-that it runs: the iterable of a `for` and the condition of an `if` are among
-these. The blocks that it holds, the condition of a `while`, the arms of a
-conditional expression and the right operand of `and` or `or` are not.
-:::
-
-:::readable MojoGrimoire.Parse.takenPart MojoGrimoire.Parse.holdTuple MojoGrimoire.Parse.heldPart MojoGrimoire.Parse.takeApart MojoGrimoire.Parse.bindPart?
+:::readable MojoGrimoire.Parse.takenPart MojoGrimoire.Parse.holdTuple MojoGrimoire.Parse.heldPart MojoGrimoire.Parse.giveName MojoGrimoire.Parse.openTuple MojoGrimoire.Parse.takeApart MojoGrimoire.Parse.bindPart?
 *Rule: how the parts are taken.* A value, such as the result of a call, a
 transfer `t^` or a literal with some element that is a value, becomes a
 tuple of its own, and each element moves out of it. With `var`, the whole
 tuple moves once, element by element, and an element whose name a later
 statement reads itself is in its variable by that move. The transfer in `var a, b = t^` is that same
-move. A place is held by
+move. An assignment, `a, b = e`, moves the whole tuple in the same way, and then each
+element into its place. A place is held by
 reference, and each element is copied out of it. A literal of places alone is
 built first, and then its elements are copied out of it as out of a place, so
 `var a, b = (x, y)` copies `x` and `y` twice each. An inner pattern takes its
@@ -57,8 +44,8 @@ statement of the block reads itself moves into it, a second move, and dies
 there when the program never names it again. An element
 for `_` dies where it is. An element that a setter takes dies once the setter
 returns. An element with a pattern of its own is taken apart
-at its turn, by the same rule, so its parts move once more. In a pattern
-that assigns to places, what no place takes dies with the tuple.
+at its turn, by the same rule, so its parts move once more. A pattern
+that assigns to places follows the same order.
 :::
 
 :::readable MojoGrimoire.Parse.targetTy MojoGrimoire.Parse.unpackedTy
@@ -93,29 +80,11 @@ characters. A pattern inside the pattern, and a transfer among the elements, are
 :::
 
 ```pins
-MojoGrimoire.Parse.Stmt.reads 6865109894917455943
-
-MojoGrimoire.Parse.Expr.reads 7806675975930257149
-
-MojoGrimoire.Parse.Expr.listReads 18377551224028277682
-
-MojoGrimoire.Parse.Place.reads 18206409676629069548
-
 MojoGrimoire.Parse.heldPart 3032723508181287943
 
-MojoGrimoire.Parse.takeApart 15824947142132958965
+MojoGrimoire.Parse.takeApart 17008287475164747128
 
-MojoGrimoire.Parse.bindPart? 18316411152460222027
-
-MojoGrimoire.Parse.Place.names 10250675709531339377
-
-MojoGrimoire.Parse.Expr.names 5886309188891625921
-
-MojoGrimoire.Parse.Expr.listNames 14887453692448243964
-
-MojoGrimoire.Parse.Stmt.names 8221717148056970821
-
-MojoGrimoire.Parse.Stmt.blockNames 2664953716897968439
+MojoGrimoire.Parse.bindPart? 7514999988963355878
 
 MojoGrimoire.Parse.readsPlace 5058111691585905246
 
@@ -125,11 +94,11 @@ MojoGrimoire.Parse.placeOrPlaces 10331989850612181277
 
 MojoGrimoire.Parse.takenPart 5487466442820162040
 
-MojoGrimoire.Parse.holdTuple 16019575771288426036
+MojoGrimoire.Parse.holdTuple 8481153565451604758
 
-MojoGrimoire.Parse.unpackStmt 6454844125655068998
+MojoGrimoire.Parse.unpackStmt 17250999882831166420
 
-MojoGrimoire.Parse.inferUnpack 9248615720279241704
+MojoGrimoire.Parse.inferUnpack 13438068429412362680
 
 MojoGrimoire.Parse.targetTy 15294810718939416578
 
@@ -141,7 +110,7 @@ MojoGrimoire.Parse.loopMisfit 11136439607045894142
 
 MojoGrimoire.Parse.TyEnv.loopTuple 7503450506096286831
 
-MojoGrimoire.Parse.nameElement 15834524243015235773
+MojoGrimoire.Parse.nameElement 5089041516550470285
 
 MojoGrimoire.Parse.TyEnv.gotten 570680178991439409
 
@@ -150,4 +119,8 @@ MojoGrimoire.Parse.unpackedTy 15867013448707627636
 MojoGrimoire.Parse.misfitsShared 7873279422435335085
 
 MojoGrimoire.Parse.ownParts? 1433537381472760419
+
+MojoGrimoire.Parse.giveName 18342953606280606901
+
+MojoGrimoire.Parse.openTuple 6695000914001892196
 ```

@@ -8,6 +8,7 @@
     "closures-types/de_struct_inside": 937,
     "closures-types/fk_brackets": 937,
     "closures-types/fk_decorated": 937,
+    "closures-types/lc_typed": 937,
     "closures-types/sc_except_default": 937,
     "closures-types/sc_nested_mut_in_var": 937,
     "closures-types/th_list": 937,

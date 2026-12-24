@@ -167,6 +167,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
       [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [] }] } }
+  if x != s then
+    let kinds := (source.cases.filter (·.name == s)).map ({ · with name := x, origin := s })
+    modify fun st => { st with out := { st.out with cases := st.out.cases ++ kinds } }
   let env ← envOf s
   let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
   let own (fd : FunDecl) := withSelf s fd (selfName env x)

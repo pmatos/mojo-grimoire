@@ -15,7 +15,7 @@ open MojoSpecSite
 array, a view, or a struct that declares `__len__` and `__getitem__`.
 :::
 
-:::readable MojoGrimoire.Parse.lengthOf MojoGrimoire.Parse.patternElement
+:::readable MojoGrimoire.Parse.lengthOf MojoGrimoire.Parse.patternElement MojoGrimoire.Parse.fixedPlace
 *Rule: the elements of a list pattern.* The length is asked for first. A list
 pattern without `*` matches a sequence of as many elements as it has patterns,
 and one with `*` a sequence of at least as many as it has other patterns. The
@@ -36,9 +36,11 @@ MojoGrimoire.Parse.sequenceElement? 18339915632180900539
 
 MojoGrimoire.Parse.lengthOf 10766723507185157523
 
-MojoGrimoire.Parse.patternElement 17646473219458033583
+MojoGrimoire.Parse.patternElement 13498759804222703837
 
 MojoGrimoire.Parse.restPart 9429260492452595042
 
 MojoGrimoire.Core.Rest.value 10803483544321968281
+
+MojoGrimoire.Parse.fixedPlace 3364056184553493258
 ```

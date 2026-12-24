@@ -54,7 +54,7 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
     if let some c := constName? x then
       let n := (← get).fresh
       modify fun st => { st with fresh := n + 1 }
-      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (init.getD (.bool false))
+      let ms := constMeanings s!"${n}." sc.names sc.within sc.wrap c t (withTypes t (init.getD (.bool false)))
       unless ← inOtherFile do
         let st ← get
         let place := (st.reading.head?.map (·.place st.out)).getD ""
@@ -111,9 +111,9 @@ def declaredStep (r : Reader) (sc : Scope) (s : Stmt) : M (Option Read) := do
 
 /-- The statements `ss` of a block, where one that declares again a constant
 of `seen`, or a constant with the name of a variable of `seen`, stands for that
-error, after the value of a variable. Each name of `seen` tells whether it is a
+error, after the value of a variable, which the name of a pattern has none of. Each name of `seen` tells whether it is a
 constant. -/
-def withRepeats (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
+def repeatsIn (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
   | [] => pure []
   | s :: ss => do
     let names : List (Name × Bool) := match s with
@@ -122,14 +122,25 @@ def withRepeats (seen : List (Name × Bool)) : List Stmt → M (List Stmt)
         | none => [(x, false)]
       | .refDecl x _ => [(x, false)]
       | _ => []
-    let own : List Stmt := match s with
+    let own : List Stmt := if (binderOf? s).isSome then [] else match s with
       | .decl x _ (some e) => if (constName? x).isSome then [] else [.discard e]
       | .refDecl _ e => [.discard e]
       | _ => []
-    let read ← match names.find? fun (x, c) => seen.any fun (y, d) => x == y && (c || d) with
+    let twice (x : Name) (c : Bool) := (c && (names.filter (·.1 == x)).length > 1) ||
+      seen.any fun (y, d) => x == y && (c || d)
+    let read ← match names.find? fun (x, c) => twice x c with
       | some (x, _) => pure (own ++ [← errorStmt (.duplicate x)])
       | none => pure [s]
-    pure (read ++ (← withRepeats (names ++ seen) ss))
+    pure (read ++ (← repeatsIn (names ++ seen) ss))
+
+/-- The statements `ss` of a block with the errors of `repeatsIn`. The variable
+of a loop counts as declared in the block of the loop, as a constant in a
+`comptime for`. -/
+def withRepeats (seen : List (Name × Bool)) (ss : List Stmt) : M (List Stmt) := do
+  (← repeatsIn seen ss).mapM fun
+    | .whileLoop c (s@(.decl x ..) :: body) | .whileLoop c (s@(.refDecl x _) :: body) =>
+      return .whileLoop c (s :: (← repeatsIn [(x, c matches .call "$ctfor" _)] body))
+    | s => pure s
 
 /-- The names that the block of the scope `sc` has before its first statement,
 none of them a constant: the parameters, those in brackets too, where the block

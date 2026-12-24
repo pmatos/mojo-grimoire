@@ -99,7 +99,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 11385182947747355112
+MojoGrimoire.Parse.reprSource 9037197118658783842
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -113,7 +113,7 @@ MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 
 MojoGrimoire.Parse.packHead 13443318832944995561
 
-MojoGrimoire.Parse.reprCasesSource 2464382716465288174
+MojoGrimoire.Parse.reprCasesSource 13674083793760220724
 
 MojoGrimoire.Parse.hashBuilderText 16462957466411959587
 

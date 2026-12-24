@@ -92,7 +92,7 @@ def stmt (fuel : Nat) : P (List Stmt) :=
     markStmt
     if ← acceptKw "if" then ifRest none n
     else if ← acceptKw "match" then matchRest "$match" n
-    else if ← acceptKw "guard" then guardRest n
+    else if ← acceptKw "guard" then guardRest none n
     else if ← acceptKw "comptime" then ctStmt n
     else if ← acceptKw "try" then
       let start := (← get).lines
@@ -194,6 +194,7 @@ def ctStmt (fuel : Nat) : P (List Stmt) :=
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
     if ← acceptKw "if" then ifRest (some ctIfCall) n
+    else if ← acceptKw "guard" then guardRest (some ctIfCall) n
     else if ← acceptKw "match" then matchRest "$ctmatch" n
     else if ← acceptKw "for" then
       markStmt
@@ -275,8 +276,9 @@ def matchCases (fuel : Nat) : P (List Stmt) :=
     pure (.ifElse (.call "$of" [p]) (names ++ c ++ body) [] :: (← matchCases n))
 
 /-- Reads the rest of a `guard`: the statements that declare the names of
-its pattern, if it has one, come after it. -/
-def guardRest (fuel : Nat) : P (List Stmt) :=
+its pattern, if it has one, come after it. The callee `mark` holds its
+condition when it is a `comptime guard`. -/
+def guardRest (mark : Option Name) (fuel : Nat) : P (List Stmt) :=
   match fuel with
   | 0 => fail "a statement too deeply nested"
   | n + 1 => do
@@ -284,6 +286,7 @@ def guardRest (fuel : Nat) : P (List Stmt) :=
     let c : Expr := match c with
       | .call "$ifcase" es => .call "$guardcase" es
       | c => .call "$guard" [c]
+    let c := mark.elim c (.call · [c])
     unless ← acceptKw "else" do fail "expected 'else' after guard condition"
     let b ← block false n
     let ss ← markParts (.ifElse c [] b :: names)

@@ -17,11 +17,12 @@ open MojoGrimoire.Core MojoGrimoire.Check
 /-- Whether a value of the type `t` can be copied, where a tuple or an
 `Optional`, which has no declaration yet, can be when what it holds can, and a
 vector, which has none yet either, always can. A list or an array can be when
-its elements can. `fuel` bounds how deep it nests. -/
+its elements can. What a parameter of the type stands for is asked later. `fuel` bounds how deep it nests. -/
 def holdsCopyable (prog : Program) : Nat → Ty → Bool
   | 0, _ => false
   | fuel + 1, .fn ps r _ => (appliedGeneric? r).isNone || ps.types.all (holdsCopyable prog fuel)
   | fuel + 1, .list t | fuel + 1, .array t _ => holdsCopyable prog fuel t
+  | _ + 1, .struct s => !prog.structs.any (·.name == s) || copyingOf prog (.struct s) != .none
   | _ + 1, t => t.lanes?.isSome || copyingOf prog t != .none
 
 /-- What is wrong with the declaration of the type `t`, whose struct is

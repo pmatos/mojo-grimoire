@@ -5,7 +5,6 @@
     "enums/en_deco_align": 1810,
     "enums/en_deco_case": 1810,
     "enums/en_dict_key": 1810,
-    "enums/en_generic": 1810,
     "enums/en_in_fn": 1810,
     "enums/en_in_struct": 1810,
     "enums/un_conv": 1810,
@@ -13,7 +12,6 @@
     "enums/un_deco_case": 1810,
     "enums/un_default": 1810,
     "enums/un_field": 1810,
-    "enums/un_generic": 1810,
     "enums/un_generic_infer": 1810,
     "enums/un_nocall": 1810
   }

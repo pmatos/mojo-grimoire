@@ -28,7 +28,9 @@ has the method `unsafe_ptr` of that type, which a literal lacks.
 declaration use what is known of a parameter: below
 `comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
 `rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
-reach it. `rebind` of a value that is no number is outside the subset.
+reach it. A vector can be such a value too, as in `rebind[SIMD[DType.int8, 4]](x)`
+below `comptime if n == 4`. `rebind` of a value that is neither a number, a `Bool` nor
+a vector is outside the subset.
 :::
 
 :::readable MojoGrimoire.Comptime.clauseStep
@@ -56,11 +58,11 @@ MojoGrimoire.Comptime.methodCall 701295970959319541
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 16189169431413429377
+MojoGrimoire.Comptime.callStep 10483251984911353542
 
 MojoGrimoire.Comptime.exprStep 1779804911160258219
 
-MojoGrimoire.Comptime.rebindCall? 5252697553009210680
+MojoGrimoire.Comptime.rebindCall? 14606869035000777957
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
 
@@ -68,5 +70,5 @@ MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
 MojoGrimoire.Comptime.methodsOf 7106894086152585599
 
-MojoGrimoire.Comptime.reboundNumber 2043002136714030451
+MojoGrimoire.Comptime.reboundNumber 13070398030518429762
 ```

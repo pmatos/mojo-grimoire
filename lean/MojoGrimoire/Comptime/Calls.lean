@@ -7,6 +7,7 @@ import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
 import MojoGrimoire.Comptime.Operators
+import MojoGrimoire.Comptime.CasePatterns
 
 /-!
 The calls of a program, and its other expressions, with every name of
@@ -17,13 +18,14 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- The number `x` where `rebind[t](x)` stands. In the pass that checks every
+/-- The number or the vector `x` where `rebind[t](x)` stands. In the pass that checks every
 declaration it is a `t` when one of the two types is a parameter
 (`tests/sweep/number-generic/README.md`). -/
 def reboundNumber (sc : Scope) (t u : Ty) (x : Expr) : M Expr := do
   if t == u then return x
   let st ← get
-  unless st.isOpenType t || st.isOpenType u do return ← erroneous sc (.typeMismatch t u)
+  let isOpen (t : Ty) : Bool := st.isOpenType t || t.vector?.any (·.isOpen)
+  unless isOpen t || isOpen u do return ← erroneous sc (.typeMismatch t u)
   addExtra (.discard x)
   symbolFor (.other s!"rebind[{Print.tyText t}]({(norm st.table false x).key})") t
 
@@ -35,7 +37,7 @@ def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg
   let .type t ← r.meaning sc .unknown t | notType sc t
   let e ← r.expr sc e
   if let some u ← typeOf sc e then
-    if [t, u].all (· matches .num _ | .bool) then return ← reboundNumber sc t u e
+    if [t, u].all (fun t => t == .bool || t.vector?.isSome) then return ← reboundNumber sc t u e
   some <$> rebound sc t e
 
 /-- The declarations that a call of `g` may run, as `withLambdas` takes them. -/
@@ -104,6 +106,11 @@ def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr :=
     | none => f
   let args ← withLambdas (calleesOf called) args
   let args' := args.mapM (if takesLength f then asInt r sc else r.expr sc)
+  if f != "Self" && baseName f == "Self" then
+    -- An initializer that a case of the type calls (#1810).
+    if let some (.type (.struct x)) ← r.known sc (.var "Self") then
+      return .call (x ++ (f.drop 4).toString) (← args')
+  if let some e ← casePattern? r sc f args then return e
   let e : Expr := .call f args
   if f.startsWith "$" then
     -- A function of the library under a name that no program can write (#1821).
