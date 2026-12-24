@@ -190,7 +190,7 @@ inductive ScalarTypedAs (prog : Program) (strict : Prop) (vars : List VarState) 
       ScalarTypedAs prog strict vars (.unary op a) t
   | binary {op a b ta tb t} (left : ScalarTypedAs prog strict vars a ta)
       (right : ScalarTypedAs prog strict vars b tb) (leftCons : NotConstruct prog a)
-      (rightCons : NotConstruct prog b)
+      (rightCons : NotConstruct prog b) (notMat : op ≠ .matMul)
       (checked : binaryTy op ta tb = .ok t) : ScalarTypedAs prog strict vars (.binary op a b) t
   | short {op a b t} (left : ScalarTypedAs prog strict vars a t) (leftCons : NotConstruct prog a)
       (decided : shortCircuit op a = true) : ScalarTypedAs prog strict vars (.binary op a b) t
@@ -235,7 +235,7 @@ theorem ScalarTypedAs.strict {P : Prop} {prog vars e t} (h : P) (typed : ScalarT
     exact .lenList free builtin unbound found access list fun _ => init h
   | print free builtin unbound arity _ scalar ih => exact .print free builtin unbound arity ih scalar
   | unary _ notCons plain checked ih => exact .unary ih notCons plain checked
-  | binary _ _ lc rc checked ih1 ih2 => exact .binary ih1 ih2 lc rc checked
+  | binary _ _ lc rc notMat checked ih1 ih2 => exact .binary ih1 ih2 lc rc notMat checked
   | short _ lc decided ih => exact .short ih lc decided
   | field found root param notVar typed scalar =>
     exact .field found root ⟨param.1.imp_right fun r => ⟨r.1, fun _ => r.2 h⟩, param.2⟩ notVar typed scalar
@@ -292,7 +292,7 @@ theorem ScalarTypedAs.valueTy {prog strict vars e t} (h : ScalarTypedAs prog str
   | print _ _ _ _ => exact .inr (.inr rfl)
   | unary arg nc plain checked ih =>
     rcases unaryTy_result plain (unaryTy_scalar (ih nc) checked) checked with h | h <;> simp [ValueTy, h]
-  | binary left right lc rc checked ha hb =>
+  | binary left right lc rc _ checked ha hb =>
     obtain ⟨sa, sb⟩ := binaryTy_scalar (ha lc) (hb rc) checked
     rcases binaryTy_result sa sb checked with h | h <;> simp [ValueTy, h]
   | short _ lc _ ih => exact ih lc

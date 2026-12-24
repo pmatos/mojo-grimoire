@@ -16,7 +16,7 @@ covered by a proof. Acceptance is validation's verdict, and evaluation
 starts from the program with its destruction made explicit.
 
 :::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn
-For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, end itself with a code other than 0, exhaust fuel or depth, stop at an out-of-bounds index or a negative exponent or propagate an unhandled error. An ownership or type error, a data race and an outcome outside the subset are all excluded.
+For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, end itself with a code other than 0, exhaust fuel or depth, stop at an out-of-bounds index, at a negative exponent or at an operation outside the subset, or propagate an unhandled error. Soundness excludes an ownership or type error, the error for an address where no value is and a data race. It says nothing of a run after it leaves the subset.
 :::
 
 :::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run
@@ -62,7 +62,7 @@ The explicit empty main, declared `raises` or not, has a permitted outcome for e
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 14772373429235196231
+MojoGrimoire.Soundness.Allowed 14502604893199921038
 
 MojoGrimoire.Soundness.SoundOn 15021271102352277875
 
@@ -102,7 +102,7 @@ MojoGrimoire.Soundness.ScalarFunctions 11858077962467577966
 
 MojoGrimoire.Soundness.scalarParam_parts 14538799793629850790
 
-MojoGrimoire.Soundness.scalarFun_parts 16297564266138025198
+MojoGrimoire.Soundness.scalarFun_parts 9411381434039231831
 
 MojoGrimoire.Soundness.structFree_nil 10022798209715642854
 
@@ -116,15 +116,15 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 6439759195550456756
+MojoGrimoire.Soundness.soundEmptyMain 15599822211251695997
 
-MojoGrimoire.Soundness.run_empty 4429763262596269342
+MojoGrimoire.Soundness.run_empty 8451177071547363201
 
 MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
 
-MojoGrimoire.Soundness.empty_alone 9819592263617650571
+MojoGrimoire.Soundness.empty_alone 1101607992225339393
 
-MojoGrimoire.Soundness.elabFun_empty 10177423428421656209
+MojoGrimoire.Soundness.elabFun_empty 13179168039566019828
 
-MojoGrimoire.Soundness.elabProgram_empty 856857745803272486
+MojoGrimoire.Soundness.elabProgram_empty 15463618077166764941
 ```

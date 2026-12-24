@@ -200,9 +200,24 @@ theorem funSig_of_noOut {fd : FunDecl} (h : ∀ p ∈ fd.params, p.conv ≠ .out
   rw [funSig_result, funSig_origin, resultOut_none h]
   exact ⟨rfl, rfl⟩
 
+/-- A callee that names no method is none of a pair. -/
+theorem pairedCallee_of_none (among : Name → Option Name) {f : Name} (h : calleeMethod f = none) :
+    pairedCallee among f = none := by
+  simp [pairedCallee, h]
+
+/-- The arguments of an initializer are evaluated for a callee with no name, which is no method. -/
+theorem unnamed_method : calleeMethod "" = none := by
+  have turns : "".startsWith "#" = false := by simp
+  have name : calleeName "" = "" := by unfold calleeName calleeTurns; simp [turns]
+  have split : "".splitOn "." = [""] := by
+    rw [show "".splitOn "." = String.splitOnAux "" "." 0 0 0 [] from rfl, String.splitOnAux, ite_eq_left (show String.Pos.Raw.atEnd "" 0 = true by decide +kernel)]
+    simp only [List.reverse_cons, List.reverse_nil, List.nil_append, show String.Pos.Raw.extract "" 0 0 = "" by decide +kernel]
+  unfold calleeMethod
+  simp only [name, show "".startsWith "~" = false by simp, show "".contains '[' = false by simp, Bool.false_eq_true, ite_false, split]
+
 /-- A callee that names no method reads no getter late. -/
 theorem lateGetter_of_none (prog : Program) {f : Name} (h : calleeMethod f = none) : lateGetter prog f = false := by
-  simp [lateGetter, h]
+  simp [lateGetter, pairedMethod, pairedCallee_of_none setterFor h]
 
 /-- An ordinary callee names no method: its arguments stand in the places
 of their parameters, it is resolved before they are checked, and it is
@@ -214,6 +229,6 @@ theorem OrdinaryCallee.early {f : Name} (h : OrdinaryCallee f) : resolvedEarly f
 theorem OrdinaryCallee.notLate {f : Name} (h : OrdinaryCallee f) (prog : Program) : lateGetter prog f = false :=
   lateGetter_of_none prog h.noMethod
 theorem OrdinaryCallee.notSetter {f : Name} (h : OrdinaryCallee f) : setterCallee f = false := by
-  simp [setterCallee, h.noMethod]
+  simp [setterCallee, pairedCallee_of_none getterFor h.noMethod]
 
 end MojoGrimoire.Check

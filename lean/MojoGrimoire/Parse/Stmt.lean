@@ -69,7 +69,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       unless ← acceptKw "def" do
         valueDecorators ds.all
         return ← members s n sd ms
-      let fd ← funDecl (some (.struct s)) n ds.others
+      let fd ← funDecl (some (← selfType s)) n ds.others
       checkImplicit ds.implicit fd
       let sd := if ds.implicit then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
@@ -113,6 +113,11 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let (names, conditions) ← if ← acceptSym "(" then conformances fuel [] [] else pure ([], [])
+  let slots := ((← get).heldStructs.lookup s).getD []
+  let own := slots.filterMap fun p => p.kind.map ("Self." ++ p.name, ·)
+  let params := if own.isEmpty then params else params.filter fun p => slots.any fun q => q.name == p.name && q.kind.isNone
+  modify fun st => { st with ownStruct := s, ownOrigins := own, originParams := own, markers := st.markers ++
+    if own.isEmpty then [] else [(s, { refs := own.map fun (o, k) => (o, [paramPlace o k]) })] }
   addSignature s { params, claims := ← ctClaims fuel, conditions }
   let registerPassable := names.contains "TrivialRegisterPassable"
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
@@ -139,6 +144,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
       else
         checkMembers true
         lineMembers fuel empty []
+  modify fun st => { st with ownOrigins := [], originParams := [] }
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.
@@ -282,7 +288,7 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := ((["Atomic", "Ordering", "fence"] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
+        imported := ((["Atomic", "Ordering", "fence", defaultHasher] ++ importedFunctions ++ memoryFunctions ++ layoutFunctions ++ importedOwners ++
             foreignTextName :: errorNames).filter fun f => st.imports.contains f && !declared f) ++
           opaqueImports st.imports declared
         cases := st.caseTypes }
@@ -308,7 +314,8 @@ def parseTokens (toks : List Token) :
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
     { toks := withUnknownTypes imports (withConstants imports (← vectorizeTokens imports (← suiteTokens imports (afterModuleDocstring toks)))), lines := [], bodies := [], imports
       structs := structNames imports toks, originNames := originConstants (toks.map (·.tok))
-      ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast" }
+      ownCast := (toks.zip (toks.drop 1)).any fun (a, b) => a.tok == .ident "def" && b.tok == .ident "cast"
+      heldStructs := heldStructsOf (toks.map (·.tok)) }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

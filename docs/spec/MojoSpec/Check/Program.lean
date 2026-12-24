@@ -172,11 +172,12 @@ Last, `main` must be declared.
 ```pins
 MojoGrimoire.Check.BodyResult 5965758780483627330
 
-MojoGrimoire.Check.checkBody 5631692868896765436
+MojoGrimoire.Check.checkBody 11125398701417692754
 
-MojoGrimoire.Check.resolvesBefore 10736981894177569044
+MojoGrimoire.Check.resolvesBefore 16836771946665770109
 
-MojoGrimoire.Check.resolvedBefore 5076273053420428553
+
+MojoGrimoire.Check.resolvedBefore 5966507619971520559
 
 MojoGrimoire.Check.checkFun 15732687240950351195
 
@@ -188,7 +189,7 @@ MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
-MojoGrimoire.Check.memberCheck 2885649070074096289
+MojoGrimoire.Check.memberCheck 841350892876101844
 
 MojoGrimoire.Check.checkStruct 2347771383392636901
 

@@ -70,16 +70,6 @@ theorem evalCall_init {c : Name} {args : List Expr} {sd : StructDecl} {fd : FunD
   simp only [writes, keep, lateDrops, callEnds, struct, turns, constructWith, init, callTurned, turnsAfter, List.isEmpty_nil, ite_true,
     Bool.false_eq_true, ite_false, bind_assoc, pure_bind, Bool.false_and]
 
-/-- The arguments of an initializer are evaluated for a callee with no name, which is no method. -/
-theorem unnamed_method : calleeMethod "" = none := by
-  have turns : "".startsWith "#" = false := by simp
-  have name : calleeName "" = "" := by unfold calleeName calleeTurns; simp [turns]
-  have split : "".splitOn "." = [""] := by
-    rw [show "".splitOn "." = String.splitOnAux "" "." 0 0 0 [] from rfl, String.splitOnAux, ite_eq_left (show String.Pos.Raw.atEnd "" 0 = true by decide +kernel)]
-    simp only [List.reverse_cons, List.reverse_nil, List.nil_append, show String.Pos.Raw.extract "" 0 0 = "" by decide +kernel]
-  unfold calleeMethod
-  simp only [name, show "".startsWith "~" = false by simp, show "".contains '[' = false by simp, Bool.false_eq_true, ite_false, split]
-
 /-- The construction of a struct with an initializer that the check accepts, in both runs. -/
 theorem initCall {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, ExprOk q m ∧ ResultOk q m ∧ OperandOk q m ∧ MadeOk q m) (I : InitOk q n)
     {c : Name} {sd : StructDecl} {fd : FunDecl} {p : Parts} {args : List Expr} {pre early post : List Place} (temps : tempsList args = [])

@@ -117,7 +117,7 @@ def declarePlain (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt �
   let g := earlier.getD s!"{h.name}__c{← nextNumber}"
   -- Only another function of its name may be called by it.
   let names := innerNames sc (if named && earlier.isNone then [(h.name, .uncaptured)] else [])
-  let fd : FunDecl := ⟨g, h.params, h.result, [], h.origin, h.raises⟩
+  let fd : FunDecl := ⟨g, h.params, h.result, [], h.places, h.raises⟩
   let (names, fd) ← match body with
     | .inl body => pure (names, { fd with body })
     | .inr e => do
@@ -223,7 +223,7 @@ def declareClosure (r : Reader) (sc : Scope) (h : NestedHead) (body : List Stmt 
   let names := innerNames sc (own taken ++ (if named then [(h.name, .uncaptured)] else []) ++ types)
   let hidden := taken.map fun t => (⟨t.conv, t.param, .struct (typeName t.param)⟩ : Param)
   let call : FunDecl :=
-    ⟨"__call__", ⟨.read, "self", .struct c⟩ :: h.params ++ hidden, h.result, [], h.origin, h.raises⟩
+    ⟨"__call__", ⟨.read, "self", .struct c⟩ :: h.params ++ hidden, h.result, [], h.places, h.raises⟩
   let kept := cs.filter (!·.way.refers)
   let out := (← get).out
   let trivial := cs.all (isTrivial out ·.ty)
@@ -333,7 +333,7 @@ def makeClosure (r : Reader) (sc : Scope) (h : NestedHead) (list : List Capture)
   let block := sc.names.take (sc.names.length - sc.around)
   if (block.lookup h.name).isSome then reject sc (.duplicate h.name)
   let cs ← capturedBy sc list (blockUses (h.name :: h.params.map (·.name)) body)
-  onlyOnce r sc (innerNames sc []) ⟨h.name, h.params, h.result, [], h.origin, h.raises⟩ h.name (h.brackets.map (·.name)) true
+  onlyOnce r sc (innerNames sc []) ⟨h.name, h.params, h.result, [], h.places, h.raises⟩ h.name (h.brackets.map (·.name)) true
   -- The variable of a loop over numbers is the loop's: a closure changes a copy.
   let counters := (cs.filter fun v => v.way == .mut && (loopOf sc v.place)).map (·.name)
   let n ← nextNumber

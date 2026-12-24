@@ -4,6 +4,7 @@ import MojoSpec.Comptime.Norm
 import MojoSpec.Comptime.Claims
 import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
+import MojoSpec.Comptime.Origins
 import MojoSpec.Comptime.Turns
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Opened
@@ -12,7 +13,9 @@ import MojoSpec.Comptime.VectorTypes
 import MojoSpec.Core.StaticTuple
 import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Match
+import MojoSpec.Comptime.TypeArguments
 import MojoSpec.Comptime.Arguments
+import MojoSpec.Comptime.Inferred
 import MojoSpec.Comptime.Called
 import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
@@ -116,6 +119,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Bind "Arguments in brackets and their parameters" MojoSpec.Comptime.Bind (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Origins "Types that name places" MojoSpec.Comptime.Origins (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Turns "Checks of compile-time code and their turns" MojoSpec.Comptime.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Names "Looking a name up" MojoSpec.Comptime.Names (level := 1)}
@@ -128,9 +133,13 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Match "What the type of an argument tells" MojoSpec.Comptime.Match (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.TypeArguments "Types as arguments" MojoSpec.Comptime.TypeArguments (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.StaticTuple "The types of static tuples" MojoSpec.Core.StaticTuple (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Inferred "What arguments tell of parameters" MojoSpec.Comptime.Inferred (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
 

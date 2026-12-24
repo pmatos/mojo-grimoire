@@ -94,4 +94,13 @@ def TyEnv.writerArgs (env : TyEnv) (m : Name) (args : List Expr) : List Expr :=
     | some parts =>
       if m == "write" then parts.map (·.1) else if m == "format" then [env.writtenText [e]] else [e]
 
+/-- The method `m` of the writer at `p`, of the type `t`, with the bound arguments
+`args`. A String is given a t-string alone once, as any one value, although it
+has several parts (`writePart`). -/
+def TyEnv.writerCall (env : TyEnv) (p : Place) (t : Ty) (m : Name) (args : List Expr) : Expr :=
+  let alone := m == "write" && textTy t && match args with
+    | [e] => (env.templateArg e).isSome
+    | _ => false
+  .method p (if alone then writePart else m) (env.writerArgs m args)
+
 end MojoGrimoire.Parse

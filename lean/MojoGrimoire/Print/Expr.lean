@@ -183,7 +183,8 @@ def placeText : Place → String
       | _ => "") ++ "[" ++ exprText 0 i ++ "]"
   | .transferred p => placeText p ++ "^"
   | .deref "$refNone" _ => "NoneType()"
-  | .deref _ e => exprText 13 e
+  -- The dot after a number would be read as part of it.
+  | .deref _ e => parenIf (e matches .int _ | .num _) (exprText 13 e)
 
 /-- The text of an expression that stands where the grammar reads an
 expression of precedence `ctx` or tighter: in parentheses when it binds
@@ -200,6 +201,7 @@ def exprText (ctx : Nat) : Expr → String
   | .call "$expected()" (.str c :: args) => "." ++ c ++ "(" ++ argsText args ++ ")"
   | .call "$chain" (e :: links) => parenIf (ctx > binOpPrec .eq) (exprText (binOpPrec .eq) e ++ linksText links)
   | .call "$assign" [a, b] => "(" ++ exprText 1 a ++ " := " ++ exprText 1 b ++ ")"
+  | .call "$span" (.list t [] :: args) => tyText t ++ "(" ++ argsText args ++ ")"
   | .call "$set" [a, b] => exprText 0 a ++ " = " ++ exprText 0 b
   | .call f [a, b] =>
     if f == isCall || f == isNotCall || f == inCall || f == notInCall then
@@ -293,6 +295,10 @@ def exprText (ctx : Nat) : Expr → String
   | .list t [.call f args] =>
     if f.startsWith staticMark then tyText t ++ "." ++ (f.drop staticMark.length).replace "$" "" ++ "(" ++ argsText args ++ ")"
     else if f == Check.fromAddress then s!"{tyText t}.{Check.danglingName}()"
+    else if (match t with | .struct s => heldStruct s == f || s == "Self" | _ => false) then
+      -- The type of the struct itself, which its own members name `Self`. Brackets that
+      -- leave all open tell the type from a call of the struct (#1822).
+      tyText t ++ (if !Check.holdsPointer t || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
     else tyText t ++ "(" ++ exprText 0 (.call f args) ++ ")"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"

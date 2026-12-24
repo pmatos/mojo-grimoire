@@ -81,18 +81,23 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
     if givesView prog env (.binary op a b) then union (locSlots prog sl env a) (locSlots prog sl env b) else []
   | .call f args =>
     match callSig prog f with
-    | .ok sig => union (originArgs prog sl env (sig.origin.getD []) sig.params args)
+    | .ok sig => union (originArgs prog sl env sig.originNames sig.params args)
       (givenPointed prog sl env sig (.call f args))
     | .error _ => []
   | .method p m args =>
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
-      let os := sig.origin.getD []
-      union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else [])
+      let os := sig.originNames
+      let self := match pointeeSlots prog sl env p m with
+        | some ps => ps
+        | none => if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else []
+      union (union self
+          ((sig.self.elim [] fun self => openedBy prog sl env os self (.place p)).flatMap fun q => sl.of q.place))
         (union (originArgs prog sl env os sig.params args) (givenPointed prog sl env sig (.method p m args)))
     | none => []
   | .withDrops e _ _ _ => locSlots prog sl env e
   | .temp x _ => sl.of (.var x)
+  | .transfer p => sl.held p
   | .list t _ => sl.pointed t
   | _ => []
 
@@ -110,7 +115,7 @@ def originArgs (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
         | .owned, .transfer p => sl.of p
         | .owned, _ => if isView prm.ty then locSlots prog sl env a else []
         | _, _ => locSlots prog sl env a) rest
-    else rest
+    else union ((openedBy prog sl env os prm a).flatMap fun q => sl.of q.place) rest
   | _, _ => []
 end
 
@@ -160,15 +165,16 @@ def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
   | .place p => expandPlace prog sl env p
   | .call f args =>
     match callSig prog f with
-    | .ok sig => wholeOrigins (originPlaces prog sl env (sig.origin.getD []) sig.params args)
+    | .ok sig => wholeOrigins (originPlaces prog sl env sig.originNames sig.params args)
     | .error _ => []
   | .method p m args =>
     if let some os := pointeeOrigins prog sl env p m then os else
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
-      let os := sig.origin.getD []
+      let os := sig.originNames
       wholeOrigins (union
-        (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
+        (union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
+          ((sig.self.elim [] fun self => openedBy prog sl env os self (.place p)).map partOrigin))
         (originPlaces prog sl env os sig.params args))
     | none => []
   | .withDrops e _ _ _ => refPlaces prog sl env e
@@ -190,7 +196,7 @@ def originPlaces (prog : Program) (sl : Slots) (env : TyEnv) (os : List Name) :
         | .owned, .transfer p => expandPlace prog sl env p
         | .owned, _ => if isView prm.ty then refPlaces prog sl env a else []
         | _, _ => refPlaces prog sl env a) rest
-    else rest
+    else union ((openedBy prog sl env os prm a).map partOrigin) rest
   | _, _ => []
 end
 
@@ -261,7 +267,7 @@ scope and can bind a reference to its own origins. -/
 def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
   match s with
   | .decl x t init =>
-    let aliases := if iteratorArray t || holdsPointer t then (x, heldSlots sl t init) :: sl.aliases
+    let aliases := if iteratorArray t || holdsPointer t then (aliasName x t, heldSlots sl t init) :: sl.aliases
       else sl.aliases
     ({ sl with aliases }, (x, t) :: env)
   | .refDecl x e =>

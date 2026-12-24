@@ -20,10 +20,11 @@ parameter can change when the caller's place can. A reference has the places
 that it is bound to.
 :::
 
-:::readable MojoGrimoire.Check.textSteps MojoGrimoire.Check.neededShapes
-*Rule: pointers into a text.* A view of a text has the origin of the text, and so does a pointer
-to one of its bytes. Any change of the text, an assignment included, ends the use of such a
-pointer, as a change of a list ends that of a pointer to an element.
+:::readable MojoGrimoire.Check.textSteps
+*Rule: pointers into a text.* A variable that is a view of a text stands for the text. The type of
+a pointer to one of its bytes, and that of a view that names its origin, lead to the bytes, a part of the
+text. Any change of the text, an assignment included, ends the use of such a pointer, as a change of
+a list ends that of a pointer to an element.
 :::
 
 :::readable MojoGrimoire.Check.pointeesOf MojoGrimoire.Check.pointees
@@ -32,17 +33,34 @@ on like a reference with the origins of `p`. It can be changed when `p` can
 change its target.
 :::
 
+:::readable MojoGrimoire.Check.openedPlaces
+*Rule: the origin of a pointer argument in a result.* When the result is a
+reference with an origin parameter, or with the origin `p.origin`, it points
+into the places that the pointers in the argument point to. It can change them
+when each of these pointers can and the origin does not say otherwise.
+:::
+
+:::readable MojoGrimoire.Check.openedSelf
+*Rule: the origin of the receiver in a result.* A method of a struct with an
+origin parameter can return `ref [Self.o] T`. The result points into the places
+that the receiver's type names for $`o`, not into the receiver.
+:::
+
 :::readable MojoGrimoire.Check.sharedPointer MojoGrimoire.Check.checkSharedAccess
 *Rule: pointers in one literal.* A literal of two or more pointers that can
 change their targets is `argumentExclusivity`, because each could change what
-another points to. Pointers that only read may share a literal.
+another points to. Pointers that only read may share a literal. The same holds
+for structs that hold pointers. Their types must also be the same, or the literal
+is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.givenPointer
 *Rule: a type before a pointer.* `Pointer[T, o](p)` needs a pointer to a value
 of type $`T` whose places are all within `o`. A pointer that only reads does
 not become one that can change its target. Otherwise no initializer takes it,
-`noMatchingInit`. A cast of the origin must keep whether the pointer can change
+`noMatchingInit`. A struct with origins before its arguments, `V[o](e)`, follows the
+same rule for each origin.
+A cast of the origin must keep whether the pointer can change
 its target, `typeMismatch` otherwise.
 :::
 
@@ -50,10 +68,13 @@ its target, `typeMismatch` otherwise.
 *Rule: a pointer passed to a call.* A call may reach the target of a pointer
 that it is passed, so the target must have a value. The methods of the pointer
 itself read only the pointer, and `p[]` reads the target when its value is
-used.
+used. Reading one pointer of a struct that holds several uses the whole struct, so the
+targets of the others must have values too.
 :::
 
 ```pins
+MojoGrimoire.Check.openedPlaces 17517158746480852922
+
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
 MojoGrimoire.Check.scopeOrigins 9100170662449268243
@@ -64,21 +85,23 @@ MojoGrimoire.Check.settledSig 14989339396212750340
 
 MojoGrimoire.Check.settledResult 6112678022377261870
 
-MojoGrimoire.Check.pointeesOf 17394410987643976395
+MojoGrimoire.Check.pointeesOf 1221940985135905293
 
 MojoGrimoire.Check.pointees 14385332462896665297
 
-MojoGrimoire.Check.sharedPointer 3208293285951332244
+MojoGrimoire.Check.sharedPointer 18038108195261053079
 
-MojoGrimoire.Check.checkSharedAccess 2017441811672216775
+MojoGrimoire.Check.checkSharedAccess 5892415147056615813
 
 MojoGrimoire.Check.givenPointer 6485171124038856996
 
-MojoGrimoire.Check.readPassed 12415448703758048846
+MojoGrimoire.Check.readPassed 2659827868472445457
 
 MojoGrimoire.Check.readTarget 4558099781249077134
 
+MojoGrimoire.Check.openedSelf 9971354718543624459
+
 MojoGrimoire.Check.textSteps 14763846538677389068
 
-MojoGrimoire.Check.neededShapes 15936821737229065577
+
 ```

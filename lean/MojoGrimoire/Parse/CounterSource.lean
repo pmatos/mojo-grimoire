@@ -277,14 +277,16 @@ BODY        return result^
 count first. -/
 def writtenCounterSource : String := "
 struct Pairs:
-    def write_to(self, mut w: String):
+    def write_to(self, mut w: Some[Writer]):
         var ranks = self._ranked()
-        w.write(\"{\")
+        w._writeOne(\"{\")
         for i in range(len(ranks)):
             if i > 0:
-                w.write(\", \")
-            w.write(self._entries[ranks[i]].key, \": \", self._entries[ranks[i]].value)
-        w.write(\"}\")
+                w._writeOne(\", \")
+            w._writeOne(self._entries[ranks[i]].key)
+            w._writeOne(\": \")
+            w._writeOne(self._entries[ranks[i]].value)
+        w._writeOne(\"}\")
 "
 
 end MojoGrimoire.Parse

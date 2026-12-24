@@ -39,18 +39,21 @@ call of that method. A function of the library that stands behind a name, such a
 `stderr`, is reached like any other.
 `N^`, for a constant or a type `N`, is `transferFromConstant`, and
 `conforms_to(T, S)` for a struct `S` is `traitConformance`.
+In `V[Int, _](x)`, the call of a struct that takes an origin beside other parameters, only the
+others choose the instance. The origins stay in the type of the value.
 :::
 
 ```pins
-MojoGrimoire.Comptime.staticOpen 9913442196563872460
+MojoGrimoire.Comptime.staticOpen 14022642036024319863
 
-MojoGrimoire.Comptime.methodCall 3128694641869743
+MojoGrimoire.Comptime.methodCall 2250091889570403877
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
 MojoGrimoire.Comptime.callStep 10983206704382544140
 
-MojoGrimoire.Comptime.exprStep 12381131729339274787
+MojoGrimoire.Comptime.exprStep 12492550252569348657
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
+
 ```

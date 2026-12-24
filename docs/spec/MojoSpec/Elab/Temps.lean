@@ -45,7 +45,7 @@ reads late is one of these temporaries too: its hidden variable is filled
 when its getter is read, once the arguments after it are evaluated, so it
 is declared after theirs and dies before them.
 
-:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.wrapTemp (pin := MojoGrimoire.Check.computedElement)
+:::readable MojoGrimoire.Elab.isTempArg MojoGrimoire.Elab.tempParams MojoGrimoire.Elab.Temps MojoGrimoire.Elab.givenTy MojoGrimoire.Elab.wrapTemp (pin := MojoGrimoire.Check.computedElement)
 *Definition: a temporary origin argument.* An argument passed to a
 parameter that the callee's origin names is a temporary when it is neither
 a place nor a call of a function or a method that returns a reference. A
@@ -58,7 +58,7 @@ variable this way because the callee consumes its argument.
 The `k`th temporary of a body is the place `tempName k`,
 and `wrapTemp` replaces the argument with `temp (tempName k) a'`. Here `a'`
 is the argument with its own temporaries named, and it records `k` and the
-parameter's type.
+parameter's type. In the type of a pointer the origins are those of the argument.
 :::
 
 :::readable MojoGrimoire.Elab.endsHere MojoGrimoire.Elab.keepsStmt MojoGrimoire.Elab.keepsBlock MojoGrimoire.Elab.showsEnd MojoGrimoire.Elab.keptTy MojoGrimoire.Elab.operandTemps MojoGrimoire.Elab.tempUnused
@@ -133,11 +133,12 @@ MojoGrimoire.Elab.showsEnd 11177599989214035881
 
 MojoGrimoire.Elab.keptTy 14480221612919325260
 
-MojoGrimoire.Elab.operandTemps 3553719513256532521
+MojoGrimoire.Elab.operandTemps 10567046825338072503
 
 MojoGrimoire.Elab.tempUnused 7688758466544231634
 
-MojoGrimoire.Elab.valueRootTy 3541091944675992606
+MojoGrimoire.Elab.valueRootTy 6146421133336204494
+
 
 MojoGrimoire.Elab.isTempArg 452870463063557742
 
@@ -145,13 +146,14 @@ MojoGrimoire.Elab.tempParams 4700441165644082645
 
 MojoGrimoire.Elab.Temps 1413253150785387039
 
-MojoGrimoire.Elab.wrapTemp 18429620837649448093
+MojoGrimoire.Elab.wrapTemp 11784863823954413892
 
 MojoGrimoire.Elab.intElemPlace 10330907777839933515
 
 MojoGrimoire.Elab.tempPlace 6308599881764820847
 
 MojoGrimoire.Elab.tempExpr 11664484124710298102
+
 
 MojoGrimoire.Elab.tempArgs 7230409961423136137
 
@@ -170,4 +172,6 @@ MojoGrimoire.Elab.wrapLateGetters_nil 4288810768146308062
 MojoGrimoire.Check.computedElement 5651054008451001870
 
 MojoGrimoire.Elab.shownLast 4010392979976920042
+
+MojoGrimoire.Elab.givenTy 1826950348304326867
 ```

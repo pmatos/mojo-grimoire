@@ -25,15 +25,16 @@ thread ends before the line.
 Both calls read the values before releasing their temporaries. As a
 statement `print` writes the line and keeps the variables. A `print` that names
 an output of the program writes there. `w.write(…)`
-on a String `w` locates `w`, then appends its arguments' text, with no
-separator, and gives `None`.
+on a writer `w` locates `w`, then writes its arguments to it (the section on
+writers), and gives `None`. So do the other operations that write.
 The length of a view is that of the elements that it shows, and the length of
 `xs`, for a parameter `*xs`, is the number of arguments.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
 *Reading the arguments.* A String operation evaluates its receiver
-and other arguments, then reads them together, and has the fuel left. A String append keeps
+and other arguments, then reads them together, and has the fuel left. It writes
+the structs among them with their own writers. A String append keeps
 the destination available for mutation. The call `len` reads its argument before releasing
 the values last used there. `range` reads all its arguments after
 evaluating the last one, then gives a range value and releases those
@@ -90,15 +91,15 @@ MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writingResult 3422507097810377477
+MojoGrimoire.Interp.writingResult 1715162916388298461
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 9980416004692281766
+MojoGrimoire.Interp.builtinResult 4540650292402975667
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
-MojoGrimoire.Interp.hashIntoResult 2416932260659689415
+MojoGrimoire.Interp.hashIntoResult 8918650370415619993
 
 MojoGrimoire.Interp.readingResult 8337430720738119578
 
@@ -108,7 +109,7 @@ MojoGrimoire.Interp.numberValue 3097071564593211194
 
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
-MojoGrimoire.Interp.printLine 11503367550760265092
+MojoGrimoire.Interp.printLine 17372127489473920711
 
 MojoGrimoire.Interp.currentError 9821998872776261964
 

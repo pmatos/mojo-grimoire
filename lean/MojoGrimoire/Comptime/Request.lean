@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Origins
 import MojoGrimoire.Comptime.DefaultValues
 import MojoGrimoire.Comptime.Conditions
 import MojoGrimoire.Comptime.Instructions
@@ -69,6 +70,7 @@ def requestFun (r : Reader) (i : Nat) (params : List (Name × Meaning)) : M Name
   if params.any fun p => if let .type (.struct s) := p.2 then s.startsWith "type_of(" else false then
     outside "`type_of` in a type with arguments"
   let some fd := st.source.funs[i]? | outside "a function that is not there"
+  let params := closedParams "" params
   let key ← instanceKey s!"{fd.name}#{i}" params
   if let some x := st.instances.lookup key then return x
   let x ← instanceIdent fd.name params
@@ -123,7 +125,7 @@ def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let own := ((← get).keptMethods.lookup (x, k)).getD fd.name
   let env ← envOf s
   let fd := withSelf s fd (selfName env x)
-  let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
+  let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let sig ← signature r names (x ++ "." ++ own) { fd with name := own } (x ++ "." ++ fd.name)
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | return none
@@ -134,7 +136,7 @@ def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
 struct when it is not known: its signature and its body are read. -/
 def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
   let st ← get
-  let called (y : Name) (n : Name) : Bool := n == m && x.all (· == y)
+  let called (y : Name) (n : Name) : Bool := n == m && x.all (heldStruct · == y)
   let (now, later) := st.uncalled.partition fun (y, n, _) => called y n
   if now.isEmpty then return
   set { st with uncalled := later }
@@ -152,8 +154,14 @@ there. Its other methods stand there once something calls them
 the cases of an `enum` or a `union` (#1810), and those with parameters of their
 own (`requestMethod`, `requestInit`). -/
 def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M Name := do
+  let brought := paramOrigins params
+  -- What the struct's own origin parameters are, its arguments tell.
+  let own := refOrigins (← get).source s
+  let origins := if brought.isEmpty then [] else
+    (own.map fun _ => (.inferred, .open)) ++ brought
+  let params := closedParams "Self." params
   let key ← instanceKey s params
-  if let some x := (← get).instances.lookup key then return x
+  if let some x := (← get).instances.lookup key then return heldName x origins
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   if ((← get).structs.countP (·.2.1 == s)) ≥ mostInstances then outside "a struct with ever larger arguments"
   let x ← instanceIdent s params
@@ -170,8 +178,13 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   if x != s then
     let kinds := (source.cases.filter (·.name == s)).map ({ · with name := x, origin := s })
     modify fun st => { st with out := { st.out with cases := st.out.cases ++ kinds } }
+  unless origins.isEmpty do
+    let m := (source.markers.lookup s).getD {}
+    let refs := (paramOrigins params).flatMap fun (_, o) => o.places.filterMap fun p =>
+      (originName? p.root).map fun o => (o, [p])
+    modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(x, { m with refs := m.refs ++ refs })] } }
   let env ← envOf s
-  let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
+  let names := (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let own (fd : FunDecl) := withSelf s fd (selfName env x)
   let bracketsOf (m : Name) (earlier : Nat) := signature? source (signatureKey (some s) m earlier)
   let sc : Scope := { names, within := declScope x, static := true }
@@ -202,7 +215,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   for t in tasks.reverse do
     if let some t := t then addTask t
   if let some body := sd.deinit then
-    let fd := deinitDecl x body
+    let fd := ownDeinit (← get).out x body
     addTask ⟨.deinit i, fd, bodyNames fd names, [], []⟩
   for (fd, k) in (sd.replacedInits.map own).zipIdx.reverse do
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, [], []⟩
@@ -210,12 +223,12 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   -- A method with parameters in brackets has its own with each copy (`requestMethod`).
   let ownKeys := opened.map fun (fd, k) => s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name))
   for key in declaredKeys source do
-    if (key == s || key.startsWith (s ++ ".")) && !ownKeys.contains key then
+    if ((key == s && origins.isEmpty) || key.startsWith (s ++ ".")) && !ownKeys.contains key then
       let own := x ++ (key.drop s.length).toString
       let own := if baseName key != s ++ ".__init__" then some own else
         (inits.idxOf? ((overloadIndex key).getD 0)).map (overloadName (x ++ ".__init__"))
       if let some own := own then copyDefaults r key own (defaultParams source key).1 names
-  pure x
+  pure (heldName x origins)
 
 /-- The method of index `k` of the struct that the struct `x` of the program
 is, which has the parameters `params` of its own, by its name there. -/
@@ -224,6 +237,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   if let some m := (← get).keptMethods.lookup (x, k) then return m
   let some sd ← instanceDecl? x s | outside "a struct that is not there"
   let some fd := sd.methods[k]? | outside "a method that is not there"
+  let params := closedParams "" params
   let key ← instanceKey s!"{x}.{fd.name}#{k}" params
   if let some m := (← get).instances.lookup key then return m
   let m ← instanceIdent fd.name params
@@ -231,7 +245,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   let env ← envOf s
   let earlier := (sd.methods.take k).countP (·.name == fd.name)
   let written := (signature? (← get).source (signatureKey (some s) fd.name earlier)).getD {}
-  let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
+  let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let fd := withSelf s fd (selfName env x)
   let sig ← signature r names (x ++ "." ++ m) { fd with name := m } (x ++ "." ++ fd.name)
   let i := (← get).out.structs.findIdx (·.name == x)
@@ -250,13 +264,14 @@ def requestInit (r : Reader) (x : Name) (k : Nat) (params : List (Name × Meanin
   let some (s, _) := (← get).structs.lookup x | outside "a struct that is not there"
   let some sd ← sourceStruct? s | outside "a struct that is not there"
   let some fd := (writtenInits sd)[k]? | outside "an initializer that is not there"
+  let params := closedParams "" params
   let key ← instanceKey s!"{x}.__init__#{k}" params
   if let some tag := (← get).instances.lookup key then return tag
   let tag := instanceTag (← get).instances.length
   modify fun st => { st with instances := (key, tag) :: st.instances }
   let env ← envOf s
   let written := (signature? (← get).source (signatureKey (some s) "__init__" k)).getD {}
-  let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type (.struct x))]
+  let names := params ++ calledNames written params ++ (← calledIn x) ++ env.names ++ [("Self", Meaning.type ((← get).ownStruct x))]
   let fd := withSelf s fd (selfName env x)
   let slot ← addInit x (← signature r names (x ++ "." ++ tag) (taggedInit tag fd))
   addTask { slot, source := fd, names := bodyNames fd names, refs := env.refs }
@@ -275,7 +290,7 @@ def readTask (r : Reader) (t : Task) : M Unit := do
   let within := match t.slot with
     | .func i => st.out.funs[i]?
     | .init s => st.out.structs[s]?.bind (·.init)
-    | .deinit s => st.out.structs[s]?.map fun (sd : StructDecl) => deinitDecl sd.name []
+    | .deinit s => st.out.structs[s]?.map fun (sd : StructDecl) => ownDeinit st.out sd.name []
     | .method s i => st.out.structs[s]?.bind (·.methods[i]?)
     | .replaced s i => st.out.structs[s]?.bind (·.replacedInits[i]?)
   let some within := within | outside "a body with no place"

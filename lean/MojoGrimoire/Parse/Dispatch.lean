@@ -140,7 +140,7 @@ def genericIndexArg (t : Option Ty) (m : Name) : Bool :=
 struct that declares it. -/
 def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name × FunDecl) :=
   match t with
-  | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (s, ·)
+  | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (heldStruct s, ·)
   | _ => none
 
 /-- The type of the place `p`. -/
@@ -184,15 +184,15 @@ what may change. -/
 def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
   | .place p => env.freePlace prog p && !env.intElemPlace prog p
   | .call f args => match callSig prog f with
-    | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog os prms args
+    | .ok ⟨_, prms, _, some os@(_ :: _), _⟩ => env.mutableArgs prog (originRoots os) prms args
     | _ => false
   | .method p m args =>
     let t := env.placeTy prog p
     if let some (_, k, _) := t.bind pointerTy? then pointeeMethod m && k == .changing else
     match t.bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
-      (self.all fun s => os.contains sharedOrigin || !os.contains s.name || s.conv == .mutable ||
-        (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog os prms args
+      (self.all fun s => (originRoots os).contains sharedOrigin || !(originRoots os).contains s.name || s.conv == .mutable ||
+        (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog (originRoots os) prms args
     | _ => false
   | _ => false
 

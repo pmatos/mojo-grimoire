@@ -291,7 +291,7 @@ MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 13592934443246014732
+MojoGrimoire.Check.checkExprAs 8975223537132117876
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 
@@ -315,7 +315,7 @@ MojoGrimoire.Check.indicesOf 5636966562084751160
 
 MojoGrimoire.Check.checkIndex 11433511301009588367
 
-MojoGrimoire.Check.requireOwnOrigin 15198747081537809520
+MojoGrimoire.Check.requireOwnOrigin 12614958907056094560
 
 MojoGrimoire.Check.typePlace 12194300373221284431
 

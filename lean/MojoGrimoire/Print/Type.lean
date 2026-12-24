@@ -47,7 +47,8 @@ def originPartText (p : OriginPart) : String :=
     | .field f => "." ++ f
     | .element | .index => "[0]"
     | .pointee => "[]"
-    | .origin => ".origin")
+    | .origin => ".origin"
+    | .mut _ => "")
 
 /-- The origin of a pointer type, as Mojo writes it. One that is left to what
 is passed for a parameter (`MojoGrimoire.Core.originName?`) is written by
@@ -70,6 +71,18 @@ def effectText : Effect → String
   | .abiC => " abi(\"C\")"
   | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
+/-- The type of a value of the struct `s` with the origins `os`, each as Mojo
+writes it: the origins stand before the other arguments of `s`, as in the
+declaration (`withOriginParams`). A struct whose arguments are all left to the
+value is written with its name alone. -/
+def heldTypeText (s : Name) (os : List String) : String :=
+  if s.endsWith "[]" then (s.dropEnd 1).toString ++ ", ".intercalate os ++ "]"
+  else if s.endsWith "]" then
+    let base := (s.takeWhile (· != '[')).toString
+    base ++ "[" ++ ", ".intercalate os ++ ", " ++ (s.drop (base.length + 1)).toString
+  else if os.all (· == "_") then s
+  else s ++ "[" ++ ", ".intercalate os ++ "]"
+
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
@@ -77,8 +90,10 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) the parameter's type `Some[Hasher]`, and that of the calls that
-never return (`neverName`) `Never`. -/
+(`hasherName`) `DefaultHasher`, that of the writers (`writerName`) the
+parameter's type `Some[Writer]`, and that of the calls that never return
+(`neverName`) `Never`. A struct with origin parameters is written
+with its origins (`heldName`). -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
@@ -86,13 +101,16 @@ def tyText : Ty → String
   | .string => "String"
   | .noneType => "NoneType"
   | .unknown => "None"
-  | .struct "Hasher[]" => "Some[Hasher]"
+  | .struct "Hasher[]" => "DefaultHasher"
+  | .struct "Writer[]" => "Some[Writer]"
   | .struct "Slice[]" => "Slice"
   | .struct "Never[]" => "Never"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
   | .struct "Codepoint[]" => "Codepoint"
-  | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
+  | .struct s => match heldParts s with
+    | (s, []) => (s.dropPrefix? "$#").elim s (·.toString)
+    | (s, os) => heldTypeText s (os.map fun (k, o) => originText k o)
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
@@ -108,6 +126,8 @@ def tyText : Ty → String
       | .changing => "MutPointer["
       | .reading => "ImmPointer["
       | _ => "Pointer[") ++ tyText t ++ ", " ++ originText k o ++ "]"
+  | .listIter (.struct "$text") (.held k o) => "StringSpan[" ++ originText k o ++ "]"
+  | .listIter t (.held k o) => "Span[" ++ tyText t ++ ", " ++ originText k o ++ "]"
   | .listIter t k => s!"_ListIter[{tyText t}, {repr k}]"
   | .list t => s!"List[{tyText t}]"
   | .array t n => s!"Array[{tyText t}, {n}]"

@@ -41,7 +41,7 @@ MojoGrimoire.Parse.memberEnd 14135602671412604530
 
 MojoGrimoire.Parse.memberDocstring 5489863560108077644
 
-MojoGrimoire.Parse.simpleMember 7297442770444577542
+MojoGrimoire.Parse.simpleMember 1712152165665616025
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 ```

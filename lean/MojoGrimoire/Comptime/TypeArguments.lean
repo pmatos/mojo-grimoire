@@ -1,0 +1,32 @@
+import MojoGrimoire.Comptime.Grant
+import MojoGrimoire.Comptime.Match
+
+/-!
+The arguments in brackets that are types or traits.
+-/
+
+namespace MojoGrimoire.Comptime
+
+open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- Whether an expression of compile-time code is a type or a trait. -/
+def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let known (p : Place) := do
+    match ← r.known sc p with
+    | some m@(.type _) | some m@(.traits _) => pure (some m)
+    | some _ => pure none
+    | none => match p with
+      | .var x => pure <| (preludeType? x).map .type <|>
+          if preludeTraits.contains x then some (.traits [x]) else none
+      | .index (.var "List") (.list t []) => if t == .struct "_" then pure none else some <$> .type <$> r.ty sc t
+      | _ => pure none
+  match e with
+  | .place p => match p with
+    | .var x => match VectorTy.ofName? x with
+      | some v => pure (some (.type v.ty))
+      | none => known p
+    | _ => known p
+  | .call "$type" [.list t []] => if (openApplied? t).isSome then pure none else some <$> .type <$> r.ty sc t
+  | _ => pure none
+
+end MojoGrimoire.Comptime

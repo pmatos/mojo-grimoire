@@ -89,7 +89,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
-    if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
+    if (MojoGrimoire.Check.originParts t).any (!isOpenRoot ·.root) then fail "a struct field that holds a pointer"
     if docs then memberDocstring
     pure ({ sd with fields := sd.fields ++ [(f, t)] }, ms ++ [.field sd.fields.length])
   | some (.str _) => fail "bare expressions must not appear within structs"

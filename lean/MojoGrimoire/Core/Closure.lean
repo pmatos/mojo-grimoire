@@ -48,6 +48,9 @@ structure NestedHead where
   result : Ty := .noneType
   deriving BEq
 
+/-- The origin of the reference that a call returns, as a function has it. -/
+def NestedHead.places (h : NestedHead) : Option (List OriginPart) := h.origin.map (·.map ({ root := · }))
+
 /-- The callee that marks the condition which holds the head of a `def` in a
 block. -/
 def nestedCall : Name := "$def"

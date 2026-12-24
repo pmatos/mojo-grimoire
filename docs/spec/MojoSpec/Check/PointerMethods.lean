@@ -92,6 +92,13 @@ type $`T`:
   origins.
 :::
 
+:::readable MojoGrimoire.Check.viewHeld MojoGrimoire.Check.heldShown MojoGrimoire.Check.viewHeldSig
+*Rule: a view in a field.* A field of the type `Span[T, Self.o]` takes any view of
+elements of type $`T`, and the origin of the field is the origin of that view. What is
+read from the field is a view again, with every method of one. Neither
+step copies an element.
+:::
+
 :::readable MojoGrimoire.Check.bytesMethod MojoGrimoire.Check.shownMethod MojoGrimoire.Check.textAtMethod MojoGrimoire.Check.bytesAtMethod MojoGrimoire.Check.readingOnly
 *Definition: pointers and texts for C.* `s.as_c_string_span()` gives a text for a C
 function, which ends at a zero byte. It counts as a change of `s`, so `s` must be
@@ -111,11 +118,11 @@ MojoGrimoire.Check.pointerMakerSig 12855742028036885355
 
 MojoGrimoire.Check.offsetPlace 4381344674726967185
 
-MojoGrimoire.Check.pointeeMethod 12502323812573930411
+MojoGrimoire.Check.pointeeMethod 5916491008820914112
 
 MojoGrimoire.Check.anyPointer 4824783980437356136
 
-MojoGrimoire.Check.pointerMethod 17413276694248274633
+MojoGrimoire.Check.pointerMethod 2730930544661117533
 
 MojoGrimoire.Check.fromAddress 8827380387636609675
 
@@ -129,7 +136,7 @@ MojoGrimoire.Check.danglingPointer 12058928834611158674
 
 MojoGrimoire.Check.elementsPointer 1330700582987872042
 
-MojoGrimoire.Check.textPointer 12155340427652346168
+MojoGrimoire.Check.textPointer 12389135322582095914
 
 MojoGrimoire.Check.layoutMethods 5662649640466169279
 
@@ -162,4 +169,11 @@ MojoGrimoire.Check.textAtMethod 11480898116035118798
 MojoGrimoire.Check.bytesAtMethod 15677018632433185522
 
 MojoGrimoire.Check.readingOnly 16909270429275322951
+
+MojoGrimoire.Check.viewHeld 9245946918251425111
+
+MojoGrimoire.Check.heldShown 14279511813677129652
+
+MojoGrimoire.Check.viewHeldSig 1755154761758130295
+
 ```

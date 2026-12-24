@@ -13,7 +13,7 @@ open MojoSpecSite
 A stored `String` owns its text. A method can read a named String, one
 reached through a reference or a value supplied by an earlier call.
 
-:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.stringWrite MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
+:::readable MojoGrimoire.Check.StringOp MojoGrimoire.Check.JustifySide MojoGrimoire.Check.StringOp.ofMethod MojoGrimoire.Check.stringInPlace MojoGrimoire.Check.textMulInPlace MojoGrimoire.Check.inPlaceCall (pin := MojoGrimoire.Core.BinOp.ofMethod)
 The operations `copy`, `upper`, `lower`, `byte_length`, `startswith` and
 `endswith` act on the receiver. Its `__int__` and `__bool__` supply
 conversions. Addition calls `__add__` and an in-place addition calls
@@ -30,10 +30,8 @@ another. `append` adds a character, and `reserve_bytes` makes room (`TextChange`
 text between them, and `format` writes its arguments into the text,
 its template (`formatTemplate`). Further operations only read the text
 (`TextOp`). `w.write(a, b, …)` on a String `w` appends the
-text of each argument, as `print` writes it, with nothing between them:
-it checks its destination first, as an in-place operator does, so a `w`
-that is not mutable is `immutablePlace`, and an argument that cannot be
-written is `notPrintable`.
+text of each argument, as `print` writes it, with nothing between them. It is one
+of the operations that write to a writer, which have a section of their own.
 :::
 
 :::readable MojoGrimoire.Check.materialized
@@ -150,7 +148,7 @@ MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
 MojoGrimoire.Check.stringInPlace 654483890710416237
 
-MojoGrimoire.Check.inPlaceCall 1784333262541732157
+MojoGrimoire.Check.inPlaceCall 1473225297724777786
 
 MojoGrimoire.Check.unmodelledStringMembers 12521882864190920334
 
@@ -181,8 +179,6 @@ MojoGrimoire.Check.textMulInPlace 12681246465778961698
 MojoGrimoire.Check.literalOperatorCallee 15884106264197478811
 
 MojoGrimoire.Check.literalOperatorCall 15859388727565204465
-
-MojoGrimoire.Check.stringWrite 9020056917034788589
 
 MojoGrimoire.Check.stringValueMembers 9897062685012808858
 

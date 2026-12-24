@@ -31,7 +31,8 @@ Conversion of a text to a number must be allowed to raise, even if its
 argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
-instantiated, and an error there is `violatedConstraint`. The conditions of an operation on
+instantiated, and an error there is `violatedConstraint`. So is the use of a
+field that lacks a trait in what the library makes of a struct. The conditions of an operation on
 vectors are checked then too (`vectorFault`). So
 `"{}{}".format(1)` in a function that `main` reaches is rejected, and in
 one that it never calls is not. Finally apply the changes
@@ -48,7 +49,7 @@ as in `s[byte=-1]`, is an error found when the function is instantiated. A bound
 a slice that fits no form of the getter leaves the call with no matching method.
 :::
 
-:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
+:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.checkTextWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
 `String` and `print` both take a sequence of writable values. Each
 argument is evaluated before the borrowed places are read together.
 The late getters among them wait for the operation, which checks its
@@ -59,7 +60,19 @@ for `None`. A variable named `None` is an ordinary argument instead. `String` gi
 Writing a value instantiates its writer (`checkWriters`), so an error in
 the instantiation of a struct's `write_to` rejects a program that prints
 the struct, and a list whose elements cannot be copied is
-`violatedConstraint`. `print` calls six C functions (`recordPrint`).
+`violatedConstraint`. `format` instantiates both what `print` writes of each
+argument and its representation, whichever the template asks for, and `join` the
+first of the two for its elements (`checkTextWriters`). `print` calls six C functions (`recordPrint`).
+:::
+
+:::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
+*Rule: writing to a writer.* A write takes its writer `mut`, so the writer is a
+place that may change, else `immutablePlace`, and no value that is written may be
+a part of it, else `argumentExclusivity`: `s.write(s)` and `b.write(b.n)` are
+rejected. In `b.n.write_to(b)` the value is the receiver, and a number is
+passed by value there. An argument that cannot be written is `notPrintable`.
+`write` of a `String` has two overloads, so there each of `immutablePlace` and
+`notPrintable` is `noMatchingMethod`.
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -105,7 +118,13 @@ that can change its target `a`.
 :::
 
 ```pins
-MojoGrimoire.Check.checkInvocation 9491644536755948401
+MojoGrimoire.Check.checkWriter 346814307843533385
+
+MojoGrimoire.Check.requireMutableArg 81686143620044043
+
+MojoGrimoire.Check.checkExclusive 1201852846908256652
+
+MojoGrimoire.Check.checkInvocation 3088732432037274851
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -113,7 +132,7 @@ MojoGrimoire.Check.writableArg 5339077418382903413
 
 MojoGrimoire.Check.checkWriting 7656806633224357636
 
-MojoGrimoire.Check.printable 16385775086804750166
+MojoGrimoire.Check.printable 16998723516152850837
 
 MojoGrimoire.Check.finishPrint 6443430222214691104
 
@@ -129,7 +148,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 13567937575185194898
+MojoGrimoire.Check.literalResult 12655428086247412458
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
@@ -144,4 +163,6 @@ MojoGrimoire.Check.checkPointerAccess 12698320904240562592
 MojoGrimoire.Check.textFit 3216286500976583278
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
+
+MojoGrimoire.Check.checkTextWriters 12394272537624227114
 ```

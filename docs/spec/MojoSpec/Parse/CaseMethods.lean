@@ -35,5 +35,5 @@ MojoGrimoire.Parse.caseInequality 5830360387427226282
 
 MojoGrimoire.Parse.withCaseEquality 16086507337513306665
 
-MojoGrimoire.Parse.caseWriter 15519184228844773719
+MojoGrimoire.Parse.caseWriter 10074867382612982939
 ```

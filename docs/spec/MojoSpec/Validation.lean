@@ -39,7 +39,6 @@ import MojoSpec.Check.PreludeAttributes
 import MojoSpec.Check.ArrayMembers
 import MojoSpec.Check.ByteLength
 import MojoSpec.Check.GenericIndex
-import MojoSpec.Check.Printable
 import MojoSpec.Check.Phase
 import MojoSpec.Check.State
 import MojoSpec.Check.Places
@@ -47,6 +46,7 @@ import MojoSpec.Check.PointerValid
 import MojoSpec.Check.PointerUse
 import MojoSpec.Check.PassedLoc
 import MojoSpec.Check.Loc
+import MojoSpec.Check.SharedOrigin
 import MojoSpec.Check.GenericLocs
 import MojoSpec.Check.OwnedOrigin
 import MojoSpec.Check.Fit
@@ -220,8 +220,6 @@ reports.
 
 {includeReadable "." MojoGrimoire.Check.ByteLength "The bytes of a list's elements" MojoSpec.Check.ByteLength (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.Printable "Printable types" MojoSpec.Check.Printable (level := 1)}
-
 {includeReadable "." MojoGrimoire.Check.Phase "The phases of validation" MojoSpec.Check.Phase (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.State "The context of validation" MojoSpec.Check.State (level := 1)}
@@ -235,6 +233,8 @@ reports.
 {includeReadable "." MojoGrimoire.Check.PassedLoc "Argument exclusivity" MojoSpec.Check.PassedLoc (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.Loc "Located operands" MojoSpec.Check.Loc (level := 1)}
+
+{includeReadable "." MojoGrimoire.Check.SharedOrigin "Parameters with an origin of their own" MojoSpec.Check.SharedOrigin (level := 1)}
 
 {includeReadable "." MojoGrimoire.Check.GenericLocs "Locations passed to a generic parameter" MojoSpec.Check.GenericLocs (level := 1)}
 

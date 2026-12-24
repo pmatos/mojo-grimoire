@@ -74,7 +74,7 @@ Every pointer and every function passes an address.
 ```pins
 MojoGrimoire.Core.foreignKinds 8907744133402490907
 
-MojoGrimoire.Core.foreignParts 11951880731627837746
+MojoGrimoire.Core.foreignParts 4206741670567895118
 
 MojoGrimoire.Core.NumTy.foreignKind? 842554825635860256
 
@@ -108,7 +108,7 @@ MojoGrimoire.Core.isForeignText 8001394301301492327
 
 MojoGrimoire.Core.errorNames 17815545182133665246
 
-MojoGrimoire.Core.heldPointer? 13609413715878658954
+MojoGrimoire.Core.heldPointer? 15777374515041235628
 
 MojoGrimoire.Core.opaqueNames 981878534595254412
 

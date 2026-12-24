@@ -116,7 +116,8 @@ MojoGrimoire.Check.rangeMethod 15859336576579010222
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Check.operandTy.formTy 12765662395466251595
+MojoGrimoire.Check.operandTy.formTy 18196407808375019405
+
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
@@ -130,7 +131,7 @@ MojoGrimoire.Check.checkIteration 1360138368851402836
 
 MojoGrimoire.Check.passIntElem 10712395266683458033
 
-MojoGrimoire.Check.passPlace 8731769629705123049
+MojoGrimoire.Check.passPlace 8340558520331332837
 
 MojoGrimoire.Check.rejectAfter 6631156798241556546
 

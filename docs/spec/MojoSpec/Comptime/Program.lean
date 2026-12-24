@@ -29,11 +29,13 @@ build or a name of `helperNames`, whose text has such parameters, has a value
 of `DType`, or names a small function or type of the library. Any other program stays as it is.
 :::
 
-:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached
+:::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.withAnyWriters MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached
 *Definition: the program that runs.* The program that runs holds `main` and
 the instances that are reached from it, then each exported function and method
 and the instances that are reached from those. A struct has the methods that its traits
-give it, besides its own.
+give it, besides its own. A function that writes to a parameter whose type is a type
+parameter with the bound `Writer` counts the bytes of its values before it writes
+them, whatever writer it is called with, as one that takes `Some[Writer]` does.
 :::
 
 :::readable MojoGrimoire.Comptime.usedMark
@@ -50,6 +52,7 @@ MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
 MojoGrimoire.Comptime.usesComptime 17188322898572828743
 
+
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
@@ -57,6 +60,7 @@ MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
 MojoGrimoire.Comptime.withDefaults 13093609428976260506
+MojoGrimoire.Comptime.withAnyWriters 1982922369403076965
 
 MojoGrimoire.Comptime.reached 17611890656123206083
 

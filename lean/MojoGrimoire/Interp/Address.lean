@@ -150,7 +150,7 @@ def zeroOf (book : AddressBook) : Nat → Ty → Option Value
     | .array t n => do pure (.list (Storage.empty.pushMany n (← zeroOf book fuel t)) n)
     | .struct s => do
       if isOptionalName s then none
-      let sd ← book.structs.find? (·.name == s)
+      let sd ← book.structs.find? (·.name == heldStruct s)
       let fields ← sd.fields.mapM fun (f, t) => do pure (f, ← zeroOf book fuel t)
       return .struct s fields
     | _ => none

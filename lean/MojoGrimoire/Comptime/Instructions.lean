@@ -26,7 +26,7 @@ def bytesOf (out : Program) (t : Ty) : Option Nat :=
 /-- The type of the result of an intrinsic, if it is one that these have. -/
 def intrinsicResult (st : State) (t : Ty) : Option IntrinsicResult :=
   match t with
-  | .struct s => match st.structs.lookup s with
+  | .struct s => match st.structs.lookup (heldStruct s) with
     | some ("_RegisterPackType", [(_, .type a), (_, .type b)]) => do pure (.pack (← vector? a) (← vector? b))
     | _ => (vector? t).map .one
   | _ => (vector? t).map .one

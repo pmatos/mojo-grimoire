@@ -41,9 +41,10 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     requireInPlace f args
     rejectCalledVar prog f (typeArgs prog args)
     match callSig prog f with
-    | .ok sig =>
-      let sig ← literalResult prog f sig args
-      checkInvocation prog f sig args.length (ownArgs prog args) (locationArgs prog sig.params args)
+    | .ok declared =>
+      let sig ← literalResult prog f declared args
+      checkInvocation prog f sig args.length (ownArgs prog args)
+        (do pure ((← sharedLocs prog f declared none args) ++ (← locationArgs prog sig.params args)))
         (fun fit => do
           misfitsInTurn f sig.params <| args.attach.map fun ⟨a, _⟩ p => do
             unless a matches .withDrops .. do discard (checkArg prog fit f p .call a)
@@ -65,12 +66,11 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         lenCall prog args (typeArgs prog args)
           (operation read fun t => do settleOperands prog .getters args; pure t)
       | "len", _, .unknownVariable _ => lenCall prog args (typeArgs prog args) (pure .unknown)
-      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _
-      | "$String$write", _ :: ps, _ => do
+      | "print", ps, .unknownVariable _ | "String", ps, .unknownVariable _ =>
         let construct := f == "String"
-        let r ← checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
-        if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
-        pure r
+        checkWriting prog f ps (ownArgs prog ps false construct) (printArgs prog ps construct)
+      | f, w :: ps, _ =>
+        if writesText f then checkWriter prog f w ps (ownArgs prog ps) (printArgs prog ps) else builtin
       | _, _, _ => builtin
   | .method p m args => do
     rejectLackedMember prog p m
@@ -101,6 +101,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e) e
+  | .list t@(.struct s) [e] => do
+    if (heldParts s).2.isEmpty then
+      return ← typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t))
+    rejectOriginNames t
+    unless reachesHeld prog s do throw (.noMatchingInit t)
+    givenPointer t (← checkExprAs prog false e) e
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
@@ -294,8 +300,7 @@ index, or at the parameter `p^` is passed to, or a struct's getter
 (`subscriptTransfer`). -/
 def requireOwnOrigin (prog : Program) (p : Place) : CheckM Unit := do
   tryCatch (typePlace prog p) (throw <| subscriptTransfer prog p ·)
-  if constantPlace p then throw (CheckError.transferFromConstant p)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  if ← noOwnOrigin p then throw (originless p)
   termination_by (sizeOf p, 1)
 
 /-- Type the place from its root out, checking each subscript and

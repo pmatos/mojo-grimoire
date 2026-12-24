@@ -50,7 +50,7 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is a literal of a number, which
+it is a literal of a number, whether it is a writer, which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, and whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
@@ -61,6 +61,7 @@ structure ResArg where
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
   number : Bool := false
+  writes : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
@@ -136,7 +137,7 @@ def argConversions (a : ResArg) (p : Param) : Option Nat :=
     | .listIter t (.view _) => if fits (.list t) then some valueConversion else none
     | t => if fits t then some 1 else none
   | none, some t =>
-    if t == p.ty then some 0
+    if t == p.ty || a.writes && p.ty == .struct writerName then some 0
     else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if nameConverts t p.ty then
@@ -223,9 +224,11 @@ def viewBindings (t : Ty) : Nat :=
   | _ => 0
 
 /-- What a call binds for the parameters `ps` beside their arguments: what gives the origin of
-each `ref` parameter, of each view and of the pointers (`pointerBindings`). -/
+each `ref` parameter, of each view and of the pointers (`pointerBindings`), and the type of each
+that takes any writer. -/
 def originBindings (ps : List Param) : Nat :=
-  2 * ps.countP (·.conv == .ref) + (ps.map (viewBindings ·.ty)).sum + pointerBindings (ps.map (·.ty))
+  2 * ps.countP (·.conv == .ref) + ps.countP (·.ty == .struct writerName) + (ps.map (viewBindings ·.ty)).sum +
+    pointerBindings (ps.map (·.ty))
 
 /-- The number of bound parameters among the parameters `ps`: those a caller
 passes, and those that the compiler binds too (`originBindings`). -/
@@ -315,12 +318,19 @@ among (`candidatesIn`). -/
 def funCandidates (prog : Program) (base : Name) : List Candidate :=
   candidatesIn prog.funs base
 
+/-- Whether the method `d`, a default of a trait, is what each call of the
+method `fd` of the struct runs, since the two differ only in that `fd` raises. -/
+def displaces (d fd : FunDecl) : Bool :=
+  fd.raises && !d.raises && d.result == fd.result &&
+    d.params.map (fun p => (p.conv, p.ty)) == fd.params.map fun p => (p.conv, p.ty)
+
 /-- The declarations of the method `base` of the type `t` that a call
 chooses among (`candidatesIn`). -/
 def methodCandidates (prog : Program) (t : Ty) (base : Name) : List Candidate :=
   match t with
   | .struct s =>
     let cs := (findStruct prog s).elim [] (candidatesIn ·.methods base)
+    let cs := cs.filter fun c => !cs.any (displaces ·.fd c.fd)
     -- A raising method with the same inputs and result as the supplied
     -- comparison does not displace it, even in a raising caller.
     if cs.any (·.fd.raises) && cs.any (suppliedComparison ·.fd) then

@@ -46,7 +46,7 @@ theorem madeBy_receiver (r : Ref) (ps : List Pending) :
 
 /-- The arguments of an initializer have no setter's order. -/
 theorem setterCallee_empty : setterCallee "" = false := by
-  decide
+  simp [setterCallee, pairedCallee_of_none getterFor unnamed_method]
 
 /-- A read of the completed receiver at the root of its cell succeeds
 without changing the store. -/

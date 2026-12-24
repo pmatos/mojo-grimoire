@@ -48,11 +48,12 @@ def typeName : Ty → Name
   | .string => "String"
   | .noneType => "NoneType"
   | .unknown => "unknown"
-  | .struct s => (rangeType? (.struct s)).elim s (·.baseName)
+  | .struct s => (rangeType? (.struct s)).elim (heldStruct s) (·.baseName)
   | .list _ => "List"
-  | .listIter (.struct "$text") (.view _) => "StringSpan"
+  | .listIter (.struct "$text") (.view _) | .listIter (.struct "$text") (.held ..) => "StringSpan"
   | t@(.listIter _ (.view _)) => (textIter? t).elim "Span" (·.typeName)
   | .listIter _ (.pointer ..) => "Pointer"
+  | .listIter _ (.held ..) => "Span"
   | .listIter _ k => if k == .consuming then "_ListIterOwned" else "_ListIter"
   | .array .. => "Array"
   | .fn .. => "def"
@@ -125,7 +126,7 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
   if f == fromAddress then pure fromAddressSig else
-  if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
+  if f == noneCall || f == fallsCall || (lackedTrait? f).isSome then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
   if f == isNotCall then throw (.missingMethod .noneType "__is__") else
@@ -137,11 +138,13 @@ def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
     throw (if unproven then .unprovenConstraint m else .violatedConstraint .unknown m) else
   match calleeStruct prog f, findCallee prog f with
   | some sd, _ => match sd.init with
-    | some fd => pure ⟨none, fd.params.tail, .struct sd.name, none, false⟩
+    | some fd =>
+      let own := fd.params.head?.elim (.struct sd.name) (·.ty)
+      pure ⟨none, fd.params.tail, if holdsPointer own then own else .struct sd.name, none, false⟩
     | none =>
       if sd.fields.any (isTypeValueTy ·.2) then throw (.noMatchingInit (.struct sd.name))
       else if sd.fieldwiseInit then
-        pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, .struct sd.name, none, false⟩
+        pure ⟨none, sd.fields.map fun (x, t) => ⟨.owned, x, t⟩, ownType prog sd.name, none, false⟩
       else if sd.trait || sd.archetype then throw (.noMatchingInit (.struct f))
       -- Only the initializers that move and copy a value are left.
       else if sd.copying == .none then throw (.arityMismatch f 1 0)
@@ -222,6 +225,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
+  if let (.listIter u (.view _), "$hold") := (t, m) then pure (viewHeldSig u) else
   if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
@@ -267,7 +271,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   | .struct s => do
     let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
-    pure ft
+    pure (inHeld prog sd.name t ft)
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)
   | t => throw (.unknownAttribute (typeName t) f)
 
@@ -305,6 +309,7 @@ end
 /-- The type of what a value of type `t` holds through its lists and arrays:
 the element type, through any number of them, or `t` itself. -/
 def elemBase : Ty → Ty
+  | .struct s => .struct (heldStruct s)
   | .list t | .array t _ => elemBase t
   | t => t
 

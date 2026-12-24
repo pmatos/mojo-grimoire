@@ -44,7 +44,8 @@ MojoGrimoire.Parse.withOwnParams 9510285066001483666
 
 MojoGrimoire.Parse.nestedRest 5874687227929811953
 
-MojoGrimoire.Parse.nestedHead 7053376640305418069
+MojoGrimoire.Parse.nestedHead 1956565645714618947
+
 
 MojoGrimoire.Parse.bareParams 14536777340411631128
 

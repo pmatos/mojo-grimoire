@@ -114,6 +114,8 @@ such value.
   and anything else as an argument's own expression. Any other conversion
   to $`t` comes after the duplicate name. When inference left $`t` as $`?`, $`e` is checked first, so
   that its own error, such as an unknown field, is reported, as Mojo does.
+  A struct with an origin parameter that neither $`t` nor $`e` gives is
+  `noMatchingInit`;
   When $`t` holds a pointer, the declaration uses every place that the
   origin in $`t` names (`requireTargets`): after `a` has been moved,
   `var p: Pointer[T, origin_of(a, h.x)] = Pointer(to=h.x)` is rejected.
@@ -275,7 +277,8 @@ MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
-MojoGrimoire.Check.checkDeclInput 1766584510460842261
+MojoGrimoire.Check.checkDeclInput 14825670047017851772
+
 
 MojoGrimoire.Check.checkDecl 13569045349200666409
 
@@ -285,7 +288,8 @@ MojoGrimoire.Check.checkAssign 185417831217421211
 
 MojoGrimoire.Check.listUnknown 3263824602094149464
 
-MojoGrimoire.Check.checkSimple 9471267720928369116
+MojoGrimoire.Check.checkSimple 6632918726521528932
+
 
 MojoGrimoire.Check.rangeIndexBase 9264944186971339563
 

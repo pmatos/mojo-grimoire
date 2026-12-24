@@ -56,16 +56,14 @@ theorem stepRests_whole (n : Nat) (a : List ShapeStep) : ∀ r ∈ stepRests.go 
       exact ih _ r mem
 
 /-- A change invalidates no reference into a whole variable. -/
-theorem invalidatedBy_varOrigins (m : Shape) {s : State} (whole : VarOrigins s.vars) :
-    (invalidatedBy m).run s = .ok ([], s) := by
+theorem invalidatedBy_varOrigins {prog : Program} (m : Shape) {s : State} (whole : VarOrigins s.vars) :
+    (invalidatedBy prog m).run s = .ok ([], s) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   unfold invalidatedBy
   rw [bind_value get]
   rw [forIn_keep s.vars _ (by
     intro v member acc
-    have targets : (originShapes v.ty).any (invalidates m) = false := by
-      rw [originShapes_plain (whole.plain v member)]; rfl
-    simp only [targets, Bool.false_eq_true, ite_false]
+    simp only [neededShapes_plain (whole.plain v member), pure_bind, List.any_nil, Bool.false_eq_true, ite_false]
     cases access : v.access with
     | alias os ss mu tmp =>
       have none : ss.any (invalidates m) = false := by
@@ -86,7 +84,7 @@ theorem invalidatedBy_varOrigins (m : Shape) {s : State} (whole : VarOrigins s.v
 reference appends the shape to the changes and changes nothing else. -/
 theorem changePlace_shape {prog : Program} {s : State} {p : Place} {shape : Shape}
     (shapes : (placeShapes prog p).run s = .ok ([shape], s))
-    (unchanged : (invalidatedBy shape).run s = .ok ([], s)) :
+    (unchanged : (invalidatedBy prog shape).run s = .ok ([], s)) :
     (changePlace prog p).run s = .ok ((), {s with changes := s.changes.push shape}) := by
   unfold changePlace
   rw [bind_value shapes]
@@ -128,7 +126,7 @@ invalidates no reference. -/
 theorem changePlace_known {prog : Program} {s : State} {p : Place} {v : VarState} {shape : Shape}
     (found : s.vars.find? (·.name == (splitPlace p).1) = some v) (notAlias : ∀ os ss m tmp, v.access ≠ .alias os ss m tmp)
     (typed : (shapeOf prog p).run s = .ok (((splitPlace p).1, shape.2), s)) (root : shape.1 = (splitPlace p).1)
-    (unchanged : (invalidatedBy shape).run s = .ok ([], s)) :
+    (unchanged : (invalidatedBy prog shape).run s = .ok ([], s)) :
     (changePlace prog p).run s = .ok ((), {s with changes := s.changes.push shape}) := by
   have get : (MonadState.get : CheckM State).run s = .ok (s, s) := rfl
   refine RefFacts.changePlace_shape ?_ unchanged

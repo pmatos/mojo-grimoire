@@ -69,19 +69,41 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   if f == "List" then return (.listInit u [borrowedTransfer e], some (.list u))
   let view := Ty.listIter u (.view .inferred)
   if isView t then return (readingView e, some (.listIter u (.view .reading)))
-  guard (e matches .place _ | .call .. | .method ..)
+  let e := match e with
+    | .list .unknown es => .list (.list u) es
+    | e => e
   return (wholeView e, some view)
 
-/-- The call of `Error` with the inferred `args`, when one of them is a value
-that writes itself: the error with the text of all of them. -/
-def writtenError (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+/-- The view `Span[T](x)` of the elements of the inferred `x` (`typedSpan`),
+which have the type that it names. A view that may change them needs an `x`
+that may change; what fits no initializer keeps the type, which has none. -/
+def TyEnv.typedSpanOf (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == typedSpan)
+  let (.list t@(.listIter u (.view access)) [], _) :: xs := args.get | none
+  let read (e : Expr) : Expr := if let .place p := e then .copy p else e
+  let given := xs.map fun x => read x.1
+  -- A type that is none has an error of its own.
+  let misfit := some (if validTy prog u then .call (noMatchName "Span") given else .list (.list u) [], some t)
+  let [(e, v)] := xs | misfit
+  let (e, v) := if e matches .list .unknown _ then env.retype prog (.list u) e else (e, v)
+  let some (view, some w) := elementsConversion prog "Span" [(e, v)] | misfit
+  let .listIter u' (.view own) := w | misfit
+  if u != u' || (access == .changing && (own == .reading || !env.mutableAt prog e)) then misfit
+  else if access == .reading && own != .reading then some (readingView view, some t)
+  else some (view, some w)
+
+/-- An `Error` of values that write themselves: that of the `String` of them,
+which writes each twice, as it does (#2056). -/
+def TyEnv.errorOfValues (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   guard (f == "Error" && builtinName prog f)
-  let args := args.get
-  guard (args.any fun (_, t) => t.any isForeignText || match t with
-    | some (.struct s) => !(t == some staticText) && (findStruct prog s).isSome && t != some (errorTy prog)
-    | _ => false)
-  return (.call "Error" [.call "String" (args.map fun r => borrowedTransfer (writtenForeign r).1)], some (errorTy prog))
+  guard (args.get.any fun r => r.2.any isForeignText || r.2 != some staticText && r.2 != some (errorTy prog) &&
+    r.2 matches some (.struct _) | some (.list _) | some (.array ..))
+  let args := args.map (·.map writtenForeign)
+  guard (args.get.all (·.2.any (printable prog)))
+  let (text, _) ← env.stringConversion prog "String" args
+  return (.call f [text], some (errorTy prog))
 
 /-- The conversion that a call of the prelude's type `f` with the inferred
 arguments `args` is, if it is one that the model has. The name is not
@@ -89,16 +111,16 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  if let some r := foreignTextCall prog f args <|> writtenError prog f args then some r else
+  if let some r := foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
   let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
-  let args := if f == "hash" || f == "repr" then
+  let args := if hashNames.contains f || f == "repr" then
       if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
     else args.map (walkedArgs prog f)
   if let some r := iterFunction prog f args then some r else
   if let some r := vectorConversion prog f args then some r else
   -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
   if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
-  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
+  if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> ownerConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
       hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else

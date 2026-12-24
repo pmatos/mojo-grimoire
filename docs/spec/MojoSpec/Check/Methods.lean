@@ -233,6 +233,7 @@ a place that may not change, and is `immutablePlace`.
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
 MojoGrimoire.Check.lacks 9012265919347386733
+
 MojoGrimoire.Check.missingGetter 16675848960489531341
 
 MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
@@ -253,7 +254,8 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
-MojoGrimoire.Check.methodCall 11869051592323010424
+MojoGrimoire.Check.methodCall 16159203076119658199
+
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

@@ -1,3 +1,4 @@
+import MojoGrimoire.Comptime.Origins
 import MojoGrimoire.Comptime.Bind
 import MojoGrimoire.Comptime.Turns
 import MojoGrimoire.Comptime.LiteralType
@@ -173,7 +174,7 @@ def isGiven (sc : Scope) (t : Ty) : M Bool := do
     | (_, .type u) => u == t
     | _ => false
   let own ← match sc.names.lookup "Self" with
-    | some (.type (.struct s)) => pure (((← get).structs.lookup s).elim [] (·.2))
+    | some (.type (.struct s)) => pure (((← get).structs.lookup (heldStruct s)).elim [] (·.2))
     | _ => pure []
   pure (holds sc.names || holds own)
 
@@ -209,11 +210,11 @@ parameter or a constant of its struct, or a constant that a trait gives it.
 -/
 def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let .struct i := t | pure none
-  let some (s, params) := (← get).structs.lookup i
+  let some (s, params) := (← get).structs.lookup (heldStruct i)
     | match findStruct (← get).out i with
       | some sd => if sd.archetype || sd.trait then promised sd k else pure none
       | none => pure none
-  if let some m := params.lookup k then return some m
+  if let some m := params.lookup k then return some ((← get).settled i m)
   let names := [("Self", Meaning.type t)]
   let keys := i ++ "."
   if let some m ← constantOf (some s) keys names k then return some m

@@ -26,13 +26,10 @@ place used where an expression is expected is read as a value.
 :::
 
 :::readable MojoGrimoire.Parse.Term.asPlace
-*Definition: the place a postfix form reads.* A field, an index or a
-transfer reads from a place. After a call or a quoted literal, it reads
-from the location that the value names, and so does a field, a method
-or an index after an operator expression in parentheses or a call of a value, and
-one after a list literal. A pointer
-made by a cast has one too. A place in parentheses is that place. Any other value
-has none, and the program is outside the subset.
+*Definition: the place a postfix form reads.* A field, an index, a method or a
+transfer reads from a place. Parentheses around a place change nothing:
+`(a)^` is `a^`. After a call, a literal or any other expression in
+parentheses, it reads from the location that the value names.
 :::
 
 :::readable MojoGrimoire.Parse.atVariantType MojoGrimoire.Parse.variantValues
@@ -117,6 +114,12 @@ tuples that takes such arguments, as in `v.isa[Int]()`.
 `ref x` are read as expressions. No such expression is valid.
 :::
 
+:::readable MojoGrimoire.Parse.originCall?
+*Definition: calls with an origin in the type.* `Span[T](x)` makes a view of $`x`, and
+`V[o](x)` a value of a struct with an origin parameter. In such a struct `Self(x)` has the
+origins of `Self`.
+:::
+
 ```pins
 MojoGrimoire.Parse.declaredHere 14036172773515861761
 
@@ -134,7 +137,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 12110782651992472898
+MojoGrimoire.Parse.Term.asPlace 10269752227837584337
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 
@@ -165,4 +168,6 @@ MojoGrimoire.Parse.openCollection? 6961974900311022662
 MojoGrimoire.Parse.appliedTerm 14548753257896913848
 
 MojoGrimoire.Parse.takesBrackets 6493939739242710510
+
+MojoGrimoire.Parse.originCall? 15889878355162305337
 ```

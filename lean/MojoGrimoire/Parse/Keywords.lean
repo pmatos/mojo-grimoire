@@ -242,6 +242,8 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match if t == some staticText then some .string else t with
     | some (.struct s) =>
       if let some e := writeText? prog env s p m names values then e else
+      if plain && m == "write" && conformsTo prog (.struct s) "Writer" && (declaredMethod prog t m).isNone then
+        env.writerCall p (.struct s) m args else
       if s == "Error" && m == "get_stack_trace" then .call "$stackTrace" (.place p :: values) else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1, receiver := false }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
@@ -265,7 +267,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     | some t =>
       if isPointer t && m == "unsafe_write" && (names == [some "copy"] || names == [some "init_with"]) then
         .method p (if names == [some "copy"] then "$writeCopy" else "$writeMade") values else
-      if plain then .method p m (if textTy t then env.writerArgs m args else args) else
+      if plain then (if textTy t then env.writerCall p t m args else .method p m args) else
       if lacksMember t m then .method p m values else
         let bound := if m == "split" && (textTy t || viewsText t) then bindSplit names values
           else env.library? prog (libraryMethod t m) m names values

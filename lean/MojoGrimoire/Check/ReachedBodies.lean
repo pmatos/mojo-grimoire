@@ -128,14 +128,14 @@ def Reached.bodies (prog : Program) (seen : Reached → Bool) : Reached → List
     (structs.flatMap fun sd => (sd.methods.filter (·.name == m)).map fun fd =>
       (methodCallee sd.name m, FunDecl.reaches fd), [])
   | .value s =>
-    match prog.structs.find? (·.name == s) with
+    match prog.structs.find? (·.name == heldStruct s) with
     | none => ([], [])
     | some sd =>
       let required := prog.structs.flatMap fun t => if t.trait then t.methods.map (·.name) else []
       let implied (fd : FunDecl) : Bool :=
         fd.name == copyInitName || fd.name == moveInitName || seen (.method fd.name) ||
           (!initName fd.name && !sd.conformances.isEmpty &&
-            (fd.name.startsWith "__" || ["write_to", "write_repr_to"].contains (baseName fd.name) ||
+            (fd.name.startsWith "__" || ["write_to", "write_repr_to", "write_string"].contains (baseName fd.name) ||
               required.contains (baseName fd.name)))
       let deinit := sd.deinit.toList.map fun b => (methodCallee sd.name "__deinit__", Stmt.listReaches b [])
       (deinit ++ (sd.methods.filter implied).map fun fd => (methodCallee sd.name fd.name, FunDecl.reaches fd),

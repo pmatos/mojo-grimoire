@@ -1,4 +1,5 @@
 import MojoGrimoire.Core.Turns
+import MojoGrimoire.Core.Held
 
 /-!
 The names of callees that stand for a method of a struct, and what such a name
@@ -17,7 +18,7 @@ calls `b.__radd__(a)`, evaluates its operands left to right and passes
 the right one as the receiver. No name of a program holds `.` or `~`,
 so no such callee names a function or a struct. -/
 def methodCallee (s m : Name) (reflected : Bool := false) : Name :=
-  (if reflected then "~" else "") ++ s ++ "." ++ m
+  (if reflected then "~" else "") ++ heldStruct s ++ "." ++ m
 
 /-- The parts of the name `g` between its dots outside brackets. -/
 def dotParts (g : Name) : List String :=

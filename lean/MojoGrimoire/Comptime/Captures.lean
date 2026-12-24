@@ -137,7 +137,7 @@ def holdOf (prog : Program) (fd : FunDecl) (before : List Stmt) : Nat → Place 
       | some (.refDecl _ (.call g _), _) =>
         -- What a call returns a reference to can be changed as its parameter can.
         let fixed := (findFun prog g).any fun gd => gd.params.any fun p =>
-          (gd.origin.getD []).contains p.name && p.conv == .read
+          gd.originNames.contains p.name && p.conv == .read
         if fixed then .fixed else .changing
       | some (.refDecl .., _) => .changing
       | some _ => .owned

@@ -19,7 +19,7 @@ arguments. A local declaration of the same name takes precedence.
 negative constant is an error, and another index that is out of range stops the program.
 :::
 
-:::readable MojoGrimoire.Parse.InferredPlace MojoGrimoire.Parse.valuePlace MojoGrimoire.Parse.TyEnv.rangeRead MojoGrimoire.Parse.InferredPlace.read (pin := MojoGrimoire.Parse.TyEnv.indexInfo) (pin := MojoGrimoire.Check.subscriptType) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeNameError) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
+:::readable MojoGrimoire.Parse.InferredPlace MojoGrimoire.Parse.valuePlace MojoGrimoire.Parse.TyEnv.rangeRead MojoGrimoire.Parse.InferredPlace.read MojoGrimoire.Parse.InferredPlace.shown (pin := MojoGrimoire.Parse.TyEnv.indexInfo) (pin := MojoGrimoire.Check.subscriptType) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeNameError) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
 *Subscripts.* For a range `r`, the expression `r[i]` reads
 `r.__getitem__(i)`, even where a reference is expected. The type
 of the receiver determines this choice. An integer result alone
@@ -73,7 +73,8 @@ MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
+MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
+
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
@@ -91,7 +92,7 @@ MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 
-MojoGrimoire.Check.subscriptType 15409164397495447654
+MojoGrimoire.Check.subscriptType 2738321715179322728
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
@@ -104,6 +105,11 @@ MojoGrimoire.Parse.sizeOf_name_pos 7187730299064532334
 MojoGrimoire.Parse.sizeOf_expr_pos 18232738722171236386
 
 MojoGrimoire.Parse.typeMemberMark 15771493292600711086
+
 MojoGrimoire.Parse.TyEnv.memberPlace 13658220388536139834
+
 MojoGrimoire.Parse.dequeEntries 9994622563342470797
+
+MojoGrimoire.Parse.InferredPlace.shown 16964504970327172743
+
 ```

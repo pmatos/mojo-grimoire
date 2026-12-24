@@ -71,7 +71,6 @@ fails for a number that is not known yet.
 :::
 
 ```pins
-
 MojoGrimoire.Check.binaryNamed? 13188964782476400599
 
 MojoGrimoire.Check.unaryNamed? 13184297327626779502
@@ -80,7 +79,7 @@ MojoGrimoire.Check.maskMethods 1760574319312090387
 
 MojoGrimoire.Check.reductions 14272022073462347570
 
-MojoGrimoire.Core.VectorCall.types 6424946766424475710
+MojoGrimoire.Core.VectorCall.types 10454713624722372697
 
 MojoGrimoire.Check.pairTy 18338645395995530328
 

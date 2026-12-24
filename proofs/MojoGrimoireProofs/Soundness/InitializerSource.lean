@@ -330,7 +330,12 @@ theorem InitializerSource.condition (source : InitializerSource prog name ps fre
     have need : CheckReads (expect .bool t) s
         (fun _ => Strict s → InitializerTestRuns prog name ps fresh receiver.uninit e) :=
       (ScalarCheck.expectBool t).weaken fun _ eq strict => (run strict eq).test
-    exact need
+    dsimp only
+    split
+    · split
+      · exact CheckReads.bind (CheckReads.fail _) fun _ (f : False) => f.elim
+      · exact need
+    · exact need
   exact check s.changes () last test
 
 end MojoGrimoire.Soundness

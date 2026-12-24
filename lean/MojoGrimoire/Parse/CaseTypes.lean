@@ -2,6 +2,7 @@ import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Core.Optional
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Check.Env
+import MojoGrimoire.Check.Printable
 
 /-!
 The types with cases, `enum` and `union` (#1810).

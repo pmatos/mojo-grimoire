@@ -2,6 +2,7 @@ import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Nested
 import MojoGrimoire.Parse.Operators
+import MojoGrimoire.Parse.Orderings
 import MojoGrimoire.Parse.Slices
 import MojoGrimoire.Parse.Term
 import MojoGrimoire.Core.Conditional
@@ -223,7 +224,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let u ← simdArguments "Scalar"
         noArguments
         return ← trailers n (.expr (.call u.name [t.toExpr]))
-      let p ← t.asPlace "a field or method of a value that is not a place" (member := true)
+      let p ← t.asPlace
       if Check.castMethods.contains f && (← atSym "[") then
         let _ ← next
         let u ← pointerCast f (annotation n) n
@@ -240,7 +241,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       else
         trailers n (.place (.field p f))
     else if ← atSym "[" then
-      let p ← t.asPlace "an index into a value that is not a place" (member := true)
+      let p ← t.asPlace
       if let some q ← appliedCallee p (appliedPlace (expr n) (expr n) (annotation n) n p) then
         return ← trailers n (.place q)
       let _ ← next
@@ -250,8 +251,6 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
         let stop ← sliceBound n [":", "]"]
         let step ← if ← acceptSym ":" then sliceBound n ["]"] else pure none
         expectSym "]"
-        if p matches .deref _ (.list _ (_ :: _)) then
-          fail "outside the subset: a view of a literal"
         trailers n (.expr (sliceCall p start stop step))
       else
         let some i := start
@@ -268,7 +267,7 @@ def trailers (fuel : Nat) (t : Term) : P Term :=
       match t with
       | .expr (.transfer _) | .expr (.binary ..) | .expr (.unary ..) => return ← trailers n t
       | _ => pure ()
-      let p ← t.asPlace "a transfer of a value that is not a place"
+      let p ← t.asPlace
       if (← peek) matches some (.sym ".") then trailers n (.place (.transferred p))
       else if ← atSym "^" then trailers n (.expr (.transfer p))
       else pure (.expr (.transfer p))
@@ -348,6 +347,7 @@ def primary (fuel : Nat) : P Term :=
           return .expr (← typedQuestion m (annotation n) (expr n) (argList n))
       if x == "Span" && (← bracketsFollow x) then
         if let some e ← viewFrom? (annotation n) (argList n) then return .expr e
+      if let some e ← originCall? x (expr n) (annotation n) (argList n) n then return .expr e
       if isSimdName x && (← bracketsFollow x) then
         let _ ← next
         return .place (.var (← simdTypeName x (bracketText (expr n) (annotation n) n)))

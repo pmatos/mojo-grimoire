@@ -98,7 +98,8 @@ The model follows the rule, but for three gaps (`behind.json`, #1593):
 - Values named by a pattern die on the error's path in the opposite order of
   the names, as declared variables do, but the model has the other order when
   one is read on only one path later (`pattern_conditional`, `pattern_branch`,
-  `pattern_three`; found by generated programs).
+  `pattern_three`; found by generated programs). It has it without an error
+  too, on the path that reads none of them (`pattern_if`).
 
 Functions made at random, 2,280 runs in all with no `else`, agree but for 69,
 and those have the same lines in another order: the first gap. So do 20 of 1,080

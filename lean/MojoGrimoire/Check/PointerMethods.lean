@@ -120,8 +120,8 @@ def textPointer (m : Name) : Option Signature :=
     some ⟨some ⟨conv, pointedSelf, .string⟩, [],
       .listIter t (.pointer kind (.parts [⟨pointedSelf, steps⟩])), none, false⟩
   match m with
-  | "unsafe_ptr" => sig .read (.num (.int .uint8)) .reading
-  | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing
+  | "unsafe_ptr" => sig .read (.num (.int .uint8)) .reading [.element]
+  | "unsafe_ptr_mut" => sig .mutable (.num (.int .uint8)) .changing [.element]
   | "as_c_string_span" => sig .mutable foreignText .reading [.element]
   | _ => none
 
@@ -160,9 +160,22 @@ def changesTarget (m : Name) : Bool :=
       "unsafe_free", "$copy", "$fill"].contains
     ((laneMove? m).elim m (·.1))
 
+/-- The method that makes a view of what the view `s` shows one whose type names
+its origin, as a field `Span[T, Self.o]` takes it. No program can write its
+name, nor that of `heldShown`. -/
+def viewHeld : Name := "$hold"
+
+/-- The method of a view whose type names its origin that reads it as a view. -/
+def heldShown : Name := "$seen"
+
 /-- Whether the method `m` gives a place that a pointer names, or a view that
 starts there. -/
-def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod
+def pointeeMethod (m : Name) : Bool := m == "__getitem__" || m == offsetPlace || m == spanMethod || m == heldShown
+
+/-- The method `viewHeld` of a view of elements of type `t`. -/
+def viewHeldSig (t : Ty) : Signature :=
+  ⟨some ⟨.ref, "self", heldViewTy t⟩, [],
+    .listIter t (.held (.same ["self"]) (.parts [⟨"self", []⟩])), none, false⟩
 
 /-- The kind `k` of a pointer, for one that only reads its target. -/
 def readingOnly : ListTraversal → ListTraversal
@@ -226,6 +239,8 @@ def pointerMethod (t : Ty) (k : ListTraversal) (m : Name) (n : Nat) : Option Sig
     if ["__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"].contains m then
       some ⟨some read, [anyPointer t "rhs"], .bool, none, false⟩
     else none
+  | .held .., "$seen" => some ⟨some read, [], heldViewTy t, some ["self"], false⟩
+  | .held .., "copy" => some ⟨some read, [], self, none, false⟩
   | _, _ => none
 
 end MojoGrimoire.Check

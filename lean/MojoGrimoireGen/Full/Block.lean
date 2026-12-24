@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.WriteTo
+import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoireGen.Full.Loops
 
 /-!
@@ -49,6 +49,7 @@ def genStmt (env : Env) (sh : Shape) : Nat → GC (List Stmt)
       (if env.features.views then 2 else 0, pure (longStmt env sh n)),
       (loops, pure (whileStmt env sh n)),
       (if env.features.fors then 2 * loops else 0, pure (forStmt env sh n)),
+      (if env.features.comptime && !(← get).inFinally then loops else 0, pure (comptimeForStmt env sh n)),
       (if (← get).next?.isSome then 3 else 0, pure (exitStmt env sh)),
       (if env.features.raising && !env.structs.any (·.archetype) then 3 else 0, pure (tryStmt env sh n)),
       (if (← get).raises then 2 else 0, pure (raiseStmt env sh)),
@@ -56,18 +57,28 @@ def genStmt (env : Env) (sh : Shape) : Nat → GC (List Stmt)
     g
 termination_by n => (n, 0, 0)
 
-/-- `if c:` with a block, and an `else` block or none. -/
+/-- `if c:` with a block, and an `else` block or none. In a program with
+compile-time code, one in three is a `comptime if`. -/
 def ifStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
-  let c ← testOf env sh
+  let around := (← get).chosen
+  let known ← if env.features.comptime && !(← get).inFinally then lift (chance 1 3) else pure false
+  let c ← if known then do pure (.call "$ctif" [← constTest]) else testOf env sh
+  modify fun ctx => { ctx with chosen := around || known }
   let pre := (← get).vars
   let (yes, vy) ← inBlock (genBlock env sh n)
   if ← lift (chance 1 2) then
     modify fun ctx => { ctx with vars := pre }
     let (no, vn) ← inBlock (genBlock env sh n)
-    modify fun ctx => { ctx with vars := join pre vy vn }
-    pure [.ifElse c yes no]
+    modify fun ctx => { ctx with vars := join pre vy vn, chosen := around }
+    -- Under a `comptime if`, the parser gives an `else:` that holds one plain
+    -- `if` a `pass` too, which tells it from an `elif`.
+    let plain := match no with
+      | [.ifElse (.call "$ctif" _) _ _] => false
+      | [.ifElse _ _ _] => known
+      | _ => false
+    pure [.ifElse c yes (if plain then no ++ [.pass] else no)]
   else
-    modify fun ctx => { ctx with vars := join pre vy pre }
+    modify fun ctx => { ctx with vars := join pre vy pre, chosen := around }
     pure [.ifElse c yes []]
 termination_by (n, 3, 0)
 
@@ -146,6 +157,22 @@ def forStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   pure (made ++ head.loop body :: reads)
 termination_by (n, 3, 0)
 
+/-- `comptime for k in range(…):`, which no `break` or `continue` leaves. Its
+variable is a constant. -/
+def comptimeForStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
+  newStatement
+  let k ← lift (fresh "k")
+  let b ← smallConst
+  let range ← lift (pick [[b], [b], [.int 1, b], [.int 0, b, .int 2]] [b])
+  let around := (← get).consts
+  declareConst k .int true
+  let pre := (← get).vars
+  let env := { env with features := { env.features with exits := false } }
+  let (body, reads) ← loopBody env sh n [] pre pre
+  modify fun c => { c with consts := around }
+  pure (.whileLoop (.call "$ctfor" [.call "range" range]) (.decl k .unknown none :: if body.isEmpty then [.pass] else body) :: reads)
+termination_by (n, 3, 0)
+
 /-- The block of a loop, where the statements `step` go before a `continue`,
 and the `print`s that follow the loop. The variables are `pre` before the
 loop and `inner` in its block; after it they are those of `pre`, without
@@ -221,7 +248,7 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
       let (ss, vh) ← inBlock (genBlock env sh n)
       pure (caughtStmts e ++ ss, vh)
     else pure ([], caught)
-  let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
+  let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockNames v.name handler
   modify fun c' => { c' with vars := normal.map fun v => { v with stays := v.stays || handles v } }
   -- A use of a view is one of its list.
   let viewed (v : Var) := (viewsOf { vars := caught } v.name).any fun w => handles { v with name := w.name }

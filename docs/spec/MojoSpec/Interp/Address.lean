@@ -71,7 +71,7 @@ the program is no prediction of what they do.
 ```pins
 MojoGrimoire.Interp.ownMemory 9565698581574526094
 
-MojoGrimoire.Interp.zeroOf 10696077615068283739
+MojoGrimoire.Interp.zeroOf 15982544447559815676
 
 MojoGrimoire.Interp.settleReserved 5524701627414565136
 

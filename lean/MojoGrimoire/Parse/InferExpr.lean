@@ -1,10 +1,11 @@
+import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
-import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.WriterCalls
 import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.DictValues
 import MojoGrimoire.Parse.GetterCalls
@@ -40,15 +41,13 @@ that operand's type when it fits (`Compared`). Where none is expected, it is an
 gives it to what holds the literal, and leaves the literal's own type `unknown`,
 which tells it from a literal that initializes an expected type (#46). Passed to
 the built-in `len`, it is expected to have the type `Array[t, n]` of its first
-element's type, which this rule gives when that element is such a literal; an
-empty literal, or one whose first element is, has none (#341). What inference
+element's type; an empty literal, or one whose first element is, has none
+(#341). What inference
 cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^`. A call of a value, such
-as one of a variable that hides a function, is in `InferFn`. A method call
-whose receiver is no variable in scope but names a struct of the program is the call of the method as a function,
-`S.m`, with the receiver as the first argument (#387); `Self` in a struct's own
-methods is its name (`resolveSelf`).
+`ref`, which borrows `p^`. Calls of values are in `InferFn`. A method call
+whose receiver names a struct and no variable in scope is a call of the function
+`S.m` (#387); `Self` in a struct's own methods is its name (`resolveSelf`).
 
 An operator, a subscript, an in-place operator and a call whose operand is a
 struct that declares the method become calls of the method, as `Dispatch`
@@ -71,7 +70,9 @@ mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .var x => ⟨.var x, env.lookup x, false⟩
-  | .deref x e => valuePlace x (inferExpr prog env .unknown e)
+  | .deref x e =>
+    let r := inferExpr prog env .unknown e
+    valuePlace x (if r.1 matches .list .unknown _ then env.retype prog (r.2.getD .unknown) r.1 else r)
   | .field p f =>
     have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
@@ -85,7 +86,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) && !isCondValue (.transferred p) then q
+    if env.keepsTransferred prog p q && !isCondValue (.transferred p) then q
     else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
@@ -95,7 +96,7 @@ def inferBase (prog : Program) (env : TyEnv) (p : Place) : InferredPlace :=
   if getterSubscript prog env p then
     let (e, t) := inferExpr prog env .unknown (.place p)
     ⟨.deref "$refItem" e, t, false⟩
-  else inferPlace prog env p
+  else (inferPlace prog env p).shown
   termination_by (1 + sizeOf p, 2)
 
 /-- Whether a getter of a struct reads the place `p`. -/
@@ -135,7 +136,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) && !constantPlace p then (q.read, q.ty) else (.transfer q.place, q.ty)
+    env.transferOf prog p q
   | .copy p =>
     match p with
     | .index q i => let ⟨q', qt, _⟩ := inferBase prog env q; match indexGetter prog env q' qt i with
@@ -185,6 +186,10 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       (.call f (args' ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
         else sig.elim (unsignedResult prog f args) (some ·.result))
+  | .method p "$seen" args =>
+    have := sizeOf_args_pos args
+    let q := inferBase prog env p
+    (match q.place with | .deref _ e => e | p => .place p, q.ty)
   | .method p m args =>
     have := sizeOf_args_pos args
     if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
@@ -202,7 +207,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | _ => none
     if let some r := element then r else
     let ⟨p', pt, _⟩ := inferBase prog env p
-    if let some r := env.structSlice prog p' pt m typed then r else
+    if let some r := env.earlyCall prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
     if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else

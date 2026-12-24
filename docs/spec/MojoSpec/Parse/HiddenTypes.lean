@@ -169,7 +169,7 @@ MojoGrimoire.Check.checkValueCall 4488340328112064236
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
-MojoGrimoire.Parse.declaredMethod 8154600387430820590
+MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.TyEnv.collectionUse 15670677459773245654
 

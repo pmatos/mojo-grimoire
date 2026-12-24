@@ -33,7 +33,7 @@ def sourceWithLocals (sc : Scope) : M Program := do
 /-- The head `h` of a function inside the one around `sc`, where the types of the
 arguments leave parameters open: these are parameters in brackets too then. -/
 def openedHead (sc : Scope) (h : NestedHead) : M NestedHead := do
-  let fd : FunDecl := ⟨h.name, h.params, h.result, [], h.origin, h.raises⟩
+  let fd : FunDecl := ⟨h.name, h.params, h.result, [], h.places, h.raises⟩
   let (fd, sig) := openedParams (← sourceWithLocals sc) (← ownerOf sc) fd { params := h.brackets, claims := h.claims }
   pure { h with params := fd.params, brackets := sig.params }
 

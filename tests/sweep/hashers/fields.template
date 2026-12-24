@@ -1,0 +1,22 @@
+from std.hash import Hasher, DefaultHasher
+
+
+@fieldwise_init
+struct N(Copyable):
+    var n: Int
+
+
+@fieldwise_init
+struct B(Copyable, Hashable, Writable):
+    var k: Int
+    var n: N
+
+
+@fieldwise_init
+struct C(Copyable, Hashable, Writable):
+    var b: B
+
+
+#each
+$body
+#end

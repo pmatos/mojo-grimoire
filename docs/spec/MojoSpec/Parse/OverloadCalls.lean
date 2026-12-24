@@ -79,7 +79,7 @@ MojoGrimoire.Parse.constantArg 17120495392814793013
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 17299971943105701361
+MojoGrimoire.Parse.TyEnv.resArg 8685301890238596096
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 

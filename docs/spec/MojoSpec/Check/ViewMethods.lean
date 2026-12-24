@@ -44,12 +44,6 @@ It has no method that changes a length, such as `append`. The view
 `Span(a)` of a view `a` only reads its elements.
 :::
 
-:::readable MojoGrimoire.Check.viewConforms
-*Rule: the traits of a view.* A `StringSpan` and a `Span` can be the argument for a type parameter with one of
-these bounds. A `Span` has a length and a `StringSpan` has none, since a text has several. A `Span` can be
-printed, compared or hashed when its elements can. No view has an order that `Comparable` asks for.
-:::
-
 ```pins
 MojoGrimoire.Check.viewConv 7472551718706765013
 
@@ -65,5 +59,4 @@ MojoGrimoire.Check.searchesView 4261180911739914284
 
 MojoGrimoire.Check.viewMethod 362567128010232795
 
-MojoGrimoire.Check.viewConforms 1820814002300553337
 ```

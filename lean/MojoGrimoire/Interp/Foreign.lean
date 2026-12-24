@@ -35,7 +35,7 @@ def foreignNumbers (prog : Program) : Nat → Ty → Value → EvalM (List Numbe
     if let some t := heldPointer? prog s then
       let some (.list vs _) := fs.lookup heldField | stuck "an optional value with no field"
       return ← if vs.isEmpty then pure [.int (.ofInt .uint64 0)] else foreignNumbers prog n t (vs.elem 0)
-    let some sd := prog.structs.find? (·.name == s) | stuck s!"unknown struct {s}"
+    let some sd := prog.structs.find? (·.name == heldStruct s) | stuck s!"unknown struct {s}"
     pure (← (sd.fields.zip fs).mapM fun ((_, t), (_, v)) => foreignNumbers prog n t v).flatten
   | n + 1, .array t _, .list vs _ => do pure (← vs.toList.mapM (foreignNumbers prog n t)).flatten
   | _, _, v => match v.number? with
@@ -63,7 +63,7 @@ def foreignResult (prog : Program) : Nat → Ty → ForeignResult → Option (Va
     if let some t := heldPointer? prog s then
       let (v, left) ← foreignResult prog fuel t rs
       return (.struct s [(heldField, .packed (if v matches .pointer (.address 0) then [] else [v]))], left)
-    let sd ← prog.structs.find? (·.name == s)
+    let sd ← prog.structs.find? (·.name == heldStruct s)
     let (fs, rs) ← sd.fields.foldlM (init := (([] : List (Name × Value)), rs)) fun (fs, rs) (f, t) => do
       let (v, rs) ← foreignResult prog fuel t rs
       pure (fs ++ [(f, v)], rs)

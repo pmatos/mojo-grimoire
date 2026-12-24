@@ -303,11 +303,11 @@ def passPlace (prog : Program) (fit : Fit) (callee : Name) (c : Conv) (t : Ty) (
     CheckM Unit := do
   match c with
   | .read => expectArg fit t (← readPassed prog callee p)
-  | .ref => expectBound fit t (← readPassed prog callee p)
+  | .ref => expectBound prog fit t (← readPassed prog callee p)
   | .mutable => do
     let u ← readPassed prog callee p
     requireMutableArg prog p fit
-    expectBound fit t u
+    expectBound prog fit t u
   | .owned | .deinit => expectArg fit t (← copyPlace prog p)
   | .out => throw (CheckError.invalidConvention callee)
 

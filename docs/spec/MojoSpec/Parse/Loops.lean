@@ -30,8 +30,8 @@ element, or the element or the range's value itself. `for ref` binds a
 reference to the element at the cursor's position of a borrowed list or
 array, counted from the end for `reversed`, which may change where the list or array may, or a range's value as
 a variable. A pointer to a loop variable that is a reference points to the
-element, and it can only read it unless the loop is `for ref`. The origin of the
-element is that of the list, except in `for ref`, where it is that of an element.
+element, and it can only read it unless the loop is `for ref`. Its origin is
+that of the whole list, which is not the origin that `xs[0]` has.
 A loop over the codepoints or the bytes of a text binds each as a value that may not
 change. A loop over a list of views binds each view, also with `for var`.
 :::
@@ -56,7 +56,7 @@ MojoGrimoire.Parse.unusedName 1584506983479029858
 
 MojoGrimoire.Parse.ownElement 14680033700956005208
 
-MojoGrimoire.Parse.borrowedIterator 3000671792148611220
+MojoGrimoire.Parse.borrowedIterator 16997781901694096574
 
 MojoGrimoire.Parse.iteratorOrigin 16972629898858492988
 

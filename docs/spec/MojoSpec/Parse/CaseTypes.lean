@@ -36,7 +36,6 @@ what its case holds, and its end ends that.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.CaseShape 2467224291295614744
 
 MojoGrimoire.Parse.CaseShape.fields 12434679724569016978

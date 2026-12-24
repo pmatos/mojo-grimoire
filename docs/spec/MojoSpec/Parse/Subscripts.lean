@@ -77,7 +77,8 @@ MojoGrimoire.Parse.oneIndex 10970714050377553163
 
 MojoGrimoire.Parse.indexCallees 10458569549554172605
 
-MojoGrimoire.Parse.bindIndices 2049902489021469174
+MojoGrimoire.Parse.bindIndices 7752533487671136839
+
 
 MojoGrimoire.Parse.readIndices 14318962075181354138
 
