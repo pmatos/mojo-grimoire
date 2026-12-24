@@ -40,6 +40,5 @@ destroyed, structs that hold one, and functions that return them.
 
 ## Status
 
-The model agrees with 133 of the 135 probes. The others are in `behind.json`: `^` on
-what an Optional holds is rejected with another error (`vt_opt_sub`), and on a list
-literal it is outside the subset (`vt_v21`).
+The model agrees with 134 of the 135 probes. The other one is in `behind.json`: `^` on
+what an Optional holds is rejected with another error (`vt_opt_sub`).

@@ -214,20 +214,19 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 ## Status
 
 Steps 1 to 4 of the loop are done. The rule explains each result of the four
-folders, 1,558 probes recorded at both of the suite's compiler settings. The
+folders, 1,560 probes recorded at both of the suite's compiler settings. The
 model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
-and agrees with all but the 45 in the folders' `behind.json`:
+and agrees with all but the 37 in the folders' `behind.json`:
 
 - Forms that other features bring: an `enum` as the key of a dictionary
-  (`en_dict_key`), the type `NoneType` written out (`x_none*`, `y_bnone`), a
-  tuple that holds a pointer (`mix_ptr_field_union`), and a set where an
+  (`en_dict_key`), the type `NoneType` written out (`x_none*`, `y_bnone`), and a set where an
   optional one is expected, which the model accepts (`mix_set_opt`). [list-targets](../list-targets/README.md),
   [generic-cases](../generic-cases/README.md) and
   [comptime-match](../comptime-match/README.md) have more programs, and
   their own lists.
 - A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
   `li_user_lit`).
-- A type or a case used as a value (`sb_type`, `un_nocall`, `ub_fnvalue`).
+- A type or a case used as a value (`sb_type`, `un_nocall`).
 - A field moved out of a variable as the subject (`sb_field_xfer*`).
 - The order of effects and errors: an element of a list type of a program's
   own is taken when its test is reached, and by the model after the tests

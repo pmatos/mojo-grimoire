@@ -87,6 +87,5 @@ programs below.
 
 - anything that changes or copies a list of views, and a generic function that
   returns a view, which the model says it does not cover (`lw_*`, `wr_12`, `wr_28`);
-- `<` on arrays of tuples, which the model rejects (`ls_21`, #2060);
 - `Span`s in `repr`, constants that stand for a type of views, unpacking into a nested
   tuple or from a `ref` to one that holds views.

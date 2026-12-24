@@ -227,7 +227,7 @@ a name never declared, `a, b = (1, 2)`
 ## Status
 
 The model has tuple types, literals, elements, comparisons, printing and
-unpacking. It agrees on 573 of the 584 probes, all but the ones that
+unpacking. It agrees on 574 of the 584 probes, all but the ones that
 `behind.json` lists, and on 2,200 more random functions, whose
 output the rules here predict, and on 2,000 programs that mix tuples with
 [Optional](../optional/README.md). The rest, by cause:
@@ -238,6 +238,4 @@ output the rules here predict, and on 2,000 programs that mix tuples with
   `.concat(u)` (`g_reverse`, `g_concat`), an index that calls a function
   while the program is compiled (`b_call`), and `t[]` and `t[0, 1]`
   (`b_none_index`, `b_two`).
-- A loop over an array of a type that can't be copied, which the compiler
-  rejects as a violated constraint (`c_for_array_move_only`, #1866).
 - A conditional expression as an index (`b_cond_index`).

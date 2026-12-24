@@ -144,7 +144,7 @@ need something that it does not have yet:
 - conversions by an `@implicit` initializer with parameters in brackets (`in_i_*`): which
   argument one converts is known only after the pass that copies it;
 - the initializer that `Defaultable` gives (`in_d4`, `in_d5`, `in_trait_def`), and a trait that
-  asks for an initializer (`in_trait*`, `in_t_trait`);
+  asks for an initializer (`in_trait*`);
 - `Bool(True)`, which the compiler counts as a constant (`co_v7`, `co_w3`);
 - several methods of one name that an operator or a `with` calls, one of them generic
   (`x_gen_*` of [with](../with/README.md)); the model says that it does not cover

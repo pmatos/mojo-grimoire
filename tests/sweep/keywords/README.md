@@ -244,21 +244,18 @@ message of rule 9 on the new value have a class of their own,
 
 ## The model
 
-The model agrees with 1,187 of the 1,223 probes. This folder's own `behind.json`
+The model agrees with 1,195 of the 1,223 probes. This folder's own `behind.json`
 lists the others under #1740. It reports them as outside the subset, or as
 a syntax error, by cause:
 
-- members and functions of the standard library that it lacks (`lb_*`), a
-  `flush` that is no literal, and arguments of the library with effects out
-  of the order of its parameters (`ln_resize_swap`);
+- members and functions of the standard library that it lacks (`lb_*`), and a
+  `flush` that is no literal;
 - `T(copy=x)` at the last use of `x`, which it copies (`lk_cs_last*`), and the
   copy of a value given to a method (`lk_cs_value_*`);
 - `s[i, j] op= v`, or a member of `s[i, j]`, with keywords that have effects
   out of the order of the parameters (`rc_set_kw_order`);
 - a setter called by its name, with its value before its index, when the
   getter gives another type than the setter takes (`mx_lib_s1`);
-- a type argument written in a call of a method (`ta_method*`), in a use of a
-  function as a value (`ta_value*`);
 - a call of a function value whose keywords have effects out of the order of
   the parameters (`va_order*`);
 - a parameter `*xs` (`vr_*`), a name in backticks with a space
@@ -266,8 +263,8 @@ a syntax error, by cause:
 - constructs of other features: `assert` and a result `ref[a, b]`.
 
 Some differ for a reason that needs no keyword: `va_literal_merge` (a literal of functions whose types
-differ is ambiguous), `ta_variable` and `ta_function` (a variable or a function
-where a type argument stands).
+differ is ambiguous) and `ta_function` (a function where a type argument
+stands).
 `ln_end_none` differs too: `end=None` is `notPrintable` in the model.
 Of the `nm_*` probes, only `nm_quoted_space` is left.
 

@@ -228,11 +228,11 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 5 of the loop are done. The model agrees with 1,076 of the 1,093
+Steps 1 to 5 of the loop are done. The model agrees with 1,099 of the 1,117
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).
-The other 17 are in the `behind.json` of their folder:
+The other 18 are in the `behind.json` of their folder:
 
 - 6 use a form that the model reads as a syntax error. The compiler gives
   another error for five of them: a convention or a type in a capture list

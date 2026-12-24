@@ -76,7 +76,10 @@ def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (ar
   let st ← get
   if !traitGives st.source m && !mixesStatic st.source m then return args
   let call := s!"{st.current} {Print.placeText p}.{m}"
-  let traitsOf (sd : StructDecl) := (conformedTraits st.source sd).find? (·.methods.any (·.name == m))
+  -- Where one trait asks for a static method and another for one of a value, `p` is a value.
+  let traitsOf (sd : StructDecl) :=
+    let trs := (conformedTraits st.source sd).filter (·.methods.any (·.name == m))
+    (trs.find? (!·.statics.contains m)).or trs.head?
   let some (.struct x) ← ty | return args
   if st.checking then
     let some sd := findStruct (← get).out x | return args

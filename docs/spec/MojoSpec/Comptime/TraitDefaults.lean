@@ -30,7 +30,8 @@ is `ambiguousCall`.
 *Rule: static methods through a trait.* A struct may have a static method and an
 ordinary one of the same name. Where `x` has the type `X: Tr`, the call `x.f()`
 runs the static one if `Tr` asks for a static `f`, and the other one if it does
-not, whichever a call on a value of the struct itself runs.
+not, whichever a call on a value of the struct itself runs. If `X` has two traits,
+one that asks for each, `x.f()` runs the one that is not static.
 :::
 
 ```pins

@@ -183,6 +183,5 @@ The programs on which the model is behind are in `behind.json`. By cause:
 - `List` of `enumerate`, `zip` or `map` stops the model, which should reject
   it (`it_enumerate`, `it_zip`, `it_map`), and `it_generic` and `it_two_args`
   are rejected with another class.
-- The others need a feature of their own: `in`, `write_to`, a dictionary, a
-  function that prints as a value, or a method called on a value that no variable holds
-  (`dw_temp`).
+- The others need a feature of their own: `in`, `write_to`, a dictionary or a
+  function that prints as a value.

@@ -276,12 +276,12 @@ read again; every value's destructor prints `del N`. A copy is a second
 
 ## Disagreements with the model
 
-The model agrees with 1,388 of the 1,402 recorded probes here. The others are
+The model agrees with 1,390 of the 1,403 recorded probes here. The others are
 listed in `behind.json` files under #1594, by cause:
 
 - The old value of an element that a call's reference replaces, when the
   call may raise or the reference may point into the same list: the model
-  ends it when the new one is stored (`cr_raises`, `cr_elem_overlap`).
+  ends it when the new one is stored (`cr_raises`).
 - A `ref` to another part of the variable that a field moves out of, read by
   the same operation: the model moves the field once (`fl_ref_u`).
 - `ref y = [3, 4]` binds a fixed-size array, not a list (`rv_listlit`),

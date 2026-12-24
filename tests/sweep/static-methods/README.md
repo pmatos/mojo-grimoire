@@ -53,7 +53,8 @@ So with a static `f()` and an ordinary `f(self)`, `x.f()` runs the ordinary one
 (`q_w_sm_var`) and `S(1).f()` the static one (`q_w_sm_temp`). Through the struct,
 `S.f(x)` chooses among them with `x` as an argument (`r_type_*`). A trait can require a
 static and an ordinary method of one name, and each is met by one of its kind
-(`r_trait_mixed`).
+(`r_trait_mixed`). Where `X` has a trait of each kind, `x.f()` runs the ordinary one and
+`X.f()` the static one (`r_trait_both`).
 
 ### Overloads that may raise
 
@@ -79,10 +80,8 @@ The model follows these rules. `behind.json` lists what it leaves out. Of a meth
 named without a call that is the class of the error where it is assigned to, printed,
 subscripted or converted, where a later error comes first, and for `x.__init__`
 (`b_*`). The rest is not about static methods: `Dict` literals that move their values once more (#1770),
-`*args` (#1917), overloads of a generic and a plain function (#1917), a type
-parameter with two traits that each promise the
-name (#2057, `r_trait_both`), a transfer out of a call's value (#1599), and an index into a list
-literal (#1891).
+`*args` (#1917), overloads of a generic and a plain function (#1917), a transfer out of a
+call's value (#1599), and an index into a list literal (#1891).
 
 `var b: B; b.b = T(3)`, with a destructor on `B`, is not recorded, for the compiler
 destroys the field that was never made, and the model rejects it (D-0003).

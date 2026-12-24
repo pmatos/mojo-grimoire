@@ -205,7 +205,7 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 `take(x, xs[1])`, which moves `x` once more (#1594). What it leaves out:
 
 - a parameter whose type has no parameters, which makes the function generic
-  (`p_*`, `u_param*`), and such a type on a field or a result (`u_field`,
+  (`p_*`), and such a type on a field or a result (`u_field`,
   `u_ret*`), with some of its parameters (`v_t_simd_part*`, `u_array_n`), or as a
   constructor (`u_list_ctor_*`);
 - `Dict`, `Set`, `Optional`, `Tuple` and `Span` without parameters, for the most
@@ -214,8 +214,7 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
   (`mx_bare_comp`);
 - the class of the error of a list literal whose elements do not convert
   (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
-- `(a, b) := …` (`wb_unpack`);
-- a static method used as a value (`st_value`).
+- `(a, b) := …` (`wb_unpack`).
 
 On decorators it is behind on purpose:
 

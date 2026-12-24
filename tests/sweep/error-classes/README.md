@@ -135,10 +135,10 @@ to, and its construction is `noMatchingInit`.
 
 It agrees with every `kind_K_P` probe, with `i1389` and `i638_2`, and
 with 317 of the 326 prelude probes. This folder's own `behind.json`
-lists the 22 it is behind on, all under #1596: 8 prelude probes of the
+lists the 21 it is behind on, all under #1596: 8 prelude probes of the
 four types it has no values of (`AddressSpace`, `OriginSet`,
 `RawFileDescriptor` and `SIMDLength`); `List[None]` (#1554,
-`pre_None_list`); and 13 others, most of them of the folded examples below.
+`pre_None_list`); and 12 others, most of them of the folded examples below.
 
 ### The folded examples
 

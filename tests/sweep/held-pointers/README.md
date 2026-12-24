@@ -66,8 +66,8 @@ hold a pointer, a view, or a struct with an origin parameter.
 
 ## Status
 
-Steps 1 to 3 of the loop are done. The model has rules 1 to 5, and agrees on 619 of the 746
-probes. The other 127 are in `behind.json` under #1822. Of these, 108 need rule 6, which the
+Steps 1 to 3 of the loop are done. The model has rules 1 to 5, and agrees on 623 of the 746
+probes. The other 123 are in `behind.json` under #1822. Of these, 108 need rule 6, which the
 model does not have yet. The others are the trait `Hashable` of values that hold a view, `Iterable` and
 `RegisterPassable` of optional values, `None` as the argument of a struct's initializer for a field
 that holds an optional pointer (`f_son`), and a pointer to the variable of a comprehension (`f_enu`).
