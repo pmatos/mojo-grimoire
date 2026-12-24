@@ -25,10 +25,10 @@ own is destroyed. So the first of equal values wins, and among three or more
 numbers a NaN stays when it comes first and is skipped otherwise.
 :::
 
-:::readable MojoGrimoire.Parse.absSource MojoGrimoire.Parse.unsignedAbsSource MojoGrimoire.Parse.structAbsSource
+:::readable MojoGrimoire.Parse.absSource MojoGrimoire.Parse.unsignedAbsSource MojoGrimoire.Parse.structMethodSource
 *Rule: `abs`.* The magnitude of a number has the number's type, so the least
 integer of a type with a sign is its own `abs`. For a struct, `abs(x)` is
-`x.__abs__()`.
+`x.__abs__()`, and `round(x)` is `x.__round__()`.
 :::
 
 :::readable MojoGrimoire.Parse.roundFloatSource MojoGrimoire.Parse.roundIntSource
@@ -107,6 +107,8 @@ types of the arguments choose the text.
 :::
 
 ```pins
+MojoGrimoire.Parse.structMethodSource 10346399228744555661
+
 
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
@@ -120,7 +122,6 @@ MojoGrimoire.Parse.absSource 12588228214878088044
 
 MojoGrimoire.Parse.unsignedAbsSource 7173576492774116978
 
-MojoGrimoire.Parse.structAbsSource 6379063845004184094
 
 MojoGrimoire.Parse.roundFloatSource 12007556319110194457
 

@@ -36,18 +36,23 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.preludeParents MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.conformsTo.meets MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. The
+`Movable` and `Deinitable` always. Of the prelude's traits, `Comparable`
+inherits `Equatable`, `Copyable` inherits `Movable`, and `ImplicitlyCopyable`
+inherits `Copyable`. `KeyElement` is another name for
+`Equatable & Hashable & Movable`, so a type that meets these three meets it. The
 archetype of a type parameter meets its bounds and what they inherit.
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
-no trait of the program. `NoneType` can be moved, copied, destroyed, written and
-made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
+no trait of the program. A number is `Sized`, with the length 1, and a `String` is
+not. `NoneType` can be moved, copied, destroyed, written and
+made without arguments, and an `Error` all of these but the last. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are. A `String` is not `Sized`.
+its elements are. A list is also `Boolable` and `Defaultable`, whatever it holds,
+and an array `Comparable` or `Defaultable` when its elements are.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound MojoGrimoire.Check.lacksWithin
@@ -60,10 +65,11 @@ holds does. A concrete type lacks neither, except memory that must be given away
 (`givenAway`), which lacks `Deinitable`.
 :::
 
-:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
+:::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy MojoGrimoire.Check.typeNameTy.preludeTy
 *Definition: a type argument.* A type argument is a type's name: a number
-type's, `Bool`, `String`, or a struct's or an archetype's; or it is
-`List[A]` or `Array[A, n]` of a type argument $`A`. A literal or a trait
+type's, `Bool`, `String`, `StaticString`, `Error`, `NoneType`, or a struct's or
+an archetype's; or it is `List[A]`, `Array[A, n]`, `Optional[A]`, `Dict[B, A]` or
+`Tuple[A, B]` of type arguments $`A` and $`B`. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -119,27 +125,36 @@ The type of what an optional value holds is read from its declaration.
 :::
 
 ```pins
+MojoGrimoire.Check.preludeParents 9842795713309622639
+
 MojoGrimoire.Check.archetypeName 12491828172452399332
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
 MojoGrimoire.Check.decodeInstance 3883752148705129132
 
-MojoGrimoire.Check.boundNames 2376638610322132711
+MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.intTraits 9714002451989986552
+MojoGrimoire.Check.intTraits 44470397403367119
 
-MojoGrimoire.Check.boolTraits 9705158589051177863
+MojoGrimoire.Check.boolTraits 5628433282628884940
 
-MojoGrimoire.Check.stringTraits 14380346994831778134
+MojoGrimoire.Check.stringTraits 9497069587082796944
 
-MojoGrimoire.Check.conformsTo 16458503550669006417
+MojoGrimoire.Check.errorTraits 18312651608359429847
+
+MojoGrimoire.Check.conformsTo 16505575411711242565
+
+MojoGrimoire.Check.conformsTo.meets 11203748387712294793
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
 MojoGrimoire.Check.tyKey 7031344349770645019
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
+
+MojoGrimoire.Check.typeArgTy.preludeTy 2916100994385751074
+
 
 MojoGrimoire.Check.instanceError 4875773830584275619
 

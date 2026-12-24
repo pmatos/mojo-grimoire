@@ -221,7 +221,7 @@ def declared (r : Reader) : M Program := do
       order := order ++ (← ordered do
         if !given.isEmpty then
           -- In a trait, `Self` is any type that has the trait.
-          let self := boundedType (← get).out sd.name "Self" [sd.name]
+          let self := archetype (← get).out sd.name "Self" [sd.name]
           modify fun st => { st with out := { st.out with structs := st.out.structs ++ [self] } }
           for (x, key, ps) in given do copyDefaults r key x ps [("Self", .type (.struct self.name))] true
         for (x, key, ps) in if sd.trait then [] else inheritedKeys source sd do copyDefaults r key x ps names true

@@ -60,38 +60,59 @@ def decodeInstance (f : Name) : Option (Name × List String) :=
     else none
   | _ => none
 
+/-- The traits of the prelude that its trait `k` inherits, those that they
+inherit among them. `KeyElement` is another name for the three together. -/
+def preludeParents : Name → List Name
+  | "Comparable" => ["Equatable"]
+  | "KeyElement" => ["Equatable", "Hashable", "Movable"]
+  | "Copyable" | "RegisterPassable" => ["Movable"]
+  | "ImplicitlyCopyable" => ["Copyable", "Movable"]
+  | "Iterator" => ["Deinitable", "Movable"]
+  | "TrivialRegisterPassable" => ["Copyable", "Deinitable", "ImplicitlyCopyable", "Movable", "RegisterPassable"]
+  | _ => []
+
 /-- The traits `ks` with those they inherit, by the traits of the
-program, `fuel` levels deep. -/
+program and the prelude (`preludeParents`), `fuel` levels deep. -/
 def boundNames (prog : Program) : Nat → List Name → List Name
   | 0, ks => ks
   | n + 1, ks => ks ++ ks.flatMap fun k => match findStruct prog k with
     | some sd => if sd.trait then boundNames prog n sd.conformances else []
-    | none => []
+    | none => preludeParents k
 
 /-- The traits of the prelude that `Int` and the other number types conform to. -/
 def intTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
    "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Indexer",
-   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+   "Absable", "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable", "Sized",
+   "Roundable"]
 
 /-- The traits of the prelude that `Bool` conforms to. -/
 def boolTraits : List Name :=
   ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
-   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Defaultable",
-   "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Intable", "Floatable",
+   "Defaultable", "KeyElement", "RegisterPassable", "TrivialRegisterPassable"]
 
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
-  ["Movable", "Copyable", "Deinitable", "Writable", "Stringable", "Representable",
-   "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable",
+   "Representable", "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable",
+   "KeyElement", "IntableRaising", "FloatableRaising"]
+
+/-- The traits of the prelude that `Error` conforms to. -/
+def errorTraits : List Name :=
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable"]
 
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
 inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
-so, and a struct also `Movable` and `Deinitable`; a number, `Bool`, `String` and `NoneType` the prelude's
-traits they conform to, and a list those that its elements give it. -/
+so, and a struct also `Movable` and `Deinitable`; a number, `Bool`, `String`, `Error` and `NoneType` the prelude's
+traits they conform to, and a list or an array those that its elements give it.
+What meets the traits that `KeyElement` stands for meets it (`preludeParents`). -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
-  k == "AnyType" || match t with
+  meets t k || (k == "KeyElement" && (preludeParents k).all (meets t))
+where
+  /-- Whether the declaration of `t`, or what it holds, gives it the trait `k`. -/
+  meets (t : Ty) (k : Name) : Bool := k == "AnyType" || match t with
   | .num _ => intTraits.contains k
   | .bool => boolTraits.contains k
   | .string | .str _ => stringTraits.contains k
@@ -100,11 +121,13 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
       ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
         (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable")))
-    | none => false
-  | .list u | .array u _ =>
-    ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||
-      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && conformsTo prog u k) ||
-      ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
+    | none => t == errorTy prog && errorTraits.contains k
+  | .list u =>
+    ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned", "Boolable", "Defaultable"].contains k ||
+      (["Copyable", "Equatable", "Writable", "Hashable"].contains k && meets u k)
+  | .array u _ =>
+    ["Movable", "Deinitable", "Sized", "Iterable", "IterableOwned"].contains k ||
+      (["Copyable", "Equatable", "Writable", "Hashable", "Comparable", "Defaultable"].contains k && meets u k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
   | _ => false
@@ -148,18 +171,27 @@ def inferredCallee (prog : Program) (f : Name) : Option (Name × List String) :=
 /-- The type that the written type argument `a` denotes, or the error of
 a name of no type there: an integer literal or a trait is a value where a
 type is expected (`typeArgumentMismatch`), and a name of nothing is
-unknown (`nameError`). -/
+unknown (`nameError`). The program declares every other type of the library
+that it writes with brackets. -/
 def typeNameTy (prog : Program) (a : String) : Except CheckError Ty :=
   match a with
   | "Bool" => pure .bool
   | "String" => pure .string
   | _ =>
     if let some t := NumTy.ofKey? a then pure (.num t) else
+    if let some t := preludeTy a then pure t else
     if !a.isEmpty && a.all Char.isDigit then throw typeArgumentMismatch else
     match nameError prog true a, findStruct prog a with
     | some e, _ => throw e
     | none, some sd => if sd.trait then throw typeArgumentMismatch else pure (.struct a)
     | none, none => throw typeArgumentMismatch
+where
+  /-- The type of the prelude, not a number, that `a` names alone, unless the
+  program declares a struct of that name. -/
+  preludeTy (a : String) : Option Ty :=
+    if .struct a == errorTy prog then some (.struct a) else
+    if (findStruct prog a).isSome then none else
+    if a == "NoneType" then some .noneType else if a == "StaticString" then some staticText else none
 
 /-- The type that the type argument `a` of an instance denotes: a list or an
 array of the type inside its brackets (`tyKey`), or the type of its name

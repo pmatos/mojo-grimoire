@@ -33,12 +33,12 @@ def TyEnv.fitAll (prog : Program) (env : TyEnv) (ts : List Ty) (rs : List (Expr 
 
 /-- The dictionary literal with the `n` keys and `n` values that `elements`
 gives, inferred where the types it takes are expected of them, where the
-type `exp` is expected of the literal. One that does not fit them leaves the
+type `exp` is expected of the literal; a type parameter expects none. One that does not fit them leaves the
 literal with no type. -/
 def dictLiteral (prog : Program) (env : TyEnv) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Expr × Option Ty :=
   let types : Option (Ty × Ty) := (dictTypes? prog exp).orElse fun _ => do
-    guard (exp == .unknown)
+    guard (exp == .unknown || isArchetype prog (typeName exp))
     let es := elements []
     let own (r : Expr × Option Ty) := (materialized r.1 r.2).filter (· != Ty.unknown)
     pure (← es[0]?.bind own, ← es[n]?.bind own)

@@ -305,16 +305,6 @@ def unknownNorm (t : Ty) (x : String) : Norm :=
   | .num (.int k) => .atom k x
   | _ => .other x
 
-/-- The type parameter `t` of the declaration `g` with the bounds `bs` as a
-type of which only the bounds are known. -/
-def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
-  let sd := Parse.archetype prog g t bs
-  let names := boundNames prog (prog.structs.length + 1) bs
-  { sd with
-    copying := if names.contains "TrivialRegisterPassable" then .implicit else sd.copying
-    init := if !names.contains "Defaultable" then sd.init else
-      some ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩ }
-
 /-- Adds a statement that checks what stands before the current one. -/
 def addExtra (s : Stmt) : M Unit := modify fun st => { st with extra := st.extra ++ [s] }
 

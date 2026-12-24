@@ -50,12 +50,15 @@ changes or owns it, never the reverse. A default value does not make an
 extra parameter optional.
 :::
 
-:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
+:::readable MojoGrimoire.Check.preludeRequirement MojoGrimoire.Check.preludeRequirement.preludeMethods MojoGrimoire.Check.unmetTrait MojoGrimoire.Check.checkTraitRequirements
 *Rule: a struct that does not conform.* The first struct, in the order of
 the declarations, that conforms to a trait one of whose requirements none
 of its methods fits is rejected with `traitConformance`, naming the first
-such trait. The trait `Sized` of the prelude requires
-`def __len__(self) -> Int`, and it is named before the traits of the program.
+such trait. Some traits of the prelude require one method that reads the value:
+`Sized` a `__len__` and `Intable` an `__int__` that give an `Int`, `Floatable` a
+`__float__` that gives a `Float64`, `Boolable` a `__bool__` that gives a `Bool`,
+and `Absable` an `__abs__` and `Roundable` a `__round__` that give a value of the
+type itself. These are named before the traits of the program.
 A default is not a requirement. A static requirement is met
 only by a static method, and any other only by a method that is not. This comes once every body has
 been through the type phase, and before the flow phase.
@@ -76,7 +79,9 @@ MojoGrimoire.Check.convFits 12371108438776378521
 
 MojoGrimoire.Check.fitsRequirement 11137995717617212920
 
-MojoGrimoire.Check.preludeRequirement 11343156219543794581
+MojoGrimoire.Check.preludeRequirement 6527482260996551270
+
+MojoGrimoire.Check.preludeRequirement.preludeMethods 2312304404468128606
 
 MojoGrimoire.Check.unmetTrait 12586680189529407596
 

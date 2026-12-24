@@ -36,6 +36,12 @@ a call.
 
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
+MojoGrimoire.Comptime.withStrings 17695309885062924607
+
+MojoGrimoire.Comptime.unknownParams 7852413078255801564
+
+MojoGrimoire.Comptime.declaredClaims 3901373190655325335
+
 MojoGrimoire.Comptime.declaredConstants 10096530892992035157
 
 MojoGrimoire.Comptime.declaredPromises 4331371012323338093

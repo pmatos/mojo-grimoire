@@ -47,18 +47,6 @@ def use (r : Reader) (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
   | .uncaptured => erroneous sc (.notCaptured x)
   | .nested g => outside s!"the function `{g}`"
 
-/-- The callee that makes a value of the type `t`, with its arguments. -/
-def construct (t : Ty) (args : List Expr) : Expr :=
-  match t with
-  | .struct s => .call s args
-  | .list u => if args.isEmpty then .list t [] else .listInit u args
-  | .bool => .call "Bool" args
-  | .string => .call "String" args
-  | .num .bool => .call NumTy.bool.name args
-  | .num k => .call k.name args
-  | .listIter _ (.pointer ..) => .list t args
-  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
-
 /-- The initializers of the struct `s` as written, by their names in
 `Program.defaults` with their parameters: its fields for the one that
 `@fieldwise_init` gives. -/
@@ -92,7 +80,9 @@ def constructOpen (r : Reader) (sc : Scope) (s : Name) (brackets : List BracketA
     let params ← bindParams r sc s sig [] brackets (fun f => inferFrom sc given f >>= inferDefaults r init.1 init.2 [] args) (some (.noMatchingInit (.struct s)))
     let x ← requestStruct r s params
     pure (.call x (args ++ (← hiddenArgs (x ++ ".__init__"))))
-  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd)
+  -- The initializer that `Defaultable` gives the struct comes with the instance.
+  let derived := if args.isEmpty && derivesInit source sd then [("", [])] else []
+  firstOf (reject sc (.noMatchingInit (.struct s))) one (initParams sd ++ derived)
 
 /-- The functions of the program named `g`, each with its index and its
 signature in brackets. -/

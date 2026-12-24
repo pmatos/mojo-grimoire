@@ -18,7 +18,7 @@ def widen (a k : Name) : M Unit := do
   let i := st.out.structs.findIdx (·.name == a)
   let some sd := st.out.structs[i]? | return
   let bounds := sd.conformances ++ [k]
-  let wide := { boundedType st.out "" "" bounds with name := a }
+  let wide := { archetype st.out "" "" bounds with name := a }
   let methods := (boundMethods st.out a bounds)
   set { st with
     widened := (a, k) :: st.widened
@@ -61,7 +61,7 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
         let bounds ← boundsOf r sc p
         if p.bounds.isEmpty then addError (.invalidParameter p.name)
         let st ← get
-        let sd := boundedType st.out key p.name bounds
+        let sd := archetype st.out key p.name bounds
         let i := st.out.structs.length
         set { st with out := { st.out with
           markers := st.out.markers ++ boundMarkers st.out sd

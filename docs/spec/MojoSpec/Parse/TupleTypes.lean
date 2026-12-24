@@ -18,8 +18,8 @@ element, made in order. Its values are copied implicitly when those of
 every element are, and only by `.copy()` when some element is copied only
 so. One element that cannot be copied leaves the tuple without copies. A
 tuple can always be moved. `__len__` gives the number of elements. A tuple
-is written, compared for equality, ordered and hashed when all of its elements
-are.
+is written, compared for equality, ordered, hashed and made without arguments when
+all of its elements are.
 :::
 
 :::readable MojoGrimoire.Parse.tuplePart MojoGrimoire.Parse.tupleComparison MojoGrimoire.Parse.tupleEquality MojoGrimoire.Parse.tupleOrder
@@ -49,7 +49,7 @@ type before it has its name, `Atomic[T].m(…)` is a call of a method of that ty
 
 :::readable MojoGrimoire.Parse.programTuples MojoGrimoire.Parse.declareTuple MojoGrimoire.Parse.writtenTuples
 *Definition: the types of tuples of a program.* A program declares every
-type of tuples that it writes and that its literals have, the types of the
+type of tuples that it writes, also as a type argument of a call, and that its literals have, the types of the
 elements before the type that holds them. The section on the declarations
 that a body needs says how the literals' types are found.
 The types of optional values are declared with them, in the same rounds, and
@@ -57,7 +57,7 @@ so are those of vectors, and `Slice`, after the type of its parts.
 :::
 
 ```pins
-MojoGrimoire.Parse.tupleDecl 6399070215500657702
+MojoGrimoire.Parse.tupleDecl 447329769434500295
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
@@ -79,7 +79,7 @@ MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
-MojoGrimoire.Parse.programTuples 3764563751869752364
+MojoGrimoire.Parse.programTuples 16355769407874064325
 
 MojoGrimoire.Parse.declareTuple 2773255723350627250
 

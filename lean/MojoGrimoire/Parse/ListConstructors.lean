@@ -53,6 +53,16 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     some (.call (boundCallee (functionName "listMoved" [Print.tyText u])) values)
   | _, _, _ => some unfit
 
+/-- The array that `Array[E, n]()` makes, the call of `f` with no arguments: its
+elements are what `E()` makes. An `E` that is not `Defaultable` has no such
+array. The call stays as it is until the program declares the type `E`. -/
+def defaultArray (prog : Program) (f : Name) : Option Expr := do
+  guard (f.startsWith "Array[")
+  let [.array t n] ← appliedArguments prog (tupleName [f]) | none
+  guard ((Ty.structNames t).all fun s => (findStruct prog s).isSome)
+  pure (if conformsTo prog t "Defaultable" then .list (.array t n) (List.replicate n (construct t []))
+    else .call (noMatchName f) [])
+
 /-- The keywords of an array's constructors, other than `fill`. -/
 def arrayKeywords : List Name :=
   ["copy", "move", "uninitialized", "unsafe_assume_initialized", "__list_literal__"]
@@ -84,7 +94,7 @@ def bindNewList (prog : Program) (env : TyEnv) (f : Name) (t : Option Ty) (args 
     (findStruct prog f).isNone && (findFun prog f).isNone && (env.lookup f).isNone)
   let (names, values) := (args.map splitKeyword).unzip
   let typed := Thunk.mk fun _ => values.map (inferExpr prog env .unknown)
-  if let some e := filledArray prog env f names args typed then e else
+  if let some e := (if args.isEmpty then defaultArray prog f else filledArray prog env f names args typed) then e else
   if list then (env.newList prog t names values typed).getD (other args) else other args
 
 end MojoGrimoire.Parse

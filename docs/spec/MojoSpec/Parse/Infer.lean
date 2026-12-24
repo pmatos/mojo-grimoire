@@ -87,6 +87,7 @@ $`e` (`signatureTypesOf`). In that program it finds the origins in the types of 
 signature (`lowered`, `declaredOrigins`). It then (`supplied`) gives each
 declaration of a set of
 overloads a name of its own (`renameOverloads`), gives each struct the
+initializer that `Defaultable` derives (`supplyDefaultInits`) and the
 default bodies of the traits it declares, and each trait its parents'
 methods (`supplyTraitMethods`), supplies comparison
 methods from the declared traits (`supplyComparisons`) and infers inside
@@ -125,6 +126,7 @@ MojoGrimoire.Parse.parse 12017452527819454013
 MojoGrimoire.Parse.unlocated 7271762818729716733
 
 MojoGrimoire.Parse.supplied 13069366332078488350
+
 
 MojoGrimoire.Parse.inferDeclared 4788995530908262526
 

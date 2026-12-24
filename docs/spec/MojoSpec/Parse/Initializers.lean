@@ -34,6 +34,14 @@ parameter, an `Int` variable selects the synthesized initializer. With a
 the explicit initializer and a transfer selects the synthesized one.
 :::
 
+:::readable MojoGrimoire.Parse.derivesInit MojoGrimoire.Parse.underivedInit?
+*Definition: who gets an initializer from `Defaultable`.* A struct of the
+program that conforms to `Defaultable`, declares no initializer without
+parameters, and has none from `@fieldwise_init` either, as one without fields
+does. When the type of one of its fields is not `Defaultable`, nothing can make
+that field, and the construction $`S()` is an error, `violatedConstraint`.
+:::
+
 :::readable MojoGrimoire.Parse.implicitInit? MojoGrimoire.Parse.converted?
 *Rule: the initializer that converts.* A value of the type `T` converts to
 the struct `S` when an initializer of `S` declared `@implicit` takes a
@@ -51,6 +59,10 @@ MojoGrimoire.Parse.renameInits 5730559540645086259
 MojoGrimoire.Parse.withInits 8509172062395326244
 
 MojoGrimoire.Parse.initCandidates 236664251889591762
+
+MojoGrimoire.Parse.derivesInit 7093665985431544500
+
+MojoGrimoire.Parse.underivedInit? 1346913432449720867
 
 MojoGrimoire.Parse.implicitInit? 9489190089786814721
 

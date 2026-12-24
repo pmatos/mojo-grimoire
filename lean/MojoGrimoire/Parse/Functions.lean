@@ -142,7 +142,11 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       guard (conformsTo prog t "Absable")
       let (_, fd) ← declaredMethod prog (some t) "__abs__"
       callFor prog env f [t] rs fd.result
-  | "round", n => if number && n ≤ 2 then callFor prog env f ([t, .int].take n) rs t else none
+  | "round", n =>
+    if number && n ≤ 2 then callFor prog env f ([t, .int].take n) rs t else do
+      guard (n == 1 && conformsTo prog t "Roundable")
+      let (_, fd) ← declaredMethod prog (some t) "__round__"
+      callFor prog env f [t] rs fd.result
   | "divmod", 2 => do
     guard number
     callFor prog env f [t, t] rs (.struct (tupleName [Print.tyText t, Print.tyText t]))

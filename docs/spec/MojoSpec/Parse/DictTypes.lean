@@ -20,7 +20,8 @@ equality.
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It is never copied
 implicitly. The types of its pairs and of what its methods give are declared
-with it.
+with it. Whatever it holds, it is `Sized`, `Boolable`, `Defaultable` and
+`Iterable`.
 :::
 
 :::readable MojoGrimoire.Parse.setDecl MojoGrimoire.Parse.setLiteralDecl

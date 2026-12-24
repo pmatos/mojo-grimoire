@@ -119,13 +119,31 @@ def explicitCall (prog : Program) (e : Expr) : Expr :=
     | none => e
   | e => e
 
+/-- The expression that makes a value of the type `t` with the arguments `args`,
+as `t(…)` written in the program does. -/
+def construct (t : Ty) (args : List Expr) : Expr :=
+  match t with
+  | .struct s => if s == staticName then .call "StaticString" args else
+      if isTupleName s || isOptionalName s then .list t args else .call s args
+  | .list u => if args.isEmpty then .list t [] else .listInit u args
+  | .bool => .call "Bool" args
+  | .string => .call "String" args
+  | .noneType => .call "NoneType" args
+  | .num .bool => .call NumTy.bool.name args
+  | .num k => .call k.name args
+  | .listIter _ (.pointer ..) => .list t args
+  | t => if (t matches .array ..) && args.isEmpty || args.any fun e => (splitKeyword e).1.isSome
+      then .call (Print.tyText t) args else .list t args
+
 /-- The names of the types and calls in a declaration with the type
-names `σ` replaced: the construction of a type, the type arguments of
-an instance's name and the type that a static call `T.m(…)` names. -/
-def renameCall (σ : List (Name × String)) : Expr → Expr
+names `σ` replaced: the type arguments of
+an instance's name and the type that a static call `T.m(…)` names. The
+construction of a type is the call that `made` gives for its name. -/
+def renameCall (σ : List (Name × String)) (made : Name → Option (List Expr → Expr) := fun _ => none) :
+    Expr → Expr
   | .call f args =>
-    match σ.lookup f, decodeInstance f with
-    | some g, _ => .call g args
+    match (made f <|> (σ.lookup f).map .call), decodeInstance f with
+    | some make, _ => make args
     | none, some (g, as) => .call (instanceName g (as.map (renameTypes σ [] ·.toList))) args
     | none, none => .call f args
   | .method (.var t) m args => .method (.var ((σ.lookup t).getD t)) m args
@@ -153,15 +171,21 @@ def boundMethods (prog : Program) (a : Name) (bs : List Name) : List FunDecl :=
     !fromTraits.any (·.name == fd.name)
 
 /-- The archetype of the type parameter `t` of the generic function `g`,
-with the bounds `bs`, whose static methods are its traits'. -/
+with the bounds `bs`, whose static methods are its traits'. `Defaultable`
+gives it an initializer that takes nothing, and `TrivialRegisterPassable` a
+copy without a call. -/
 def archetype (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let a := archetypeName g t
   let names := boundNames prog (prog.structs.length + 1) bs
   let ms := boundMethods prog a bs
-  { name := a, fields := [], fieldwiseInit := false, init := none, deinit := none,
-    copying := if names.contains "ImplicitlyCopyable" then .implicit
+  { name := a, fields := [], fieldwiseInit := false, deinit := none
+    init := if !names.contains "Defaultable" then none else
+      some ⟨"__init__", [⟨.out, "self", .struct a⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩
+    copying := if names.contains "ImplicitlyCopyable" || names.contains "TrivialRegisterPassable" then .implicit
       else if names.contains "Copyable" then .explicit else .none,
-    methods := ms, conformances := bs, archetype := true, required := ms.map (·.name),
+    -- What it inherits shows only in the initializer that moves a value.
+    methods := ms, conformances := if names.contains "Movable" then (bs ++ ["Movable"]).eraseDups else bs,
+    archetype := true, required := ms.map (·.name),
     statics := (prog.structs.filter fun sd => sd.trait && names.contains sd.name).flatMap (·.statics) }
 
 /-- The markers of the methods of the archetype `a`, each those of the
@@ -234,7 +258,7 @@ def instanceOf (prog : Program) (f : Name) : Option FunDecl := do
   let tys ← args.mapM fun a => (typeArgTy prog a).toOption
   let arch := tps.map (archetypeName g ·.1)
   let σ := arch.zip tys
-  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args)
+  let call := markVia prog (args.zip arch) ∘ renameCall (arch.zip args) fun a => (σ.lookup a).map construct
   pure { FunDecl.mapIn (Ty.substStructs σ) call fd with name := f }
 
 mutual
