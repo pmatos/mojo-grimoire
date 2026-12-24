@@ -1,0 +1,8 @@
+{"template": "whole.template", "cases": [
+{"name": "bo_abs_float_only", "statements": ["from std.math import sqrt\n\n\ndef f[dt: DType](x: Scalar[dt]) -> Scalar[dt]:\n    return sqrt(x)\n\n\ndef main():\n    print(f(4.0), f(Float32(2)))"], "outcome": "finished", "stdout": ["2.0 1.4142135"]},
+{"name": "bo_isnan", "statements": ["from std.math import isnan\n\n\ndef f[dt: DType](x: Scalar[dt]) -> Bool:\n    return isnan(x)\n\n\ndef main():\n    print(f(0.5), f(3))"], "outcome": "finished", "stdout": ["False False"]},
+{"name": "bo_size", "statements": ["from std.sys import size_of\n\n\ndef f[dt: DType]() -> Int:\n    return size_of[Scalar[dt]]()\n\n\ndef main():\n    print(f[DType.int8](), f[DType.float64]())"], "outcome": "finished", "stdout": ["1 8"]},
+{"name": "bo_sqrt_int", "statements": ["from std.math import sqrt\n\n\ndef f[dt: DType](x: Scalar[dt]) -> Scalar[dt]:\n    return sqrt(x)\n\n\ndef main():\n    print(f(4))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "bo_sqrt_where", "statements": ["from std.math import sqrt\n\n\ndef f[dt: DType](x: Scalar[dt]) -> Scalar[dt] where dt.is_floating_point():\n    return sqrt(x)\n\n\ndef main():\n    print(f(4.0), f(Float32(2)))"], "outcome": "finished", "stdout": ["2.0 1.4142135"]},
+{"name": "dt_size", "statements": ["from std.sys import size_of, bit_width_of\n\n\ndef main():\n    print(size_of[DType.int8](), size_of[DType.float64](), bit_width_of[DType.int16]())"], "outcome": "finished", "stdout": ["1 8 16"]}
+]}
