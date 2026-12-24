@@ -53,9 +53,10 @@ stand before the arguments of an initializer, as in `Pointer[T](to=x)`, and
 nowhere else.
 :::
 
-:::readable MojoGrimoire.Parse.heldParams MojoGrimoire.Parse.heldStructsOf
+:::readable MojoGrimoire.Parse.bracketParts MojoGrimoire.Parse.heldSlots MojoGrimoire.Parse.heldStructsOf (pin := MojoGrimoire.Parse.HeldSlot)
 *Definition: structs with origin parameters.* A struct takes origins in the same
-forms as a function, `struct V[o: Origin, q: MutOrigin]`. A type can name the
+forms as a function, `struct V[o: Origin, q: MutOrigin]`, in any order with
+parameters that are types or values, `struct V[T: Copyable, o: Origin, n: Int]`. A type can name the
 struct before its declaration.
 :::
 
@@ -72,12 +73,14 @@ origin to a parameter $`o` with the bound `Origin` or `MutOrigin`, only to one w
 the bound `ImmOrigin`.
 :::
 
-:::readable MojoGrimoire.Parse.heldArgs MojoGrimoire.Parse.heldType? MojoGrimoire.Parse.selfType
+:::readable MojoGrimoire.Parse.HeldArgs MojoGrimoire.Parse.heldArgs MojoGrimoire.Parse.heldType? MojoGrimoire.Parse.selfType
 *Definition: the arguments of such a struct.* In brackets after its name, a
-struct takes one origin for each origin parameter, by position or by name.
+struct takes one origin for each origin parameter, by position or by name, among
+the arguments for its other parameters.
 An argument `_` leaves its origin to the value, and `...` leaves all that
-follow. `V` alone leaves all origins to the value. In the struct, `Self` has the
-struct's own origins.
+follow. `V` alone leaves all of them to the value. In a type, brackets that leave out an
+origin with no `...` are `arityMismatch`. In a call, `V[Int](x)`, the arguments give what the
+brackets leave out. In the struct, `Self` has the struct's own origins.
 :::
 
 ```pins
@@ -101,17 +104,13 @@ MojoGrimoire.Parse.pointerArgs 11899159192229463895
 
 MojoGrimoire.Parse.pointerApplied 17946473749394083565
 
-MojoGrimoire.Parse.heldParams 657706064663980295
-
-MojoGrimoire.Parse.heldStructsOf 12732780590238739026
-
 MojoGrimoire.Parse.originName 17573715768976728691
 
 MojoGrimoire.Parse.paramOrigin 1950707357318502442
 
-MojoGrimoire.Parse.heldArgs 4051319398425512067
+MojoGrimoire.Parse.heldArgs 10630780740317638693
 
-MojoGrimoire.Parse.heldType? 2680732381385993218
+MojoGrimoire.Parse.heldType? 17631497551032622684
 
 MojoGrimoire.Parse.selfType 9597787737876792744
 
@@ -120,4 +119,14 @@ MojoGrimoire.Parse.namedByParam 7969316138050396847
 MojoGrimoire.Parse.typedSpan 10534331818392372070
 
 MojoGrimoire.Parse.viewApplied 13923033560290463498
+
+MojoGrimoire.Parse.HeldArgs 3297717899260162859
+
+MojoGrimoire.Parse.bracketParts 8222248803132596275
+
+MojoGrimoire.Parse.heldSlots 15381476749665953923
+
+MojoGrimoire.Parse.heldStructsOf 9179219115819924576
+
+MojoGrimoire.Parse.HeldSlot 18408940516497586642
 ```

@@ -206,7 +206,9 @@ def exprText (ctx : Nat) : Expr → String
     parenIf (ctx > binOpPrec op) (exprText l a ++ " " ++ binOpText op ++ " " ++ exprText r b)
   -- Before inference only a literal leaves the type unknown.
   | .list .unknown es => "[" ++ argsText es ++ "]"
-  | .list t@(.struct _) [.call _ args] => tyText t ++ "(" ++ argsText args ++ ")"
+  | .list t@(.struct s) [.call _ args] =>
+    -- Brackets that leave all open tell the type from a call of the struct (#1822).
+    tyText t ++ (if (heldParts s).2.isEmpty || (tyText t).endsWith "]" then "" else "[...]") ++ "(" ++ argsText args ++ ")"
   | .list t es => tyText t ++ "(" ++ argsText es ++ ")"
   | .listInit t args => "List[" ++ tyText t ++ "](" ++ argsText args ++ ")"
   | .withDrops e _ _ _ => exprText ctx e

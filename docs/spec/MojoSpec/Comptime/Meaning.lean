@@ -45,7 +45,8 @@ be copied.
 type, the traits or the declaration that it names, or else its value. A type
 may name constants and parameters: `List[T]`, `Array[Int, 2 * n]`, `Self.T`. A
 struct with parameters needs them all in a type, but the type of an initialized
-variable, `var b: Box = Box(1)`, may leave them out.
+variable, `var b: Box = Box(1)`, may leave them out. The origins of a struct are kept as
+written, beside the instance that its other arguments choose.
 :::
 
 ```pins
@@ -73,7 +74,7 @@ MojoGrimoire.Comptime.knownStep 5665861325486118787
 
 MojoGrimoire.Comptime.meaningStep 10763275435655861045
 
-MojoGrimoire.Comptime.tyStep 13508982646462795538
+MojoGrimoire.Comptime.tyStep 11669401483098528024
 
 MojoGrimoire.Comptime.runsDestructor 5611597257370822122
 ```

@@ -92,7 +92,8 @@ def elabStmtLive (ctx : Ctx) (s : Stmt) (after : List Place) : List Place × Lis
     let e' := elabExpr ctx true e after
     rest (.expr e'.out) (e'.dropped ++ consumedIn ctx e)
   | .discard e =>
-    let e' := elabExpr ctx false e after
+    -- What the pointers in the value point to outlives its destructor (#1822).
+    let e' := elabExpr ctx (!(pointedBy ctx.prog ctx.sl ctx.env e).isEmpty) e after
     rest (.discard e'.out) (e'.dropped ++ consumedIn ctx e)
   | .print args =>
     let args' := elabPrintArgs ctx args after

@@ -139,11 +139,23 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)
 
+/-- The struct `sd`, whose members name the type of a value of it by `Self`: with
+the struct's name, the origins alone would leave its other parameters open. -/
+def selfNamed (prog : Program) (sd : StructDecl) : StructDecl :=
+  let os := structOrigins prog sd.name
+  if os.isEmpty then sd else
+  let own := heldName sd.name <| os.map fun p =>
+    let o := openRoot ("Self." ++ p.name)
+    ((originBound? ("Self." ++ p.name) p.bounds).getD .inferred, .parts [⟨o, []⟩])
+  let named := FunDecl.mapIn (Ty.renameStruct own "Self") id
+  { sd with init := sd.init.map named, methods := sd.methods.map named, replacedInits := sd.replacedInits.map named }
+
 /-- The text of a program: its imports and its declarations in the order of
 `Program.declOrder`, a blank line between two, and a line break at the end. A
 constant stands where the program records it. -/
 def _root_.MojoGrimoire.Core.Program.print (prog : Program) : String :=
   let prog := withOriginParams prog
+  let prog := { prog with structs := prog.structs.map (selfNamed prog) }
   let text : Decl → List String
     | .func i => (prog.funs[i]?).toList.flatMap fun fd =>
       let earlier := earlierNamed prog.funs i

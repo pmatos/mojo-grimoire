@@ -279,6 +279,13 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
+    -- The origins of a struct are no parameters of the copy (#1822).
+    if let (b, o :: os) := heldParts s then
+      if let some x := ownCopy? (← get) sc b (o :: os) then return .struct (heldName x (o :: os))
+      return ← match ← r.ty sc (.struct b) with
+        -- A mark of an error (`marked`) is no struct.
+        | .struct x => pure (.struct (if x.startsWith "$" then x else heldName x (o :: os)))
+        | t => pure t
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)

@@ -28,7 +28,7 @@ build. Any other program stays as it is.
 *Rule: parameters that a signature leaves out.* `def f(b: Box)`, where `Box`
 has parameters, is a function with parameters of its own, one for each of
 `Box`, which only the argument gives. So is `def f(x: Some[K])`, with one type
-parameter that `K` bounds. No call can give such a parameter in brackets.
+parameter that `K` bounds. The origins that a type names, `v: V[Int, o]`, stay in it. No call can give such a parameter in brackets.
 :::
 
 :::readable MojoGrimoire.Comptime.plainTrait MojoGrimoire.Comptime.withDefaults MojoGrimoire.Comptime.requestExported MojoGrimoire.Comptime.reached
@@ -56,7 +56,7 @@ MojoGrimoire.Comptime.takesSome 9081133294777348782
 
 MojoGrimoire.Comptime.isStaticMethod 18039963293428795434
 
-MojoGrimoire.Comptime.openedParams 16511776607644890313
+MojoGrimoire.Comptime.openedParams 533984268766442064
 
 MojoGrimoire.Comptime.openedDecls 7991054143555436664
 

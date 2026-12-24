@@ -10,9 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
+:::readable MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
-the one that a variable declared `var N = e` in the same place has. It
+the one that a variable declared `var N = e` in the same place has, and that of a view is
+the view's own. It
 depends on the signatures of the other declarations, not on their bodies.
 :::
 
@@ -33,8 +34,6 @@ runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.valueName 13692197117796397034
 
 MojoGrimoire.Comptime.Stmt.valueDecl 9632033545973930017
 

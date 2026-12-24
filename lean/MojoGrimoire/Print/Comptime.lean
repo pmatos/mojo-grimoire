@@ -111,7 +111,8 @@ def withOriginParams (prog : Program) : Program :=
     let os := structOrigins prog sd.name
     if os.isEmpty then none else
       let sig := signatureOf prog sd.name
-      some (sd.name, { sig with params := os ++ sig.params })
+      let (inferred, rest) := sig.params.partition (·.kind == .inferred)
+      some (sd.name, { sig with params := inferred ++ os ++ rest })
   { prog with signatures := named none prog.funs ++ methods ++ structs ++ prog.signatures }
 
 /-- The texts of the constants of `owner` that stand after exactly `k`

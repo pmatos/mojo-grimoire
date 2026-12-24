@@ -22,9 +22,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Parse
 
-/-- The variable that holds the value asked for. -/
-def valueName : Name := "$value"
-
 mutual
 /-- The declaration of `valueName` in a statement: its type and what
 initializes it. -/

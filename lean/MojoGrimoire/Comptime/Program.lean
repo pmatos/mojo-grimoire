@@ -74,12 +74,13 @@ def openedParams (p : Program) (fd : FunDecl) (sig : CtSig) : FunDecl × CtSig :
     | .struct s =>
       if let some bounds := someBounds? s then
         (ps ++ [{ a with ty := .struct s!"_{k}_Some" }], qs ++ [{ kind := .inferred, name := s!"_{k}_Some", bounds }]) else
+      let (s, os) := heldParts s
       match p.structs.any (·.name == s), signature? p s with
       | true, some own =>
         let name (x : Name) := s!"_{k}_{x}"
         let new := own.params.map fun q => { q with name := name q.name, kind := CtKind.inferred, default := none }
-        let args := own.params.map fun q => (if q.kind == .keyword then q.name ++ "=" else "") ++ name q.name
-        (ps ++ [{ a with ty := .struct (instanceName s args) }], qs ++ new)
+        let args := own.params.map fun q => (if q.kind == .keyword || q.kind == .inferred then q.name ++ "=" else "") ++ name q.name
+        (ps ++ [{ a with ty := .struct (heldName (instanceName s args) os) }], qs ++ new)
       | _, _ => (ps ++ [a], qs)
     | _ => (ps ++ [a], qs)
   let (ps, qs) := fd.params.zipIdx.foldl step ([], [])

@@ -143,7 +143,7 @@ MojoGrimoire.Parse.memberEnd 7473701068562182479
 
 MojoGrimoire.Parse.members 5254124237005418654
 
-MojoGrimoire.Parse.structDecl 14217048371083610680
+MojoGrimoire.Parse.structDecl 8573133689528951024
 
 MojoGrimoire.Parse.emptyBody 8647727197620823249
 

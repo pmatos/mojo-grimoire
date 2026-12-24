@@ -176,8 +176,9 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
-  let own := (((← get).heldStructs.lookup s).getD []).map fun (o, k) => ("Self." ++ o, k)
-  let params := if own.isEmpty then params else []
+  let slots := ((← get).heldStructs.lookup s).getD []
+  let own := slots.filterMap fun p => p.kind.map ("Self." ++ p.name, ·)
+  let params := if own.isEmpty then params else params.filter fun p => slots.any fun q => q.name == p.name && q.kind.isNone
   modify fun st => { st with ownStruct := s, ownOrigins := own, originParams := own, markers := st.markers ++
     if own.isEmpty then [] else [(s, { refs := own.map fun (o, k) => (o, [paramPlace o k]) })] }
   addSignature s { params, claims := ← ctClaims fuel }

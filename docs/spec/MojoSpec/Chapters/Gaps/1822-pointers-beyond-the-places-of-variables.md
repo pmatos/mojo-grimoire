@@ -17,8 +17,9 @@ types and origins, and when they are valid. It has none of these
   origin.
 - The types `OwnedPointer` and `ArcPointer`.
 - A pointer in a tuple or in an optional value.
-- A struct that takes an origin among other parameters, `struct V[o: Origin, n: Int]`, and a static method
-  that is called with the origins, `V[origin_of(x)].make(x)`.
+- A static method that is called with the origins of its struct, `V[origin_of(x)].make(x)`.
+- A type of a struct that names some of its parameters, some of them origins, and leaves the
+  rest open with `...`, as in `V[n=3, ...]`.
 - A pointer, or a struct that holds one, as the argument for a type parameter,
   as in `f(p)` with `def f[T: Copyable](x: T)`.
 - A pointer with an origin of any value, such as `MutAnyOrigin`, in a function

@@ -44,6 +44,18 @@ has a slot of its own, and what it points to is kept under a second name
 Rejected: a list of arguments in `Ty.struct`. It would change about 290 places,
 nearly all of which have no use for it.
 
+## An origin beside a type or a value
+
+In `struct V[T: Copyable, o: Origin]` the two kinds of parameter go different
+ways. A type or a value chooses a copy of the struct, as compile-time code does
+([semantics-compile-time.md](semantics-compile-time.md)): `V__v1` for `Int`. An origin is
+no part of the choice, and stays in the name of the type after the copy's:
+`V__v1` with `origin_of(a)`. So neither pass has to know the parameters of the other, and two
+values that differ only in what they point to share their methods.
+
+Rejected: a copy for each origin. An origin names variables of the caller, which
+the copy cannot see, and a value may point to `a` or `b`.
+
 ## A view in a field
 
 The type of a view has no origin in the model: a variable that holds a view is an

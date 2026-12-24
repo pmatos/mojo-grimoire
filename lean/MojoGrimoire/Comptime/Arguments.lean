@@ -45,12 +45,16 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
   | n + 1, p, u, f => match p, u with
     | .list p, .list u => matchTy st n p u f
     | .array p k, .array u k' => if k == k' then matchTy st n p u f else f
+    | .listIter p _, .listIter u _ => matchTy st n p u f
+    -- A list or an array converts to a view of its elements.
+    | .listIter p (.view _), .list u | .listIter p (.view _), .array u _
+    | .listIter p (.held ..), .list u | .listIter p (.held ..), .array u _ => matchTy st n p u f
     | .struct s, u =>
       if f.names.contains (paramName s) then f.add (paramName s) (.type (settledTy u)) else
-      match nameParts s, u with
+      match nameParts (heldStruct s), u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
-      | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
+      | some (h, [.brackets args]), .struct i => match st.structs.lookup (heldStruct i) with
         | some (s, params) =>
           if s != h then f else
           let ps := ((signature? st.source s).getD {}).params

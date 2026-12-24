@@ -131,6 +131,15 @@ def sameType (t u : Ty) (equal : Bool) : M Expr := do
   let e ← symbolFor (.other (if a ≤ b then s!"{a} is {b}" else s!"{b} is {a}")) .bool
   pure (if equal then e else .unary .not e)
 
+/-- The copy of the struct `s` that is `Self` in the scope `sc`, when the origins
+`os` are those of `Self` there: the type of a receiver and `Self` name it with
+no other argument (#1822). -/
+def ownCopy? (st : State) (sc : Scope) (s : Name) (os : List HeldOrigin) : Option Name := do
+  let .type (.struct x) ← sc.names.lookup "Self" | none
+  let (b, _) ← st.structs.lookup x
+  guard (b == s && os.all fun (_, o) => o.places.any fun p => (originName? p.root).any (·.startsWith "Self."))
+  return x
+
 /-- One step of the reading of an expression. -/
 def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
   match e with
@@ -153,6 +162,15 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       if let some (.type t) ← typeOrTraits? r sc a then
         if let some (.type u) ← typeOrTraits? r sc b then return ← sameType t u (op == .eq)
     pure (.binary op (← r.expr sc a) (← r.expr sc b))
+  | .list t@(.struct s) [.call f args] =>
+    let (b, os) := heldParts s
+    if os.isEmpty || b != f then return .list (← r.ty sc t) [← r.expr sc (.call f args)]
+    if let some x := ownCopy? (← get) sc b os then
+      return .list (.struct (heldName x os)) [.call x (← args.mapM (r.expr sc))]
+    -- The brackets that the call leaves open get their values from its arguments.
+    match ← r.expr sc (.call f args) with
+    | .call x args => pure (.list (.struct (heldName x os)) [.call x args])
+    | e => pure (.list (← r.ty sc t) [e])
   | .list t es => pure (.list (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .listInit t es => pure (.listInit (← r.ty sc t) (← es.mapM (r.expr sc)))
   | .callValue t c args =>

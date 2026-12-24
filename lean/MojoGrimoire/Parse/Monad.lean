@@ -16,6 +16,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
+/-- A parameter in the brackets of a struct that has origin parameters: its
+name, what a pointer with it may do when it is an origin, and how its argument
+is given. -/
+structure HeldSlot where
+  name : Name
+  kind : Option PointerKind
+  place : CtKind
+
 /-- A function as declared: the struct whose member it is, if any, the line
 of its `def`, the function, and whether it declares `raises`, which the
 program of the core calculus does not record. A second `__init__` or
@@ -89,9 +97,9 @@ structure PState where
   /-- The parameters `ref [o] x: T` of each origin parameter `o` of the function
   being read that no pointer among its parameters has (#1822). -/
   sharedParams : List (Name × List Name) := []
-  /-- The structs of the file that have origin parameters and no others, each
-  with its parameters and what a pointer with each may do (`heldStructsOf`). -/
-  heldStructs : List (Name × List (Name × PointerKind)) := []
+  /-- The structs of the file that have origin parameters, each with all its
+  parameters (`heldStructsOf`). -/
+  heldStructs : List (Name × List HeldSlot) := []
   /-- The origin parameters of the struct being read, each as `Self.o`. -/
   ownOrigins : List (Name × PointerKind) := []
   /-- The struct being read, if it has origin parameters. -/

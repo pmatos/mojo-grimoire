@@ -132,7 +132,8 @@ explicit statements, blocks and bodies.
   that the operation at the top of the value last uses is
   `elabAssign`'s. The operation at the top of $`\_ = e` is
   made explicit as a nested one, so it destroys what it last uses, and the discarded value dies
-  after those, as in Mojo; so is the value of the typed discard
+  after those, as in Mojo, but what a pointer or a view in the value points to
+  outlives it; so is the value of the typed discard
   $`\_ : t = e`, which declares no slot;
 - the test of an `if` is made explicit with the slots live at the start of
   either branch live after it, and each branch starts with the drops of
@@ -274,7 +275,7 @@ MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
 MojoGrimoire.Elab.elabFun 7957293287398864064
 
-MojoGrimoire.Elab.elabStmtLive 9940374713533747349
+MojoGrimoire.Elab.elabStmtLive 4615154685237538763
 
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782

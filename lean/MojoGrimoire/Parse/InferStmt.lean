@@ -42,6 +42,10 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- The variable that holds a value of which the compile-time pass asks the
+type (`MojoGrimoire.Comptime.typeWhere`). -/
+def valueName : Name := "$value"
+
 /-- Infers inside the expression `e`, expected to have the type `exp`, that
 a `ref` binds or a function that returns a reference returns. A subscript
 of a user struct stays a place. A range subscript gives a fresh value. -/
@@ -113,7 +117,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
-      if borrowedIterator t' then
+      if borrowedIterator t' && x != valueName then
         let e := iteratorOrigin false e
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed

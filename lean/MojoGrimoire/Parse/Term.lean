@@ -33,7 +33,7 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.call ..) | .expr e@(.method ..) | .expr e@(.copy ..) | .expr e@(.str _) => callPlace e
   | .expr e@(.unary ..) => if member then callPlace e else fail message
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
-  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
+  | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) | .expr e@(.list (.struct _) [.call ..]) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
   | .expr _ => fail message
 

@@ -188,6 +188,22 @@ or a reference may point into, and is a part of its type:
 13. **`Span[T](x)`** is `Span(x)` with the type of the elements written, which converts
     the elements of a literal (`se_*`). `MutSpan[T](x)` needs an `x` that may change. Any misfit
     is `noMatchingInit`.
+14. **Structs that take an origin beside a type or a value**, `struct V[T: Copyable, o: Origin]`
+    and `struct W[n: Int, o: Origin]` (`mx_*`, `mn_*`, `mo_*`). Rules 9 to 11 hold for the origins, and
+    the rules of `generic-structs/` for the others, in any order of the two.
+    - An initializer finds every parameter from its arguments: `V(Pointer(to=a))` is
+      `V[Int, origin_of(a)]` for an `Int` in `a` (`mx_p*_inf`). A list converts to the view that a
+      parameter takes, `V([1, 2])` (`mo_ii_*`). Brackets in a call may give some of them, by position or
+      name, `V[Int](p)`, `V[_, 2](p)`, `W[n=2](p)` (`mx_p*_one`, `mo_nm_*`).
+    - In a type, brackets name every parameter that has no default value and that is not before `//`; else it is
+      `arityMismatch` (`mo_na_c`). `_` leaves one to the value and `...` all the rest. The name alone, as the type of
+      a parameter, leaves out all.
+    - The result of a function names all, also those before `//`: `-> V[origin_of(x)]` with
+      `T` before `//` is `invalidType` (`mx_pti_mk`, `mo_im_ti`).
+    - An argument of another type or value is another type: `V[String, origin_of(a)]` takes no
+      `V[Int, origin_of(a)]`, nor `W[2, _]` a `W[3, _]` (`mx_*_annwrong`, `mx_n*_parwrong`).
+    - A function `f[T: Copyable](v: V[T, _])` finds `T` from `v` (`mx_*_gen`).
+    - In `_ = V(Pointer(to=a), x)` the struct is destroyed before `a` (`mn_li_b`).
 
 ## Not recorded
 
@@ -225,6 +241,9 @@ under `pointers/`.
   fieldwise initializer, `txo` with its own, `tg` in functions.
 - `lo_`: loops, by the type of the list, the reference that stands before the loop, and what
   the loop does. `se_`: `Span[T](x)`.
+- `mx_`, `mn_`, `mo_`: structs with an origin beside another parameter. The letters after
+  `mx_p`, `mx_s` (a pointer or a view) and `mx_n` (a value) give the order: `to` is `[T, o]`,
+  `ti` has `T` before `//`, and `mt`, `tu` and `tr` have `Origin[mut=m]`, `MutOrigin` and `ImmOrigin`.
 - `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
   program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and

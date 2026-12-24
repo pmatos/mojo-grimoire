@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Tuple
-import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Parse.Brackets
 import MojoGrimoire.Check.PointerTypes
 
 /-!
@@ -48,32 +48,46 @@ def mutBound? (o : Name) (t : Ty) : Option (PointerKind × Option Name) :=
     | m => if Name.isIdentifier m then some (.same [openRoot o], some m) else none
   | _ => none
 
-/-- The origin parameters among the tokens `toks` of the parameters in brackets
-of a struct, up to its `]`, each with what a pointer with it may do; none when
-one is no origin parameter. The parameter `m` of
-`[m: Bool, //, o: Origin[mut=m]]` goes with its origin. -/
-def heldParams (toks : List Tok) (muts : List Name) : Nat → Option (List (Name × PointerKind))
-  | 0 => none
-  | fuel + 1 =>
-    let own (o : Name) := "Self." ++ o
-    let more (rest : List Tok) (p : Name × PointerKind) := match rest with
-      | .sym "]" :: _ => some [p]
-      | .sym "," :: rest => (heldParams rest muts fuel).map (p :: ·)
-      | _ => none
-    match toks with
-    | .ident m :: .sym ":" :: .ident "Bool" :: .sym "," :: .sym "//" :: .sym "," :: rest =>
-      heldParams rest (m :: muts) fuel
-    | .ident o :: .sym ":" :: .ident "Origin" :: .sym "[" :: .ident "mut" :: .sym "=" :: .ident m :: .sym "]" :: rest =>
-      if m == "True" then more rest (o, .changing) else if m == "False" then more rest (o, .reading)
-      else if muts.contains m then more rest (o, .same [openRoot (own o)]) else none
-    | .ident o :: .sym ":" :: .ident b :: rest => (originBound? (own o) [b]).bind fun k => more rest (o, k)
-    | _ => none
+/-- The tokens `toks` up to the `]` that ends them, parted at the commas outside
+other brackets, where `part` is the part so far, the last token first, and
+`depth` the number of open brackets in it. -/
+def bracketParts (part : List Tok) (depth : Nat) : List Tok → Option (List (List Tok))
+  | [] => none
+  | t :: ts =>
+    if depth == 0 && t == .sym "]" then some [part.reverse]
+    else if depth == 0 && t == .sym "," then (bracketParts [] 0 ts).map (part.reverse :: ·)
+    else bracketParts (t :: part) (if [.sym "[", .sym "("].contains t then depth + 1
+      else if [.sym "]", .sym ")"].contains t then depth - 1 else depth) ts
 
-/-- The structs that the tokens `toks` declare with origin parameters and no
-others, `struct V[o: Origin]`. A type may name one before its declaration. -/
-def heldStructsOf : List Tok → List (Name × List (Name × PointerKind))
+/-- The parameters of a struct whose brackets hold the parts `parts`, each with
+what a pointer with it may do when it is an origin. The parameter `m` of
+`[m: Bool, //, o: Origin[mut=m]]` goes with its origin. -/
+def heldSlots (parts : List (List Tok)) : List HeldSlot :=
+  let muts := parts.filterMap fun
+    | [.ident _, .sym ":", .ident "Origin", .sym "[", .ident "mut", .sym "=", .ident m, .sym "]"] => some m
+    | _ => none
+  let step (slots : List HeldSlot) (part : List Tok) : List HeldSlot :=
+    let place := if slots.any (·.name == "*") then CtKind.keyword else .either
+    match part with
+    | [.sym "//"] => slots.map fun p => { p with place := .inferred }
+    | [.sym "*"] => slots ++ [⟨"*", none, .keyword⟩]
+    | [.ident o, .sym ":", .ident "Origin", .sym "[", .ident "mut", .sym "=", .ident m, .sym "]"] =>
+      let kind := if m == "True" then .changing else if m == "False" then .reading else .same [openRoot ("Self." ++ o)]
+      slots ++ [⟨o, some kind, place⟩]
+    | [.ident x, .sym ":", .ident b] =>
+      if b == "Bool" && muts.contains x then slots else slots ++ [⟨x, originBound? ("Self." ++ x) [b], place⟩]
+    | .sym "*" :: .ident x :: _ => slots ++ [⟨x, none, .variadic⟩]
+    | .ident x :: _ => slots ++ [⟨x, none, place⟩]
+    | _ => slots
+  (parts.foldl step []).filter (·.name != "*")
+
+/-- The structs that the tokens `toks` declare with origin parameters,
+`struct V[T: Copyable, o: Origin]`, with all their parameters. A type may name
+one before its declaration. -/
+def heldStructsOf : List Tok → List (Name × List HeldSlot)
   | .ident "struct" :: .ident s :: .sym "[" :: rest =>
-    ((heldParams rest [] rest.length).map (s, ·)).toList ++ heldStructsOf rest
+    let slots := ((bracketParts [] 0 rest).map heldSlots).getD []
+    (if slots.any (·.kind.isSome) then [(s, slots)] else []) ++ heldStructsOf rest
   | _ :: rest => heldStructsOf rest
   | [] => []
 
@@ -204,38 +218,67 @@ def pointerArgs (written : PointerKind) (inner : P Ty) (fuel : Nat) : P (Ty × O
   expectSym "]"
   return (t, some (.listIter t (.pointer (if written == .inferred then kind else written) o)))
 
-/-- Reads the origins of a struct with the origin parameters `os`, after its
-`[` and up to its `]`, after those `read`: in their order, or by name,
-`o=origin_of(a)`. `...` leaves the rest open, as leaving them out does. -/
-def heldArgs (os : List (Name × PointerKind)) (fuel : Nat) (read : List (Name × HeldOrigin)) :
-    Nat → P (List (Name × HeldOrigin))
+/-- What the brackets after the name of a struct with origin parameters give:
+its origins, by the names of their parameters, and the texts of the other
+arguments, in their order (`bracketText`). -/
+structure HeldArgs where
+  origins : List (Name × HeldOrigin) := []
+  others : List String := []
+  /-- Whether `...` leaves the rest open. -/
+  rest : Bool := false
+
+/-- Reads the arguments of a struct with the parameters `slots`, after its `[`
+and up to its `]`, after those `read`, of which `count` had no name: in their
+order, or by name, `o=origin_of(a)`. `...` leaves the rest open, as leaving
+them out does. A struct whose parameters are all origins takes all of them. -/
+def heldArgs (slots : List HeldSlot) (value : P Expr) (type : P Ty) (fuel : Nat) (read : HeldArgs) (count : Nat) :
+    Nat → P HeldArgs
   | 0 => fail "an origin too many"
   | n + 1 => do
-    if read.isEmpty && (← acceptSym "]") then return read
+    if count == 0 && read.origins.isEmpty && read.others.isEmpty && (← acceptSym "]") then return read
     if ← acceptSym "..." then
       expectSym "]"
-      return read
-    let name? ← match (← peek), (← peek2) with
-      | some (.ident x), some (.sym "=") => do
-        let _ ← next
-        let _ ← next
-        pure (os.find? (·.1 == x))
-      | _, _ => pure os[read.length]?
-    let some (x, k) := name? | fail "an origin for no parameter"
-    let (l, o) ← pointerOrigin fuel
-    let read := read ++ [(x, if k matches .same _ then l else k, o)]
-    if ← acceptSym "," then heldArgs os fuel read n else
+      return { read with rest := true }
+    let before := (← get).toks
+    let (slot?, named) ← match (← peek), (← peek2) with
+      | some (.ident x), some (.sym "=") => pure (slots.find? (·.name == x), true)
+      | _, _ => pure ((slots.filter (·.place == .either))[count]?, false)
+    let some slot := slot? | fail "an argument in brackets for no parameter"
+    let read ← match slot.kind with
+      | some k => do
+        if named then
+          let _ ← next
+          let _ ← next
+        let (l, o) ← pointerOrigin fuel
+        pure { read with origins := read.origins ++ [(slot.name, if k matches .same _ then l else k, o)] }
+      | none => do
+        let _ ← bracketArg value type
+        let taken := (before.take (before.length - (← get).toks.length)).map (·.tok)
+        pure { read with others := read.others ++ [spell none (← spelledNames taken)] }
+    if ← acceptSym "," then heldArgs slots value type fuel read (if named then count else count + 1) n else
       expectSym "]"
-      if read.length < os.length then fail "a struct with an origin parameter left out"
+      if slots.all (·.kind.isSome) && read.origins.length < slots.length then
+        fail "a struct with an origin parameter left out"
       return read
 
-/-- Reads the type of a value of the struct `s`, which has the origin
-parameters `os`, after its name: `V[o]`, or `V`, which leaves the origins to
-the value. -/
-def heldType? (s : Name) (os : List (Name × PointerKind)) (fuel : Nat) : P Ty := do
-  let given ← if ← acceptSym "[" then heldArgs os fuel [] (os.length + 2) else pure []
-  return .struct (heldName s (os.map fun (x, k) =>
-    (given.lookup x).getD (if k matches .same _ then .inferred else k, .open)))
+/-- Reads the type of a value of the struct `s`, which has the parameters
+`slots`, some of them origins, after its name: `V[o]`, or `V`, which leaves them
+to the value. The type is named by the struct with its other arguments, as in
+`MojoGrimoire.Parse.bracketText`, and its origins (`heldName`). Only a `call`,
+`V[T](x)`, finds what the brackets leave out with no `...`. -/
+def heldType? (s : Name) (slots : List HeldSlot) (value : P Expr) (type : P Ty) (fuel : Nat) (call : Bool := false) :
+    P Ty := do
+  let written ← acceptSym "["
+  let given ← if written then heldArgs slots value type fuel {} 0 (slots.length + 2) else pure {}
+  let others := slots.filter (·.kind.isNone)
+  let lacks := !call && !given.rest && slots.any fun p =>
+    p.kind.isSome && p.place != .inferred && (given.origins.lookup p.name).isNone
+  let whole := !given.others.isEmpty || (written && !given.rest && !others.isEmpty && others.all (·.place != .inferred))
+  let base := if whole then s ++ "[" ++ ", ".intercalate given.others ++ "]" else s
+  let left := slots.filterMap fun p => p.kind.map fun k => (p.name, if k matches .same _ then .inferred else k, PointerOrigin.open)
+  -- A type that leaves out what nothing gives it is none that a value has.
+  if written && lacks then return .struct (heldName (s ++ "[]") (left.map (·.2)))
+  return .struct (heldName base (left.map fun (x, o) => (given.origins.lookup x).getD o))
 
 /-- The type of `Self` in the struct `s` being read. -/
 def selfType (s : Name) : P Ty := do

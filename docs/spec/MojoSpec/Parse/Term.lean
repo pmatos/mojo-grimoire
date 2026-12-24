@@ -29,7 +29,8 @@ place used where an expression is expected is read as a value.
 *Definition: the place a postfix form reads.* A field, an index or a
 transfer reads from a place. After a call or a quoted literal, it reads
 from the location that the value names, and so does a field or a method
-after an operator expression in parentheses. Any other value has none,
+after an operator expression in parentheses, and after the call of a struct with
+arguments in brackets, `V[Int, _](x).f()`. Any other value has none,
 and the program is outside the subset.
 :::
 
@@ -50,7 +51,7 @@ MojoGrimoire.Parse.Term 12320195242334126305
 
 MojoGrimoire.Parse.Term.toExpr 14255258425248099652
 
-MojoGrimoire.Parse.Term.asPlace 2539290572832689883
+MojoGrimoire.Parse.Term.asPlace 4216867940356881441
 
 MojoGrimoire.Parse.atListField 15062524428773369965
 

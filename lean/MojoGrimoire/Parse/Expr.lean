@@ -337,9 +337,9 @@ def primary (fuel : Nat) : P Term :=
       if let some os := (← get).heldStructs.lookup x then
         if (← peek2) == some (.sym "[") && !(← get).locals.contains x then
           let _ ← next
-          let t ← heldType? x os n
+          let t ← heldType? x os (expr n) (annotation n) n (call := true)
           expectSym "("
-          return .expr (.list t [.call x (← argList n)])
+          return .expr (.list t [.call (match t with | .struct s => heldStruct s | _ => x) (← argList n)])
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
         return .place (.var (← simdArguments x).name)

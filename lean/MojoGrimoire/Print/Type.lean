@@ -70,6 +70,18 @@ def effectText : Effect → String
   | .abiC => " abi(\"C\")"
   | .abi text => " abi(" ++ stringText text ++ ")"
 
+/-- The type of a value of the struct `s` with the origins `os`, each as Mojo
+writes it: the origins stand before the other arguments of `s`, as in the
+declaration (`withOriginParams`). A struct whose arguments are all left to the
+value is written with its name alone. -/
+def heldTypeText (s : Name) (os : List String) : String :=
+  if s.endsWith "[]" then (s.dropEnd 1).toString ++ ", ".intercalate os ++ "]"
+  else if s.endsWith "]" then
+    let base := (s.takeWhile (· != '[')).toString
+    base ++ "[" ++ ", ".intercalate os ++ ", " ++ (s.drop (base.length + 1)).toString
+  else if os.all (· == "_") then s
+  else s ++ "[" ++ ", ".intercalate os ++ "]"
+
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
 implicit: it is `None` as the argument of `List` or `Array`, where the
@@ -91,7 +103,7 @@ def tyText : Ty → String
   | .struct "StringSlice[]" => "StringSlice"
   | .struct s => match heldParts s with
     | (s, []) => (s.dropPrefix? "$#").elim s (·.toString)
-    | (s, os) => s ++ "[" ++ ", ".intercalate (os.map fun (k, o) => originText k o) ++ "]"
+    | (s, os) => heldTypeText s (os.map fun (k, o) => originText k o)
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
