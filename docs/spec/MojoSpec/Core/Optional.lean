@@ -40,7 +40,7 @@ of the cases of a `union`.
 
 MojoGrimoire.Core.optionalName 16316088690998782927
 
-MojoGrimoire.Core.isOptionalName 10186315839834912995
+MojoGrimoire.Core.isOptionalName 2692298025639764681
 
 MojoGrimoire.Core.isOptionalTy 18016315633174142542
 

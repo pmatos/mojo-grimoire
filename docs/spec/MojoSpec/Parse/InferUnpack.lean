@@ -101,7 +101,7 @@ MojoGrimoire.Parse.unpackStmt 17250999882831166420
 
 MojoGrimoire.Parse.inferUnpack 13438068429412362680
 
-MojoGrimoire.Parse.targetTy 15294810718939416578
+MojoGrimoire.Parse.targetTy 13025317098178629594
 
 MojoGrimoire.Parse.starred 12326027838716449392
 

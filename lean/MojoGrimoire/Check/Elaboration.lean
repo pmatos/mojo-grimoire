@@ -86,7 +86,8 @@ theorem equatable_eq (p : Program) (t : Ty) :
   induction t using Ty.ind with
   | struct s => simp only [equatable, findStruct_eq]; cases findStruct p s <;> rfl
   | list _ ih | array _ _ ih => simp only [equatable, ih]
-  | num _ | bool | str | string | noneType | unknown | listIter _ _ _ | fn _ _ _ _ _ => rfl
+  | listIter _ l ih => cases l <;> simp only [equatable, ih]
+  | num _ | bool | str | string | noneType | unknown | fn _ _ _ _ _ => rfl
 
 /-- Elaboration preserves both nested comparisons and list iteration errors. -/
 theorem equalityEvents_eq (p : Program) (m : Name) (t : Ty) :

@@ -203,7 +203,12 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           unless ← acceptSym "," do
             expectSym "]"
             return appliedTy "Span" [t]
-          if let some (k, o) := ← namedByParam fuel then
+          let named ← if (← get).inHolder then do
+              let o ← pointerOrigin fuel
+              expectSym "]"
+              pure (some o)
+            else namedByParam fuel
+          if let some (k, o) := named then
             return .listIter t (.held (match access with
               | .inferred => k
               | .changing => .changing
@@ -235,7 +240,8 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts
           | _ => pure ()
           return .struct (s ++ (← bracketText value (ty value argument fuel) fuel))
-        if ← acceptSym "[" then return appliedTy s (← typeArgs value argument fuel "]")
+        if ← acceptSym "[" then
+          return appliedTy s (← insideHolder (["Tuple", "Optional"].contains s) (typeArgs value argument fuel "]"))
         if s == "Variant" then fail "a variant without its types"
       if isSimdName s && (← atSym "[") then
         match (simdArguments s).run (← get) with

@@ -34,6 +34,14 @@ def constantView (t : Ty) : M Name := do
       funs := st.out.funs ++ [fd], order := st.out.order ++ [Decl.func st.out.funs.length] } }
   pure f
 
+/-- Whether a call takes a value of the type `t` by itself, and not its place, where
+`fuel` bounds the depth of the tuples in `t`, which may not be declared yet. -/
+def takenByValue (prog : Program) : Nat → Ty → Bool
+  | 0, _ => false
+  | n + 1, t => byValueIn prog t || match t with
+    | .struct s => isTupleName s && (appliedArguments prog s).any (·.all (takenByValue prog n))
+    | _ => false
+
 /-- Whether values of the type `t` are plain data, where `fuel` bounds the
 depth of the types that it is made of. -/
 def plainData (prog : Program) : Nat → Ty → Bool
@@ -81,7 +89,7 @@ def globalCall (r : Reader) (sc : Scope) (brackets : List BracketArg) (args : Li
     let place (t : Ty) (e : Expr) : M Expr := do
       modify fun st => { st with places := st.places ++ [.decl x t (some e)] }
       pure (.call (← constantView t) [.place (.var x)])
-    if byValueIn st.out u then
+    if takenByValue st.out 100 u then
       return .place (.index (.deref "$refItem" (← place (.array u 1) (.list (.array u 1) [e]))) (.int 0))
     place (writtenTy u) (typed u e)
   | _ => wrong

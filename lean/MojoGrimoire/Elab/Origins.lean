@@ -103,7 +103,7 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
   | .withDrops e _ _ _ => locSlots prog sl env e
   | .temp x _ => sl.of (.var x)
   | .transfer p => sl.held p
-  | .list t _ => sl.pointed t
+  | .list t es => if makesEmpty (.list t es) then [] else sl.pointed t
   | _ => []
 
 /-- The slots of the arguments `args` passed to the parameters named `os`

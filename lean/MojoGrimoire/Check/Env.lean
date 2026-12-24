@@ -202,6 +202,8 @@ def equatable (prog : Program) : Ty → Bool
   | .list u | .array u _ => equatable prog u
   | .struct s => (findStruct prog s).any fun sd =>
     ["Equatable", "Comparable", "KeyElement"].any sd.conformances.contains
+  | .listIter _ (.pointer ..) => true
+  | .listIter u (.held ..) => u == .struct "$text" || equatable prog u
   | t => isTextSpan t
 
 /-- The signature of the method `m` on a value of type `t`, called with `n`

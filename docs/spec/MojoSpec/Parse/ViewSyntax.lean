@@ -26,6 +26,8 @@ with no origin takes that of the value, so it is the type of a parameter or of a
 variable with a first value. As the type of an element, as in `List[StringSpan]`, or of a
 variable with no value, it is incomplete and is rejected. The older name `StringSlice`
 means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
+In the arguments of `Tuple` and `Optional`, `Span[T, o]` and `StringSpan[o]` name the origin of the view, as
+`Pointer[T, o]` does.
 :::
 
 ```pins

@@ -10,9 +10,15 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.heldIn MojoGrimoire.Parse.heldValue MojoGrimoire.Parse.holding MojoGrimoire.Parse.holds
+:::readable MojoGrimoire.Parse.heldIn MojoGrimoire.Parse.heldValue MojoGrimoire.Parse.construction MojoGrimoire.Parse.holding MojoGrimoire.Parse.holds
 *Definition: full and empty.* An optional value is full when its list has an
 element, and empty when it has none.
+:::
+
+:::readable MojoGrimoire.Parse.heldSlotsIn MojoGrimoire.Parse.slotsOf MojoGrimoire.Parse.holderTy
+*Definition: the origin parameters of the type.* A type of optional values or of tuples that hold pointers has
+an origin parameter for each origin in what they hold (`holdingTy`), and `self` in its
+methods has the type with these parameters.
 :::
 
 :::readable MojoGrimoire.Parse.wrapped
@@ -20,7 +26,9 @@ element, and empty when it has none.
 empty one, a value of the type $`T` gives one that holds it, and an
 `Optional[T]` stays what it is. Nothing else fits. The type of the value is the one it has
 with nothing expected of it, so `3` is an `Int` and fits no
-`Optional[Float64]`. A list literal without a type fits no initializer.
+`Optional[Float64]`. A list literal without a type fits no initializer. Where
+the type has an origin parameter of the function that is called, such as `Optional[Pointer[Int, _]]`, the
+value says what it is.
 :::
 
 :::readable MojoGrimoire.Parse.optionalMembers
@@ -51,17 +59,25 @@ MojoGrimoire.Parse.heldIn 18026713840100645213
 
 MojoGrimoire.Parse.heldValue 8964499353364526440
 
-MojoGrimoire.Parse.holding 899458257376117839
+MojoGrimoire.Parse.holding 3862683576097442548
 
 MojoGrimoire.Parse.holds 17412311238671048270
 
-MojoGrimoire.Parse.wrapped 14216154185851983544
+MojoGrimoire.Parse.wrapped 16931670690533103831
 
 MojoGrimoire.Parse.optionalMembers 13404208034056906835
 
-MojoGrimoire.Parse.optionalEquality 6769857092401074857
+MojoGrimoire.Parse.optionalEquality 77486347592978869
 
 MojoGrimoire.Parse.optionalWriter 13287682416744322450
 
 MojoGrimoire.Parse.optionalDecl 17393585062439078698
+
+MojoGrimoire.Parse.construction 3532579878215618995
+
+MojoGrimoire.Parse.heldSlotsIn 14613594250199625988
+
+MojoGrimoire.Parse.slotsOf 16500308606494655096
+
+MojoGrimoire.Parse.holderTy 10748918455228987052
 ```

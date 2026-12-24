@@ -39,6 +39,12 @@ needs a type that is copied implicitly.
 the call. So a function that returns the reference has no meaning here.
 :::
 
+:::readable MojoGrimoire.Comptime.takenByValue
+*Rule: a value in a register.* A call takes a number by itself, and not its place. The same
+holds for a tuple of such values. The place that the constant is for one of them is an
+array with this one element.
+:::
+
 :::readable MojoGrimoire.Comptime.plainData MojoGrimoire.Comptime.plainValue
 *Rule: plain data.* The value is made of numbers, `Bool`s and function values,
 in arrays, tuples, `Optional`s and structs without a destructor. Another type,
@@ -53,7 +59,7 @@ MojoGrimoire.Comptime.constantMark 5926309932689559897
 
 MojoGrimoire.Comptime.callsGlobal 9448771074511869710
 
-MojoGrimoire.Comptime.globalCall 2004332738568809848
+MojoGrimoire.Comptime.globalCall 10021627300636431328
 
 MojoGrimoire.Comptime.constantView 12395203378721062918
 
@@ -62,4 +68,6 @@ MojoGrimoire.Comptime.withPlaces 15845179386341384606
 MojoGrimoire.Comptime.plainData 18132047167380728429
 
 MojoGrimoire.Comptime.plainValue 6877003322248306835
+
+MojoGrimoire.Comptime.takenByValue 9994359390952527289
 ```

@@ -76,6 +76,11 @@ an overload that competes with a comparison default. A getter's
 index still comes from a pair of declared parameters.
 :::
 
+:::readable MojoGrimoire.Parse.pointerElement?
+*Rule: a pointer in a tuple.* The type of `t[0]`, where `t` is a tuple that holds a pointer
+there, names the same places as the type of `t` does.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv MojoGrimoire.Parse.ErrorScope MojoGrimoire.Parse.TyEnv.lookup MojoGrimoire.Parse.TyEnv.push MojoGrimoire.Parse.TyEnv.counter MojoGrimoire.Parse.TyEnv.indexResult MojoGrimoire.Parse.TyEnv.placeTy MojoGrimoire.Parse.TyEnv.intElemPlace MojoGrimoire.Parse.genericIndexArg MojoGrimoire.Parse.TyEnv.indexInfo (pin := MojoGrimoire.Parse.TyEnv.rangeResult) (pin := MojoGrimoire.Check.subscriptType)
 *Definition: the types in scope.* Inference keeps the types of the
 variables in scope, innermost first, and the variables that may not
@@ -215,7 +220,7 @@ MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
+MojoGrimoire.Parse.TyEnv.placeTy 2999245026034975049
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
@@ -257,4 +262,6 @@ MojoGrimoire.Parse.TyEnv.indexInfo 6727735026137697166
 MojoGrimoire.Parse.operatorCall 1349059559253874890
 
 MojoGrimoire.Parse.ErrorScope 8923418619991769966
+
+MojoGrimoire.Parse.pointerElement? 6302153970865106841
 ```

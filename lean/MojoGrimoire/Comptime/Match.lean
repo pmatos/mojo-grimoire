@@ -186,7 +186,12 @@ def matchTy (r : Reader) (sc : Scope) : Nat → Ty → Ty → Found → M Found
         through (← matchTy r { sc with names := given } n t u { names := sig.params.map (·.name) }).got
     | .fn ps g _, .struct i =>
       if (appliedGeneric? g).isNone then pure f else
-      match writtenTy (.struct i) with
+      -- What a tuple or an optional value holds may name origins (#1822).
+      if holdsPointer (.struct i) then
+        let same := isTupleName i && appliedGeneric? g == some "Tuple" || isOptionalName i && appliedGeneric? g == some "Optional"
+        let us := ((appliedArguments st.out i).getD []).map (openedTy i)
+        if same then matchAll r sc n (ps.toList.map (·.2.2)) us f else pure f
+      else match writtenTy (.struct i) with
       | .fn us g' _ =>
         if g == g' then matchAll r sc n (ps.toList.map (·.2.2)) (us.toList.map (·.2.2)) f else pure f
       | _ => pure f

@@ -121,7 +121,7 @@ MojoGrimoire.Parse.inferProgram 3436192318865490020
 
 MojoGrimoire.Parse.inferRaw 6168603920247392898
 
-MojoGrimoire.Parse.lowered 16750777477956912390
+MojoGrimoire.Parse.lowered 441460508494787634
 
 MojoGrimoire.Parse.loweredFun 611297508507035543
 
@@ -130,8 +130,6 @@ MojoGrimoire.Parse.unlocated 7271762818729716733
 MojoGrimoire.Parse.parse 12017452527819454013
 
 MojoGrimoire.Parse.supplied 8542537600046428629
-
-MojoGrimoire.Parse.supplied 14688462672239232485
 
 MojoGrimoire.Parse.inferDeclared 17515592532569200966
 

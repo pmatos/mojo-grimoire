@@ -24,7 +24,7 @@ namespace MojoGrimoire.Core
 def optionalName (t : String) : Name := "Optional[" ++ t ++ "]"
 
 /-- Whether `s` names a type of optional values (`optionalName`). -/
-def isOptionalName (s : Name) : Bool := s.startsWith "Optional[" && s.endsWith "]"
+def isOptionalName (s : Name) : Bool := s.startsWith "Optional[" && (heldStruct s).endsWith "]"
 
 /-- Whether `t` is a type of optional values. -/
 def isOptionalTy : Ty → Bool

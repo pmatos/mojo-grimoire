@@ -77,7 +77,9 @@ be written as an `out` parameter, which is not an operand (#215). -/
 def comparisonShape (s : Name) (fd : FunDecl) : Bool :=
   let sig := funSig fd false
   sig.origin.isNone && sig.result == .bool && sig.params.length == 2 &&
-    sig.params.all fun p => p.conv == .read && p.ty == .struct s
+    sig.params.all fun p => p.conv == .read && match p.ty with
+      | .struct u => heldStruct u == s
+      | _ => false
 
 /-- A raising method cannot implement a nonraising comparison. -/
 def traitComparison (s : Name) (fd : FunDecl) : Bool :=

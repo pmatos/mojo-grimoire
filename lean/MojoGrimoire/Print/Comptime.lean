@@ -48,9 +48,11 @@ def signatureOf (prog : Program) (key : Name) : CtSig :=
   (prog.signatures.lookup key).getD
     { params := ((prog.generics.lookup key).getD []).map fun (t, bs) => { name := t, bounds := bs } }
 
-/-- The origin parameters that the pointers and the views in a type name, each with
-what such a pointer may do. A view of a text only reads, also when its origin is a
-parameter that may change what it names (`MojoGrimoire.Parse.namedByParam`). -/
+mutual
+/-- The origin parameters that the pointers and the views in a type name, also in the
+arguments of a type of tuples or of optional values, each with what such a pointer
+may do. A view of a text only reads, also when its origin is a parameter that may
+change what it names (`MojoGrimoire.Parse.namedByParam`). -/
 def typeOrigins : Ty → List (Name × PointerKind)
   | .listIter t (.pointer k (.parts ps)) =>
     ps.filterMap (fun p => (originName? p.root).map (·, k)) ++ typeOrigins t
@@ -61,7 +63,14 @@ def typeOrigins : Ty → List (Name × PointerKind)
   | .struct s => (heldParts s).2.flatMap fun (k, o) => match o with
     | .parts ps => ps.filterMap fun p => (originName? p.root).map (·, k)
     | _ => []
+  | .fn ps _ _ => FnParams.typeOrigins ps
   | _ => []
+
+/-- The origin parameters that the types of `ps` name (`typeOrigins`). -/
+def FnParams.typeOrigins : FnParams → List (Name × PointerKind)
+  | .nil => []
+  | .cons _ _ t ps => typeOrigins t ++ FnParams.typeOrigins ps
+end
 
 /-- What a program writes for the bound of an origin parameter. -/
 def originBound (kind : Option PointerKind) : String :=

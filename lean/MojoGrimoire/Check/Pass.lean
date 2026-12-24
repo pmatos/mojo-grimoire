@@ -67,7 +67,7 @@ def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   let v ← lookup x
   unless isTempName x && v.access == .owned do throw (CheckError.immutablePlace (.var x))
   -- The pointer that a call gives points to what the call was passed.
-  let v := if isPointer v.ty && isPointer t then { v with ty := t } else v
+  let v := if samePointers v.ty t then { v with ty := t } else v
   expect v.ty t
   unless v.held.isEmpty || isPointer t do flowThrow (CheckError.duplicate x)
   setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }

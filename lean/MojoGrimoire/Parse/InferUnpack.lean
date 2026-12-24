@@ -86,7 +86,7 @@ def targetTy (prog : Program) (env : TyEnv) (ms : List Stmt) : Nat → Name → 
       | .assign p _ => ((inferPlace prog env p).ty).filter (· != .unknown)
       | .decl x _ _ => if isUnpacked x then targetTy prog env ms fuel x else none
       | _ => none
-    pure (.struct (tupleName (ts.map Print.tyText)))
+    pure (tupleOf ts)
 
 /-- Whether the statement `s` of a pattern binds `*b`, which no element is
 bound to. -/

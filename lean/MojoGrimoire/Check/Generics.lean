@@ -1,23 +1,21 @@
 import MojoGrimoire.Check.Binding
-import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.Quick.Structs
-import MojoGrimoire.Print.Type
+import MojoGrimoire.Check.HeldTypes
 
 /-!
 Generic functions and their instances (#1333).
 
 A generic function, `def g[T: K & L](x: T)`, is checked once, against its
 bounds: each of its type parameters stands for any type that meets them,
-a declaration of its own (an archetype, `StructDecl.archetype`) named
+a declaration (an archetype, `StructDecl.archetype`) named
 after the parameter and the function (`archetypeName`). A call runs an
 instance of the function, its declaration with each archetype replaced
 by a type: the call names the instance, `g[S]`, by its type arguments,
 written in the call or inferred from its arguments' types
-(`genericCall`). An instance exists only when its type arguments are
-types that meet the bounds; the call of any other names the error
-(`instanceError`).
+(`genericCall`). An instance exists only when its type arguments meet
+the bounds; the call of any other names the error (`instanceError`).
 -/
 
 namespace MojoGrimoire.Check

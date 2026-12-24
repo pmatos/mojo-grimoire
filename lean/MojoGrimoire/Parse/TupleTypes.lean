@@ -37,6 +37,8 @@ def elementTy (prog : Program) : Ty → Bool
   | .list t | .array t _ => t != .noneType && elementTy prog t
   -- A pointer to what no variable holds says in its text all that it may point to (#2086).
   | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
+  | .listIter t (.pointer ..) | .listIter t (.held ..) | .listIter t (.view _) =>
+    t == .struct "$text" || t == foreignText || elementTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
@@ -90,9 +92,9 @@ def Ty.withTuples (prog : Program) : Ty → Ty
     let known := ps.types.head?.any fun | .fn _ r _ => keyGenerics.contains ((appliedGeneric? r).getD "") | _ => false
     let ps := FnParams.withTuples prog ps
     if appliedGeneric? r == some "Tuple" && ps.types.all (elementTy prog) then
-      .struct (tupleName (ps.types.map Print.tyText))
+      tupleOf ps.types
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
-      .struct (optionalName ((ps.types.map Print.tyText).headD ""))
+      optionalOf (ps.types.headD .noneType)
     else if let (some "StaticTuple", [t, n]) := (appliedGeneric? r, ps.types) then
       match typeNumber? n with
       | some k => if elementTy prog t && staticElement prog 64 t then .struct (staticTupleName (Print.tyText t) k) else hiddenTy "$indexType"
@@ -140,14 +142,21 @@ def namesTuples (prog : Program) : Program :=
 /-- The arguments of the applied type named `s`, such as the types of the
 elements of a tuple, read from the text of the name as from a program's. -/
 def appliedArguments (prog : Program) (s : Name) : Option (List Ty) := do
-  let toks ← (lex s).toOption
-  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run { textState s toks with library := true }
+  let toks ← (lex (heldStruct s)).toOption
+  -- The origin parameters that the text names, and the structs that take them.
+  let slots := (heldSlotsIn toks).map fun o => (o, PointerKind.same [openRoot o])
+  let taking := if slots.isEmpty then [] else prog.markers.filterMap fun (x, m) =>
+    if m.refs.isEmpty then none else
+    some (x, m.refs.map fun (o, _) => HeldSlot.mk ((o.dropPrefix? "Self.").elim o (·.toString)) (some (.same [])) .either)
+  let read := (ty (expr toks.length) (fun _ p => p) (toks.length + 1)).run
+    { textState s toks with library := true, originParams := slots, ownOrigins := slots, heldStructs := taking }
   let (.fn ps r _, _) ← read.toOption | none
   guard (appliedGeneric? r).isSome
   -- `None` is a value where a program writes a type, and the type of an
   -- element that is one.
   let ts := ps.types.map fun t => if t == .unknown then .noneType else t
-  pure (ts.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t))
+  let ts := ts.map fun t => Ty.withTuples prog (Ty.bindBuiltin prog t)
+  pure (if slots.isEmpty then ts else (closedTypes ts).map (openedTy s))
 
 /-- The function that hashes the keys of a dictionary or the elements of a set,
 as the name of their type inside another gives it. -/
@@ -233,7 +242,7 @@ def tuplePart (x : Name) (k : Nat) : Expr := .place (.field (.var x) (toString k
 /-- The method `m` of the tuples named `s`, which compares them with
 another, with the body `body`. -/
 def tupleComparison (s m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.read, "other", .struct s⟩], .bool, body, none, false⟩
+  ⟨m, [⟨.read, "self", holderTy s⟩, ⟨.read, "other", holderTy s⟩], .bool, body, none, false⟩
 
 /-- The comparisons of the tuples of `n` elements named `s` for equality:
 the elements are compared in order, up to the first that differs. -/
@@ -259,7 +268,7 @@ def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   let parts := (List.range n).flatMap fun k =>
     (if k == 0 then [] else [Expr.str ", "]) ++ [tuplePart "self" k]
   let parts := .str "(" :: .str "" :: parts ++ .str "" :: (if n == 1 then [.str ","] else []) ++ [.str ")"]
-  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
+  ⟨"write_to", [⟨.read, "self", holderTy s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
     writeParts parts, none, false⟩
 
 /-- The struct of the tuples named `s`, whose elements have the types
@@ -274,12 +283,12 @@ def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
     copying := if copies.contains .none then .none
       else if copies.contains .explicit then .explicit else .implicit
     fieldwiseInit := true, init := none, deinit := none
-    methods := ⟨"__len__", [⟨.read, "self", .struct s⟩], .int, [.ret (some (.int n))], none, false⟩ ::
+    methods := ⟨"__len__", [⟨.read, "self", holderTy s⟩], .int, [.ret (some (.int n))], none, false⟩ ::
       (if writes then [tupleWriter s n] else []) ++ (if equal then tupleEquality s n else []) ++
       (if order then tupleOrder s n else [])
-    conformances := ["Movable", "Deinitable", "Sized"] ++ (if writes then ["Writable"] else []) ++
-      (if order then ["Comparable"] else if equal then ["Equatable"] else []) ++
-      (if ts.all (conformsTo prog · "Defaultable") then ["Defaultable"] else []) ++
+    conformances := ["Movable", "Deinitable", "Sized"] ++
+      ["Writable", "Defaultable", "RegisterPassable"].filter (fun k => ts.all (conformsTo prog · k)) ++
+      (if order then ["Comparable", "Equatable"] else if equal then ["Equatable"] else []) ++
       (if ts.all (hashable prog) then ["Hashable"] else []) }
 
 /-- The program `prog` with the tuples or the optional values named `s`
@@ -289,6 +298,7 @@ name. -/
 def declareTuple (beside : List StructDecl := []) : Nat → Program → Name → Program
   | 0, prog, _ => prog
   | fuel + 1, prog, s =>
+    let s := heldStruct s
     if prog.structs.any (·.name == s) then prog else
     if s == sliceTyName then
       let prog := declareTuple beside fuel prog (optionalName "Int")
@@ -313,6 +323,8 @@ def declareTuple (beside : List StructDecl := []) : Nat → Program → Name →
         else (libraryDecl all s ts held).getD (tupleDecl all s ts)
       { prog with
         structs := prog.structs ++ [sd]
+        markers := if (slotsOf s).isEmpty then prog.markers else
+          prog.markers ++ [(s, { refs := (slotsOf s).map fun o => (o, [⟨openRoot o, []⟩]) })]
         order := if prog.order.isEmpty then [] else
           prog.order ++ [.struct prog.structs.length sd.defaultMembers] }
 

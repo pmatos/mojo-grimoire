@@ -58,6 +58,6 @@ the caller, which the generic function cannot name.
 - `o_two_*`: a struct with two origins of its own. A read of one pointer uses the whole struct, so the
   target of the other must still have a value.
 
-Behind are pointers in tuples and in optional values, `B[_]` as the type of a parameter,
+Behind are `B[_]` as the type of a parameter,
 `f[Span[Int, origin_of(a)]](…)`, a variable with a view for `mut x: T`, a list of texts for
 `xs: List[T]`, and `type_of(…)` in brackets, which is the feature of #1946.

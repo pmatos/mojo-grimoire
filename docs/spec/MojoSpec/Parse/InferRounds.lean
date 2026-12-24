@@ -13,7 +13,6 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.pickDecl? MojoGrimoire.Parse.functionDecl? MojoGrimoire.Parse.declarePick
 *Definition: the choice between two places of a type.* For each type `T` of
 the arms of a conditional that is a reference, a program declares
-
 ```
 def $pick[T](c: Bool, ref a: T, ref b: T) -> ref [a, b] T:
     if c:

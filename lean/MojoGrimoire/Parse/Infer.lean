@@ -243,7 +243,7 @@ def unlocated (raw : Program) : Program :=
 /-- The program `raw`, as parsed, as inference starts from it: the origins in
 each signature of the program that `unlocated` gives are found
 (`declaredOrigins`, #1822). -/
-def lowered (raw : Program) : Program := declaredOrigins (unlocated raw)
+def lowered (raw : Program) : Program := declaredOrigins (namesTuples (unlocated raw))
 
 /-- What `lowered` makes of the function `fd`, which is not generic, but for
 each `type_of(e)` in its signature, when the
@@ -252,6 +252,7 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
   let fd := FunDecl.markHidden (if raw.generics.isEmpty && !raw.funs.any takesWriter then fd else FunDecl.mapIn id (explicitCall raw) fd)
   let hidden := (findStruct raw "List").isSome || (findFun raw "List").isSome
   let fd := FunDecl.unshadow (if hidden then fd else FunDecl.markListFields fd)
+  let fd := FunDecl.withTuples raw fd
   if FunDecl.namesPointer fd then FunDecl.origins (unlocated raw) fd else fd
 
 /-- The program of the core calculus that the program `raw`, as parsed,

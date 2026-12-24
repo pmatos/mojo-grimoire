@@ -75,7 +75,7 @@ A consuming forward iterator needs only movable elements.
 ```pins
 MojoGrimoire.Check.suppliedComparison 5329584035369738693
 
-MojoGrimoire.Check.comparisonShape 13871361257279646772
+MojoGrimoire.Check.comparisonShape 3939840048201873703
 
 MojoGrimoire.Check.trivialTrait 13609108610680532505
 

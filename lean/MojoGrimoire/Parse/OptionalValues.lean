@@ -32,9 +32,10 @@ def optionalCreation (t u : Ty) (n : Nat) (infer : Ty → List (Expr × Option T
   | [(e, some s)] =>
     if s == .noneType && u != .noneType then empty
     else if s == t then (e, some t)
+    else if heldStruct (typeName s) == typeName t then (.list t [e], some t)
     else (holding t u ((infer u).map Prod.fst), some t)
   | [_] => (holding t u ((infer u).map Prod.fst), some t)
-  | es => (.call (typeName t) (es.map Prod.fst), some t)
+  | es => (construction t (es.map Prod.fst), some t)
 
 /-- The parameters of the initializer of `t`, when it is a type of
 dictionaries, of their pairs or of sets that the program declares. -/
@@ -48,7 +49,7 @@ def libraryInit (prog : Program) (t : Ty) : Option (List Param) :=
 def bareOptional (r : Expr × Option Ty) : Expr × Option Ty :=
   match materialized r.1 r.2 with
   | some t => if isOptionalTy t then r else
-    let u := Ty.struct (optionalName (Print.tyText t))
+    let u := optionalOf t
     (holding u t [r.1], some u)
   | none => r
 

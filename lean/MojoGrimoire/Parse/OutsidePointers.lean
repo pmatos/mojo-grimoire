@@ -10,9 +10,9 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- A pointer in a tuple or in an optional value is outside the subset
+/-- A pointer in a collection, such as a dictionary, is outside the subset
 (#1822): the text that names such a type hides what the pointer may point to. -/
-def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
+def outsideHeldPointer := "a collection that holds a pointer"
 
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
 it. One to memory that no variable is known to hold keeps nothing alive. -/
@@ -22,7 +22,7 @@ def hidesPointer : Ty → Bool
     let count (part : String) := (s.splitOn part).length - 1
     -- A pointer to memory that no variable holds keeps nothing alive (#2086).
     let free := count "UntrackedOrigin]" + count "StaticOrigin]"
-    isAppliedName s && count "Pointer[" + count "CStringSpan[" > count s!"{sharedOwner}[" + count s!"{singleOwner}[" + free
+    isAppliedName s && !isTupleName s && !isOptionalName s && count "Pointer[" + count "CStringSpan[" > count s!"{sharedOwner}[" + count s!"{singleOwner}[" + free
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 
