@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.HeldTypes
 import MojoGrimoire.Check.PreludeTraits
 import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.Quick.Structs
@@ -254,35 +255,6 @@ the type `t`, a struct `S`, calls, if the program declares one. -/
 def genericMethod (prog : Program) (t : Option Ty) (m : Name) : Option Name :=
   match t with
   | some (.struct s) => if (prog.generics.lookup (s ++ "." ++ m)).isSome then some (s ++ "." ++ m) else none
-  | _ => none
-
-/-- The types of the elements of the tuples of type `t`, if `t` is a type
-of tuples that the program declares. -/
-def tupleTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
-  match t with
-  | .struct s => if isTupleName s then (findStruct prog s).map (·.fields.map (·.2)) else none
-  | _ => none
-
-/-- The type of what the optional values of type `t` hold, if `t` is a type
-of them that the program declares. -/
-def heldTy? (prog : Program) (t : Ty) : Option Ty :=
-  match t with
-  | .struct s => if isOptionalName s then
-      match findStruct prog s with
-      | some { fields := [(_, .list u)], .. } => some u
-      | _ => none
-    else none
-  | _ => none
-
-/-- The types of the values that the variants of the type `t` hold, if `t` is
-a type of them that the program declares (#2059). -/
-def variantTypes? (prog : Program) (t : Ty) : Option (List Ty) :=
-  match t with
-  | .struct s => if isVariantName s then
-      (findStruct prog s).map fun sd => sd.fields.filterMap fun (_, t) => match t with
-        | .list u => some u
-        | _ => none
-    else none
   | _ => none
 
 /-- Whether `t` is a type parameter whose bound does not give the trait

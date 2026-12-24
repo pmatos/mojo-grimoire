@@ -6,28 +6,6 @@ import MojoSpec.Parse.BuiltinNames
 import MojoSpec.Parse.TupleTypes
 import MojoSpec.Parse.VectorTypes
 import MojoSpec.Parse.OptionalTypes
-import MojoSpec.Parse.Library
-import MojoSpec.Core.Hash
-import MojoSpec.Core.HashTable
-import MojoSpec.Parse.HashTypes
-import MojoSpec.Parse.AllocationCalls
-import MojoSpec.Parse.AllocationSource
-import MojoSpec.Parse.ArcSource
-import MojoSpec.Parse.OwnerSource
-import MojoSpec.Parse.AtomicSource
-import MojoSpec.Parse.DictSource
-import MojoSpec.Parse.LayoutArguments
-import MojoSpec.Parse.DictTypes
-import MojoSpec.Parse.StaticTupleTypes
-import MojoSpec.Parse.DequeSource
-import MojoSpec.Parse.LinkedListSource
-import MojoSpec.Parse.HeapSource
-import MojoSpec.Parse.BitSetSource
-import MojoSpec.Parse.DequeTypes
-import MojoSpec.Parse.VariantTypes
-import MojoSpec.Parse.SetSource
-import MojoSpec.Parse.CounterSource
-import MojoSpec.Parse.LibraryTypes
 import MojoSpec.Parse.IndexOperand
 import MojoSpec.Parse.HiddenTypes
 import MojoSpec.Parse.Shadows
@@ -157,50 +135,6 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.VectorTypes "Declarations of vector types" MojoSpec.Parse.VectorTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.OptionalTypes "The members of optional values" MojoSpec.Parse.OptionalTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.OwnerSource "Single owners" MojoSpec.Parse.OwnerSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.AllocationSource "Memory of the program's own" MojoSpec.Parse.AllocationSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.LayoutArguments "The size of memory" MojoSpec.Parse.LayoutArguments (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.AllocationCalls "Asking for memory" MojoSpec.Parse.AllocationCalls (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.DictSource "The methods of dictionaries" MojoSpec.Parse.DictSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.SetSource "The methods of sets" MojoSpec.Parse.SetSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.CounterSource "The methods of counters" MojoSpec.Parse.CounterSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.DictTypes "Declaring the types of dictionaries and sets" MojoSpec.Parse.DictTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.VariantTypes "Declaring the types of variants" MojoSpec.Parse.VariantTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.StaticTupleTypes "What static tuples have" MojoSpec.Parse.StaticTupleTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.DequeSource "The methods of deques" MojoSpec.Parse.DequeSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.LinkedListSource "The methods of linked lists" MojoSpec.Parse.LinkedListSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.HeapSource "The methods of heaps" MojoSpec.Parse.HeapSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.BitSetSource "The methods of sets of small numbers" MojoSpec.Parse.BitSetSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.DequeTypes "Declaring the types of deques, linked lists, heaps and bit sets" MojoSpec.Parse.DequeTypes (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.AtomicSource "Atomic values" MojoSpec.Parse.AtomicSource (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.LibraryTypes "Declaring the types of hashers" MojoSpec.Parse.LibraryTypes (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.IndexOperand "Scalar index operands" MojoSpec.Parse.IndexOperand (level := 1)}
 
