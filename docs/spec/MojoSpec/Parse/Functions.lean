@@ -105,15 +105,15 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 17539524252071772213
+MojoGrimoire.Parse.TyEnv.fittingCall 6693714257624865629
 
-MojoGrimoire.Parse.TyEnv.functionCall 13244484702605142031
+MojoGrimoire.Parse.TyEnv.functionCall 17248607101460423381
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
 MojoGrimoire.Parse.unmet 15747937701582916530
 
-MojoGrimoire.Parse.TyEnv.mathCall 11387819822034631279
+MojoGrimoire.Parse.TyEnv.mathCall 12773019770374980451
 
 MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
@@ -121,7 +121,7 @@ MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
 MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 12247441639002621388
+MojoGrimoire.Parse.explicitFunction 6892519378012545168
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 

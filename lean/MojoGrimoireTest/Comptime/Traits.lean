@@ -118,7 +118,7 @@ struct A(P, Q):
 def main():
     print(1)
 "
-  "traitConformance" "checks__v1"
+  "traitConformance" "A"
 
 -- One constant with two types, in one type parameter.
 #guard rejected "trait P:

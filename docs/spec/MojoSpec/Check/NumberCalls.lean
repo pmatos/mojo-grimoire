@@ -57,21 +57,21 @@ MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 17658560250827145050
+MojoGrimoire.Check.numberFunctions 914286931921423341
 
-MojoGrimoire.Check.numberSig 7236106665025564624
+MojoGrimoire.Check.numberSig 13208656818749311930
 
-MojoGrimoire.Check.unfitSig 16825792846227633388
+MojoGrimoire.Check.unfitSig 15253027320706023789
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 17096241381384975491
+MojoGrimoire.Check.mathSig 5919654055108182855
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
 MojoGrimoire.Check.unmetMark 17589033570321219970
 
-MojoGrimoire.Check.numbersOfKind 4535695508822559803
+MojoGrimoire.Check.numbersOfKind 9079523651945032414
 
 MojoGrimoire.Check.unmetError? 4916325630157056944
 

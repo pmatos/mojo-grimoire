@@ -82,7 +82,7 @@ call through a type parameter that has the trait.
 :::
 
 ```pins
-MojoGrimoire.Comptime.isPlainType 4668118949829399560
+MojoGrimoire.Comptime.isPlainType 9481613131335148780
 
 MojoGrimoire.Comptime.isBasic 6723348988203480327
 
@@ -94,11 +94,11 @@ MojoGrimoire.Comptime.declScope 9991891437438598929
 
 MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 3501079796765900053
+MojoGrimoire.Comptime.constantOf 11349673168106351850
 
 MojoGrimoire.Comptime.force 8457803810505065450
 
-MojoGrimoire.Comptime.memberOf 7944726113194295784
+MojoGrimoire.Comptime.memberOf 8860063917500857571
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
@@ -110,7 +110,7 @@ MojoGrimoire.Comptime.typeOf 12589794044818846812
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
 
-MojoGrimoire.Comptime.declares 9415589110117009174
+MojoGrimoire.Comptime.declares 13726360160183679051
 
 MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 

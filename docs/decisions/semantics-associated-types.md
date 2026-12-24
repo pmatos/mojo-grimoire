@@ -57,22 +57,40 @@ Traits that declare one member with different types are `duplicate`. The error i
 found where the member is used, or after all others where something only names
 the type that has both (`MojoGrimoire.Comptime.declaredBounds`).
 
-## Initializers with parameters
+## What the trait of a method knows
 
-A struct has one last initializer, which a call falls back to, and any number of
-earlier ones. The copies of an initializer with type parameters have to stand
-between them, although nobody knows how many there will be. So each written one
-becomes an earlier one, and the last place goes to an initializer that takes a
-value of a type that no program can name
-(`MojoGrimoire.Comptime.withOpenInits`).
+`x.f()` gives an `E` as the trait that declares `f` bounds it. Another trait of the
+same type parameter may ask more of `E`, but not of what `f` gives, so
+`print(x.f())` needs `Writable` in the bound that the trait of `f` has. The pass
+records what is hidden this way (`MojoGrimoire.Comptime.hiddenBounds`), and rejects
+the use that needs it.
+
+A value of a type parameter does not have the members of its type:
+`x.E` is `unknownAttribute`, while `T.E` and `type_of(x).E` name one
+(`MojoGrimoire.Comptime.valueMember`).
+
+## Which error comes first
+
+Errors have turns (`MojoGrimoire.Check.Turn`), in the order in which the
+declarations are looked at. The body of a default method has its turn after the
+signature of the method, and what a
+closure in a method asks for has the turn of the method's signature
+(`MojoGrimoire.Comptime.turnInMethod`).
+
+## A default initializer
+
+A trait may give a body to `__init__`. A struct that has no initializer for the
+same calls takes it as its last one
+(`MojoGrimoire.Comptime.takingInit`), and the one that it wrote last becomes an
+earlier one.
 
 ## What waits
 
-- What a method of a trait gives is an `E` as that trait declares it, so
-  `print(x.f())` needs `Writable` in the bound that the trait of `f` has. The
-  model takes the bounds of all traits (`pv_*`, `at_two_order`).
 - A literal does not convert to `T.E`, even where the trait fixes it as `Int`
   (`at_const`, `ct_opaque_*`).
+- What the trait of `f` hides is forgotten when the value goes through a variable
+  without a type or a list (`pv_var_untyped`, `pv_list`).
+- An error in the body of a default initializer is not found.
 - Two traits that bound one member differently, of which the struct takes the
   value from the other: the compiler loses the value, which is a likely bug
   (`issue-2057-bound-loses-value`). The model keeps it.

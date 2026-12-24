@@ -113,13 +113,13 @@ text, each from the failures of the one before it.
 :::
 
 ```pins
-MojoGrimoire.Check.checkGuarded 10582379116367721114
+MojoGrimoire.Check.checkGuarded 9481212287259087764
 
 MojoGrimoire.Check.guardedHead 2088635954109061725
 
-MojoGrimoire.Check.checkCond 7909191457462506766
+MojoGrimoire.Check.checkCond 10188235283535324164
 
-MojoGrimoire.Check.checkStmt 17391706390383152744
+MojoGrimoire.Check.checkStmt 16219235409138608412
 
 MojoGrimoire.Check.checkScope 166070418964333972
 
@@ -145,7 +145,7 @@ MojoGrimoire.Check.checkBlock_cons 8927501321062348664
 
 MojoGrimoire.Check.checkBlock_nil 15288416783403398730
 
-MojoGrimoire.Check.prepareRefs 1798338354225325586
+MojoGrimoire.Check.prepareRefs 16080641988455574327
 
 MojoGrimoire.Check.leavingBody 16478971751617356140
 

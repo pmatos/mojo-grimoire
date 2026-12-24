@@ -30,4 +30,6 @@ MojoGrimoire.Comptime.setTurn 14610038973904638758
 MojoGrimoire.Comptime.isCheck 13964032773667418618
 
 MojoGrimoire.Comptime.noting 10123159192126742425
+
+MojoGrimoire.Comptime.turnInMethod 5845957627028445574
 ```

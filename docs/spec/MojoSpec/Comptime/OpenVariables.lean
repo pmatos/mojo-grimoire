@@ -45,7 +45,7 @@ MojoGrimoire.Comptime.openVariable 5502024887506581926
 
 MojoGrimoire.Comptime.Meaning.written? 4546431754456500310
 
-MojoGrimoire.Comptime.sourceWithLocals 5733309898792447321
+MojoGrimoire.Comptime.sourceWithLocals 11427234065446928424
 
 MojoGrimoire.Comptime.openedHead 6828195435880682997
 ```

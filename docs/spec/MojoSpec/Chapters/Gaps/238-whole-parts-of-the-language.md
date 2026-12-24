@@ -82,9 +82,8 @@ be unrecognized.
 - An `import` from the standard library of a name that the specification
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
-- Of values that must be destroyed by a call, a condition on `Deinitable` in a
-  struct's list of traits, and `forget_deinit`. Such a value is lost, and the
-  specification does not say so, where a function borrows it and then enters a
+- Of values that must be destroyed by a call, `forget_deinit`. Such a value is
+  lost, and the specification does not say so, where a function borrows it and then enters a
   loop without end that never reads it
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
 - Of `std.testing`, `discover_tests` of every function anywhere but in

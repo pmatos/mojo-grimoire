@@ -80,7 +80,7 @@ MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 12612589104488018800
+MojoGrimoire.Parse.constDecl 1768282255400618408
 
 MojoGrimoire.Parse.ctConstant 3389018872929814417
 
@@ -97,12 +97,6 @@ MojoGrimoire.Parse.memberValue 12337082487268592523
 MojoGrimoire.Parse.bracketedType 15833847410797050199
 
 MojoGrimoire.Parse.handlers 9848611166754325890
-
-MojoGrimoire.Parse.joinedBounds 15115931475963884475
-
-MojoGrimoire.Parse.traitComposition 8742463182203813731
-
-MojoGrimoire.Parse.conformances 5043660829022961691
 
 MojoGrimoire.Parse.constType 6468045576978324897
 ```

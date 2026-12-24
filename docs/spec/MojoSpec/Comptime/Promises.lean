@@ -52,13 +52,15 @@ MojoGrimoire.Comptime.Offered.agree 7295274252939806554
 
 MojoGrimoire.Comptime.writeBounds 12030141119983347404
 
-MojoGrimoire.Comptime.declareBounded 3179213597923940664
+MojoGrimoire.Comptime.declareBounded 3004487657360063943
 
 MojoGrimoire.Comptime.askedCall 17629412930191774592
 
-MojoGrimoire.Comptime.promised 5068613294295724159
+MojoGrimoire.Comptime.promised 8671640643376766222
 
 MojoGrimoire.Comptime.askedFamily? 11088991785985159951
 
 MojoGrimoire.Comptime.askedValue 5287265846492966718
+
+MojoGrimoire.Comptime.hiddenBounds 15034606768463156590
 ```

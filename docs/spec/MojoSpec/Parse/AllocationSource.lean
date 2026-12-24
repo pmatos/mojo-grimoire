@@ -75,5 +75,5 @@ MojoGrimoire.Parse.thinTy 9762236420645962602
 
 MojoGrimoire.Parse.thinSource 8399598209643544105
 
-MojoGrimoire.Parse.thinDecl 1792924036253762002
+MojoGrimoire.Parse.thinDecl 12510325314967598271
 ```

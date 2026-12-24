@@ -19,5 +19,7 @@ is `typeMismatch`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.declaredConstants 1715584724133886462
+MojoGrimoire.Comptime.declaredConstants 17202180865692257368
+
+MojoGrimoire.Comptime.checkBounded 2237817470958461577
 ```

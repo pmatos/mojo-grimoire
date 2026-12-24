@@ -51,11 +51,11 @@ MojoGrimoire.Comptime.boundSet 2750999929131553580
 
 MojoGrimoire.Comptime.valueFits 2023103815844368209
 
-MojoGrimoire.Comptime.fitsValue 11986233148082108501
+MojoGrimoire.Comptime.fitsValue 9776515017662802189
 
 MojoGrimoire.Comptime.fitsMember 7516313755777402457
 
-MojoGrimoire.Comptime.declaredMembers 8669680277964436561
+MojoGrimoire.Comptime.declaredMembers 1930256010434872395
 
 MojoGrimoire.Comptime.pairedParams 15365954988295086025
 
@@ -69,5 +69,5 @@ MojoGrimoire.Comptime.timesNamed 11849415851899693491
 
 MojoGrimoire.Comptime.declaredBounds 15079036382972346391
 
-MojoGrimoire.Comptime.declaredNames 2866032208621145109
+MojoGrimoire.Comptime.declaredNames 7610124846766452301
 ```

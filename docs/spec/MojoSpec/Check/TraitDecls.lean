@@ -97,13 +97,15 @@ MojoGrimoire.Check.fitsRequirement 10987225221619663724
 
 MojoGrimoire.Check.preludeRequirement 14480355705907997331
 
-MojoGrimoire.Check.unmetTrait 12586680189529407596
+MojoGrimoire.Check.unmetTrait 9169597210380990723
 
-MojoGrimoire.Check.checkTraitRequirements 11979388288009385650
+MojoGrimoire.Check.checkTraitRequirements 13289309754754804988
 
 MojoGrimoire.Check.methodMarkers 1962634437350394372
 
 MojoGrimoire.Check.keywordsAgree 14909114609476276628
 
 MojoGrimoire.Check.ownInits 7867605602893106325
+
+MojoGrimoire.Core.StructDecl.requires 16949023070022521941
 ```

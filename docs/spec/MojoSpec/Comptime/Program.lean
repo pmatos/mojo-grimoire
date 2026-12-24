@@ -48,13 +48,13 @@ MojoGrimoire.Comptime.reader 3891391236152894682
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 3090578666709757331
+MojoGrimoire.Comptime.usesComptime 2467434511594930150
 
 MojoGrimoire.Comptime.unresolvedRepeat 11449729672528833205
 
-MojoGrimoire.Comptime.plainTrait 16035422874630850979
+MojoGrimoire.Comptime.plainTrait 6120905985258179720
 
-MojoGrimoire.Comptime.reached 17611890656123206083
+MojoGrimoire.Comptime.reached 13493301305235596367
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 
@@ -62,7 +62,5 @@ MojoGrimoire.Comptime.usedMark 12832077460282324239
 
 MojoGrimoire.Comptime.iterationTraits 1344058461706497540
 
-MojoGrimoire.Comptime.givesMethodTypes 10336943343630372795
-
-MojoGrimoire.Comptime.withNamedTraits 14850541116698665283
+MojoGrimoire.Comptime.withNamedTraits 17270814532250547483
 ```

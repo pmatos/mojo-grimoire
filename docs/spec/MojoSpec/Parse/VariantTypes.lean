@@ -42,7 +42,6 @@ not compared or hashed.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.textLines 16415654370613544172
 
 MojoGrimoire.Parse.variantSource 1713398232729988012
@@ -51,5 +50,5 @@ MojoGrimoire.Parse.equalVariantSource 949070270077386563
 
 MojoGrimoire.Parse.writtenVariantSource 2947992792402481952
 
-MojoGrimoire.Parse.variantDecl 4018388493037878693
+MojoGrimoire.Parse.variantDecl 12620181108033671028
 ```

@@ -84,7 +84,7 @@ MojoGrimoire.Comptime.libraryName 12153364278985541004
 
 MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
 
-MojoGrimoire.Comptime.inferFrom 12693875774800899054
+MojoGrimoire.Comptime.inferFrom 11597559519259939525
 
 MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
@@ -98,9 +98,9 @@ MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
 MojoGrimoire.Comptime.checkBounds 8186311420032819205
 
-MojoGrimoire.Comptime.argumentFor 13543548026390769616
+MojoGrimoire.Comptime.argumentFor 2410452817781902153
 
-MojoGrimoire.Comptime.bindParams 7608086899680764034
+MojoGrimoire.Comptime.bindParams 3715310675151566913
 
 MojoGrimoire.Comptime.inferDefaults 9311882428155651342
 
@@ -115,4 +115,6 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
 MojoGrimoire.Comptime.givenValues 13380245709478532508
+
+MojoGrimoire.Comptime.noBrackets 5651061183947958534
 ```

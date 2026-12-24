@@ -123,9 +123,9 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 2781114944930507817
+MojoGrimoire.Check.checkSignature 7208708686345162432
 
-MojoGrimoire.Check.checkConformances 13322928475495789451
+MojoGrimoire.Check.checkConformances 9495136074977550438
 
 MojoGrimoire.Check.containerStruct 14167890282955224465
 
@@ -137,7 +137,7 @@ MojoGrimoire.Check.DeclChecks 2546371346932652264
 
 MojoGrimoire.Check.overloadKind 3920820879573277029
 
-MojoGrimoire.Check.initSignature 5549474464335377192
+MojoGrimoire.Check.initSignature 4113957942541088418
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
@@ -156,4 +156,6 @@ MojoGrimoire.Check.checkExplicitDestroy 1660528268926245623
 MojoGrimoire.Check.listsClash 5948642842157557419
 
 MojoGrimoire.Check.checkFileNames 9724492457314177438
+
+MojoGrimoire.Check.checkTraitNames 2621590369881936501
 ```

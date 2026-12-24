@@ -94,7 +94,7 @@ MojoGrimoire.Check.checkTrivialDestructor 9742492289978301405
 
 MojoGrimoire.Check.registerPassableStruct 5754870570023639569
 
-MojoGrimoire.Check.checkRegisterField 13995555679298606911
+MojoGrimoire.Check.checkRegisterField 14977761520686076527
 
 MojoGrimoire.Check.registerOrigin 4268211359207429657
 
@@ -102,13 +102,13 @@ MojoGrimoire.Check.defaultOther 687047613074208210
 
 MojoGrimoire.Check.traitComparison 3737935649230713368
 
-MojoGrimoire.Check.checkComparable 1149710461956652688
+MojoGrimoire.Check.checkComparable 1196474843707801051
 
 MojoGrimoire.Check.suppliedMethod 11092354847003299103
 
 MojoGrimoire.Check.equalityEvents 4892917928511654778
 
-MojoGrimoire.Check.searchEvents 1878473081581850244
+MojoGrimoire.Check.searchEvents 14473121356328182809
 
 MojoGrimoire.Check.derivedEqualities 15779056048834947500
 

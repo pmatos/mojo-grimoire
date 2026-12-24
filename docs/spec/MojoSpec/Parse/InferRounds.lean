@@ -45,11 +45,11 @@ outside this definition.
 ```pins
 MojoGrimoire.Parse.pickDecl? 9164899505229453107
 
-MojoGrimoire.Parse.declarePick 18215386572753830932
+MojoGrimoire.Parse.declarePick 1908823316880417235
 
-MojoGrimoire.Parse.inferRounds 17401497815837841104
+MojoGrimoire.Parse.inferRounds 17411390624191120806
 
 MojoGrimoire.Parse.roundLimit 12020025228485234982
 
-MojoGrimoire.Parse.functionDecl? 14556005770644087893
+MojoGrimoire.Parse.functionDecl? 6935798178534570586
 ```

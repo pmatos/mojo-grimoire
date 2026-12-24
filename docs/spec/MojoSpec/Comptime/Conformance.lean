@@ -52,9 +52,11 @@ MojoGrimoire.Comptime.headAgrees 1862478446932262253
 
 MojoGrimoire.Comptime.addLate 16408523626414732111
 
-MojoGrimoire.Comptime.declaredConformances 15673993728685128164
+MojoGrimoire.Comptime.declaredConformances 10950685873566376056
 
-MojoGrimoire.Comptime.declaredFields 10526172442035179707
+MojoGrimoire.Comptime.declaredFields 15042675042562858548
 
-MojoGrimoire.Comptime.possibleTraits 11618956401322502974
+MojoGrimoire.Comptime.possibleTraits 14594148121082289976
+
+MojoGrimoire.Comptime.declaredIteration 6683793675361603718
 ```

@@ -196,25 +196,25 @@ $`q\,\hat{}` consumes $`q` when the method's `self` is `var` or
 its convention.
 :::
 ```pins
-MojoGrimoire.Check.declaredResult 12428125447265203069
+MojoGrimoire.Check.declaredResult 5992515401720121925
 
-MojoGrimoire.Check.fieldOf 5324369628345262979
+MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 4404053807430594616
+MojoGrimoire.Check.typeName 16441361753950961861
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 6587725919621507861
+MojoGrimoire.Check.callSig 9181452774549476312
 
-MojoGrimoire.Check.methodSig 1059867227699533974
+MojoGrimoire.Check.methodSig 16025927373534133277
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
-MojoGrimoire.Check.validTy 11495101596347875093
+MojoGrimoire.Check.validTy 14012955056899622132
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
@@ -226,7 +226,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 8806868057305850712
+MojoGrimoire.Check.equatable 12649481667866217920
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 
@@ -236,7 +236,7 @@ MojoGrimoire.Check.failedOperator 1040901672830759040
 
 MojoGrimoire.Check.validParams 9299469407985828707
 
-MojoGrimoire.Check.StringOp.signature 1634616406187346239
+MojoGrimoire.Check.StringOp.signature 5735482396127963972
 
-MojoGrimoire.Check.keptByTransfer 11712107525016448614
+MojoGrimoire.Check.keptByTransfer 14634347513381568848
 ```

@@ -110,8 +110,6 @@ the index is read.
 What the calls of C functions pass is compared last (`checkForeign`).
 :::
 
-:::
-
 :::readable MojoGrimoire.Check.checkedElaboration MojoGrimoire.Check.checkedElaboration_eq
 Acceptance gives the same explicit program used for instantiation. Ownership becomes explicit once, when instantiation first needs it. A type or ownership error in the first pass retains its original location and stops validation before that point.
 :::
@@ -129,9 +127,9 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 13676206820693021528
+MojoGrimoire.Check.instStmt 10391190763485389784
 
-MojoGrimoire.Check.instBody 17104160685273062651
+MojoGrimoire.Check.instBody 11343515606017512557
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
@@ -151,7 +149,7 @@ MojoGrimoire.Check.synthesizedDestructors 11406849214701187321
 
 MojoGrimoire.Check.instantiate 3601190591031165905
 
-MojoGrimoire.Check.checkInstBodies 11831296173471069116
+MojoGrimoire.Check.checkInstBodies 13762568795785592570
 
 MojoGrimoire.Check.checkInst 958236323809724191
 
@@ -159,9 +157,9 @@ MojoGrimoire.Check.checkTiers 103331272686759027
 
 MojoGrimoire.Check.checkProgramAs 5061641647715994266
 
-MojoGrimoire.Check.checkProgram 4794712097741000626
+MojoGrimoire.Check.checkProgram 5036359021378506730
 
-MojoGrimoire.Check.checkedElaboration 914351950374655412
+MojoGrimoire.Check.checkedElaboration 9412906138241079015
 
 MojoGrimoire.Check.checkedElaboration_eq 18354378147460950666
 

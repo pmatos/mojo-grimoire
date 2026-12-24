@@ -12,7 +12,9 @@ and the three folders beside it that its README names.
 `StructDecl.conformances` as they are written, and the functions of
 `MojoGrimoire.Core.OptOut` read them. An entry that no list may hold stays
 there too, so one function, `MojoGrimoire.Check.checkConformances`, checks
-the whole list and gives the errors in the compiler's order.
+the whole list and gives the errors in the compiler's order. A trait with a
+condition, `K where c`, is no such entry: it stands beside the list (#1945), and
+the names of both are checked alike (`MojoGrimoire.Check.checkTraitNames`).
 `@explicit_destroy` stays a decorator: it only adds a message to the entry
 `not Deinitable`, and is an error without one.
 
@@ -47,6 +49,14 @@ Three things need code of their own:
 The check runs only on programs that have such a type
 (`MojoGrimoire.Check.anyExplicit`), so it costs other programs nothing.
 
+## The body of a default method
+
+What dies in the body of a default method is looked at once, where its trait
+stands, for a `Self` that has only what the trait gives. A struct that takes the
+default records its name as `required`, and its copy of the body is not looked at
+again (`MojoGrimoire.Check.uncheckedEnds`): a struct that opts out of
+`Deinitable` can take a default that lets a `deinit self` end part by part.
+
 ## Destructors and methods by their names
 
 `S.m` with no call is a function that takes the receiver first, as
@@ -57,5 +67,4 @@ body names it, so the programs that do not name it keep their declarations.
 
 ## What is left out
 
-`Deinitable` under a condition (#1945) and `forget_deinit` are gaps, listed in
-Appendix A of the specification.
+`forget_deinit` is a gap, listed in Appendix A of the specification.

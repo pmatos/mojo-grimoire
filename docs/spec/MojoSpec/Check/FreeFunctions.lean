@@ -73,4 +73,6 @@ MojoGrimoire.Check.turnOrder 2731017384249798898
 MojoGrimoire.Check.defaultName 18312337142053872174
 
 MojoGrimoire.Check.isDefaultName 7340659086007302499
+
+MojoGrimoire.Check.defaultOf? 15139620622509583583
 ```

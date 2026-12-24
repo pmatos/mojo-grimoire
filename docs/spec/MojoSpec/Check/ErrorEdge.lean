@@ -92,15 +92,15 @@ around, an error that it sends out is `uninitializedUse` and a result
 ```pins
 MojoGrimoire.Check.onEdge 15746674816358881541
 
-MojoGrimoire.Check.leaveEdge 1479282352705655723
+MojoGrimoire.Check.leaveEdge 1991658255271002044
 
-MojoGrimoire.Check.joinTries 7694183001268806690
+MojoGrimoire.Check.joinTries 2680665653181062618
 
 MojoGrimoire.Check.joinEdges 14487845108343602333
 
 MojoGrimoire.Check.edgeTo 784175056190259416
 
-MojoGrimoire.Check.leaveReturn 11758334574999006601
+MojoGrimoire.Check.leaveReturn 12093955135497843632
 
 MojoGrimoire.Check.returnEdge 10391516065018819100
 

@@ -46,11 +46,11 @@ The destructor has `self` alone as its parameter.
 ```pins
 MojoGrimoire.Parse.traitComposition 8742463182203813731
 
-MojoGrimoire.Parse.conformances 5043660829022961691
+MojoGrimoire.Parse.conformances 12605284315956793685
 
 MojoGrimoire.Parse.entryMessageText 5834612594361004107
 
-MojoGrimoire.Parse.traitEntry 235746840999649216
+MojoGrimoire.Parse.traitEntry 5374399319071390944
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 

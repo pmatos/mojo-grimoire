@@ -34,7 +34,7 @@ MojoGrimoire.Comptime.Default 4813252636699294835
 
 MojoGrimoire.Comptime.sameCall 9043812740385480993
 
-MojoGrimoire.Comptime.offeredDefaults 6910208607182194478
+MojoGrimoire.Comptime.offeredDefaults 4412954665025417680
 
 MojoGrimoire.Comptime.Default.clash 14135939091092492721
 
@@ -42,5 +42,7 @@ MojoGrimoire.Comptime.asDeclared 12469670645233318609
 
 MojoGrimoire.Comptime.doubleDefaults 12553001486233822361
 
-MojoGrimoire.Comptime.withDefaults 12007346651194893808
+MojoGrimoire.Comptime.withDefaults 4521279708457946734
+
+MojoGrimoire.Comptime.takingInit 6558382003124681821
 ```

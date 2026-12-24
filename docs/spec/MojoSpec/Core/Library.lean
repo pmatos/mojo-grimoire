@@ -152,11 +152,11 @@ MojoGrimoire.Core.allocationOwner 8067863882414091260
 
 MojoGrimoire.Core.layoutOwner 4892513132804461087
 
-MojoGrimoire.Core.importedOwners 6952177396526681743
+MojoGrimoire.Core.importedOwners 6633027757889466876
 
-MojoGrimoire.Core.holdsAllocation 17636907340420072618
+MojoGrimoire.Core.holdsAllocation 13309916142330368748
 
-MojoGrimoire.Core.givenAway 8821763000015172781
+MojoGrimoire.Core.givenAway 7503648979187746099
 
 MojoGrimoire.Core.memoryFunctions 8886345776948814665
 
@@ -164,9 +164,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 16940381739927116655
+MojoGrimoire.Core.libraryGenerics 8174392063506830660
 
-MojoGrimoire.Core.isLibraryName 5878319338077418095
+MojoGrimoire.Core.isLibraryName 6023383146891352518
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -176,23 +176,23 @@ MojoGrimoire.Core.libraryFunctions 6623901234338495556
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 11099618124650057609
+MojoGrimoire.Core.libraryHelpers 1045976715274027941
 
-MojoGrimoire.Core.mathFunctions 14738869062811582049
+MojoGrimoire.Core.mathFunctions 6708662531802972853
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 2715871517647784855
+MojoGrimoire.Core.importedFunctions 4513854158836045328
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
 MojoGrimoire.Core.layoutFunctions 10669106610835638716
 
-MojoGrimoire.Core.buildFunctions 5713101325181437345
+MojoGrimoire.Core.buildFunctions 3297526655964589837
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 13359729774647695877
+MojoGrimoire.Core.listFunctions 15558262567208233772
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 
@@ -202,7 +202,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+MojoGrimoire.Core.hiddenFileTypes 15823273616944479605
 
 MojoGrimoire.Core.assertCall 16067737951693089794
 

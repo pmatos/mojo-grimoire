@@ -138,7 +138,7 @@ are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.archetypeName 12491828172452399332
+MojoGrimoire.Check.archetypeName 625419714501270164
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
@@ -146,11 +146,11 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.conformsTo 13665055381088578324
+MojoGrimoire.Check.conformsTo 14668888358786430700
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 7031344349770645019
+MojoGrimoire.Check.tyKey 12107539151270095902
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -162,7 +162,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 13973383825184755516
+MojoGrimoire.Check.genericCall 4455457580894645008
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -178,7 +178,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 9710131189822662502
+MojoGrimoire.Check.bindTypes 11569634489069244170
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
@@ -192,7 +192,7 @@ MojoGrimoire.Check.givesBound 14935082243281762407
 
 MojoGrimoire.Check.ownTraits 3147627028983206089
 
-MojoGrimoire.Check.typeTextTy 14800537991817139521
+MojoGrimoire.Check.typeTextTy 15249924115222325508
 
 MojoGrimoire.Check.typeNameTy 342476938732280691
 

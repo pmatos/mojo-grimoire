@@ -60,7 +60,7 @@ MojoGrimoire.Comptime.libraryWith 10572330646489495236
 
 MojoGrimoire.Comptime.functionValue 13921283171638293354
 
-MojoGrimoire.Comptime.applied 6260962850597776508
+MojoGrimoire.Comptime.applied 11485293198210247843
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
@@ -69,4 +69,8 @@ MojoGrimoire.Comptime.candidates 5230888744865368244
 MojoGrimoire.Comptime.reflected 14350339553179039792
 
 MojoGrimoire.Comptime.openMember 2563034425130855678
+
+MojoGrimoire.Comptime.askedMember 16382533777578838606
+
+MojoGrimoire.Comptime.appliesKnown 825170669434358500
 ```

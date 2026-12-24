@@ -70,7 +70,6 @@ the main file goes through all of them before the others.
 :::
 
 ```pins
-
 MojoGrimoire.Check.leastFailing 17900616034301726914
 
 MojoGrimoire.Check.resolveBody 15021766403159881581
@@ -81,9 +80,9 @@ MojoGrimoire.Check.memberBody 6523088169581147198
 
 MojoGrimoire.Check.withMemberBody 9542999879577958021
 
-MojoGrimoire.Check.firstRound 15219049210463985621
+MojoGrimoire.Check.firstRound 11272010660965562473
 
-MojoGrimoire.Check.secondRound 13256273058109767498
+MojoGrimoire.Check.secondRound 16143877770475068573
 
 MojoGrimoire.Check.lastRound 8232518313197780029
 
@@ -98,4 +97,6 @@ MojoGrimoire.Check.checkRunner 14572018089783225056
 MojoGrimoire.Check.runTurns 13593833788481576225
 
 MojoGrimoire.Check.traitCycle 8853469873068423163
+
+MojoGrimoire.Check.resolveDefaults 14997182852227959567
 ```

@@ -70,13 +70,13 @@ MojoGrimoire.Comptime.withMovable 15140752837116723855
 
 MojoGrimoire.Comptime.closureError 14480683990864750456
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
+MojoGrimoire.Comptime.withStrings 2785512689537897519
 
-MojoGrimoire.Comptime.checkDeclared 13951734540722038538
+MojoGrimoire.Comptime.checkDeclared 11744005028225198928
 
-MojoGrimoire.Comptime.declaredTypeError 13743443226589463325
+MojoGrimoire.Comptime.declaredTypeError 15687152628828407793
 
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.expand 1590759975181130614
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -87,4 +87,6 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 
 MojoGrimoire.Comptime.hidesDefault 34080716154646095
+
+MojoGrimoire.Comptime.checkedState 14628986222308969496
 ```

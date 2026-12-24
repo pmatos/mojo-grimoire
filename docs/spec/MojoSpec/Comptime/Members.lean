@@ -53,4 +53,6 @@ MojoGrimoire.Comptime.openMethods 1941968629873999232
 MojoGrimoire.Comptime.takingMethods 7610158130808784784
 
 MojoGrimoire.Comptime.typeIn 15414859961080277099
+
+MojoGrimoire.Comptime.traitAndParents 5677796814093050955
 ```

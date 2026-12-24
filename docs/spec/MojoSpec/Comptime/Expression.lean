@@ -99,6 +99,4 @@ MojoGrimoire.Comptime.bracketChecks 17300495593147591410
 MojoGrimoire.Comptime.fitsOpened 14379298372671211419
 
 MojoGrimoire.Comptime.misfits 5621092272719452439
-
-MojoGrimoire.Comptime.argumentFirst 14964227648112252973
 ```
