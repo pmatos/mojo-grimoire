@@ -19,10 +19,10 @@ theorem lenArg_list {parts} {prog : Program} {vars : List VarState} {env : Env} 
     {v : VarState} {u : Ty} (frame : ScalarFrameAt parts prog m.store vars env building)
     (found : vars.find? (·.name == x) = some v) (access : ScalarAccess v.access) (list : v.ty = .list u)
     (init : initialized v.uninit [] = true) :
-    ∃ loc es cap, env.lookup x = some (varBinding loc v) ∧ m.store[loc]? = some (.list es cap) ∧
+    ∃ loc es cap, (∃ conv, env.lookup x = some (varBinding loc v conv)) ∧ m.store[loc]? = some (.list es cap) ∧
       ∀ j, ReadOnly (evalListArg prog j env (.place (.var x)) (elements := false)) m (.list es cap) := by
-  obtain ⟨loc, es, cap, lookup, slot, _⟩ := frame.lookupList found access list init
-  refine ⟨loc, es, cap, lookup, slot, fun j => ?_⟩
+  obtain ⟨loc, es, cap, ⟨_, lookup⟩, slot, _⟩ := frame.lookupList found access list init
+  refine ⟨loc, es, cap, ⟨_, lookup⟩, slot, fun j => ?_⟩
   cases j with
   | zero => exact ReadOnly.out _ _
   | succ n =>

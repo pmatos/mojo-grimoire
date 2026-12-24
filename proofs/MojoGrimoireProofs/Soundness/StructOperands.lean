@@ -12,12 +12,13 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Elab
 
 /-- The two kinds of construction admitted as arguments. Fieldwise
 construction takes owned fields. An explicit initializer takes the
-parameters following its receiver and has a body of the initializer grammar. -/
+parameters following its receiver and has a body of the initializer grammar.
+The struct is neither passed in registers nor one that can be printed. -/
 def constructs (prog : Program) (f : Name) : Bool :=
-  f != "len" && (calleeMethod f).isNone && (findStruct prog f).any fun sd =>
-    !sd.registerPassable && match sd.init with
+  (f != "len" && ordinaryName f) && (calleeMethod f).isNone && (prog.structs.find? (·.name == f)).any fun sd =>
+    !sd.registerPassable && (!printable prog (.struct f) && !ownMembers f) && match sd.init with
     | none => sd.fieldwiseInit &&
-        sd.fields.all fun d => d.2 == .int || d.2 == .bool || (d.2 matches .struct _)
+        sd.fields.all fun d => (d.2 == .int || d.2 == .bool || (d.2 matches .struct _)) && !isTypeValueTy d.2
     | some fd => initializerEligible prog sd fd
 
 /-- Only ordinary functions and explicit initializers take forwarded borrows.
@@ -39,8 +40,8 @@ def opExpr (prog : Program) (P : List (Name × Ty)) : Expr → Bool
   | .place (.var x) => (P.lookup x).isNone
   | .place (.index (.var x) i) => (P.lookup x).isNone && opExpr prog P i
   | .place p => fieldRead prog P p
-  | .call f args => (P.lookup f).isNone && structFree prog f && opActuals prog P args (borrowParams prog f)
-  | .unary _ a => opExpr prog P a
+  | .call f args => (P.lookup f).isNone && opFree prog f && opActuals prog P args (borrowParams prog f)
+  | .unary op a => noCast op && opExpr prog P a
   | .binary _ a b => opExpr prog P a && opExpr prog P b
   | _ => false
 
@@ -108,12 +109,36 @@ theorem opArgs_eq_all (prog : Program) (P : List (Name × Ty)) (args : List Expr
   | nil => simp [opArgs]
   | cons a rest ih => simp [opArgs, ih]
 
+/-- A function of the program that runs no code of a struct is no
+construction. -/
+theorem constructs_free {prog : Program} {f : Name} (free : structFree prog f = true) :
+    constructs prog f = false := by
+  have none : calleeStruct prog f = none := by simpa [structFree] using (Bool.and_eq_true_iff.mp free).1
+  cases named : ordinaryName f with
+  | false => simp [constructs, named]
+  | true =>
+    rw [(ordinaryName_callee named).struct] at none
+    have undeclared : prog.structs.find? (·.name == f) = Option.none := by
+      cases first : prog.structs.find? (·.name == f) with
+      | none => rfl
+      | some sd => rw [Declares.found first] at none; cases none
+    simp [constructs, undeclared]
+
 /-- An argument of the fragment is no transfer `q^`. -/
 theorem opArg_not_transfer {prog : Program} {P : List (Name × Ty)} {a : Expr}
     (h : opArg prog P a = true) : ∀ p, a ≠ .transfer p := by
   intro p heq
   subst heq
   simp [opArg, opExpr] at h
+
+/-- An expression of the fragment is an argument of it. -/
+theorem opArg_of_expr {prog : Program} {P : List (Name × Ty)} {e : Expr}
+    (h : opExpr prog P e = true) : opArg prog P e = true := by
+  cases e with
+  | call f args =>
+    have free : structFree prog f = true := by simp only [opExpr, opFree, Bool.and_eq_true] at h; exact h.1.2.1
+    simp [opArg, constructs_free free, h]
+  | _ => simpa [opArg] using h
 
 /-- A construction of the fragment names no method. -/
 theorem calleeMethod_constructs {prog : Program} {f : Name} (h : constructs prog f = true) :
@@ -124,6 +149,32 @@ theorem calleeMethod_constructs {prog : Program} {f : Name} (h : constructs prog
 /-- No construction of the fragment is named `len`. -/
 theorem constructs_len {prog : Program} {f : Name} (h : constructs prog f = true) : f ≠ "len" := by
   simp only [constructs, Bool.and_eq_true, bne_iff_ne] at h
-  exact h.1.1
+  exact h.1.1.1
+
+/-- A construction of the fragment is no internal operation of the model. -/
+theorem constructs_ordinary {prog : Program} {f : Name} (h : constructs prog f = true) : OrdinaryCallee f := by
+  simp only [constructs, Bool.and_eq_true] at h
+  exact ordinaryName_callee h.1.1.2
+
+/-- No call of the fragment is an internal operation of the model. -/
+theorem opArg_ordinary {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
+    (h : opArg prog P (.call f args) = true) : OrdinaryCallee f := by
+  simp only [opArg] at h
+  split at h
+  · next cons => exact constructs_ordinary cons
+  · simp only [opExpr, opFree, Bool.and_eq_true] at h
+    exact ordinaryName_callee h.1.2.2.1
+
+/-- A call of the fragment that constructs nothing finds a function of the
+program, when the standard library has one of that name for some types. -/
+theorem opArg_fits {prog : Program} {P : List (Name × Ty)} {f : Name} {args : List Expr}
+    (h : opArg prog P (.call f args) = true) (free : structFree prog f = true) :
+    findCallee prog f = none → unfitSig f = none := by
+  intro missing
+  simp only [opArg] at h
+  split at h
+  · next cons => rw [constructs_free free] at cons; cases cons
+  · simp only [opExpr, opFree, Bool.and_eq_true, missing] at h
+    simpa using h.1.2.2.2
 
 end MojoGrimoire.Soundness

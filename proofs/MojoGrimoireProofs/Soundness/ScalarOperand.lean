@@ -44,7 +44,7 @@ theorem inspectPart {m : Machine} {r : Ref} {c w : Value} (slot : m.store[r.loc]
     (part : c.part r.path = some w) : ReadOnly (inspectRef r) m w := by
   intro depth
   left
-  have state : (get : EvalM Machine) {m with depth} = (.ok {m with depth}, {m with depth}) := rfl
+  have state : (get : EvalM Machine) {m with depth, deferred := []} = (.ok {m with depth, deferred := []}, {m with depth, deferred := []}) := rfl
   simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot, Value.part_get part]
   rfl
 
@@ -59,7 +59,7 @@ theorem readPart {m : Machine} {r : Ref} {c w : Value} {t : Ty} (slot : m.store[
 /-- A located scalar can be read at every depth without changing the machine. -/
 theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some w)
     (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef b.ref elements) m w :=
-  fun d => .inl (readScalarSlot (m := {m with depth := d}) slot typed elements)
+  fun d => .inl (readScalarSlot (m := {m with depth := d, deferred := []}) slot typed elements)
 
 /-- The root of a cell that holds a complete scalar can be read at every
 depth without changing the machine. -/

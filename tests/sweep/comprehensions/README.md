@@ -86,7 +86,11 @@ The model makes the loop of point 1 out of a comprehension
 target, a key that is a `comptime` name declared with a type
 (`br_key_const_int`), `None` as the value of a dictionary (`br_none_val`), and
 what it lacks elsewhere: `:=`, `lambda`, and a loop over a value that cannot be
-walked. The list is in `behind.json`.
+walked. When nothing reads the variable that a comprehension gives its value, and
+the comprehension is the last to read another one, that one dies after the new
+value, as with the loop written out (`ur_loop`); the model destroys it before
+(`ur_decl`, `ur_assign`, `ur_if`, `ur_dict`, found by a generated program). The
+list is in `behind.json`.
 
 `br_*` are 122 more programs with sets and dictionaries, written with the
 model. The rule explained all of them but for two details, which are in it now:

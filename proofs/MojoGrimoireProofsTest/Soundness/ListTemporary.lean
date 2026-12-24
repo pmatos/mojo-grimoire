@@ -1,9 +1,5 @@
 import MojoGrimoireTest.Soundness.ListCallOutcome
-import MojoGrimoireProofs.Check.ListPassing
-import MojoGrimoireProofs.Soundness.ListDeclCheck
-import MojoGrimoireProofs.Soundness.ListLiteral
-import MojoGrimoireProofs.Soundness.ScalarArgCheck
-import MojoGrimoireProofs.Check.ElementRead
+import MojoGrimoireProofs.Soundness.ListTemporary
 
 /-! A borrowed literal is built from its operands when the arguments are read. -/
 

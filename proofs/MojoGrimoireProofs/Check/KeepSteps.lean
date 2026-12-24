@@ -1,5 +1,5 @@
 import MojoGrimoireProofs.Check.KeepOps
-import MojoGrimoireProofs.Check.KeepProbes
+import MojoGrimoireProofs.Check.KeepPlain
 import MojoGrimoireProofs.Check.PrintCases
 
 /-!
@@ -29,8 +29,25 @@ theorem rejectMissingGetter_readonly (prog : Program) (t : Option Ty) : ReadOnly
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (expect_readonly _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectMissingGetter_readonly _ _).observed)
 
-macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply Preserves.copyLastIfList)
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply Preserves.resultCopyRetry)
+
+theorem resultCopyLast_vars (e : Expr) (fit : Fit) (t : Ty) {check : Bool → CheckM Ty} {retry : CheckM Bool}
+    (checked : ∀ r, SameVars (check r)) (retried : SameVars retry) :
+    SameVars (resultCopyLast e fit t check retry) := by
+  unfold resultCopyLast
+  keep_steps
 
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible apply resultCopyLast_vars)
+
+theorem forM_checkPrintLiteralDrops_plain (prog : Program) {args : List Expr} (plain : plainArgs args = true) :
+    args.forM (checkPrintLiteralDrops prog) = pure () := by
+  induction args with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [plainArgs, Bool.and_eq_true] at plain
+    show (do checkPrintLiteralDrops prog e; es.forM (checkPrintLiteralDrops prog)) = pure ()
+    rw [checkPrintLiteralDrops_other prog fun t es pre early post => plainExpr_noDrops plain.1 _ _ _ _,
+      ih plain.2]
+    rfl
 
 end MojoGrimoire.Check.Untouched

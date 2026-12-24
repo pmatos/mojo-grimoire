@@ -17,7 +17,8 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Check.TypeCleanup
 
 /-- An owned scalar binding allocated at the root of a fresh store cell. -/
-def scalarBinding (loc : Nat) (t : Ty) : Binding := ⟨⟨loc, []⟩, true, t, false, none⟩
+def scalarBinding (loc : Nat) (t : Ty) (conv : Option Conv := none) : Binding :=
+  ⟨⟨loc, []⟩, true, t, false, conv⟩
 
 /-- The binding of the scalar variable `v` at the root of the cell `loc`:
 owned when the function owns `v`. -/
@@ -25,8 +26,9 @@ def varBinding (loc : Nat) (v : VarState) (conv : Option Conv := none) : Binding
   ⟨⟨loc, []⟩, v.access == .owned, v.ty, false, conv⟩
 
 /-- The binding of the variable `v` at the part `r` of a cell: owned when
-the function owns `v`. At the root of a cell it is `v`'s binding there. -/
-def partBinding (r : Ref) (v : VarState) : Binding := ⟨r, v.access == .owned, v.ty, false, none⟩
+the function owns `v`. A parameter keeps its convention `conv`. At the root of a cell it is `v`'s binding there. -/
+def partBinding (r : Ref) (v : VarState) (conv : Option Conv := none) : Binding :=
+  ⟨r, v.access == .owned, v.ty, false, conv⟩
 
 /-- A scalar variable that the function does not own has a binding it
 does not own. -/
@@ -37,8 +39,8 @@ theorem ScalarAccess.free {a : Access} (h : ScalarAccess a) (ne : a ≠ .owned) 
   · rfl
 
 /-- An owned variable has an owned binding. -/
-theorem varBinding_owned {loc : Nat} {v : VarState} (owned : v.access = .owned) :
-    varBinding loc v = scalarBinding loc v.ty := by
+theorem varBinding_owned {loc : Nat} {v : VarState} {conv : Option Conv} (owned : v.access = .owned) :
+    varBinding loc v conv = scalarBinding loc v.ty conv := by
   simp only [varBinding, scalarBinding, owned]
   rfl
 

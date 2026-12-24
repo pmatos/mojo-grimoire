@@ -62,6 +62,6 @@ theorem elabProgram_struct_source (p : SourceProgram) (h : OpFunctions p.core) :
     elabProgram p.core = p.core := by
   apply elabProgram_struct p.core h
   intro fd mem
-  exact declaredBlock_struct_source fd.body (opFun_parts (h.2 fd mem)).2.2.2.2 (sourceBlock_of_fun p mem)
+  exact declaredBlock_struct_source fd.body (opFun_parts (h.2.1 fd mem)).2.2.2.2 (sourceBlock_of_fun p mem)
 
 end MojoGrimoire.Soundness

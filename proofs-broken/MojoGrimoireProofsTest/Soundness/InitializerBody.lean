@@ -27,13 +27,13 @@ private def sample : Program :=
 
 private theorem writes : InitializerWrites sample box.name [x] (!box.fields.isEmpty) makeBox.body := by
   have a : ReceiverField sample box.name (.field payload "a") .int :=
-    ⟨by simp [fieldSteps, payload]; rfl, by simp, by simp [typeOfPath, payload]; rfl⟩
+    ⟨by simp [fieldSteps, payload]; rfl, by simp, by simp [pathTy, payload]; rfl⟩
   have b : ReceiverField sample box.name (.field payload "b") .int :=
-    ⟨by simp [fieldSteps, payload]; rfl, by simp, by simp [typeOfPath, payload]; rfl⟩
+    ⟨by simp [fieldSteps, payload]; rfl, by simp, by simp [pathTy, payload]; rfl⟩
   have n : ReceiverField sample box.name count .int :=
-    ⟨by simp [fieldSteps, count]; rfl, by simp [count], by simp [typeOfPath, count]; rfl⟩
+    ⟨by simp [fieldSteps, count]; rfl, by simp [count], by simp [pathTy, count]; rfl⟩
   have innerField : ReceiverField sample box.name payload (.struct "Inner") :=
-    ⟨by simp [fieldSteps, payload]; rfl, by simp [payload], by simp [typeOfPath, payload]; rfl⟩
+    ⟨by simp [fieldSteps, payload]; rfl, by simp [payload], by simp [pathTy, payload]; rfl⟩
   refine .cons innerField (.construct (sd := inner) rfl rfl rfl rfl ?_)
     (.cons b (.read a (.inl rfl)) (.cons n (.atom (.int 5)) (.cons a (.read n (.inl rfl)) .nil)))
   intro arg t mem

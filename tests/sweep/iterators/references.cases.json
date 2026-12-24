@@ -1,0 +1,17 @@
+{"template": "plain.template", "cases": [
+{"name": "rv_slice", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor x in reversed(xs[:2]):\n    print(x)"], "outcome": "finished", "stdout": ["1", "3"]},
+{"name": "rv_view", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nfor x in reversed(w):\n    print(x)"], "outcome": "finished", "stdout": ["2", "1"]},
+{"name": "en_ends_view", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nfor i, x in enumerate(xs):\n    print(i, x)\nprint(w[0])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_ends_ref", "statements": ["var xs: List[Int] = [3, 1, 2]\nref r = xs[1]\nfor i, x in enumerate(xs):\n    print(i, x)\nprint(r)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_ends_loop", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor y in xs[1:]:\n    for i, x in enumerate(xs):\n        print(y, i, x)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_ends_reversed", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nfor i, x in enumerate(reversed(xs)):\n    print(i, x)\nprint(w[0])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_ends_comprehension", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nvar ys = [i + x for i, x in enumerate(xs)]\nprint(w[0], ys)"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_keeps_slice", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nfor i, x in enumerate(xs[0:]):\n    print(i, x)\nprint(w[0])"], "outcome": "finished", "stdout": ["0 3", "1 1", "2 2", "1"]},
+{"name": "en_keeps_zip", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nfor i, x in enumerate(zip(xs, range(3))):\n    print(i, x[0])\nprint(w[0])"], "outcome": "finished", "stdout": ["0 3", "1 1", "2 2", "1"]},
+{"name": "en_keeps_loop", "statements": ["var xs: List[Int] = [3, 1, 2]\nfor y in xs:\n    for i, x in enumerate(xs):\n        print(y, i, x)"], "outcome": "finished", "stdout": ["3 0 3", "3 1 1", "3 2 2", "1 0 3", "1 1 1", "1 2 2", "2 0 3", "2 1 1", "2 2 2"]},
+{"name": "en_ends_operand", "statements": ["var xs: List[Int] = [3, 1, 2]\nprint(xs[1] + len([i + x for i, x in enumerate(xs)]))"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_ends_print", "statements": ["var xs: List[Int] = [3, 1, 2]\nprint(xs[1], [i + x for i, x in enumerate(xs)])"], "outcome": "rejected", "class": "invalidatedReference", "diagnostic": "use of invalidated interior reference 'xs[\"element\"]'"},
+{"name": "en_keeps_later", "statements": ["var xs: List[Int] = [3, 1, 2]\nprint([i + x for i, x in enumerate(xs)], xs[1])"], "outcome": "finished", "stdout": ["[3, 2, 4] 1"]},
+{"name": "en_keeps_len", "statements": ["var xs: List[Int] = [3, 1, 2]\nprint(len(xs), [i + x for i, x in enumerate(xs)])"], "outcome": "finished", "stdout": ["3 [3, 2, 4]"]},
+{"name": "rv_keeps_view", "statements": ["var xs: List[Int] = [3, 1, 2]\nvar w = xs[1:]\nfor x in reversed(xs):\n    print(x)\nprint(w[0])"], "outcome": "finished", "stdout": ["2", "1", "3", "1"]}
+]}

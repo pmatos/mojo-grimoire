@@ -1,9 +1,18 @@
 import MojoGrimoireProofs.Soundness.ListValueElab
 
 /-!
-The types of a function's list locals while the elaborator walks its body:
-each statement of the fragment keeps the names of list locals bound to
-lists of `Int`s or `Bool`s.
+Elaboration preserves every function of the fragment whose locals have
+source names and whose calls run no code of a struct, and so every source
+program of them, whose structs the fragment leaves as they are. A list of
+`Int`s or `Bool`s needs no destruction (`needsDrop`), so a list
+declaration, like a scalar one, owns no slot
+that a drop destroys, and its literal of scalar elements, which makes no
+call with a temporary origin and keeps its elements, elaborates to
+itself. The statements of the scalar fragment elaborate to themselves as
+`MojoGrimoire.Soundness.ScalarElab` shows of their expressions, and both
+passes preserve branches and loop bodies. A hidden temporary, recognizable
+by its reserved name, can own a slot even at scalar type, so the theorems
+about functions and programs state the slot condition explicitly.
 -/
 
 namespace MojoGrimoire.Soundness

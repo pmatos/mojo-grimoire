@@ -14,22 +14,23 @@ namespace MojoGrimoire.Soundness
 open MojoGrimoire.Interp
 
 /-- What a run may end with before it has its result: exhaustion, an index
-out of bounds, a negative exponent, an operation outside the subset or an
-error that the program raises. A `return` gives a result and store
-satisfying `ret`. A run is never stuck, uses no address where no value is,
-and calls no `exit`, and no `break` or `continue` leaves it. -/
-def Ends (ret : Result → Array Value → Prop) : Signal → Array Value → Prop
-  | .returned r, store => ret r store
+out of bounds, a negative exponent or an operation outside the subset. A
+`return` gives a result and store satisfying `ret`. A run is never stuck,
+uses no address where no value is and calls no `exit`, no `break` or
+`continue` leaves it, and it raises no error that a caller could catch: no
+program of the fragments raises one. -/
+def Ends (ret : Result → Array Value → Prop) : Signal → Machine → Prop
+  | .returned r, m => m.deferred = [] ∧ ret r m.store
   | .error .outOfFuel, _ | .error .indexOutOfBounds, _ | .error .negativePower, _
-  | .error (.raised _), _ | .raised _, _ | .outside _, _ => True
-  | .error (.stuck _), _ | .error (.noValueAt ..), _ | .error (.exited _), _ | .exited _, _ => False
+  | .error (.raised _), _ | .outside _, _ => True
+  | .error (.stuck _), _ | .error (.noValueAt ..), _ | .error (.exited _), _ | .exited _, _ | .raised .., _ => False
 
 /-- A postcondition for a `return` can forget details. -/
 theorem Ends.mono {ret ret' : Result → Array Value → Prop} (imp : ∀ r store, ret r store → ret' r store) :
-    {e : Signal} → {store : Array Value} → Ends ret e store → Ends ret' e store
-  | .returned r, store, h => imp r store h
+    {e : Signal} → {m : Machine} → Ends ret e m → Ends ret' e m
+  | .returned r, m, h => ⟨h.1, imp r m.store h.2⟩
   | .error .outOfFuel, _, _ | .error .indexOutOfBounds, _, _ | .error .negativePower, _, _
-  | .error (.raised _), _, _ | .raised _, _, _ | .outside _, _, _ => trivial
+  | .error (.raised _), _, _ | .outside _, _, _ => trivial
 
 /-- Every location of the machine may be written. A program makes some memory
 that may only be read when it asks for an address, which no program of the
@@ -38,31 +39,55 @@ def Writable (m : Machine) : Prop := m.book.readOnly = []
 
 /-- A signal that a part of a program catches and goes on after. -/
 def Caught : Signal → Prop
-  | .returned _ | .raised _ => True
+  | .returned _ | .raised .. => True
   | _ => False
 
 /-- A successful computation gives a result and store satisfying the
-postcondition, and returns all stack levels. Any other end is one of
-`Ends`. What runs next may write every location. -/
+postcondition, returns all stack levels, and leaves nothing to die later, as
+a `return` does. Any other end is one of `Ends`. What runs next
+may write every location. -/
 def ExecResult {α : Type} (depth : Nat) (post : α → Array Value → Prop)
     (ret : Result → Array Value → Prop := fun _ _ => False) :
     Except Signal α × Machine → Prop
-  | (.ok a, m) => (m.depth = depth ∧ Writable m) ∧ post a m.store
-  | (.error e, m) => Ends ret e m.store ∧ (Caught e → Writable m)
+  | (.ok a, m) => (m.depth = depth ∧ m.deferred = [] ∧ Writable m) ∧ post a m.store
+  | (.error e, m) => Ends ret e m ∧ (Caught e → Writable m)
+
+/-- A machine whose memory is `store`, before anything was printed. -/
+def atStore (store : Array Value) (depth : Nat := 0) : Machine :=
+  ⟨store, #[], depth, Thunk.mk fun _ => [], none, [], none, {}⟩
 
 /-- The stateful computation satisfies its postconditions at every depth,
 from a machine where every location may be written. -/
 def Executes {α : Type} (act : EvalM α) (m : Machine) (post : α → Array Value → Prop)
     (ret : Result → Array Value → Prop := fun _ _ => False) : Prop :=
-  ∀ depth, Writable m → ExecResult depth post ret (act.run {m with depth})
+  ∀ depth, Writable m → ExecResult depth post ret (act.run {m with depth, deferred := []})
 
-/-- The actual run at its starting depth has the specified result. -/
-theorem Executes.run {α : Type} {act : EvalM α} {m post ret} (exec : Executes act m post ret)
-    (writable : Writable m) : ExecResult m.depth post ret (act.run m) := exec m.depth writable
+/-- Leaving out what a computation gives keeps where it ends. -/
+theorem Executes.discard {α : Type} {act : EvalM α} {m : Machine} {post ret}
+    (exec : Executes act m post ret) :
+    Executes (discard act) m (fun _ store => ∃ a, post a store) ret := by
+  intro depth writable
+  have run := exec depth writable
+  rw [show (Functor.discard act : EvalM Unit) = act >>= fun _ => pure () from by
+    simp only [Functor.discard, map_const, Function.comp_apply, bind_pure_comp]]
+  rw [runReadBind]
+  generalize act.run _ = res at run ⊢
+  obtain ⟨r, s⟩ := res
+  cases r with
+  | ok a => exact ⟨run.1, a, run.2⟩
+  | error e => exact run
+
+/-- The actual run at its starting depth has the specified result, when
+nothing waits to die and every location may be written. -/
+theorem Executes.run {α : Type} {act : EvalM α} {m post ret} (exec : Executes act m post ret) :
+    m.deferred = [] → Writable m → ExecResult m.depth post ret (act.run m) := by
+  intro none writable
+  have run := exec m.depth writable
+  rwa [show ({m with depth := m.depth, deferred := []} : Machine) = m by rw [← none]] at run
 
 /-- Returning a value preserves the store. -/
 theorem Executes.pure {α : Type} {a : α} {m : Machine} {post ret}
-    (h : post a m.store) : Executes (pure a) m post ret := fun _ writable => ⟨⟨rfl, writable⟩, h⟩
+    (h : post a m.store) : Executes (pure a) m post ret := fun _ writable => ⟨⟨rfl, rfl, writable⟩, h⟩
 
 /-- The resource error meets every postcondition on successful execution. -/
 theorem Executes.out {α : Type} (m : Machine) (post : α → Array Value → Prop)
@@ -75,7 +100,7 @@ theorem Executes.outOfBounds {α : Type} (m : Machine) (post : α → Array Valu
 /-- Throwing a `return` with a result that meets `ret` meets it. -/
 theorem Executes.returned {α : Type} {r : Result} {m : Machine} {post : α → Array Value → Prop}
     {ret : Result → Array Value → Prop} (h : ret r m.store) :
-    Executes (throw (.returned r)) m post ret := fun _ writable => ⟨h, fun _ => writable⟩
+    Executes (throw (.returned r)) m post ret := fun _ writable => ⟨⟨rfl, h⟩, fun _ => writable⟩
 
 /-- A read-only typed expression can enter a stateful continuation. -/
 theorem ReadOnly.executes {α : Type} {a : α} {m : Machine} {act : EvalM α} {ret}
@@ -83,8 +108,8 @@ theorem ReadOnly.executes {α : Type} {a : α} {m : Machine} {act : EvalM α} {r
   intro depth writable
   rcases read depth with ok | err
   · rw [ok]
-    exact ⟨⟨rfl, writable⟩, rfl, rfl⟩
-  · generalize h : act.run {m with depth} = res at err ⊢
+    exact ⟨⟨rfl, rfl, writable⟩, rfl, rfl⟩
+  · generalize h : act.run {m with depth, deferred := []} = res at err ⊢
     obtain ⟨signal, state⟩ := res
     change signal = _ at err
     rw [err]
@@ -98,12 +123,13 @@ theorem Executes.bind {α β : Type} {x : EvalM α} {f : α → EvalM β} {m q p
   intro depth writable
   rw [runReadBind]
   have prior := first depth writable
-  generalize h : x.run {m with depth} = res at prior ⊢
+  generalize h : x.run {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a =>
-    obtain ⟨⟨same, writable⟩, ok⟩ := prior
-    exact same ▸ (next a s ok).run writable
+    obtain ⟨same, ok⟩ := prior
+    obtain ⟨rfl, none, writable⟩ := same
+    exact (next a s ok).run none writable
   | error sig => exact prior
 
 /-- A read-only prefix passes its fixed result to a stateful continuation
@@ -115,7 +141,7 @@ theorem ReadOnly.bindExec {α β : Type} {x : EvalM α} {f : α → EvalM β} {m
   rcases read depth with ok | err
   · rw [ok]
     exact next depth writable
-  · generalize h : x.run {m with depth} = res at err ⊢
+  · generalize h : x.run {m with depth, deferred := []} = res at err ⊢
     obtain ⟨signal, state⟩ := res
     change signal = _ at err
     rw [err]
@@ -127,11 +153,11 @@ theorem Executes.mono {α : Type} {x : EvalM α} {m q post ret ret'} (exec : Exe
     Executes x m post ret' := by
   intro depth writable
   have prior := exec depth writable
-  generalize h : x.run {m with depth} = res at prior ⊢
+  generalize h : x.run {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact ⟨prior.1, imp a s.store prior.2⟩
-  | error sig => exact ⟨prior.1.mono impRet, prior.2⟩
+  | error sig => exact ⟨Ends.mono impRet prior.1, prior.2⟩
 
 /-- A postcondition can forget details of a successful run. -/
 theorem Executes.weaken {α : Type} {x : EvalM α} {m q post ret} (exec : Executes x m q ret)
@@ -155,13 +181,13 @@ theorem Executes.nested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
     change ¬ depth < levels at enough
     rw [runReadBind]
     have prior := exec (depth - levels) writable
-    generalize h : x.run {m with depth := depth - levels} = res at prior ⊢
+    generalize h : x.run {m with depth := depth - levels, deferred := []} = res at prior ⊢
     obtain ⟨r, s⟩ := res
     cases r with
     | ok a =>
-      obtain ⟨⟨same, writable⟩, ok⟩ := prior
-      change (s.depth + levels = depth ∧ s.book.readOnly = []) ∧ post a s.store
-      exact ⟨⟨by omega, writable⟩, ok⟩
+      obtain ⟨same, ok⟩ := prior
+      change (s.depth + levels = depth ∧ s.deferred = [] ∧ s.book.readOnly = []) ∧ post a s.store
+      exact ⟨⟨by omega, same.2⟩, ok⟩
     | error sig => exact prior
 
 /-- A computation valid with a fixed charge of stack levels is valid at
@@ -172,11 +198,11 @@ theorem Executes.unnested {α : Type} {x : EvalM α} {m post ret} (levels : Nat)
   have run := exec (depth + levels) writable
   rw [runReadNested] at run
   simp only [show ¬ depth + levels < levels by omega, ite_false, Nat.add_sub_cancel, runReadBind] at run
-  generalize result : x.run {m with depth} = res at run ⊢
+  generalize result : x.run {m with depth, deferred := []} = res at run ⊢
   obtain ⟨signal, state⟩ := res
   cases signal with
   | ok a =>
-    change (state.depth + levels = depth + levels ∧ state.book.readOnly = []) ∧ post a state.store at run
+    change (state.depth + levels = depth + levels ∧ state.deferred = [] ∧ state.book.readOnly = []) ∧ post a state.store at run
     exact ⟨⟨by omega, run.1.2⟩, run.2⟩
   | error sig => exact run
 
@@ -188,7 +214,7 @@ theorem Executes.unmap {α β : Type} {x : EvalM α} {m post ret} (f : α → β
   intro depth writable
   have run := exec depth writable
   rw [runReadBind] at run
-  generalize result : x.run {m with depth} = res at run ⊢
+  generalize result : x.run {m with depth, deferred := []} = res at run ⊢
   obtain ⟨signal, state⟩ := res
   cases signal with
   | ok a => exact run
@@ -215,15 +241,34 @@ theorem Executes.iterate {α : Type} {act : EvalM α} {m post ret} (exec : Execu
   have prior := exec depth writable
   unfold Interp.iterate
   rw [runReadBind]
-  change ExecResult depth _ ret ((tryCatch _ _ : EvalM Bool).run {m with depth})
+  change ExecResult depth _ ret ((tryCatch _ _ : EvalM Bool).run {m with depth, deferred := []})
   rw [runTryCatch, runReadBind]
-  generalize act.run {m with depth} = res at prior ⊢
+  generalize act.run {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, s⟩ := res
   cases r with
   | ok a => exact ⟨prior.1, rfl, a, prior.2⟩
   | error sig =>
     cases sig with
     | exited _ => exact prior.1.elim
+    | _ => exact prior
+
+/-- Releasing temporaries when a run raises changes nothing in a run that
+raises no error. -/
+theorem Executes.releasing {α : Type} {act : EvalM α} {release : EvalM Unit} {m post ret}
+    (exec : Executes act m post ret) : Executes (Interp.releasing release act) m post ret := by
+  intro depth writable
+  unfold Interp.releasing
+  rw [runReadBind]
+  change ExecResult depth post ret ((tryCatch act _ : EvalM α).run {m with depth, deferred := []})
+  rw [runTryCatch]
+  have prior := exec depth writable
+  generalize act.run {m with depth, deferred := []} = res at prior ⊢
+  obtain ⟨r, s⟩ := res
+  cases r with
+  | ok a => exact prior
+  | error sig =>
+    cases sig with
+    | raised e => exact prior.1.elim
     | _ => exact prior
 
 end MojoGrimoire.Soundness

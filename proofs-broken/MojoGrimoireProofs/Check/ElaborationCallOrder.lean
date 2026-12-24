@@ -49,60 +49,6 @@ theorem order_ok {α} (typing : CheckM Unit) (arity : Option CheckError) (locs :
     cases eq
     exact first
 
-theorem type_readonly (p : Program) (q : Place) : ReadOnly (placeTy p q) := by
-  match q with
-  | .var x => exact (readonly_lookup _).bind fun _ => Preserves.pure _
-  | .field q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
-  | .index q _ => exact (type_readonly p q).bind fun _ => Preserves.lift _
-  | .transferred q => exact type_readonly p q
-
-/-- Deciding whether a place is the element of an `Int` reads the state,
-and gives an answer. -/
-theorem intElem_readonly (p : Program) (q : Place) (s : State) :
-    ∃ b, (intElem p q).run s = .ok (b, s) := by
-  cases q with
-  | index b _ =>
-    unfold intElem
-    cases h : (placeTy p b).run s with
-    | error e =>
-      refine ⟨none, ?_⟩
-      show Except.tryCatch ((placeTy p b >>= fun t => pure (some (t == .int))).run s) _ = _
-      rw [StateT.run_bind, h]
-      rfl
-    | ok pair =>
-      obtain ⟨t, mid⟩ := pair
-      have same : mid = s := type_readonly p b s mid t h
-      refine ⟨some (t == .int), ?_⟩
-      show Except.tryCatch ((placeTy p b >>= fun t => pure (some (t == .int))).run s) _ = _
-      rw [StateT.run_bind, h, same]
-      rfl
-  | var _ | field _ _ | transferred _ => exact ⟨some false, rfl⟩
-
-/-- Deciding whether a place is the element of an `Int`, as a boolean,
-reads the state, and gives an answer. -/
-theorem intElemBool_readonly (p : Program) (q : Place) (s : State) :
-    ∃ b, (intElemBool p q).run s = .ok (b, s) := by
-  obtain ⟨o, h⟩ := intElem_readonly p q s
-  refine ⟨o == some true, ?_⟩
-  unfold intElemBool
-  rw [StateT.run_bind, h]
-  rfl
-
-/-- Deciding whether a place is the element of an `Int`, as a boolean,
-reads the state. -/
-theorem intElemBool_preserves (p : Program) (q : Place) : ReadOnly (intElemBool p q) := by
-  intro s out b h
-  obtain ⟨b', h'⟩ := intElemBool_readonly p q s
-  rw [h'] at h
-  cases h
-  rfl
-
-/-- A place that may point into a temporary at its root reads the state. -/
-theorem tempOrigin_place (p : Program) (q : Place) : ReadOnly (tempOrigin p true (.place q)) := by
-  unfold tempOrigin
-  exact (throughTemp_readonly q).bind fun _ => (intElemBool_preserves p q).bind fun _ =>
-    Preserves.pure _
-
 /-- A place that may point into a temporary at its root reads the state,
 and gives the answer `throughTemp` or the element test decide. -/
 theorem tempOrigin_place_ok (p : Program) (q : Place) (s : State) :
@@ -119,20 +65,6 @@ theorem tempOrigin_place_ok (p : Program) (q : Place) (s : State) :
   rw [StateT.run_bind, hb1]
   rfl
 
-theorem shape_readonly (p : Program) (q : Place) : ReadOnly (shapeOf p q) := by
-  match q with
-  | .var _ => exact Preserves.pure _
-  | .field q _ => exact (shape_readonly p q).bind fun _ => Preserves.pure _
-  | .index q _ => exact (shape_readonly p q).bind fun _ => (type_readonly p q).bind fun _ => Preserves.pure _
-  | .transferred q => exact shape_readonly p q
-
-theorem operandTy_place_readonly (p : Program) (q : Place) :
-    ReadOnly (operandTy p (.place q)) := by
-  unfold operandTy
-  simp only [operandTy.formTy]
-  exact readonly_try ((type_readonly p q).bind fun _ => Preserves.pure _)
-    (fun _ => Preserves.pure _)
-
 theorem seqCallMisfit_places_readonly (p : Program) (t : Ty) (m : Name) (xs : List Name) :
     ReadOnly (seqCallMisfit p t m (places xs)) := by
   cases xs with
@@ -146,16 +78,6 @@ theorem seqCallMisfit_places_readonly (p : Program) (t : Ty) (m : Name) (xs : Li
       · exact Preserves.pure _
       · exact (operandTy_place_readonly p (.var x)).bind fun _ => Preserves.pure _
     | cons y ys => unfold seqCallMisfit; simp [places]; exact Preserves.pure _
-
-theorem shapes_readonly (p : Program) (qs : List Place) : ReadOnly (qs.mapM (placeShape p)) :=
-  readonly_mapM _ (fun q => readonly_try ((shape_readonly p q).bind fun _ => Preserves.pure _)
-    (fun _ => Preserves.pure _)) qs
-
-theorem subscripts_readonly (q : Place) : ReadOnly (subscriptsMutable q) := by
-  unfold subscriptsMutable mayChange findVar
-  split
-  · exact Preserves.pure _
-  · exact Preserves.get.bind fun _ => Preserves.pure _
 
 theorem passed_state (p : Program) (mode : Conv) (q : Place) : ReadOnly (passedPlace p mode q) := by
   unfold passedPlace

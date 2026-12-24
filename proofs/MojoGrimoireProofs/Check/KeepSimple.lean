@@ -16,6 +16,22 @@ namespace MojoGrimoire.Check.Untouched
 
 open MojoGrimoire.Core ElaborationFrame CallInput TypeCleanup
 
+/-- A literal of a list type whose elements are plain. -/
+def plainLiteral : Expr → Bool
+  | .list (.list _) es => plainArgs es
+  | _ => false
+
+/-- An initializer that is plain or a literal of plain elements. -/
+def plainInit : Option Expr → Bool
+  | none => true
+  | some e => plainExpr e || plainLiteral e
+
+theorem plainExpr_wrongIntLiteral {e : Expr} (plain : plainExpr e = true) : wrongIntLiteral e = none := by
+  cases e <;> first | rfl | simp [plainExpr] at plain
+
+theorem plainExpr_listUnknown {e : Expr} (plain : plainExpr e = true) : listUnknown e = false := by
+  cases e <;> first | rfl | simp [plainExpr] at plain
+
 /-- A check that sets a state, reads, and sets back the state it read. -/
 theorem Preserves.setAround {α β view : Type} {observe : State → view} (f : State → State) (act : CheckM α)
     (cont : PUnit → CheckM β) (tail : ∀ u, Preserves observe (cont u)) :

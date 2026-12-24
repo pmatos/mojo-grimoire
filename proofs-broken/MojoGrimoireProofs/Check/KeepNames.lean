@@ -31,45 +31,6 @@ theorem settles_cons (prog : Program) (sig : FunDecl) {x : Name} {st : Stmt} {re
   · rw [outNames, midNames, List.append_assoc]
   · simp [absent, missing]
 
-theorem endScope_vars (prog : Program) (n : Nat) (s out : State) (a : Unit)
-    (run : (endScope prog n).run s = .ok (a, out)) : out.vars = s.vars.drop (s.vars.length - n) := by
-  unfold endScope at run
-  obtain ⟨_, _, got, run⟩ := bind_success run
-  cases got
-  dsimp only at run
-  split at run
-  · obtain ⟨_, mid, ends, run⟩ := bind_success run
-    have same : mid = s := by
-      refine (?ended : ReadOnly _) _ _ _ ends
-      keep_steps
-    subst same
-    cases run
-    rfl
-  · cases run
-    rfl
-
-/-- A scope whose block settles `x` keeps it, and the names of all the variables. -/
-theorem checkScope_keeps (prog : Program) (sig : FunDecl) {x : Name} {b : List Stmt}
-    (body : Settles x (checkBlock prog sig b)) : ScopeKeeps x (checkScope prog sig b) := by
-  intro s a out run
-  simp only [checkScope] at run
-  obtain ⟨_, _, got, run⟩ := bind_success run
-  cases got
-  obtain ⟨_, mid, ran, run⟩ := bind_success run
-  obtain ⟨same, new, named, absent⟩ := body _ _ _ ran
-  have len : mid.vars.length - s.vars.length = new.length := by
-    have lengths := congrArg List.length named
-    simp only [List.length_map, List.length_append] at lengths
-    omega
-  have dropped := drop_new new mid.vars _ named absent
-  have outVars := endScope_vars prog _ _ _ _ run
-  rw [len] at outVars
-  refine ⟨?_, ?_⟩
-  · show out.vars.find? _ = s.vars.find? _
-    rw [outVars, dropped.2]
-    exact same
-  · rw [outVars, dropped.1]
-
 theorem checkCond_vars (prog : Program) {c : Expr} (plain : plainExpr c = true) :
     SameVars (checkCond prog c) := by
   obtain ⟨_, _, _, _, _⟩ := exprKept prog c plain
@@ -90,7 +51,7 @@ theorem checkIf_settles (prog : Program) (sig : FunDecl) {x : Name} {c : Expr} {
   rw [List.nil_append]
   have getState (s : State) : (get : CheckM State).run s = .ok (s, s) := rfl
   have restore (a b : State) : (restoreKeeping a).run b =
-      .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues}) := rfl
+      .ok ((), {a with events := b.events, breaks := b.breaks, continues := b.continues, failures := b.failures}) := rfl
   rw [checkStmt] at run
   obtain ⟨_, afterTest, testRan, rest⟩ := bind_success run
   rw [bind_value (getState afterTest)] at rest
