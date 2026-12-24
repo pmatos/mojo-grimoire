@@ -38,7 +38,7 @@ compares two of them borrows them where they lie.
 ```pins
 MojoGrimoire.Interp.viewElem 7708704409740353832
 
-MojoGrimoire.Interp.viewElems 16348748554274815326
+MojoGrimoire.Interp.viewElems 16980507842110782765
 
 MojoGrimoire.Interp.shownList 11848043890713736547
 

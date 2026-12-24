@@ -234,13 +234,13 @@ MojoGrimoire.Interp.inspectRef 14503181641922980833
 
 MojoGrimoire.Interp.readValue 15278186962442461951
 
-MojoGrimoire.Interp.readRef 13318912067219627679
+MojoGrimoire.Interp.readRef 18164520490268408107
 
-MojoGrimoire.Interp.writeRef 2921653022570542888
+MojoGrimoire.Interp.writeRef 11913427139792628977
 
 MojoGrimoire.Interp.emit 17375040445110312388
 
-MojoGrimoire.Interp.outResult 2481735302422827233
+MojoGrimoire.Interp.outResult 11251467116978943046
 
 MojoGrimoire.Interp.outResult_none 2140381578488619135
 
@@ -285,4 +285,12 @@ MojoGrimoire.Interp.integerValue 11109169796499269420
 MojoGrimoire.Interp.onSystem 10309909617303358085
 
 MojoGrimoire.Interp.StepM 2952041507264651794
+
+MojoGrimoire.Interp.noteArray 5066616175964640631
+
+MojoGrimoire.Interp.allocAs 10484290742642879799
+
+MojoGrimoire.Interp.inMemory 12458038007385653799
+
+MojoGrimoire.Interp.goneAt 14347328560797173179
 ```
