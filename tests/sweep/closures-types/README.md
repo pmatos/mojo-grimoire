@@ -28,9 +28,13 @@ lifetimes.
    - Two nested functions with one name and one signature are `duplicate`
      anywhere in the function around them, in separate blocks too
      (`de_same_signature`, `de_later_same_signature`,
-     `de_inner_same_signature`). In an inner block, another signature
-     hides the outer function whole (`de_inner_overload`), as a nested one
-     hides a top-level function (`sc_overload_top*`, `de_shadows_top`).
+     `de_inner_same_signature`). Two closures with a capture list are, whatever
+     their signatures: a function around them may hold only one of each name
+     (`rd_*`). The error stands at the second `def`, after those of its capture
+     list and before those of its body. In an inner block, a plain function with
+     another signature hides the outer one whole (`de_inner_overload`), as a
+     nested one hides a top-level function (`sc_overload_top*`,
+     `de_shadows_top`).
    - The body has its own scope: a variable, a parameter or a loop
      variable may have the name of a variable outside, unless the body has
      used that one before or the list names it, which is `duplicate`

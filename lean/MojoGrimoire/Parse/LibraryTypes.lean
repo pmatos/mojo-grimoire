@@ -1,11 +1,13 @@
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.HashTypes
 import MojoGrimoire.Parse.TextTypes
+import MojoGrimoire.Parse.VectorTypes
 
 /-!
 The declarations of the generic types of the standard library that a text
 gives (#1770, `MojoGrimoire.Core.libraryGenerics`), one for each list of
-arguments that a program applies the type to.
+arguments that a program applies the type to. The types of vectors are
+declared by a text too (#1813).
 -/
 
 namespace MojoGrimoire.Parse
@@ -18,8 +20,14 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictDecl prog s k v
   | some "DictEntry", [k, v] => entryDecl prog s k v
+  | some "Set", [t] => setDecl prog s t
+  | some "Contains", [row, t] => containsDecl prog s row t
+  | some "SetLiteral", [.array t n] => setLiteralDecl s t n
   | some "Hasher", [] => hasherDecl
+  | some "SIMD", _ => (VectorTy.ofName? s).bind vectorDecl
   | some "StaticString", [] => staticDecl
+  | some "Codepoint", [] => codepointDecl
+  | some "TString", _ => templateDecl s
   | some "Hasher", [t] => hashDecl prog s t
   | _, _ => none
 
@@ -28,7 +36,9 @@ its arguments. -/
 def libraryParts (s : Name) (ts : List Ty) : List Name :=
   match genericOf? s, ts with
   | some "Dict", [k, v] => dictParts k v
-  | some "Hasher", [_] => [hasherName]
+  | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
+  | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
+  | some "Hasher", [t] => hasherName :: (hashPart t).map typeName
   | _, _ => []
 
 end MojoGrimoire.Parse

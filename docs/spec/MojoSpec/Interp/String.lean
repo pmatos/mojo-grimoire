@@ -25,7 +25,7 @@ last, so `"ab"` with the empty text replaced by `-` is `-a-b`, and
 empty text stays empty.
 :::
 
-:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show) (pin := MojoGrimoire.Core.textRepr)
+:::readable MojoGrimoire.Interp.Value.hasStruct MojoGrimoire.Interp.reprValue MojoGrimoire.Interp.stringFormat MojoGrimoire.Interp.stringJoin MojoGrimoire.Interp.heldText (pin := MojoGrimoire.Core.formatTemplate) (pin := MojoGrimoire.Interp.Value.show) (pin := MojoGrimoire.Core.textRepr)
 *Joining and formatting.* `sep.join(xs)` writes the elements of `xs`
 as `print` writes them, with `sep` between them: `",".join([1, 2])` is
 `1,2`. `t.format(a, b, …)` writes the pieces of its template `t` in
@@ -34,7 +34,8 @@ representation with `!r`. A representation writes text in single
 quotes, escaping a quote, a backslash and the ASCII control characters
 (`'it\'s'`, `'\x01'`), a number with its type, as `Int(1)` or `Float32(0.5)`, a `Bool` as `True` or
 `False`, and a list or an array with its type and the representations
-of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])` (`typeText`). A
+of its elements, as `List[SIMD[DType.int, 1]]([Int(1), Int(2)])` (`typeText`).
+A `Scalar[DType.bool]` is `SIMD[DType.bool, 1](True)`. A
 template error is raised with its message. A struct written by `join`
 or `format`, by its own writer or as its representation, is outside the
 subset for now.
@@ -93,8 +94,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 10831150923769067993
-
+MojoGrimoire.Interp.stringValue 17801023523202309741
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
@@ -124,13 +124,11 @@ MojoGrimoire.Interp.stringReplace 14934544153759848765
 
 MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
 
-
-MojoGrimoire.Interp.reprValue 10613986601468269446
-
+MojoGrimoire.Interp.reprValue 12113106460338159743
 
 MojoGrimoire.Interp.stringFormat 2876538777386350066
 
-MojoGrimoire.Interp.stringJoin 5361885587653746784
+MojoGrimoire.Interp.stringJoin 9612088366212085603
 
 MojoGrimoire.Core.formatTemplate 13751744884269837875
 
@@ -151,4 +149,6 @@ MojoGrimoire.Core.textAscii 16562877694147745073
 MojoGrimoire.Core.floatOfText 5922401261535300332
 
 MojoGrimoire.Interp.Arg.operand 8025305283775495197
+
+MojoGrimoire.Interp.heldText 17203104919942321720
 ```

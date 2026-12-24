@@ -10,11 +10,6 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.madeImplicitly
-*Rule: implicit copies.* A number, a `Bool`, a string, a function and a struct
-that declares it can be copied where they are used by their bare name.
-:::
-
 :::readable MojoGrimoire.Comptime.isTrivial
 *Rule: trivial closures.* A closure is trivial when each variable that it
 captures is of a trivial type, by reference too, or when it captures none. Such a
@@ -55,8 +50,6 @@ entry for one variable.
 :::
 
 ```pins
-
-MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.isTrivial 18104494724615992596
 

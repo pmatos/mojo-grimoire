@@ -35,7 +35,8 @@ copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
-or moves each field in turn, and a list copies each element, so that a
+or moves each field in turn, what an `Optional` or a `union` holds included, and
+a list copies each element, so that a
 field or an element with an initializer of its own runs it. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
@@ -54,7 +55,8 @@ that a call or a construction makes goes there with no move. A `var`
 parameter takes its argument where it is, with no move. Each field of a fieldwise construction
 moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
-element out of the list into the loop's variable.
+element out of the list into the loop's variable. A case of a `match` moves each
+part that it takes, but not the whole value, which only gets another name.
 :::
 
 :::readable MojoGrimoire.Interp.constructWith
@@ -75,7 +77,7 @@ where it was taken, as the section on where a value moves says.
 
 :::readable MojoGrimoire.Interp.methodCallWith
 *Definition: a method call on a place.* A method of the standard
-library's, of a list or of a sequence runs as such; the comparison of a
+library's, of a list, of a sequence or of a pointer runs as such; the comparison of a
 struct's fields compares them; any other method of a struct is called
 with its receiver located and its arguments loaded, after the places
 that die before the call. What the call made is released when the method
@@ -100,6 +102,7 @@ methods of a list says, destroying what they take out, and then the
 temporaries that `resize`, `count` and `__contains__` read. Derived
 equality compares the borrowed operands field by field, stopping at the
 first difference.
+The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 :::
 
 ```pins
@@ -115,7 +118,7 @@ MojoGrimoire.Interp.runInit 11149306946885941843
 
 MojoGrimoire.Interp.copyValue 17475176193215827803
 
-MojoGrimoire.Interp.moveValue 14462987494940658028
+MojoGrimoire.Interp.moveValue 14976493914889382762
 
 
 MojoGrimoire.Interp.ownsInits 12209250645464173319
@@ -126,11 +129,12 @@ MojoGrimoire.Interp.moved 8318165709871160556
 
 MojoGrimoire.Interp.takesValue 13612540029528511093
 
-MojoGrimoire.Interp.movedFrom 18386239328582754712
+MojoGrimoire.Interp.movedFrom 3375919770168247085
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
-MojoGrimoire.Interp.methodCallWith 15584979092579507180
+MojoGrimoire.Interp.methodCallWith 70930431564272413
+
 
 MojoGrimoire.Interp.listFrom 328513674043462736
 

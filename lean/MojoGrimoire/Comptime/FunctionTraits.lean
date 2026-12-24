@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Hidden
+import MojoGrimoire.Comptime.PrintedName
 
 /-!
 Function types as traits (#937): `def(Int) -> Int` bounds a type parameter by
@@ -38,9 +39,9 @@ def traitType? (k : Name) : Option Ty := do
 def traitOf (t : Ty) : StructDecl :=
   let k := functionTrait t
   let methods : List FunDecl := match t with
-    | .fn ps r raises =>
+    | .fn ps r effect =>
       let params := ps.toList.zipIdx.map fun ((x, c, t), i) => (⟨c, (typeParamName? x).getD s!"a{i}", t⟩ : Param)
-      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], raises }]
+      [{ name := "__call__", params := ⟨.read, "self", .struct k⟩ :: params, result := r, body := [.pass], effect }]
     | _ => []
   { name := k, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none
     methods, conformances := ["Movable", "Deinitable"], trait := true, required := ["__call__"] }
@@ -76,12 +77,12 @@ def readTrait (r : Reader) (sc : Scope) (k : Name) : M Name := do
 says. -/
 def fits (want have_ : Ty) : Bool :=
   match want, have_ with
-  | .fn ps r raises, .fn qs r' raises' =>
+  | .fn ps r effect, .fn qs r' effect' =>
     let ps := ps.toList
     let qs := qs.toList
     let conv (want have_ : Conv) : Bool := have_ != .ref &&
       (want == have_ || (have_ == .read && (want == .mutable || want == .owned)))
-    ps.length == qs.length && r == r' && (raises || !raises') &&
+    ps.length == qs.length && r == r' && (effect == effect' || (effect == .mayRaise && effect' == .plain)) &&
       (ps.zip qs).all fun ((x, c, t), (y, c', t')) => keywordsAgree x y && t == t' && conv c c'
   | _, _ => false
 
@@ -109,7 +110,7 @@ def callTypes (st : State) (t : Ty) : List Ty :=
     | some sd =>
       match st.closures.lookup s, sd.methods.find? (·.name == "__call__") with
       | some _, some fd =>
-        [.fn (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result fd.raises]
+        [.fn (.ofList ((callParams st s).map fun (p, f) => (f.encode, p.conv, p.ty))) fd.result fd.effect]
       | _, _ => (boundNames st.out (st.out.structs.length + 1) sd.conformances).filterMap traitType?
   | _ => []
 
@@ -118,9 +119,9 @@ def meets (st : State) (t : Ty) (k : Name) : Bool :=
   match traitType? k with
   | some want => (callTypes st t).any (fits want)
   | none => match t with
-    | .fn .. => conformsTo st.out t k || ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
+    | .fn .. => meetsBound st.out t k || ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable",
         "TrivialRegisterPassable", "RegisterPassable"].contains k
-    | _ => conformsTo st.out t k
+    | _ => meetsBound st.out t k
 
 /-- The function type whose trait bounds the parameter in brackets `p`. -/
 def calledAs? (p : CtParam) : Option Ty := p.bounds.findSome? traitType?
@@ -159,13 +160,13 @@ def ownArgs (sc : Scope) (type : M (Option Ty)) (args : List Expr) : M (List Exp
   let some (.type (.fn ps ..)) := sc.names.lookup (calledPrefix ++ s) | return args
   let own := (callParams (← get) s).map (·.2)
   let (names, values) := (args.map splitKeyword).unzip
-  let filled ← match bindArgs ps.formals names with
-    | .ok filled => pure filled
+  let taken ← match bindArgs ps.formals names with
+    | .ok taken => pure taken
     | .error (.unexpected x) => reject sc (.unexpectedKeyword x)
     | .error _ => return args
-  if own.length != filled.length then return args
-  let written := values.zipIdx.map fun (e, i) => (filled.idxOf (some i), e, (names[i]?).join.isSome)
-  let left := (ps.formals.zip filled).zipIdx.filterMap fun ((f, i), j) =>
+  if own.length != taken.length then return args
+  let written := values.zipIdx.map fun (e, i) => (taken.idxOf (some i), e, (names[i]?).join.isSome)
+  let left := (ps.formals.zip taken).zipIdx.filterMap fun ((f, i), j) =>
     if i.isSome then none else f.default.map (j, ·, true)
   let mut out : List Expr := []
   let mut named := false

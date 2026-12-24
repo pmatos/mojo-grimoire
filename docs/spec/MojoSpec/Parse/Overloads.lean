@@ -87,7 +87,8 @@ place, so that the order of its declarations is the same.
 :::readable MojoGrimoire.Parse.callCandidates
 *Definition: what a call chooses among.* A call of a function's name chooses
 among the declarations of that name, and a call of a struct's name among its
-initializers when it has several.
+initializers when it has several. An `enum` or a `union` always makes this
+choice, since a program does not see the initializer that its cases use.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.coveredBinding
@@ -98,7 +99,7 @@ call returns.
 A view is one of these: `for ref` goes through the elements that it shows.
 :::
 
-:::readable MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
+:::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
 free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
@@ -111,8 +112,8 @@ declares a setter being a place, which may change when its receiver may
 `h(var x: Int)`, where with no setter the call is ambiguous,
 for a list literal with no type of its own, the types it fits,
 whether it is a constant (`constantArg`), and the types that it converts to:
-those of optional values that hold it, and structs with an `@implicit`
-initializer that takes it. When each argument
+those of optional values that hold it, structs with an `@implicit`
+initializer that takes it, and vectors that it fills. When each argument
 has a type, the call names the declaration that
 fits best, with its arguments inferred for that declaration's parameters,
 and has its result; when none fits, the call is no matching function, or
@@ -143,6 +144,8 @@ declaration (`TyEnv.elementCall`): a `mut self` is then stored back by
 the setter, or is the reference that a getter with no setter returns.
 `None`, and a value of the type $`T`, fit a parameter of the type
 `Optional[T]` by a conversion, so a declaration that takes a $`T` fits better.
+A method that is an operation on vectors has one declaration, by the section on
+expressions with vectors.
 :::
 
 ```pins
@@ -174,7 +177,7 @@ MojoGrimoire.Parse.renameDecls 15105904314370526722
 
 MojoGrimoire.Parse.renameOverloads 2273372508780619059
 
-MojoGrimoire.Parse.callCandidates 15306046701635044320
+MojoGrimoire.Parse.callCandidates 3282194245808817376
 
 MojoGrimoire.Parse.untypedList 2971266419241208922
 
@@ -186,19 +189,25 @@ MojoGrimoire.Parse.constantArg 2506521597989654545
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 10674276504268882897
+MojoGrimoire.Parse.TyEnv.resArg 3143466843332646476
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
 
 
-MojoGrimoire.Parse.TyEnv.overloadCall 4188026461253216905
+MojoGrimoire.Parse.TyEnv.overloadCall 8951425927711003362
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 3704770248087719016
 
 MojoGrimoire.Parse.elementMethod 15040961937332812256
 
-MojoGrimoire.Parse.TyEnv.elementCall 10273494988393248667
+MojoGrimoire.Parse.TyEnv.elementCall 10071980862215946999
 
 MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
+
+MojoGrimoire.Parse.vectorMark 9525331593954097670
+
+MojoGrimoire.Parse.valueCandidates 12218153067981489253
+
+MojoGrimoire.Parse.vectorMethodCall 1379817413052376832
 ```

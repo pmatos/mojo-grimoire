@@ -43,7 +43,7 @@ theorem Wholes.each {prog : Program} {W : Ty → Value → Prop} (rel : Wholes p
 
 /-- The variables that a destructor starts with: `self`, in the cell `loc`,
 which the destructor does not own as a whole. -/
-def selfEnv (s : Name) (loc : Nat) : Env := [("self", ⟨⟨loc, []⟩, false, .struct s, false⟩)]
+def selfEnv (s : Name) (loc : Nat) : Env := [("self", ⟨⟨loc, []⟩, false, .struct s, false, some .deinit⟩)]
 
 /-- Every destructor of `prog` is safe to run at each fuel below `fuel`:
 from a complete value of its struct in `self`'s cell, its body runs and
@@ -156,7 +156,7 @@ theorem selfField_located (prog : Program) (s : Name) (loc : Nat) (f : Name) (fu
   cases fuel with
   | zero => exact ReadOnly.out _ _
   | succ n =>
-    have self : (selfEnv s loc).lookup "self" = some ⟨⟨loc, []⟩, false, .struct s, false⟩ := rfl
+    have self : (selfEnv s loc).lookup "self" = some ⟨⟨loc, []⟩, false, .struct s, false, some .deinit⟩ := rfl
     have step : fieldStep prog (selfEnv s loc) (.var "self") f = pure (.field f) := by
       by_cases len : (f == "_len") = true <;> simp [fieldStep, len, Interp.placeTy, self]
     simp only [placeRef]

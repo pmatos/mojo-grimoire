@@ -65,7 +65,7 @@ theorem readSlot {m : Machine} {b : Binding} {t w} (slot : slotAt m b [] = some 
 depth without changing the machine. -/
 theorem readRoot {m : Machine} {loc : Nat} {t w} (slot : m.store[loc]? = some w)
     (typed : ScalarValue t w) (elements : Bool := true) : ReadOnly (readRef ⟨loc, []⟩ elements) m w := by
-  let b : Binding := ⟨⟨loc, []⟩, true, t, false⟩
+  let b : Binding := ⟨⟨loc, []⟩, true, t, false, none⟩
   have at_ : slotAt m b [] = some w := by simp [slotAt, b, slot, Value.get]
   exact readSlot at_ typed elements
 

@@ -38,7 +38,7 @@ def bracketsOf (g f : Name) : Option (List BracketArg) := do
     let _ ← next
     expectSym "["
     bracketArgs (expr n) (annotation n) n
-  (read.run { toks, lines := [], bodies := [] }).toOption.map (·.1)
+  (read.run (textState f toks)).toOption.map (·.1)
 
 /-- The call `sort[brackets](args)`, whose own calls are bound: the brackets give
 `stable`, whether equal elements keep their order, and `T`, the type of the
@@ -113,6 +113,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
       | some (f, k) => bindTurn prog env f k args
       | none => bindNewList prog env f none args (bindCall prog env f)
   | .method p m args => bindMethod prog env (bindPlace prog env p) m (bindList prog env args)
+  | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
   | .callValue .unknown c args =>
     let args := bindList prog env args
@@ -123,7 +124,7 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | some (f, k) => bindTurn prog env f k args
     | none => bindValueCall prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (bindList prog env es)
+  | .list t es => .list t (templateElements (bindList prog env es))
   | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post

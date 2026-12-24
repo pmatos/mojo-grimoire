@@ -26,8 +26,6 @@
     "modules-order/load_star_missing_vs_main": 1817,
     "modules-order/load_star_unneeded": 1817,
     "modules-order/load_star_unneeded3": 1817,
-    "modules-order/need_default_fn": 1817,
-    "modules-order/need_struct_traitmeth_sig": 1817,
     "modules-order/queue_from_pkg_m_init": 1817,
     "modules-order/queue_import_pkg_not_loaded": 1817,
     "modules-order/queue_ref_pkg_init": 1817,

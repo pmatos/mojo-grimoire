@@ -39,15 +39,15 @@ MojoGrimoire.Comptime.thinText 6169799324351638182
 
 MojoGrimoire.Comptime.traitType? 11680690473843793066
 
-MojoGrimoire.Comptime.traitOf 15875437598495568648
+MojoGrimoire.Comptime.traitOf 6693359355703213977
 
 MojoGrimoire.Comptime.readTrait 1394838552975469055
 
-MojoGrimoire.Comptime.fits 9600664893262269967
+MojoGrimoire.Comptime.fits 13164954265891576290
 
-MojoGrimoire.Comptime.callTypes 3687297563904571583
+MojoGrimoire.Comptime.callTypes 16891459871180580026
 
-MojoGrimoire.Comptime.meets 9134500799852413780
+MojoGrimoire.Comptime.meets 10550094259572313620
 
 MojoGrimoire.Comptime.traitMarkers 10257097360831373496
 
@@ -63,5 +63,5 @@ MojoGrimoire.Comptime.calledNames 3531964384330283691
 
 MojoGrimoire.Comptime.Scope.callsByBound 12188827149027972283
 
-MojoGrimoire.Comptime.ownArgs 16639364749389306569
+MojoGrimoire.Comptime.ownArgs 18239551223877081781
 ```

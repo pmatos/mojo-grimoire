@@ -14,11 +14,12 @@ namespace MojoGrimoire.Check
 
 open MojoGrimoire.Core
 
-/-- What a decorator stands on. -/
+/-- What a decorator stands on. A `caseType` is an `enum` or a `union`. -/
 inductive Decorated where
   | function
   | method
   | struct
+  | caseType
   | trait
   deriving DecidableEq
 
@@ -77,13 +78,16 @@ def checkStructDecorator (declares : Name → Bool) (d : Decorator) : Except Che
   | _, _ => pure ()
 
 /-- Checks the decorators `ds`, in the order written, that the language knows
-on what `on` says, the last first. A trait takes only `@deprecated`. -/
+on what `on` says, the last first. A trait takes only `@deprecated`, and an
+`enum` or a `union` no `@fieldwise_init` (#1810). -/
 def checkDecorators (on : Decorated) (generic : Bool) (declares : Name → Bool) (ds : List Decorator) :
     Except CheckError Unit :=
   match on with
   | .function | .method => do
     let _ ← ds.reverse.foldlM (checkFunctionDecorator (on == .method) generic declares) none
   | .struct => ds.reverse.forM (checkStructDecorator declares)
+  | .caseType => ds.reverse.forM fun d =>
+    if d.name == "fieldwise_init" then throw (.invalidDecorator d.name) else checkStructDecorator declares d
   | .trait => ds.reverse.forM fun d =>
     if d.name == "deprecated" then checkDeprecated declares d else throw (.invalidDecorator d.name)
 
@@ -91,7 +95,7 @@ def checkDecorators (on : Decorated) (generic : Bool) (declares : Name → Bool)
 def knownDecorators : Decorated → List Name
   | .function | .method => ["always_inline", "no_inline", "inline", "deprecated", "doc_hidden", "export",
       "staticmethod", "implicit", "parameter"]
-  | .struct => ["deprecated", "doc_hidden", "fieldwise_init", "align", "register_passable"]
+  | .struct | .caseType => ["deprecated", "doc_hidden", "fieldwise_init", "align", "register_passable"]
   | .trait => ["deprecated"]
 
 /-- Rejects the last of the decorators `ds` that the language does not know on

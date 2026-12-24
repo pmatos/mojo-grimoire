@@ -6,8 +6,6 @@
     "vectorize/v_inline": 2054,
     "vectorize/v_lambda": 2054,
     "vectorize/v_literal": 2054,
-    "vectorize/v_simd": 2054,
-    "vectorize/v_struct": 2054,
-    "vectorize/v_vec": 2054
+    "vectorize/v_struct": 2054
   }
 }

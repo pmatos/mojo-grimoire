@@ -1,0 +1,58 @@
+import MojoGrimoire.Check.PointerPlaces
+
+/-!
+The origins in the types that a function declares (#1822), found before its
+body is read.
+
+A parameter `p: Pointer[T, _]` takes a pointer of any origin, which its type
+names after the parameter (`MojoGrimoire.Core.openRoot`). An origin written
+with a parameter, such as `origin_of(a)`, is the place of what is passed for
+it, and `p.origin` the origin of the pointer passed for `p`. A pointer to what
+is passed `mut` or `var` may change it, one to a `read` parameter may not, and
+one to a `ref` parameter as what is passed for it may.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The type `t` of the parameter `x`, where the origin that it leaves open is
+that of what is passed for `x`. -/
+def openOrigins (x : Name) (t : Ty) : Ty :=
+  mapOrigins (fun k o => match o with
+    | .open => (if k == .inferred then .same [openRoot x] else k, .parts [⟨openRoot x, []⟩])
+    | o => (k, o)) t
+
+/-- The parameter `p` in the body of its function: the place of what is passed
+for it. -/
+def paramLocated (p : Param) : Located :=
+  ⟨p.ty, .parts [⟨p.name, []⟩], match p.conv with
+    | .read => .reading
+    | .ref => .same [p.name]
+    | _ => .changing⟩
+
+/-- Whether the function `fd` has a pointer in the type of a parameter or of its
+result, so that its signature may name origins. -/
+def FunDecl.namesPointer (fd : FunDecl) : Bool :=
+  holdsPointer fd.result || fd.params.any (holdsPointer ·.ty)
+
+/-- The function `fd` with the origins in the types of its parameters and of
+its result resolved, each by the parameters before it. -/
+def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=
+  if !FunDecl.namesPointer fd then fd else
+  let env (ps : List Param) : OriginEnv := fun x => (ps.find? (·.name == x)).map paramLocated
+  let params := fd.params.foldl (init := []) fun ps p =>
+    ps ++ [{ p with ty := openOrigins p.name (resolveOrigins prog (env ps) p.ty) }]
+  { fd with params, result := resolveOrigins prog (env params) fd.result }
+
+/-- The program `prog` with the origins in every signature resolved
+(`FunDecl.origins`). -/
+def declaredOrigins (prog : Program) : Program :=
+  { prog with
+    structs := prog.structs.map fun sd =>
+      { sd with init := sd.init.map (FunDecl.origins prog),
+                replacedInits := sd.replacedInits.map (FunDecl.origins prog),
+                methods := sd.methods.map (FunDecl.origins prog) }
+    funs := prog.funs.map (FunDecl.origins prog) }
+
+end MojoGrimoire.Parse

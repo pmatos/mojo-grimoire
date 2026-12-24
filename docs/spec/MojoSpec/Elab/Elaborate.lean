@@ -174,6 +174,8 @@ returns the slots live before it, those of `liveStmt`, with its explicit
 form. A declaration with no value appears as written.
 A while test that returns a Boolean reference keeps its origins until execution reads the Boolean. Either outgoing edge releases any origin
 whose last use was the test.
+A declared pointer reads nothing of what it may point to, so its declaration
+keeps no slot until a copy.
 :::
 
 :::readable MojoGrimoire.Elab.flatWrites MojoGrimoire.Elab.flatBlock_eq MojoGrimoire.Elab.elabFlat MojoGrimoire.Elab.elabBlockTree_eq_elabFlat
@@ -272,7 +274,8 @@ MojoGrimoire.Elab.skipEntry_drops 13322695755739525297
 
 MojoGrimoire.Elab.elabFun 7957293287398864064
 
-MojoGrimoire.Elab.elabStmtLive 14115713483765972460
+MojoGrimoire.Elab.elabStmtLive 9940374713533747349
+
 
 MojoGrimoire.Elab.elabStmtLive_snd 4941703082564434782
 
@@ -280,7 +283,7 @@ MojoGrimoire.Elab.elabStmtTree 4417756516709323844
 
 MojoGrimoire.Elab.elabBlockTree 9902842994757552330
 
-MojoGrimoire.Elab.elabIfWith 15779596336374773306
+MojoGrimoire.Elab.elabIfWith 1912714380389544813
 
 MojoGrimoire.Elab.elabLoopWith 17620548440733353712
 

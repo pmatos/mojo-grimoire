@@ -1,0 +1,264 @@
+import MojoGrimoire.Parse.Numbers
+import MojoGrimoire.Parse.Lexer
+import MojoGrimoire.Parse.Dispatch
+
+/-!
+The expressions of a program that are operations on vectors (#1813).
+
+An operator with a vector on one side takes two vectors of one type, and what
+stands on the other side becomes one if it can (`filled?`). A construction, a
+method and a function of the prelude find the operation by its name and by
+the types of their arguments. A method and a function may have arguments in
+brackets, `v.slice[4, offset=2]()`, which name another type of vector, an
+offset, or the lanes to pick. A number has the same methods, as a vector of
+one lane.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- An inferred operand, with its type. -/
+abbrev Operand := Expr × Option Ty
+
+/-- The vector type of more than one lane of the operand `r`. -/
+def lanesOf (r : Operand) : Option VectorTy := r.2.bind Ty.lanes?
+
+/-- The operand `r` read, as a vector of the type `v` if it becomes one. -/
+def asVector (v : VectorTy) (r : Operand) : Expr := borrowedTransfer (given v.ty r).1
+
+/-- The operation `op` on the operands `a` and `b`, one of them a vector. The
+exponent of a power may be a number, and a power of a number by a vector is a
+violated constraint. `and` and `or` give one of their operands, as for any
+struct. -/
+def vectorOperator (op : BinOp) (a b : Operand) : Option Operand := do
+  guard (op != .and && op != .or)
+  let v ← lanesOf a <|> lanesOf b
+  let fn := binaryMethod op
+  let read (r : Operand) := borrowedTransfer r.1
+  if op == .pow then
+    match a.2.bind Ty.vector?, b.2.bind Ty.vector? with
+    | some u, some w =>
+      if u != w && !(b.1 matches .num (.literal _)) then
+        return vectorCall { fn, self := u, to := w } [read a, read b]
+    | _, _ => pure ()
+  pure (vectorCall { fn, self := v } [asVector v a, asVector v b])
+
+/-- The operation `op`, a sign or `~`, on the operand `a`, a vector. -/
+def vectorUnary (op : UnOp) (a : Operand) : Option Operand := do
+  let v ← lanesOf a
+  guard (op matches .neg | .pos | .invert)
+  pure (vectorCall { fn := unaryMethod op, self := v } [borrowedTransfer a.1])
+
+/-- The construction of a vector of the type `v` from the inferred `args`:
+of zeros, of one value in every lane, converted as the type of the lanes
+converts it, of a vector of as many lanes, each converted, or of a value for
+each lane. A `Bool` must fill the lanes by its name. -/
+def vectorOf (v : VectorTy) (args : List Operand) : Option Operand :=
+  let misfit := some (.call (noMatchName (methodCallee v.name "__init__")) (args.map (borrowedTransfer ·.1)), some v.ty)
+  match args with
+  | [] => filled? v (.int 0, some .int)
+  | [r@(e, t)] =>
+    if (literalNumber? e).isSome then filled? v r
+    else match t with
+    | some .bool => some (vectorCall { fn := "splat", self := v } [e])
+    | some t => match t.vector? with
+      | some u =>
+        if u.length == 1 then some (filled v u.lane (borrowedTransfer e))
+        else if u.length == v.length then some (vectorCall { fn := "cast", self := u, to := v } [borrowedTransfer e])
+        else misfit
+      | none => misfit
+    | none => misfit
+  | rs => if rs.length == v.length || v.isOpen then
+      some (vectorOfLanes v (rs.map fun r => let (e, t) := given (.num v.lane) r; (borrowedTransfer e, t)))
+    else if rs.all fun r => (given (.num v.lane) r).2 == some (.num v.lane) then
+      some (.call vectorOutside (rs.map (·.1)), some v.ty)
+    else misfit
+
+/-- The construction `V(fill=b)` that the callee `f` names (`fillCallee`): `b`,
+a `Bool` or a boolean scalar, in every lane of a vector of booleans. -/
+def vectorFilled (f : Name) (args : List Operand) : Option Operand := do
+  let v ← VectorTy.ofName? (f.drop (fillCallee "").length).toString
+  guard (f == fillCallee v.name)
+  let [r] := args | none
+  let (e, t) := given (.num .bool) r
+  some (if v.lane == .bool && t == some (.num .bool) then filled v .bool (borrowedTransfer e)
+    else (.call (noMatchName (methodCallee v.name "__init__")) [borrowedTransfer e], some v.ty))
+
+/-- The conversion of a vector to the type `t` of a number: of each lane, when
+`SIMD` names the type, as `v.cast[DType.int8]()` does, and otherwise an error,
+for a type that takes one number. -/
+def vectorToNumber (f : Name) (t : NumTy) (args : List Operand) : Option Operand := do
+  let [r] := args | none
+  let v ← lanesOf r
+  let to : VectorTy := ⟨t, if f.contains '[' then v.length else 1⟩
+  pure (vectorCall { fn := if f.contains '[' then "cast" else "scalar", self := v, to } [borrowedTransfer r.1])
+
+/-! # Arguments in brackets -/
+
+/-- An argument in brackets of an operation on vectors: a number, or the name
+of a member of `DType`. -/
+inductive LaneArg where
+  | int (n : Int)
+  | dtype (t : NumTy)
+
+/-- The argument that the tokens `ts` are. -/
+def laneArg? : List Tok → Option LaneArg
+  | [.int n] => some (.int n)
+  | [.sym "-", .int n] => some (.int (-n))
+  | [.ident "DType", .sym ".", .ident t] | [.sym ".", .ident t] => (NumTy.ofDType? t).map .dtype
+  | _ => none
+
+/-- The name `m` without its brackets, and the arguments in them, each after
+the name of its parameter if it has one. -/
+def laneArgs? (m : Name) : Option (Name × List (Option Name × LaneArg)) := do
+  if !m.endsWith "]" then return (m, [])
+  let base := (m.takeWhile (· != '[')).toString
+  let toks ← (lex ((m.drop (base.length + 1)).dropEnd 1).toString).toOption
+  let toks := (toks.map (·.tok)).filter (· != .newline)
+  if toks.isEmpty then return (base, [])
+  let args ← (toks.splitOn (.sym ",")).mapM fun
+    | .ident x :: .sym "=" :: ts => (laneArg? ts).map (some x, ·)
+    | ts => (laneArg? ts).map (none, ·)
+  pure (base, args)
+
+/-- The argument for the parameter `x`, the one at the index `i`. -/
+def laneArgAt (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Option LaneArg :=
+  (args.lookup (some x)) <|> (args[i]?.bind fun (y, a) => if y.isNone then some a else none)
+
+/-- The number for the parameter `x`, the one at the index `i`, or `n` when
+none is given. -/
+def laneNumber (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) (n : Option Int := none) : Option Int :=
+  match laneArgAt args i x with
+  | some (.int k) => some k
+  | some _ => none
+  | none => n
+
+/-- The number type for the parameter `x`, the one at the index `i`. -/
+def laneType (args : List (Option Name × LaneArg)) (i : Nat) (x : Name) : Option NumTy :=
+  match laneArgAt args i x with
+  | some (.dtype t) => some t
+  | _ => none
+
+/-! # Methods and functions -/
+
+/-- The call of the method `m` on the vector or number `self` with the
+inferred arguments `rest`, when it is an operation on vectors. One whose
+arguments in brackets are not written out is outside the subset, and one with
+arguments missing is an error. -/
+def vectorMethod (m : Name) (self : Operand) (rest : List Operand) : Option Operand := do
+  let v ← self.2.bind Ty.vector?
+  let base := (m.takeWhile (· != '[')).toString
+  guard (isVectorMethod m)
+  let es := borrowedTransfer self.1 :: rest.map (borrowedTransfer ·.1)
+  let some (fn, args) := laneArgs? m | return (.call vectorOutside es, none)
+  some ((call? v self rest fn args).getD (.call (misboundCallee (.missing base)) es, none))
+where
+  /-- The operation `fn` with the arguments `args` in brackets on `self`, a
+  vector of the type `v`, if they fit. -/
+  call? (v : VectorTy) (self : Operand) (rest : List Operand) (fn : Name) (args : List (Option Name × LaneArg)) :
+      Option Operand := do
+  let e := borrowedTransfer self.1
+  let call (c : VectorCall) (es : List Expr) := vectorCall c (e :: es)
+  match rest with
+  | [] =>
+    if reductionNames.contains fn then
+      let k ← laneNumber args 0 "size_out" (some 1)
+      return call { fn, self := v, to := { v with length := k.toNat } } []
+    match fn with
+    | "reduce_bit_count" | "split" | "deinterleave" | "is_power_of_two" | "reversed" => guard args.isEmpty; call { fn, self := v } []
+    | "cast" => call { fn, self := v, to := ⟨← laneType args 0 "target", v.length⟩ } []
+    | "to_bits" => guard args.isEmpty; call { fn, self := v, to := ⟨← (v.lane.bits?).bind unsignedOf?, v.length⟩ } []
+    | "slice" =>
+      let k ← laneNumber args 0 "output_width"
+      call { fn, args := [← laneNumber args 1 "offset" (some 0)], self := v, to := { v with length := k.toNat } } []
+    | "rotate_left" | "rotate_right" | "shift_left" | "shift_right" =>
+      call { fn, args := [← laneNumber args 0 "shift"], self := v } []
+    | "shuffle" => call { fn, args := ← lanePicks args, self := v } []
+    | _ => none
+  | [a] =>
+    if (maskMethods.lookup fn).isSome || fn == "join" || fn == "interleave" then
+      guard args.isEmpty
+      return call { fn, self := v } [asVector v a]
+    match fn with
+    | "insert" =>
+      -- A literal has no lanes to insert.
+      let w := (a.2.bind Ty.vector?).getD ⟨v.lane, 1⟩
+      let part := if (literalNumber? a.1).isSome then borrowedTransfer a.1 else asVector { v with length := w.length } a
+      call { fn, args := [← laneNumber args 0 "offset" (some 0)], self := v, to := { v with length := w.length } } [part]
+    | "shuffle" => call { fn := "shuffle2", args := ← lanePicks args, self := v } [asVector v a]
+    | _ => none
+  | [a, b] =>
+    guard args.isEmpty
+    match fn with
+    | "clamp" | "fma" => call { fn, self := v } [asVector v a, asVector v b]
+    | "select" =>
+      let w := (lanesOf a <|> lanesOf b <|> a.2.bind Ty.vector? <|> b.2.bind Ty.vector?).getD v
+      let w := { w with length := v.length }
+      call { fn, self := v, to := w } [asVector w a, asVector w b]
+    | _ => none
+  | _ => none
+  /-- The lanes that a `shuffle` picks. -/
+  lanePicks (args : List (Option Name × LaneArg)) : Option (List Int) :=
+    args.mapM fun
+      | (none, .int n) => some n
+      | _ => none
+
+/-- The call of the function `f` of the prelude or of `std.math` on the
+inferred arguments `rs`, the first of them a vector. The arguments of
+`min` and `max` become vectors of the first one's type. The model has none of
+those of `std.math` on vectors. -/
+def vectorFunction (f : Name) (rs : List Operand) : Option Operand := do
+  let v ← lanesOf (← rs.head?)
+  let es := rs.map (asVector v)
+  match f, rs.length with
+  | "min", k | "max", k =>
+    if (rs.drop 1).all (fun r => (given v.ty r).2 == some v.ty) then
+      vectorCall { fn := f, args := if k == 2 then [] else [k], self := v } es
+    else pure (.call (noMatchName f) es, some v.ty)
+  | "divmod", 2 => vectorCall { fn := f, self := v } es
+  | "len", 1 => vectorCall { fn := "__len__", self := v } es
+  | "any", 1 | "all", 1 => vectorCall { fn := f, self := v } es
+  | "round", 2 => pure (.call vectorOutside (rs.map (·.1)), some v.ty)
+  | "abs", 1 | "round", 1 => vectorCall { fn := "__" ++ f ++ "__", self := v } es
+  | "pow", 2 => vectorOperator .pow (← rs[0]?) (← rs[1]?)
+  | _, _ => if mathFunctions.contains f then pure (.call vectorOutside (rs.map (·.1)), none) else none
+
+/-- The call of `bitcast` or `pack_bits` of `std.memory`, with its arguments
+in brackets in the name `f`, on the inferred arguments `rs`. Without them,
+`pack_bits` gives the unsigned integer that has a bit for each lane. An
+argument that is no vector, or no vector of boolean values for `pack_bits`,
+has the wrong type. -/
+def bitsFunction (f : Name) (rs : List Operand) : Option Operand := do
+  let (fn, args) ← laneArgs? f
+  guard (fn == "bitcast" || fn == "pack_bits")
+  let misbound : Operand := (.call (misboundCallee (.missing fn)) (rs.map (borrowedTransfer ·.1)), none)
+  let [r] := rs | some misbound
+  let v := (r.2.bind Ty.vector?).getD ⟨.int .uint8, 1⟩
+  let e := if (literalNumber? r.1).isSome then (given (.num v.lane) r).1 else borrowedTransfer r.1
+  let n ← laneNumber args 1 "width" (some (if fn == "bitcast" then v.length else 1))
+  if fn == "bitcast" then
+    if args.isEmpty then return misbound
+    let t ← laneType args 0 "dtype"
+    return ← vectorCall { fn, self := v, to := ⟨t, n.toNat⟩ } [e]
+  let t := laneType args 0 "dtype"
+  if t.isNone && !args.isEmpty then none else
+  match t <|> unsignedOf? v.length with
+  | some t => vectorCall { fn, self := { v with lane := .bool }, to := ⟨t, n.toNat⟩ } [e]
+  | none => pure (.call vectorOutside [e], none)
+
+/-- The operation on vectors that a call of `f` is, by its name and the
+inferred arguments `args`: the construction of a vector, `V(fill=b)`, `len` or
+another function of the prelude, or a function of `std.math` or `std.memory`
+that `prog` imports. -/
+@[irreducible] def vectorConversion (prog : Program) (f : Name) (args : Thunk (List Operand)) : Option Operand :=
+  if let some v := (VectorTy.ofName? f).filter (·.length != 1) then vectorOf v args.get
+  else if f.startsWith (fillCallee "") then vectorFilled f args.get
+  else if prog.imported.any fun g => memoryFunctions.contains g && f.startsWith g then bitsFunction f args.get
+  else if mathFunctions.contains f && prog.imported.contains f then vectorFunction f args.get
+  else if !builtinName prog f then none
+  else if f == "SIMD" then some (.call (noMatchName "SIMD.__init__") (args.get.map (·.1)), none)
+  else if f == "len" || libraryFunctions.contains f then vectorFunction f args.get
+  else none
+
+end MojoGrimoire.Parse

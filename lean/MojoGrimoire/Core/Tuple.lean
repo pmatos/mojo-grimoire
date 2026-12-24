@@ -28,7 +28,7 @@ def tupleOfTypes : Name := ""
 /-- The generic type `g` of the prelude applied to `args`, as a program
 writes it, before the arguments are found to be types. -/
 def appliedTy (g : Name) (args : List Ty) : Ty :=
-  .fn (.ofList (args.map (none, .read, ·))) (.struct (appliedMark g)) false
+  .fn (.ofList (args.map (none, .read, ·))) (.struct (appliedMark g)) .plain
 
 /-- The generic type whose application `r` marks, if any (`appliedMark`). -/
 def appliedGeneric? : Ty → Option Name
@@ -75,8 +75,23 @@ def isUnpacked (x : Name) : Bool := x.startsWith unpackName
 elements move out of it one by one. -/
 def ownedUnpack (x : Name) : Name := x ++ "^"
 
-/-- Whether `x` is a tuple whose elements move out (`ownedUnpack`). Each
+/-- The start of the names of the hidden variables for a value that a case of
+a `match` takes apart, and for its parts that no name stands for (#1810). -/
+def takenMark : Name := "$taken"
+
+/-- The hidden variable, the `n`th, that stands for the whole value that a
+case takes apart. It is that value under another name, so nothing moves. -/
+def takenWhole (n : Nat) : Name := takenMark ++ "*" ++ toString n ++ "^"
+
+/-- The hidden variable, the `n`th, that a part of such a value moves to. -/
+def takenName (n : Nat) : Name := takenMark ++ "." ++ toString n ++ "^"
+
+/-- Whether `x` is the hidden variable of `takenWhole`. -/
+def isTakenWhole (x : Name) : Bool := x.startsWith (takenMark ++ "*")
+
+/-- Whether `x` is a value whose elements move out: a tuple that is unpacked
+(`ownedUnpack`), or a value that a case takes apart (`takenMark`). Each
 of them is then a part of its own, as the field of a struct is. -/
-def movesApart (x : Name) : Bool := isUnpacked x && x.endsWith "^"
+def movesApart (x : Name) : Bool := x.endsWith "^" && (isUnpacked x || x.startsWith takenMark)
 
 end MojoGrimoire.Core

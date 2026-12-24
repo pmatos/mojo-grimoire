@@ -6,11 +6,18 @@ import MojoSpec.Comptime.Scope
 import MojoSpec.Comptime.Bind
 import MojoSpec.Comptime.Names
 import MojoSpec.Comptime.Evaluate
+import MojoSpec.Comptime.VectorTypes
+import MojoSpec.Comptime.Questions
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Expression
+import MojoSpec.Comptime.Foreign
+import MojoSpec.Comptime.TraitDefaults
+import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
+import MojoSpec.Comptime.PrintedName
+import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.Statement
@@ -23,6 +30,7 @@ import MojoSpec.Comptime.CaptureList
 import MojoSpec.Comptime.Closures
 import MojoSpec.Comptime.Lambdas
 import MojoSpec.Comptime.Hidden
+import MojoSpec.Comptime.ValueCalls
 import MojoSpec.Comptime.FunctionTraits
 import MojoSpec.Parse.BuildSource
 
@@ -69,15 +77,27 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Evaluate "Computing a value at compile time" MojoSpec.Comptime.Evaluate (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.VectorTypes "Vectors whose lanes are counted at compile time" MojoSpec.Comptime.VectorTypes (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Arguments "Finding the values of parameters" MojoSpec.Comptime.Arguments (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Calls "Calls that name a declaration with parameters" MojoSpec.Comptime.Calls (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Questions "Questions about types" MojoSpec.Comptime.Questions (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Foreign "Naming a C function" MojoSpec.Comptime.Foreign (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Expression "Expressions that name compile-time code" MojoSpec.Comptime.Expression (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PrintedName "The name that a struct with parameters writes" MojoSpec.Comptime.PrintedName (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.DefaultValues "The value of a default" MojoSpec.Comptime.DefaultValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 
@@ -102,6 +122,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
 

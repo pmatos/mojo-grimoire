@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.RefCalls
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.RunsCall
 
 /-!
 What a write evaluates once, before its value. An augmented assignment
@@ -28,30 +29,6 @@ same error as without a call.
 namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
-
-mutual
-/-- Whether evaluating the inferred place `p` runs a call. -/
-def placeRunsCall : Place → Bool
-  | .var _ => false
-  | .field p _ | .transferred p => placeRunsCall p
-  | .index p i => placeRunsCall p || exprRunsCall i
-  | .deref .. => true
-
-/-- Whether evaluating the inferred expression `e` runs a call, as a
-subscript of a struct and an operator of one do too. -/
-def exprRunsCall : Expr → Bool
-  | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
-  | .place p | .transfer p | .copy p => placeRunsCall p
-  | .unary _ a | .temp _ a | .withDrops a .. => exprRunsCall a
-  | .binary _ a b => exprRunsCall a || exprRunsCall b
-  | .list _ es | .listInit _ es => anyRunsCall es
-  | .call .. | .callValue .. | .method .. => true
-
-/-- Whether evaluating one of the inferred expressions `es` runs a call. -/
-def anyRunsCall : List Expr → Bool
-  | [] => false
-  | e :: es => exprRunsCall e || anyRunsCall es
-end
 
 /-- The outer call that supplies the target location. Calls in indices
 are separate operands of the subscript and stay there. -/
@@ -194,12 +171,13 @@ def indexStays (prog : Program) (env : TyEnv) (p : Place) (i : Expr) : Bool :=
 `p op= e` into an `Int` builds it, with only the operator of the `Int`: the
 element, as inference read it, as a literal of one `Int`, which is read after
 the value, and the value `e` inferred on its own, never an operand of a method
-of its type (#1582). -/
+of its type (#1582). For an element of another number type, the value is made
+first (`savedValue`). -/
 def elementAfterValue (prog : Program) (env : TyEnv) (op : BinOp) (e : Expr) : Expr → Expr
   | .binary _ a _ | .call _ (a :: _) =>
     let t := ((env.leafTy prog a).filter (·.isNum)).getD .int
     let rhs := inferExpr prog env (if e matches .list .. then t else .unknown) e
-    .binary op (.list t [a]) (balanced op (a, some t) rhs).2.1
+    .binary op (if t == .int then .list t [a] else a) (balanced op (a, some t) rhs).2.1
   | v => v
 
 mutual
@@ -295,6 +273,18 @@ def inPlaceThrough (prog : Program) (env : TyEnv) (s : Name) (t : Option Ty) (op
       | _, _ => st
   | st => st
 
+/-- The declaration that saves the value of the augmented assignment `s`, and
+`s` with the saved value: when the destination is an element read late
+(`lateElement`) of another number type than `Int`, and the value runs a call
+(#1813). -/
+def savedValue (prog : Program) (env : TyEnv) : Stmt → Option (Stmt × Stmt)
+  | .expr (.call f [.place p, rhs]) => do
+    guard (augOps.any (·.1 == f) && lateElement prog env p)
+    guard ((inferExpr prog env .unknown (.place p)).2 != some Ty.int && exprRunsCall (inferExpr prog env .unknown rhs).1)
+    let h := "$value" ++ toString env.vars.length
+    pure (.decl h .unknown (some rhs), .expr (.call f [.place p, .place (.var h)]))
+  | _ => none
+
 /-- Save the call's location before a write: a subscript whose getter
 returns a reference, and whose struct has no setter (`getsReference`), is
 a call of that getter (`getterCalls`), located before the value, also
@@ -335,44 +325,5 @@ def bindTarget (prog : Program) (env : TyEnv) : Stmt → Option (List Stmt × St
         (indexStays prog env) (lateBase prog env) (lateSave prog env) (writtenCalls prog env key p)
       pure (bindings, store q, after)
   | _ => none
-
-mutual
-/-- The literal `e` that initializes a value of a known type where it
-stands, in a declaration, an assignment, a `return` or a discard
-`_: t = e`; `source` is the literal as written. The compiler reads each element in its turn there, a
-subscript read late too (#1421), as `eagerValue` does. An element written
-`[x]`, which inference replaced by its `Int` element `x`, is a literal
-again, built in its turn (#1397). -/
-def eagerElems (prog : Program) (source : Expr) : Expr → Expr
-  | .list t es => .list t (eagerList prog (match source with | .list _ ss => ss | _ => []) es)
-  | e => e
-
-/-- Each element of `es` as `eagerElems` says, written as in `sources`. -/
-def eagerList (prog : Program) (sources : List Expr) : List Expr → List Expr
-  | [] => []
-  | .list t xs :: es =>
-    eagerElems prog (sources.headD (.list t xs)) (.list t xs) :: eagerList prog sources.tail es
-  | e :: es =>
-    let v := eagerValue prog e
-    (if sources.head? matches some (.list .unknown [_]) && !(v matches .num _) then .list .int [v] else v) ::
-      eagerList prog sources.tail es
-end
-
-/-- The value `e`, written `source`, that initializes a value of the type
-`t` where it stands: its literals are read as `eagerElems` says when `t`
-takes a literal. -/
-def standing (prog : Program) (t : Ty) (source e : Expr) : Expr :=
-  match t with
-  | .list _ | .array .. | .num _ => eagerElems prog source e
-  | _ => e
-
-/-- The value `e`, written `source`, that an element of an `Int` takes. A
-literal `[x]` of type `Int` stays one: it is an operation, which is done
-with what it reads before the setter reads the index (#1538). -/
-def keptLiteral (source e : Expr) : Expr :=
-  match source, e with
-  | .list .unknown [_], .list .. | .list .unknown [_], .num _ => e
-  | .list .unknown [_], e => .list .int [e]
-  | _, e => e
 
 end MojoGrimoire.Parse

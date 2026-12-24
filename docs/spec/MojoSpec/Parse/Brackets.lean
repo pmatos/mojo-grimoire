@@ -29,18 +29,23 @@ same name; `P[1 + 2]` and `P[3]` are two names, though they are one type. A
 type may have members after its brackets, as in `Box[Int].T`.
 :::
 
-:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName
-*Rule: types that need an import.* `DictEntry[K, V]` is the type of the
-pairs of a dictionary only in a file that imports `DictEntry`. In any other
-file it is a type of that name that the program declares, or none, although
-the program may have such pairs.
+:::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
+*Rule: types that need an import.* `Set[K]` is a type of sets, and
+`DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
+imports the name. In any other file it is a type of that name that the
+program declares, or none, although the program may have such values. The
+same holds for a name inside the brackets of another, as in `Box[Set[Int]]`.
+Where the text of a name is read again, what it applies tells which of these
+names its file imports.
 :::
 
-:::readable MojoGrimoire.Parse.appliedPlace
+:::readable MojoGrimoire.Parse.called MojoGrimoire.Parse.appliedPlace
 *Rule: brackets after a name in an expression.* After a name that is no
 variable, or after the name of a member, brackets hold arguments when they
 hold several of them, one with the name of its parameter, a type that is
-no value, or nothing before the arguments of a call, as in `f[](x)`. A single value, or a slice, reads as an index, and is an argument
+no value, or nothing before the arguments of a call, as in `f[](x)`. So does a
+single value after the name of a method of vectors that is called,
+`v.slice[4]()`. Any other single value, or a slice, reads as an index, and is an argument
 when the name turns out to be a declaration with parameters.
 :::
 
@@ -68,13 +73,21 @@ MojoGrimoire.Parse.spell 3909634552229224102
 
 MojoGrimoire.Parse.closedBrackets 3300592510890515622
 
-MojoGrimoire.Parse.bracketText 13417990318043128918
+MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 3033408688130271656
+MojoGrimoire.Parse.appliedPlace 9138655932295184386
 
-MojoGrimoire.Parse.importedGenerics 6627286386701476951
+MojoGrimoire.Parse.called 11689167315280487961
+
+MojoGrimoire.Parse.importedGenerics 4558169030359957082
+
+MojoGrimoire.Parse.spelledNames 8864213504672124606
+
+MojoGrimoire.Parse.appliesIn 15329167045907834686
+
+MojoGrimoire.Parse.textState 90807930533321451
 
 MojoGrimoire.Parse.ownName 10680956091985693565
 

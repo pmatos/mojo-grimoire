@@ -210,12 +210,14 @@ only at the call and when the body runs.
    A field of an unknown type is a resolution error, first as always
    (`c_missing_then_bad_field`).
 
+Points 10 to 13, on `Sized`, `Some[K]` and more calls, are in
+[CALLS.md](CALLS.md).
+
 ## Out of scope
 
-Following the GM ruling: `comptime` parameters and associated types,
-generic structs, and `Some[K]` arguments other than the `Writer` of a
-`write_to` (`r_writable_struct`). A trait's `var` is probed only as the
-rejection it is.
+`comptime` parameters, associated types and generic structs
+([generic-structs](../generic-structs/README.md)). A trait's `var` is probed
+only as the rejection it is.
 
 ## Probes
 
@@ -236,6 +238,8 @@ Every probe that declares one uses `trait K` with the requirement
 - `b_*`: what a generic body may do with a value of its type parameter.
 - `r_*`: what valid programs print.
 - `o_*`: which error comes first when a trait's error meets another.
+- `sz_*`, `sg_*`, `sm_*` and `gl_*`: points 10 to 13, in
+  [CALLS.md](CALLS.md) (#1814).
 
 ## Default values
 
@@ -284,7 +288,7 @@ struct that conforms to `Writable`:
 ## Disagreements with the model
 
 This folder's own `behind.json` lists every probe of it that the model
-gets wrong: 8 of the 269 recorded probes, each under the issue that
+gets wrong: 8 of the 318 recorded probes, each under the issue that
 covers it. The model reads
 trait declarations, gives a struct its traits' defaults, checks a
 struct's conformance (rule points 1 to 3 and the conformance step of
@@ -300,10 +304,10 @@ A `Writer` parameter is a `String` (the subset's only `Writer`), and
 `print` writes a `Writable` struct with its own `write_to` or the
 default (points 2 to 5 of "Printing a struct"). Left behind are:
 
-- three found by generated programs (#1793), under #1600: a struct meets
-  `Movable` and `Deinitable` without naming them (`g_implicit_movable`), a
-  default calls `Self.st(3)` (`a_default_self_static`), and `self: K` in a
-  requirement is `invalidSelf` (`a_self_typed_trait`);
+- two found by generated programs (#1793), under #1600: a default calls
+  `Self.st(3)` (`a_default_self_static`), and `self: K` in a requirement is
+  `invalidSelf` (`a_self_typed_trait`);
+- a range as the argument of a type parameter (`sz_bound_range`), under #1814;
 - the static method called through a value (`r_static_through_*`),
   under #781;
 - the default values the subset leaves out: a call or a string literal

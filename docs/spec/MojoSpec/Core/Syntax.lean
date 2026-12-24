@@ -137,7 +137,14 @@ then, or by a conversion such as $`\mathsf{Int8}(5)`.
 :::readable MojoGrimoire.Core.LoopExit MojoGrimoire.Core.LoopExit.keyword
 *Definition: loop exits.* A loop exit is $`\mathsf{break}`, which leaves
 the innermost loop, or $`\mathsf{continue}`, which goes on to its next
-test.
+test. A case of a `match` that fails jumps to the cases after it in the same
+way, which no program writes.
+:::
+
+:::readable MojoGrimoire.Core.casesHead
+*Definition: trying a case.* An `if` of this private condition holds a case of
+a `match` in its first block and the cases after it in its second one, which
+runs only when the case fails.
 :::
 
 :::readable MojoGrimoire.Core.Stmt
@@ -224,12 +231,14 @@ element and, if there is one, takes it. The cursor and its operations
 have names that cannot occur in a program.
 :::
 
-:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
+:::readable MojoGrimoire.Core.LoopBinding MojoGrimoire.Core.targetName MojoGrimoire.Core.LoopBinding.header MojoGrimoire.Core.loopBinding? MojoGrimoire.Core.LoopBinding.keyword MojoGrimoire.Core.LoopBinding.bind
 *Definition: how a loop binds its elements.* A `for` binds each element
 by its name alone, as a variable of its own (`for var`) or as a reference
 (`for ref`), and its header says which. A name bound alone to the next
 value of a range or of a list the loop owns may not change; `for var` and
-`for ref` declare it first and then assign the value, so that it may.
+`for ref` declare it first and then assign the value, so that it may. A `for`
+that assigns to a field or an element binds a hidden variable, and starts
+each round by assigning from it.
 :::
 
 :::readable MojoGrimoire.Core.tempsIn MojoGrimoire.Core.rootTemps MojoGrimoire.Core.tempsList
@@ -244,23 +253,8 @@ makes them and destroys them again. Those made in a call's arguments that
 die at the call die with its temporaries, the last made first.
 :::
 
-:::readable MojoGrimoire.Core.methodCallee MojoGrimoire.Core.calleeMethod MojoGrimoire.Core.setterCallee MojoGrimoire.Core.reflectedCallee MojoGrimoire.Core.operandTurns MojoGrimoire.Core.inPlaceOperator MojoGrimoire.Core.inPlaceCallee MojoGrimoire.Core.boolTest
-*Definition: method callees.* A call may name the method $`m` of the
-struct $`S` as a function, $`S.m`, which takes the receiver as its first
-argument, as Mojo's $`S.m(r, \ldots)` does: inference makes such a call of
-an operator or a call whose operand is a struct that declares the
-method, and of a method call written through the struct's name,
-$`S.m(r, \ldots)`. A reflected callee $`{\sim}S.m` swaps the
-method's first two parameters: a reflected operator, such as $`a + b`
-that calls $`b.\mathtt{\_\_radd\_\_}(a)`, evaluates its operands left to
-right and right and passes the right one as the receiver (`reflectedCallee`). Its
-operands have turns, as those of a call whose arguments are given by keyword
-do (`operandTurns`). No name of a program
-holds `.` or `~`, so no such callee names a function or a struct. The
-setter callee is the one that $`q[i] = e` calls. The
-in-place callees, such as those of `__iadd__` and `__ilshift__`, are those
-that $`p \mathrel{+}= e`, $`p \mathrel{<<}= e` and the other in-place
-operators call. A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
+:::readable MojoGrimoire.Core.boolTest
+*Definition: tests of a struct.* A call of $`S.\mathtt{\_\_bool\_\_}` with one operand is the test
 of a struct operand that inference makes for `and`, `or` and `not`. A
 test under the releases that the destruction of values puts around it is
 the same test, and `not` of a test whose `__bool__` does not give a
@@ -291,17 +285,11 @@ MojoGrimoire.Core.tempsIn 5603544769907274333
 
 MojoGrimoire.Core.tempsList 12468348240173800942
 
-MojoGrimoire.Core.methodCallee 16943423859498266162
-
-MojoGrimoire.Core.calleeMethod 15445872703816981238
-
-MojoGrimoire.Core.inPlaceCallee 8964843172228481350
-
 MojoGrimoire.Core.boolTest 1877369061317266151
 
-MojoGrimoire.Core.LoopExit 16051971981709104493
+MojoGrimoire.Core.LoopExit 12516829623004704813
 
-MojoGrimoire.Core.LoopExit.keyword 14084475138145968892
+MojoGrimoire.Core.LoopExit.keyword 11233618814940806032
 
 MojoGrimoire.Core.forHeader 3822790827266465733
 
@@ -318,10 +306,6 @@ MojoGrimoire.Core.refCallsIn 15596610118247619146
 MojoGrimoire.Core.Stmt.refCalls 16973743379636357744
 
 MojoGrimoire.Core.rootTemps 13947122692679895703
-
-MojoGrimoire.Core.setterCallee 12877042547002268821
-
-MojoGrimoire.Core.reflectedCallee 15181925190670606095
 
 MojoGrimoire.Core.movedOf 11073819981294418232
 
@@ -341,8 +325,6 @@ MojoGrimoire.Core.LoopBinding.keyword 1353674779386939106
 
 MojoGrimoire.Core.LoopBinding.bind 2694361579532358079
 
-MojoGrimoire.Core.inPlaceOperator 189283520860108739
-
 MojoGrimoire.Core.unmadeOf 3331402479040854487
 
 MojoGrimoire.Core.Expr.unmade? 2066298959635735657
@@ -357,7 +339,9 @@ MojoGrimoire.Core.takenReceiver 4057806250010892197
 
 MojoGrimoire.Core.Expr.takenReceiver? 3126912508144245168
 
-MojoGrimoire.Core.operandTurns 16966069897498059438
-
 MojoGrimoire.Core.resultName 12468819188964678822
+
+MojoGrimoire.Core.targetName 8886875244119611344
+
+MojoGrimoire.Core.casesHead 7071879866385156014
 ```

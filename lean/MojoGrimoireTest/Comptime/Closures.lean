@@ -334,4 +334,55 @@ def main():
 "
   "typeMismatch" "main"
 
+-- A function holds one closure of a name, in separate blocks too.
+#guard rejected "def main():
+    var s = 1
+    if s == 1:
+        def h() {imm}:
+            print(s)
+        h()
+    else:
+        def h(x: Int) {imm}:
+            print(s + x)
+        h(1)
+"
+  "duplicate" "before__c4"
+
+-- Plain functions with other parameter types may share it.
+#guard prints "def main():
+    var s = 1
+    if s == 1:
+        def h(x: Int) {imm}:
+            print(s + x)
+        h(1)
+    if s == 1:
+        def h(x: String):
+            print(x)
+        h(\"a\")
+"
+  ["2", "a"]
+
+-- A closure captures the part of a value that a pattern names.
+#guard prints "union E:
+    case a(Int)
+    case b()
+def main():
+    var n = 50
+    match E.a(5):
+    case .a(k):
+        def g(x: Int) {imm} -> Int:
+            return x + k + n
+        print(g(2))
+    case .b():
+        pass
+    def f(e: E) {imm} -> Int:
+        match e:
+        case .a(n):
+            return n
+        case .b():
+            return n
+    print(f(E.a(1)), f(E.b()))
+"
+  ["57", "1 50"]
+
 end MojoGrimoireTest.Comptime.Closures

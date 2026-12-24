@@ -1,0 +1,115 @@
+import VersoManual
+import MojoGrimoire.Parse.VectorCalls
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Expressions with vectors" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.Operand MojoGrimoire.Parse.lanesOf MojoGrimoire.Parse.asVector MojoGrimoire.Parse.vectorOperator MojoGrimoire.Parse.vectorUnary
+*Rule: operators on vectors.* When one operand of an operator is a vector, the
+other becomes one of its type if it can. The exponent of `**` may stay a number
+or a vector of another type, which a constraint then judges, and so may the base
+of a vector. $`\mathsf{and}` and $`\mathsf{or}` give one of two vectors.
+:::
+
+:::readable MojoGrimoire.Parse.vectorOf MojoGrimoire.Parse.vectorFilled MojoGrimoire.Parse.vectorToNumber
+*Rule: constructions.* $`\mathsf{SIMD}[t, n](\dots)` takes
+
+- nothing, for zeros;
+- one number of any type, which is converted to $`t` as $`t(x)` does and fills
+  every lane;
+- one vector of $`n` lanes, each of which is converted so;
+- $`n` values, each a literal or a number of the type $`t`;
+- a $`\mathsf{Bool}` or a boolean scalar with the name `fill`, for a mask.
+
+Any other arguments are `noMatchingInit`. The meaning of a construction with
+fewer or more values than lanes is not fixed. Where the number of lanes is not
+known yet, any number of values fits. `v.cast[DType.t]()` converts each
+lane.
+:::
+
+:::readable MojoGrimoire.Parse.LaneArg MojoGrimoire.Parse.laneArg? MojoGrimoire.Parse.laneArgs? MojoGrimoire.Parse.laneArgAt MojoGrimoire.Parse.laneNumber MojoGrimoire.Parse.laneType
+*Definition: arguments in brackets.* An argument in the brackets of a method or
+a function on vectors is an integer or a member of `DType`, which may be written
+with a dot alone, `.int8`. It stands for the parameter at its position, or for
+the one that it names.
+:::
+
+:::readable MojoGrimoire.Parse.vectorMethod MojoGrimoire.Parse.vectorMethod.call? MojoGrimoire.Parse.vectorMethod.lanePicks
+*Rule: methods of vectors.* A number has the methods of a vector of one lane.
+An argument of a method becomes a vector as the operand of an operator does. A
+literal that `insert` puts in a vector stays a literal. A method without an
+argument that it needs is `arityMismatch`.
+:::
+
+:::readable MojoGrimoire.Parse.vectorFunction
+*Rule: functions of the prelude on vectors.* `len` gives the number of lanes.
+`min`, `max`, `abs`, `round`, `divmod`, `pow`, `any` and `all` take a vector as
+their first argument. The other arguments of `min` and `max` become vectors of the
+type of the first, or the call is `noMatchingInit`.
+:::
+
+:::readable MojoGrimoire.Parse.bitsFunction
+*Rule: `bitcast` and `pack_bits`.* Both are functions of `std.memory`, and only
+a program that imports one has it.
+`bitcast[DType.t, n](v)` has as many lanes as $`v` unless $`n` says otherwise.
+`pack_bits[DType.t, n](m)` has one lane unless $`n` says otherwise, and without
+brackets it gives the unsigned integer with as many bits as $`m` has lanes. An
+argument that is no vector is a type mismatch, as is one with other lanes than
+boolean scalars for `pack_bits`.
+:::
+
+:::readable MojoGrimoire.Parse.vectorConversion
+*Rule: the calls that are operations on vectors.* They are the constructions
+of a vector, a function of the prelude or of `std.math` whose first argument is
+one, and `bitcast` and `pack_bits`. Those of `std.math` are outside the subset. `SIMD` without brackets is `noMatchingInit`. A function that
+the program declares hides the one of its name.
+:::
+
+```pins
+
+MojoGrimoire.Parse.Operand 3802302213847027960
+
+MojoGrimoire.Parse.lanesOf 15318466891468980250
+
+MojoGrimoire.Parse.asVector 9545010706799108230
+
+MojoGrimoire.Parse.vectorOperator 9755984951410206019
+
+MojoGrimoire.Parse.vectorUnary 2119671600382334959
+
+MojoGrimoire.Parse.vectorOf 5205655753159991492
+
+MojoGrimoire.Parse.vectorFilled 18405125786587401016
+
+MojoGrimoire.Parse.vectorToNumber 15035720055268158563
+
+MojoGrimoire.Parse.LaneArg 6801708735286578428
+
+MojoGrimoire.Parse.laneArg? 4335558047731010837
+
+MojoGrimoire.Parse.laneArgs? 18391777008806289616
+
+MojoGrimoire.Parse.laneArgAt 7895870605190729089
+
+MojoGrimoire.Parse.laneNumber 15287690070938214763
+
+MojoGrimoire.Parse.laneType 10702785889952012171
+
+MojoGrimoire.Parse.vectorMethod 16006237323935668484
+
+MojoGrimoire.Parse.vectorMethod.call? 13902214866998527792
+
+MojoGrimoire.Parse.vectorMethod.lanePicks 13426964081449508126
+
+MojoGrimoire.Parse.vectorFunction 2128529101058690866
+
+MojoGrimoire.Parse.bitsFunction 3060602259539412351
+
+MojoGrimoire.Parse.vectorConversion 5906546159139973129
+```

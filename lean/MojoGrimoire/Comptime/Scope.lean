@@ -1,7 +1,7 @@
 import MojoGrimoire.Check.Errors
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
-import MojoGrimoire.Parse.Generics
+import MojoGrimoire.Parse.InferOne
 import MojoGrimoire.Print.Type
 
 /-!
@@ -146,6 +146,9 @@ structure State where
   instances : List (String × Name) := []
   /-- What the constants computed so far are, by their keys. -/
   computed : List (Name × Meaning) := []
+  /-- The declarations that `typeWhere` last gave a type among, ready for the
+  next expression. They only save time: another program is made ready anew. -/
+  ready : Option Parse.Ready := none
   /-- The constants being computed. -/
   open_ : List Name := []
   /-- The errors that stand in the program, by the names that mark them. -/
@@ -181,8 +184,8 @@ structure State where
   moves : List Rejection := []
   nestedFuns : List Name := []
   /-- The functions inside the functions being read: the one around each, its
-  name, and the types of its parameters. -/
-  nestedTypes : List (Name × Name × List Ty) := []
+  name, the types of its parameters, and whether it is a closure. -/
+  nestedTypes : List (Name × Name × List Ty × Bool) := []
   /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
   conforms : List (String × Name × Name) := []
   /-- The traits that a claim gives to the archetype of a type parameter. -/
@@ -195,6 +198,12 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
+  /-- What tells the body being read from others in both passes. -/
+  current : String := ""
+  /-- The method calls on a value of a type parameter, by the bodies that they
+  stand in and their texts, each with the trait whose default values it
+  takes. -/
+  viaTrait : List (String × Name) := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)

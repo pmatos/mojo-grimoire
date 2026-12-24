@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.valueConditional? MojoGrimoire.Parse.BodyScope.madeInPlace? MojoGrimoire.Parse.storesDirectly
+:::readable MojoGrimoire.Parse.BodyScope.madeInPlace?
 *Rule: a conditional made in place.* The value of a conditional that
 initializes a variable, that is assigned to a place or that is returned is
 made there, with no value in between: `var x = a if c else b` is
@@ -26,7 +26,15 @@ binds a value that lives as long as `r`, unless the conditional is a
 reference. An assignment to a place that an arm reads makes the value first.
 In `p op= a if c else b`, the calls that find `p` run before the condition. A
 store whose setter converts makes its value first too (see storing a
-converted value).
+converted value), and so does one to a part of a subscript read late, which is
+then stored back (see changing a part of a subscript).
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.lowerPattern MojoGrimoire.Parse.BodyScope.elementsInTurn MojoGrimoire.Parse.BodyScope.emitPlain
+*Rule: a pattern whose value is evaluated in steps.* When `a, b = e` runs
+statements before `e` is made, the indices of `a` and `b` are still evaluated
+before all of them. In the literal on the right of an assignment, a subscript
+read late calls its getter in its turn, before the elements on its right run.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.lowerHead
@@ -37,19 +45,21 @@ statement. One in the condition of a `while` is evaluated before each round.
 
 ```pins
 
-MojoGrimoire.Parse.valueConditional? 4661564389708029647
+MojoGrimoire.Parse.BodyScope.madeInPlace? 14721977317092230945
 
-MojoGrimoire.Parse.BodyScope.madeInPlace? 7728411341857762920
+MojoGrimoire.Parse.BodyScope.lowerStmt 1740361438922924091
 
-MojoGrimoire.Parse.storesDirectly 2565414235657849039
+MojoGrimoire.Parse.BodyScope.inferSimple 5280111710636973344
 
-MojoGrimoire.Parse.BodyScope.lowerStmt 4741826240230243631
-
-MojoGrimoire.Parse.BodyScope.inferSimple 4087639145102156636
-
-MojoGrimoire.Parse.Stmt.splits 7736539138577550603
+MojoGrimoire.Parse.Stmt.splits 14577067811598412094
 
 MojoGrimoire.Parse.BodyScope.lowerHead 8122240639494026752
 
 MojoGrimoire.Parse.storedAs? 11325818640762875611
+
+MojoGrimoire.Parse.BodyScope.lowerPattern 16657101942909724643
+
+MojoGrimoire.Parse.BodyScope.elementsInTurn 3416649732857756931
+
+MojoGrimoire.Parse.BodyScope.emitPlain 3846476454065973422
 ```

@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Request
+import MojoGrimoire.Comptime.VectorTypes
 import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
@@ -18,9 +19,12 @@ namespace MojoGrimoire.Comptime
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
 /-- What inference knows: the parameters that are open, and the values found
-for them. -/
+for them. An argument tells the number of lanes of its type only to the parameters
+`lengths`, and it is a `misfit` when its number of lanes stays open after it. -/
 structure Found where
   names : List Name
+  lengths : List Name := []
+  misfit : Bool := false
   got : List (Name × Meaning) := []
 
 /-- `m` as the value of the parameter `x`, unless it is not open or has one. -/
@@ -31,7 +35,11 @@ def Found.add (f : Found) (x : Name) (m : Meaning) : Found :=
 `Self.n` in a struct. -/
 def paramName (x : Name) : Name := ((x.dropPrefix? "Self.").map (·.toString)).getD x
 
-/-- The value that the size `k` of an array stands for. -/
+/-- Whether the text `s` of a type names the parameter `x`. -/
+def mentions (x s : Name) : Bool :=
+  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
+
+/-- The value that the size `k` of an array or a vector stands for. -/
 def State.sizeValue (st : State) (k : Nat) : Expr :=
   match st.sizes.find? (·.2 == k) with
   | some (key, _) => ((st.symbols.lookup (key ++ " : Int")).map (Expr.call · [])).getD (.int k)
@@ -51,6 +59,16 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
       match nameParts s, u with
       | some ("Array", [.brackets [(_, t), (_, k)]]), .array u k' =>
         matchArg st n k (.value (st.sizeValue k') .int) (matchArg st n t (.type u) f)
+      | some ("SIMD", [.brackets [(_, t), (_, k)]]), u =>
+        let x := match k with
+          | .place (.var x) => paramName x
+          | _ => ""
+        let lane (v : VectorTy) := ((dtypeName? t).bind NumTy.ofDType?).all (· == v.lane)
+        let f := match u.vector? with
+          | some v => if f.lengths.contains x && lane v then f.add x (.value (st.sizeValue v.length) lengthTy) else f
+          | none => f
+        let text := Print.exprText 0 k
+        if f.names.any fun x => mentions x text && (f.got.lookup x).isNone then { f with misfit := true } else f
       | some (h, [.brackets args]), .struct i => match st.structs.lookup i with
         | some (s, params) =>
           if s != h then f else
@@ -99,6 +117,32 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .index (.var g) i => some (g, [(none, i)])
   | _ => none
 
+/-- The text of a string literal, or of several joined with `+`. -/
+def literalText? : Expr → Option String
+  | .str s => some s
+  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
+  | _ => none
+
+/-- Whether an expression of compile-time code is a type or a trait. -/
+def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let known (p : Place) := do
+    match ← r.known sc p with
+    | some m@(.type _) | some m@(.traits _) => pure (some m)
+    | some _ => pure none
+    | none => match p with
+      | .var x => pure <| (preludeType? x).map .type <|>
+          if preludeTraits.contains x then some (.traits [x]) else none
+      | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
+      | _ => pure none
+  match e with
+  | .place p => match p with
+    | .var x => match VectorTy.ofName? x with
+      | some v => pure (some (.type v.ty))
+      | none => known p
+    | _ => known p
+  | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
+  | _ => pure none
+
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
 traits, or else the type of the value that it is. -/
 def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
@@ -113,7 +157,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
       | .traits _ => pure none
       | .type t => pure (some t)
       | _ => reject sc (.valueAsType k)
-    | none => pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
+    | none => if isStaticType k && (← sourceStruct? k).isNone then pure (some (.struct k)) else pure (some (← r.ty sc (preludeType? k |>.getD (.struct k))))
   | _ => pure none
 
 /-- The traits that bound the type parameter `p`: a bound may be a constant
@@ -127,11 +171,12 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
     | none => pure [k]
   parts.flatten.mapM (readTrait r sc)
 
-/-- Rejects the type `t` for the parameter `p` when it does not meet a bound
-of it. -/
+/-- Rejects the type `t` for the parameter `p` when it names what nothing
+declares, or does not meet a bound of `p`. -/
 def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
-  let bounds ← boundsOf r sc p
   let st ← get
+  if let some x := unknownIn st t then reject sc (.unknownVariable x)
+  let bounds ← boundsOf r sc p
   -- A trait that only a claim gives needs the claim here.
   let given_ (k : Name) : Bool := match t with
     | .struct a => !st.widened.contains (a, k) ||
@@ -153,7 +198,17 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
       pure (.type t)
     | .traits ks => pure (.traits ks)
     | .family g => reject sc (.invalidType (.struct g))
-    | _ => reject sc (.typeMismatch (.struct "AnyType") .int)
+    | _ =>
+      let named := match e with
+        | .place p => (bracketed? p).map (·.1)
+        | _ => none
+      if let some g := named then
+        let p := (← get).source
+        unless (sc.names.lookup g).isSome || p.structs.any (·.name == g) || p.funs.any (·.name == g) ||
+            p.constants.any (·.name == g) do
+          if preludeGenerics.contains g then outside s!"the type `{g}[…]`"
+          unless preludeNonTraits.contains g do reject sc (.unknownVariable g)
+      notType sc e
   | some t =>
     let m ← r.meaning sc t e
     match m with
@@ -184,7 +239,9 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
     | _, e :: _ => bound := bound ++ [(p.name, ← argumentFor r static (own bound) p e)]
     | _, [] => pure ()
   let left := (sig.params.map (·.name)).filter fun x => (bound.lookup x).isNone
-  let found ← if left.isEmpty then pure { names := [] } else infer { names := left }
+  let lengths := (sig.params.filter (·.bounds == ["SIMDLength"])).map (·.name)
+  let found ← if left.isEmpty then pure { names := [] } else infer { names := left, lengths }
+  if found.misfit then reject sc (lost.getD (.typeMismatch .unknown .unknown))
   let mut all : List (Name × Meaning) := []
   for p in sig.params do
     let m ← match bound.lookup p.name, found.got.lookup p.name, p.default with
@@ -201,7 +258,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   for c in sig.claims do
     let claim ← r.expr (own all) c
     let st ← get
-    match proved? sc.facts (claimOf st.table claim) with
+    match proved? sc.facts (claimOf st.table (joinChains claim)) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)
@@ -237,6 +294,24 @@ def inferFrom (sc : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found :=
         | .list _, .list .unknown _, .array u _ => .list u
         | _, _, u => u
       f := matchTy st 100 p u f
+  pure f
+
+/-- What the default values that a call with the arguments `args` of the
+declaration `key` takes, whose parameters are `ps`, tell of the parameters in
+brackets that the arguments leave open, unless they name one (#1689). `outer` are the names in scope
+there. -/
+def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Name × Meaning)) (args : List Expr)
+    (f : Found) : M Found := do
+  let source := (← get).source
+  let some ds := source.defaults.lookup key | return f
+  let .ok taken := bindArgs (formals ((source.markers.lookup key).getD {}) ds ps) (args.map (splitKeyword · |>.1)) | return f
+  let mut f := f
+  for (q, i) in (ps.filter (·.conv != .out)).zip taken do
+    if f.got.length == f.names.length then break
+    if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
+      let st ← get
+      if let .ok (.value _ u, _) := (r.meaning { names := outer, within := declScope key, static := true } .unknown e).run st then
+        f := matchTy st 100 q.ty (settledTy u) f
   pure f
 
 end MojoGrimoire.Comptime

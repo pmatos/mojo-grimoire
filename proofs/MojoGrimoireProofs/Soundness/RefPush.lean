@@ -76,15 +76,15 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     (plainZ : ¬ wz.access matches .alias ..) (at_ : At env (.var z) by_.ref) {v : VarState} {ss : List Shape} {m : Bool}
     (ty : wz.ty = v.ty) (mutable : m = true → wz.access.canChange = true)
     (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] ss m false) :
-    ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true⟩) :: env) := by
+    ScalarFrame prog store (v :: vars) ((v.name, ⟨by_.ref, false, by_.ty, true, none⟩) :: env) := by
   have notIn : v.name ∉ vars.map VarState.name := fun h => by
     obtain ⟨u, hu, eq⟩ := List.mem_map.mp h
     have := List.find?_eq_none.mp fresh u hu
     simp [eq] at this
-  have past : ∀ u ∈ vars, ((v.name, (⟨by_.ref, false, by_.ty, true⟩ : Binding)) :: env).lookup u.name =
+  have past : ∀ u ∈ vars, ((v.name, (⟨by_.ref, false, by_.ty, true, none⟩ : Binding)) :: env).lookup u.name =
       env.lookup u.name := fun u hu => lookup_cons_ne fun eq => notIn (eq ▸ List.mem_map_of_mem hu)
-  have here : ((v.name, (⟨by_.ref, false, by_.ty, true⟩ : Binding)) :: env).lookup v.name =
-      some ⟨by_.ref, false, by_.ty, true⟩ := by simp [List.lookup]
+  have here : ((v.name, (⟨by_.ref, false, by_.ty, true, none⟩ : Binding)) :: env).lookup v.name =
+      some ⟨by_.ref, false, by_.ty, true, none⟩ := by simp [List.lookup]
   have notRef : ¬ ScalarAccess v.access := fun h => by rcases h with h | h | h <;> rw [access] at h <;> cases h
   have roots : ∀ os ss m tmp, v.access = .alias os ss m tmp → ∀ o ∈ os,
       ∃ w, vars.find? (·.name == (splitPlace o).1) = some w ∧ ¬ w.access matches .alias .. := by

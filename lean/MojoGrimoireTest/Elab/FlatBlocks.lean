@@ -70,7 +70,7 @@ private def step (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List P
   match s with
   | .ret _ => ⟨[], 0⟩
   | .refDecl x _ => binding x
-  | .decl x t _ => if iteratorArray t then binding x else ⟨must, 0⟩
+  | .decl x t _ => if iteratorArray t || holdsPointer t then binding x else ⟨must, 0⟩
   | s => join sl s must
 
 private theorem step_eq (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place) :

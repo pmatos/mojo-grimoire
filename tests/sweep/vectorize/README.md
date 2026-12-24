@@ -63,8 +63,7 @@ brackets of its own. The model reads a call that is a line by itself and gives
 the function by its name. `behind.json` lists the probes on which it is
 behind:
 
-- vectors (`v_vec`, `v_simd`) and a function generic over a number type
-  (`v_generic`);
+- a function generic over a number type (`v_generic`);
 - a `lambda` as the function (`v_lambda`) and the decorator `@inline(.always)`
   (`v_inline`);
 - another class of error than the compiler's (`v_literal`, `v_floatwidth`), or

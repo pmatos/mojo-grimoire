@@ -112,7 +112,7 @@ operation reads it. `ascii` takes only a view, and `format` its arguments as the
 ```pins
 MojoGrimoire.Check.checkStringDestination 18066512653907774625
 
-MojoGrimoire.Check.placeShapes 5416031631883292534
+MojoGrimoire.Check.placeShapes 6338167760496725505
 
 MojoGrimoire.Check.refShapes 289506485003089563
 
@@ -138,7 +138,7 @@ MojoGrimoire.Check.operandShapes 1583414333155282070
 
 MojoGrimoire.Check.wholeArgs 1771511371809708570
 
-MojoGrimoire.Check.callCanRaise 6611878528913031261
+MojoGrimoire.Check.callCanRaise 9988632075313954741
 
 MojoGrimoire.Check.textOperands 16261168224041108233
 ```

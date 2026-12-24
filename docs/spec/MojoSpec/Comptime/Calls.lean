@@ -5,58 +5,54 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Calls that name a declaration with parameters: readable blocks" =>
+#doc (Manual) "Calls and other expressions of compile time: readable blocks" =>
 
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
-*Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
-value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
-arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`. The arguments of an array's type are its elements, unless
-one is given by name.
+:::readable MojoGrimoire.Comptime.staticOpen MojoGrimoire.Comptime.isOpenMethod MojoGrimoire.Comptime.methodCall MojoGrimoire.Comptime.methodStep
+*Rule: calling a method.* In a call of a static method on a struct
+without brackets, `Box.make(4)`, the parameters of the struct come from the
+arguments. A member of a type that is itself a type constructs a value when it
+is called, as in `Self.T()`. The numbers in the brackets of a method of vectors
+may be constants or parameters. A method that doubles or halves a number of
+lanes that is not known, such as `join`, is outside the subset.
+A closure has no method that the program can name, and a member of one is a variable that it
+captures by `var`.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.callOpen
-*Rule: calling a function with parameters.* A call runs the instance that its
-parameters name. Of several functions with one name it runs the first whose
-parameters and claims fit, and it is `ambiguousCall` when two with the same
-parameters do. An argument of the wrong type is reported before a parameter
-that has no value, and before a claim that does not hold.
+:::readable MojoGrimoire.Comptime.clauseStep
+*Rule: comprehensions.* A name that a comprehension binds hides a constant or a
+parameter of the same name within it. A comprehension in compile-time code is
+outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.methodOpen
-*Rule: calling a method with parameters.* A method may have parameters of its own,
-after those of its struct: `p.m[3](x)`. Those that the brackets leave open come
-from the arguments, as for a function.
-:::
-
-:::readable MojoGrimoire.Comptime.isOpenClosure MojoGrimoire.Comptime.callValueAt
-*Rule: calling a value.* A call of a value runs the function that it is, or the
-`__call__` of its type. A closure with parameters in brackets takes them where it
-is called: `f[3](x)`.
+:::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
+*Definition: reading an expression.* Each name of compile-time code in an
+expression is replaced by what it stands for, and each call by one of the
+declaration, or of the C function, that it runs. `external_call` with no
+arguments after it is outside the subset. The rest of the expression stays as it is.
+A function of the library that stands behind a name, such as the one that gives
+`stderr`, is reached like any other.
+`N^`, for a constant or a type `N`, is `transferFromConstant`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.staticOpen 5426593361782556384
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.isOpenMethod 5254724410592105657
 
-MojoGrimoire.Comptime.initParams 10998478855249267369
+MojoGrimoire.Comptime.methodCall 6480158022840408284
 
-MojoGrimoire.Comptime.firstOf 70696862025112287
+MojoGrimoire.Comptime.methodStep 3402972861620306480
 
-MojoGrimoire.Comptime.constructOpen 18117110904650253537
+MojoGrimoire.Comptime.callStep 13828738102923369844
 
-MojoGrimoire.Comptime.candidates 5230888744865368244
+MojoGrimoire.Comptime.exprStep 8185907185801252552
 
-MojoGrimoire.Comptime.Name.mentions 671269062050386370
+MojoGrimoire.Comptime.clauseStep 10593170892653091623
 
-MojoGrimoire.Comptime.callOpen 17931863043088207640
+MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
-MojoGrimoire.Comptime.methodOpen 7402734268253135625
-
-MojoGrimoire.Comptime.isOpenClosure 15534344439051616240
-
-MojoGrimoire.Comptime.callValueAt 10209841830566074273
+MojoGrimoire.Comptime.methodsOf 7106894086152585599
 ```

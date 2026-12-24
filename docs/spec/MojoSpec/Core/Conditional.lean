@@ -20,6 +20,12 @@ program can spell them.
 it is a reference to one of two places or a new value.
 :::
 
+:::readable MojoGrimoire.Core.assignCall MojoGrimoire.Core.typedRefCall
+*Definition: two more forms as calls.* The assignment `x := e` inside an
+expression is the call `$assign(x, e)`. The binding `ref x: T = e` is
+`ref x = $typed(…, e)`, whose first argument holds the type $`T`.
+:::
+
 :::readable MojoGrimoire.Core.condMark MojoGrimoire.Core.isCondValue
 *Definition: the value of a conditional.* A conditional that makes a value
 makes it in a hidden variable, and the statement that holds the conditional
@@ -32,6 +38,12 @@ it and no assignment can change it.
 reference to the place `a` of the type `T` when `c` holds, and to the place
 `b` otherwise. The place cannot change through the reference that
 `$view[T](c, a, b)` gives.
+:::
+
+:::readable MojoGrimoire.Core.fixedName MojoGrimoire.Core.fixedParam MojoGrimoire.Core.fixedArg?
+*Definition: a reference that may not change its place.* `$fixed[T](p)` is a
+reference to the place `p` of the type `T` through which it may not change,
+even where `p` itself may.
 :::
 
 ```pins
@@ -47,4 +59,14 @@ MojoGrimoire.Core.pickMark 9253144919660484877
 MojoGrimoire.Core.pickName 17074771702971499539
 
 MojoGrimoire.Core.pickArg? 13431244136693003797
+
+MojoGrimoire.Core.assignCall 8490720091559001700
+
+MojoGrimoire.Core.typedRefCall 12692061019375051547
+
+MojoGrimoire.Core.fixedName 6292423961786412256
+
+MojoGrimoire.Core.fixedParam 11028255852856109423
+
+MojoGrimoire.Core.fixedArg? 2199096708677829483
 ```

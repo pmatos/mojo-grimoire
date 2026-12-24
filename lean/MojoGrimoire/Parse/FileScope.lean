@@ -83,7 +83,8 @@ def fileLineError (t : Token) (ts : List Token) (first decorated : Bool) : Optio
   let error : Option SyntaxError := some ⟨t.line, "expected a struct or a function"⟩
   let after := ts.head?.map (·.tok)
   match t.tok with
-  | .ident "def" | .ident "struct" | .ident "trait" => if first then nameError t.line ts else error
+  | .ident "def" | .ident "struct" | .ident "trait" | .ident "enum" | .ident "union" =>
+    if first then nameError t.line ts else error
   | .ident "fn" | .ident "__extension" | .ident "__enum" | .sym "@" => none
   | .ident "from" | .ident "import" => if decorated then error else importLineError (t :: ts)
   | .ident "async" => if after == some (.ident "def") then nameError t.line (ts.drop 1) else error
@@ -132,8 +133,8 @@ def walkLines (error : Token → List Token → Bool → Bool → Option SyntaxE
           let inline := ((ts.takeWhile (·.tok != .newline)).getLast?.map (·.tok)) != some (.sym ":")
           walkLines error body
             { start := false, decorator := u == .sym "@"
-              constant := u == .ident "comptime" || u == .ident "var" || u == .ident "struct" && inline
-              parts := ![.sym "@", .ident "def", .ident "struct", .ident "trait", .ident "async"].contains u } ts
+              constant := u == .ident "comptime" || u == .ident "var" || body && u == .ident "case" || u == .ident "struct" && inline
+              parts := ![.sym "@", .ident "def", .ident "struct", .ident "trait", .ident "enum", .ident "union", .ident "async"].contains u } ts
 
 /-- The tokens of a file after its docstring: a string literal alone on the
 first line. -/
@@ -152,8 +153,9 @@ def fileScopeError (ts : List Token) : Option SyntaxError :=
 
 /-- The error of the member of a struct or a trait that starts with `t`,
 before the tokens `ts`, if it is one that precedes the errors of the types and
-of the methods: that of its name, or of what is no member. -/
-def memberLineError (t : Token) (ts : List Token) (first _decorated : Bool) : Option SyntaxError :=
+of the methods: that of its name, or of what is no member. Only an `enum` or
+a `union` has cases, as `cases` says (#1810). -/
+def memberLineError (cases : Bool) (t : Token) (ts : List Token) (first _decorated : Bool) : Option SyntaxError :=
   match t.tok with
   | .ident "def" =>
     if !first then some ⟨t.line, "'def' statement must be on its own line"⟩ else
@@ -161,6 +163,7 @@ def memberLineError (t : Token) (ts : List Token) (first _decorated : Bool) : Op
     | .ok _ => none
     | .error e => some e
   | .ident "var" => nameError t.line ts
+  | .ident "case" => if cases then nameError t.line ts else some ⟨t.line, "expected a field or a method"⟩
   | .ident "comptime" => constantError t.line ts
   | .ident "pass" | .sym "..." => partEnd ts
   | .ident "fn" | .sym "@" => none
@@ -172,7 +175,7 @@ before the types and the methods (`memberLineError`). -/
 def checkMembers (inline : Bool) : P Unit := do
   let ts := (← get).toks
   let ts := if inline then ts.takeWhile (·.tok != .newline) ++ [⟨.newline, 0⟩] else ts
-  if let some e := walkLines memberLineError true {} ts then throw e
+  if let some e := walkLines (memberLineError (← get).caseType.isSome) true {} ts then throw e
 
 /-- The error of a file that precedes every error of its declarations, if
 any: the earlier of the error in its text and the first error at file scope,

@@ -81,7 +81,8 @@ bindings and the counters of enclosing range loops. A counter
 permits a mutable reference bound directly to it. The discard pattern
 `_` introduces no counter into scope. Inference distinguishes a local `ref` binding from
 a parameter for the resolution of a collection name in a type.
-A subscript has the type of the receiver's elements. In a call to
+A subscript has the type of the receiver's elements, or for a struct that of
+the result of its getter. In a call to
 a range's `__getitem__` or an array's `unsafe_get`, an index is
 inferred without an expected type. A range constructor
 called with the wrong number of arguments supplies no result type.
@@ -90,8 +91,11 @@ excluded constructs. A call of the prelude `String` gives a String
 regardless of its argument count.
 An operator's result has its `binaryResult`. A place
 is the element of a number when its outermost index is into one, which a
-subscript of a list is not. It keeps, too, the structs that the
-program's declarations resolve in their order (`resolvedInOrder`).
+subscript of a list is not. A pointer made to a value that no variable holds has
+a type of its own, so what it points to has one too. Inference keeps, too, the
+structs that the program's declarations resolve in their order
+(`resolvedInOrder`), the places that each reference is bound to, and, in a case
+of a `match`, the parts that the names of its pattern stand for.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.freePlace MojoGrimoire.Parse.TyEnv.mutableAt MojoGrimoire.Parse.TyEnv.mutableArgs MojoGrimoire.Parse.TyEnv.canPass
@@ -100,10 +104,12 @@ For a returned reference, this depends on the mutability of its origins.
 An operand may change when it is a place
 that may, or a call or a method call that returns a reference whose
 origins are all parameters it may change: `mut` ones, `self` among them,
-or `ref` ones passed what may change. Only what may change is passed to a
+or `ref` ones passed what may change. A name of a pattern without `ref`
+names what may not. Only what may change is passed to a
 `mut` parameter, which decides which method of an operator is viable.
 So may a subscript of a struct with a setter, which stores the changed
 value back.
+The target of a pointer may change when the pointer may change it.
 :::
 
 :::readable MojoGrimoire.Parse.chooseBinary (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -195,7 +201,8 @@ MojoGrimoire.Parse.declaredMethod 8154600387430820590
 
 MojoGrimoire.Parse.otherParam 7688086069475894208
 
-MojoGrimoire.Parse.TyEnv 17847899464875574364
+MojoGrimoire.Parse.TyEnv 13172830266755259256
+
 
 MojoGrimoire.Parse.TyEnv.lookup 3451927160480327794
 
@@ -203,13 +210,13 @@ MojoGrimoire.Parse.TyEnv.push 17850123176534471243
 
 MojoGrimoire.Parse.TyEnv.freePlace 9241010383776912996
 
-MojoGrimoire.Parse.TyEnv.placeTy 15288139264112427485
+MojoGrimoire.Parse.TyEnv.placeTy 4665482133776112249
 
 MojoGrimoire.Parse.TyEnv.intElemPlace 11469801813030830066
 
-MojoGrimoire.Parse.TyEnv.mutableAt 115932303347414866
+MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 3559673204811315550
+MojoGrimoire.Parse.TyEnv.mutableArgs 1805814723892870973
 
 MojoGrimoire.Parse.TyEnv.canPass 571017362342945999
 

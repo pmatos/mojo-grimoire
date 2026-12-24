@@ -2,7 +2,8 @@ import MojoGrimoire.Comptime.Arguments
 
 /-!
 The parameters in brackets of a declaration that is checked as it is declared,
-for all their values, and what its claims let its body use.
+for all their values, what its claims let its body use, and the error of a
+second function with its name inside a function.
 -/
 
 namespace MojoGrimoire.Comptime
@@ -34,8 +35,8 @@ def withFacts (sc : Scope) (cs : List Claim) : M Scope := do
 def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) []))
 
 /-- The claim that the condition `c`, which names nothing of compile-time
-code any more, makes. -/
-def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table c)
+code any more, makes. A chain of comparisons claims each of them. -/
+def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains c))
 
 /-- Adds the error `e` to what checks the current declaration. -/
 def addError (e : CheckError) : M Unit := do addExtra (← errorStmt e)
@@ -66,11 +67,13 @@ def unknownParams (r : Reader) (key : Name) (sig : CtSig) (outer : List (Name ×
           markers := st.out.markers ++ boundMarkers st.out sd
           structs := st.out.structs ++ [sd], order := st.out.order ++ [Decl.struct i sd.defaultMembers] } }
         pure (Meaning.type (.struct sd.name))
-      | some t => do
-        let t := if p.kind == .variadic then .list t else t
+      | some t => if t == dtypeTy then pure (.value (dtypeValue ("$" ++ p.name)) t) else do
+        let lanes := t == lengthTy
+        let t := if p.kind == .variadic then .list t else if lanes then .int else t
         addExtra (.decl s!"check__{p.name}" t none)
         -- The values of a variadic parameter are no list: a use makes them.
-        pure (.value (← symbolFor (unknownNorm t p.name) t) (if p.kind == .variadic then .unknown else settledTy t))
+        pure (.value (← symbolFor (unknownNorm t p.name) t)
+          (if p.kind == .variadic then .unknown else if lanes then lengthTy else settledTy t))
     bound := bound ++ [(p.name, m)]
   pure bound
 
@@ -105,5 +108,18 @@ def declareChecks (owner : Name := "") : M Unit := do
     let name := if isImported mark owner then importedCheck mark owner i else s!"checks__v{i}"
     let fd : FunDecl := ⟨name, [], .noneType, ss, none, false⟩
     { st with out := { st.out with funs := st.out.funs ++ [fd], order := st.out.order ++ [.func i] } }
+
+/-- Rejects a second function with the name `x` inside one function, the one
+with the head of `fd`, when both are closures, as `closure` says of this one, or
+when their parameters have the same types. -/
+def onlyOnce (r : Reader) (sc : Scope) (names : List (Name × Meaning)) (fd : FunDecl) (x : Name)
+    (closure : Bool) : M Unit := do
+  let st ← get
+  if !st.checking then return
+  let around := (st.reading.head?.map (·.place st.out)).getD ""
+  let ts := (← stub r names fd).params.map (·.ty)
+  if st.nestedTypes.any fun (a, f, us, other) => a == around && f == x && (us == ts || (closure && other)) then
+    reject sc (.duplicate x)
+  modify fun st => { st with nestedTypes := (around, x, ts, closure) :: st.nestedTypes }
 
 end MojoGrimoire.Comptime
