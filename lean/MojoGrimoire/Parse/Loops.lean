@@ -175,11 +175,13 @@ def bindsPlace : Stmt → Bool
 /-- The loop `loop` with the body `body`. A body that first finds the place that each
 element is assigned to (#1819) does so before the iterator is asked for an element,
 and so once more than there are elements, when the iterator gives values. One that
-gives references to them is asked first. -/
-def ForLoop.run (loop : ForLoop) (body : List Stmt) : Stmt :=
-  let (before, rest) := body.span (!bindsPlace ·)
-  let (found, rest) := rest.span bindsPlace
-  if found.isEmpty || loop.next.any (· matches .refDecl ..) then .whileLoop loop.more (loop.next ++ body) else
+gives references to them is asked first. `kept` finds the places of a target that is a
+pattern (`keptTargets`). -/
+def ForLoop.run (loop : ForLoop) (body : List Stmt) (kept : List Stmt := []) : Stmt :=
+  let (before, rest) := if kept.isEmpty then body.span (!bindsPlace ·) else ([], body)
+  let (found, rest) := if kept.isEmpty then rest.span bindsPlace else (kept, rest)
+  if found.isEmpty || (loop.next.getLast? matches some (.refDecl ..)) then
+    .whileLoop loop.more (loop.next ++ kept ++ body) else
   .whileLoop (.bool true)
     (before ++ found ++ .ifElse loop.more [] [.loopExit .breakLoop] :: loop.next ++ rest)
 

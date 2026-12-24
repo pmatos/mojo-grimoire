@@ -96,6 +96,12 @@ private def printsBack (body : List String) : Bool :=
 #guard runMain ["var q = Q()", "for q[e(1)].n in range(1):", "    pass", "print(\"x\")"] ==
   some (.finished ["e 1", "get 1", "set 1 0", "del 0", "e 1", "del 5", "x"])
 
+-- The places of several targets are all found first, once more than there are values.
+#guard runMain ["var xs: List[Int] = [5, 6]", "for xs[e(1)], k in [(1, 2)]:", "    print(xs[1], k)"] ==
+  some (.finished ["e 1", "1 2", "e 1"])
+#guard runMain ["var xs: List[Int] = [5, 6]", "var ys = [(1, 2)]", "for xs[e(1)], xs[e(0)] in ys:", "    print(xs[1])"] ==
+  some (.finished ["e 1", "e 0", "1"])
+
 -- A value is no place that a loop can assign to.
 #guard rejected ["for e(1) in range(2):", "    pass"] matches some (.immutablePlace _)
 #guard rejected ["for 3 in range(2):", "    pass"] matches some (.immutablePlace _)

@@ -23,7 +23,7 @@ parts of a tuple, and the statement or the loop that holds it stands for
 several statements, all at its line. A `for` allows no comma after the last
 part, except inside parentheses. A part is a name or a place that exists
 already, such as `s.a` or `xs[0]` (`targetPlace`). A place that a call finds is
-outside the subset there.
+outside the subset, except in a `for`.
 :::
 
 :::readable MojoGrimoire.Parse.loopKeyword MojoGrimoire.Parse.ownBinding MojoGrimoire.Parse.loopTarget MojoGrimoire.Parse.storeTarget MojoGrimoire.Parse.isField

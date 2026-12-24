@@ -82,7 +82,8 @@ def inferBlock (prog : Program) (result : Ty) (out : Option Name) (env : TyEnv) 
         let (x, b) := env.loopTuple prog x source t b body'
         let loop := env.forLoop prog x source t b |>.located prog
         let wrong := if isUnpacked x then loopMisfit prog loop.inner x body' else []
-        first ++ loop.setup ++ (loop.run (wrong ++ inferBlock prog result out loop.inner body') ::
+        let (kept, inner) := loopKept prog result loop.inner x body'
+        first ++ loop.setup ++ (loop.run (wrong ++ inferBlock prog result out inner body') kept ::
           inferBlock prog result out loop.outer rest)
       | none => plain ()
     | _, _ => plain ()

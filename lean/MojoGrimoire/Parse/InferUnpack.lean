@@ -337,6 +337,17 @@ def loopMisfit (prog : Program) (env : TyEnv) (x : Name) (body : List Stmt) : Li
   | some t, some (h, _) => if t == .unknown then [] else unpackError prog (partsOf h ms) (.place (.var x)) t
   | _, _ => []
 
+/-- The statements that find the places in the target of a `for`, whose statements start
+its `body`, when it takes the tuple `x` apart (`keptTargets`, #1819), and what is in
+scope after them. The first one marks them (`placeName`). -/
+def loopKept (prog : Program) (result : Ty) (env : TyEnv) (x : Name) (body : List Stmt) : List Stmt × TyEnv :=
+  let kept := if isUnpacked x then keptTargets prog env (patternSplit body).1 else []
+  if kept.isEmpty then ([], env) else
+  let mark := Stmt.decl (placeName ++ toString env.vars.length) .bool (some (.bool true))
+  (mark :: kept).foldl (init := ([], env)) fun (ss, env) s =>
+    let (s, env) := inferSimpleStmt prog result env s
+    (ss ++ [s], env)
+
 /-- Infers the statements that a statement of a pattern stands for
 (`unpackStmt`), each where the ones before it are in scope; `held` as in
 `holdTuple`. -/

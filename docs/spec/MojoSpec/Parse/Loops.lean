@@ -53,7 +53,9 @@ while True:
 That last call can fail, as an index out of bounds does, and it runs before the
 `else` of the loop. A `break` in the body skips it. An iterator that gives
 references, such as one over a list in a place, is asked first, so the place is
-found once for each element.
+found once for each element. When the target is a pattern, as in
+`for xs[f(i)], k in pairs`, all of its places are found there, in the order of the
+text.
 :::
 
 :::readable MojoGrimoire.Parse.unusedName MojoGrimoire.Parse.lateName MojoGrimoire.Parse.ownElement MojoGrimoire.Parse.TyEnv.elementName MojoGrimoire.Parse.ForLoop.renamed

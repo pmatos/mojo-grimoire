@@ -100,9 +100,9 @@ def exprs (fuel : Nat) : P Expr := do
   return e
 
 /-- Reads what a statement binds, as `namePattern` does, where a part may be a
-place that exists already. -/
-def targetPattern (stop : Tok → Bool) (n : Nat) : P Expr :=
-  namePattern (do pure (← chain n).toExpr) stop n
+place that exists already, one that a call finds if `calls` says so. -/
+def targetPattern (stop : Tok → Bool) (n : Nat) (calls : Bool := false) : P Expr :=
+  namePattern (do targetPlace calls (← chain n).toExpr) stop n
 
 /-- The parts `ps` of a pattern that assigns to places, each value among
 them, such as a call, as the location that it returns (`callPlace`). -/

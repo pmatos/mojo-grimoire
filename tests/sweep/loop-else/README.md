@@ -88,6 +88,10 @@ which 25 are recorded (`r_*`).
   computed once more, but the getter is not called (`ts_empty`, `ts_const_empty`),
   and a variable in the index is read when the value is assigned (`ts_var`).
 
+  Several targets, as in `for xs[f()], k in pairs`, are all found at that time, in the
+  order of the text (`ti_tups*`, `tp_*`). So `for xs[i], k in [(1, 2)]` also looks at
+  `xs[i]` after the last round (`tp_oob_end`).
+
   `break` skips the last time (`tf_oob_break`, `tf_call_break_else`), and `continue` does not
   (`tf_call_continue`). A field of a variable needs nothing found.
 - The value stays after the loop (`t_break_elem`), and an empty loop assigns
@@ -136,21 +140,22 @@ is accepted. It has a draft report (#177).
 `T` prints when it is made, copied and destroyed. `w_*` and `f_*` are `while`
 and `for` with an `else`, `x_*` where values die and what is initialized
 around it, and `t_*` the targets. `tf_*` are more forms
-of targets, over a range or a list, `ti_*` the kinds of iterators, and `ts_*`
-subscripts with a setter. In these `e`
+of targets, over a range or a list, `ti_*` the kinds of iterators, `ts_*`
+subscripts with a setter, and `tp_*` several targets. In these `e`
 prints its argument and returns it, so it shows when the target is evaluated.
 
 ## Status
 
 The model follows the rules above (#1819). It also agreed with a prediction
-on 2,000 random programs of loops with an `else`. `behind.json` lists the 25
+on 2,000 random programs of loops with an `else`. `behind.json` lists the 21
 probes on which it is behind:
 
-- several targets of which one is a place that a call finds, such as
-  `for (e(1), xs[e(0)]) in …` (`tf_star_call`, `tf_tup_call`, `ti_enum`, `ti_zip`,
-  `ti_tups*`), a call in parentheses and targets that start with an operator
-  (`tf_*_paren`, `tf_lit_neg`, `tf_tern`, `tf_val_add`, `tf_val_elem`), which it does
-  not read;
+- a call in parentheses or among several targets, and targets that start with an
+  operator, which it does not read (`tf_*_paren`, `tp_call_value`, `tf_lit_neg`,
+  `tf_tern`, `tf_val_add`, `tf_val_elem`);
+- several places that take the values of a new tuple, which it copies instead of
+  moving them (`tp_T`), a tuple of another length, for which it gives another error
+  (`tp_wrong_len`), and a place that `enumerate` reads (`tp_enum_place`, #1822);
 - a field of a value, which it assigns to (`tf_val_call_field`);
 - a target whose call can raise (`tf_raise*`, see above);
 - a source of which it does not know the type (`tf_ty_src_first`), and iterators

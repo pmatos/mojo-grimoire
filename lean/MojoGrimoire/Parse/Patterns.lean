@@ -11,19 +11,19 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core
 
-/-- The place that the pattern `e` of a `for` or a `var` stores into. The calls
-in one of a `for` run once more than the loop has rounds, which the model does
-not follow (#1819). -/
-def targetPlace (e : Expr) : P Place := do
+/-- The place that the pattern `e` of a `for` or a `var` stores into. Only a `for` has
+one that a call finds (`calls`), once more than it has rounds (#1819). -/
+def targetPlace (calls : Bool) (e : Expr) : P Place := do
   match e with
-  | .place p => if placeRunsCall p then fail "outside the subset: a pattern with a call in it" else pure p
+  | .place p =>
+    if !calls && placeRunsCall p then fail "outside the subset: a pattern with a call in it" else pure p
   | _ => fail "expected a name"
 
 /-- Reads what `var`, `ref` or `for` binds, up to the symbol that `stop`
 tells, before which a comma may stand: a name, or a pattern `a, (b, c), _` as the tuple literal of its
 parts. The compiler has no pattern `*b`: its part is a name that no element
 of a tuple is bound to. `value` reads a place that exists already, as `s.a`. -/
-def namePattern (value : P Expr) (stop : Tok → Bool) : Nat → P Expr
+def namePattern (value : P Place) (stop : Tok → Bool) : Nat → P Expr
   | 0 => fail "a pattern too long"
   | n + 1 => do
     let first ← part n
@@ -45,7 +45,7 @@ where
       pure p
     else if ← acceptSym "*" then pure (.place (.var ("*" ++ (← declName))))
     else if (← peek2) == some (.sym ".") || (← peek2) == some (.sym "[") then
-      return .place (← targetPlace (← value))
+      return .place (← value)
     else pure (.place (.var (← declName)))
   /-- Reads the parts after the first, where a comma may follow the last. -/
   rest : Nat → P (List Expr)

@@ -86,6 +86,12 @@ of a value. An element that the loop owns gets its name with no further move
 only when a statement of the body reads the name itself.
 :::
 
+:::readable MojoGrimoire.Parse.loopKept
+*Rule: places in the pattern of a loop.* In `for xs[f()], b in ps`, each round finds the
+places before any part of the element is assigned, as `xs[f()], b = e` does before
+`e`.
+:::
+
 ```pins
 MojoGrimoire.Parse.Stmt.reads 6865109894917455943
 
