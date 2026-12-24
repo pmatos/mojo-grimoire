@@ -88,8 +88,18 @@ def Name.keywords : List Name :=
   ["def", "fn", "struct", "var", "ref", "if", "elif", "else", "while", "return", "pass",
    "and", "or", "not", "True", "False"] ++ loopExits
 
-/-- The non-keyword identifier token required after `struct`. -/
-def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n
+/-- Whether `k` names the trait of a function type that is not `thin`: the
+text of the type, `def(Int) -> Int` (#937). -/
+def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
+
+/-- The name of a hidden type is no function type. -/
+@[simp] theorem isFunctionTrait_hidden (x : Name) : isFunctionTrait ("$" ++ x) = false := by
+  simp [isFunctionTrait]
+
+/-- The names that a declared struct or trait may have: a non-keyword
+identifier token, as after `struct`, or the text of a function type, whose
+trait a program uses with no declaration. -/
+def Name.isStructName (n : Name) : Bool := isIdentifier n && !keywords.contains n || isFunctionTrait n
 
 /-- The argument conventions. `read` is the default, which Mojo writes with no
 keyword; `mutable` is Mojo's `mut`, and `owned` is Mojo's `var`. `out` is

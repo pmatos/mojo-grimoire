@@ -10,9 +10,16 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.ordered MojoGrimoire.Comptime.withStrings
-*Definition: the order of the errors.* Errors are found in the order of the
-file.
+:::readable MojoGrimoire.Comptime.ordered
+*Definition: the order of the errors.* Errors are found in the order of the file.
+:::
+
+:::readable MojoGrimoire.Comptime.forgetting MojoGrimoire.Comptime.declaredConstants
+*Rule: constants of a declaration.* The type of every constant is checked,
+used or not. One with parameters is checked for all values of them, as a function
+is, and two of one name are a `duplicate`: constants are not overloaded. In a
+program of several files, a use of a constant reaches what its value calls,
+wherever else the constant is used.
 :::
 
 :::readable MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -31,21 +38,10 @@ it calls, so an error in a body is reported once, where it stands, and never for
 a call.
 :::
 
-:::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
-*Rule: programs with compile-time code.* A program is valid when every
-declaration is valid for all values of its parameters, no computation at compile
-time fails in reached code, and each claim and each `comptime assert` that is
-reached holds. All errors of the first kind come before the others. Such a
-program runs as the program does that expansion gives, which has no
-compile-time code.
-:::
-
 ```pins
 MojoGrimoire.Comptime.ordered 9259780124573370634
 
-MojoGrimoire.Comptime.withStrings 17695309885062924607
-
-MojoGrimoire.Comptime.declaredPromises 6434970970838816744
+MojoGrimoire.Comptime.declaredPromises 4331371012323338093
 
 MojoGrimoire.Comptime.Own 13746514105256447661
 
@@ -55,12 +51,11 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 11152511529848713784
-
-MojoGrimoire.Comptime.checkDeclared 614082195418167239
-
-MojoGrimoire.Comptime.expand 17709519604320881024
+MojoGrimoire.Comptime.declared 11283893619441355061
 
 MojoGrimoire.Comptime.destroyed 5496168256922207443
 
+MojoGrimoire.Comptime.forgetting 118286320386605829
+
+MojoGrimoire.Comptime.declaredConstants 7551908715065764480
 ```

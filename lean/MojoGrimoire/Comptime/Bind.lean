@@ -96,10 +96,10 @@ def meaningText (table : Name → Option Norm) : Meaning → String
   | .value e _ => valueText e
   | .type t => Print.tyText t
   | .traits ks => " & ".intercalate ks
-  | .later k .. => k
+  | .later k .. | .nested k => k
   -- The text tells two open types apart, not what they are.
   | .family k given closed => s!"{k}[{", ".intercalate (boundTexts given)}; {", ".intercalate closed}]"
-  | .dynamic => "?"
+  | .dynamic | .held _ | .uncaptured => "?"
 where
   /-- The texts of parameters with their values. -/
   boundTexts : List (Name × Meaning) → List String

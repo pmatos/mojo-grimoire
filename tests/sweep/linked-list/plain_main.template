@@ -1,0 +1,7 @@
+from std.collections import LinkedList
+
+
+def main() raises:
+#each
+    $body
+#end

@@ -91,7 +91,9 @@ def valueOf (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
 /-- What the name `x` with no brackets is, if that is known at compile time,
 where `sc` holds the names in scope. A constant is not computed. -/
 def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
-  if let some m := sc.names.lookup x then return some m
+  if let some m := sc.names.lookup x then
+    let .nested g := m | return some m
+    return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g [] []))
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -121,6 +123,14 @@ def openMember (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Me
   | some m => some <$> force r sc m
   | none => pure none
 
+/-- The declaration of the member `k` of the type `t`, whatever the arguments of
+the type are. -/
+def memberKey (t : Ty) (k : Name) : M Name := do
+  let s := match t with
+    | .struct i => i
+    | t => Print.tyText t
+  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
+
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
   let t : Ty := match m with
@@ -132,11 +142,11 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let (.type (.list u), "T") := (m, k) then return some (.type u)
   match m with
   | .type t => match ← memberOf t k with
-    | some m => some <$> force r sc m
+    | some m => some <$> forceOf r sc (← memberKey t k) m
     | none => pure none
   | .value e t =>
     if t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType then reject sc (.unknownAttribute "DType" k)
-    if let some m ← memberOf t k then return some (← force r sc m)
+    if let some m ← memberOf t k then return some (← forceOf r sc (← memberKey t k) m)
     let out := (← get).out
     if let some (e, u) := shownField? out e t k then return some (.value e u)
     let isField : Bool := match t with
@@ -200,7 +210,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           | none => reject sc (.unknownAttribute h k)
         | none, _ => pure none
   | .field q k => match ← r.known sc q with
-    | some .dynamic | none =>
+    | some .dynamic | some (.held _) | none =>
       if !(k == "dtype" || k == "length" || (← isMemberName k)) then pure none else
       match ← placeTy r sc q with
       | some t => memberMeaning r sc (.type t) k
@@ -230,7 +240,8 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
   let e := match e with
-    | .call "$type" [.list (.struct s) []] => .place (.var s)
+    -- The type of an expression stays one, until inference finds it.
+    | .call "$type" [.list (.struct s) []] => if s.startsWith "type_of(" then e else .place (.var s)
     | e => e
   if t == lengthTy then
     let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
@@ -267,7 +278,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | .place p => match ← r.known sc p with
     | some m@(.value _ u) => if t == .unknown || t == u then return m
     | some m@(.family ..) => return m
-    | some .dynamic => reject sc (dynamicError (placeRoot p))
+    | some .dynamic | some (.held _) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x =>
         if preludeTraits.contains x then return .traits [x]
@@ -289,6 +300,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
+    if isFunctionTrait s then reject sc (.typeMismatch t .unknown)
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family ..) => reject sc (.invalidType t)

@@ -27,7 +27,6 @@ would make a new value.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.standsFor 18351611999845288283
 
 MojoGrimoire.Parse.bareDecl 6154012662432344365

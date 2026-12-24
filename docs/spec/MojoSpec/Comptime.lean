@@ -13,6 +13,7 @@ import MojoSpec.Comptime.Match
 import MojoSpec.Comptime.Arguments
 import MojoSpec.Comptime.Apply
 import MojoSpec.Comptime.MadeStructs
+import MojoSpec.Comptime.OpenCalls
 import MojoSpec.Comptime.Expression
 import MojoSpec.Comptime.Foreign
 import MojoSpec.Comptime.TraitDefaults
@@ -20,14 +21,23 @@ import MojoSpec.Comptime.Calls
 import MojoSpec.Comptime.Made
 import MojoSpec.Comptime.Meaning
 import MojoSpec.Comptime.PrintedName
+import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.Statement
+import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
-import MojoSpec.Comptime.DeclaredParameters
 import MojoSpec.Comptime.Symbolic
+import MojoSpec.Comptime.Expand
 import MojoSpec.Comptime.Program
+import MojoSpec.Comptime.Captures
+import MojoSpec.Comptime.CaptureList
+import MojoSpec.Comptime.Closures
+import MojoSpec.Comptime.Lambdas
+import MojoSpec.Comptime.Hidden
+import MojoSpec.Comptime.ValueCalls
+import MojoSpec.Comptime.FunctionTraits
 import MojoSpec.Parse.BuildSource
 import MojoSpec.Parse.DTypeSource
 import MojoSpec.Core.DType
@@ -58,6 +68,10 @@ This chapter says so in two steps. Every declaration is checked once, for all
 values of its parameters. Then the program is expanded: each construct of
 compile time is replaced by the ordinary code that it stands for, and the later
 chapters say what that does.
+
+A function inside a function is replaced in the same way, by a function or a
+struct of the program. The last sections of this chapter say what a closure is,
+what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Norm "When two values are the same" MojoSpec.Comptime.Norm (level := 1)}
 
@@ -91,6 +105,8 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.OpenCalls "Calls of open declarations" MojoSpec.Comptime.OpenCalls (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Calls "Calls and other expressions of compile time" MojoSpec.Comptime.Calls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Made "When a call makes its constants" MojoSpec.Comptime.Made (level := 1)}
@@ -98,6 +114,8 @@ chapters say what that does.
 {includeReadable "." MojoGrimoire.Comptime.Meaning "What an expression means at compile time" MojoSpec.Comptime.Meaning (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.PrintedName "The name that a struct with parameters writes" MojoSpec.Comptime.PrintedName (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.DefaultValues "The value of a default" MojoSpec.Comptime.DefaultValues (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 
@@ -107,13 +125,29 @@ chapters say what that does.
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.Declared "Statements checked for all values" MojoSpec.Comptime.Declared (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Parameters "Parameters checked for all values" MojoSpec.Comptime.Parameters (level := 1)}
 
-{includeReadable "." MojoGrimoire.Comptime.DeclaredParameters "Checking parameters and constants" MojoSpec.Comptime.DeclaredParameters (level := 1)}
+{includeReadable "." MojoGrimoire.Comptime.Declared "Statements checked for all values" MojoSpec.Comptime.Declared (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Symbolic "Checking every declaration" MojoSpec.Comptime.Symbolic (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Expand "The program without compile-time code" MojoSpec.Comptime.Expand (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Program "The program that runs" MojoSpec.Comptime.Program (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Captures "The variables that a body uses" MojoSpec.Comptime.Captures (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.CaptureList "Capture lists" MojoSpec.Comptime.CaptureList (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Closures "Functions inside functions" MojoSpec.Comptime.Closures (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Lambdas "Functions without a name" MojoSpec.Comptime.Lambdas (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Hidden "What a call passes for a closure" MojoSpec.Comptime.Hidden (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.ValueCalls "Calls of values" MojoSpec.Comptime.ValueCalls (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.FunctionTraits "Function types as traits" MojoSpec.Comptime.FunctionTraits (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.BuildSource "Questions about the build" MojoSpec.Parse.BuildSource (level := 1)}
 

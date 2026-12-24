@@ -350,6 +350,10 @@ chained comparison must match", and one whose type is not passed by value,
 "does not currently support memory-only return types", are `typeMismatch`
 (#1819).
 
+## Errors of capture lists
+
+See [closures](conformance-classes-closures.md).
+
 ## Bound List methods
 
 On 2026-12-15 the human chose `unsupportedBoundMethod` for the diagnostic

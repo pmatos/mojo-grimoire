@@ -178,22 +178,19 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 ## What the model does not do
 
-453 of the 489 probes agree with the model. The others, in
+486 of the 515 probes agree with the model. The others, in
 [behind.json](behind.json), need:
 
-- `type_of(x)` as a type, #1946 (`ar_two_same*`, `ar_result_typeof`,
-  `ar_scalar_typeof`), and `x[i].n` in brackets of a type (`ar_in_list_result`,
-  `ar_ref_result`);
+- `x[i].n` in brackets of a type (`ar_ref_result`);
 - parameters of initializers and of operators, #1917 and #2047 (`ar_init`,
-  `ar_op`), of nested functions, #937 (`ar_closure`), and of the methods that a
-  trait asks for, #2057 (`ar_trait_impl*`);
+  `ar_op`), and of the methods that a trait asks for, #2057 (`ar_trait_impl*`);
 - `*xs: P`, #1917 (`ar_variadic`), and a struct with a variadic parameter as the
   type of an argument (`ar_star_params*`);
 - a constant with parameters in a block (`pa_local*`), and an open `Tuple`, or an
   open `Dict` as an argument (`ar_tuple_bare`, `va_tuple_*`, `ar_dict_bare`);
 - `None` for an open `Optional` that nothing reads (`va_opt_none`,
-  `va_opt_part_none`), and the use of a list whose elements have an open type
-  (`ar_open_list_take`, `ar_open_mut_list`);
+  `va_opt_part_none`), and a list whose elements have an open type as a `mut`
+  argument (`ar_open_mut_list`);
 - another class of the error (`ar_list_elem`, `ar_self_typed_open`,
   `io_not_only_bad`, `pa_default_val_bare`), an error where nothing uses the type
   (`al_dict_missing`), or a class at all where the model finds an error of syntax
@@ -203,4 +200,5 @@ for a variadic parameter (`ar_star_params_under*`, `va_tuple_part`,
 
 `al_*`: names for open types and functions; `pa_*`: constants with
 parameters; `ar_*`: types of arguments; `pp_*`: of parameters; `va_*`:
-variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets.
+variables and calls; `fd_*`: fields; `io_*`: `//`; `un_*`: empty brackets;
+`ne_*`: functions inside functions, and constants of a block.

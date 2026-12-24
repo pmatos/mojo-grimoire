@@ -161,6 +161,17 @@ theorem checkBlock_decl_drop (p : Program) (sig : FunDecl) (s after : State) (x 
 
 open MojoGrimoire.Elab
 
+/-- A nullary call returns no reference into a parameter, since a reference
+needs an origin argument. -/
+theorem locSlots_nullary (ctx : Ctx) (f : Name) :
+    locSlots ctx.prog ctx.sl ctx.env (.call f []) = [] := by
+  unfold locSlots
+  split <;> simp [originArgs]
+
+/-- No slot is kept by the reference a nullary call returns. -/
+theorem keptSlots_nullary (ctx : Ctx) (f : Name) : keptSlots ctx (.call f []) = [] := by
+  simp [keptSlots, locSlots_nullary]
+
 /-- A terminal declaration from a zero-argument call inserts a strict destruction
 when its result is the only owned slot. -/
 theorem elab_terminal_call (ctx : Ctx) (x f : Name) (t : Ty) (named : x ≠ "_")

@@ -58,10 +58,9 @@ def boundTo (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (start : Start) (
 def constantWith (r : Reader) (sc : Scope) (c : CtConst) (start : Start) (params : List (Name × Meaning)) :
     M Meaning := do
   let some e := c.value | outside "a constant with no value"
-  if (← get).open_.any (·.startsWith (constantKey c ++ "[")) then reject sc (.recursiveStruct (constantKey c))
   let names := params ++ namesAround c.sig start
   let g := constantKey c
-  force r sc (.later (← instanceKey g names) c.ty e names (declScope g) id)
+  forceOf r sc g (.later (← instanceKey g names) c.ty e names (declScope g) id)
 
 /-- The generic type `g` of the library whose parameters have the values
 `params`. -/

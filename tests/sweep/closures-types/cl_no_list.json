@@ -1,6 +1,6 @@
 {
   "outcome": "rejected",
   "stdout": [],
-  "class": null,
+  "class": "notCaptured",
   "diagnostic": "Could not infer capture convention of the captured value x"
 }

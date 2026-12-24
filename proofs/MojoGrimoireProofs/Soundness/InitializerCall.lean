@@ -44,7 +44,7 @@ theorem readReceiver {prog : Program} {s : Name} {m : Machine} {loc : Nat} {v : 
     ReadOnly (readRef ⟨loc, []⟩) m v := by
   unfold readRef readValue
   refine (inspectPart (r := ⟨loc, []⟩) slot (w := v) rfl).bind ?_
-  simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  simp only [Ref.throughBytes, List.any_nil, Bool.and_false, whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
   exact ReadOnly.pure _ _
 
 end MojoGrimoire.Soundness

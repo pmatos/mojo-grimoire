@@ -23,7 +23,7 @@ are not known, the value is one of which only the normal form is known. A
 function is a value too.
 :::
 
-:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.openMember MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.knownStep
+:::readable MojoGrimoire.Comptime.headOf MojoGrimoire.Comptime.openMember MojoGrimoire.Comptime.memberKey MojoGrimoire.Comptime.memberMeaning MojoGrimoire.Comptime.placeTy MojoGrimoire.Comptime.knownStep
 *Rule: names with brackets and members.* A name is looked up in the function,
 from the inside out, then among the constants, the structs, the traits and the
 functions of the file. What follows it is read from the left. A field of a
@@ -55,17 +55,19 @@ MojoGrimoire.Comptime.unknownValue 6104400488838238890
 
 MojoGrimoire.Comptime.valueOf 15489646729635910200
 
-MojoGrimoire.Comptime.headOf 7000301495605215411
+MojoGrimoire.Comptime.headOf 8066857034930710591
 
-MojoGrimoire.Comptime.memberMeaning 16893427409432671791
+MojoGrimoire.Comptime.memberMeaning 17239375064533914981
 
-MojoGrimoire.Comptime.knownStep 1596495075111509573
+MojoGrimoire.Comptime.knownStep 6390903188674731559
 
-MojoGrimoire.Comptime.meaningStep 6399077031044904709
+MojoGrimoire.Comptime.meaningStep 9101702075448750504
 
-MojoGrimoire.Comptime.tyStep 6652642659714164928
+MojoGrimoire.Comptime.tyStep 10971667941503809768
 
 MojoGrimoire.Comptime.openMember 2563034425130855678
+
+MojoGrimoire.Comptime.memberKey 13573109357443811778
 
 MojoGrimoire.Comptime.placeTy 7681278748213278942
 

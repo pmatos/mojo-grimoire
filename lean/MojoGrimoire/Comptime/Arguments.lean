@@ -1,6 +1,8 @@
 import MojoGrimoire.Comptime.Request
 import MojoGrimoire.Comptime.MadeStructs
+import MojoGrimoire.Comptime.FunctionTraits
 import MojoGrimoire.Comptime.Match
+import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Check.Binding
 
 /-!
@@ -58,6 +60,7 @@ def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
   match p.bounds with
   | [] => pure none
   | [k] =>
+    if isFunctionTrait k then return none
     if (← sourceStruct? k).any (·.trait) || preludeTraits.contains k then return none
     match sc.names.lookup k <|> (← constantOf none "" [] k) with
     | some m => match ← force r sc m with
@@ -76,7 +79,7 @@ def boundsOf (r : Reader) (sc : Scope) (p : CtParam) : M (List Name) := do
       | .traits ks => pure ks
       | _ => pure [k]
     | none => pure [k]
-  pure parts.flatten
+  parts.flatten.mapM (readTrait r sc)
 
 /-- Rejects the type `t` for the parameter `p` when it names what nothing
 declares, or does not meet a bound of `p`. -/
@@ -89,7 +92,7 @@ def checkBounds (r : Reader) (sc : Scope) (p : CtParam) (t : Ty) : M Unit := do
     | .struct a => !st.widened.contains (a, k) ||
       proved? sc.facts (.fact s!"conforms_to({Print.tyText t}, {k})") == some true
     | _ => true
-  if let some k := bounds.find? fun k => !(meetsBound st.out t k && given_ k) then
+  if let some k := bounds.find? fun k => !(meets st t k && given_ k) then
     reject sc (.typeMismatch (.struct k) t)
 
 /-- What the argument `e`, in the scope `sc`, gives the parameter `p`, whose
@@ -101,7 +104,7 @@ def argumentFor (r : Reader) (sc own : Scope) (p : CtParam) (e : Expr) : M Meani
     if e == .place (.var "None") then reject sc (.typeMismatch (.struct "AnyType") .noneType)
     match ← r.meaning sc .unknown e with
     | .type t =>
-      checkBounds r sc p t
+      checkBounds r { own with facts := sc.facts } p t
       pure (.type t)
     | .traits ks => pure (.traits ks)
     | .family g .. => reject sc (.typeMismatch (.struct "AnyType") (.struct g))
@@ -144,6 +147,7 @@ def givenValues (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List
   let given ← match assignArgs g (openFrom sig start) args with
     | .ok given => pure given
     | .error e => reject sc e
+  let outer := outer ++ (← envOf g).names
   let own (bound : List (Name × Meaning)) : Scope := { sc with names := bound ++ outer, static := true }
   let static : Scope := { sc with static := true }
   let mut bound := start.1.filter fun (x, _) => sig.params.any (·.name == x)
@@ -190,13 +194,13 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
       | some m, _, _ => pure m
       | none, some (.type t), _ =>
         match lost with
-        | none => checkBounds r sc p t
-        | some e => if ((checkBounds r sc p t).run (← get)) matches .error (.rejected _) then reject sc e
+        | none => checkBounds r (own all) p t
+        | some e => if ((checkBounds r (own all) p t).run (← get)) matches .error (.rejected _) then reject sc e
         pure (.type t)
       | none, some m, _ => pure m
       | none, none, some e => argumentFor r (own (all ++ bound)) (own (all ++ bound)) p e
       | none, none, none => reject sc (lost.getD (.arityMismatch g sig.params.length args.length))
-    all := all ++ [(p.name, m)]
+    all := all ++ [(p.name, asBound p m)]
   for c in sig.claims do
     let claim ← r.expr { own all with within := { sc.within with params := ps }, wrap := id } c
     let st ← get
@@ -221,6 +225,19 @@ that `why` says do not fit. -/
 def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | .unexpected x => .unexpectedKeyword x
   | _ => .arityMismatch g k n
+
+/-- The name of the method `m` of the library with `brackets` after it, in which
+the constants of the scope `sc` have their values: `v.slice[K]()` for `K` = 2
+is `v.slice[2]()`. -/
+def libraryName (r : Reader) (sc : Scope) (m : Name) (brackets : List BracketArg) : M Name := do
+  if brackets.isEmpty then return m
+  let args ← brackets.mapM fun (x, e) => do
+    let e ← if e matches .place (.field (.var "DType") _) then pure e else
+      match ← r.meaning { sc with static := true } .unknown e with
+      | .value e _ => pure e
+      | _ => pure e
+    pure (x.elim "" (· ++ "=") ++ Print.exprText 0 e)
+  pure s!"{m}[{", ".intercalate args}]"
 
 /-- Whether `x` is the name of a parameter that a type leaves open
 (`openTy`). -/

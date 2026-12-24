@@ -147,7 +147,7 @@ that is reached and in every declaration as it is checked. One is reported at
 the line where the first compile-time code stands.
 :::
 
-:::readable MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
+:::readable MojoGrimoire.Parse.withLibrary MojoGrimoire.Parse.comptimeOutside MojoGrimoire.Parse.FunDecl.outside MojoGrimoire.Parse.outsideSubset MojoGrimoire.Parse.subsetProgram MojoGrimoire.Parse.parseSubset (pin := MojoGrimoire.Parse.Outside.first)
 *Definition: constructs in a program.* The functions, methods,
 initializers and destructors are walked in the order of the file, each
 with its parameters in scope, and the first construct is reported at the
@@ -164,7 +164,7 @@ in a body a construct found before inference takes precedence over
 one found from the types (`typedOutsideSubset`).
 The declarations of the questions about the build that the file imports
 are added first. Those of the library that read the surroundings are part of the
-program from the start too (`withInput`), and no construct in them is outside
+program from the start too (`withLibrary`), and no construct in them is outside
 the subset.
 In the absence of an error or exclusion the result is the program
 that `parse` gives, or, with compile-time code, the one that takes its place. The construct is reported as
@@ -202,13 +202,17 @@ MojoGrimoire.Parse.parseSubset 12422654080193206142
 
 MojoGrimoire.Parse.thinValue 15585397910767671890
 
-MojoGrimoire.Parse.subsetProgram 13903355757026709561
+MojoGrimoire.Parse.subsetProgram 16161431433735618040
 
 MojoGrimoire.Parse.callsElement 14740220505460551548
 
-MojoGrimoire.Parse.comptimeLine 5307382015757130173
+MojoGrimoire.Parse.comptimeLine 8313804597249270385
 
 MojoGrimoire.Parse.programOutside 12340784870431309186
 
 MojoGrimoire.Parse.declaredOn 9930404161570259870
+
+MojoGrimoire.Parse.comptimeOutside 13861553538426913615
+
+MojoGrimoire.Parse.withLibrary 14273095416849669860
 ```

@@ -1,5 +1,5 @@
 import MojoGrimoire.Core.Float
-import MojoGrimoire.Core.Integer
+import MojoGrimoire.Core.Quick.Integer
 
 /-!
 Rounding and numeric conversions (#1028). The three routes to a scalar are

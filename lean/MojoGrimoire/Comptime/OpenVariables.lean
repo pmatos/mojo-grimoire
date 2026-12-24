@@ -18,6 +18,30 @@ def ownerOf (sc : Scope) : M (Option Name) := do
   | some (.type (.struct x)) => pure (((← get).structs.lookup x).map (·.1))
   | _ => pure none
 
+/-- The name under which a scope keeps the constant `x` of a block as it is
+written, where what it is stands under its own. -/
+def writtenName (x : Name) : Name := "$written " ++ x
+
+/-- The type that `m`, a constant that is not computed yet, is written as. -/
+def Meaning.written? : Meaning → Option Expr
+  | .later _ _ e .. => (writtenType? e).map fun _ => e
+  | _ => none
+
+/-- The program as written with the types that the constants of the blocks around
+`sc` are written as, which come before those of the file. -/
+def sourceWithLocals (sc : Scope) : M Program := do
+  let p := (← get).source
+  let named (x : Name) : Name := ((x.dropPrefix? (writtenName "")).map (·.toString)).getD x
+  let locals := sc.names.filterMap fun (x, m) => m.written?.map fun e => ⟨none, named x, {}, .unknown, some e, 0⟩
+  pure { p with constants := locals ++ p.constants }
+
+/-- The head `h` of a function inside the one around `sc`, where the types of the
+arguments leave parameters open: these are parameters in brackets too then. -/
+def openedHead (sc : Scope) (h : NestedHead) : M NestedHead := do
+  let fd : FunDecl := ⟨h.name, h.params, h.result, [], h.origin, h.raises⟩
+  let (fd, sig) := openedParams (← sourceWithLocals sc) (← ownerOf sc) fd { params := h.brackets, claims := h.claims }
+  pure { h with params := fd.params, brackets := sig.params }
+
 /-- Whether an argument in brackets of the type `t` is an open type itself, which
 no variable has (`openTy`). -/
 def holdsOpen (p : Program) (owner : Option Name) (t : Ty) : Bool :=
@@ -50,7 +74,7 @@ first value `e`, read already, when `t` leaves parameters open. A bare type of
 a list or a vector is left to `MojoGrimoire.Parse.bareDecl`. -/
 def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
   let static := { sc with static := true }
-  let source := (← get).source
+  let source ← sourceWithLocals sc
   let owner ← ownerOf sc
   let (p, qs) := openTy source owner 100 true "_0" t
   if qs.isEmpty then return ← r.ty static t
@@ -74,7 +98,7 @@ def completedTy (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Ty := do
 /-- The type `t` and the first value `e` of a variable. -/
 def openVariable (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M (Ty × Expr) := do
   let value := if t == .int then asInt r sc e else r.expr sc e
-  let source := (← get).source
+  let source ← sourceWithLocals sc
   if t == .unknown || isBareType source t then return (t, ← value)
   if (openTy source (← ownerOf sc) 100 true "_0" t).2.isEmpty then
     let t ← r.ty { sc with static := true } t

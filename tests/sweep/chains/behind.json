@@ -7,11 +7,9 @@
     "chains/g_listlit_mid2": 1819,
     "chains/g_varother": 1819,
     "chains/g_varother_moves": 1819,
-    "chains/h_mid_changes_place": 1819,
     "chains/n_notin_second": 1819,
     "chains/n_notin_second_paren": 1819,
     "chains/q_attr_getset": 1819,
-    "chains/q_ref_c_change": 1819,
     "chains/y_generic": 1819
   }
 }

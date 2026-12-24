@@ -20,7 +20,7 @@ when the Lean changes under it.
 How the subset reads the declarations of one name: what tells them apart,
 when Mojo accepts one alone, and when it rejects two as a redefinition.
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.static MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Definition: signatures and validity.* Two declarations of one name in
 one scope match when their parameters but the `out` ones match in order,
 in type, with `Self` as the struct, and in the kind of their convention:
@@ -34,7 +34,8 @@ names; its parameters and its result have types of the program, which
 only in a method, of its struct's type; a later `out self` only in
 `__init__`. An initializer starts with `out self`. In an ordinary
 method the first input must have the struct's type, regardless of its
-name. A result can precede this input (`selfValid`). An origin
+name. A result can precede this input (`selfValid`). A static method has no
+such input. An origin
 names parameters passed as locations. An operator method satisfies
 its bounds on the number of operands and meets its result requirement.
 An in-place method returns nothing. No result in the subset satisfies
@@ -55,9 +56,11 @@ MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
 MojoGrimoire.Parse.Declared.selfValid 17085275502652954713
 
-MojoGrimoire.Parse.Declared.valid 1572529461038365232
+MojoGrimoire.Parse.Declared.valid 15574875421695599425
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
+
+MojoGrimoire.Parse.Declared.static 4368688124090165151
 ```

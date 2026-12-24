@@ -628,4 +628,34 @@ def main():
 "
   ["5", "2"]
 
+-- Functions inside functions, and constants of a block.
+
+#guard prints "def main():
+    comptime Q = P[3, _]
+    var y: Q = P[3, 5](2)
+    var k = 10
+    def f(x: Q) -> Int:
+        return x.b
+    def g[n: Int](x: P[n, _], y: P[_, n]) {imm} -> Int:
+        return x.b + y.a + k
+    print(f(y), g(P[4, 5](2), P[7, 4](1)))
+"
+  ["5 22"]
+
+#guard rejected "def main():
+    def f(x: P[3, _]) -> Int:
+        return x.b
+    print(f(P[4, 5](2)))
+"
+  "typeMismatch"
+
+#guard rejected "def main():
+    def f(x: P) -> Int:
+        return x.b
+    def f(y: P) -> Int:
+        return y.a
+    print(f(P[4, 5](2)))
+"
+  "duplicate"
+
 end MojoGrimoireTest.Comptime.OpenTypes

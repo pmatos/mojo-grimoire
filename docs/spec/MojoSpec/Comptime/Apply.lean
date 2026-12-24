@@ -19,8 +19,8 @@ as one is, the result is the declaration with fewer parameters:
 `P[3, _][4]` is `P[3, 4]`. `...` leaves open all that nothing else binds. A
 parameter that the brackets do not mention takes its default value, which
 may depend on open ones, and without one it is `arityMismatch`. So are arguments
-for a declaration with nothing open. A constant may not need itself with the same
-arguments (`recursiveStruct`).
+for a declaration with nothing open. The value of a constant may not need the
+constant itself, whatever the arguments (`recursiveStruct`).
 :::
 
 :::readable MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.candidates
@@ -32,7 +32,7 @@ whose arguments leave fewer parameters open come first: `f(x: P[3, 4])`, then
 ```pins
 MojoGrimoire.Comptime.boundTo 12014441116373052052
 
-MojoGrimoire.Comptime.constantWith 7683547202971230586
+MojoGrimoire.Comptime.constantWith 4312194194974337174
 
 MojoGrimoire.Comptime.libraryWith 13717433757865955176
 

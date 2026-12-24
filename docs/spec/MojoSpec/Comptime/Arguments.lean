@@ -47,6 +47,12 @@ by place or by name, as in any other call, before anything is inferred from
 their types.
 :::
 
+:::readable MojoGrimoire.Comptime.libraryName
+*Rule: brackets of a library method.* A constant in the brackets after a method
+of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
+`v.slice[2]()`.
+:::
+
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
@@ -71,6 +77,12 @@ claim that does not hold is `violatedConstraint`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.libraryName 12153364278985541004
+
+MojoGrimoire.Comptime.literalText? 6004532326584160982
+
+MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
+
 MojoGrimoire.Comptime.inferFrom 2767926014875197573
 
 MojoGrimoire.Comptime.bracketed? 15595283724232416787
@@ -79,19 +91,15 @@ MojoGrimoire.Comptime.filledBy 1093884363962649163
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 4777737620174497506
+MojoGrimoire.Comptime.paramTy 11225805325053522373
 
-MojoGrimoire.Comptime.boundsOf 4910175933938048065
+MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 10200488990265247920
+MojoGrimoire.Comptime.checkBounds 17897476031755624107
 
-MojoGrimoire.Comptime.argumentFor 6435555566261368354
+MojoGrimoire.Comptime.argumentFor 15200066070957448027
 
-MojoGrimoire.Comptime.bindParams 9984748717844886764
-
-MojoGrimoire.Comptime.typeOrTraits? 4438314561573377090
-
-MojoGrimoire.Comptime.literalText? 6004532326584160982
+MojoGrimoire.Comptime.bindParams 16815346109292848003
 
 MojoGrimoire.Comptime.inferDefaults 16596241481018172157
 
@@ -107,5 +115,5 @@ MojoGrimoire.Comptime.openFrom 13948735882430886029
 
 MojoGrimoire.Comptime.namesAround 5183501685315468305
 
-MojoGrimoire.Comptime.givenValues 5154020627996477818
+MojoGrimoire.Comptime.givenValues 889835187536462063
 ```

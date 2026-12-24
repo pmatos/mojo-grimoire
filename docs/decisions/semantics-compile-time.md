@@ -79,7 +79,8 @@ under a name that no program can write (`MojoGrimoire.Comptime.withOpened`). Thi
 is a change of the source program before anything is checked, so inference,
 overloads and the check of the body treat it as `def f[b: Int, //](x: P[3, b])`.
 The alternative, a type with holes that each pass knows, would have touched every
-pass that compares types.
+pass that compares types. A function inside another changes in the same way, when
+expansion comes to it: only there is it known what the constants of the block are.
 
 The type of a variable is completed from its first value in the expansion. Only
 a bare `List`, `Array`, `SIMD` or `Scalar` stays with inference

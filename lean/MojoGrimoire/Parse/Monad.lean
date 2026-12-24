@@ -94,6 +94,9 @@ structure PState where
   originParams : List (Name × PointerKind) := []
   /-- Whether a `raise` of a t-string was read (#1820). -/
   raisedTemplate : Bool := false
+  /-- The constants of the file that name an origin of the library (#1903),
+  each with that name. -/
+  originNames : List (Name × Name) := []
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)
@@ -183,9 +186,12 @@ def expectSym (s : String) : P Unit := do
 def expectKw (k : String) : P Unit := do
   unless ← acceptKw k do failMissing s!"expected `{k}`"
 
+/-- The error of what stands after a statement that is complete. -/
+def notAtEnd : String := "expected the end of the line"
+
 /-- Reads the end of a logical line, or fails. -/
 def expectNewline : P Unit := do
-  unless (← peek) == some .newline do fail "expected the end of the line"
+  unless (← peek) == some .newline do fail notAtEnd
   let _ ← next
 
 /-- Skips the ends of empty logical lines. -/
