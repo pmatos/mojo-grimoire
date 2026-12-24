@@ -6,8 +6,8 @@ When the conversions of a call's arguments run (#1753).
 A call evaluates every argument before it converts any, and then runs the
 conversions that `@implicit` initializers make in the order of its
 parameters. So in `f(e(1), e(2))`, where both arguments are converted, both
-calls of `e` run first. An element of a list or a tuple literal is converted
-as soon as it is evaluated instead.
+calls of `e` run first. An element of a literal whose type is expected, and
+which is no argument, is converted as soon as it is evaluated instead.
 
 A copy into a `var` parameter takes its turn among the conversions, and so do a
 value that becomes an optional one, a list literal and a tuple of places. In
