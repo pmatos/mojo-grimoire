@@ -60,7 +60,8 @@ def declared (r : Reader) : M Program := do
   let bare (o : Own) : FunDecl := { o.source with name := o.name, params := [], result := .noneType, body := stubBody }
   let funs := ownSignatures source none source.funs
   modify fun st => { st with out :=
-    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported } }
+    { structs := source.structs.map empty, funs := funs.map bare, mark := source.mark, imported := source.imported
+      cases := source.cases } }
   -- The parameters of every declaration.
   let mut before : List (List Decl) := []
   let mut owns : List (List (Name × Meaning) × List Own) := []

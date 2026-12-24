@@ -215,7 +215,7 @@ MojoGrimoire.Check.repeatMisfit 14448370702168320740
 
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
+MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
 
 MojoGrimoire.Check.textual 13132904508370128358
 

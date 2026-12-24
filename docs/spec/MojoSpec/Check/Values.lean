@@ -43,7 +43,9 @@ of several functions, which nothing here chooses from (`unsettled`). The argumen
 own expressions are typed first. For example, `print([], zz)` reports
 an undeclared `zz`. Literal elements move when their literal is built,
 after the arguments have been evaluated (`checkPrintMoves`).
-A view that is printed is read where it stands.
+A view that is printed is read where it stands. What stands in the hole of a
+t-string is an argument of its initializer: a value that cannot be written is
+`noMatchingInit` there, and the name of a type `typeAsValue`.
 :::
 
 :::readable MojoGrimoire.Check.argOwn MojoGrimoire.Check.valueOwn MojoGrimoire.Check.checkInitValue (pin := MojoGrimoire.Check.rangeIndexed)
@@ -90,7 +92,7 @@ checked as an expression, so a place is copied implicitly.
 ```pins
 MojoGrimoire.Check.checkExpr 17132169729509058810
 
-MojoGrimoire.Check.checkPrintArg 3544353355938077058
+MojoGrimoire.Check.checkPrintArg 1927020648871859107
 
 MojoGrimoire.Check.printable 16385775086804750166
 

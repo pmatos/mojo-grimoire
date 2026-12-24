@@ -1,0 +1,133 @@
+{
+  "note": "The patterns for `match`, `enum` and `union` (#1810), tried before those of diagnostics.json. See ./diagnostics.md.",
+  "patterns": [
+    {
+      "pattern": "^expression is not a valid match pattern; use '==' to compare against its value$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^cannot match value of type '.*' against (enum case of|pattern) type '.*'$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^cannot match value of '.*' of [0-9]+ elements against a pattern with [0-9]+ elements$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^expected a tuple type to match against, got '.*'$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^value of type '.*' does not conform to 'Sized'$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^multiple starred expressions in list pattern$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^struct patterns do not support positional or unpacked arguments$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^initializer-list patterns require field names$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^enum case '.*' has no associated value$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^enum case pattern must be written as '.*' or '.*'$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^expected [0-9]+ subpatterns? for union case '.*', found [0-9]+$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^pattern for union case '.*' must have parentheses; add '.*'( to match any payload)?$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^union case patterns do not support (keyword|unpacked) arguments$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^or-pattern alternatives must bind the same names; '.*' is bound in one alternative but not the other$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^or-pattern binding '.*' (has incompatible types across alternatives|must use the same 'var'/'ref' kind in each alternative)$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^'.*' is not a case of '.*'$",
+      "class": "unknownAttribute"
+    },
+    {
+      "pattern": "^'.*' is not a case of '.*'; did you mean '.*'\\?$",
+      "class": "unknownAttribute"
+    },
+    {
+      "pattern": "^'.*' is not a (stored )?field of '.*'$",
+      "class": "unknownAttribute"
+    },
+    {
+      "pattern": "^cannot resolve inferred member without a contextual type$",
+      "class": "caseWithoutType"
+    },
+    {
+      "pattern": "^guard 'else' block must not fall through$",
+      "class": "guardFallsThrough"
+    },
+    {
+      "pattern": "^enum case '.*' conflicts with a member of the same name$",
+      "class": "duplicate"
+    },
+    {
+      "pattern": "^enum case '.*' must not have a payload; declare '.*' with 'union'$",
+      "class": "invalidCase"
+    },
+    {
+      "pattern": "^union case '.*' must have parentheses; add '.*' for a case without a payload$",
+      "class": "invalidCase"
+    },
+    {
+      "pattern": "^enums do not support 'var' fields; use 'union' to store case payloads$",
+      "class": "invalidCase"
+    },
+    {
+      "pattern": "^trivial types must not declare explicit copy constructors; they are trivially copyable$",
+      "class": "invalidCase"
+    },
+    {
+      "pattern": "^labeled payloads in union cases are not supported; use positional types, e\\.g\\. '.*'$",
+      "class": "invalidCase"
+    },
+    {
+      "pattern": "^case '.*' has non-'Deinitable' payload type '.*'$",
+      "class": "invalidCase"
+    },
+    {
+      "pattern": "^case '.*' has non-'Copyable' payload type '.*'$",
+      "class": "uncopyableField"
+    },
+    {
+      "pattern": "^cannot implicitly convert '.*' value to '.*' in match binding$",
+      "class": "invalidPattern"
+    },
+    {
+      "pattern": "^case '.*' has recursive payload type '.*'$",
+      "class": "recursiveStruct"
+    },
+    {
+      "pattern": "^'@fieldwise_init' cannot be applied to an? (enum|union)$",
+      "class": "invalidDecorator"
+    },
+    {
+      "pattern": "^'case' statement does not support decorators; remove the decorator$",
+      "class": "invalidDecorator"
+    }
+  ]
+}

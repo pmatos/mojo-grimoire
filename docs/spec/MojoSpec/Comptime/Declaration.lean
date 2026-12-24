@@ -20,7 +20,8 @@ stands where the declaration does, and one of a constant where it is first used.
 type or a bound, and a name that no other parameter has (`duplicate`). One
 without a default value may not follow one that has one, unless it is given by
 name only. Either error is `invalidParameter`. A default value and a claim must be valid for all values of the
-parameters. Neither may use an argument of the call (`valueAsType`). In the body, the claims are known to hold.
+parameters. Neither may use an argument of the call (`valueAsType`). A
+parameter of the type `SIMDLength` stands as an unknown number. In the body, the claims are known to hold.
 :::
 
 :::readable MojoGrimoire.Comptime.declaredConstants MojoGrimoire.Comptime.declaredPromises MojoGrimoire.Comptime.destroyed
@@ -37,7 +38,7 @@ MojoGrimoire.Comptime.addError 14881037303580076214
 
 MojoGrimoire.Comptime.declareChecks 14145706834961638414
 
-MojoGrimoire.Comptime.unknownParams 14809874135695179724
+MojoGrimoire.Comptime.unknownParams 15254049583397191219
 
 MojoGrimoire.Comptime.declaredClaims 3901373190655325335
 

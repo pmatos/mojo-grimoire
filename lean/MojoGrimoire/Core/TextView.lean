@@ -34,6 +34,12 @@ def staticText : Ty := .struct staticName
 /-- The field of a `StaticString` that holds its text. -/
 def staticField : Name := "$text"
 
+/-- The name of the struct that `Codepoint` is, which no program can write. -/
+def codepointName : Name := "Codepoint[]"
+
+/-- The type `Codepoint`, a number that Unicode gives a character. -/
+def codepointTy : Ty := .struct codepointName
+
 /-- The type of the views of the bytes of a text, `Span[UInt8, _]`. -/
 def byteSpan : Ty := .listIter (.num (.int .uint8)) (.view .inferred)
 

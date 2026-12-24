@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.TraitDefaults
+import MojoGrimoire.Comptime.Questions
 
 /-!
 The expressions of a program with every name of compile-time code replaced by
@@ -13,6 +14,65 @@ type that is copied implicitly is made so: any other needs
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
+
+/-- Whether a value of the type `t` is made from a constant wherever the
+constant is used. -/
+def madeImplicitly (prog : Program) : Ty → Bool
+  | .list _ | .array .. | .listIter .. => false
+  | .struct s => match findStruct prog s with
+    | some sd => sd.copying == .implicit
+    | none => match writtenTy (.struct s) with
+      | .fn ps _ _ => ps.toList.all fun (_, _, t) => !(t matches .list _ | .array ..)
+      | _ => true
+  | .fn ps r _ => (appliedGeneric? r).isNone || ps.toList.all fun (_, _, t) => match t with
+    | .list _ | .array .. => false
+    | .struct s => (findStruct prog s).all (·.copying == .implicit)
+    | _ => true
+  | _ => true
+
+/-- The expression that a use of `m`, named `x`, is in the scope `sc`. A
+constant that holds a type or a trait stands for its name. -/
+def use (sc : Scope) (x : Name) (m : Meaning) : M Expr := do
+  let named (n : Name) : M Expr :=
+    if sc.static then erroneous sc (.valueAsType x) else pure (.call (typeValueName n) [])
+  match m with
+  | .value e t =>
+    if t == lengthTy then outside "a number of lanes as a value"
+    if t == dtypeTy then outside "a value of `DType`"
+    if sc.static || madeImplicitly (← get).out t then pure e
+    else erroneous sc (.notMaterializable t)
+  | .type t => named (Print.tyText t)
+  | .traits _ => named x
+  | .family g => erroneous sc (.arityMismatch g 0 0)
+  | .later k .. => outside s!"the constant `{k}`"
+  | .dynamic => if sc.static then erroneous sc (dynamicError x) else pure (.place (.var x))
+
+/-- The callee that makes a value of the type `t`, with its arguments. -/
+def construct (t : Ty) (args : List Expr) : Expr :=
+  match t with
+  | .struct s => .call s args
+  | .list u => if args.isEmpty then .list t [] else .listInit u args
+  | .bool => .call "Bool" args
+  | .string => .call "String" args
+  | .num .bool => .call NumTy.bool.name args
+  | .num k => .call k.name args
+  | t => if args.any fun e => (splitKeyword e).1.isSome then .call (Print.tyText t) args else .list t args
+
+/-- The call with the arguments `args` of `m`, named `x`: a type creates a
+value, and a function is called. Any other value is called as one of the
+running program is, so that a type with no `__call__` is an error after those
+of the arguments. -/
+def callOf (sc : Scope) (x : Name) (m : Meaning) (args : List Expr) : M Expr := do
+  let prog := (← get).out
+  match m with
+  | .type t => pure (construct t args)
+  | .value (.place (.var g)) _ => pure (.call g args)
+  | .value e t =>
+    let callable : Bool := match t with
+      | .struct s => (findStruct prog s).any (·.methods.any (·.name == "__call__"))
+      | _ => false
+    pure (.callValue .unknown (← if callable then use sc x m else pure e) args)
+  | m => use sc x m
 
 /-- The initializers of the struct `s` as written, by their names in
 `Program.defaults` with their parameters: its fields for the one that
@@ -55,10 +115,6 @@ def candidates (g : Name) : M (List (Nat × FunDecl × CtSig)) := do
   let all := p.funs.zipIdx.filter fun (fd, _) => fd.name == g
   pure (all.zipIdx.map fun ((fd, i), k) => (i, fd, (signature? p (signatureKey none g k)).getD {}))
 
-/-- Whether the text `s` of a type names the parameter `x`. -/
-def Name.mentions (x s : Name) : Bool :=
-  (s.splitToList fun c => !(c.isAlphanum || c == '_')).contains x
-
 /-- Calls the function `g` of the program, one of whose declarations has
 parameters, with `brackets` in brackets. -/
 def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
@@ -83,7 +139,7 @@ def callOpen (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (
   caught call fun e => do
     -- An argument that does not fit comes before a parameter without a value
     -- and before a claim that does not hold.
-    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => Name.mentions p.name x
+    let open_ (t : Ty) := (Ty.structNames t).any fun x => sig.params.any fun p => mentions p.name x
     let places := sig.params.countP (·.kind != .inferred)
     let fits := brackets.length ≤ sig.params.length && brackets.countP (·.1.isNone) ≤ places
     if fits && e matches .arityMismatch .. | .violatedConstraint .. | .unprovenConstraint _ | .unexpectedKeyword _ then
@@ -157,27 +213,11 @@ def placeStep (r : Reader) (sc : Scope) (p : Place) : M Place := do
     | .index q i => do
       if (← r.known sc q) matches some (.type _) then
         return ← heldPlaceOf (← erroneous sc (.arityMismatch (placeRoot q) 0 1))
-      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← r.expr sc i)))
+      pure (.index (← r.place sc q) (← indexOf sc i (← r.place sc q) (← asInt r sc i)))
     | .transferred q => pure (.transferred (← r.place sc q))
     | .deref k e => do
       let e ← r.expr sc e
       -- A loop of compile time repeats its body, and each copy has a place of its own.
       if sc.static || (← get).checking then pure (.deref k e) else heldPlaceOf e
-
-/-- `conforms_to(t, K)` for the traits `ks`, joined by `&`. For a type parameter
-whose bounds do not give the trait it is not known. -/
-def conforms (t : Ty) (ks : List Name) : M Expr := do
-  let parts ← ks.mapM fun k => do
-    let st ← get
-    let a := match t with
-      | .struct a => if isArchetype st.out a then a else ""
-      | _ => ""
-    if a.isEmpty || (meetsBound st.out t k && !st.widened.contains (a, k)) then return .bool (meetsBound st.out t k)
-    let key := s!"conforms_to({a}, {k})"
-    unless st.conforms.any (·.1 == key) do set { st with conforms := (key, a, k) :: st.conforms }
-    symbolFor (.other key) .bool
-  match parts with
-  | [] => pure (.bool true)
-  | p :: ps => pure (ps.foldl (.binary .and) p)
 
 end MojoGrimoire.Comptime

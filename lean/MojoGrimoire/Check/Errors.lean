@@ -65,6 +65,11 @@ bound does not give `Deinitable`, left where it would be destroyed: the
 human ruled on 2026-12-16 that both are classes of their own (#1333).
 `unexpectedKeyword` is an argument given by the keyword `name` that fills
 no parameter, a class of its own by the ruling of 2026-12-21 (#1740).
+`invalidPattern` is a pattern that is none, or that no value of its type
+fits, `invalidCase` the declaration of a case that its type cannot have,
+`caseWithoutType` a case `.c` where no type is expected, and
+`guardFallsThrough` the block of a `guard` that a way leaves at its end: they
+are classes of their own (#1810).
 `conflictingSignature` is a second call of the C function `name` that passes or
 takes values of other kinds than the first one, a class of its own (#1907).
 `consumingManager` is a `with` on a value of the type `struct`, whose
@@ -77,7 +82,7 @@ program, of a constant of the type `ty`, which is not copied implicitly.
 `failedEvaluation` is code that fails when it runs at compile time.
 `transferFromConstant` is a transfer out of `p`, which names a constant or a
 type. `typeAsValue` is the name of a type as the value of the variable `name`,
-which only a constant can hold (#1597). `invalidParameter` is a parameter
+which only a constant can hold, or the type `name` in a t-string (#1597). `invalidParameter` is a parameter
 `name` in brackets that has no type, or one with no default value after one
 that has one.
 `invalidDecorator` is the decorator `name` on a declaration that cannot have
@@ -134,6 +139,10 @@ inductive CheckError where
   | notMovable (ty : Ty)
   | missingExplicitDestruction (name : Name)
   | unexpectedKeyword (name : Name)
+  | invalidPattern (what : String)
+  | invalidCase (type : Name) (what : String)
+  | caseWithoutType
+  | guardFallsThrough
   | conflictingSignature (name : Name)
   | consumingManager (struct : Name)
   | unprovenConstraint (callee : Name)

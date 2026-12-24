@@ -30,14 +30,24 @@ def runsDestructor (p : Program) : Nat → Ty → Bool
   | n + 1, .list t | n + 1, .array t _ => runsDestructor p n t
   | _, _ => false
 
+/-- The value of the type with cases `t` whose struct has these fields
+(`StructDecl.withCases`), as a call of its case with what that holds (#1810). -/
+def makeCase (t : CaseType) (fields : List (Name × Expr)) : Option Expr := do
+  let .int k ← fields.lookup tagField | none
+  let (c, _) ← t.cases[k.toNat]?
+  let held := (List.range fields.length).filterMap fun i => fields.lookup (caseField c i)
+  pure (.method (.var t.name) c (held.flatMap fun | .list _ es => es | _ => []))
+
 /-- Gives a value of the struct `x` of the program with these fields. It runs
 no initializer that the program declares: a struct with one gets another for
 this (`madeInit`), and so does one whose values have a destructor to run, since
-a call then tells a constant from another value (`madeConstant`). -/
+a call then tells a constant from another value (`madeConstant`). A value of a
+type with cases is made by its case (`makeCase`). -/
 def makeStruct (x : Name) (fields : List (Name × Expr)) : M Expr := do
   let out := (← get).out
   let i := out.structs.findIdx (·.name == x)
   let some sd := out.structs[i]? | outside "a struct that is not there"
+  if let some e := (out.cases.find? (·.name == x)).bind (makeCase · fields) then return e
   if sd.fieldwiseInit && sd.init.isNone && !runsDestructor out 100 (.struct x) then return .call x (fields.map (·.2))
   let args := .call madeMark [] :: fields.map (·.2)
   let has := (sd.replacedInits ++ sd.init.toList).any isMadeInit
@@ -145,17 +155,6 @@ def functionValue (r : Reader) (g : Name) : M Meaning := do
   requestPlain r g
   pure (.value (.place (.var g)) .unknown)
 
-/-- The size of an array that is the value of `e`, which is not known: a number
-that no array of the program has, the same for equal values. -/
-def sizeOf (e : Expr) : M Nat := do
-  let st ← get
-  unless st.checking do outside "the size of an array"
-  let key := (norm st.table false e).key
-  if let some k := st.sizes.lookup key then return k
-  let k := 10 ^ 15 + st.sizes.length
-  set { st with sizes := (key, k) :: st.sizes }
-  pure k
-
 /-- What the declaration `m` is with the arguments `args` in brackets. -/
 def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M Meaning := do
   let .family g := m | reject sc (.arityMismatch "" 0 args.length)
@@ -225,6 +224,9 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
                 if ← isCheck e then addExtra (.expr e)
                 pure (some (Meaning.type (.array t (← sizeOf e)), rest))
             | _ => reject sc (.typeMismatch .int .unknown)
+          | "SIMD", args | "Scalar", args =>
+            if (VectorTy.ofName? x).isSome then pure none else
+            pure (some (Meaning.type (← vectorApplied r sc h args), rest))
           | _, _ => pure none
         | none, _ => pure none
         | some m, rest => pure (some (← force r sc m, rest))
@@ -254,6 +256,21 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
 `t` is expected of it. A wrong constant has no value, whatever is expected. -/
 def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   let sc := { sc with static := true }
+  if t == lengthTy then
+    let .value e _ ← r.meaning sc .int e | reject sc (.typeMismatch t .unknown)
+    return .value e t
+  if t == .int || t == .unknown then
+    if let some e' ← lengthIn? r sc e then
+      let .value e' _ ← valueOf r sc .int e' | reject sc (.typeMismatch .int .unknown)
+      return .value e' (if t == .unknown then lengthTy else t)
+  if t == .unknown || t == dtypeTy then
+    if let some e ← dtypeOf? r sc e then return .value e dtypeTy
+  if let .call f [.str k] := e then
+    if f == expectedMember then
+      if t == .unknown then outside "a member of the type that is expected"
+      if let some m ← memberMeaning r sc (.type t) k then return m
+      -- A case of an `enum` is a value, which evaluation gives (#1810).
+      if (casesOf? (← get).out t).isNone then reject sc (.unknownAttribute (Print.tyText t) k)
   -- `None` is a value where one is expected.
   if t == .unknown || e != .place (.var "None") then
     if let some m ← typeOrTraits? r sc e then return m

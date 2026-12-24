@@ -31,6 +31,7 @@ both take `t` as receiver and return an integer.
 A result that is a view points into parameters as a reference does. A result
 with the origin of a parameter that is a view can change what the argument
 can change.
+A list of views of a text counts as a view, since it refers to that text.
 :::
 
 ```pins
@@ -42,7 +43,7 @@ MojoGrimoire.Check.Signature.allParams 4962188173421032999
 
 MojoGrimoire.Check.funSig 1549491303206443590
 
-MojoGrimoire.Check.isView 14946929481013389413
+MojoGrimoire.Check.isView 7224309436487129453
 
 MojoGrimoire.Check.originParam 884071956602415000
 ```

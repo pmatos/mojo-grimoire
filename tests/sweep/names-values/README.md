@@ -75,8 +75,8 @@ This rule explains the recorded result of every probe of the grid.
 
 ## Status
 
-Of the 505 probes here the model agrees with 454: 205 of the 210 in the grid and
-249 of the 295 others. The rest are in this folder's `behind.json`. They are, by
+Of the 539 probes here the model agrees with 477: 205 of the 210 in the grid and
+272 of the 329 others. The rest are in this folder's `behind.json`. They are, by
 cause:
 
 - the name of a generic type or function with no parameters given, and `List[Int]`
@@ -88,5 +88,11 @@ cause:
 - an overloaded function as an operand, an index or an element of a tuple, where
   the model gives the other of the two classes of rule 4;
 - a member that a module lacks;
+- a value that a type of the library has as a member, such as `DType.int8`,
+  `AddressSpace.GENERIC` or `FloatLiteral.infinity`;
+- a type as the value that a `match` looks at (`match_on_type_*`), and a t-string
+  with a type in it that is stored (`tstring_type_stored`);
+- a parameter of the type `SIMDLength` as a constant of another type
+  (`lanes_as_bool`);
 - forms that the model does not read yet, such as `x in y`, a trait on one line and
   `del`.
