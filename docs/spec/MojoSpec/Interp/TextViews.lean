@@ -31,6 +31,11 @@ left, `next(it)` raises `StopIteration` and `it.next()` gives an empty `Optional
 change while the view is used, since a change of the text ends the use of its views.
 :::
 
+:::readable MojoGrimoire.Interp.characterValue
+*Definition: the value of a character.* A character holds its number, so `Codepoint.from_u32(n)` is empty for a
+number that no character has.
+:::
+
 ```pins
 
 MojoGrimoire.Interp.viewValue 17078844385583856392
@@ -47,9 +52,11 @@ MojoGrimoire.Interp.cutLimit 5000457132288497547
 
 MojoGrimoire.Interp.cutText 2918098621908151387
 
-MojoGrimoire.Interp.pieceValues 12432606300559427603
+MojoGrimoire.Interp.pieceValues 4927190192902750006
 
 MojoGrimoire.Interp.firstPart 5539502307739507562
 
 MojoGrimoire.Interp.iterValue 12698016873130467911
+
+MojoGrimoire.Interp.characterValue 9673311652368065854
 ```

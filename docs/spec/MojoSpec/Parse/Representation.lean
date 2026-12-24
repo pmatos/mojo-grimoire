@@ -15,7 +15,7 @@ open MojoSpecSite
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
 variant. A shared owner
-is `ArcPointer[T]`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
+is `ArcPointer[T]`. A character is `Codepoint`. A static tuple is `StaticTuple[T, 3]`, and a list of indices
 `IndexList[3, int64]`. Inside another type, their number is written with its
 type, `3 : SIMD[DType.int, 1]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
@@ -67,7 +67,7 @@ in braces, the greatest count first. A deque and a linked list are represented a
 :::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
 *Definition: the declarations of `repr`.* A program declares `repr` once for
 each type of a value that it calls it with, and for the types of the parts of
-such a value. The value is only read. A value with a part whose type has no
+such a value. The value is only read. That of a `StaticString` or a view of a text is that of its text. A value with a part whose type has no
 name above has no representation here.
 :::
 
@@ -84,7 +84,7 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 
 ```pins
 
-MojoGrimoire.Parse.structText 11160709093259507934
+MojoGrimoire.Parse.structText 6089096249222237027
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -100,7 +100,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 10503465541184759689
+MojoGrimoire.Parse.reprSource 12790074937920909988
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 

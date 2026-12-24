@@ -1,4 +1,5 @@
 import MojoGrimoire.Check.Binding
+import MojoGrimoire.Check.ViewMethods
 import MojoGrimoire.Check.Quick.Structs
 import MojoGrimoire.Print.Type
 
@@ -101,6 +102,7 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   | .struct s => match findStruct prog s with
     | some sd => !sd.trait &&
       ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
+        (k == "Equatable" && sd.conformances.contains "Comparable") ||
         (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
         (!sd.archetype && (k == "Movable" || k == "Deinitable" || k == "RegisterPassable" && sd.registerPassable)))
     | none => false
@@ -110,6 +112,7 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
       ((t matches .list _) && ["Boolable", "Defaultable"].contains k)
   | .noneType => ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Defaultable",
       "RegisterPassable", "TrivialRegisterPassable"].contains k
+  | t@(.listIter u _) => viewConforms t k (conformsTo prog u k)
   | _ => false
 
 /-- Whether `s` names the archetype of a type parameter. -/
@@ -125,6 +128,8 @@ def tyKey : Ty → String
   | .struct s => s
   | .list t => s!"List[{tyKey t}]"
   | .array t n => s!"Array[{tyKey t}, {n}]"
+  | t@(.listIter u (.view _)) =>
+    if isTextIter t then "?" else if isTextSpan t then "StringSpan[_]" else s!"Span[{tyKey u}]"
   | _ => "?"
 
 /-- The type arguments `as` that a call writes in brackets, `T=Int` among
@@ -174,6 +179,8 @@ def typeTextTy (prog : Program) : Nat → String → Except CheckError Ty
     | some ("Array", [t, n]) => match n.toNat? with
       | some n => (.array · n) <$> typeTextTy prog fuel t
       | none => throw typeArgumentMismatch
+    | some ("StringSpan", ["_"]) => pure textSpan
+    | some ("Span", [t]) => (.listIter · (.view .reading)) <$> typeTextTy prog fuel t
     | _ => typeNameTy prog a
 
 /-- The type that the type argument `a` of an instance denotes
@@ -376,6 +383,10 @@ def genericCall (prog : Program) (f : Name) (ts : List (Option Ty)) :
       (binds.lookup a).isSome)
     pure (instanceName g ["?"], ps, fd.result)
   | some us =>
+    -- No instance changes the elements of a view.
+    let us := us.map fun
+      | .listIter u (.view _) => Ty.listIter u (.view .reading)
+      | u => u
     guard ((tps.zip us).all fun ((_, bs), u) => bs.all (conformsTo prog u ·) && !(tyKey u).contains '?')
     let σ := arch.zip us
     pure (instanceName g (us.map tyKey), ps.map fun (p : Param) => { p with ty := Ty.substStructs σ p.ty },

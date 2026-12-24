@@ -138,6 +138,11 @@ A written pointer type that leaves its origin open takes that of the initial
 value. The places that a `ref` binding names are kept for the pointers made of it.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.viewNameChange?
+*Rule: the name of a loop over views.* `for c in s.split()` gives $`c` a view in each round. An assignment to
+$`c` in the body is `immutablePlace`, whatever its value is. `for var c` makes a variable that can change.
+:::
+
 ```pins
 MojoGrimoire.Parse.writtenSetter 15701984256655071155
 
@@ -147,7 +152,7 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 17142298210501358856
+MojoGrimoire.Parse.inferSimpleStmt 762910383814266221
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
@@ -156,4 +161,6 @@ MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
+
+MojoGrimoire.Parse.TyEnv.viewNameChange? 3925273076549725082
 ```

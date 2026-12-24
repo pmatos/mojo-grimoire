@@ -46,7 +46,8 @@ elements from its arguments.
 *Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
 first, and it has the type that the method returns. In a list, an array or a
 tuple it is a search among the elements, which must be comparable. In a
-string it looks for a part equal to $`a`. A number holds only itself.
+string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
+parameter of `__contains__`, such as `StaticString`. A number holds only itself.
 Anything else is `missingMethod`.
 :::
 
@@ -83,7 +84,7 @@ MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 11038208396328345573
 
-MojoGrimoire.Parse.containsCall 15346338848799823536
+MojoGrimoire.Parse.containsCall 7877548830641427463
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

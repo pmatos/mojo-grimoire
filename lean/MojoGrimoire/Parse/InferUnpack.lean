@@ -194,11 +194,14 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
 
 /-- The value of the element that `e` names, which a pattern takes from the
 hidden variable `h`: moved out of a tuple of its own, and read otherwise, or
-from the variable that stands for it when there is no tuple (`sharedPart`). -/
+from the variable that stands for it when there is no tuple (`sharedPart`,
+`ownPart`). -/
 def takenPart (env : TyEnv) (h : Name) (k : Nat) : Expr × Bool :=
   let own := ownedUnpack h
   if (env.lookup own).isSome then (.transfer (.index (.var own) (.int k)), true)
   else if (env.lookup (sharedPart h k)).isSome then (.place (.var (sharedPart h k)), false)
+  else if let some t := env.lookup (ownPart h k) then
+    (if isView t then .place (.var (ownPart h k)) else .transfer (.var (ownPart h k)), false)
   else (unpackPart h k, false)
 
 /-- The hidden variable of the element `k` of the tuple `h`, when its name is
@@ -234,6 +237,17 @@ def bindPart? (env : TyEnv) (h : Name) (k : Nat) (x : Name) (t : Ty) : Option (L
 def unpackedTy (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (ms : List Stmt) : Ty :=
   if t != .unknown || !assigns ms then t else (targetTy prog env ms unpackDepth h).getD .unknown
 
+/-- The statements that hold the elements of the tuple literal `e` in variables
+of their own (`ownPart`) for a pattern of `n` parts, when one of them is a view of a
+text, which no tuple holds here (#1820). A move of one of the others shows
+nowhere, and none is a written transfer, which a view may forbid. -/
+def ownParts? (prog : Program) (env : TyEnv) (h : Name) (n : Nat) (e : Expr) : Option (List Stmt) := do
+  let .call f es := e | none
+  guard (f == tupleCall && es.length == n && !es.any (· matches .transfer _))
+  let ts ← es.mapM fun e => let r := inferExpr prog env .unknown e; materialized r.1 r.2
+  guard (ts.any isTextSpan && ts.all fun t => isTextSpan t || t == codepointTy || t matches .num _ | .bool | .string)
+  return es.mapIdx fun k e => .decl (ownPart h k) .unknown (some e)
+
 /-- The statements that hold in the hidden variable `h` the tuple `e`, of
 the type `t` if the program writes it, for the statements `rest` after it,
 which start with those of the pattern; `held` says that the places keep their
@@ -244,6 +258,7 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
   let inner := (unpackPart? e).map fun (h, k) => takenPart env h k
   let exp := unpackedTy prog env h t ms
   let kept := if inner.isNone && !held then keptTargets prog env ms else []
+  if let some ss := ownParts? prog env h (partsOf h ms).length e then kept ++ ss else
   let (e, moved) := inner.getD (e, false)
   let (e', u) := if e matches .place _ then inferTarget prog env .unknown e else inferExpr prog env exp e
   let u := (materialized e' u).getD .unknown
@@ -362,6 +377,9 @@ def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
   (unpackStmt prog env s rest held).map fun ss =>
     let (rev, env) := ss.foldl (init := ([], env)) fun (ss, env) st =>
       let (st', env) := inferSimpleStmt prog result env st
+      let env := match st with
+        | .refDecl x (.place (.var y)) => if env.loopViews.contains y then { env with loopViews := x :: env.loopViews } else env
+        | _ => env
       (match st, st' with
         -- A name that the loop owns, whose value is passed by value too.
         | .decl _ _ (some e@(.method (.transferred (.var y)) _ [])), .decl x t _ =>

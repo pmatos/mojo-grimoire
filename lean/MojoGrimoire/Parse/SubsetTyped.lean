@@ -220,6 +220,23 @@ def TypedScope.headOutside (sc : TypedScope) (env : TyEnv) (k : Nat) (e : Expr) 
   let (s, env) ← Stmt.compsOutside sc env k (.discard e)
   pure (if let .discard e := s then (e, env) else (e, env))
 
+/-- What the statement `st` of a pattern, before the statements `rest`, stands
+for, with the types in scope after it, when the pattern takes apart a tuple
+literal that holds a view (`ownParts?`). -/
+def TypedScope.ownPattern (sc : TypedScope) (env : TyEnv) (st : Stmt) (rest : List Stmt) : Option (List Stmt × TyEnv) := do
+  guard !(Stmt.names compCall st)
+  let st := bindCalls sc.prog env (env.entering sc.prog st)
+  match st with
+  | .decl h _ (some e) =>
+    if isUnpacked h then
+      let _ ← ownParts? sc.prog env h (partsOf h (patternSplit rest).1).length e
+    else guard (inOwn st)
+  | _ => guard (inOwn st)
+  inferUnpack sc.prog sc.result env st rest false
+where
+  /-- Whether `s` takes a part that a variable of its own holds. -/
+  inOwn (s : Stmt) : Bool := (stmtPart? s).any fun (h, k) => (env.lookup (ownPart h k)).isSome
+
 mutual
 /-- Walks an ordinary statement `st`, whose index is `k`, where the names
 of `env` are in scope. A `for` header is handled in `Stmt.blockTypedOutside`. As
@@ -246,6 +263,8 @@ def Stmt.typedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     if let .decl _ t _ := st then foundTyped k (env.typeOfOutside sc.prog t)
     let (st, env) ← Stmt.compsOutside sc env k st
     let st := bindCalls sc.prog env (env.entering sc.prog st)
+    if let .assign (.index l _) _ := st then
+      if env.viewList sc.prog l then throw (k, .expression "an assignment to an element of a list of views")
     let st := (sliceWrite sc.prog env (inferExpr sc.prog env .unknown) st).getD st
     let (st', env') := inferSimpleStmt sc.prog sc.result env st
     foundTyped k (Stmt.ownTypedOutside sc env st')
@@ -266,6 +285,11 @@ def Stmt.blockTypedOutside (sc : TypedScope) (env : TyEnv) (k : Nat) :
     let k' ← Stmt.blockTypedOutside sc inner (k + 2) body
     Stmt.blockTypedOutside sc env k' rest
   | st :: rest => do
+    if let some (ss, env') := sc.ownPattern env st rest then
+      let _ ← ss.foldlM (init := env) fun env s => do
+        foundTyped k (Stmt.ownTypedOutside sc env s)
+        pure (inferSimpleStmt sc.prog sc.result env s).2
+      return ← Stmt.blockTypedOutside sc env' (k + 1) rest
     let (k', env') ← Stmt.typedOutside sc env k st
     if env'.changedText sc.prog st rest then throw (k, .expression outsideShownBytes)
     if env'.keepsViews st rest then throw (k, .expression outsideViewList)

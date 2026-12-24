@@ -63,6 +63,8 @@ inductive StringOp where
   | iter (op : IterOp)
   /-- An operation on a list of views that a comprehension fills (#1820). -/
   | gather (op : GatherOp)
+  /-- One of the operations that change the text in place (#1820). -/
+  | change (op : TextChange)
 
 /-- The callee's method name of a writer of text `m`, `join` or
 `format`, called with arguments of the types `ts`: `m` and `$`, then the
@@ -111,7 +113,7 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
   | "replace" => some .replace
-  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> pieces m <|> (IterOp.ofMethod m).map .iter <|> (GatherOp.ofMethod m).map .gather <|> (BinOp.ofMethod m).map .compare
+  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> pieces m <|> (IterOp.ofMethod m).map .iter <|> (GatherOp.ofMethod m).map .gather <|> (TextChange.ofMethod m).map .change <|> (BinOp.ofMethod m).map .compare
 where
   /-- The operation of the method name `m` that cuts the text. -/
   pieces (m : Name) : Option StringOp :=
@@ -124,7 +126,7 @@ the model has no operation for yet. A use of one is outside the subset
 until it is modelled, by the human's ruling of 2026-12-17 on #243, as
 for a list (#911). A name that String lacks stays `unknownAttribute`. -/
 def unmodelledStringMembers : List Name :=
-  ["_add", "_add_ref", "_alloc", "append", "ascii_letters",
+  ["_add", "_add_ref", "_alloc", "ascii_letters",
    "ASCII_LETTERS", "ascii_lowercase", "ASCII_LOWERCASE",
    "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span",
    "capacity_bytes", "_capacity_field", "_capacity_or_data",
@@ -141,7 +143,7 @@ def unmodelledStringMembers : List Name :=
    "_niche_flags", "oct_digits", "OCT_DIGITS", "printable", "PRINTABLE",
    "_ptr_or_data", "punctuation", "PUNCTUATION", "__radd__",
    "_realloc_mutable", "_refcount", "_ref_count_size", "REF_COUNT_SIZE",
-   "reserve_bytes", "resize",
+   "resize",
    "__reversed__", "_set_byte_length", "_set_nul_terminated",
    "_set_ref_counted", "split", "split_at_grapheme",
    "to_python_object", "_unsafe_append_byte",
@@ -239,7 +241,7 @@ but the in-place append, `replace` and those that `TextOp.onLiteral` leaves
 out, which a literal lacks. -/
 def literalModelled (m : Name) : Bool :=
   match StringOp.ofMethod m with
-  | none | some .append | some .replace => false
+  | none | some .append | some .replace | some (.change _) => false
   | some (.text op) => op.onLiteral
   | some (.view (.remove _)) | some (.pieces .lines _) => false
   | some (.iter op) => op.piece != "bytes"
@@ -350,6 +352,7 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .truth => sig [read] .bool
   | .add => sig [read, other] .string
   | .append => sig [⟨.mutable, "self", .string⟩, other] .noneType
+  | .change op => sig [⟨.mutable, "self", .string⟩, op.param] .noneType
   | .compare _ => sig [read, other] .bool
   | .startsWith | .endsWith =>
     sig [read, other, ⟨.read, "start", .int⟩, ⟨.read, "end", .int⟩] .bool

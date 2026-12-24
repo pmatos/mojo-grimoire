@@ -30,7 +30,7 @@ def overloadedSpanMembers : List Name :=
 those that change the text, and the copy, which is another view. -/
 def onView (m : Name) : Bool :=
   m == "split" || match StringOp.ofMethod m with
-  | none | some .append | some .copy => false
+  | none | some .append | some .copy | some (.change _) => false
   | _ => true
 
 /-- Whether a view of a text has the member `m`. -/

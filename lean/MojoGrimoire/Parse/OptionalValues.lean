@@ -103,7 +103,9 @@ def sameValue : Name := "$is"
 /-- `a is b`, or `a is not b` when `full` holds, on the inferred operands.
 An optional value has the operator, and only `None` fits it. Two shared owners
 have it, which tells whether they own the same value. A struct has it by its
-method `__is__`, or `__isnot__`. -/
+method `__is__`, or `__isnot__`. An operand whose type is one of optional
+values that no declaration has yet stays, so that inference finds the type
+(`programTuples`). -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := noneTest prog full false a b then r
   else if let some (s, _) := declaredMethod prog a.2 sameValue then
@@ -112,7 +114,7 @@ def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × 
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)
   else if let some (s, fd) := declaredMethod prog a.2 (if full then "__isnot__" else "__is__") then
     (.call (methodCallee s fd.name) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
-  else (.call isNotCall [], some .bool)
+  else (.call isNotCall (if a.2.any isOptionalTy then [a.1] else []), some .bool)
 
 /-- The operator that the callee `f` stands for on the operands that `args`
 gives, if it is `is` or `is not` (`identity`), or a chain of comparisons,

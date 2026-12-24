@@ -49,7 +49,7 @@ Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and
 made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
-its elements are. A `String` is not `Sized`.
+its elements are. A `String` is not `Sized`. The traits of a view are those of `viewConforms`.
 :::
 
 :::readable MojoGrimoire.Check.lacksBound MojoGrimoire.Check.lacksWithin
@@ -65,7 +65,8 @@ holds does. A concrete type lacks neither, except memory that must be given away
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
 *Definition: a type argument.* A type argument is a type's name: a number
 type's, `Bool`, `String`, or a struct's or an archetype's; or it is
-`List[A]` or `Array[A, n]` of a type argument $`A`. A literal or a trait
+`List[A]`, `Array[A, n]` or `Span[A]` of a type argument $`A`, or `StringSpan[_]`. A view as an
+argument keeps no permission to change its elements. A literal or a trait
 there is a value where a type is expected, `typeMismatch`, and a name of
 nothing is `unknownVariable`.
 :::
@@ -141,11 +142,11 @@ MojoGrimoire.Check.boolTraits 9705158589051177863
 
 MojoGrimoire.Check.stringTraits 2448157315219330688
 
-MojoGrimoire.Check.conformsTo 4283642490287462312
+MojoGrimoire.Check.conformsTo 10301216281393458015
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
-MojoGrimoire.Check.tyKey 7031344349770645019
+MojoGrimoire.Check.tyKey 12107539151270095902
 
 MojoGrimoire.Check.typeArgTy 604684600341895657
 
@@ -157,7 +158,7 @@ MojoGrimoire.Check.Ty.substStructs 14695959076526647112
 
 MojoGrimoire.Check.FnParams.substStructs 13063062278097368673
 
-MojoGrimoire.Check.genericCall 13973383825184755516
+MojoGrimoire.Check.genericCall 4455457580894645008
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
@@ -187,7 +188,7 @@ MojoGrimoire.Check.variantTypes? 6001181936901989265
 
 MojoGrimoire.Check.lacksWithin 4221163602228432521
 
-MojoGrimoire.Check.typeTextTy 14800537991817139521
+MojoGrimoire.Check.typeTextTy 15249924115222325508
 
 MojoGrimoire.Check.typeNameTy 342476938732280691
 ```

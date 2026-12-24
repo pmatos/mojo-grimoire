@@ -17,13 +17,20 @@ each, in the order of the text, and ends with the first that has none left. The 
 such a loop cannot be assigned, `immutablePlace`.
 :::
 
+:::readable MojoGrimoire.Parse.ownPart
+*Definition: the variable of one element.* The elements of a tuple that is taken apart at once can have
+variables of their own. A program cannot write their names.
+:::
+
 ```pins
 
 MojoGrimoire.Parse.sharedPart 873235410160193946
 
 MojoGrimoire.Parse.TyEnv.sideBySide 6370994035272262135
 
-MojoGrimoire.Parse.TyEnv.viewTupleLoop? 9402286600782868556
+MojoGrimoire.Parse.TyEnv.viewTupleLoop? 10255120608839551482
 
 MojoGrimoire.Parse.TyEnv.loopOver 12442638667624739949
+
+MojoGrimoire.Parse.ownPart 7026388376256169655
 ```

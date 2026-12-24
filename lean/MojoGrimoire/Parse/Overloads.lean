@@ -216,10 +216,11 @@ def TyEnv.knownLeavesAll (prog : Program) (env : TyEnv) : List Expr → Bool
 end
 
 /-- Whether the expression `e` is a constant: an `Int` or a `Bool`
-literal, or an operator but `and` and `or` on constants, which a `read`
+literal, `None`, or an operator but `and` and `or` on constants, which a `read`
 parameter takes as it is (`MojoGrimoire.Check.ResArg`). -/
 def constantArg : Expr → Bool
   | .int _ | .num _ | .bool _ => true
+  | .call f [] => f == noneCall
   | .unary _ a => constantArg a
   | .binary op a b => op != .and && op != .or && constantArg a && constantArg b
   | _ => false
@@ -278,7 +279,8 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
   let form : ArgForm := match e with
     | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
     | .transfer _ => .transfer
-    | e => if env.refResult prog e then .place (env.mutableAt prog e) else
+    -- A view that a call gives is a value, although it has an origin.
+    | e => if env.refResult prog e && !t.any isView then .place (env.mutableAt prog e) else
       match env.setterSubscript prog e with
       | some p => .place (env.freePlace prog p)
       | none => .value
@@ -287,7 +289,7 @@ def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : Res
   let wraps := fun u => t.any (viewable · u) ||
     (heldTy? prog u).any fun held => t == some .noneType || materialized e t == some held
   let initializes := fun u => t.any fun t => (implicitInit? prog t u).isSome || fillsVector (some t) (literalNumTy? e).isSome u
-  ⟨t, form, litFit, constantArg e, (literalNumTy? e).isSome, wraps, initializes, false⟩
+  ⟨t, form, litFit, constantArg e, numLiteral e, wraps, initializes, false⟩
 
 /-- Each inferred argument and how to reuse it for a parameter. Retype
 a literal for the selected type. Reuse an inferred index, unless a

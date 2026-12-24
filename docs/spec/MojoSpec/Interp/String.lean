@@ -39,6 +39,8 @@ A `Scalar[DType.bool]` is `SIMD[DType.bool, 1](True)`. A
 template error is raised with its message. A struct written by `join`
 or `format`, by its own writer or as its representation, is outside the
 subset for now.
+An operation that reads a `StaticString` or a character reads its text (`heldText`). That of a
+character is the one to four bytes that it has in a text.
 :::
 
 :::readable MojoGrimoire.Interp.countIn MojoGrimoire.Interp.stringCount MojoGrimoire.Interp.stringIsCase MojoGrimoire.Interp.stringRepeat MojoGrimoire.Interp.stringJustify
@@ -99,7 +101,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 49364667026153107
+MojoGrimoire.Interp.stringValue 16093664696800037751
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
@@ -131,7 +133,7 @@ MojoGrimoire.Interp.Value.hasStruct 2676052452713137259
 
 MojoGrimoire.Interp.reprValue 12113106460338159743
 
-MojoGrimoire.Interp.stringFormat 18367289310869229849
+MojoGrimoire.Interp.stringFormat 8097542924730059050
 
 MojoGrimoire.Interp.stringJoin 11653444521183456859
 
@@ -155,7 +157,7 @@ MojoGrimoire.Core.floatOfText 5922401261535300332
 
 MojoGrimoire.Interp.Arg.operand 2056265402362332585
 
-MojoGrimoire.Interp.heldText 17203104919942321720
+MojoGrimoire.Interp.heldText 10514289291460738106
 
 MojoGrimoire.Interp.gatherValue 8250843536777894930
 ```

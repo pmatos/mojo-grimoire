@@ -3,7 +3,6 @@
   "behind": {
     "t-strings/sc_ts_transfer_beside": 1820,
     "t-strings/sc_ts_transfer_beside2": 1820,
-    "t-strings/sp_print_list": 1820,
     "t-strings/tb_13": 1820,
     "t-strings/tb_14": 1820,
     "t-strings/tb_25": 1820,
@@ -24,8 +23,6 @@
     "t-strings/ty_5b": 1820,
     "t-strings/ty_6": 1820,
     "t-strings/ty_9": 1820,
-    "t-strings/ub_10": 1820,
-    "t-strings/ub_9": 1820,
-    "t-strings/uc_8": 1820
+    "t-strings/ub_9": 1820
   }
 }

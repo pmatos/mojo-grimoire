@@ -23,7 +23,7 @@ def namedOrigin? : Name → Option (PointerKind × PointerOrigin)
   | "MutUntrackedOrigin" | "MutUnsafeUntrackedOrigin" => some (.changing, .untracked)
   | "ImmUntrackedOrigin" | "ImmUnsafeUntrackedOrigin" => some (.reading, .untracked)
   | "MutUnsafeAnyOrigin" | "MutAnyOrigin" => some (.changing, .any)
-  | "ImmUnsafeAnyOrigin" | "ImmAnyOrigin" => some (.reading, .any)
+  | "ImmUnsafeAnyOrigin" | "ImmAnyOrigin" | "ImmutAnyOrigin" => some (.reading, .any)
   | "ImmStaticOrigin" => some (.reading, .static)
   | _ => none
 

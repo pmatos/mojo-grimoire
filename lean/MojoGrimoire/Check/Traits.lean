@@ -111,8 +111,11 @@ def equalityEvents (prog : Program) (m : Name) : Ty → List InstEvent
   | _ => []
 
 /-- Instantiating a search requires the element's equality and, for a
-list, iteration except for `index`. An array's search borrows even noncopyable elements. -/
-def searchEvents (prog : Program) (m : Name) : Ty → List InstEvent
+list, iteration except for `index`. An array's search borrows even noncopyable elements.
+The equality of two lists or arrays of structs requires that of their elements. -/
+def searchEvents (prog : Program) (m : Name) (t : Ty) : List InstEvent :=
+  if (listEquality? m).isSome && holdsCompared t then equalityEvents prog "__eq__" t else
+  match t with
   | .list u =>
     if m == "__iter__" then iterationErrors prog m u
     else if listMethodName m == "index" then equalityEvents prog "__eq__" u

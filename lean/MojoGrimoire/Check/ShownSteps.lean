@@ -53,4 +53,11 @@ def viewShapes (prog : Program) (e : Expr) (shapes : List Shape) (x : Name := "$
   let steps ← shownSteps prog true x e
   pure (shapes.map fun (y, s) => (y, s ++ steps))
 
+/-- Whether the views `a` and `b`, or the lists of views, show the same
+places, whose indices are not told apart, so that they have one type (#1820). -/
+def showsSame (prog : Program) (a b : Expr) : CheckM Bool := do
+  let shown (e : Expr) : CheckM (List Shape) := do
+    pure ((← viewShapes prog e (← refShapes prog e)).map fun (x, s) => (x, inPlace s))
+  pure ((← shown a) == (← shown b))
+
 end MojoGrimoire.Check

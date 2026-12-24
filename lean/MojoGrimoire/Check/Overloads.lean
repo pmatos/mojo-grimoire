@@ -11,13 +11,14 @@ call (#417). Each declaration of the overloaded name is a candidate.
 
 What a call knows of an argument is its type, whether it is a place that
 may change, whether it is a constant, and, when it is a list literal with
-no type of its own, the types it fits, as the forms of its elements give them: it converts to
-any list or array type it fits, or to an `Int`, at one implicit
-conversion, and it
+no type of its own, the types it fits, as the forms of its elements give them.
+The conversion of a literal, of a number, a text or a list, counts once, and
+that of any other value twice (#1820). `None` becomes any optional value for
+free. A list literal
 passes to a borrowed parameter with one convention mismatch, and to an
 owned one with none, or one when its type is register-passable. A
 function value fits any type its name could convert to. Adding `raises`
-costs one implicit conversion. Renaming parameters and widening their
+costs one. Renaming parameters and widening their
 conventions cost none (#1414). The selected call then checks whether
 the argument itself converts (#418).
 
@@ -48,7 +49,7 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is an integer literal, whose type is `Int` unless it converts, which
+it is a literal of a number, which
 types of optional values or of views it becomes one of, which types have
 an `@implicit` initializer that takes it, and whether the parameter that it
 fills has the type of a parameter in brackets that may be any type
@@ -58,7 +59,7 @@ structure ResArg where
   form : ArgForm
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
-  integer : Bool := false
+  number : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
   inMemory : Bool := false
@@ -86,26 +87,60 @@ inductive Pick where
   | noneFit
   | ambiguous
 
-/-- Whether the argument `a` fits the parameter `p` by type, and with how
-many implicit conversions; none when it does not fit. A list literal with
-no type of its own converts to a type it fits, with one; any other
-argument fits its own type for free. A function also fits a target
+/-- What the conversion of a value counts that is no literal: twice as much as
+that of a literal (#1820). -/
+def valueConversion : Nat := 2
+
+/-- What the conversion of a text of the type `t` into one of the type `u`
+counts (#1820): a literal is a `String` for free and a `StaticString` or a
+view at one, a `String` is a view as any value converts, and a `StaticString`,
+which is a view of a literal, is one for free and a `String` as any value
+converts. A view becomes no other. -/
+def textConversions? (t u : Ty) : Option Nat :=
+  match t with
+  | .str _ => if u == .string then some 0 else if u == staticText || isTextSpan u then some 1 else none
+  | .string => if isTextSpan u then some valueConversion else none
+  | t =>
+    if t == staticText then (if isTextSpan u then some 0 else if u == .string then some valueConversion else none)
+    else if isTextSpan t && isTextSpan u then some 0 else none
+
+/-- Whether a value of the type `t` is passed by register: one used by value, a
+view or a `StaticString`. -/
+def inRegister (prog : Program) (t : Ty) : Bool :=
+  byValueIn prog t || t == staticText || t matches .listIter _ (.view _)
+
+/-- What the conversion of the argument `a` counts: once for a literal of a number
+or of a text, and as `valueConversion` says for any other value. -/
+def ResArg.conversion (a : ResArg) : Nat :=
+  if a.number || a.ty matches some (.str _) then 1 else valueConversion
+
+/-- Whether the argument `a` fits the parameter `p` by type, and what its
+implicit conversions count; none when it does not fit. A list literal with
+no type of its own converts to a type it fits, with one, or to a view of a list
+that it fits, with two; any other
+argument fits its own type for free, and `None` any optional value. A function also fits a target
 of `nameConverts`, at a cost of one only when the target adds `raises`.
-A literal fits a `String` at a cost of one (`converts`, #238), and so does
-an integer literal any number type but `Int`, and a `Bool` the boolean
-scalar (#1331), and a value or `None` an optional value (`ResArg.wraps`).
+A text fits another as `textConversions?` says, a literal of a number fits any
+number type but `Int`, a `Bool` the boolean
+scalar (#1331), and a value an optional value (`ResArg.wraps`), each at the
+cost of a conversion (`ResArg.conversion`).
 An argument whose type the caller could not find fits any known type. A
 pointer fits as `pointerCost` says. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
   match a.litFit, a.ty with
-  | some fits, _ => if fits p.ty then some 1 else none
+  | some fits, _ => match p.ty with
+    | .listIter t (.view _) => if fits (.list t) then some valueConversion else none
+    | t => if fits t then some 1 else none
   | none, some t =>
     if t == p.ty then some 0
+    else if let some n := textConversions? t p.ty then if p.conv matches .mutable | .out then none else some n
     else if isPointer t && isPointer p.ty then pointerCost t p.ty
     else if nameConverts t p.ty then
       if (t, p.ty) matches (.fn _ _ .plain, .fn _ _ .mayRaise) then some 1 else some 0
-    else if a.wraps p.ty || a.initializes p.ty then if p.conv matches .mutable | .out then none else some 1
-    else if converts t p.ty || a.integer && p.ty.isNum || t == .bool && p.ty == .num .bool then some 1
+    else if a.wraps p.ty || a.initializes p.ty then
+      if p.conv matches .mutable | .out then none else some (if t == .noneType then 0 else a.conversion)
+    else if converts t p.ty || a.number && p.ty.isNum || t == .bool && p.ty == .num .bool then
+      some a.conversion
     else none
   | none, none => if p.ty == .unknown then none else some 0
 
@@ -125,7 +160,7 @@ def memoryMismatches (reg : Bool) (a : ResArg) : Nat :=
 a place that may change, and no `out` parameter is a caller's. A constant `Bool` is
 copied for a `var` parameter, as a variable is. -/
 def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
-  let reg := byValueIn prog p.ty
+  let reg := inRegister prog p.ty
   let lvalue := a.form matches .place _
   let value := a.form matches .value | .transfer
   let literal := a.untypedLiteral
@@ -139,25 +174,45 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
     | _ => none
   | .out => none
 
-/-- Whether the argument `a` fits the parameter `p` only as a literal
-converted to a `String` (#238), or by an `@implicit` initializer (#1753): a
+/-- Whether the argument `a` fits the parameter `p` only as a text
+converted to a `String` (#238, #1820), or by an `@implicit` initializer (#1753): a
 temporary of its own. -/
 def ResArg.madeTemporary (a : ResArg) (p : Param) : Bool :=
-  a.litFit.isNone && ((a.ty matches some (.str _)) && p.ty == .string ||
+  a.litFit.isNone && ((a.ty matches some (.str _) || a.ty == some staticText) && p.ty == .string ||
     a.ty != some p.ty && !(a.ty matches some (.str _)) && a.initializes p.ty)
+
+/-- Whether the argument `a` fits the parameter `p` only as an optional value that
+holds it. -/
+def ResArg.wrapped (a : ResArg) (p : Param) : Bool :=
+  a.litFit.isNone && isOptionalTy p.ty && a.ty != some p.ty && a.wraps p.ty
+
+/-- Whether the optional values of the type `t` hold values passed by
+register. -/
+def holdsRegister (prog : Program) : Ty → Bool
+  | .struct s => (findStruct prog s).any fun d => match d.fields with
+    | [(_, .list u)] => inRegister prog u
+    | _ => false
+  | _ => false
 
 /-- The convention mismatches of the argument `a` passed to the parameter
 `p` (`argMismatches`). A temporary that a conversion makes costs none,
-whatever the convention, but binds no `mut` parameter. -/
+whatever the convention, but binds no `mut` parameter; an optional value that
+one makes costs one when it holds a value passed by register. What the conversion
+of any value but a function makes that is passed by register itself counts as a
+constant. -/
 def convertedMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
-  if a.madeTemporary p then
+  if a.wrapped p then
+    if p.conv matches .mutable | .out then none else some (if holdsRegister prog p.ty then 1 else 0)
+  else if a.madeTemporary p && !inRegister prog p.ty then
     if p.conv matches .mutable | .out then none else some 0
+  else if a.litFit.isNone && !(p.ty matches .fn ..) && inRegister prog p.ty && ((argConversions a p).getD 0) > 0 then
+    argMismatches prog { a with form := .value, constant := true } p
   else argMismatches prog a p
 
 /-- What a call binds for the parameters `ps` beside their arguments: what gives the origin of
-each `ref` parameter, and of the pointers (`pointerBindings`). -/
+each `ref` parameter and of each view, and of the pointers (`pointerBindings`). -/
 def originBindings (ps : List Param) : Nat :=
-  2 * ps.countP (·.conv == .ref) + pointerBindings (ps.map (·.ty))
+  2 * ps.countP (fun p => p.conv == .ref || p.ty matches .listIter _ (.view _)) + pointerBindings (ps.map (·.ty))
 
 /-- The number of bound parameters among the parameters `ps`: those a caller
 passes, and those that the compiler binds too (`originBindings`). -/

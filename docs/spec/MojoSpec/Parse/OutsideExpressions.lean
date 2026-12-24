@@ -124,6 +124,11 @@ arguments or of a method that the receiver lacks, is rejected. The rule
 applies to a call used as a place, whatever names a program declares.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.viewList
+*Excluded changes of a list of views.* Nothing in the subset changes a list of views or copies one: no method that does so,
+and no assignment to an element.
+:::
+
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
@@ -151,7 +156,7 @@ MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
 MojoGrimoire.Parse.Place.typedOutside 1440784085636019750
 
-MojoGrimoire.Parse.Expr.typedOutside 1470300996775497861
+MojoGrimoire.Parse.Expr.typedOutside 16488415400860665966
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 
@@ -171,7 +176,7 @@ MojoGrimoire.Parse.outsideValueTransfer 10874300865873538412
 
 MojoGrimoire.Parse.TypedScope.methodOutside 3703660248172350893
 
-MojoGrimoire.Parse.inferSimpleStmt 17142298210501358856
+MojoGrimoire.Parse.inferSimpleStmt 762910383814266221
 
 MojoGrimoire.Parse.outsideHeldPointer 16599037041068301078
 
@@ -187,7 +192,7 @@ MojoGrimoire.Parse.TyEnv.pointersOutside 15565089430614724548
 
 MojoGrimoire.Parse.TyEnv.pointerArgOutside 17539302743482346748
 
-MojoGrimoire.Parse.viewListOutside 4985706770234207561
+MojoGrimoire.Parse.viewListOutside 11408787597220223918
 MojoGrimoire.Parse.holdsViews 7002583954608872122
 MojoGrimoire.Parse.outsideViewList 1239325242473434725
 MojoGrimoire.Parse.outsideViewListCopy 331845555367959175
@@ -198,4 +203,6 @@ MojoGrimoire.Parse.staticOutside 7632616465781930213
 MojoGrimoire.Parse.heldView 16395811249451274057
 
 MojoGrimoire.Parse.TyEnv.takesIterator 12612300741895710895
+
+MojoGrimoire.Parse.TyEnv.viewList 5988034476714359447
 ```

@@ -22,6 +22,11 @@ A view of a text shows the bytes of the text. They are to a `String` what the el
 are to a list, so a call that may change the text invalidates the view.
 :::
 
+:::readable MojoGrimoire.Check.showsSame
+*Rule: two lists of views.* The origin of the text that the views show is a part of the type of the list. So
+`s.split() == t.split()` compares two types, `typeMismatch`, and `s.split() == s.split(",")` compares two lists.
+:::
+
 ```pins
 
 MojoGrimoire.Check.viewSteps 14358241086392799146
@@ -31,4 +36,6 @@ MojoGrimoire.Check.shownSteps 12630622454556666565
 MojoGrimoire.Check.argSteps 7006682977429613535
 
 MojoGrimoire.Check.viewShapes 116971273479771289
+
+MojoGrimoire.Check.showsSame 7428738227964939052
 ```
