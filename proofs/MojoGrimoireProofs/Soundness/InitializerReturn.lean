@@ -170,12 +170,6 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
     have whole := whole.whole (by simp)
     refine Gives.exec ⟨w, whole, evalCopyVar structs lookup whole ?_ n⟩
     · obtain ⟨_, slot, inner⟩ := Option.bind_eq_some_iff.mp part
-      unfold readRef readValue
-      rw [lift_bind]
-      apply (inspectPart slot inner).bind
-      simp only [whole.initialized, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-      split
-      · cases whole.initialized
-      · exact ReadOnly.pure _ _
+      exact (inspectPart slot inner).readRef whole.initialized _
 
 end MojoGrimoire.Soundness
