@@ -81,7 +81,7 @@ theorem writeListElem {m : Machine} {loc : Nat} {es : Storage Value} {cap j : Na
   have set : (Value.list es cap).put [.elem j] w = some (.list (es.set j w) cap) := by
     simp [Value.put, lt]
   intro depth writable
-  rw [writeRun (r := ⟨loc, [.elem j]⟩) (m := {m with depth, deferred := []}) slot set writable]
+  rw [runLift, writeRun (r := ⟨loc, [.elem j]⟩) (m := {m with depth, deferred := []}) slot set writable]
   exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- Replacing the first occurrence of an already found variable with

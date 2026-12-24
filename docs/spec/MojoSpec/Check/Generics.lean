@@ -43,8 +43,8 @@ meets the traits it names and those they inherit, transitively, and
 `TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
 around. The
 archetype of a type parameter meets its bounds and what they inherit.
-`Comparable` inherits `Equatable`. `KeyElement` is `Movable`, `Hashable` and
-`Equatable` together, so that every type that meets those three meets it.
+A type that is `Movable`, `Hashable` and `Equatable` meets `KeyElement`, which
+inherits those three (`preludeParents`).
 Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
 `Int8` is `Writable`, `Equatable`, `Comparable` and `Sized`, for example, and meets
 no trait of the program. `NoneType` can be moved, copied, destroyed, written and

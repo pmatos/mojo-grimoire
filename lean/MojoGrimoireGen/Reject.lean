@@ -73,7 +73,7 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
       | none => .int 0
     | t => match Full.elemTys? t with
       | some ts => Full.tupleLit (ts.map fun et => valueOf prog et fuel)
-      | none => if (Full.heldTy? t).isSome then .list t [] else .int 0
+      | none => if (Full.heldTy? t).isSome || (Full.pairTys? t).isSome then .list t [] else .int 0
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)

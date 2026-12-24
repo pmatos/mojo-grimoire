@@ -52,8 +52,9 @@ A call of an empty function that a program can write comes to nothing, or its fu
 :::
 
 :::readable MojoGrimoire.Soundness.elabFun_empty MojoGrimoire.Soundness.elabProgram_empty
-*Theorem: an empty program stays as it is.* What destruction makes explicit is nothing in a function
-with an empty body, and nothing in a program whose only function is an empty `main`.
+*Theorem: an empty program stays as it is.* Making destruction explicit adds nothing
+to a function with an empty body, nor to a program whose only function is an empty
+`main`.
 :::
 
 :::readable MojoGrimoire.Soundness.soundEmptyMain

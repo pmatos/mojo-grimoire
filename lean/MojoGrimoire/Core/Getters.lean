@@ -28,6 +28,12 @@ def attribute? : Expr → Option Name
 attribute, or `i` itself. -/
 def indexValue (i : Expr) : Expr := ((attribute? i).map Expr.str).getD i
 
+/-- The arguments that the index `i` is for its getter: the one that it stands
+for (`indexValue`), or each of several (`boundIndicesCall`, #1599). -/
+def indexValues : Expr → List Expr
+  | .call f args => if f == boundIndicesCall then args else [indexValue (.call f args)]
+  | i => [i]
+
 /-- The method that reads a place with the index `i`. -/
 def getterOf (i : Expr) : Name := if (attribute? i).isSome then "__getattr__" else "__getitem__"
 

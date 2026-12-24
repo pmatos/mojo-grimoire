@@ -46,6 +46,12 @@ theorem Builds.det {α : Type} {x : Nat → EvalM α} {n : Nat} {a : α} (g : Bu
 def blanks (prog : Program) (m : Nat) (fs : List (Name × Ty)) : EvalM (List (Name × Value)) :=
   fs.mapM fun (f, t) => do Pure.pure (f, ← blankOf prog m t)
 
+theorem lift_blanks (prog : Program) (m : Nat) (fs : List (Name × Ty)) :
+    (liftM (fs.mapM fun (f, t) => do Pure.pure (f, ← blankOf prog m t) : StepM (List (Name × Value))) : EvalM _) = blanks prog m fs := by
+  unfold blanks
+  rw [lift_mapM]
+  simp only [lift_bind, lift_pure]
+
 theorem blanks_parts {n : Nat} (one : ∀ {ty : Ty} {p : Parts}, partsOf q n ty = some p → p.solid = true → (∀ s, p ≠ .done s) →
     ∃ v, Fits (p.all false) v ∧ ∀ prog, SameStructs q prog → Builds (blankOf prog · ty) n v) :
     ∀ {fs : List (Name × Ty)} {p : Parts}, fieldParts (partsOf q n) c fs = some p → p.solid = true →
@@ -75,10 +81,10 @@ theorem blank_parts : ∀ {n : Nat} {ty : Ty} {p : Parts}, partsOf q n ty = some
     have scalar (e : ∀ prog m, blankOf prog (m + 1) ty = Pure.pure .uninit) (prog : Program) : Builds (blankOf prog · ty) (n + 1) .uninit := by
       refine ⟨fun m => ?_, fun m le => ?_⟩
       · cases m with
-        | zero => exact .inr (by simp only [blankOf])
-        | succ m => exact .inl (e prog m)
+        | zero => exact .inr (by simp only [blankOf]; rfl)
+        | succ m => exact .inl (by simp only [e, lift_pure])
       · obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-        exact e prog m
+        simp only [e, lift_pure]
     rw [partsOf.eq_def] at k
     simp only at k
     split at k
@@ -94,14 +100,13 @@ theorem blank_parts : ∀ {n : Nat} {ty : Ty} {p : Parts}, partsOf q n ty = some
         cases e : sd.fields with
         | nil => rw [e] at k; cases k; exact absurd rfl (full c)
         | cons => rfl
-      have step (m : Nat) : blankOf prog (m + 1) (.struct c) = (do Pure.pure (.struct c (← blanks prog m sd'.fields))) := by
-        unfold blanks
-        simp only [blankOf, data, filled, Bool.false_eq_true, ite_false]
+      have step (m : Nat) : (liftM (blankOf prog (m + 1) (.struct c)) : EvalM Value) = (do Pure.pure (.struct c (← blanks prog m sd'.fields))) := by
+        simp only [blankOf, data, filled, Bool.false_eq_true, ite_false, lift_bind, lift_pure, lift_blanks]
       have all := (all prog same).bind (f := fun _ gs => Pure.pure (Value.struct c gs)) .pure
       rw [← fields] at all
       refine ⟨fun m => ?_, fun m le => ?_⟩
       · cases m with
-        | zero => exact .inr (by simp only [blankOf])
+        | zero => exact .inr (by simp only [blankOf]; rfl)
         | succ m => simp only [step]; exact all.1 m
       · obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
         simp only [step]; exact all.2 m (by omega)
@@ -117,10 +122,10 @@ theorem empty_parts {p : Parts} (k : structParts q c = some p) (plain : plainStr
   have name := plain_name plain
   refine ⟨.struct c gs, rfl, fits, ?_, ?_⟩
   · unfold emptyStruct
-    rw [name]
+    simp only [name, lift_bind, lift_pure, lift_blanks]
     exact (all q .refl).bind .pure
   · unfold emptyStruct
-    rw [show (stripStruct sd).name = c from name]
+    simp only [show (stripStruct sd).name = c from name, lift_bind, lift_pure, lift_blanks]
     exact (all _ .strip).bind .pure
 
 end MojoGrimoire.Soundness.Ended

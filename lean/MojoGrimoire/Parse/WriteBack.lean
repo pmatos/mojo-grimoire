@@ -21,11 +21,14 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- Whether the getter of the place `p` takes its index into a `var` parameter,
-so that a value made for the index is gone after the first call. -/
-def TyEnv.takesIndex (prog : Program) (env : TyEnv) (p : Place) : Bool :=
-  (declaredMethod prog (env.placeTy prog p) "__getitem__").any fun (_, fd) =>
-    fd.params.getLast?.any fun prm => prm.conv == .owned && !registerValue prog prm.ty
+/-- For each index of the place `p`, whether the getter takes it into a `var`
+parameter, so that a value made for the index is gone after the first call, or
+the setter takes it `mut`, to which no such value may be passed. -/
+def TyEnv.takesIndex (prog : Program) (env : TyEnv) (p : Place) : List Bool :=
+  let indexParams (m : Name) := ((declaredMethod prog (env.placeTy prog p) m).map (·.2.params.tail)).getD []
+  let changed := (indexParams "__setitem__").map (·.conv == .mutable)
+  (indexParams "__getitem__").zipIdx.map fun (prm, i) =>
+    prm.conv == .owned && !registerValue prog prm.ty || changed.getD i false
 
 mutual
 /-- The place `p` with each hidden variable that holds one of its indices
@@ -33,15 +36,22 @@ read, and not moved out, since the setter reads the index again. One that a
 `var` parameter takes is moved, and so cannot be read again. -/
 def TyEnv.readAgain (prog : Program) (env : TyEnv) : Place → Place
   | .field p f => .field (env.readAgain prog p) f
-  | .index p i => .index (env.readAgain prog p) (if env.takesIndex prog p then i else env.indexAgain prog i)
+  | .index p i => .index (env.readAgain prog p) (env.indexAgain prog (env.takesIndex prog p) i)
   | .transferred p => if isCondValue (.transferred p) then p else .transferred (env.readAgain prog p)
   | p => p
 
-/-- The index `i` as `readAgain` gives it. -/
-def TyEnv.indexAgain (prog : Program) (env : TyEnv) : Expr → Expr
-  | .place p => .place (env.readAgain prog p)
-  | .transfer p => if isCondValue (.transferred p) then .place p else .transfer p
+/-- The index `i`, or each of several, as `readAgain` gives it, where `taken`
+says which the getter takes (`takesIndex`). -/
+def TyEnv.indexAgain (prog : Program) (env : TyEnv) (taken : List Bool) : Expr → Expr
+  | .call f es => if f == boundIndicesCall then .call f (env.indicesAgain prog taken es) else .call f es
+  | .place p => if taken.headD false then .place p else .place (env.readAgain prog p)
+  | .transfer p => if isCondValue (.transferred p) && !taken.headD false then .place p else .transfer p
   | e => e
+
+/-- Each of the indices `es` as `indexAgain` gives it. -/
+def TyEnv.indicesAgain (prog : Program) (env : TyEnv) (taken : List Bool) : List Expr → List Expr
+  | [] => []
+  | e :: es => env.indexAgain prog (taken.take 1) e :: env.indicesAgain prog (taken.drop 1) es
 end
 
 /-- Whether the operand `e` is a whole subscript read late, whose getter gives
@@ -112,6 +122,11 @@ def BodyScope.readFirst (sc : BodyScope) (prm : Option Param) (e : Expr) : Lower
   | .list .. => do if constantArg e then pure e else sc.valueNow t (← sc.loadLiteral e)
   | e => if env.converts sc.prog t e then sc.valueNow t e else pure e
 
+/-- The index `i`, or each of several, as `readFirst` gives it. -/
+def BodyScope.readIndexFirst (sc : BodyScope) : Expr → LowerM Expr
+  | .call "$bound" es => do pure (.call boundIndicesCall (← es.mapM (sc.readFirst none)))
+  | i => sc.readFirst none i
+
 /-- Stores the value `v` into the place `p`, whose indices are evaluated: into
 a copy of what holds it, which is stored in turn, when `p` is a part of a
 subscript read late. A getter in an index is called before that of what holds
@@ -126,7 +141,7 @@ def BodyScope.storePart (sc : BodyScope) : Place → Expr → LowerM Unit
     else sc.emit (.assign (.field p f) v)
   | .index p i, v => do
     if (← get).env.partOfLate sc.prog (.index p i) then
-      let i ← sc.readFirst none i
+      let i ← sc.readIndexFirst i
       let h ← hiddenName
       sc.emit (.decl h .unknown (some (.place p)))
       sc.emit (.assign (.index (.var h) i) v)
@@ -149,7 +164,7 @@ def BodyScope.assignPart (sc : BodyScope) (p : Place) (e : Expr) : LowerM Unit :
   let late := match e with | .place q => env.lateField sc.prog q | _ => false
   match p, late with
   | .index q i, true => do
-    let i ← sc.readFirst none i
+    let i ← sc.readIndexFirst i
     sc.storePart (.index q i) (← sc.readFirst none e)
   | p, _ => sc.storePart p e
 

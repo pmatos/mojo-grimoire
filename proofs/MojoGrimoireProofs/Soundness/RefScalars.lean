@@ -63,10 +63,9 @@ theorem readRefVar {fields : List Ref} {env : Env} {x y : Name} {b c : Binding} 
 /-- A location that holds a scalar is not in memory with a number of places. -/
 theorem inMemory_scalar {m : Machine} {loc : Nat} {path : List Step} {w : Value} {t : Ty} (slot : m.store[loc]? = some w)
     (typed : ScalarValue t w) : ReadOnly (inMemory ⟨loc, path⟩) m false := by
-  intro depth
-  left
+  refine ReadOnly.ofStep fun depth => ?_
   unfold inMemory
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [slot]
   cases typed <;> simp <;> rfl
 
@@ -144,11 +143,11 @@ theorem execRefAssign {prog : Program} {env : Env} {x y : Name} {b c : Binding} 
     apply (inspectRoot prior).bindExec
     apply (writeRoot prior v.narrow).bind
     intro _ state stored
-    have done : Executes (pure env) state (fun env' store =>
-        env' = env ∧ ∃ mid w', Overwrites env m.store mid ∧ ScalarValue t w' ∧ store = mid.set! loc w') :=
-      Executes.pure ⟨rfl, s.store, v.narrow, grown, (hv.scalar scalar).narrow, stored⟩
     have kept : old.empty = false := by cases hold <;> rfl
+    rw [← bind_assoc]
+    refine Executes.bind (q := fun _ store => store = state.store) (Executes.unlessKeptOver (fun _ => rfl) ?_)
+      fun _ _ same => Executes.pure ⟨rfl, s.store, v.narrow, grown, (hv.scalar scalar).narrow, same.trans stored⟩
     simp only [kept]
-    exact (destroyScalar hold prog k state).bindExec done
+    exact (destroyScalar hold prog k state).executes.weaken fun _ _ h => h.2
 
 end MojoGrimoire.Soundness

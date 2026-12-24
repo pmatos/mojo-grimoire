@@ -125,7 +125,7 @@ theorem InitializerValue.writeField {prog : Program} {m : Machine} {r : Ref} {t 
   obtain ⟨v', set, result⟩ := InitializerValue.setField path distinct building whole
   have lt := (getElem?_eq_some_iff.mp slot).choose
   intro depth writable
-  rw [writeRun (m := {m with depth, deferred := []}) slot set writable]
+  rw [runLift, writeRun (m := {m with depth, deferred := []}) slot set writable]
   refine ⟨⟨rfl, rfl, writable⟩, ?_, ⟨v', by simp [lt], result⟩, by simp, fun q _ old away => ?_⟩
   · simp [partAt, lt, get_set w r.path path.only set]
   · obtain ⟨c, cell, inner⟩ := Option.bind_eq_some_iff.mp old
@@ -177,6 +177,7 @@ theorem blankOfInitializer {prog : Program}
       exact Executes.pure ⟨.emptyStruct lookup fields, rfl, rfl⟩
     | cons hd tl =>
       simp only [List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte]
+      simp only [lift_bind, lift_mapM, lift_pure]
       apply Executes.bind (initializeBlankFields _ (fuel := fuel) (prog := prog) (fun f t mem =>
         blankOfInitializer known fuel t (fun name eq => known sd lookup.mem f name
           (by simpa only [fields, eq] using mem))) m)
@@ -205,6 +206,7 @@ theorem emptyStructInitializer {prog : Program} {sd : StructDecl} {fuel : Nat} {
       InitializerValue prog (.struct sd.name) v ∧
         v.empty = !sd.fields.isEmpty ∧ store = m.store) := by
   unfold emptyStruct
+  simp only [lift_bind, lift_mapM, lift_pure]
   apply Executes.bind (initializeBlankFields sd.fields (fuel := fuel) (prog := prog) (fun f t mem =>
     blankOfInitializer known fuel t (fun name eq => known sd found.mem f name
       (by simpa only [eq] using mem))) m)
@@ -263,5 +265,24 @@ theorem bindOutReceiver {prog : Program} {fuel : Nat} {s : Name} {r : Ref} {para
   apply tail.bind
   intro rest next bound
   exact Executes.pure ⟨rest, rfl, bound⟩
+
+mutual
+/-- Clearing a nested struct retains the slots for its fields. A struct
+with no fields becomes a single uninitialized leaf. -/
+theorem InitializerValue.blank {prog : Program} : {t : Ty} → {v : Value} → InitializerValue prog t v →
+    InitializerValue prog t v.blank
+  | _, _, .uninit leaf => .uninit leaf
+  | _, _, .emptyStruct found empty => .emptyStruct found empty
+  | _, _, .scalar typed => by cases typed <;> exact .uninit (by simp)
+  | _, _, .struct (fs := []) found fields => by
+    exact .emptyStruct found (by simpa using fields.names.symm)
+  | _, _, .struct (fs := _ :: _) found fields => .struct found (InitializerFields.blank fields)
+
+/-- A cleared field list has the same declared names and types. -/
+theorem InitializerFields.blank {prog : Program} : {ds : List (Name × Ty)} → {fs : List (Name × Value)} →
+    InitializerFields prog ds fs → InitializerFields prog ds (Value.blankFields fs)
+  | _, _, .nil => .nil
+  | _, _, .cons head tail => .cons (InitializerValue.blank head) (InitializerFields.blank tail)
+end
 
 end MojoGrimoire.Soundness

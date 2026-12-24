@@ -120,6 +120,10 @@ subscript with a setter is changed in a copy, which is then stored back.
      (`n_*`).
    - A subscript with a getter only is a call, which runs in step 1
      (`g_g_*`, `n_23`).
+   - A subscript with several indices, or with keywords, is a place by the same
+     rule and that of point 5: `m[i, j].n` is read and changed as `m[i].n` is
+     (`wm_*`). The indices are evaluated in the order of the text (`wm_r_kn`)
+     and converted once all are (`wo_r2`, `wo_v2`).
 5. **Changing a part of a late subscript** goes through a copy of the
    whole. With `P` a late subscript and `f` one of its fields, or a late
    subscript of it (`k_late_nested_*`):
@@ -147,6 +151,15 @@ subscript with a setter is changed in a copy, which is then stored back.
      setter, so a late getter in it runs each time, and a value it reads
      lives until the last setter (`r_late_*`, `wj_*`). The last index of
      `P[j] = v` is for the setter only, and is read once (`wv_b`, `wv_i`).
+     `s[i] op= v` calls the operator on the reference that the getter returns,
+     and no setter, if that reference may change (`wn_ir12`). If it may not
+     change, the element is copied first, which needs a type that is implicitly
+     copyable (`wn_li11`). `ref h = s[i]` names what the getter returns, and
+     nothing is stored back (`wr_set`).
+     A setter that takes its index `mut` takes no value made for the index, not
+     even one that is made once and kept, as in `s[f()] += 1` (`wm_m_m2`).
+     The indices of a store are evaluated before a conditional value, as in
+     `s[f()] = a if c else b` (`wo_c1`, `wo_c2`).
      When the getter takes its index as a `var` parameter, a value made for the
      index is gone after the first call, `uninitializedUse` (`wv_d`, `wt_t`),
      while a place is copied for each call and an `Int` stays (`wt_*`).
@@ -240,33 +253,7 @@ new ones, eight functions each.
 
 ## Probes
 
-Most probes share their declarations: `NAME.cases.json` lists the body of
-`main` of each, and `NAME.template` the rest. `T` prints when it is made,
-copied (a copy adds 100 to its number) and destroyed; `H` holds two of
-them and an `Int`. `mk`, `mkh`, `ml`, `mr` make a `T`, an `H`, a list and a
-struct with a subscript. `rd`, `va`, `mu`, `rf` take a read, `var`, `mut`
-and `ref` parameter.
-
-- `f_TY_DEST`: `mkh(1).t` given to each destination: `rd`, `mu`, `va`,
-  `rf`, `vb` a `var`, `rb` a `ref`, `as` an assignment, `li` a list
-  literal, `fw` a `@fieldwise_init`, `ret` a `return`, `di` `_ =`, `st` a
-  statement. `T` at the end adds `^`. `TY` is `T`, `M` (`Movable`), `C`
-  (`Copyable`), `Q` (register-passable), `I` (one `Int`), `TW` and `MW`
-  (`H` has a destructor of its own).
-- `b_BASE_USE`: other values and places instead of `mkh(1)`;
-  `m_BASE_METHOD`: each kind of method, a field read and stores on each
-  kind of receiver.
-- `d_*`, `t_*`, `q_*`: temporaries in statements, conditions, loops,
-  `try`, returns and references, and other mixes; `e_*`: errors.
-- `s_*`: lists, `Int`, `String` and literals as the value; `r_*`: a
-  subscript of a value.
-- `n_*`: members named on the struct; `x_*`: `__init__` and `__deinit__`
-  by name; `o_*`: `out` parameters; `l_*`: `len` of a struct; `c_*`:
-  slices.
-- `iNNN*`: the programs of the folded issues.
-
-The probes of points 4 and 5, `k_*`, `p_*` but for `p_noget*`, `w_*`,
-`*_late_*` and `i198_*`, are in [struct-subscripts](../struct-subscripts/README.md).
+The names of the probes, and what each group of them tries, are in [PROBES.md](PROBES.md).
 
 ## Status
 
@@ -280,8 +267,8 @@ whole after the last use of any part. It has modelled rule 4 too: a part of
 a late subscript is a part of the temporary that its getter gives, called
 when the operation reads its operands. And it has modelled rule 5: a change
 of such a part is written as the three statements that the rule gives, with
-hidden variables. The model now agrees with 422 of the
-580 probes here, and with 817 of the 859 in struct-subscripts. The others are
+hidden variables. The model now agrees with 443 of the
+580 probes here, and with 1,206 of the 1,242 in struct-subscripts. The others are
 in the `behind.json` of their folder, or in `../behind.json` for the
 examples of four folded issues. Two forms of rule 1 stay outside the
 subset: a transfer `^` out of a member of a value, and a `for ref` loop over

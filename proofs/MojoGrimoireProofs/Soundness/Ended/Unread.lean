@@ -113,9 +113,9 @@ theorem leavesBlank {y : Name} {ty : Ty} (dc : declared y ty = true) (no : NoArr
       cases n with
       | zero => exact Leaves.fuel
       | succ n =>
-        have blank : blankOf q (n + 1) ty = Pure.pure .uninit := by
+        have blank : (liftM (blankOf q (n + 1) ty) : EvalM Value) = Pure.pure .uninit := by
           simp only [Bool.or_eq_true, beq_iff_eq] at ht
-          rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf]
+          rcases ht with ((rfl | rfl) | rfl) | rfl <;> simp only [blankOf, lift_pure]
         rw [blank]
         simp only [pure_bind]
         exact Sure.leaves ((detAllocAs _ no _).bind .pure)

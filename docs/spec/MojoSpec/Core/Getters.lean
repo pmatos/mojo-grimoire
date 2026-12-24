@@ -10,10 +10,11 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.attributeCall MojoGrimoire.Core.attributeIndex MojoGrimoire.Core.attribute? MojoGrimoire.Core.indexValue
+:::readable MojoGrimoire.Core.attributeCall MojoGrimoire.Core.attributeIndex MojoGrimoire.Core.attribute? MojoGrimoire.Core.indexValue MojoGrimoire.Core.indexValues
 *Definition: an attribute that a method answers.* When the struct of $`p` has
 no member $`x`, the attribute $`p.x` is a place like a subscript of $`p`,
-whose index is the name $`x`. As an argument, that index is a string literal.
+whose index is the name $`x`. As an argument, that index is a string literal. The several
+indices of $`p[i, j]` are each an argument.
 :::
 
 :::readable MojoGrimoire.Core.getterOf MojoGrimoire.Core.setterOf MojoGrimoire.Core.setterFor MojoGrimoire.Core.getterFor
@@ -36,6 +37,8 @@ MojoGrimoire.Core.attributeIndex 9650092526015690313
 MojoGrimoire.Core.attribute? 14591007002565678755
 
 MojoGrimoire.Core.indexValue 11227341841761199342
+
+MojoGrimoire.Core.indexValues 3903987350557703672
 
 MojoGrimoire.Core.getterOf 10838158702317916758
 

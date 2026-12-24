@@ -164,7 +164,7 @@ theorem initCall {n : Nat} (good : Ended.program q = true) (oks : ∀ m ≤ n, E
       | _ => cases is
     have cell : s''.store[s.store.size]? = some v := m₃.grown.lent push_get.2 is
     have cell' : S''.store[s.store.size]? = some v := m₃.grown'.lent (by rw [size]; exact push_get.2) is
-    simp only [take, bind_assoc, pure_bind]
+    simp only [take, lift_bind, lift_pure, bind_assoc, pure_bind]
     refine Sim.bindLeft (Has.readWhole (r := ⟨s.store.size, []⟩) ⟨v, cell, rfl⟩ whole.facts.1 true).own fun _ st ⟨e₁, e₂⟩ => ?_
     rw [e₁]
     cases (congrArg St.store e₂ : st = _)

@@ -118,9 +118,8 @@ rejected against them.
 :::
 
 :::readable MojoGrimoire.Check.preludeParents
-*Definition: the parents of the prelude's traits.* `Comparable` inherits `Equatable`,
-and `KeyElement` inherits `Movable`, `Hashable` and `Equatable`. No other trait of
-the prelude has parents here.
+*Definition: traits of the prelude that inherit others.* `Comparable` inherits
+`Equatable`, and `KeyElement` inherits `Movable`, `Hashable` and `Equatable`.
 :::
 
 :::readable MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.staticStringTraits

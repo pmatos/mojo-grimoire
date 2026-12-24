@@ -54,9 +54,10 @@ declaration that it runs, even among overloads, and has an argument for each
 parameter.
 :::
 
-:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices?
+:::readable MojoGrimoire.Core.indicesCall MojoGrimoire.Core.indices MojoGrimoire.Core.indexOf MojoGrimoire.Core.indices? MojoGrimoire.Core.boundIndicesCall
 *Definition: several indices.* A subscript `s[i, j]`, or one with a keyword,
-`s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`.
+`s[j=1, i=2]`, holds all its indices as one. `s[i,]` is `s[i]`. Once they are bound, there is one
+for each parameter of the getter, in its order.
 :::
 
 :::readable MojoGrimoire.Core.givenPrefix MojoGrimoire.Core.givenCallee MojoGrimoire.Core.givenNames
@@ -105,6 +106,8 @@ MojoGrimoire.Core.givenPrefix 14801060496208980626
 MojoGrimoire.Core.givenCallee 7147990281097939407
 
 MojoGrimoire.Core.givenNames 15670333150891055908
+
+MojoGrimoire.Core.boundIndicesCall 14473199864587104670
 
 MojoGrimoire.Core.inBrackets 13436240247622381106
 ```

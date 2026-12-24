@@ -280,6 +280,14 @@ theorem Own.nested (l : Nat) {x : EvalM α} {P : α → St → Prop} (h : Own t 
 
 theorem Sure.pure {a : α} : Sure t (pure a) s a s := fun _ => rfl
 
+/-- A step of the machine, as a part of a run. -/
+theorem Sure.ofStep {x : StepM α} {a : α} {s' : St} (h : ∀ d, x.run (s.at t d) = (.ok a, s'.at t d)) :
+    Sure t (liftM x) s a s' := fun d => (runLift x _).trans (h d)
+
+/-- A step that a run is known to do. -/
+theorem Sure.step {x : StepM α} {a : α} {s' : St} (h : Sure t (liftM x) s a s') (d : Nat) :
+    x.run (s.at t d) = (.ok a, s'.at t d) := (runLift x _).symm.trans (h d)
+
 theorem Sure.bind {x : EvalM α} {f : α → EvalM γ} {a : α} {b : γ} {s' s'' : St} (h : Sure t x s a s')
     (next : Sure t (f a) s' b s'') : Sure t (x >>= f) s b s'' := fun d => by rw [runReadBind, h d]; exact next d
 
