@@ -46,6 +46,7 @@ def genStmt (env : Env) (sh : Shape) : Nat → GC (List Stmt)
       (6, pure (simpleStmt env sh)),
       (2, pure (ifStmt env sh n)),
       (if env.optionals.isEmpty then 0 else 4, pure (heldStmt env sh n)),
+      (if env.features.views then 2 else 0, pure (longStmt env sh n)),
       (loops, pure (whileStmt env sh n)),
       (if env.features.fors then 2 * loops else 0, pure (forStmt env sh n)),
       (if (← get).next?.isSome then 3 else 0, pure (exitStmt env sh)),
@@ -96,6 +97,19 @@ def heldStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   pure [if full then .ifElse test yes no else .ifElse test no yes]
 termination_by (n, 4, 0)
 
+/-- `if len(xs) > k:` for a list or a view, with a block that may read its
+first elements. -/
+def longStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
+  newStatement
+  let some (test, x, len) ← lengthTest | ifStmt env sh n
+  let pre := (← get).vars
+  let (yes, vy) ← inBlock do
+    modifyVar x fun v => { v with minLen := max v.minLen len }
+    genBlock env sh n
+  modify fun ctx => { ctx with vars := join pre vy pre }
+  pure [.ifElse test yes []]
+termination_by (n, 4, 0)
+
 /-- `var k = 0`, then `while k < b:` with a block that ends `k = k + 1`.
 After the loop, the variables that the block stores into a part of are
 read (`loopBody`). -/
@@ -121,8 +135,13 @@ def forStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
   let made ← if ← lift (chance 1 2) then listFor env sh else pure []
   let head ← forHead env
   let pre := (← get).vars
+  -- A loop over a slice reads a view that a new value for an element of the
+  -- same list, which a loop around it binds, would end.
+  let sliced := !(head.source matches .place _)
   let inner := pre.map fun v =>
-    if head.borrowed == some v.name then { v with pinned := true, frozen := true } else v
+    if head.borrowed.contains v.name then { v with pinned := true, frozen := true }
+    else if sliced && v.element && v.roots.any head.borrowed.contains then { v with frozen := true }
+    else v
   let (body, reads) ← loopBody env sh n [] pre (head.bound ++ inner)
   pure (made ++ head.loop body :: reads)
 termination_by (n, 3, 0)
@@ -204,6 +223,9 @@ def tryStmt (env : Env) (sh : Shape) (n : Nat) : GC (List Stmt) := do
     else pure ([], caught)
   let handles (v : Var) := showsEnd v.ty && MojoGrimoire.Parse.Stmt.blockMisuses v.name handler
   modify fun c' => { c' with vars := normal.map fun v => { v with stays := v.stays || handles v } }
+  -- A use of a view is one of its list.
+  let viewed (v : Var) := (viewsOf { vars := caught } v.name).any fun w => handles { v with name := w.name }
+  modify fun c' => { c' with vars := c'.vars.map fun v => { v with stays := v.stays || viewed v } }
   let (other, vo) ← if hasElse then inBlock (genBlock env sh n) else pure ([], normal)
   let normal := restrict normal vo
   let mut after := if catches then merge normal (restrict caught vh) else normal
