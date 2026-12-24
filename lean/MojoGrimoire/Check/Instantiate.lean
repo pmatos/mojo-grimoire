@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.Program
-import MojoGrimoire.Check.FirstError
+import MojoGrimoire.Check.Rounds
 import MojoGrimoire.Elab.Program
 import MojoGrimoire.Check.SplitParts
 import MojoGrimoire.Check.ForeignKinds
@@ -260,20 +260,21 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let no ← instBlock prog fd b
       endScope prog before.vars.length
       return no
+    let cases := c == casesHead
     let guard := guardedHead c
     let catches := c == .call "$try" []
-    let test ← if guard then pure none else instCond prog fd c
+    let test ← if guard || cases then pure none else instCond prog fd c
     let before ← get
     let optional := catches && leavingBody a
     if catches then modify fun s => { s with raises := true }
     if catches then modify fun s => { s with tries := { depth := before.vars.length, cleanup := false } :: s.tries }
     let dead : InstExits := { fallsThrough := false }
     let yes ← if test == some false then pure dead else instBlock prog fd a
-    leaveEdge
+    leaveEdge prog
     endScope prog before.vars.length
     let afterYes ← get
     if catches then modify fun s => { s with tries := s.tries.drop 1 }
-    if optional && !(afterYes.tries.head?.any (·.raised.isSome)) then
+    if optional && !(afterYes.tries.head?.any fun c => !c.raised.isEmpty || c.phantom) then
       modify fun s => { s with raises := before.raises }
       return yes
     if guard && !catches then
@@ -282,7 +283,7 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let own := if c == .call "$finally" [] then [] else afterYes.tries.take 1
       modify fun s => { s with tries := s.tries.drop own.length }
       let no ← instBlock prog fd b
-      leaveEdge
+      leaveEdge prog
       modify fun s => { s with tries := own ++ s.tries }
       endScope prog before.vars.length
       return { fallsThrough := yes.fallsThrough && no.fallsThrough
@@ -307,7 +308,8 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
     for site in withDropStmt s do
       checkSimple prog fd site
       instStmtTemps prog fd site
-    if s matches .ret _ | .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..) then
+    if s matches .ret _ | .expr (.call "$raise" _) | .expr (.withDrops (.call "$raise" _) ..)
+        | .expr (.call "$throw" _) | .expr (.withDrops (.call "$throw" _) ..) then
       instReturnDrops prog
       return { fallsThrough := false }
     return {}
@@ -318,7 +320,7 @@ error of the body itself. -/
 def instBody (prog : Program) (resolved : List Name) (fd : FunDecl) :
     Except CheckError (List InstEvent) := do
   let (_, last) ← (instBlock prog fd fd.body).run
-    { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises }
+    { vars := bodyStates prog fd ++ openStates prog fd, live := true, stale := [], changes := .empty, phase := .inst, resolved, raises := fd.raises.written }
   pure last.events
 
 /-- Instantiates only the bodies called from `main` or from an exported
@@ -327,6 +329,7 @@ and derived field comparisons. Then no function that is always inlined may
 call itself (`checkInlining`), and what the calls of C functions pass comes
 last (`checkForeign`). -/
 def checkInstBodies (decls ir : Program) (_strict : Bool) : Except Rejection Unit := do
+  let ir := ir.indexed
   let resolved := resolvedInOrder ir
   let declared := (sourceBodies ir).map fun (w, fd) => (w, Thunk.mk fun _ => instBody ir resolved fd)
   let bodies := declared ++ synthesizedDestructors decls ++ derivedEqualities decls
@@ -368,40 +371,24 @@ ADR-2026-11-21-1941). -/
 def checkProgramAs (prog : Program) (strict : Bool) : Except Rejection Unit :=
   checkTiers prog (Thunk.mk fun _ => elabProgram prog) strict
 
-/-- Rejects a program that the checker accepts, and that holds a constant
-test that makes code dead (`programFolds`, #346), at its first test of an
-`Int` or a list, as `typeMismatch`: its bodies are checked again in the
-type phase with such a test rejected (`State.folds`), from the structs
-that the declarations resolve in their order (`resolved`), found once for
-them all (#880). -/
-def checkFolded (prog : Program) (resolved : List Name := resolvedInOrder prog) :
-    Except Rejection Unit :=
-  for (w, fd) in sourceBodies prog do
-    let _ ← (checkBody prog false .type .ends fd true (resolved := resolved)).mapError (⟨w, ·⟩)
-
-/-- Checks the given terms, and rejects a program that holds a constant
-test that makes code dead at its first test of an `Int` or a list
-(`checkFolded`). -/
-def checkWithBodies (terms : Program) (bodies : Thunk Program) : Except Rejection Unit := do
-  checkTiers terms bodies false
-  if programFolds terms then checkFolded terms
-
-/-- Checks a program: the type, flow and instantiation tiers, then the
-folding pass of a program whose constant test makes code dead. A temporary
+/-- Checks a program: the type, flow and instantiation tiers. A temporary
 origin argument in a place's index is named and destroyed where the
 compiler destroys it (#377). -/
 def checkProgram (prog : Program) : Except Rejection Unit :=
-  checkWithBodies prog (Thunk.mk fun _ => elabProgram prog)
+  checkTiers prog (Thunk.mk fun _ => elabProgram prog) false
 
 /-- Checks source terms and returns the same elaboration used by the
 instantiation pass. Rejection in the type or flow phase needs no elaboration. -/
 def checkedElaboration (prog : Program) : Except Rejection Program :=
+  let prog := prog.indexed
   let bodies := Thunk.mk fun _ => elabProgram prog
-  (checkWithBodies prog bodies).map fun _ => bodies.get
+  (checkTiers prog bodies false).map fun _ => bodies.get
 
 /-- The checked pipeline has the existing source verdict and supplies its
 elaboration on success. -/
 theorem checkedElaboration_eq (prog : Program) :
-    checkedElaboration prog = (checkProgram prog).map (fun _ => elabProgram prog) := rfl
+    checkedElaboration prog = (checkProgram prog).map (fun _ => elabProgram prog) := by
+  simp only [checkedElaboration, Program.indexed_eq]
+  rfl
 
 end MojoGrimoire.Check

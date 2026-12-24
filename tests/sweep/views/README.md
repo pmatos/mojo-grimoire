@@ -214,6 +214,7 @@ copy and `M` can only move.
   `l`, an array `a` and a view `s`, each of three elements.
 - `lf_`, `qd_`: lifetimes; `iv_`, `hu_`, `vm_`: invalidation; `ex_`, `al_`,
   `qi_`: aliasing; `mt_`: what can be changed, and views as parameters.
+- `fr_`: references and views in a `for ref` loop over the same list.
 - `li_`: list literals where a view is expected, with the functions that
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
@@ -221,9 +222,9 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 880 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 893 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 806 of them. The other 74
+each result. The model has the rule: it agrees on 825 of them. The other 68
 are in the two folders' `behind.json` under #1225. They wait for:
 
 - structs with several getters
@@ -240,4 +241,7 @@ are in the two folders' `behind.json` under #1225. They wait for:
 - a literal passed as a view, an element of which a later argument changes
   or moves (`li_late*`);
 - a list or a tuple of views;
+- a new value for the element of a `for ref` loop, by an assignment, `+=`, a
+  `mut` parameter or a method, which ends every other reference into the list
+  (`fr_*`, found by generated programs);
 - `reversed`, `enumerate`, `sort`, `swap`, `max` and `repr`.

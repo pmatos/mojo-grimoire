@@ -76,6 +76,15 @@ before those that its type parameters bring. -/
 def withOrigins (x : Name) (os : List HeldOrigin) : Name :=
   heldName (heldStruct x) (os ++ (heldParts x).2.drop os.length)
 
+/-- The copy of the struct `s` that is `Self` in the scope `sc`, when the origins
+`os` are those of `Self` there: the type of a receiver and `Self` name it with
+no other argument (#1822). -/
+def ownCopy? (st : State) (sc : Scope) (s : Name) (os : List HeldOrigin) : Option Name := do
+  let .type (.struct x) ← sc.names.lookup "Self" | none
+  let (b, _) ← st.structs.lookup (heldStruct x)
+  guard (b == s && os.all fun (_, o) => o.places.any fun p => (originName? p.root).any (·.startsWith "Self."))
+  return x
+
 /-- What the parameter `m` of the struct is, in a value of the type `actual`. -/
 def State.settled (st : State) (actual : Name) (m : Meaning) : Meaning :=
   match m with

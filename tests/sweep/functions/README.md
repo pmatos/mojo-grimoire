@@ -147,6 +147,11 @@ by zero, `min` and `max` with a NaN, and `any` of a single value.
       `String`, `Bool` and numbers (`rp_t_llo`, `rp_t_lla`, `rp_t_lll`). For a
       struct of the program that is the name of the file, so this is not
       recorded.
+    - A dictionary writes `Dict[K, V]({k: v})` and a set
+      `Set[T, Hasher=…]({a, b})`, in the order in which they are walked. Inside
+      the name of another type both say how they hash, and the module that
+      declares this (`rp_dict`, `rp_set`, `rp_dict_dict`, `rp_list3`, in
+      [dict](../dict/README.md)).
 12. **A type in brackets.** `min`, `max`, `abs`, `divmod`, `swap`, `any`,
     `all` and `repr` take the one type of their arguments, as `abs[Int](3)`
     (`br_abs`, `br_divmod`, `br_swap`, `br_any`, `rp_br`), and empty brackets

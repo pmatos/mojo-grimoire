@@ -1,4 +1,6 @@
 import MojoGrimoire.Parse.Monad
+import MojoGrimoire.Check.PointerTypes
+import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Print.Type
 import MojoGrimoire.Core.Comptime
 
@@ -62,6 +64,21 @@ def closedBrackets : Nat → List Token → Option (List Tok × List Token)
     if depth == 0 then some ([t.tok], ts) else
       (closedBrackets depth ts).map fun (inner, rest) => (t.tok :: inner, rest)
 
+/-- The line of the first use of one of the generic functions and methods `fs`
+(`signatureKey`) among the tokens, `f[Optional[Int]]`, whose brackets hold the
+application of a type other than a list or an array. -/
+def appliedArgumentLine (fs : List Name) : List Token → Option Nat
+  | [] => none
+  | t :: ts =>
+    let applies (a b : Tok) : Bool := b == .sym "[" && match a with
+      | .ident n => n != "List" && n != "Array"
+      | _ => false
+    let found : Bool := match t.tok with
+      | .ident f => (fs.any fun k => (((k.splitOn "#").headD k).splitOn ".").getLast? == some f) && ts.head?.any (·.tok == .sym "[") &&
+        (closedBrackets 0 ts).any fun (inner, _) => (inner.zip (inner.drop 1)).any fun (a, b) => applies a b
+      | _ => false
+    if found then some t.line else appliedArgumentLine fs ts
+
 /-- An argument in brackets: the name of its parameter, if it is written,
 and the value or the type (`typeValue`). One left out is the name `_` or
 `*`. -/
@@ -107,7 +124,19 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 
 /-- The generic types of the library that a file names only once it imports
 them. -/
-def importedGenerics : List Name := ["Set", "DictEntry"]
+def importedGenerics : List Name := ["Set", "DictEntry", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
+  "LinkedList", "BinaryHeap", "BitSet", "Atomic"] ++ importedOwners
+
+/-- The generic types that the parser reads applied to type arguments
+(`appliedTy`), beside `List` and `Array`. -/
+def appliedGenerics : List Name := ["Tuple", "Optional", "Dict"]
+
+/-- Whether `s` is such a type where the parser stands: also one of
+`libraryGenerics` in the library's own text. -/
+def appliesHere (s : Name) : P Bool := do
+  let st ← get
+  pure (if importedGenerics.contains s then st.imports.contains s
+    else appliedGenerics.contains s || (st.library && (libraryArity s).isSome))
 
 /-- What the name `s` before brackets begins the text of. In a file that does
 not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which
@@ -132,9 +161,10 @@ def appliesIn (g : Name) (s : String) : Bool :=
 
 /-- Where the reading of the text `s` of a name begins, whose tokens are
 `toks`: the names that the file of the text imports are those that the text
-applies as such (`ownName`). -/
+applies as such (`ownName`), and the types of C (#2086). -/
 def textState (s : String) (toks : List Token) : PState :=
-  { toks, lines := [], bodies := [], imports := importedGenerics.filter (appliesIn · s) }
+  let names := importedGenerics ++ foreignTextName :: opaqueNames.map (·.1)
+  { toks, lines := [], bodies := [], imports := names.filter (appliesIn · s) }
 
 /-- Reads brackets with arguments, from their `[`, and gives their text. The
 arguments are read with `value` and `type` too, so that brackets that hold
@@ -147,6 +177,48 @@ def bracketText (value : P Expr) (type : P Ty) (fuel : Nat) : P String := do
   let some (inner, _) := closedBrackets 0 st.toks | fail "expected `]`"
   pure (spell none (← spelledNames inner))
 
+/-- The word of the language that gives the type of an expression (#1946). -/
+def typeOfWord : Name := "type_of"
+
+/-- Whether `x` is the text of `type_of(…)` (`typeOfText`), with whatever
+follows it. -/
+def isTypeOf (x : Name) : Bool := x.startsWith (typeOfWord ++ "(")
+
+/-- Reads the expressions in the parentheses of `type_of(…)`, up to its `)`. A
+type stands there as a value (`typeValue`). -/
+def typeOfArgs (value : P Expr) (type : P Ty) : Nat → P (List Expr)
+  | 0 => fail "too many arguments"
+  | n + 1 => do
+    if ← acceptSym ")" then return []
+    let st ← get
+    let ends := do pure ((← peek).any fun t => t == .sym ")" || t == .sym ",")
+    let read : P Expr := do
+      let e ← value
+      unless ← ends do fail "expected `)`"
+      pure e
+    let e ← match read.run st with
+      | .ok (e, st) => do set st; pure e
+      | .error why => match type.run st with
+        | .ok (t, st) => do set st; pure (typeValue t)
+        | .error _ => throw why
+    if ← acceptSym "," then return e :: (← typeOfArgs value type n)
+    expectSym ")"
+    return [e]
+
+/-- Reads `type_of(…)` from its first word, and gives its text: a type is
+named by it until the pass over compile-time code finds the type
+(`MojoGrimoire.Comptime.typeOfMeaning`). -/
+def typeOfText (value : P Expr) (type : P Ty) (fuel : Nat) : P Name := do
+  let _ ← next
+  let st ← get
+  expectSym "("
+  let _ ← typeOfArgs value type fuel
+  let some (inner, _) := closedBrackets 0 st.toks | fail "expected `)`"
+  pure (typeOfWord ++ spell none inner)
+
+/-- Whether `type_of(` comes next. -/
+def atTypeOf : P Bool := do pure ((← peek) == some (.ident typeOfWord) && (← peek2) == some (.sym "("))
+
 /-- Reads the brackets after the name of a type, and the members after it,
 such as `.T`, if there are any, and gives their text. -/
 def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
@@ -158,7 +230,12 @@ def typeSuffix (value : P Expr) (type : P Ty) : Nat → P String
     if ← acceptSym "." then
       let some (.ident x) ← peek | fail "expected a name"
       let _ ← next
-      return "." ++ x ++ (← typeSuffix value type n)
+      -- A list of types is what a call gives: `reflect[T].field_types()[0]`.
+      let called := (← peek) == some (.sym "(") && (← peek2) == some (.sym ")") && (← peek3) == some (.sym "[")
+      if called then
+        expectSym "("
+        expectSym ")"
+      return "." ++ x ++ (if called then "()" else "") ++ (← typeSuffix value type n)
     return ""
 
 /-- Whether a call follows the brackets that the tokens `ts` start with. -/
@@ -176,7 +253,7 @@ def atUnitIndex : P Bool := do
 arguments of a declaration with parameters and no index of a value: several
 of them, a type that is no value, one with the name of its parameter, or
 none before the arguments of a call, `f[](x)`, or those of an operation on
-vectors, `v.slice[4]()` (`vectorParameters`). The name of a unit, as in
+vectors or on variants, `v.slice[4]()` (`vectorParameters`, `laneMoves`, `variantMethods`). The name of a unit, as in
 `p.name[byte=0:2]`, is that of an index of a text (#1820). `index` reads an
 index. -/
 def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
@@ -185,9 +262,12 @@ def appliedPlace (index value : P Expr) (type : P Ty) (fuel : Nat) (p : Place) :
   let named (x : Name) : P (Option Name) := do
     if st.locals.contains x || !(← atSym "[") then return none
     let empty := (st.toks.drop 1).map (·.tok) |>.take 2 |> (· == [.sym "]", .sym "("])
-    let operation := vectorParameters.contains x && called st.toks
+    let operation := ((vectorParameters ++ laneMoves).contains x || st.imports.contains "Variant" && (variantMethods.lookup x).isSome ||
+      (["StaticTuple", "Index", "IndexList"].any st.imports.contains) && x == "get") && called st.toks
     let ordinary : Bool := !empty && !operation && match index.run { st with toks := st.toks.drop 1 } with
-      | .ok (_, st') => st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
+      -- A type is the index of a variant, but not before the arguments of a call.
+      | .ok (e, st') => !(e matches .call "$type" _ && called st.toks) &&
+        st'.toks.head?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
       | .error _ => st.toks[1]?.any fun t => t.tok == .sym "]" || t.tok == .sym ":"
     if ordinary || (← atUnitIndex) then return none
     return some ((← ownName x) ++ (← bracketText value type fuel))

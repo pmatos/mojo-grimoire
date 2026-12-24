@@ -74,7 +74,7 @@ theorem place (p : Program) (q : Place) (s t : State) (same : s.vars = t.vars) :
     rcases place p u s t same with ⟨ty,hs,ht⟩ | ⟨err,hs,ht⟩
     · simp only [StateT.run_bind,hs,ht]
       dsimp only [bind,Except.bind]
-      cases indexedOf ty
+      cases elementOf p ty
       · exact .inr ⟨_,rfl,rfl⟩
       · exact .inl ⟨_,rfl,rfl⟩
     · rw [StateT.run_bind,StateT.run_bind,hs,ht]; exact .inr ⟨_,rfl,rfl⟩
@@ -131,7 +131,7 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
         · rename_i recv
           split
           · let resolve := if result matches .listIter .. then iteratorOrigins else resolvePlace
-            exact Stable.read (fun v => do pure (some (namedParts os recv.name (resolve v target) ++ rest, passOnAs os recv (← m q) && mr)))
+            exact Stable.read (fun v => do pure (some (namedParts os recv.name (resolve v target) ++ rest, receiverPassesOn os recv (← m q) && mr)))
               fun _ => (hm _).bind fun _ => .ret _
           · exact .ret _
         · exact .ret _

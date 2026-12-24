@@ -46,10 +46,18 @@ def Located.element (l : Located) : Option Located :=
   | .listIter t _ => some { l with ty := t }
   | _ => none
 
+/-- What a view of the place `l` shows: its elements, or the bytes of a text. -/
+def Located.shown (l : Located) : Located :=
+  if l.ty == .string then l.below .element (.num (.int .uint8)) else l.element.getD l
+
+/-- The place `l`, or, for an owner that shares its value with nothing (`ownsAlone`),
+the element of it that the owner's methods lead to. -/
+def Located.owned (l : Located) : Located := if ownsAlone l.ty then l.below .element l.ty else l
+
 /-- The value that the place `l` holds when it is an optional value
-(`referent`), and `l` itself for any other type. -/
+(`referent`), and `l.owned` for any other type. -/
 def Located.held (prog : Program) (l : Located) : Located :=
-  if !isOptionalTy l.ty then l else
+  if !isOptionalTy l.ty then l.owned else
   ((do
     let t ← (fieldOf prog l.ty heldField).toOption
     (l.below (.field heldField) t).element) : Option Located).getD l
@@ -83,8 +91,11 @@ def referred (sig : Signature) (os : List OriginPart) (passed : List PassedOrigi
     return ⟨t, .of (ps.map fun q => { q with steps := q.steps ++ o.bare.steps }),
       if o.canChange? == some false then .reading else k⟩
   match os.filterMap located with
-  | [] => none
-  | l :: ls => some (ls.foldl .join l)
+  | [] => if (originRoots os).any untrackedResults.contains then
+      some ⟨t, .untracked, if readsUntracked (originRoots os) then .reading else .changing⟩ else none
+  | l :: ls =>
+    let l := ls.foldl .join l
+    some (if (originRoots os).contains sharedOrigin then { l with kind := .changing } else l)
 
 /-- The view of the type `t` that an operation on the text `a` gives: of the bytes of
 a `String`, or of what a view shows, and of memory that never ends when no
@@ -125,14 +136,17 @@ def exprAt (prog : Program) (env : OriginEnv) : Expr → Option Located
     let os ← sig.origin
     let passed := passedArgs prog env sig.params args
     if (stringOp f).isSome && isView sig.result then return ← passed.head?.map (·.viewed sig.result)
-    referred sig os passed
+    let l ← referred sig os passed
+    -- A view of a text shows its bytes, as one of a list shows its elements.
+    let whole := passed.any fun a => (originRoots os).contains a.name && a.ty == .string
+    return if isView sig.result && whole then l.below .element sig.result else l
   | .method p m args => do
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let os ← sig.origin
-    if isPointer l.ty && pointeeMethod m then return ← l.element
+    if isPointer l.ty && pointeeMethod m then return { (← l.element) with ty := sig.result }
     if isIterator sig.result then
-      let shown := if isView sig.result && !isIterator l.ty then l.element.getD l else l
+      let shown := if isView sig.result && !isIterator l.ty then l.shown else l
       return { shown with ty := sig.result, kind := if sig.result matches .listIter _ (.view .reading) then .reading else shown.kind }
     let self ← sig.self
     let given := l.held prog
@@ -153,7 +167,7 @@ def exprTyAt (prog : Program) (env : OriginEnv) : Expr → Option Ty
     let l ← placeAt prog env p
     let sig ← (methodSig prog l.ty m args.length).toOption
     let self ← sig.self
-    return substOrigins sig.allParams (⟨self.name, l.ty, l.origin.places, passedKind self.conv (some l)⟩ ::
+    return substOrigins sig.allParams (⟨self.name, l.ty, l.owned.origin.places, passedKind self.conv (some l)⟩ ::
       passedArgs prog env sig.params args) sig.result
   | .int _ => some .int
   | .num x => some (.num x.ty)
@@ -200,7 +214,7 @@ def Signature.settled (prog : Program) (env : OriginEnv) (sig : Signature) (self
     (args : List Expr) : Signature :=
   if !(holdsPointer sig.result || sig.params.any (holdsPointer ·.ty)) then sig else
   let recv := match sig.self, self.bind (placeAt prog env) with
-    | some s, some l => [⟨s.name, l.ty, l.origin.places, passedKind s.conv (some l)⟩]
+    | some s, some l => [⟨s.name, l.ty, l.owned.origin.places, passedKind s.conv (some l)⟩]
     | _, _ => []
   let passed := recv ++ passedArgs prog env sig.params args
   let subst := substOrigins sig.allParams passed

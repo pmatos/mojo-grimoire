@@ -14,11 +14,12 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse MojoGrimoire.Interp
 
 /-- What a run of a program of several files gives: its lines, the kind,
 the file and the line of an error of an import, the class of another
-rejection, or another way to end. -/
+rejection, the file and the line of a syntax error, or another way to end. -/
 private inductive Result where
   | prints (lines : List String)
   | linkError (kind : LinkErrorKind) (file : String) (line : Nat)
   | rejected (className : String)
+  | syntaxError (file : String) (line : Nat)
   | other
   deriving BEq
 
@@ -39,6 +40,7 @@ private def runFiles (fs : List (String × List String)) : Result :=
       | none => .rejected (CheckError.className r.error)
     match j.parse with
     | .error (.rejected r) => rejected r
+    | .error (.syntax e) => let (file, line) := j.place e.line; .syntaxError (showFile file) line
     | .error _ => .other
     | .ok prog => match run prog 100000 with
       | .finished out => .prints out
@@ -54,6 +56,19 @@ private def main (body : List String) : List String := "def main():" :: body.map
     ("p/__init__", []),
     ("p/m", f 1 ++ ["@fieldwise_init", "struct S:", "    var n: Int"])] == .prints ["1 3"]
 
+-- A docstring goes with its constant, needed or not, and a constant that a
+-- trait asks for is needed (`ds_both`, `ds_none_used`, `ds_trait`).
+private def documented : List String :=
+  ["    comptime A = 1", "    \"\"\"First.\"\"\"", "    comptime B = 2", "    \"\"\"Second.\"\"\""]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]), ("a", "struct P:" :: documented)] ==
+  .prints ["1"]
+#guard runFiles [("main", "from a import P" :: main ["print(P(3).x)"]),
+    ("a", ["@fieldwise_init", "struct P:", "    var x: Int"] ++ documented)] == .prints ["3"]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
+    ("a", ["trait T:", "    comptime A: Int", "    comptime B: Int", "struct P(T):"] ++ documented)] == .prints ["1"]
+#guard runFiles [("main", "from a import P" :: main ["print(P.A)"]),
+    ("a", "struct P:" :: documented ++ ["    \"\"\"Again.\"\"\""])] == .syntaxError "a.mojo" 6
+
 -- `import`, `import … as` and `import *` (`imp`, `imp_as`, `star`).
 #guard runFiles [("main", ["import a", "import p.m", "import p.m as x", "from b import *"] ++
       main ["print(a.f(), p.m.f(), x.f(), f())"]),
@@ -64,6 +79,11 @@ private def main (body : List String) : List String := "def main():" :: body.map
 #guard runFiles [("main", ["from a import g, S", "def f() -> Int:", "    return 1"] ++ main ["print(f(), g(), S(4))"]),
     ("a", f 2 ++ ["def g() -> Int:", "    return f()", "@fieldwise_init", "struct S(Writable):", "    var n: Int"])] ==
   .prints ["1 2 S(n=4)"]
+
+-- The name of a module is a value that `print` cannot write, that no
+-- subscript and no assignment takes (`names-values`, #1597).
+#guard [("print(a)", "notPrintable"), ("print(a[0])", "notAList"), ("a = 1", "immutablePlace")].all
+  fun (line, error) => runFiles [("main", "import a" :: main [line]), ("a", f 1)] == .rejected error
 
 -- A parameter and a variable hide an imported name; a member does not.
 #guard runFiles [("main", ["from a import f", "struct S:", "    var f: Int", "    def __init__(out self):",
@@ -194,5 +214,46 @@ private def noValue : List String := ["def g() -> Int:", "    var x: Int", "    
 #guard !importsFiles "from std.hash import Hasher\ndef main():\n    pass"
 #guard importsFiles "from std.hash import Hasher as H\ndef main():\n    pass"
 #guard importsFiles "def main():\n    import a"
+
+-- What the packages of the library have (`lib_has_*`, `lib_lacks_*`).
+#guard libraryHas ["std", "math"] "sqrt" == some true
+#guard libraryHas ["std", "math"] "nope" == some false
+#guard libraryHas ["std", "math", "math"] "sqrt" == none
+#guard isLibraryModule ["std", "bit"] && !isLibraryModule ["std", "nope"]
+#guard runFiles [("main", ["from std.bit import pop_count"] ++ main ["print(1)"])] == .prints ["1"]
+#guard runFiles [("main", ["from std.bit import nope"] ++ main ["print(1)"])] == .linkError .invalidImport "main.mojo" 1
+#guard runFiles [("main", ["from std.nope import x"] ++ main ["print(1)"])] == .linkError .invalidImport "main.mojo" 1
+#guard runFiles [("main", ["import std.math"] ++ main ["print(1)", "_ = std.math.nope"])] ==
+  .linkError .invalidImport "main.mojo" 4
+
+/-- The files of a program that imports `first` and then `second`. -/
+private def twoImports (first second : String) (body : List String) : List (String × List String) :=
+  [("main", [first, second] ++ main body), ("a", f 1), ("p/__init__", []), ("p/m", f 2), ("p/n", f 3),
+    ("q", ["import p.m as m"])]
+
+-- A module found inside a package takes the name from an imported function,
+-- and not from another such module; no other two may share it (`taken_*`).
+#guard runFiles (twoImports "from a import f" "from p import m as f" ["print(f.f())"]) == .prints ["2"]
+#guard runFiles (twoImports "from p import m as f" "from p import n as f" ["print(f.f())"]) == .prints ["2"]
+#guard runFiles (twoImports "from q import m as f" "from p import n as f" ["print(f.f())"]) == .prints ["3"]
+#guard runFiles (twoImports "from p import m as f" "from a import f" ["print(1)"]) ==
+  .linkError .invalidImport "main.mojo" 2
+#guard runFiles (twoImports "from a import f" "from q import m as f" ["print(1)"]) ==
+  .linkError .invalidImport "main.mojo" 2
+
+-- A syntax error in another file comes after those of the main file, where the
+-- declaration that has it is needed (`random_syntax_*`).
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)", "print(nosuch)"]), ("a", ["def f(x: Int):", "    print(1 +)"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)"]), ("a", ["def f(x: Int):", "    print(nosuch)", "    print(1 +)"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)"]), ("a", ["def f(x: Int):", "    print(1 +)", "    print(nosuch)"])] ==
+  .syntaxError "a.mojo" 2
+#guard runFiles [("main", ["from a import f"] ++ main ["print(1 +)"]), ("a", ["def f(x: Nope):", "    pass"])] ==
+  .rejected "unknownVariable"
+#guard runFiles [("main", ["from a import f", "struct S:", "    def m(self):", "        print(1 +)"] ++ main ["f(1)"]),
+    ("a", ["def f(x: Int):", "    print(nosuch)"])] == .syntaxError "main.mojo" 4
+#guard runFiles [("main", ["from a import f"] ++ main ["f(1)"]), ("a", ["def f(x: Int):", "    pass", "def g():", "    print(1 +)"])] ==
+  .prints []
 
 end MojoGrimoireTest.Driver.Files

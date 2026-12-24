@@ -21,7 +21,7 @@ private def b : Place := .field x "b"
 private def sl : Slots := { slotsOf [] [a, b] [] with aliases := [("y", [x]), ("x", [y])] }
 private def unbound : Slots := { sl with aliases := [] }
 private def write (p : Place) : Stmt := .assign p (.call "C" [])
-private def branches (yes no : List Stmt) : Stmt := .ifElse (.bool true) yes no
+private def branches (yes no : List Stmt) (c : Expr := .place (.var "c")) : Stmt := .ifElse c yes no
 
 -- A reference masks a whole write and both parts, preserving an inherited
 -- write to one part. The query visits two writes and two bindings,
@@ -56,6 +56,9 @@ private def one := branches [.ret none, write a] [write x]
 -- in addition to visiting that candidate. Five statements, six copies
 -- (four in the arms and two at the join), two candidates and three probes.
 #guard (OpenMust.block (slotsOf [] [] []) [branches [write x, write y] [write y, write x]]).work == 16
+
+-- An `if` that is always taken writes what its first arm writes.
+#guard ((OpenMust.block unbound [branches [write a] [write x] (.bool true)]).value.retain unbound [] [x] [a, b]).value == [b]
 
 /-- Count the scan of the suffix in the old join and the second scan
 when an overlap requires filtering, including all membership probes. -/

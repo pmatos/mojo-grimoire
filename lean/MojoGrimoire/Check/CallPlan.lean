@@ -92,7 +92,7 @@ theorem Node.pass_eq (p : Node prog e) (fit : Fit) (f : Name) (prm : Param) (loa
 
 def Node.cons (p : Node prog e) (tail : Args prog args) : Args prog (e :: args) :=
   { origins := fun b os ps => match ps with
-      | [] => pure (some ([], true))
+      | [] => pure (some ([], !readsUntracked (originRoots os)))
       | prm :: prms => do
         let some (rest, m) ← tail.origins b os prms | pure none
         let part := namedParts os prm.name
@@ -237,7 +237,6 @@ def Node.unary {a : Expr} (op : UnOp) (arg : Node prog a) : Node prog (.unary op
         discard (typeArg prog a)
         literalArgs prog a true
       let ta ← arg.run (!op.isArithmetic) false none false id
-      if op == .not && builtinTested ta then rejectFolded
       checkedUnaryTy prog op a ta
     loc_eq := by intros; simp [locOfAs]
     run_eq := by intros; unfold checkExprAs; simp only [arg.run_eq] }

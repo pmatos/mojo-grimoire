@@ -67,6 +67,20 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
+/-- Where the errors of a statement go (#1918): `goal` is the type that the
+function around it raises, if it raises, `guarded` holds in the body of a `try`,
+whose handlers take them first, `exits` is the type of the errors that the
+manager of a `with` takes in an `__exit__`, in the scope before the body, and
+`caught` is the variable that holds the error of the innermost handler, with its
+type. An error is `allowed` where the function raises or a `try` stands around
+the statement. -/
+structure ErrorScope where
+  goal : Option Ty := none
+  guarded : Bool := false
+  exits : Option Ty := none
+  allowed : Bool := false
+  caught : Option (Name × Ty) := none
+
 /-- The types of the variables in scope, innermost first, the variables
 that may not change: loop counters, `read` and `ref` parameters, and `ref` bindings that
 may not change what they point to, the `read` parameters among them, and the structs that the declarations
@@ -85,10 +99,10 @@ structure TyEnv where
   /-- Only the walk for excluded constructs marks the result of a
   malformed range call. Ordinary inference gives the call no type. -/
   invalidRange : Option Ty := none
-  /-- Whether the function may raise, and whether a `try` around the
-  statement takes its errors (#1821). -/
-  raises : Bool := false
-  guarded : Bool := false
+  errors : ErrorScope := {}
+  /-- What the names of the pattern of the case around the statement stand
+  for (#1810). -/
+  parts : List Part := []
 
 /-- The type of the variable `x`. -/
 def TyEnv.lookup (env : TyEnv) (x : Name) : Option Ty := env.vars.lookup x
@@ -175,7 +189,7 @@ def TyEnv.mutableAt (prog : Program) (env : TyEnv) : Expr → Bool
     if let some (_, k, _) := t.bind pointerTy? then pointeeMethod m && k == .changing else
     match t.bind fun t => (methodSig prog t m args.length).toOption with
     | some ⟨self, prms, _, some os@(_ :: _), _⟩ =>
-      (self.all fun s => !(originRoots os).contains s.name || s.conv == .mutable ||
+      (self.all fun s => (originRoots os).contains sharedOrigin || !(originRoots os).contains s.name || s.conv == .mutable ||
         (s.conv == .ref && env.freePlace prog p)) && env.mutableArgs prog (originRoots os) prms args
     | _ => false
   | _ => false
@@ -185,9 +199,9 @@ into the parameters `os` points to. -/
 def TyEnv.mutableArgs (prog : Program) (env : TyEnv) (os : List Name) :
     List Param → List Expr → Bool
   | prm :: prms, a :: as =>
-    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && env.mutableAt prog a))
+    (!os.contains prm.name || prm.conv == .mutable || (prm.conv == .ref && prm.name != fixedParam && env.mutableAt prog a))
       && env.mutableArgs prog os prms as
-  | _, _ => true
+  | _, _ => !readsUntracked os
 end
 
 /-- Whether the operand `e` may be passed to the parameter `prm` with its
@@ -285,9 +299,9 @@ def toBool (prog : Program) (e : Expr) (t : Option Ty) : Expr :=
 /-- A call without a signature may have the type of a declared
 struct or the built-in result of `Error`, `String`, `len` or `print`.
 Keep a declared type even when construction fails. -/
-def unsignedResult (prog : Program) (f : Name) : Option Ty :=
+def unsignedResult (prog : Program) (f : Name) (args : List Expr) : Option Ty :=
   if (calleeStruct prog f).isSome then some (.struct f)
-  else if f == "Error" || f == "$caught" then some (errorTy prog)
+  else if f == "Error" || f == "$caught" then some ((operandTypes args).head?.getD (errorTy prog))
   else if f == "String" then some .string
   else if f == "len" then some .int
   else if f == "print" then some .noneType

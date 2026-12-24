@@ -1,9 +1,11 @@
 import MojoGrimoire.Parse.BareTypes
 import MojoGrimoire.Parse.InferExpr
+import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
 import MojoGrimoire.Parse.StandingLiterals
 import MojoGrimoire.Parse.RefValues
+import MojoGrimoire.Parse.TextLoops
 
 /-!
 Type inference for a statement that holds no block: the type of a variable
@@ -44,7 +46,7 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The variable that holds a value of which the compile-time pass asks the
 type (`MojoGrimoire.Comptime.typeWhere`). -/
-def valueName : Name := "$value"
+def askedVariable : Name := "$value"
 
 /-- Infers inside the expression `e`, expected to have the type `exp`, that
 a `ref` binds or a function that returns a reference returns. A subscript
@@ -102,7 +104,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.decl "_" t (init.map fun e =>
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
-    let (t, init) := bareDecl prog (inferExpr prog env .unknown) (resolveOrigins prog env.located (env.collectionType prog false t)) init
+    let written := resolveOrigins prog env.located (env.collectionType prog false t)
+    let (t, init) := bareDecl prog (inferExpr prog env .unknown) written init
     let bare := t == .struct "Optional" && builtinName prog "Optional"
     let t := match t with
       | .struct s => ((pointerNames.lookup s).filter fun _ => builtinName prog s).elim t
@@ -117,8 +120,8 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
-      if borrowedIterator t' && x != valueName then
-        let e := iteratorOrigin false e
+      if (borrowedIterator t' || isView t' && !(e matches .place _)) && x != askedVariable then
+        let e := if isView t' && !borrowedIterator t' then e else iteratorOrigin false e
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
         (.refDecl x e, TyEnv.locate prog { env.push x t' with fixed } (.refDecl x e))
@@ -220,14 +223,14 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     let (e', _) := inferExpr prog env .unknown e
     match e' with
     | .method _ m _ => if m == arrayGetName then (.discard e', env) else (.expr e', env)
-    | _ => (.expr (writtenSetter prog env e'), env)
+    | _ => (.expr (writtenSetter prog env (unkeptPieces e')), env)
   | .discard (.call "print" args) =>
     match inferPrint prog env args with
     | .expr e => (.discard e, env)
     | s => (s, env)
   | .discard e =>
     let (a, t) := inferExpr prog env .unknown e
-    (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer a), env)
+    (.discard (if t.any borrowedIterator then iteratorOrigin true a else borrowedTransfer (unkeptPieces a)), env)
   | .print args => (inferPrint prog env args, env)
   | .ret value =>
     (.ret (value.map fun e =>

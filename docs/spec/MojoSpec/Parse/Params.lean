@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
+:::readable MojoGrimoire.Parse.conv MojoGrimoire.Parse.paramName MojoGrimoire.Parse.params MojoGrimoire.Parse.originNames
 *Definition: parameters.*
 $$`\begin{array}{lcl}
-\mathit{param} & ::= & \mathit{conv}^?~x~(:~\mathit{type})^?~(=~e)^? \\
+\mathit{param} & ::= & \mathit{conv}^?~{*}^?~x~(:~\mathit{type})^?~(=~e)^? \\
 \mathit{conv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \mid \mathsf{ref}~([\mathit{origin}^+])^? \mid \mathsf{out} \mid \mathsf{deinit}
 \end{array}`
 
@@ -30,6 +30,10 @@ A parameter may have a default value
 $`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
 too; the program records the values with the function. The parameters of a
 `lambda` may leave out their types.
+`*xs: T` takes any number of arguments. A list of parameters has one `*` at most,
+alone or before a name, and only keyword arguments fill the parameters after it.
+`*xs` has no default value, is not `self`, and is `imm`, `mut` or `var`: `ref *xs`
+and `out *xs` are syntax errors.
 :::
 
 :::readable MojoGrimoire.Parse.refConv
@@ -47,13 +51,16 @@ or end with `*`.
 :::
 
 ```pins
-MojoGrimoire.Parse.refConv 10046207471975969466
+MojoGrimoire.Parse.conv 1486768932477380311
 
-MojoGrimoire.Parse.conv 12668797923672966700
+MojoGrimoire.Parse.params 2882910905920680256
 
-MojoGrimoire.Parse.params 9188331400229677978
+MojoGrimoire.Parse.refConv 15125306067078703035
 
-MojoGrimoire.Parse.originNames 1063137056581222404
+
+MojoGrimoire.Parse.originNames 13566624076364807269
 
 MojoGrimoire.Parse.marker 7921185387501102432
+
+MojoGrimoire.Parse.paramName 11737151778689127474
 ```

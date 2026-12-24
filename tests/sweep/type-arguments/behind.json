@@ -1,13 +1,7 @@
 {
   "note": "Probes of tests/sweep/type-arguments/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "type-arguments/f_h_eq_p_expl": 1946,
-    "type-arguments/f_h_eq_s_expl": 1946,
     "type-arguments/f_h_mut_s": 1822,
-    "type-arguments/f_h_two_p_expl": 1946,
-    "type-arguments/f_h_two_s_expl": 1946,
-    "type-arguments/f_h_two_v_expl": 1946,
-    "type-arguments/f_h_two_w_expl": 1946,
     "type-arguments/m_asg_s": 1822,
     "type-arguments/m_asg_t": 1822,
     "type-arguments/m_exp_6": 1822,
@@ -30,9 +24,7 @@
     "type-arguments/s_par_p": 1822,
     "type-arguments/s_par_s": 1822,
     "type-arguments/s_par_v": 1822,
-    "type-arguments/s_st_p": 1946,
     "type-arguments/s_st_s": 1946,
-    "type-arguments/s_st_v": 1946,
     "type-arguments/s_sx_s": 1822,
     "type-arguments/s_sy_s": 1822
   }

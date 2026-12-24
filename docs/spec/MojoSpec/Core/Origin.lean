@@ -50,6 +50,15 @@ to a place is no part of the place. Two origins name the same place when their
 variables and their paths are the same, whatever they say of changes.
 :::
 
+:::readable MojoGrimoire.Core.untrackedResults MojoGrimoire.Core.sharedOrigin MojoGrimoire.Core.readsUntracked
+*Definition: results with an untracked origin.* A function with the result
+`-> ref[MutUntrackedOrigin] T` gives a reference that may change its target, and
+one with `-> ref[ImmUntrackedOrigin] T` a reference that only reads. The
+reference keeps no variable alive. The value of an `ArcPointer` has an origin that
+no program can write: a reference to it may change it, also through an owner
+that is only read.
+:::
+
 :::readable MojoGrimoire.Core.OriginPart.within
 *Definition: a place within another.* A place is within itself, and a field is
 within the value that holds it. An element of a list is not within the list,
@@ -77,13 +86,16 @@ untracked origin adds no place.
 :::
 
 ```pins
+MojoGrimoire.Core.sharedOrigin 13061852760326365911
+
+MojoGrimoire.Core.OriginStep 7562854415361761873
+
 MojoGrimoire.Core.originRoots 8103913034186189651
 
 MojoGrimoire.Core.OriginPart.bare 12522660784760601060
 
 MojoGrimoire.Core.OriginPart.canChange? 9173197553304299761
 
-MojoGrimoire.Core.OriginStep 7562854415361761873
 
 MojoGrimoire.Core.OriginPart 15714029345098818717
 
@@ -116,4 +128,8 @@ MojoGrimoire.Core.PointerKind.join 6246020359991026375
 MojoGrimoire.Core.PointerKind.join.insert 10820318845087569662
 
 MojoGrimoire.Core.PointerOrigin.join 3561543175849544154
+
+MojoGrimoire.Core.untrackedResults 1151407391860701247
+
+MojoGrimoire.Core.readsUntracked 3378537165149793701
 ```

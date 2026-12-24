@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.InferUnpack
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.Templates
 
 /-!
 Type inference for one statement that holds no block, where it stands in
@@ -20,6 +21,9 @@ structure BodyScope where
   prog : Program
   result : Ty
   out : Option Name
+  /-- Whether the places that the statement at hand, a pattern, assigns to
+  keep their indices already (`keptTargets`). -/
+  kept : Bool := false
 
 /-- The place `p[i]` of a pointer that the place written lies in, and how the
 written place lies in it. -/
@@ -94,10 +98,11 @@ def bindWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) : Option 
     (bindTargets prog result env s).map fun (ss, final) => (ss.dropLast ++ value :: ss.getLast?.toList, final)
 
 /-- `inferUnpack`, or what the write `s` to a slice stands for
-(`sliceWrite`), or `bindWrites`, when `s` is one of these. -/
-def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) :
+(`sliceWrite`), or `bindWrites`, when `s` is one of these; `kept` as in
+`BodyScope`. -/
+def inferWrites (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : List Stmt) (kept : Bool) :
     Option (List Stmt × TyEnv) :=
-  inferUnpack prog result env s rest <|>
+  inferUnpack prog result env s rest kept <|>
   match sliceWrite prog env (inferExpr prog env .unknown) s with
   | some s => bindWrites prog result env s <|>
     let (s', env') := inferSimpleStmt prog result env s
@@ -135,8 +140,10 @@ def BodyScope.inferLine (sc : BodyScope) (env : TyEnv) (s : Stmt) (rest : List S
   match s with
   | .ret (some e) => (sc.returned env e, env)
   | s =>
-    match inferWrites sc.prog sc.result env s rest with
-    | some r => r
-    | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
+    let simple (env : TyEnv) (s : Stmt) :=
+      match inferWrites sc.prog sc.result env s rest sc.kept with
+      | some r => r
+      | none => let (s', env') := inferSimpleStmt sc.prog sc.result env s; ([s'], env')
+    (env.templateLines sc.prog simple s).getD (simple env s)
 
 end MojoGrimoire.Parse

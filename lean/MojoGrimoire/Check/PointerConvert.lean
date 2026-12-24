@@ -80,6 +80,7 @@ def fillPointer (t u : Ty) : Ty :=
   match pointerTy? t, pointerTy? u with
   | some (a, k, .open), some (b, l, o) =>
     pointerOf (if a == .unknown then b else a) (if k == .inferred then l else k) o
+  | some (.unknown, k, o), some (b, l, _) => pointerOf b (if k == .inferred then l else k) o
   | none, none => match t, u with
     | .struct s, .struct v =>
       let (b, os) := heldParts s
@@ -121,7 +122,7 @@ writing `t` before it: a conversion that may widen the origin and give up
 changing at once. -/
 def pointerGiven (t u : Ty) : Bool :=
   match pointerTy? t, pointerTy? u with
-  | some (a, k, o), some (b, l, q) => a == b && originWithin q o && k.join l == k
+  | some (a, k, o), some (b, l, q) => (a == b || b == .unknown) && originWithin q o && k.join l == k
   | none, none => match t, u with
     | .struct s, .struct v => heldStruct s == heldStruct v && ((heldParts s).2.zip (heldParts v).2).all
       fun ((k, o), (l, q)) => q == .open || originWithin q o && k.join l == k
@@ -144,6 +145,31 @@ def pointerConverts (actual expected : Ty) : Bool :=
       ((heldParts s).2.zip (heldParts u).2).all fun ((k, a), (l, b)) => k == l && originWithin a b
     | _, _ => false
   | _, _ => false
+
+/-- How many conversions a pointer of type `actual` needs to be passed for a
+parameter of the pointer type `expected`, when it can be. An origin that the
+call gives, or that names another parameter, fits any origin. -/
+def pointerCost (actual expected : Ty) : Option Nat :=
+  match pointerTy? actual, pointerTy? expected with
+  | some (t, k, a), some (u, l, b) =>
+    if b matches .open | .parts _ then
+      if t != u then none
+      else match l with
+        | .changing => if k == .changing then some 0 else none
+        | .reading => some (if k == .reading then 0 else 1)
+        | _ => some 0
+    else if actual == expected then some 0
+    else if t == u && originConverts k a l b then some 1
+    else none
+  | _, _ => none
+
+/-- What a call gives for the pointers in the types `ts` of its parameters:
+each origin that they leave open, and whether a pointer may change its target
+where they leave that open too. -/
+def pointerBindings (ts : List Ty) : Nat :=
+  let opened := (ts.flatMap pointedParts).filterMap fun (k, p) =>
+    if isOpenRoot p.root then some (p.root, k matches .same _) else none
+  (opened.map (·.1)).eraseDups.length + ((opened.filter (·.2)).map (·.1)).eraseDups.length
 
 /-- Whether the error of a pointer that does not convert is a type mismatch:
 the target may change what it points to, or neither origin names a place. -/

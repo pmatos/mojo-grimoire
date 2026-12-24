@@ -32,7 +32,7 @@ where
     | .bool _ => pure (some .bool)
     | .str s => pure (some (.str s))
     | .place p | .copy p | .transfer p => do pure (some (← placeTy prog p))
-    | .callValue (.fn _ t _) _ _ => pure (if inArgument then some t else none)
+    | .callValue (.fn _ t effect) _ _ => pure (if inArgument || effect == .abiC then some t else none)
     | .call f args => do
       if (← findVar f).isSome then pure none
       else if inArgument && f == "print" && builtinPrint prog then pure (some .noneType)

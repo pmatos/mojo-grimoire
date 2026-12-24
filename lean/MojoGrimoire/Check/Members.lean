@@ -48,6 +48,20 @@ def fieldTy (sd : StructDecl) (f : Name) : Option Ty :=
 def findMethod (sd : StructDecl) (m : Name) : Option FunDecl :=
   sd.methods.find? (·.name == m)
 
+/-- Whether the operation at the top of `e` is a call that is declared to
+raise, where `tyOf` gives the type of a place. The place that it is assigned
+to takes the result once it is there. -/
+def raisesAtTop (prog : Program) (tyOf : Place → Option Ty) : Expr → Bool
+  | .withDrops e .. => raisesAtTop prog tyOf e
+  | .call f _ => match findFun prog f with
+    | some fd => fd.raises
+    | none => (calleeStruct prog f).any (·.init.any (·.raises))
+  | .callValue (.fn _ _ effect) _ _ => effect == .mayRaise
+  | .method p m _ => match tyOf p with
+    | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).any (·.raises)
+    | _ => false
+  | _ => false
+
 /-- The members that the struct `sd` has without declaring them: those that
 every struct has, and those that its traits give. -/
 def implicitMembers (sd : StructDecl) : List Name :=
@@ -74,7 +88,9 @@ def hasMember (sd : StructDecl) (m : Name) : Bool :=
 copied: a tuple or an optional value has the method, but with the
 constraint that what it holds can be copied (#1332). -/
 def uncopyable (t : Ty) : CheckError :=
-  if isAppliedTy t then .violatedConstraint t "Copyable" else .notCopyable t
+  match t with
+  | .struct s => if isAppliedName s && !ownsValue s then .violatedConstraint t "Copyable" else .notCopyable t
+  | _ => .notCopyable t
 
 /-- The error of the member `m`, used on the name of the struct `s`, which
 lacks it: `uncopyable` for `copy`, and otherwise `unknownAttribute`. -/
@@ -119,8 +135,9 @@ def repeatsFieldwise (sd : StructDecl) (fd : FunDecl) : Bool :=
   | _ => false
 
 /-- Whether the struct `sd` is `@fieldwise_init` and one of its
-initializers repeats the synthesized one (`repeatsFieldwise`). -/
+initializers repeats the synthesized one (`repeatsFieldwise`). The one of an
+`enum` or a `union` takes hidden fields, which none repeats (#1810). -/
 def repeatedFieldwise (sd : StructDecl) : Bool :=
-  sd.fieldwiseInit && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
+  sd.fieldwiseInit && !sd.fields.any (·.1 == tagField) && (sd.replacedInits ++ sd.init.toList).any (repeatsFieldwise sd)
 
 end MojoGrimoire.Check

@@ -10,15 +10,24 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.State.sizeValue MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.writtenArguments MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
-takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`.
+takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
+and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 The type of the elements of a pointer or a view is laid beside that of the
 argument's, and that of a list or an array, which converts to a view, too.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides.
+
+`SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
+the lanes have the type `t` and `W` is declared with the type `SIMDLength`.
+`Scalar[dt]` or `SIMD[dt, W]` beside a number or a vector gives `dt` the type of its
+lanes: an `Int` gives `DType.int` and a literal such as `2.5` gives `DType.float64`. A
+parameter of the type `Int` learns nothing there. A number of lanes that is still
+open after its argument is a type mismatch, even when a later argument would
+tell it.
 :::
 
 :::readable MojoGrimoire.Comptime.inferDefaults
@@ -34,17 +43,22 @@ names the parameter, such as `X()`, tells nothing of it.
 until `f` is known to be a declaration with parameters.
 :::
 
-:::readable MojoGrimoire.Comptime.typeOrTraits? MojoGrimoire.Comptime.literalText?
-*Definition: types and texts.* An argument in brackets is a type or some traits
-when it is written as one, or when it names a constant or a parameter that is
-one. A string literal, or several joined with `+`, is a value of `StaticString`,
-and no computed string is one.
+:::readable MojoGrimoire.Comptime.typeOrTraits?
+*Definition: types as arguments.* An argument in brackets is a type, a
+vector type among them, or some traits when it is written as one, or when it
+names a constant or a parameter that is one.
 :::
 
 :::readable MojoGrimoire.Comptime.filledBy MojoGrimoire.Comptime.misfit
 *Definition: the arguments of the call.* Its arguments fill the parameters
 by place or by name, as in any other call, before anything is inferred from
 their types.
+:::
+
+:::readable MojoGrimoire.Comptime.libraryName
+*Rule: brackets of a library method.* A constant in the brackets after a method
+of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
+`v.slice[2]()`.
 :::
 
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor MojoGrimoire.Comptime.heldArgument?
@@ -54,7 +68,8 @@ takes a type that has each of them, and any other type is `typeMismatch`. So is
 nothing declares is `unknownVariable`, also inside the type,
 `Box[List[Nope]]`, whatever the traits are. A bound may be a constant that
 names several traits. A parameter with a type takes
-a value, which converts to that type as an argument of a call does. The type of
+a value, which converts to that type as an argument of a call does. The type may
+be `SIMDLength` or `DType`. The type of
 a pointer or of a struct with an origin parameter, written in brackets, names its origin:
 `f[Pointer[Int, origin_of(a)]]`. One that names none is `typeMismatch`.
 :::
@@ -64,48 +79,54 @@ a pointer or of a struct with an origin parameter, written in brackets, names it
 that there is: its argument in brackets, what inference finds, its default
 value. A parameter that has none of them is `arityMismatch`. A default value may
 use the parameters before it. Then each claim after `where` must hold for these
-values, or be proved from the claims that are known where the call stands. A
+values, or be proved from the claims that are known where the call stands. It may ask for
+the type of an argument, `conforms_to(type_of(x), K)`. A
 claim that does not hold is `violatedConstraint`.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Found 2909342043526485724
+MojoGrimoire.Comptime.libraryName 12153364278985541004
+
+MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
+
+MojoGrimoire.Comptime.Found 2552256058076135932
 
 MojoGrimoire.Comptime.Found.add 7975054571568858716
 
 MojoGrimoire.Comptime.paramName 3362934714494985796
 
-MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
-
-MojoGrimoire.Comptime.matchTy 17448525859429222534
+MojoGrimoire.Comptime.matchTy 12618814392356190372
 
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 
-MojoGrimoire.Comptime.matchArg 11564582620652839639
+MojoGrimoire.Comptime.matchArg 16628884705901815354
 
 MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
-MojoGrimoire.Comptime.bracketed? 15595283724232416787
+MojoGrimoire.Comptime.bracketed? 8595442382674473246
 
-MojoGrimoire.Comptime.filledBy 1093884363962649163
+MojoGrimoire.Comptime.filledBy 10468265160238593189
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 1099369371294787228
+MojoGrimoire.Comptime.paramTy 11225805325053522373
 
-MojoGrimoire.Comptime.boundsOf 4910175933938048065
+MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 13569318981809715174
+MojoGrimoire.Comptime.checkBounds 4315657985592516433
 
-MojoGrimoire.Comptime.argumentFor 14788155580432849222
+MojoGrimoire.Comptime.argumentFor 4994438697353866034
 
-MojoGrimoire.Comptime.bindParams 6365572809481419088
 
-MojoGrimoire.Comptime.typeOrTraits? 15226024425554858219
+MojoGrimoire.Comptime.bindParams 12515630001533642288
 
-MojoGrimoire.Comptime.literalText? 6004532326584160982
+MojoGrimoire.Comptime.mentions 11130917762983592811
 
-MojoGrimoire.Comptime.inferDefaults 4315915758876733906
+MojoGrimoire.Comptime.inferDefaults 11133422294378746226
+
+MojoGrimoire.Comptime.writtenArguments 7948343682011016938
+
 
 MojoGrimoire.Comptime.heldArgument? 10950448494141213491
+
 ```

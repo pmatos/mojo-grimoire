@@ -157,7 +157,9 @@ def listMethod (t : Ty) (m : Name) (n : Nat) : Option Signature :=
   | "$intoIter", _ =>
     some ⟨some { self with conv := .owned }, [], .listIter t .consuming, none, false⟩
   | "$takeFirst", _ => some ⟨some self, [], t, none, false⟩
-  | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "$take", _ => some ⟨some self, [⟨.read, "i", .int⟩], t, none, false⟩
+  | "$put", _ => some ⟨some self, [⟨.read, "i", .int⟩, ⟨.owned, "value", t⟩], .noneType, none, false⟩
+  | "$build", _ | "append", _ => some ⟨some self, [⟨.owned, "value", t⟩], .noneType, none, false⟩
   | "extend", _ => some ⟨some self, [⟨.owned, "other", .list t⟩], .noneType, none, false⟩
   | "extend$view", _ =>
     some ⟨some self, [⟨.read, "other", .listIter t (.view .inferred)⟩], .noneType, none, false⟩
@@ -269,7 +271,7 @@ def overloaded (t : Ty) (m : Name) : Bool :=
     t matches .listIter _ (.view _) &&
       ["__eq__", "__ne__", "__contains__", "__eq__$list", "__ne__$list"].contains m ||
     (rangeType? t).isSome && m == "__init__" ||
-    t matches .listIter _ (.pointer ..) && m != "__add__" && m != "__sub__"
+    t matches .listIter _ (.pointer ..) && !["__add__", "__sub__", "unsafe_free", "$new", "ptr"].contains m
 
 /-- Whether the type `t` has the method `m` as the method of a comparison
 of two sequences (#236): an array has the six comparison methods, and a

@@ -28,7 +28,8 @@ and no parameter is left out before one that is given.
 :::readable MojoGrimoire.Parse.fillers
 *Rule: parameters that only a keyword reaches.* A function that has some may be
 given any of them, and may lack a parameter with a default value before them:
-`assert_almost_equal(a, b, atol=0.1)` has no message.
+`assert_almost_equal(a, b, atol=0.1)` has no message. A call of a
+function on blocks of memory gives every parameter, so it leaves none out.
 :::
 
 :::readable MojoGrimoire.Parse.bindText
@@ -36,15 +37,23 @@ given any of them, and may lack a parameter with a default value before them:
 `print` takes `flush`, which must be a literal here. The values and the keywords
 run in the order of the text. Any other keyword is unexpected for `print`, and
 no form of `String` matches it, but for `unsafe_from_utf8` and `from_utf8`, each
-of which alone gives the bytes of the new text.
+of which alone gives the bytes of the new text, and `unsafe_from_utf8_ptr`, which
+gives a pointer to them, with a zero byte after the last.
+:::
+
+:::readable MojoGrimoire.Parse.bindSplit
+*Rule: `split`.* It takes a separator `sep` and a limit `maxsplit`, each by its name or in this
+order. `None` as the separator is none, so the text is cut at whitespace.
 :::
 
 ```pins
 MojoGrimoire.Parse.leading 1168414775373922641
 
-MojoGrimoire.Parse.bindLibrary 3936211888648143577
+MojoGrimoire.Parse.bindLibrary 18313011417559220635
 
-MojoGrimoire.Parse.bindText 13814653941100435215
+MojoGrimoire.Parse.bindText 18297440863556370493
 
 MojoGrimoire.Parse.fillers 15408190604008401643
+
+MojoGrimoire.Parse.bindSplit 15850434848161964860
 ```

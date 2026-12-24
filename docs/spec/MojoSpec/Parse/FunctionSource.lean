@@ -83,14 +83,40 @@ $`m`, and does nothing with them: a program runs with its asserts off. So
 that names no codepoint the program ends at run time.
 :::
 
-:::readable MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
+:::readable MojoGrimoire.Parse.holdSource
+*Holding values.* The values of the holes of a t-string that a variable holds
+are kept together: none of them dies before the last use of the t-string. A
+function of all these values, which only borrows them and does nothing, gives this use.
+:::
+
+:::readable MojoGrimoire.Parse.exitSource
+*Rule: `exit(code)`.* The program ends at once with the code `Int(code)`. The
+rest of the text is there for its type alone, and never runs.
+:::
+
+:::readable MojoGrimoire.Parse.prefetchSource
+*Rule: `prefetch(p)`.* It does nothing that a program can see. It is a use of
+the pointer $`p`, so the target lives until then, and it does not read what is
+behind $`p`.
+:::
+
+:::readable MojoGrimoire.Parse.blockSource? MojoGrimoire.Parse.functionSource MojoGrimoire.Parse.functionNames MojoGrimoire.Parse.functionDecl
 *Definition: the declarations of a function.* A program declares each of
 these functions once for each list of types that it calls it with, and the
-types of the arguments choose the text.
+types of the arguments choose the text. The functions on memory have these:
+
+- `unsafe_memcpy` and `unsafe_memmove` copy memory, `unsafe_memset` and
+  `unsafe_memset_zero` fill it, and `unsafe_memcmp` compares it;
+- `unsafe_destroy_n` destroys `count` values, the first one first;
+- `unsafe_uninit_move_n` and `unsafe_uninit_copy_n` move or copy values one by one to
+  places that hold none, from the first, or from the last when the two overlap and the
+  destination comes later;
+- `p.swap_pointees(q)` moves the value of $`p` out, moves that of $`q` there, and then moves
+  the first to $`q`;
+- `forget_deinit(v^)` ends a variable and runs no destructor.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.chosenSource 9553497476654679987
 
 MojoGrimoire.Parse.chosenBoolSource 12271746440169155701
@@ -125,15 +151,23 @@ MojoGrimoire.Parse.digitBase? 13796706923503780223
 
 MojoGrimoire.Parse.digitsSource 9385169948393357280
 
-MojoGrimoire.Parse.functionSource 13882367368992371875
+MojoGrimoire.Parse.functionSource 150992855052411412
 
-MojoGrimoire.Parse.functionNames 2213367500427051164
+MojoGrimoire.Parse.functionNames 12918740780902136247
 
-MojoGrimoire.Parse.functionDecl 14552440622700752402
+MojoGrimoire.Parse.functionDecl 17070713328172306295
 
 MojoGrimoire.Parse.chrSource 695975392353660349
 
 MojoGrimoire.Parse.codepointNames 16754841639015635
 
+MojoGrimoire.Parse.exitSource 1237611985396900545
+
+MojoGrimoire.Parse.prefetchSource 16832423821685109866
+
 MojoGrimoire.Parse.uncheckedSource 18007074825993123061
+
+MojoGrimoire.Parse.holdSource 2195033726228239033
+
+MojoGrimoire.Parse.blockSource? 12920676881849052684
 ```

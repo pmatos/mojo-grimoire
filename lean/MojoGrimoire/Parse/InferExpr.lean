@@ -1,10 +1,11 @@
-import MojoGrimoire.Parse.Range
+import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
 import MojoGrimoire.Parse.ConditionalTypes
 import MojoGrimoire.Parse.BoundCalls
 import MojoGrimoire.Parse.StructSlices
+import MojoGrimoire.Parse.NamedCalls
 import MojoGrimoire.Parse.DictValues
 
 /-!
@@ -69,16 +70,13 @@ mutual
 /-- Infers inside the place `p`, and gives its type, if it has one. -/
 def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
   | .var x => ⟨.var x, env.lookup x, false⟩
-  | .deref x e =>
-    let (a, t) := inferExpr prog env .unknown e
-    match a with
-    | .place p => ⟨p, t, false⟩
-    | _ => ⟨.deref x a, t, false⟩
+  | .deref x e => valuePlace x (inferExpr prog env .unknown e)
   | .field p f =>
     have := sizeOf_name_pos f
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
+    (env.memberPlace prog (.field p f)).getD <|
     let ⟨p', t, _⟩ := inferBase prog env p
-    ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
+    memberPlace prog p' t f
   | .index p i =>
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
@@ -135,38 +133,31 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
       (a.read, a.ty)
-  | .place (.var f) => nameValue prog env f
+  | .place (.var f) => nameValue prog env f exp
   | .place p =>
-    if let some r := env.typeMember prog p then r else
-    let q := inferPlace prog env p; (.place q.place, q.ty)
+    let q := inferPlace prog env p; (q.read, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
+    if q.ty.any (keptByTransfer prog) && !constantPlace p then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
-    if let some e := env.stringGetter prog p' then stringCall "copy" e [] else
-    if textTy t then receiverCall t "copy" (stringReceiver p') [] else
-    match t.bind fun t => (fieldOf prog t "copy").toOption with
-    | some ft =>
-      (callableCall? prog (fun _ => []) (.place (.field p' "copy")) (some ft)).getD
-        (.method p' "copy" [], none)
-    | none =>
-      match t.bind fun t => declaredMethod prog (some t) "copy" with
-      | some (_, fd) => (.method p' "copy" [], some fd.result)
-      | none => (.copy p', t)
+    env.copyOf prog p' t
   | .call f args =>
+    if f == typeCall then (.call f args, none) else
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
-    if let some r := bracesValue prog env f exp args.length (inferList prog env · args) then r else
-    if let some r := identityCall prog f (inferList prog env [] args) then r else
+    if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
+    if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
+      (identityCall prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
     | some r => r
     | none =>
       let hidden := (env.lookup f).isSome
       let typed := Thunk.mk fun _ => inferList prog env [] args
       if let some r := (if hidden then none else env.conversion prog f typed) then r else
+      if let some r := (if hidden then none else sharedConversion prog f typed (inferArgs prog env · args)) then r else
       if !hidden && builtinIteration prog f then
         let (es, ts) := typed.get.unzip
         (.call f es, env.iterationType f ts)
@@ -179,7 +170,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let pad := if hidden then [] else
         defaultArgs prog (if (calleeStruct prog f).isSome then f ++ ".__init__" else f) args.length
       match if hidden || (inferredCallee prog f).isNone then none
-          else genericCall prog f (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          else env.genericCall prog f typed.get pad with
       | some (g, ps, r) => (.call g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       let sig := if hidden then none else (callSig prog f).toOption
@@ -189,18 +180,18 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       let args' := if cands.length ≥ 2 then argsFor params
         else if f == "len" && !hidden && sig.isNone then inferLenArgs prog env args
         else if f == "print" && !hidden && builtinPrint prog then typed.get.map (fun arg => borrowedTransfer (env.printArg prog arg))
-        else if params.isEmpty then typed.get.map (·.1)
+        else if params.isEmpty then typed.get.map (textArg prog f)
         else inferArgs prog env params args
       (.call f (args' ++ pad), if hidden then none else
         if builtinRange prog f then env.rangeResult args.length (rangeElement prog env args')
-        else sig.elim (unsignedResult prog f) (some ·.result))
-  | .method p "$shown" args =>
+        else sig.elim (unsignedResult prog f args) (some ·.result))
+  | .method p "$seen" args =>
     have := sizeOf_args_pos args
     let q := inferBase prog env p
     (match q.place with | .deref _ e => e | p => .place p, q.ty)
   | .method p m args =>
     have := sizeOf_args_pos args
-    if let some g := boundName? m then boundMethod prog (inferExpr prog env .unknown (.place p)) g
+    if let some g := boundName? m then boundMethod prog env (inferExpr prog env .unknown (.place p)) g
       (inferList prog env [] args) (inferArgs prog env · args) else
     let typed := Thunk.mk fun _ => inferList prog env [] args
     let element := match hp : p with
@@ -220,10 +211,12 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := env.structSlice prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
+    if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
+    let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
-    if m != pointerMaker && (textMethod pt m || getter.isSome) then
-      let m := textWriterName prog m args (typed.get.map (·.2))
+    let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
+    if !pointer && (textMethod pt m || getter.isSome) then
+      let m := textWriterName prog m args (typed.get.map shownTy)
       let ps := (StringOp.ofMethod m).map (·.signature.params.tail)
       receiverCall pt m (getter.getD (stringReceiver p')) (inferArgs prog env (ps.getD []) args) (ts := typed.get.map (·.2))
     else
@@ -232,24 +225,15 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     | .var x, none =>
       match (findStruct prog x).filter fun _ => (sliceOf m).isNone with
       | some sd =>
-        match env.overloadCall prog (methodCandidates prog (.struct x) m) m typed false
-            (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
-            (.call <| methodCallee x ·) with
-        | some r => r
-        | none =>
-        match findMethod sd m with
-        | some fd =>
-          let sig := funSig fd false
-          (.call (methodCallee x m) (inferArgs prog env sig.params args ++
-            defaultArgs prog (methodCallee x m) args.length), some sig.result)
-        | none => (.call (methodCallee x m) (inferArgs prog env [] args), none)
+        env.namedMethodCall prog sd x m typed args.length
+          (inferArgsWith prog env · args (env.reusedArgs prog args typed.get)) (inferArgs prog env · args)
       | none => (.method p' m (inferArgs prog env [] args), none)
     | _, _ =>
       let pad := match pt with
         | some (.struct s) => defaultArgs prog (methodCallee s m) (args.length + 1)
         | _ => []
       match (genericMethod prog pt m).bind fun g =>
-          genericCall prog g (typed.get.map (·.2) ++ pad.map fun _ => none) with
+          env.genericCall prog g typed.get pad with
       | some (g, ps, r) => (.method p' g (inferArgs prog env ps args ++ pad), some r)
       | none =>
       match env.overloadCall prog (pt.elim [] (valueCandidates prog · m)) m
@@ -265,10 +249,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
           (inferArgs prog env (sig.elim [] (·.params)) args ++ pad))
   | .unary op a => unaryCall prog op (inferExpr prog env .unknown a)
   | .binary op a b =>
-    env.binary prog op a b (inferExpr prog env .unknown a) (inferExpr prog env .unknown b)
+    let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
+    env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
   | .list t es =>
-    let t := env.collectionType prog true t
-    if let some r := appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
+    let t := if t == .unknown && isSequenceTy exp then exp else env.collectionType prog true t
+    if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u
@@ -287,8 +272,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     (e, if t.isSome && t == env.invalidRange then t else u)
   termination_by e => (sizeOf e, 0)
 
-/-- Infers inside the arguments `args` of a call, passed to the parameters
-`params` in order, or with no type expected past their end. A place
+/-- Infers inside the arguments `args` of a call to the parameters `params`,
+with no type expected past their end. A place
 passed `mut` or `ref` stays a place: a subscript of a struct there is not
 read through its getter, which the model does not yet write back (#198).
 A literal `[e]` that inference replaced by `e` is a literal again when

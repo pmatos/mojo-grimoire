@@ -4,6 +4,7 @@ import MojoGrimoire.Check.Traits
 import MojoGrimoire.Check.Operators
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Check.Decorators
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The resolution of signatures: what Mojo reports as it resolves a struct's
@@ -82,6 +83,7 @@ def resolveSignature (prog : Program) (started : List Name) (fd : FunDecl) :
     Except Rejection (List Name) := do
   (checkParamOrder fd).mapError (⟨fd.name, ·⟩)
   let started ← resolveParams prog fd.name [] started fd.params
+  if let some t := invalidError? prog fd then throw ⟨fd.name, typeError prog t⟩
   unless fd.result == .noneType || validTy prog fd.result do
     throw ⟨fd.name, typeError prog fd.result⟩
   let started ← resolveArguments prog started fd.result
@@ -138,7 +140,8 @@ resolves the origin's names in order, once it has resolved the types of the
 parameters and the result, and before the conventions (#225). -/
 def checkOrigin (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) (key : Name := fd.name) : Except CheckError Unit := do
   let named := (originParts fd.result).map (·.root) |>.filter (!isOpenRoot ·)
-  let some os := if named.isEmpty then fd.origin.map (fun _ => fd.originNames) else some (fd.originNames ++ named) | pure ()
+  let tracked := fd.origin.map fun _ => fd.originNames.filter (!untrackedResults.contains ·)
+  let some os := if named.isEmpty then tracked else some (tracked.getD [] ++ named) | pure ()
   let prms ← os.mapM fun o => do
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then throw (.escapingReference fd.name)
@@ -155,6 +158,7 @@ def originNames (prog : Program) (fd : FunDecl) (byValue : Thunk Bool) :
     List Name → Except CheckError Unit
   | [] => pure ()
   | o :: os => do
+    if untrackedResults.contains o then return ← originNames prog fd byValue os
     let some prm := fd.params.find? (·.name == o) | throw (.invalidOrigin fd.name)
     if prm.conv == .read && byValueIn prog prm.ty && byValue.get then
       throw (.escapingReference fd.name)
@@ -180,7 +184,7 @@ def methodSignature (prog : Program) (s : Name) (fd : FunDecl) (byValue : Thunk 
   originNames prog fd byValue fd.originNames
   registerOrigins prog (s ++ "." ++ fd.name) fd byValue fd.originNames
   decoratorErrors prog .method (s ++ "." ++ fd.name)
-  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+  checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
   if let some err := operatorMisfit fd then throw err
   unknownDecorators prog .method (s ++ "." ++ fd.name)
 

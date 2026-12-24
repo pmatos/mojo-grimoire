@@ -24,17 +24,21 @@ name.
 :::readable MojoGrimoire.Core.Markers MojoGrimoire.Core.Markers.keywordOnly
 *Definition: the markers.* A parameter list may hold one `/` and, after it, one
 `*`. Every parameter after `*` takes an argument by its name alone. A parameter
-that is a reference may have an origin before its name, `ref [o] a: T`.
+that is a reference may have an origin before its name, `ref [o] a: T`. With them
+among overloads: their number, and which parameters have the type that one of them
+gives.
 :::
 
-:::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
+:::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.inBrackets MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
 *Definition: an argument given by keyword.* It is a name and a value. An
-argument with no name is positional.
+argument with no name is positional. A parameter of a function of the library that takes
+its argument in brackets has a name that no program can write.
 :::
 
 :::readable MojoGrimoire.Core.Misbinding MojoGrimoire.Core.misboundCallee MojoGrimoire.Core.misbinding?
 *Definition: why arguments do not bind.* A parameter with no default value has
-no argument, a positional argument has no parameter, or a keyword fills none.
+no argument, a positional argument has no parameter, a keyword fills none, or
+the call has `*e` where no parameter `*xs` takes it.
 :::
 
 :::readable MojoGrimoire.Core.viaMethod MojoGrimoire.Core.viaParts
@@ -61,8 +65,8 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
+MojoGrimoire.Core.Markers 12906225743531596624
 
-MojoGrimoire.Core.Markers 16310796833739681366
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 
@@ -74,11 +78,11 @@ MojoGrimoire.Core.keywordName? 16904487811905388006
 
 MojoGrimoire.Core.splitKeyword 17489638240860132040
 
-MojoGrimoire.Core.Misbinding 6958224889671139559
+MojoGrimoire.Core.Misbinding 1756407288111789363
 
-MojoGrimoire.Core.misboundCallee 5269983981598217183
+MojoGrimoire.Core.misboundCallee 3581267023135757158
 
-MojoGrimoire.Core.misbinding? 5647916280663278603
+MojoGrimoire.Core.misbinding? 11919251293741635646
 
 MojoGrimoire.Core.viaMethod 5686676972107286868
 
@@ -101,4 +105,6 @@ MojoGrimoire.Core.givenPrefix 14801060496208980626
 MojoGrimoire.Core.givenCallee 7147990281097939407
 
 MojoGrimoire.Core.givenNames 15670333150891055908
+
+MojoGrimoire.Core.inBrackets 13436240247622381106
 ```

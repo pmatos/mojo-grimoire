@@ -162,7 +162,7 @@ theorem elabWrapped_congr (ctx : Ctx) (w : Expr) (pre early post : List Place) {
     simp only [elabWrapped, elemPlan, getterPlan, elemOut]
     rw [hd.1, hd.2.1, elabLate_congr ctx i (SameMembers.union hd.2.2 (SameMembers.refl _)) hh,
       elabExpr_congr ctx false i hu,
-      elabPlaceSum_congr ctx q (SameMembers.union hu (SameMembers.refl _)) false]
+      elabPlaceSum_congr ctx q (SameMembers.union hu (SameMembers.refl _)) false, SameMembers.diff_right _ h]
   | .place (.var _) | .place (.deref ..) | .place (.field ..) | .place (.transferred _) | .int _ | .num _
     | .bool _ | .str _ | .transfer _ | .copy _ | .call .. | .method .. | .unary .. | .binary ..
     | .list .. | .listInit .. | .withDrops .. | .temp .. | .funRef _ | .callValue .. =>
@@ -238,7 +238,7 @@ theorem elabPlaceSum_congr (ctx : Ctx) (p : Place) {A A' : List Place} (h : Same
     simp only [elabPlaceSum]
     rw [elabExpr_congr _ true e hk,
       elabPlaceSum_congr ctx q (SameMembers.union hk (SameMembers.refl _)) false,
-      indexEarlyOf_congr ctx _ _ hk]
+      indexEarlyOf_congr ctx _ _ hk, SameMembers.diff_right _ h]
 termination_by structural p
 end
 
@@ -293,7 +293,7 @@ theorem elabPrintArgs_congr (ctx : Ctx) (args : List Expr) {A A' : List Place} (
 /-- An assignment depends on the members of the slots live after it. -/
 theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} (h : SameMembers A A') :
     elabAssign ctx p e A = elabAssign ctx p e A' := by
-  simp only [elabAssign]
+  simp only [elabAssign, elabAssignWith]
   rw [any_congr_contains h]
   have hlive := SameMembers.union (SameMembers.union (SameMembers.union (SameMembers.diff h (SameMembers.refl
     (if ctx.sl.isSlot p then ctx.sl.defines p else []))) (SameMembers.refl
@@ -302,8 +302,8 @@ theorem elabAssign_congr (ctx : Ctx) (p : Place) (e : Expr) {A A' : List Place} 
         A'.any (fun r => (splitPlace r).1 == (splitPlace p).1) then [] else
       (ctx.sl.partsUnder (splitPlace p).1).filter fun r => r != p && !belowPlace p r)))
     (SameMembers.refl (lateIndexSlots ctx true p).flatten)
-  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e hlive,
-    dying_congr _ _ _ h, retained_congr _ _ h]
+  rw [elabPlace_congr ctx p (SameMembers.union h (SameMembers.refl _)), elabExpr_congr _ true e (SameMembers.union hlive (SameMembers.refl _)),
+    dying_congr _ _ _ h, retained_congr _ _ h, SameMembers.diff_right (indexTemps p).reverse h]
   rw [List.filter_congr fun x _ => SameMembers.diff (SameMembers.refl _)
     (SameMembers.union (SameMembers.refl _) (SameMembers.union (SameMembers.refl _) hlive)) x]
 

@@ -98,12 +98,26 @@ of `read` arguments, as `print` has, copies, deaths
      function is `conflictingSignature`, even if the kinds agree or nothing
      calls the exported one (`export_*`). An exported function is compiled
      whether or not `main` reaches it (`export_comptime_*`).
-   - The library calls C functions too, and those count: a call of `close`
-     or `write` that differs from the library's is rejected in a program that
-     only prints (`lib_close`, `lib_write`) and accepted in one that does not
-     (`noprint_*`), and one of `open` or `getenv` in
-     a program that uses Mojo's function of that name (`c_read_open`,
-     `lib_getenv`).
+   - The library calls C functions too, and those count: a call that differs
+     from the library's is rejected (`by_*_other`, `lib_*`, `c_read_open`) and
+     one that agrees with it is accepted (`by_*`, `noprint_*`). An `address`
+     here is a pointer, and not an `Optional` of one, which counts as an `Int`:
+     | what the program uses | what the library calls |
+     | --- | --- |
+     | `print` | `write(c_int, address, Int) -> Int`, `close(c_int) -> c_int`, `dup(c_int) -> c_int`, `fdopen(c_int, address) -> Int`, `fflush(Int) -> c_int`, `fclose(Int) -> c_int` |
+     | what follows, but for the clocks | those of `print`, and for files and directories `strerror(c_int) -> address` |
+     | `getenv`, `setenv` | `getenv(address) -> Int`, `setenv(address, address, c_int) -> c_int` |
+     | `sleep`, the clocks | `nanosleep(address, Int) -> c_int`, `clock_gettime(c_int, address) -> c_int` |
+     | `cwd`, `input` | `getcwd(address, Int) -> Int`, `getdelim(address, address, c_int, Int) -> Int` |
+     | `open` | `open(address, c_int) -> c_int` with `num_fixed_args=2`, `__xstat`, `__lxstat(c_int, address, address) -> c_int`, `mkdir(address, Int) -> c_int` |
+     | reading, `seek` | `read(c_int, address, Int) -> Int`, `lseek(c_int, Int, Int) -> Int` |
+     | `remove`, `mkdir`, `rmdir` | `unlink(address) -> c_int`, `mkdir`, `rmdir(address) -> c_int` |
+     | `listdir` | `opendir(address) -> Int`, `readdir(address) -> Int`, `closedir(address) -> c_int` |
+     | `exists`, `isdir`, `getsize` | `__xstat` |
+
+     A program that raises, or that uses a list or an index, calls those of
+     `print` too, for the message that ends a run. The model does not have
+     that yet.
    - This is the last error to be found: any error of names, types, flow or
      of a constraint comes first (`ord_*`).
 5. **What crosses over.** The C function gets the bits of each argument. When
@@ -143,8 +157,8 @@ of `read` arguments, as `print` has, copies, deaths
 - A C function that does not exist. The program fails to link, with no error
   of the compiler's own.
 - A result or an argument that is wider than what C gives or takes (point 5).
-- `external_call` in a value computed at compile time, which is rejected with
-  a message about an operation that cannot be interpreted.
+- `external_call` in a value computed at compile time: the probes are with
+  [compile-time code](../comptime/README.md) (`run_c_*`).
 - `def main() abi("C")`, on which the compiler never ends
   ([a likely compiler bug](../../../docs/conformance/compiler-bugs/issue-1907-main-abi.json)).
 - `def(Int) abi("C") -> Int` without `thin` as the type of a parameter, which

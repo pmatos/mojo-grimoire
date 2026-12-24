@@ -46,6 +46,19 @@ chooses. Through the result the place may not change when `fixed`
 holds. -/
 def pickName (fixed : Bool) (t : String) : Name := pickMark fixed ++ t ++ "]"
 
+/-- The name of the function that takes a place of the type written `t`, and
+returns a reference to it through which it may not change (#1810). -/
+def fixedName (t : String) : Name := "$fixed[" ++ t ++ "]"
+
+/-- The parameter of the function of `fixedName`. A reference to its argument
+may not change it, whatever the argument is. -/
+def fixedParam : Name := "$fixed"
+
+/-- The text of the type of the place that the function named `f` takes, if it
+is one of `fixedName`. -/
+def fixedArg? (f : Name) : Option String :=
+  if f.startsWith "$fixed[" then some ((f.drop 7).dropEnd 1).toString else none
+
 /-- The text of the type whose places the function named `f` chooses from,
 and whether they are fixed, if it is one (`pickName`). -/
 def pickArg? (f : Name) : Option (Bool × String) :=

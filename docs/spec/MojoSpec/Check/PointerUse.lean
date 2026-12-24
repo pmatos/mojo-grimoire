@@ -53,6 +53,8 @@ of type $`T` whose places are all within `o`. A pointer that only reads does
 not become one that can change its target. Otherwise no initializer takes it,
 `noMatchingInit`. A struct with origins before its arguments, `V[o](e)`, follows the
 same rule for each origin.
+A cast of the origin must keep whether the pointer can change
+its target, `typeMismatch` otherwise.
 :::
 
 :::readable MojoGrimoire.Check.readPassed MojoGrimoire.Check.readTarget
@@ -84,7 +86,7 @@ MojoGrimoire.Check.sharedPointer 18038108195261053079
 
 MojoGrimoire.Check.checkSharedAccess 5892415147056615813
 
-MojoGrimoire.Check.givenPointer 17073119822075653255
+MojoGrimoire.Check.givenPointer 6485171124038856996
 
 MojoGrimoire.Check.readPassed 2659827868472445457
 

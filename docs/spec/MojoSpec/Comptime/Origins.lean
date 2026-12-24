@@ -25,7 +25,7 @@ parameters of the type `T` have one origin: in `pick(Pointer(to=a), Pointer(to=b
 `def pick[T: Copyable](x: T, y: T)` the second argument is no `T`.
 :::
 
-:::readable MojoGrimoire.Comptime.State.ownStruct MojoGrimoire.Comptime.withOrigins MojoGrimoire.Comptime.State.settled
+:::readable MojoGrimoire.Comptime.State.ownStruct MojoGrimoire.Comptime.withOrigins MojoGrimoire.Comptime.State.settled MojoGrimoire.Comptime.ownCopy?
 *Rule: a struct of such a type.* `Box[Pointer[Int, origin_of(a)]]` is
 a struct with the origin of `a`, as if it were declared with an origin parameter:
 `a` lives as long as the box is used. The origins that a struct declares itself
@@ -61,4 +61,6 @@ MojoGrimoire.Comptime.State.settled 18035630480601004465
 MojoGrimoire.Comptime.originPart? 2488884621644242398
 
 MojoGrimoire.Comptime.givenOrigin? 8980223864633625641
+
+MojoGrimoire.Comptime.ownCopy? 17794849620575007774
 ```

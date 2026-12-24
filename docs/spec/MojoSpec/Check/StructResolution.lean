@@ -130,7 +130,7 @@ MojoGrimoire.Check.PendingStruct 6802589160569996315
 
 MojoGrimoire.Check.fieldwiseCycle 12252178194615057500
 
-MojoGrimoire.Check.resolveStruct 96822159410763595
+MojoGrimoire.Check.resolveStruct 4804360163353408082
 
 MojoGrimoire.Check.resolveRoot 15314193178183866241
 
@@ -138,12 +138,11 @@ MojoGrimoire.Check.waitingStruct 12513234226469487006
 
 MojoGrimoire.Check.checkFieldTypes 16805404973781679387
 
-
 MojoGrimoire.Check.queueBound 12401933414108398766
 
 MojoGrimoire.Check.Resolution 7272034660759065592
 
-MojoGrimoire.Check.checkTyNames 4932426570526727759
+MojoGrimoire.Check.checkTyNames 2580091921758318301
 
 MojoGrimoire.Check.checkParamNames 1638585044704636649
 

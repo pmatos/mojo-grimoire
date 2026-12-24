@@ -36,7 +36,7 @@ A transferred receiver that is the whole value of a call is moved out of
 the temporary that holds it.
 :::
 
-:::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.storeInto MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
+:::readable MojoGrimoire.Interp.baseResult MojoGrimoire.Interp.intElemBase MojoGrimoire.Interp.loadElem MojoGrimoire.Interp.storeElem MojoGrimoire.Interp.loadMutLate MojoGrimoire.Interp.loadArgWith MojoGrimoire.Interp.backsIn MojoGrimoire.Interp.writesBack
 *Definition: loading a pending operand.* An element of an
 $`\mathsf{Int}` read late reads its base, its index, destroys the values due before
 its getter reads, reads the element at that index of its base, which
@@ -56,8 +56,7 @@ last uses dies then, before the base is stored back in its turn
 (`storeElem`). A getter with no setter passes the reference it returns. A
 call that stores a temporary back so destroys what it last uses before
 the store, even at the top of a statement, whether it calls a function, a
-method, an initializer or a value (`backsIn`, `writesBack`). A store into a place writes the new value, then
-destroys the old one (`storeInto`). A pending
+method, an initializer or a value (`backsIn`, `writesBack`). A store into a place (`storeMoved`) comes after it. A pending
 argument gives, once loaded, its value, the reference or the temporary
 that its getter returns, a temporary that holds the value of a literal or
 of a borrowed operand, or the value moved out of a transferred place.
@@ -136,16 +135,15 @@ MojoGrimoire.Interp.intElemAt 10387609849182503073
 
 MojoGrimoire.Interp.intElemArg 9641680782645851569
 
-MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
+MojoGrimoire.Interp.intElemArg_eq_pure 1650041052929366074
 
-MojoGrimoire.Interp.intElemArg_var 13850770513778929785
+MojoGrimoire.Interp.intElemArg_var 3451439324855071166
 
 MojoGrimoire.Interp.seqMethodCall 16196400562437158018
 
 MojoGrimoire.Interp.readMethodArg 11011145523863656878
 
 MojoGrimoire.Interp.seqMethodValue 6323349726827326630
-
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
@@ -160,8 +158,6 @@ MojoGrimoire.Interp.loadArgWith 14477672530473532433
 MojoGrimoire.Interp.baseResult 10261201773000080295
 
 MojoGrimoire.Interp.intElemBase 18288791227179459990
-
-MojoGrimoire.Interp.storeInto 1909373442435728555
 
 MojoGrimoire.Interp.loadMutLate 336207130815765251
 

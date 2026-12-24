@@ -15,13 +15,17 @@ The result `Pointer[Int, origin_of(a)]` points to what the caller passes for
 `a`, and `p.origin` is the origin of the pointer that the caller passes for
 `p`. Each call puts the places of its arguments there.
 
-:::readable MojoGrimoire.Check.PassedOrigin MojoGrimoire.Check.bindOpen MojoGrimoire.Check.substOrigins
+:::readable MojoGrimoire.Check.PassedOrigin MojoGrimoire.Check.bindOpen MojoGrimoire.Check.receiverOrigins MojoGrimoire.Check.substOrigins
 *Rule: the types of a call.* In the types of the parameters and of the result,
 a call replaces each parameter in an origin by the places of its argument, and
 each origin that the caller gives by that of the argument. A pointer to
 a `ref` parameter can change its target when the argument can change. The
 call of an initializer finds the origin parameters of the struct in the same way. A list
 or an array of pointers for a parameter that is a list of them gives the origin of its elements.
+The type
+of the receiver of a library method names places of the caller, which stay as they
+are: `p.unsafe_offset(1)` points into the variable that `p` points to, also when that
+has the name of the method's parameter, `offset`, or is the `self` of the caller.
 :::
 
 :::readable MojoGrimoire.Check.pointerNames
@@ -104,7 +108,10 @@ MojoGrimoire.Check.PassedOrigin 4426855026316526903
 
 MojoGrimoire.Check.bindOpen 9977260741783459509
 
-MojoGrimoire.Check.substOrigins 8060351142368669869
+MojoGrimoire.Check.receiverOrigins 12842336568821791629
+
+MojoGrimoire.Check.substOrigins 7855181913568492549
+
 
 MojoGrimoire.Check.pointerNames 13576386518436498827
 

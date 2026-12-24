@@ -33,15 +33,18 @@ namespace MojoGrimoireGen.Full
 
 open MojoGrimoire.Core MojoGrimoireGen
 
-/-- The features of a program: each is on with probability 3 in 4. -/
+/-- The features of a program: each is on with a probability of 3 in 4 or of 1
+in 2. A program with views has lists. -/
 def genFeatures : G Features := do
-  pure { structs := ← chance 3 4, deinits := ← chance 3 4, methods := ← chance 3 4,
-         lists := ← chance 3 4, calls := ← chance 3 4, refs := ← chance 3 4,
+  let structs ← chance 3 4
+  let views ← chance 1 2
+  pure { structs, deinits := ← chance 3 4, methods := ← chance 3 4,
+         lists := views || (← chance 3 4), calls := ← chance 3 4, refs := ← chance 3 4,
          transfers := ← chance 3 4, loops := ← chance 3 4,
          fors := ← chance 3 4, exits := ← chance 3 4, owners := ← chance 1 2,
          numbers := ← if ← chance 1 2 then genNumbers else pure [], strings := ← chance 1 2,
          tuples := ← chance 1 2, optionals := ← chance 1 2, conditionals := ← chance 1 2, raising := ← chance 1 2, traits := ← chance 1 2,
-         keywords := ← chance 1 2 }
+         keywords := ← chance 1 2, views }
 
 /-- The struct `S{i}`, whose fields may be of the structs of `env`. -/
 def genStruct (env : Env) (i : Nat) : G SInfo := do
@@ -111,6 +114,9 @@ def SInfo.decl (si : SInfo) : StructDecl :=
 /-- A parameter of a function, named `p{j}`. `ref` and `mut` take a string,
 a struct, a tuple or a list, whose place the caller passes; `read` and `var` any type. -/
 def genParam (env : Env) (j : Nat) : G Param := do
+  if env.features.views && env.features.lists && (← chance 1 3) then
+    let u ← pick (.int :: env.scalars ++ env.elems ++ env.elems) .int
+    return ⟨.read, s!"p{j}", viewTy u (← pick [.inferred, .changing] .inferred)⟩
   let t ← pick (varTypes env) .int
   let byPlace := !isScalar t || t == .string
   let conv ← if byPlace then pick [Conv.read, .read, .mutable, .owned, .ref] .read
@@ -120,7 +126,8 @@ def genParam (env : Env) (j : Nat) : G Param := do
 /-- The variable that a parameter is inside its function. -/
 def paramVar (p : Param) : Var :=
   match p.conv with
-  | .read | .ref => { name := p.name, ty := p.ty, mutable := false, pinned := true }
+  | .read | .ref => if let .listIter _ (.view access) := p.ty then
+      { name := p.name, ty := p.ty, mutable := access == .changing, pinned := true } else { name := p.name, ty := p.ty, mutable := false, pinned := true }
   | .mutable => { name := p.name, ty := p.ty, pinned := true }
   | _ => { name := p.name, ty := p.ty }
 
@@ -137,8 +144,8 @@ def foldAll (env : Env) (sh : Shape) : GC (List Stmt) := do
     if (heldTy? v.ty).isSome && v.minLen == 0 && (← lift (chance 1 2)) then
       let body := folds { v with minLen := 1 }
       return if body.isEmpty then [] else [.ifElse (.place (.var v.name)) body []]
-    let .list u := v.ty | pure (folds v)
-    if !env.features.fors || env.copying v.ty == .none || (← lift (chance 1 2)) then return folds v
+    let some u := rowTy? v.ty | pure (folds v)
+    if !env.features.fors || env.copying (.list u) == .none || (← lift (chance 1 2)) then return folds v
     let x ← lift (fresh "x")
     let body := folds { name := x, ty := u }
     let head : Head := { binding := .plain, source := .place (.var v.name), bound := [{ name := x, ty := u }] }

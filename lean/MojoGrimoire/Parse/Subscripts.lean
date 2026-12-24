@@ -24,7 +24,7 @@ setter of `cs`, whose last parameter takes the value of an assignment when
 `sets`; none when they bind or there are several. -/
 def misboundIndices (cs : List Callee) (names : List (Option Name)) (sets : Bool) :
     Option Misbinding :=
-  match cs with
+  match cs.map (·.spread names) with
   | [c] =>
     let ps := c.params.map (·.2)
     let value := if sets then ps.getLast?.map (·.name) else none
@@ -46,7 +46,7 @@ def oneIndex (cs : List Callee) (sets : Bool) : Bool :=
 /-- The getters or the setters, by the name `m`, of a struct `s`, without
 the receiver among their parameters. -/
 def indexCallees (prog : Program) (s m : Name) : List Callee :=
-  (methodCallees prog s m).map fun c => { c with params := c.params.drop 1 }
+  (methodCallees prog s m).map fun c => { c with params := c.params.drop 1, receiver := false }
 
 /-- The subscript of a value of the type `t` of the standard library, with the
 indices `args`: the one index, or the callee that stands for the reason why
@@ -105,13 +105,15 @@ def bindIndices (prog : Program) (env : TyEnv) (q : Place) (args : List Expr) : 
     else match t, values with
     | .struct s, values =>
       let cs := indexCallees prog s "__getitem__"
-      match misboundIndices cs names false, values with
+      -- A variant takes one type (#2059).
+      let extra := if isVariantName s && values.length > 1 then some .extra else none
+      match extra <|> misboundIndices cs names false, values with
       | some why, _ => .index q (.call (misboundCallee why) values)
       | none, [e] => if oneIndex cs false || cs.isEmpty then .index q e else kept
       | none, e :: _ => if cs.isEmpty then .index q e else kept
       | none, [] => kept
     | _, [e] =>
-      if names == [none] || namesPlaces t && names == [some "unsafe_offset"] then .index q e else kept
+      if names == [none] || (namesPlaces t || t == .unknown) && names == [some "unsafe_offset"] then .index q e else kept
     | _, _ => kept
   | none, e :: _ => match q with
     -- The brackets of a function hold its type arguments.

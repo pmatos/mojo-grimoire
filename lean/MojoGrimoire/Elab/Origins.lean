@@ -41,7 +41,7 @@ of what makes it, before that variable is declared (#1599). -/
 def placeTyOf (prog : Program) (env : TyEnv) : Place → Option Ty
   | .var x => env.lookup x
   | .field p f => (placeTyOf prog env p).bind fun t => (fieldOf prog t f).toOption
-  | .index p _ => (placeTyOf prog env p).bind fun t => (indexedOf t).toOption
+  | .index p _ => (placeTyOf prog env p).bind fun t => (elementOf prog t).toOption
   | .transferred p => placeTyOf prog env p
   | .deref _ (.copy p) | .deref _ (.temp _ (.copy p)) => placeTyOf prog env p
   | .deref _ (.list t _) | .deref _ (.temp _ (.list t _)) => some t

@@ -61,13 +61,6 @@ def storeElem (load : Operand → EvalM Value) (store : Value → Ref → EvalM 
     mid
     store w r
 
-/-- Stores the value `v` into `r`, then destroys with `destroy` the value
-that `r` held, if any. -/
-def storeInto (destroy : Value → EvalM Unit) (v : Value) (r : Ref) : EvalM Unit := do
-  let old ← inspectRef r
-  writeRef r v.narrow
-  unless old.empty do destroy old
-
 /-- A reference already has a location. A computed result passed on
 as a place needs storage of its own. -/
 def Result.location : Result → EvalM Ref

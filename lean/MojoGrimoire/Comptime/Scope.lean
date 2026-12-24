@@ -1,4 +1,4 @@
-import MojoGrimoire.Check.Errors
+import MojoGrimoire.Check.FirstError
 import MojoGrimoire.Parse.Outside
 import MojoGrimoire.Comptime.Claims
 import MojoGrimoire.Parse.InferOne
@@ -19,7 +19,13 @@ A `value` is known: the expression `e`, of the type `t`, gives it wherever
 it stands, with nothing to look up. A `later` constant is computed only when
 something uses it, from the scope of its own declaration. A `family` is a
 struct, a function or a constant that still needs arguments in brackets. A
-`dynamic` name is a variable of the running program. -/
+`dynamic` name is a variable of the running program. A `handle` is
+`reflect[t]`, a `question` a member of it that needs arguments, and `fieldTypes`
+the list of the types of the fields of `t`.
+
+In a function inside another, a variable that it captures is `held` at a place
+of its own, and one that it does not capture is `uncaptured`. The name of a
+function inside another stands for the function `g` of the program (`nested`). -/
 inductive Meaning where
   | value (e : Expr) (t : Ty)
   | type (t : Ty)
@@ -27,7 +33,18 @@ inductive Meaning where
   | later (key : Name) (t : Ty) (e : Expr) (scope : List (Name × Meaning))
       (within : FunDecl) (wrap : List Stmt → List Stmt)
   | family (name : Name)
+  | handle (t : Ty)
+  | question (t : Ty) (member : Name)
+  | fieldTypes (t : Ty)
   | dynamic
+  | held (p : Place)
+  | uncaptured
+  | nested (g : Name)
+
+/-- Whether `m` is a variable of the running program. -/
+def Meaning.isVariable : Meaning → Bool
+  | .dynamic | .held _ => true
+  | _ => false
 
 /-- Where an expression stands: the names in scope, innermost first; the
 function around it, with a stub for its body; how the statements before it
@@ -35,8 +52,11 @@ stand around what follows them (`wrap`), which gives the types of the
 variables; the statements that may run after the block, as the source has them
 (`next`); whether it is itself computed at compile time (`static`), so
 that it may use no variable and a constant in it needs no copy; for a
-type, whether it may leave out its arguments in brackets (`open_`); and the
-claims that are known to hold there (`facts`). -/
+type, whether it may leave out its arguments in brackets (`open_`); the
+claims that are known to hold there (`facts`); how many of the names
+stand around the block (`around`); the declarations of the constants whose
+values need this one (`finding`); and the variables that hold a text of the
+compiler, a `StaticString` (`texts`). -/
 structure Scope where
   names : List (Name × Meaning) := []
   within : FunDecl
@@ -45,6 +65,16 @@ structure Scope where
   static : Bool := false
   open_ : Bool := false
   facts : List Claim := []
+  around : Nat := 0
+  finding : List Name := []
+  texts : List Name := []
+
+/-- What the name `x` in a call stands for: the function of the program that a
+name of a function inside another is, and otherwise `x`. -/
+def Scope.real (sc : Scope) (x : Name) : Name :=
+  match sc.names.lookup x with
+  | some (.nested g) => g
+  | _ => x
 
 /-- The names `xs` as variables of the running program. -/
 def Scope.dynamics (sc : Scope) (xs : List Name) : Scope :=
@@ -71,6 +101,25 @@ structure Task where
   source : FunDecl
   names : List (Name × Meaning)
   facts : List Claim := []
+  refs : List (Name × List Place) := []
+
+/-- What surrounds a function inside another: the names in scope where it
+stands, and the variables that the closures it may hold refer to. -/
+structure Env where
+  names : List (Name × Meaning) := []
+  refs : List (Name × List Place) := []
+
+/-- A parameter that a function takes beside the written ones: a variable that
+the closure `closure`, which an argument holds, refers to, the one of the
+number `index`. -/
+structure Hidden where
+  param : Name
+  closure : Name
+  index : Nat
+
+/-- A variable that a closure refers to: the name of the parameter that takes
+it, its convention and its type. -/
+abbrev Referred := Name × Conv × Ty
 
 /-- Why the pass stops: the program is rejected, or holds a construct outside
 the subset. -/
@@ -90,6 +139,8 @@ so that it takes its turn among the other errors. -/
 structure State where
   source : Program
   checking : Bool
+  /-- Whether the program is what stands before a syntax error. -/
+  cut : Bool := false
   out : Program := { structs := [], funs := [] }
   /-- The bodies that the run reaches, the next one first. -/
   pending : List Task := []
@@ -121,11 +172,54 @@ structure State where
   symbols : List (String × Name) := []
   /-- The unknown sizes of arrays, by the texts of their values. -/
   sizes : List (String × Nat) := []
+  /-- The values of `DType` that are not known, by their normal forms: the
+  number type with the index of one stands for it. -/
+  dtypes : List (String × Expr) := []
   /-- The statements that check what stands before the current one. -/
   extra : List Stmt := []
-  /-- The claims `conforms_to(T, K)` that are not known, by their texts. -/
-  conforms : List (String × Name × Name) := []
-  /-- The traits that a claim gives to the archetype of a type parameter. -/
+  /-- What surrounds the functions inside others, by their names in `source`. -/
+  envs : List (Name × Env) := []
+  /-- The variables that each closure refers to, by the name of its struct. -/
+  closures : List (Name × List Referred) := []
+  /-- The parameters that each callee takes beside the written ones. -/
+  passes : List (Name × List Hidden) := []
+  /-- Where the variables stand that each closure refers to, in the function
+  being read, by the name of the closure's struct. -/
+  refs : List (Name × List Place) := []
+  /-- The variables that the closures used in the current statement refer to,
+  each with the closure, but for those that a call passes. -/
+  kept : List (Name × Place) := []
+  /-- The declarations that the first pass puts before a function because they
+  stand inside it: copies of its statements, closures and plain functions. -/
+  headCopies : List Name := []
+  made : List Name := []
+  /-- The moves of a variable through a reference to it, each with where it is:
+  errors that are found after those of the types. -/
+  moves : List Rejection := []
+  nestedFuns : List Name := []
+  /-- The functions inside the functions being read: the one around each, its
+  name, the types of its parameters, and whether it is a closure. -/
+  nestedTypes : List (Name × Name × List Ty × Bool) := []
+  /-- The conformances that are not known: the archetype of a type parameter, or
+  a struct of `out`, the trait, the claim that gives it, and the condition. -/
+  conforms : List (Name × Name × Claim × Expr) := []
+  /-- The methods of structs of `out` that a claim gives, each with it. -/
+  waiting : List (Name × Name × Claim) := []
+  /-- The methods whose `where` is not true: the struct of `out`, the name and
+  the error of a use. -/
+  missing : List (Name × Name × CheckError) := []
+  /-- The names in `out` of the methods with a `where` that is not false, by
+  their structs there and their indices as written. -/
+  keptMethods : List ((Name × Nat) × Name) := []
+  /-- The structs of `out` that have methods which a condition gives them, as
+  the declarations written out. -/
+  decls : List (Name × StructDecl) := []
+  /-- The fields of literal types, by their structs in `out`: each holds the
+  one value of its type. -/
+  literals : List ((Name × Name) × Ty) := []
+  /-- The errors of conformances, which come after those of all types. -/
+  late : List Rejection := []
+  /-- The traits that a claim gives to a struct or to the archetype of a type parameter. -/
   widened : List (Name × Name) := []
   /-- For each `if` of the program that the first pass has read, by its number
   (`numbered`), whether its condition is known there, and what it is. -/
@@ -135,12 +229,22 @@ structure State where
   unchosen : List (Name × List Stmt) := []
   /-- The parameters in brackets of the function being read. -/
   own : List Name := []
+  /-- The functions that check the constants, by the keys of those. -/
+  checkers : List (Name × Name) := []
+  /-- The declarations with the code that those and other such functions check. -/
+  owners : List (Name × Name) := []
+  /-- When those functions have their turns, and which signatures need them. -/
+  checks : Checks := {}
   /-- What tells the body being read from others in both passes. -/
   current : String := ""
   /-- The method calls on a value of a type parameter, by the bodies that they
   stand in and their texts, each with the trait whose default values it
   takes. -/
   viaTrait : List (String × Name) := []
+  /-- The calls of a name with several declarations, some with parameters in
+  brackets, by the bodies that they stand in and their texts, each with the
+  place of the declaration that it runs (`chosenRival`). -/
+  chosen : List (String × Nat) := []
 
 /-- The monad of the pass. -/
 abbrev M := StateT State (Except Stop)
@@ -165,6 +269,11 @@ def erroneous (sc : Scope) (e : CheckError) : M Expr := do
   modify fun s => { s with marks := (x, e) :: s.marks }
   pure (.call x [])
 
+/-- Notes that the function around `sc` moves the variable at `p` away, which
+it only refers to. -/
+def addMove (sc : Scope) (p : Place) : M Unit :=
+  modify fun s => { s with moves := s.moves ++ [⟨sc.within.name, .transferFromElement p⟩] }
+
 /-- A name that stands for the error `e` where a type or a value stands. -/
 def marked (e : CheckError) : M Name := do
   let x ← freshName "error"
@@ -181,13 +290,18 @@ def caught {α : Type} (x : M α) (other : CheckError → M α) : M α := do
   | .error (.rejected r) => other r.error
   | .error e => throw e
 
-/-- The rejection `r` of the program that the pass gives, where `marks`
-gives the errors that its marks stand for. -/
-def unmarked (marks : List (Name × CheckError)) (r : Rejection) : Rejection :=
+/-- The rejection `r` of the program that the pass gives, whose marks stand
+for their errors, and whose functions that check compile-time code stand for
+the declarations with that code. -/
+def unmarked (st : State) (r : Rejection) : Rejection :=
   let x := match r.error with
     | .unknownVariable x | .unknownStruct x | .invalidType (.struct x) | .valueAsType x => x
     | _ => ""
-  (marks.lookup x <|> marks.lookup ("$" ++ x)).elim r fun e => { r with error := e }
+  let named (f : Name) : Name := (st.owners.lookup f).getD f
+  let error := match r.error with
+    | .recursiveStruct f => .recursiveStruct (named f)
+    | e => e
+  ⟨named r.decl, (st.marks.lookup x <|> st.marks.lookup ("$" ++ x)).getD error⟩
 
 /-- The first mark of an error in the expressions `es`. -/
 def markIn? (es : List Expr) : Option Expr :=
@@ -222,7 +336,8 @@ def symbolFor (n : Norm) (t : Ty) : M Expr := do
   let fd : FunDecl := ⟨f, [], t, [.whileLoop (.bool true) [.pass]], none, false⟩
   set { st with
     symbols := (key, f) :: st.symbols, norms := (f, n) :: st.norms
-    out := { st.out with funs := st.out.funs ++ [fd] } }
+    out := { st.out with funs := st.out.funs ++ [fd] }
+    checks := { st.checks with turns := st.checks.turns ++ [(f, Turn.used)] } }
   return .call f []
 
 /-- The normal form of the unknown value of the type `t` that has the name
@@ -239,6 +354,7 @@ def boundedType (prog : Program) (g t : Name) (bs : List Name) : StructDecl :=
   let names := boundNames prog (prog.structs.length + 1) bs
   { sd with
     copying := if names.contains "TrivialRegisterPassable" then .implicit else sd.copying
+    registerPassable := names.contains "TrivialRegisterPassable"
     init := if !names.contains "Defaultable" then sd.init else
       some ⟨"__init__", [⟨.out, "self", .struct sd.name⟩], .noneType, [.whileLoop (.bool true) [.pass]], none, false⟩ }
 

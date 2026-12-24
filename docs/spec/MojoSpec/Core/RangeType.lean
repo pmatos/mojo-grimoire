@@ -23,7 +23,7 @@ together determine the type of the result. For instance, assigning
 `typeMismatch`. Both values contain the integers 0, 1 and 2.
 :::
 
-:::readable MojoGrimoire.Core.RangeType.baseName MojoGrimoire.Core.RangeType.name MojoGrimoire.Core.RangeType.ty MojoGrimoire.Core.rangeType? MojoGrimoire.Core.rangeNames (pin := MojoGrimoire.Core.NumTy.key) (pin := MojoGrimoire.Core.NumTy.all)
+:::readable MojoGrimoire.Core.RangeType.baseName MojoGrimoire.Core.RangeType.name MojoGrimoire.Core.RangeType.ty MojoGrimoire.Core.rangeType? MojoGrimoire.Core.paramRange? MojoGrimoire.Core.rangeNames (pin := MojoGrimoire.Core.NumTy.key) (pin := MojoGrimoire.Core.NumTy.all)
 *Type names.* The library types are named `_ZeroStartingRange`,
 `_SequentialRange` and `_StridedRange`. These names in a diagnostic
 omit the type parameter, the type of the elements, which still keeps
@@ -72,7 +72,7 @@ MojoGrimoire.Core.RangeType.name 6916377084030774613
 
 MojoGrimoire.Core.RangeType.ty 11596111693978727736
 
-MojoGrimoire.Core.rangeType? 4522822678057239896
+MojoGrimoire.Core.rangeType? 16864213505513417325
 
 MojoGrimoire.Core.RangeType.fields 16212798115197258864
 
@@ -87,4 +87,6 @@ MojoGrimoire.Core.RangeType.supported 14515910963556066542
 MojoGrimoire.Core.RangeType.kind 17612950055320948839
 
 MojoGrimoire.Core.FloatFormat.width 6619642652583461874
+
+MojoGrimoire.Core.paramRange? 15789573181614926682
 ```

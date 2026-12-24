@@ -15,7 +15,7 @@ What a call needs to know of what it calls.
 :::readable MojoGrimoire.Core.Misbinding.error
 *Rule: the error of arguments that do not bind.* A missing argument and a
 positional argument too many are `arityMismatch`, and a keyword that fills no
-parameter is `unexpectedKeyword`.
+parameter is `unexpectedKeyword`. `*e` that the call cannot take is `badUnpack`.
 :::
 
 :::readable MojoGrimoire.Check.Signature MojoGrimoire.Check.Signature.allParams MojoGrimoire.Check.Signature.originNames MojoGrimoire.Check.funSig MojoGrimoire.Check.isView MojoGrimoire.Check.originParam
@@ -31,12 +31,14 @@ both take `t` as receiver and return an integer.
 A result that is a view points into parameters as a reference does. A result
 with the origin of a parameter that is a view can change what the argument
 can change.
+A list of views of a text counts as a view, since it refers to that text.
 :::
 
 ```pins
+MojoGrimoire.Core.Misbinding.error 2342769345127770278
+
 MojoGrimoire.Check.Signature.originNames 15598595201139807371
 
-MojoGrimoire.Core.Misbinding.error 12220258167237038533
 
 MojoGrimoire.Check.Signature 17599457398887411969
 
@@ -44,7 +46,7 @@ MojoGrimoire.Check.Signature.allParams 4962188173421032999
 
 MojoGrimoire.Check.funSig 1549491303206443590
 
-MojoGrimoire.Check.isView 14946929481013389413
+MojoGrimoire.Check.isView 7224309436487129453
 
 MojoGrimoire.Check.originParam 9980993111176958180
 ```

@@ -53,7 +53,9 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    - Only a trait may leave out the value (`const_no_value`).
 2. **With parameters**, `comptime Twice[n: Int] = n * 2` declares one
    constant for each `n` (`decl_param_alias*`), and `P[3, _]` leaves a
-   parameter open (`decl_partial*`).
+   parameter open (`decl_partial*`). It may not name itself, whatever the
+   arguments are, though a function that it calls may (`pa_rec*` in
+   [open-types](../open-types/README.md)).
 3. **In a struct or a trait**, a constant is read as `Self.k`, `S.k` or
    `s.k`; the bare name is rejected (`decl_bare`, `decl_by_name`,
    `decl_self_val`). The order of declaration does not matter, and a cycle
@@ -86,7 +88,18 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    prints is not output of the program (`eval_print*`, `eval_loud*`), and
    where the run-time code would stop the program, such as at an index out of
    range or at `value()` of an empty `Optional`, the program is rejected
-   (`eval_oob`, `eval_abort`, `reach_opt_none_value`).
+   (`eval_oob`, `eval_abort`, `reach_opt_none_value`). The program is also
+   rejected where that code reaches what surrounds a run: a C function
+   (`run_c_*`), a file, the input, the arguments, a variable of the
+   environment, the clock or `exit` (`run_sys_*`). No `try` catches this
+   (`run_c_try`, `run_sys_open`), and code that does not reach it is fine
+   (`run_c_branch_not_taken`, `run_c_short`). Printing reaches nothing, not
+   even to `stderr`, but `flush=True` does (`run_sys_flush`). A function that
+   the program declares may have `abi("C")` (`run_c_own_abi`), and one may be
+   called through its value (`run_fn_*`). The rule is the same for a default
+   value, which only a call that leaves the argument out computes
+   (`run_c_default*`). One that fails makes the constant fail whose code
+   leaves the argument out, even in a branch that does not run (`run_d_*`).
 7. **It is computed only when needed**, that is, when code that is reached
    (point 10) uses the value. So a constant that would fail is accepted while
    nothing reached uses it, at the top level or in a function that runs
@@ -192,6 +205,9 @@ Their probes have no recorded result:
   There `A` and `B` stand for constants, `t` for the result of a call, `v`
   for a variable and `x` for an element of a list, in the order of the text.
 - `reach_`: which code is reached, and the first error.
+- `run_c_`, `run_sys_`: C functions and other surroundings of a run at compile
+  time. `run_fn_`: calls of function values there. `run_d_`: default values
+  that fail.
 
 ## Errors with no class
 
@@ -206,7 +222,7 @@ language does not have. The others have theirs in
 
 ## Status
 
-The four folders hold 1307 probes, 388 of them here, and the rule explains the
+The four folders hold 1379 probes, 460 of them here, and the rule explains the
 result of each. All are
 recorded at both of the suite's optimization levels, but for the six above.
 The model agrees on all but those in the folders' `behind.json`, nearly all of

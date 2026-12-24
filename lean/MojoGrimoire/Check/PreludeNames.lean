@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.TypeValue
 import MojoGrimoire.Core.Program
 
 /-!
@@ -96,6 +97,16 @@ def preludeGenerics : List Name :=
    "Some", "Span", "StringLiteral", "StringSlice", "StringSpan", "Tuple", "TypeList",
    "VariadicList", "VariadicPack", "reflect"]
 
+/-- The names of the prelude's types that are structs of their own. The others,
+such as `Int` and `StringSlice`, are other names for a type. Only these name a
+type where they stand alone after `except`, each probed there (#1918). -/
+def preludeStructs : List Name :=
+  ["AddressSpace", "Array", "Bool", "BorrowedFileDescriptor", "Codepoint", "DType", "Dict", "Error",
+   "FileHandle", "FloatLiteral", "InlineLevel", "IntLiteral", "List", "NoneType", "Optional",
+   "Origin", "ParameterList", "Pointer", "RawFileDescriptor", "SIMD", "SIMDLength", "Slice", "Span",
+   "StopIteration", "String", "StringLiteral", "StringSpan", "Tuple", "TypeList", "VariadicList",
+   "VariadicPack"]
+
 /-- The names of `preludeNonTraits` that are compile-time values but no
 function: the origins, `SomeTypeList` and the package `std`. Each is
 "expected a type, not a value", `valueAsType`, as a variable's annotation,
@@ -173,5 +184,19 @@ def rangeParams (n : Nat) (elem : Ty := .int) : List Param :=
     | 0 | 1 => ["end"]
     | 2 => ["start", "end"]
     | _ => ["start", "end", "step"]).map (⟨.read, ·, elem⟩)
+
+/-- Whether a pointer or a view of kind `l`, whose elements have the type `u`,
+meets the trait `k`; `elements` says whether these do. A pointer is a number to
+its traits, whatever it points to, and a view has the traits that its elements
+give a list (#1822). -/
+def refConforms (u : Ty) (l : ListTraversal) (elements : Bool) (k : Name) : Bool :=
+  let copied := ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "RegisterPassable", "TrivialRegisterPassable"]
+  let compared := ["Writable", "Equatable", "Hashable", "KeyElement"]
+  match l with
+  | .pointer .. => (copied ++ ["Writable", "Equatable", "Comparable", "Intable"]).contains k
+  | .view _ | .held .. => (copied ++ ["Boolable", "Defaultable"]).contains k ||
+    if u == .struct "$text" then compared.contains k else
+      ["Sized", "Iterable"].contains k || (compared.contains k && elements)
+  | _ => false
 
 end MojoGrimoire.Check

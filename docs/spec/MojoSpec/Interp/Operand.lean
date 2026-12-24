@@ -183,7 +183,7 @@ value of a declaration is. Only then is anything in the index read.
 ```pins
 MojoGrimoire.Interp.Arg 6246624517509629269
 
-MojoGrimoire.Interp.bindParams 8375800631318836370
+MojoGrimoire.Interp.bindParams 5779373619449254511
 
 MojoGrimoire.Interp.Operand 843549931259546344
 
@@ -199,7 +199,7 @@ MojoGrimoire.Interp.Pending.rank 8830270943397278284
 
 MojoGrimoire.Interp.fieldRank 12628336995969015616
 
-MojoGrimoire.Interp.loadFirst 5645646184288830864
+MojoGrimoire.Interp.loadFirst 6579724706501268771
 
 MojoGrimoire.Interp.Operand.literalRank 8947369204564870480
 

@@ -1,0 +1,3 @@
+{"template": "owners_top_statictuple.template", "cases": [
+{"name": "st_infer_T", "statements": ["def f[T: ImplicitlyCopyable & Deinitable & RegisterPassable, n: Int](t: StaticTuple[T, n]) -> Int:\n    return n\n\n\ndef main():\n    print(f(StaticTuple[Int, 3](0)))"], "outcome": "finished", "stdout": ["3"]}
+]}

@@ -53,10 +53,12 @@ def copyingText : Copying → String
   | .implicit => "(ImplicitlyCopyable)"
 
 /-- The conformances of the struct `sd`: the traits it declares, in their
-order, or, for a struct that records none, the one its copying and
+order, and then those that hold under a condition, `conditions`; or, for a
+struct that records none, the one its copying and
 `TrivialRegisterPassable` give. -/
-def conformanceText (sd : StructDecl) : String :=
-  if !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
+def conformanceText (sd : StructDecl) (conditions : List (Name × Expr) := []) : String :=
+  let names := sd.conformances ++ conditions.map fun (k, c) => k ++ " where " ++ exprText 0 c
+  if !names.isEmpty then "(" ++ ", ".intercalate names ++ ")"
   else if sd.registerPassable then "(TrivialRegisterPassable)" else copyingText sd.copying
 
 /-- The default values and the markers of the parameters of the declaration
@@ -69,6 +71,17 @@ def paramExtras (prog : Program) (key : Name) (i : Nat) : List (Name × Expr) ×
 of the `i`th. -/
 def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
   (ds.take i).countP fun fd => some fd.name == ds[i]?.map (·.name)
+
+/-- The cases of the type named `s`, if it has any. -/
+def casesOf (prog : Program) (s : Name) : List (Name × Bool) :=
+  ((prog.cases.find? (·.name == s)).map (·.cases)).getD []
+
+/-- The text of the case that the static method `fd` of `sd` makes. -/
+def caseDeclText (prog : Program) (sd : StructDecl) (fd : FunDecl) : String :=
+  let parens := ((casesOf prog sd.name).lookup fd.name).getD false
+  let values := fd.params.zipIdx.map fun (p, i) =>
+    (if p.name == payloadName (i + 1) then "" else p.name ++ ": ") ++ tyText p.ty
+  "case " ++ fd.name ++ (if parens then "(" ++ ", ".intercalate values ++ ")" else "")
 
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
@@ -92,26 +105,32 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | some body =>
       let decls := if sd.deinitDecls.isEmpty then [deinitDecl sd.name body] else sd.deinitDecls
       decls.zipIdx.flatMap fun (fd, i) =>
-        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++ funLines 1 fd
+        decoratorLines prog 1 (sd.name ++ "." ++ fd.name) (earlierNamed decls i) ++
+          funLines 1 fd (signatureOf prog (signatureKey sd.name "__deinit__" i))
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
+      if isMakerBody fd.body then line 1 (caseDeclText prog sd fd) else
       let earlier := earlierNamed sd.methods i
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       -- Of the methods of one name, some may be static: those without `self`.
       let mixed := (sd.statics.filter (· == fd.name)).length < (sd.methods.filter (·.name == fd.name)).length
-      (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) then line 1 "@staticmethod" else []) ++
+      (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) &&
+          !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
       decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
       else funLines 1 fd sig ds
     | none => []
 
-/-- The import of the names of `std.sys` that `prog` imports, as one text. -/
+/-- The imports of the names of `std.sys` and `std.reflection` that `prog`
+imports, one text for each module that declares them. -/
 def buildImports (prog : Program) : List (List String) :=
   let used := prog.imported.filter (buildFunctions ++ machineFunctions).contains
-  if used.isEmpty then [] else [["from std.sys import " ++ ", ".intercalate used]]
+  ((used.map questionModule).eraseDups.map fun m =>
+    [s!"from {m} import " ++ ", ".intercalate (used.filter (questionModule · == m))]) ++
+    if prog.imported.contains "Reflected" then [["from std.reflection import Reflected"]] else []
 
 /-- The texts `decls` of the declarations of the program `prog`, after the
 imports of the generic types of the library that they use: apply, or call as
@@ -121,8 +140,12 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
   let calls (f : Name) : Bool := mapFuns prog (FunDecl.mapIn id fun
     | .call c args => .call (if c == f then "" else c) args
     | e => e) != prog
-  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict")].filter
-    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f)
+  let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
+    ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
+    ("IndexList", "$IndexList", "std.utils"),
+    ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),
+    ("LinkedList", linkedListCall, "std.collections"), ("BinaryHeap", "$BinaryHeap", "std.collections"), ("BitSet", "$BitSet", "std.collections"), ("CountTuple", "$CountTuple", "std.collections.counter")].filter
+    fun (g, f, _) => !prog.structs.any (·.name == g) && (Parse.appliesIn g text || calls f || calls (noMatchName g) || g == "Deque" && calls heldDequeCall)
   used.map (fun (g, _, m) => [s!"from {m} import {g}"]) ++ decls
 
 /-- The lines of the struct `sd`, its members in the order `ms`, or of the
@@ -132,9 +155,11 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
   let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    [(if sd.trait then "trait " else "struct ") ++ sd.name ++ bracketsText sig ++
+    [(if sd.trait then "trait " else match prog.cases.find? (·.name == sd.name) with
+        | some t => if t.union then "union " else "enum "
+        | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
-       else if sd.trait then "" else conformanceText sd) ++ claimsText sig ++ ":"]
+       else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
   let body := (ms.zipIdx.flatMap fun (m, k) => consts k ++ memberLines prog sd m) ++ consts ms.length
   decoratorLines prog 0 sd.name ++ header ++ (if body.isEmpty then line 1 "pass" else body)

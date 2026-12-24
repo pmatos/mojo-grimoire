@@ -82,7 +82,7 @@ types of the parameters and the result, and before the other
 parameters' conventions. Where a reference result is allowed, its type may
 be $`\mathsf{None}`, but the body has no location of that type to return.
 The parameters that the origin of a returned pointer names are subject to the
-same rule.
+same rule. An untracked origin names no parameter and is always allowed.
 :::
 
 :::readable MojoGrimoire.Check.originNames MojoGrimoire.Check.methodSignature (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
@@ -178,13 +178,15 @@ MojoGrimoire.Check.resolveConformances 4925080503002273990
 
 MojoGrimoire.Check.resolveParams 2857138001897648109
 
-MojoGrimoire.Check.resolveSignature 6670339811718997281
+MojoGrimoire.Check.resolveSignature 15459399515103851896
 
-MojoGrimoire.Check.checkOrigin 17556974012022278939
+MojoGrimoire.Check.checkOrigin 17039237425782434801
 
-MojoGrimoire.Check.originNames 9876735308171453155
 
-MojoGrimoire.Check.methodSignature 3709124954484731043
+MojoGrimoire.Check.originNames 8384721876169006083
+
+MojoGrimoire.Check.methodSignature 8080661985520320616
+
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 

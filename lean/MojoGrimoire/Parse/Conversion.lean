@@ -1,9 +1,13 @@
+import MojoGrimoire.Parse.ForeignTexts
+import MojoGrimoire.Core.Pack
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
 import MojoGrimoire.Check.Generics
 
@@ -53,6 +57,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
   guard !(isTextSpan t)
+  if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
@@ -73,12 +78,8 @@ def TyEnv.typedSpanOf (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (L
   let (.list t@(.listIter u (.view access)) [], _) :: xs := args.get | none
   let read (e : Expr) : Expr := if let .place p := e then .copy p else e
   let given := xs.map fun x => read x.1
-  -- No number of arguments but one fits, and no `Int` does.
-  let one : Expr := match given with
-    | [] => .int 0
-    | [e] => e
-    | es => .list .unknown es
-  let misfit := some (.list t [one], some t)
+  -- A type that is none has an error of its own.
+  let misfit := some (if validTy prog u then .call (noMatchName "Span") given else .list (.list u) [], some t)
   let [(e, v)] := xs | misfit
   let (e, v) := if e matches .list .unknown _ then env.retype prog (.list u) e else (e, v)
   let some (view, some w) := elementsConversion prog "Span" [(e, v)] | misfit
@@ -87,17 +88,33 @@ def TyEnv.typedSpanOf (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (L
   else if access == .reading && own != .reading then some (readingView view, some t)
   else some (view, some w)
 
+/-- The call of `Error` with the inferred `args`, when one of them is a value
+that writes itself: the error with the text of all of them. -/
+def writtenError (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == "Error" && builtinName prog f)
+  let args := args.get
+  guard (args.any fun (_, t) => t.any isForeignText || match t with
+    | some (.struct s) => !(t == some staticText) && (findStruct prog s).isSome && t != some (errorTy prog)
+    | _ => false)
+  return (.call "Error" [.call "String" (args.map fun r => borrowedTransfer (writtenForeign r).1)], some (errorTy prog))
+
 /-- The conversion that a call of the prelude's type `f` with the inferred
 arguments `args` is, if it is one that the model has. The name is not
 hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
+  if let some r := foreignTextCall prog f args <|> writtenError prog f args then some r else
+  let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
+  let args := if (f == "hash" || f == "repr") && !args.get.any (·.2.any isForeignText) then args.map (·.map ownText) else args
   if let some r := vectorConversion prog f args then some r else
+  -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
+  if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> env.typedSpanOf prog f args <|> sliceCreation prog f args then some r else
-  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
-      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> ownerConversion prog f args <|>
+      textConversion prog f args <|> codepointConversion prog f args <|> decodedText f args <|> atomicConversion prog f args <|>
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
@@ -119,11 +136,13 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives, or the constant of `String` that it
-is (`TyEnv.textMember`). -/
+is a number, which its type alone gives, or the case of an `enum` that `p`
+names so (`caseOfEnum`), or the constant of `String` that it is
+(`TyEnv.textMember`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
   env.textMember prog p <|> match p with
-  | .field (.var x) m => do
+  | .field (.var x) m =>
+    caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?
@@ -131,6 +150,7 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr �
     if m == "length" && v.length != 1 then return (.int v.length, some .int)
     let bound ← numberBound v.lane m
     return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
+  | .field p m => do caseOfEnum prog (← env.placeTy prog p) m
   | _ => none
 
 end MojoGrimoire.Parse

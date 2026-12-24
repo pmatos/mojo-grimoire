@@ -6,7 +6,7 @@ import MojoGrimoire.Check.Steps
 
 /-!
 The explicit ownership operations of elaborated programs. A destruction
-requires live owned storage and a legal end to the value. A delayed
+requires live owned storage and a legal end of the value. A late
 getter retains both its source locations and its cleanup until load.
 -/
 
@@ -380,9 +380,9 @@ changes, with those of its late getters, once its steps are checked
 transfers, in the state they leave. -/
 def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : Signature)
     (args : List Expr) (marks : List (List Place × Nat)) (changed : CheckM (List Place)) : CheckM Ty := do
-  checkRaises (match calleeStruct prog callee with
-    | some sd => sd.init.any (·.raises)
-    | none => (findCallee prog callee).any (·.raises))
+  checkCallee prog (match calleeStruct prog callee with
+    | some sd => sd.init
+    | none => findCallee prog callee)
   let pending := pendingArgs callee args
   let loaded ← loadedArgs prog callee sig.params pending
   let order := callLoadOrder prog callee sig.params
@@ -391,7 +391,7 @@ def finishCallWith (prog : Program) (asRef late : Bool) (callee : Name) (sig : S
     let _ ← finishGetterLoads prog loaded order .noneType
     pending.forM (checkArgLiteralDrops prog)
   for q in takenArgs sig.params pending do markMoved prog q
-  leaveEdge
+  leaveEdge prog
   recordCall prog late callee loaded order (← changed)
   recheckIntElemArgs prog sig.params args marks
   backDrops prog sig.params args

@@ -20,12 +20,13 @@ when the Lean changes under it.
 How the subset reads the declarations of one name: what tells them apart,
 when Mojo accepts one alone, and when it rejects two as a redefinition.
 
-:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
+:::readable MojoGrimoire.Parse.overloadKind MojoGrimoire.Parse.Declared.ty MojoGrimoire.Parse.Declared.signature MojoGrimoire.Parse.Declared.sameName MojoGrimoire.Parse.Declared.selfValid MojoGrimoire.Parse.Declared.static MojoGrimoire.Parse.Declared.valid (pin := MojoGrimoire.Check.operatorArity) (pin := MojoGrimoire.Check.operatorMisfit)
 *Definition: signatures and validity.* Two declarations of one name in
 one scope match when their parameters but the `out` ones match in order,
 in type, with `Self` as the struct, and in the kind of their convention:
 `imm` and `mut` are one kind, `var` and `deinit` another, and `ref` a
-third. Names and results are not part of a signature.
+third. Names and results are not part of a signature. `*xs` differs from one
+parameter of its type.
 
 A declaration is valid alone when its parameters have distinct
 names; its parameters and its result have types of the program, which
@@ -34,7 +35,8 @@ names; its parameters and its result have types of the program, which
 only in a method, of its struct's type; a later `out self` only in
 `__init__`. An initializer starts with `out self`. In an ordinary
 method the first input must have the struct's type, regardless of its
-name. A result can precede this input (`selfValid`). An origin
+name. A result can precede this input (`selfValid`). A static method has no
+such input. An origin
 names parameters passed as locations. An operator method satisfies
 its bounds on the number of operands and meets its result requirement.
 An in-place method returns nothing. No result in the subset satisfies
@@ -49,15 +51,17 @@ MojoGrimoire.Parse.overloadKind 3920820879573277029
 
 MojoGrimoire.Parse.Declared.ty 12690012221527187714
 
-MojoGrimoire.Parse.Declared.signature 17294530963706916885
+MojoGrimoire.Parse.Declared.signature 6032824457257622550
 
 MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
 MojoGrimoire.Parse.Declared.selfValid 14529750715034672750
 
-MojoGrimoire.Parse.Declared.valid 1572529461038365232
+MojoGrimoire.Parse.Declared.valid 15574875421695599425
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
+
+MojoGrimoire.Parse.Declared.static 4368688124090165151
 ```

@@ -22,7 +22,7 @@ when the Lean changes under it.
 position or by its name, or by position alone, and some may be left out.
 :::
 
-:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.libraryMethod
+:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.requiredNames MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.namesArguments MojoGrimoire.Check.libraryMethod
 *Table: the names.* `len`, `Int`, `Bool` and `Error` take `value`; `range` takes
 `end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take
 one value as `x`, and more than one by position only. `abs` and `repr` take
@@ -31,14 +31,18 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
 `str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
-and `prefix` by keyword only. The methods of a list, an array, a view and a
+and `prefix` by keyword only. `exit` takes nothing, or `code`.
+`unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
+and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
 String have the names that the definitions list. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
 :::
 
-:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.bitParameters MojoGrimoire.Check.keywordOnly
-*Table: the names in `std.math`, `std.testing` and `std.bit`.* The definitions
+:::readable MojoGrimoire.Check.mathParameters MojoGrimoire.Check.assertParameters MojoGrimoire.Check.systemParameters MojoGrimoire.Check.keywordOnly
+*Table: the names in the modules that a program imports.* The definitions
 list them. The functions of `std.bit` take `val`, and those that turn bits `x`.
+`getenv` takes `name` and `default`, `setenv` `name`, `value` and `overwrite`,
+`unsetenv` `name`, and `sleep` `sec`.
 `gcd` and `lcm` take no keyword. `isclose` and `assert_almost_equal` take
 `rtol`, `atol` and `equal_nan` by keyword only. The asserts of two values take
 `lhs` and `rhs`, those of one take `val`, and each may take `msg`.
@@ -69,13 +73,13 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 17773638016653664664
+MojoGrimoire.Check.libraryFunction 17740519563384614747
 
 MojoGrimoire.Check.listParameters 3007247097644048170
 
 MojoGrimoire.Check.arrayParameters 9545587920596269893
 
-MojoGrimoire.Check.textParameters 6173581905718386894
+MojoGrimoire.Check.textParameters 10174884312984717890
 
 MojoGrimoire.Check.libraryMethod 16339195440717859338
 
@@ -95,5 +99,9 @@ MojoGrimoire.Check.keywordOnly 17585106284451941950
 
 MojoGrimoire.Check.unmodelledParameters 6604695525728762356
 
-MojoGrimoire.Check.bitParameters 9825708621714039998
+MojoGrimoire.Check.systemParameters 1362738923750731608
+
+MojoGrimoire.Check.requiredNames 15396166862337630517
+
+MojoGrimoire.Check.namesArguments 14283987850627725048
 ```

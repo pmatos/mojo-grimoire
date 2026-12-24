@@ -42,7 +42,7 @@ The slots a statement assigns on every later path, and the slots a block
 assigns on every path to its end or to the slots a path reaches when it
 leaves, are `mustWrite` and `mustWriteBlock`; a block assigns the union of
 what each statement assigns on every path. An `if` assigns what both of its
-branches assign, a `try` what its protected body assigns, and a `finally` what
+branches assign, or its first one alone when its condition is `True`, a `try` what its protected body assigns, and a `finally` what
 its body or its cleanup assigns: a statement that raises before the assignment
 keeps what its error needs by itself. A defined part whose value is
 not replaced on every later path, and whose variable is live after the
@@ -151,7 +151,8 @@ it: destroying an outer value destroys its parts already.
 $`\mathsf{String}`, a function and a list end where a struct value does.
 Their end prints nothing, but it ends what their memory holds: a pointer
 that is still kept to the place then points to nothing. A list of pointers, or
-what a loop takes from an array of them, keeps what they point to alive instead.
+what a loop takes from an array of them, has no end of its own, since it keeps
+what they point to alive (`Slots.pointed`).
 Struct values
 other than ranges are dropped too, and arrays whose elements are. A
 consuming list iterator drops the remaining elements. A borrowed one owns none.
@@ -244,7 +245,7 @@ MojoGrimoire.Elab.declaredBlock 11722451441903566030
 
 MojoGrimoire.Elab.underAny 7029071239266065957
 
-MojoGrimoire.Elab.mustWrite 8028361892992159693
+MojoGrimoire.Elab.mustWrite 17960207301538645583
 
 MojoGrimoire.Elab.retained 1458157270208567924
 
@@ -275,5 +276,4 @@ MojoGrimoire.Elab.declaredNamesBlock 8413700122978885934
 MojoGrimoire.Elab.declaredAgain 16374975779912114650
 
 MojoGrimoire.Elab.declUses 17758066527508395442
-
 ```

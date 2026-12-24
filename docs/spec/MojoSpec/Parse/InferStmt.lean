@@ -59,7 +59,7 @@ condition itself has a type and before a read or copy of its value.
 Other conditions stay as inference gives them.
 :::
 
-:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.valueName MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.stringTemporary) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
+:::readable MojoGrimoire.Parse.inferTarget MojoGrimoire.Parse.askedVariable MojoGrimoire.Parse.inferSimpleStmt (pin := MojoGrimoire.Parse.TyEnv.stringTemporary) (pin := MojoGrimoire.Parse.TyEnv.rangeRead) (pin := MojoGrimoire.Parse.InferredPlace.read) (pin := MojoGrimoire.Check.bindsSourceName)
 *Definition: statements.* A written type resolves its collection
 names in the scope before the declaration (`collectionType`).
 `var x = e` declares $`x` with the type of $`e`,
@@ -139,7 +139,6 @@ value. The places that a `ref` binding names are kept for the pointers made of i
 :::
 
 ```pins
-
 MojoGrimoire.Parse.writtenSetter 15701984256655071155
 
 MojoGrimoire.Parse.inferPrint 9505285367010519178
@@ -148,15 +147,16 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 5168040282512425711
 
-MojoGrimoire.Parse.inferSimpleStmt 6063758423660806430
+MojoGrimoire.Parse.inferSimpleStmt 8549872915665889586
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
-MojoGrimoire.Parse.TyEnv.rangeRead 8756888280199931293
+MojoGrimoire.Parse.TyEnv.rangeRead 8585789639988952961
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 
-MojoGrimoire.Parse.valueName 13692197117796397034
+MojoGrimoire.Parse.askedVariable 211798190777868617
 ```

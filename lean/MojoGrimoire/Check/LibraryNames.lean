@@ -71,11 +71,21 @@ def assertParameters : Name → List (List Formal)
     [required ["lhs", "rhs"] ++ [optional "msg"] ++ keywordOnly ["rtol", "atol", "equal_nan"]]
   | _ => []
 
-/-- The parameters of the function `f` of `std.bit`. -/
-def bitParameters (f : Name) : List (List Formal) :=
+/-- The parameters of the function `f` of `std.bit`, `std.os` or
+`std.time`. -/
+def systemParameters (f : Name) : List (List Formal) :=
   match f with
+  | "getenv" => [required ["name"] ++ [optional "default"]]
+  | "setenv" => [required ["name", "value"] ++ [optional "overwrite"]]
+  | "unsetenv" => [required ["name"]]
+  | "sleep" => [required ["sec"], required ["sec"]]
   | "rotate_bits_left" | "rotate_bits_right" => [required ["x"]]
-  | f => if bitFunctions.contains f then [required ["val"]] else []
+  | f => if bitFunctions.contains f then [required ["val"]]
+    else if clockFunctions.contains f then [[]] else []
+
+/-- Parameters named `xs` that only a keyword reaches, and that a call must
+give. -/
+def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
 
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
@@ -96,8 +106,22 @@ def libraryFunction : Name → List (List Formal)
   | "any" | "all" => [formNamed "iterable", formNamed "value"]
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
   | "repr" => List.replicate 2 (required ["value"])
+  | "exit" => [[], required ["code"]]
+  | "prefetch" => [required ["addr"]]
+  | "unsafe_memcpy" | "unsafe_memmove" => [requiredNames ["dest", "src", "count"]]
+  | "unsafe_memset" => [required ["ptr", "value", "count"]]
+  | "unsafe_memset_zero" => [required ["ptr", "count"]]
+  | "unsafe_memcmp" => [required ["s1", "s2", "count"]]
+  | "unsafe_destroy_n" => [required ["pointer", "count"]]
+  | "forget_deinit" => [required ["value"]]
+  | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f ++ bitParameters f
+  | f => mathParameters f ++ assertParameters f ++ systemParameters f
+
+/-- Whether every call of the function `f` on blocks of memory gives an argument by
+its name. -/
+def namesArguments (f : Name) : Bool :=
+  blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)
@@ -149,6 +173,7 @@ def textParameters (literal : Bool) (m : Name) : List (List Formal) :=
   | "startswith" => [required ["prefix"] ++ [optional "start", optional "end"]]
   | "endswith" => [required ["suffix"] ++ [optional "start", optional "end"]]
   | "strip" | "lstrip" | "rstrip" => [[], required ["chars"]]
+  | "splitlines" => if literal then [] else [[optional "keepends"]]
   | "replace" => [required ["old", "new"]]
   | "join" => [required ["elems"]]
   | "ascii_rjust" | "ascii_ljust" | "ascii_center" => [required ["width"] ++ [optional "fillchar"]]

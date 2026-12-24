@@ -27,7 +27,8 @@ the indices in it and runs any call that returns a reference to it, then runs
 the first group, reads the source, and runs the second and third groups. If
 locating the source raises, the first group does not run. Every other
 expression reads
-itself first and then runs all three groups in that order.
+itself first and then runs all three groups in that order. A copy whose
+value nothing uses is destroyed before the second group.
 :::
 
 :::readable MojoGrimoire.Interp.callTemps MojoGrimoire.Interp.lateDrops MojoGrimoire.Interp.finishCall
@@ -61,7 +62,26 @@ callee raised, so the statement it tops can release what dies right
 after it (`unwindStep`).
 :::
 
+:::readable MojoGrimoire.Interp.nothingAt
+*Rule: destroying a value that is not there.* A place in memory of the
+program's own may hold no value yet. A value of a type that needs nothing at its
+end can be destroyed there all the same. For any other type the model gives
+no meaning.
+:::
+
+:::readable MojoGrimoire.Interp.endElements MojoGrimoire.Interp.endsQuietly
+*Definition: the end of a list's elements.* The elements of a list end in
+order. They are of one type. Nothing happens at the end of a number, a
+$`\mathsf{Bool}`, a string or a function, so when every element holds
+a value and the first is one of these, its end stands for the end of them
+all.
+:::
+
 ```pins
+MojoGrimoire.Interp.endElements 15802224484741503430
+
+MojoGrimoire.Interp.endsQuietly 12723975380905412704
+
 MojoGrimoire.Interp.callEnds 6164521095780710753
 
 MojoGrimoire.Interp.finishRaised 5947175912652410346
@@ -70,9 +90,11 @@ MojoGrimoire.Interp.finishCall 1804242628859740382
 
 MojoGrimoire.Interp.callTemps 686839634590284241
 
-MojoGrimoire.Interp.evalReleased 2008140379927274064
+MojoGrimoire.Interp.evalReleased 4106298569952485668
 
 MojoGrimoire.Interp.lateDrops 17990633783805464721
 
 MojoGrimoire.Interp.callTurned 1408026094000202581
+
+MojoGrimoire.Interp.nothingAt 8917311347939523632
 ```

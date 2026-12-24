@@ -72,6 +72,19 @@ def withPlaces (shared : List (Name × List Name)) (t : Ty) : Ty :=
       | none => (k, o)
     | o => (k, o)) t
 
+/-- Reads the effects of a function, `raises` with the type of the errors, when it
+is written, and `abi("…")` (`effects`). -/
+def raising (fuel : Nat) : P Raising := do
+  let (_, effect, error) ← effects false do
+    match ← peek with
+    | some (.sym "->") | some (.sym ":") | some (.sym "{") | some (.ident "where") | some (.ident "raises") | some .newline | none =>
+      pure none
+    | some (.ident "abi") => if (← peek2) == some (.sym "(") then pure none else some <$> annotation fuel
+    | _ => some <$> annotation fuel
+  pure (match effect, error with
+    | .mayRaise, some t => .error t
+    | effect, _ => .ofEffect effect)
+
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
@@ -102,8 +115,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     for (o, _) in (← get).originParams do
       unless named.contains (openRoot o) || (← get).ownOrigins.any (·.1 == o) do fail s!"the origin parameter `{o}`, which no parameter has"
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
-  let names := ps.map (·.name)
-  let (_, effect) ← effects false
+  let names := ps.map (bareName ·.name)
+  let raises ← raising fuel
   let arrow ← acceptSym "->"
   let (origin, result) ← if arrow then
       let origin ← if ← acceptKw "ref" then
@@ -140,8 +153,8 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let body ← withLocals names (block true fuel)
   modify fun s => { s with sharedParams := [] }
   writerMisused writers body
-  let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), effect⟩
-  let d : Declared := ⟨owner, line, fd, fd.raises, m⟩
+  let fd : FunDecl := ⟨f, ps, result, body, origin.map (withShared m.refs), raises⟩
+  let d : Declared := ⟨owner, line, fd, raises, m⟩
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }

@@ -77,10 +77,10 @@ instead removes the first element, leaving the suffix for the next
 iteration or for cleanup on an early exit. Both advance before the user
 body, even when it immediately continues (#1214). The binding `b` says
 what the name is (#1594): a plain one may not change; `for var` binds a
-variable of its own, a copy of a borrowed element or the owned element
-itself; `for ref` binds a reference to the element of the borrowed list
-`list` at the cursor's position, counted from the end for `reversed`, which
-may change where the list may
+variable of its own, a copy of a borrowed element, which a view is like any
+other, or the owned element itself; `for ref` binds a reference to the element
+of the borrowed list `list` at the cursor's position, counted from the end for
+`reversed`, which may change where the list may
 (`free`). -/
 def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
     (b : LoopBinding := .plain) (list : Option Place := none) (free : Bool := true) :
@@ -101,7 +101,7 @@ def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
     let index := Expr.call rangeNext [.place (.var cursor)]
     let read := Expr.method items "$element" [index]
     let next := if x == "_" then Stmt.discard read
-      else if b == .var then .decl x elem (some read)
+      else if b == .var && !isView elem then .decl x elem (some read)
       else match b, list with
         | .ref, some q =>
           let fromEnd := Expr.binary .sub (.binary .sub (.method q "__len__" []) (.int 1)) index
@@ -113,11 +113,28 @@ def TyEnv.listLoop (env : TyEnv) (x : Name) (elem storage : Ty) (source : Expr)
       { outer.push x elem with fixed, localRefs := x :: outer.localRefs }
     ⟨[.refDecl name source, start], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
 
+/-- Whether `e` cuts a text into values, which hold no reference to it. -/
+def valuePieces : Expr → Bool
+  | .call f _ => (stringOp f matches some (.pieces (.values _) _))
+  | _ => false
+
+/-- The loop over the range `source` of the type `t`, whose private cursor gives
+the values in turn. A value of any other type has no such cursor, which the
+loop then shows. -/
+def TyEnv.cursorLoop (env : TyEnv) (x : Name) (source : Expr) (t : Ty) (b : LoopBinding) : ForLoop :=
+  let cursor := "$cursor" ++ toString env.vars.length
+  let element := ((rangeType? t).map (·.elem)).getD .unknown
+  let outer := env.push cursor t
+  let next := b.bind x element (.call rangeNext [.place (.var cursor)])
+  let inner := if b == .plain then outer.counter x element else outer.push x element
+  ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
+
 /-- A list place or a reference result borrows, while an owned result or
 transfer gives up the list. An array is traversed as a list is. Other loops use a private range cursor, whose
 value `for var` and `for ref` bind as a variable that may change. The
 binding `b` is a list loop's (`listLoop`); the program `prog` decides
-whether a borrowed list may change. -/
+whether a borrowed list may change. The codepoints and the bytes of a text
+are values, which a plain name holds as it does a number of a range (#1820). -/
 def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t : Ty)
     (byRef : Bool) (b : LoopBinding := .plain) : ForLoop :=
   match t, source with
@@ -126,9 +143,11 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
   | .list u, _ =>
     if byRef then
       let root := "$list" ++ toString env.vars.length
-      let loop := env.listLoop x u (.listIter u .forward) (.method (.var root) "__iter__" []) b
-        (Place.var root) (env.mutableAt prog source)
-      { loop with setup := .refDecl root source :: loop.setup }
+      let value := b == .plain && valuePieces source
+      let loop := env.listLoop x u (.listIter u .forward) (.method (.var root) "__iter__" [])
+        (if value then .var else b) (Place.var root) (env.mutableAt prog source)
+      { loop with setup := .refDecl root source :: loop.setup
+                  inner := if value then loop.outer.counter x u else loop.inner }
     else env.listLoop x u t source b
   | .array u _, .place p =>
     env.listLoop x u (.listIter u .forward) (.method p "$iterate" []) b p (env.freePlace prog p)
@@ -144,19 +163,14 @@ def TyEnv.containerLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr
   | .listIter u (.view _), _ =>
     env.listLoop x u t (iteratorOrigin true source) b
       (some (.var ("$items" ++ toString env.vars.length))) (env.mutableAt prog source)
+  | .listIter _ (.pointer ..), _ => env.cursorLoop x source t b
   | .listIter u _, _ =>
     let list := match source with
       | .method p m [] => if ["__reversed__", "$reverse"].contains m then some p else none
       | _ => none
     env.listLoop x u t (if borrowedIterator t then iteratorOrigin true source else source) b list
       (list.any (env.freePlace prog))
-  | _, _ =>
-    let cursor := "$cursor" ++ toString env.vars.length
-    let element := ((rangeType? t).map (·.elem)).getD .unknown
-    let outer := env.push cursor t
-    let next := b.bind x element (.call rangeNext [.place (.var cursor)])
-    let inner := if b == .plain then outer.counter x element else outer.push x element
-    ⟨[.decl cursor t (some source)], .call rangeMore [.place (.var cursor)], next, inner, outer⟩
+  | _, _ => env.cursorLoop x source t b
 
 /-- The loop `loop`, whose variables know the places that its references are
 bound to (`TyEnv.locate`, #1822). -/

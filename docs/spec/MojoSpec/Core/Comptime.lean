@@ -20,7 +20,8 @@ by position or by name (`either`), by name only when it stands after `*`
 before `//` (`inferred`), or it takes all the arguments that are left,
 `*ns: Int` (`variadic`). A claim after `where` must hold for the arguments
 given. For example, `def f[n: Int, *, b: Bool = True](x: Int) where n > 0`
-declares one function for each value of `n` above zero and of `b`.
+declares one function for each value of `n` above zero and of `b`. A struct may
+also have traits under a condition, `struct B[n: Int](K where n > 0)`.
 :::
 
 :::readable MojoGrimoire.Core.CtConst MojoGrimoire.Core.constName?
@@ -37,14 +38,15 @@ value makes is a construction with a mark that no program can write, followed
 by the values of the fields. It runs no initializer that the program declares.
 :::
 
-:::readable MojoGrimoire.Core.signatureKey MojoGrimoire.Core.constMark MojoGrimoire.Core.ctIfCall MojoGrimoire.Core.ctForCall MojoGrimoire.Core.ctAssertCall MojoGrimoire.Core.ctValueCall MojoGrimoire.Core.typeCall MojoGrimoire.Core.typeValue
+:::readable MojoGrimoire.Core.signatureKey MojoGrimoire.Core.constMark MojoGrimoire.Core.ctIfCall MojoGrimoire.Core.ctForCall MojoGrimoire.Core.ctAssertCall MojoGrimoire.Core.ctValueCall MojoGrimoire.Core.expectedMember MojoGrimoire.Core.typeCall MojoGrimoire.Core.typeValue
 *Definition: marks of compile time.* The abstract syntax writes the
 constructs of compile time as those of the running program under a mark that
 no program can write. `comptime if c` is an `if` with the condition
 `$ctif(c)`, and `comptime for x in e` a loop over `$ctfor(e)`.
 `comptime assert c, m` is the call `$ctassert(c, m)`, and `comptime (e)` is
 `$ct(e)`. A type that stands where a value is expected, as in
-`comptime L = List[Int]`, is the argument of `$type`. The parameters of a
+`comptime L = List[Int]`, is the argument of `$type`. `.uint32`, a member
+of the type that is expected where it stands, is `$expected` of its name. The parameters of a
 declaration are kept under its name, `S.m` for the method `m` of `S`, with
 the number of the earlier declarations of that name when there are any.
 :::
@@ -54,7 +56,7 @@ MojoGrimoire.Core.CtKind 882598854894915292
 
 MojoGrimoire.Core.CtParam 16437357331047311460
 
-MojoGrimoire.Core.CtSig 10059015664538324208
+MojoGrimoire.Core.CtSig 13527693597155086180
 
 MojoGrimoire.Core.CtConst 13866652816613986319
 
@@ -75,6 +77,8 @@ MojoGrimoire.Core.ctValueCall 504861420737984042
 MojoGrimoire.Core.typeCall 3569153324823646529
 
 MojoGrimoire.Core.typeValue 8347281288832622006
+
+MojoGrimoire.Core.expectedMember 4786348529380023397
 
 MojoGrimoire.Core.madeMark 9349384147257307921
 
