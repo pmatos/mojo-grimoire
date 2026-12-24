@@ -36,7 +36,7 @@ these rules is reported, with the first rule in this order:
 
 MojoGrimoire.Parse.holdsCopyable 3732489383936921930
 
-MojoGrimoire.Parse.caseTypeError 9212577197590887022
+MojoGrimoire.Parse.caseTypeError 2806013813951263260
 
 MojoGrimoire.Parse.withCases 5531876053432895949
 ```
