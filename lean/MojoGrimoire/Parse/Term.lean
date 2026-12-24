@@ -35,6 +35,7 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr e@(.callValue _ (.place (.index (.var _) _)) _) => callPlace e
   | .expr e@(.listInit ..) | .expr e@(.list (.list _) []) => callPlace e
   | .expr e@(.binary ..) => if member then callPlace e else fail message
+  | .expr (.place p) => if member then pure p else fail message
   | .expr _ => fail message
 
 /-- Whether, after the name `List`, a field of it is next that the model

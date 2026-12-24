@@ -73,6 +73,8 @@ def BodyScope.lowerStmt (sc : BodyScope) (s : Stmt) : LowerM (List Stmt) := do
       sc.choose (fun e => sc.emit (.assign p e)) (some (splitPlace p).1) u c a b
       pure []
     | none =>
+      -- What locates the place runs before the value.
+      let p ← if Expr.splits prog env e then sc.hoistPlace (← sc.lowerPlace p) else pure p
       let e ← sc.loadLiteral (← sc.lower exp e)
       let p ← sc.lowerPlace p
       let own := match e with

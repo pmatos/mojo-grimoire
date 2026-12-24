@@ -33,7 +33,7 @@ names; its parameters and its result have types of the program, which
 `out` parameter at most, and none beside a result; a `deinit` parameter
 only in a method, of its struct's type; a later `out self` only in
 `__init__`. An initializer starts with `out self`. In an ordinary
-method the first input must have the struct's type, regardless of its
+method that is not static the first input must have the struct's type, regardless of its
 name. A result can precede this input (`selfValid`). An origin
 names parameters passed as locations. An operator method satisfies
 its bounds on the number of operands and meets its result requirement.
@@ -53,7 +53,7 @@ MojoGrimoire.Parse.Declared.signature 17294530963706916885
 
 MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
-MojoGrimoire.Parse.Declared.selfValid 17085275502652954713
+MojoGrimoire.Parse.Declared.selfValid 5891829475682132413
 
 MojoGrimoire.Parse.Declared.valid 1572529461038365232
 

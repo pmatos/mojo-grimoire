@@ -21,6 +21,11 @@ def condCall : Name := "$if"
 `x` and `e` (#1819). Its value is that of `x` after it. -/
 def assignCall : Name := "$assign"
 
+/-- The callee of a static method called through a value, `p.f(…)` (#1819): its
+arguments are the place `p`, which the method does not use but which must be
+found first, and the call `S.f(…)`. -/
+def staticCall : Name := "$static"
+
 /-- The callee that stands for the type written in `ref x: T = e` (#1819): the
 value of the `ref` is a call of it with an empty list of `T`s and `e`. -/
 def typedRefCall : Name := "$typed"

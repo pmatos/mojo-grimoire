@@ -20,7 +20,6 @@
     "modules-order/lazy_stmt_top_from": 1817,
     "modules-order/lazy_syntax_init": 1817,
     "modules-order/lazy_syntax_top": 1817,
-    "modules-order/load_main_struct_order": 1817,
     "modules-order/load_star_lookup_fn": 1817,
     "modules-order/load_star_lookup_nested": 1817,
     "modules-order/load_star_missing_vs_main": 1817,

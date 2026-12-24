@@ -123,15 +123,17 @@ def resolvedName (owner : Option Name) (f : Name) : Bool :=
 /-- Whether the declarations `ds` of one name, in the scope `owner`, are an
 overload set the model supports: the compiler takes it (`overloads`) and
 the model resolves its calls (`resolvedName`). The markers of the `i`th
-stand under its internal name (`Program.markers`). -/
-def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl) : Bool :=
+stand under its internal name (`Program.markers`), and `statics` has it when it
+is static. -/
+def supportedOverloads (prog : Program) (owner : Option Name) (ds : List FunDecl) (statics : List Name) : Bool :=
   match ds with
   | [] => false
   | d :: _ =>
     let key := owner.elim d.name (· ++ "." ++ d.name)
     resolvedName owner d.name &&
-      overloads prog ⟨owner, 0, d, false, {}⟩ (ds.zipIdx.map fun (fd, i) =>
-        ⟨owner, 0, fd, false, (prog.markers.lookup (overloadName key i)).getD {}⟩)
+      overloads prog { owner, line := 0, decl := d, raises := false } (ds.zipIdx.map fun (fd, i) =>
+        { owner, line := 0, decl := fd, raises := false, static := statics.contains (overloadName d.name i)
+          markers := (prog.markers.lookup (overloadName key i)).getD {} })
 
 /-- A supported overload set: its scope and the name the program wrote,
 under which its declarations stand as `overloadName` names them. -/
@@ -141,9 +143,9 @@ structure OverloadGroup where
 
 /-- The set of the declarations `ds` of one scope and name, when they are
 a supported overload set with more than one declaration. -/
-def groupOf (prog : Program) (owner : Option Name) (base : Name) (ds : List FunDecl) :
-    Option OverloadGroup :=
-  if ds.length < 2 || !supportedOverloads prog owner ds then none else some ⟨owner, base⟩
+def groupOf (prog : Program) (owner : Option Name) (base : Name) (ds : List FunDecl)
+    (statics : List Name := []) : Option OverloadGroup :=
+  if ds.length < 2 || !supportedOverloads prog owner ds statics then none else some ⟨owner, base⟩
 
 /-- The supported overload sets of the program `prog`: each name of a free
 function, and each name of a method of each struct, that the program
@@ -156,7 +158,7 @@ def overloadGroups (prog : Program) : List OverloadGroup :=
   let structGroups := prog.structs.flatMap fun sd =>
     let names := (sd.methods.map (·.name)).eraseDups
     names.filterMap fun n =>
-      groupOf prog (some sd.name) n (sd.methods.filter (·.name == n))
+      groupOf prog (some sd.name) n (sd.methods.filter (·.name == n)) sd.statics
   funGroups ++ structGroups
 
 /-- The declarations `ds` of one scope, with the internal name of each
@@ -230,15 +232,6 @@ def TyEnv.refResult (prog : Program) (env : TyEnv) : Expr → Bool
       (·.origin.isSome)
   | _ => false
 
-/-- Whether a loop with the binding `b` over the iterable `source`, of
-type `t`, is one the model covers (#1594): `for var` and `for ref` over a
-range, `for var` over a list, and `for ref` over a list the loop borrows,
-a place or a reference result. -/
-def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
-    (t : Ty) : Bool :=
-  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. | .listIter _ (.view _) &&
-    (b == .var || isView t || source matches .place _ || env.refResult prog source)
-
 /-- The receiver of `e` when it is a call of the getter of a struct that
 declares a setter too: a subscript that a `mut` parameter takes as a place,
 which the setter stores back (#1582). -/
@@ -273,13 +266,19 @@ the types that it converts to, those of optional values that hold it (#1332)
 or of views of it (#1225), and those with an initializer that takes it
 (#1753). -/
 def TyEnv.resArg (prog : Program) (env : TyEnv) (e : Expr) (t : Option Ty) : ResArg :=
-  let form : ArgForm := match e with
-    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
-    | .transfer _ => .transfer
-    | e => if env.refResult prog e then .place (env.mutableAt prog e) else
+  let given : Expr → ArgForm := fun e => if t.any isView then .value else match e with
+    | .call f _ => if let some (fixed, _) := pickArg? f then .place (!fixed) else
+      if env.refResult prog e then .place (env.mutableAt prog e) else
       match env.setterSubscript prog e with
       | some p => .place (env.freePlace prog p)
       | none => .value
+    | e => if env.refResult prog e then .place (env.mutableAt prog e) else .value
+  let form : ArgForm := match e with
+    -- The receiver of a method may be a transfer or what a call gives.
+    | .transfer _ | .place (.transferred _) => .transfer
+    | .place (.deref _ e) => given e
+    | .place p => .place (env.freePlace prog p || env.intElemPlace prog p)
+    | e => given e
   let litFit := (untypedList e).map fun es u =>
     env.literalFit prog u (.list .unknown es) == some true
   let wraps := fun u => t.any (viewable · u) ||
@@ -318,7 +317,7 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if isVectorMethod m && t.vector?.isSome then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
+  if isVectorMethod m && t.vector?.isSome then [{ name := vectorMark, fd := ⟨m, [], t, [], none, false⟩ }]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
@@ -348,7 +347,7 @@ def TyEnv.overloadCall (prog : Program) (env : TyEnv) (cands : List Candidate) (
       | some es => !env.knownLeavesAll prog es
       | none => t.isNone) then none else
     let rest := if method then args.get.tail else args.get
-    match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands with
+    match pickOverload prog (args.get.map fun (e, t) => env.resArg prog e t) cands method with
     | .one c =>
       let sig := funSig c.fd method
       some (build c.name (argsFor sig.params), some sig.result)

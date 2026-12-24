@@ -354,7 +354,7 @@ getter's: a literal stays one when it is passed `mut` or `ref`
 (`literalArg`). -/
 def indexArg (prm : Option Param) (i i' : Expr) : Expr :=
   match prm with
-  | some p => if i matches .list .. then literalArg p i' else i'
+  | some p => if i matches .list .unknown _ then literalArg p i' else i'
   | none => i'
 
 /-- The arguments `args` of a list method, written `raw`, where one that

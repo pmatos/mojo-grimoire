@@ -309,13 +309,13 @@ def inferArgsWith (prog : Program) (env : TyEnv) :
 
 /-- Infers inside the argument `a` passed to the parameter `prm`
 (`inferArgs`): passed `mut` or `ref`, a place is not read, but a function's
-name is still the function as a value (`nameValue`), and a subscript of a
+name is still the function as a value and `None` its value (`nameValue`), and a subscript of a
 struct that declares `__getitem__`, passed `mut`, is a call of its getter,
 whose result the setter stores back, or which is the reference it returns,
 or else a value that may not change (#1582). -/
 def inferArg (prog : Program) (env : TyEnv) (prm : Param) : Expr → Expr
   | .place (.var x) =>
-    if prm.keepsPlace then (nameValue prog env x).1
+    if prm.keepsPlace then (inferPassed prog prm (.place (.var x)) fun _ => nameValue prog env x).1
     else (inferExpr prog env prm.ty (.place (.var x))).1
   | .place p =>
     if prm.conv == .mutable && getterSubscript prog env p then (inferExpr prog env prm.ty (.place p)).1

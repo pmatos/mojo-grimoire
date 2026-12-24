@@ -213,12 +213,15 @@ def withArchetypes (prog : Program) : Program :=
 /-- The method call `e` in an instance whose type arguments `views` pairs
 with their archetypes, marked with these (`viaMethod`) when the names of
 the archetype's parameters matter: the call gives one, or the method of a
-type argument has a parameter that takes its name alone. -/
+type argument has a parameter that takes its name alone; or when a type
+argument has both a static method of that name and another. -/
 def markVia (prog : Program) (views : List (Name × Name)) : Expr → Expr
   | .method p m args =>
     let alone := prog.markers.any fun (key, mk) => mk.star.isSome &&
       views.any fun (s, _) => baseName key == s ++ "." ++ m
-    if alone || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
+    let mixed := prog.structs.any fun sd => sd.statics.any (baseName · == m) && views.any (·.1 == sd.name) &&
+      (sd.methods.countP (baseName ·.name == m)) > 1
+    if alone || mixed || args.any (fun e => (splitKeyword e).1.isSome) then .method p (viaMethod views m) args
     else .method p m args
   | e => e
 

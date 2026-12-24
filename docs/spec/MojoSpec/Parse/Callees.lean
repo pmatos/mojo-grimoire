@@ -34,6 +34,12 @@ synthesizes; of the bound's method, for a method called through a type
 parameter; and of the function type, for a function value.
 :::
 
+:::readable MojoGrimoire.Parse.throughValue MojoGrimoire.Parse.foundFreely
+*Definition: methods called through a value.* The receiver fills the first
+parameter of a method, and none of a static one. A place is found freely when
+it is a variable or a field of one, for then finding it runs nothing.
+:::
+
 ```pins
 MojoGrimoire.Parse.Callee 13640460736652066699
 
@@ -41,13 +47,17 @@ MojoGrimoire.Parse.formalParams 8505673512058576311
 
 MojoGrimoire.Parse.marked 7887968707128596462
 
-MojoGrimoire.Parse.funCallees 17096556399743852770
+MojoGrimoire.Parse.funCallees 6986804574392127402
 
-MojoGrimoire.Parse.methodCallees 17355886052329311973
+MojoGrimoire.Parse.methodCallees 11790218809059426074
 
-MojoGrimoire.Parse.viewCallees 8291122519776710469
+MojoGrimoire.Parse.viewCallees 2107643401185770503
 
 MojoGrimoire.Parse.initCallees 14692367308338437682
 
 MojoGrimoire.Parse.computedValue 14423657968909081613
+
+MojoGrimoire.Parse.throughValue 3735088166345621512
+
+MojoGrimoire.Parse.foundFreely 12497585955435726106
 ```

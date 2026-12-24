@@ -76,6 +76,12 @@ def fixedLength : Ty → Option Nat
   | .num _ => some 1
   | _ => none
 
+/-- The number of methods that the struct type `t` declares under the name `f`. -/
+def methodsNamed (prog : Program) (t : Ty) (f : Name) : Nat :=
+  match t with
+  | .struct s => (findStruct prog s).elim 0 (·.methods.countP (baseName ·.name == f))
+  | _ => 0
+
 /-- The type of the field `f` of a value of type `t`. A list has the field
 `_len`. Its `__init__` and `__deinit__` are methods: the only use of either
 that reaches the checker without a call is as the target of an assignment,
@@ -83,8 +89,8 @@ or within one, which is `immutablePlace` of the member, as the compiler
 reports it (#1222). Assignment to a range method likewise gives
 `immutablePlace` (#239). A method of a String or of a literal named
 without a call is `unsupportedBoundMethod`, or `ambiguousCall` when it
-is overloaded (`boundTextMember`, #238), as is one of an optional value or a view, but a String's length needs a
-unit. -/
+is overloaded (`boundTextMember`, #238), as is one of an optional value, a view or a
+struct (#1819), but a String's length needs a unit. -/
 def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
   match t with
   | .list _ =>
@@ -102,7 +108,10 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
       .error (.unsupportedBoundMethod f)
     else if boundRangeMethod f && (rangeType? t).isSome then
       .error (.immutablePlace (.var f))
-    else fieldOf prog t f
+    else match methodsNamed prog t f with
+      | 0 => fieldOf prog t f
+      | 1 => .error (.unsupportedBoundMethod f)
+      | _ => .error (.ambiguousCall f)
 
 /-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
 with no variable in scope of that name, and the struct lacks `m`

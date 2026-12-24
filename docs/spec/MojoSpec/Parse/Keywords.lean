@@ -53,7 +53,9 @@ the library gives its parameters.
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
-any other, by position or as `self=x`. A construction of a vector takes no
+any other, by position or as `self=x`. A static method called on a value is
+called on the value's struct, once the value is found. Static and other methods
+of one name compete in the same call. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`).
@@ -69,7 +71,7 @@ MojoGrimoire.Parse.valueFormals 6668176122797691294
 
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 14563464516150579431
+MojoGrimoire.Parse.bindTo 12315003781364502533
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -77,7 +79,7 @@ MojoGrimoire.Parse.TyEnv.knownArg 3009530537281282232
 
 MojoGrimoire.Parse.Early 5097854831169754708
 
-MojoGrimoire.Parse.TyEnv.early 10207698667604094375
+MojoGrimoire.Parse.TyEnv.early 11386601788424751970
 
 MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
@@ -89,7 +91,7 @@ MojoGrimoire.Parse.bindCall 15294636134169139575
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
-MojoGrimoire.Parse.bindMethod 10267976840935752596
+MojoGrimoire.Parse.bindMethod 3796814000795156680
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 

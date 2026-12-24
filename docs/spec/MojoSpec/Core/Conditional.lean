@@ -26,6 +26,12 @@ expression is the call `$assign(x, e)`. The binding `ref x: T = e` is
 `ref x = $typed(…, e)`, whose first argument holds the type $`T`.
 :::
 
+:::readable MojoGrimoire.Core.staticCall
+*Definition: a static method called through a value.* `p.f(e)`, with $`f` static,
+is the call `$static(p, S.f(e))` until what finds $`p` stands before the
+statement. The place holds no operand of the call.
+:::
+
 :::readable MojoGrimoire.Core.condMark MojoGrimoire.Core.isCondValue
 *Definition: the value of a conditional.* A conditional that makes a value
 makes it in a hidden variable, and the statement that holds the conditional
@@ -57,4 +63,6 @@ MojoGrimoire.Core.pickArg? 13431244136693003797
 MojoGrimoire.Core.assignCall 8490720091559001700
 
 MojoGrimoire.Core.typedRefCall 12692061019375051547
+
+MojoGrimoire.Core.staticCall 5649530510441178217
 ```

@@ -33,7 +33,7 @@ def inferConverted (prog : Program) (exp : Ty) (infer : Ty → Expr × Option Ty
 
 /-- The argument `a` that `infer` gives for each type expected, passed to the
 parameter `prm`. One passed `mut` or `ref` is converted only from a value
-passed in registers. -/
+passed in registers, or from a literal. -/
 def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr × Option Ty) :
     Expr × Option Ty :=
   let exp := argumentTy prm a
@@ -42,7 +42,9 @@ def inferPassed (prog : Program) (prm : Param) (a : Expr) (infer : Ty → Expr �
     (((heldTy? prog prm.ty).bind (wrapped prm.ty · r)) <|> converted? prog prm.ty r).getD r
   else if (prm.conv == .mutable || prm.conv == .ref) && exp matches .struct _ then
     let r := infer .unknown
-    if r.2.any (byValueIn prog) then (converted? prog exp r).getD r else r
+    if r.1 matches .place _ || !r.2.any (fun t => byValueIn prog t || t matches .str _ | .noneType) then r
+    else if let some u := heldTy? prog exp then (wrapped exp u r).getD r
+    else (converted? prog exp r).getD r
   else infer exp
 
 /-- Whether a value of the type `u` fits the parameter `p`, also by a

@@ -57,9 +57,8 @@ structure TypedScope where
   result : Ty
 
 /-- A member outside the subset. This includes compile-time members,
-uses of a range that depend on another feature, members
-of a list or array whose types the model lacks, and a struct's static
-method called through a value. -/
+uses of a range that depend on another feature, and members
+of a list or array whose types the model lacks. -/
 def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name) (call : Bool) :
     Option String := do
   let t ← receiver
@@ -83,8 +82,7 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .struct s =>
     if unmodelledFileMember s m && (findStruct sc.prog s).any (·.methods.any (·.name.startsWith "$")) then
       some s!"the member `{m}` of a file or a path" else
-    if (findStruct sc.prog s).any (·.statics.contains m) then
-      some "a static method called through a value" else vectorMemberOutside s m
+    vectorMemberOutside s m
   | _ => none
 
 /-- A postfix on what `len`, `range`, an iteration builtin or a function value

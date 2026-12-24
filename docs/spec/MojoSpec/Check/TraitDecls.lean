@@ -78,7 +78,7 @@ MojoGrimoire.Check.fitsRequirement 11137995717617212920
 
 MojoGrimoire.Check.preludeRequirement 11343156219543794581
 
-MojoGrimoire.Check.unmetTrait 12586680189529407596
+MojoGrimoire.Check.unmetTrait 1446211140289619728
 
 MojoGrimoire.Check.checkTraitRequirements 11979388288009385650
 

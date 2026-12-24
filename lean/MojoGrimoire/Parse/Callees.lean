@@ -47,7 +47,7 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
   let cands : List Candidate := match funCandidates prog f with
     | [] =>
       let g := (decodeInstance f).elim f (·.1)
-      ((findFun prog g).map fun fd => ⟨f, fd⟩).toList
+      ((findFun prog g).map fun fd => { name := f, fd }).toList
     | cs => cs
   cands.map fun c => ⟨c, formalParams prog ((decodeInstance c.name).elim c.name (·.1)) c.fd.params⟩
 
@@ -55,7 +55,8 @@ def funCallees (prog : Program) (f : Name) : List Callee :=
 run, the receiver among their parameters. -/
 def methodCallees (prog : Program) (s m : Name) : List Callee :=
   let cands : List Candidate := match methodCandidates prog (.struct s) m with
-    | [] => (((findStruct prog s).bind (findMethod · m)).map fun fd => ⟨m, fd⟩).toList
+    | [] => ((findStruct prog s).bind fun sd =>
+        (findMethod sd m).map fun fd => { name := m, fd, static := sd.statics.contains m }).toList
     | cs => cs
   let key (n : Name) := s ++ "." ++ n
   cands.map fun c => ⟨c, formalParams prog (key c.name) c.fd.params⟩
@@ -68,10 +69,22 @@ def viewCallees (prog : Program) (views : List (Name × Name)) (s m : Name) : Li
   let cs := methodCallees prog s m
   match (views.lookup s).map fun a => (a, methodCallees prog a m) with
   | some (a, [r]) =>
-    match cs.find? fun c => fitsRequirement prog a s r.cand.fd c.cand.fd with
+    match cs.find? fun c => c.cand.static == r.cand.static && fitsRequirement prog a s r.cand.fd c.cand.fd with
     | some c => [⟨c.cand, (c.params.zip r.params).map fun ((p, _), (_, f)) => (p, f)⟩]
     | none => cs
   | _ => cs
+
+/-- The declarations `cs` of a method as a call through a value sees them: the
+receiver is no argument, but a static method has none (#1819). -/
+def throughValue (cs : List Callee) : List Callee :=
+  cs.map fun c => if c.cand.static then c else { c with params := c.params.drop 1 }
+
+/-- Whether finding the place `p` runs nothing: it holds no subscript and no
+call. -/
+def foundFreely : Place → Bool
+  | .var _ => true
+  | .field p _ | .transferred p => foundFreely p
+  | .index .. | .deref .. => false
 
 /-- The initializers that a construction of the struct `sd` may run
 (`initCandidates`): its own, and the one that `@fieldwise_init` synthesizes,

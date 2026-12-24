@@ -73,7 +73,7 @@ MojoGrimoire.Comptime.Name.mentions 671269062050386370
 
 MojoGrimoire.Comptime.callOpen 16043044390621559766
 
-MojoGrimoire.Comptime.methodOpen 6422860911638667383
+MojoGrimoire.Comptime.methodOpen 8874670370232202128
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 

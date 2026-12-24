@@ -101,12 +101,12 @@ such functions; no `if`, `//`, `Float64`, `raises` or argument in memory
 (`i_builtin`, `dc_b_*`). `@explicit_destroy`, `@unavailable` and `@stable` are
 features of their own (`dc_t_*`, `dc_s_unavailable`).
 
-`@staticmethod` makes a method without a receiver (#781). `S.f(x)` calls it,
-and so do `Self.f(x)` and `s.f(x)`, which evaluates `s`, drops it unless it is
-used later, and then evaluates the arguments (`st_basic`, `st_self`,
-`st_inst_temp`). A parameter called `self` is then an ordinary one
-(`st_static_selfT`). It wins over a method of the same name that would also
-fit (not recorded, see [Status](#status)). An ordinary method can be called through the
+`@staticmethod` makes a method without a receiver (#781). `S.f(x)` calls it, and
+so do `Self.f(x)` and `s.f(x)`, which runs what finding `s` runs and then
+`S.f(x)` (`st_basic`, `st_self`, `st_inst_temp`); the rule, and what a call chooses
+when an ordinary method has the same name, is in
+[static-methods](../static-methods/README.md). A parameter called `self` is then an
+ordinary one (`st_static_selfT`). An ordinary method can be called through the
 struct with its receiver as an argument (`st_plain_call_type`).
 
 ### Docstrings, `...`, `assert`
@@ -199,8 +199,7 @@ compiler on 357 of 360 random programs with `:=`; the other three differ only in
 - the class of the error of a list literal whose elements do not convert
   (`u_list_mixed_bool`, `u_list_int_var2`, `v_t_int_lit_big`);
 - `(a, b) := …` (`wb_unpack`);
-- a static method called through a value (`st_inst*`, `st_self`) or used as one
-  (`st_value`).
+- a static method used as a value (`st_value`).
 
 On decorators it is behind on purpose:
 
@@ -213,8 +212,3 @@ On decorators it is behind on purpose:
 - three orders of errors in rule 4: the second of two methods of one name
   (`dc_o_method_dup`), a struct that a body before it constructs
   (`dc_o_make_before*`), and an unknown origin (`dc_q_fun_conv_known`).
-
-One program that the compiler accepts is not recorded, because the model keeps
-static methods by name, so its printer gives back another program and the build
-fails: a struct with a static `f() -> Int` that returns 1 and a method
-`f(self) -> Int` that returns 2, where `print(S1.f(), S1().f())` prints `1 1`.

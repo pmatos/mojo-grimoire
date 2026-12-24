@@ -78,9 +78,14 @@ that a call with one positional argument can run: it has a parameter after
 `out self`, and any others have default values.
 :::
 
+:::readable MojoGrimoire.Parse.markStatic
+*Definition: static methods.* The decorator `@staticmethod` is read before the
+method, and recorded with it once the method is read.
+:::
+
 ```pins
 
-MojoGrimoire.Parse.funDecl 15660076654871912451
+MojoGrimoire.Parse.funDecl 16202319992280972621
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 

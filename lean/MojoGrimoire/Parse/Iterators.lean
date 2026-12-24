@@ -260,6 +260,15 @@ def TyEnv.walkable (env : TyEnv) (prog : Program) (source : Expr) (t : Ty) : Boo
     | .call f _ => (iteratorFunctions ++ ["reversed"]).contains (markedBaseName f)
     | _ => false
 
+/-- Whether a loop with the binding `b` over the iterable `source`, of
+type `t`, is one the model covers (#1594): `for var` and `for ref` over a
+range, `for var` over a list, and `for ref` over a list the loop borrows,
+a place or a reference result. -/
+def TyEnv.coveredBinding (env : TyEnv) (prog : Program) (b : LoopBinding) (source : Expr)
+    (t : Ty) : Bool :=
+  b == .plain || (rangeType? t).isSome || t matches .list _ | .array .. | .listIter _ (.view _) &&
+    (b == .var || isView t || source matches .place _ || env.refResult prog source)
+
 /-- Whether a loop over `source` of the type `t` may bind its names as `b`
 says: those over an iterator that another makes own what they get. A `for ref`
 over `reversed` of a list changes the list, and one over `reversed` of a range

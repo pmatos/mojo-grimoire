@@ -55,6 +55,14 @@ those it was made from.
   `reversed(range(1, 10, 3))` gives 7, 4 and 1.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.coveredBinding
+*Definition: the loops a binding covers.* `for var` and `for ref` are in
+the subset over a range, `for var` over a list or an array, and `for ref`
+over a list or an array that the loop borrows, a place or a reference that a
+call returns.
+A view is one of these: `for ref` goes through the elements that it shows.
+:::
+
 :::readable MojoGrimoire.Parse.iteratorLeaves MojoGrimoire.Parse.outsideIterator MojoGrimoire.Parse.iteratorOutside MojoGrimoire.Parse.TyEnv.walkable MojoGrimoire.Parse.TyEnv.bindable
 *Definition: the loops in the subset.* An iterator of others as a value,
 held in a variable or given to a function, is outside the subset.
@@ -127,6 +135,7 @@ MojoGrimoire.Parse.TyEnv.sharedPlace? 12353075151941125592
 
 MojoGrimoire.Parse.TyEnv.walkable 3703565491914989629
 
+MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 MojoGrimoire.Parse.TyEnv.bindable 5741431920292117820
 
 MojoGrimoire.Parse.namedElement 15175936285368971068

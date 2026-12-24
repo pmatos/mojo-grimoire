@@ -201,7 +201,7 @@ MojoGrimoire.Check.funResolution_inOrder 12046004595956075883
 
 MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 
-MojoGrimoire.Check.malformedRepeat 17192719338645047656
+MojoGrimoire.Check.malformedRepeat 12918188295986796944
 
 MojoGrimoire.Check.namedLookupOperators 12658123239459195130
 

@@ -15,7 +15,8 @@ candidates that can take the call, compare these in order. The first that
 differs decides, the lower one wins, and candidates equal in all of them make
 the call `ambiguousCall`.
 
-1. The number of implicit conversions.
+1. The number of implicit conversions, where that of a literal counts half
+   ([overload-conversions](../overload-conversions/README.md)).
 2. A candidate without a `*` parameter comes before one with it.
 3. Among candidates with one, the one whose `*xs` receives at least one
    argument comes before the one whose `*xs` is left empty.

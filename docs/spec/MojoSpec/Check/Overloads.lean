@@ -20,7 +20,7 @@ when the Lean changes under it.
 Which declaration of an overloaded name a call runs: the one that fits
 its arguments best, as Mojo picks it.
 
-:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
+:::readable MojoGrimoire.Check.ArgForm MojoGrimoire.Check.ResArg MojoGrimoire.Check.Candidate MojoGrimoire.Check.Score MojoGrimoire.Check.Pick MojoGrimoire.Check.argConversions MojoGrimoire.Check.ResArg.untypedLiteral MojoGrimoire.Check.argMismatches MojoGrimoire.Check.ResArg.madeTemporary MojoGrimoire.Check.ResArg.outsideMemory MojoGrimoire.Check.ResArg.settles MojoGrimoire.Check.conversionMismatches MojoGrimoire.Check.convertedMismatches MojoGrimoire.Check.boundCount MojoGrimoire.Check.scoreArgs MojoGrimoire.Check.ownMismatch MojoGrimoire.Check.candidateScore MojoGrimoire.Check.Score.better MojoGrimoire.Check.pickScored MojoGrimoire.Check.pickOverload MojoGrimoire.Check.pickBound MojoGrimoire.Check.candidatesIn MojoGrimoire.Check.funCandidates MojoGrimoire.Check.methodCandidates
 
 ```grammar MojoGrimoire.Check.ArgForm
 a
@@ -46,14 +46,17 @@ initializes \mathsf{initializes}
 c
 name     \mathsf{name}
 fd       \mathsf{fd}
+static   \mathsf{static}
 ```
 
 
 ```grammar MojoGrimoire.Check.Score
 s
 conversions  \mathsf{conversions}
+settled      \mathsf{settled}
 mismatches   \mathsf{mismatches}
 bindings     \mathsf{bindings}
+static       \mathsf{static}
 ```
 
 
@@ -77,9 +80,9 @@ type counts as one implicit conversion. Renaming parameters, even in
 nested function types, and changing a read parameter to `mut` or `var`
 cost nothing. An integer literal is an $`\mathsf{Int}`, and fits a parameter of
 another number type with one implicit conversion, as a $`\mathsf{Bool}` does a
-boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal fits a `String` parameter with one
-implicit conversion, as a temporary whose convention costs nothing but
-that no `mut` parameter takes (`convertedMismatches`). The selected call must still allow the actual value
+boolean scalar. So `f(5)` is ambiguous between `Int8` and `Int16`. A quoted literal becomes a `String` without counting as
+a conversion, so `f("a")` prefers `f(a: String)` to a struct that converts from a
+`String`. The selected call must still allow the actual value
 to convert. A list literal with no type of its
 own fits, with one implicit conversion, the types that the forms of its
 elements fit, as a literal compared with a list does: a list of a type
@@ -89,7 +92,7 @@ length only once it is picked, so `[1, 2]` fits both `List[Int]` and
 `Int`, and `[]` any list. An argument
 mismatches its parameter's convention by one when it is a value used by
 value, such as an $`\mathsf{Int}`, passed to a `mut`, `var` or `ref`
-parameter, which takes it in memory; by one more when it is a temporary
+parameter, which takes it in memory; by one more when it is a temporary, and no such constant,
 passed to a `ref` parameter; by two when it is a place passed to a `var`
 parameter, which copies it; and by one when it is a temporary passed to
 a `read` parameter, but a constant used by value, made of literals and
@@ -101,8 +104,20 @@ parameter takes only a place that may change. A candidate's score sums
 its arguments' conversions and mismatches, and counts its bound
 parameters, each `ref` one twice, since it binds an origin of its own:
 so `mut` fits a place better than `ref`, and `read` better than both.
-The candidate with the fewest conversions, then the fewest mismatches,
-then the fewest bound parameters runs; none that fits is no matching
+A declaration that may raise has one mismatch of its own, whether or not
+the caller may raise ($`\mathsf{ownMismatch}`), so of two that fit equally
+well the call runs the one that cannot raise. A static method that a value
+calls (`x.f(1)`) has no parameter for the value, which counts all the same as one
+more bound parameter, but as no mismatch. When it then ties with an
+ordinary method, the ordinary one runs. So with a static `f()` and an
+ordinary `f(self)`, a variable calls the ordinary one, and a temporary,
+which mismatches the `read` receiver by one, the static one.
+The conversion of a literal of a number or a text counts one and that of any other
+argument two: so `f(k, 3)` prefers to convert the `3`, and to convert `k` ties with
+converting two literals. Less than any conversion is the step from a text literal to
+`String`, or from `None` to an optional value ($`\mathsf{settles}`).
+The candidate whose conversions count least, then the one with the fewest such steps, then
+the fewest mismatches, then the fewest bound parameters runs; none that fits is no matching
 call, and a tie on the best score is ambiguous. A method's receiver is
 its first argument. The candidates of a call of a free function are its
 declarations (`funCandidates`), and those of a method its struct's
@@ -113,6 +128,13 @@ method, only the supplied method competes. A raising comparison with a
 different signature remains a candidate.
 A value of the type $`T`, or `None`, converts to an `Optional[T]` in one
 step, but not for a `mut` parameter.
+Whatever the conversion, it makes a temporary (`madeTemporary`). To pass it costs
+nothing for a `read` parameter, and one for a `var` or `ref` parameter of a type
+used by value (`convertedMismatches`). No `mut` parameter takes it, and a `ref` one does only
+when the argument is no place and lies outside memory (`outsideMemory`): a literal, or
+a value used by value, such as `k + 1`. So `f(ref a: Optional[Int])` takes `3`, but not
+the variable `k`. The conversion costs one more to an `Optional[T]` whose $`T` is used by value (`conversionMismatches`). So `f(3)`
+prefers a struct that converts from an $`\mathsf{Int}` to an `Optional[Int]`.
 :::
 
 ```pins
@@ -120,9 +142,9 @@ MojoGrimoire.Check.ArgForm 4183105274622544309
 
 MojoGrimoire.Check.ResArg 13563003286193197847
 
-MojoGrimoire.Check.Candidate 762262179298920394
+MojoGrimoire.Check.Candidate 10374754656856043411
 
-MojoGrimoire.Check.Score 14156634775943543667
+MojoGrimoire.Check.Score 11072479930167405949
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
@@ -130,29 +152,33 @@ MojoGrimoire.Check.argConversions 1484564232751279371
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 12446244493020532690
+MojoGrimoire.Check.argMismatches 5636941116235323753
 
 MojoGrimoire.Check.boundCount 9235614058488611390
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 4858267274476235963
+MojoGrimoire.Check.candidateScore 5027746546596461118
 
-MojoGrimoire.Check.Score.better 7717919698454973506
+MojoGrimoire.Check.Score.better 4756087920802009917
 
-MojoGrimoire.Check.pickOverload 16098608983132872711
+MojoGrimoire.Check.pickOverload 14734856778276408007
 
-MojoGrimoire.Check.candidatesIn 6681463918776989922
+MojoGrimoire.Check.candidatesIn 2898524308185117587
 
 MojoGrimoire.Check.funCandidates 7047399105977546629
 
-MojoGrimoire.Check.methodCandidates 2636779788388213453
+MojoGrimoire.Check.methodCandidates 537157510124173189
 
-MojoGrimoire.Check.ResArg.madeTemporary 6316361028963181035
+MojoGrimoire.Check.ResArg.madeTemporary 6936206726042163235
 
-MojoGrimoire.Check.convertedMismatches 3725021511266973158
+MojoGrimoire.Check.convertedMismatches 14744431721911485804
 
 MojoGrimoire.Check.pickScored 1398022621155173497
 
-MojoGrimoire.Check.pickBound 6460052767683215408
+MojoGrimoire.Check.pickBound 10641239525782404716
+
+MojoGrimoire.Check.ownMismatch 5905166206812730765
+
+MojoGrimoire.Check.ResArg.outsideMemory 10411068817881421268
 ```

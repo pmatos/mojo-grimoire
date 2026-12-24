@@ -42,10 +42,11 @@ def Declared.sameName (a b : Declared) : Bool :=
   a.owner == b.owner && a.decl.name == b.decl.name
 
 /-- Whether the declaration has the required receiver. A free function
-has none. An initializer still requires `out self`. The first input of an
+and a static method have none. An initializer still requires `out self`. The first input of an
 ordinary method has the struct's type even when a result precedes it,
 and the receiver's name does not distinguish overloads. -/
 def Declared.selfValid (d : Declared) : Bool :=
+  if d.static && !initName d.decl.name then true else
   match d.owner, d.decl.params.head? with
   | none, _ => true
   | some _, none => false

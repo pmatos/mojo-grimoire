@@ -225,15 +225,15 @@ def operatorMisfit (fd : FunDecl) : Option CheckError := do
 /-- An invalid receiver, a later input that omits its type, or a
 malformed operator signature. Such a declaration must resolve its
 signature before it can count as a redefinition (#215, #1128). -/
-def repeatMisfit (s : Name) (fd : FunDecl) : Bool :=
-  (fd.params.find? (·.conv != .out)).all (·.ty != .struct s) ||
+def repeatMisfit (s : Name) (fd : FunDecl) (static : Bool) : Bool :=
+  !static && (fd.params.find? (·.conv != .out)).all (·.ty != .struct s) ||
     fd.params.any (·.ty == .unknown) || (operatorMisfit fd).isSome
 
 /-- An invalid second declaration of the method `m` resolves at lookup.
 An earlier redefinition takes precedence over a malformed third. -/
 def malformedRepeat (prog : Program) (s m : Name) : Option FunDecl :=
   (findStruct prog s).bind fun sd =>
-    (sd.methods.filter (·.name == m))[1]?.filter (repeatMisfit s)
+    (sd.methods.filter (·.name == m))[1]?.filter (repeatMisfit s · (sd.statics.contains (overloadName m 1)))
 
 /-- Whether a value of the type `t` has an `__invert__`, which `not` on a
 struct's `__bool__` test applies to what the test gives (#420): a number

@@ -49,7 +49,7 @@ MojoGrimoire.Parse.renameInits 5730559540645086259
 
 MojoGrimoire.Parse.withInits 8509172062395326244
 
-MojoGrimoire.Parse.initCandidates 3757511054482220317
+MojoGrimoire.Parse.initCandidates 3647501351112747083
 
 MojoGrimoire.Parse.implicitInit? 9489190089786814721
 

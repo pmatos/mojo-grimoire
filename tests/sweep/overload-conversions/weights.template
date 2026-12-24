@@ -1,0 +1,50 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+
+struct U(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        self.n = n
+
+    @implicit
+    def __init__(out self, t: T):
+        self.n = t.n
+
+
+struct V(TrivialRegisterPassable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        self.n = n
+
+    @implicit
+    def __init__(out self, t: T):
+        self.n = t.n
+
+
+struct B(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, b: Bool):
+        self.n = 1
+
+
+struct S(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, s: String):
+        self.n = 1
+
+
+#each
+$body
+#end

@@ -99,10 +99,12 @@ def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × 
 
 /-- The operator that the callee `f` stands for on the operands that `args`
 gives, if it is `is` or `is not` (`identity`), or a chain of comparisons,
-which gives what the first of them does (`chainCall`). -/
+which gives what the first of them does (`chainCall`), or a static method called
+through a value, which gives what the method does (`staticCall`). -/
 def identityCall (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) :=
   if f == chainCall then some (.call chainCall (args.get.map (·.1)), args.get.head?.bind (·.2)) else
+  if f == staticCall then some (.call staticCall (args.get.map (·.1)), args.get.getLast?.bind (·.2)) else
   if f != isCall && f != isNotCall then none else
   match args.get with
   | [a, b] => some (identity prog (f == isNotCall) a b)

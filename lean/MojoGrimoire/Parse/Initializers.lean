@@ -43,14 +43,14 @@ keeps the bare name, and any other takes an overload name
 `imm`, the rest as `var`. -/
 def initCandidates (prog : Program) (sd : StructDecl) : List Candidate :=
   let written (name : Name) (fd : FunDecl) : Candidate :=
-    ⟨name, { fd with params := fd.params.tail, result := .struct sd.name }⟩
+    { name, fd := { fd with params := fd.params.tail, result := .struct sd.name } }
   let earlier := sd.earlierInits
   let last := if sd.init.isSome then earlier.length + 1 else 0
   let name := overloadName sd.name last
   let ps := sd.fields.map fun (x, t) => Param.mk (if byValueIn prog t then .read else .owned) x t
   earlier.mapIdx (fun i fd => written (overloadName sd.name (i + 1)) fd) ++
     sd.init.toList.map (written sd.name) ++
-    if synthesizesFieldwise sd then [⟨name, ⟨name, ps, .struct sd.name, [], none, false⟩⟩] else []
+    if synthesizesFieldwise sd then [{ name, fd := ⟨name, ps, .struct sd.name, [], none, false⟩ }] else []
 
 /-- The initializer that converts a value of the type `u` to the type `t`,
 by the name that a construction calls it by, with the parameter that takes

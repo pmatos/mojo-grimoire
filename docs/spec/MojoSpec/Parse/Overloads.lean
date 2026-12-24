@@ -90,17 +90,9 @@ among the declarations of that name, and a call of a struct's name among its
 initializers when it has several.
 :::
 
-:::readable MojoGrimoire.Parse.TyEnv.coveredBinding
-*Definition: the loops a binding covers.* `for var` and `for ref` are in
-the subset over a range, `for var` over a list or an array, and `for ref`
-over a list or an array that the loop borrows, a place or a reference that a
-call returns.
-A view is one of these: `for ref` goes through the elements that it shows.
-:::
-
 :::readable MojoGrimoire.Parse.vectorMark MojoGrimoire.Parse.valueCandidates MojoGrimoire.Parse.vectorMethodCall MojoGrimoire.Parse.untypedList MojoGrimoire.Parse.TyEnv.knownLeaves MojoGrimoire.Parse.TyEnv.knownLeavesAll MojoGrimoire.Parse.constantArg MojoGrimoire.Parse.TyEnv.refResult MojoGrimoire.Parse.TyEnv.setterSubscript MojoGrimoire.Parse.TyEnv.resArg MojoGrimoire.Parse.TyEnv.reusedArgs MojoGrimoire.Parse.TyEnv.overloadCall MojoGrimoire.Parse.elementMethod MojoGrimoire.Parse.TyEnv.elementCall
 *Rule: a call of overloads.* A call of an overloaded name, `f(…)` of a
-free function, `p.m(…)` of a method, its receiver first, or `S.m(…)` of
+free function, `p.m(…)` of a method, static or not, its receiver first, or `S.m(…)` of
 a method of the struct `S`, gives of each argument its type, whether it
 is a place that may change, as one of a variable that may does, and an
 $`\mathsf{Int}` element of any $`\mathsf{Int}`, a value or a
@@ -164,13 +156,13 @@ MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
 MojoGrimoire.Parse.resolvedName 5941516474804860537
 
-MojoGrimoire.Parse.supportedOverloads 12204191816112982094
+MojoGrimoire.Parse.supportedOverloads 5993220464848462232
 
 MojoGrimoire.Parse.OverloadGroup 12755788902898043509
 
-MojoGrimoire.Parse.groupOf 3012262113869843045
+MojoGrimoire.Parse.groupOf 8646421967222858058
 
-MojoGrimoire.Parse.overloadGroups 14998970350921980567
+MojoGrimoire.Parse.overloadGroups 8075536267214072350
 
 MojoGrimoire.Parse.renameDecls 15105904314370526722
 
@@ -188,13 +180,13 @@ MojoGrimoire.Parse.constantArg 2506521597989654545
 
 MojoGrimoire.Parse.TyEnv.refResult 15841004928671540847
 
-MojoGrimoire.Parse.TyEnv.resArg 3143466843332646476
+MojoGrimoire.Parse.TyEnv.resArg 3454728654512341570
 
 MojoGrimoire.Parse.TyEnv.reusedArgs 5575014494059962991
 
 
 
-MojoGrimoire.Parse.TyEnv.overloadCall 8951425927711003362
+MojoGrimoire.Parse.TyEnv.overloadCall 10130615737705980569
 
 MojoGrimoire.Parse.TyEnv.setterSubscript 3704770248087719016
 
@@ -202,11 +194,10 @@ MojoGrimoire.Parse.elementMethod 15040961937332812256
 
 MojoGrimoire.Parse.TyEnv.elementCall 10071980862215946999
 
-MojoGrimoire.Parse.TyEnv.coveredBinding 15425879039836424992
 
 MojoGrimoire.Parse.vectorMark 9525331593954097670
 
-MojoGrimoire.Parse.valueCandidates 12218153067981489253
+MojoGrimoire.Parse.valueCandidates 8149913259775348188
 
 MojoGrimoire.Parse.vectorMethodCall 1379817413052376832
 ```

@@ -58,7 +58,8 @@ are checked. A generic method's archetypes stand just before its struct.
 arguments that meet its bounds is the function with each archetype
 replaced by its type argument, in its types and in the calls it holds.
 A keyword in a call through the type parameter still names a parameter of
-the bound's method.
+the bound's method. When a type argument has a static method and an ordinary one of the
+name, the call runs the one of the kind that the bound requires.
 :::
 
 :::readable MojoGrimoire.Parse.Place.callNames MojoGrimoire.Parse.Expr.callNames MojoGrimoire.Parse.Expr.listCallNames MojoGrimoire.Parse.Stmt.callNames MojoGrimoire.Parse.Stmt.blockCallNames MojoGrimoire.Parse.programCallNames MojoGrimoire.Parse.withInstances MojoGrimoire.Parse.inferInstances MojoGrimoire.Parse.instanceRounds MojoGrimoire.Parse.Ty.structNames MojoGrimoire.Parse.FnParams.structNames
@@ -123,5 +124,5 @@ MojoGrimoire.Parse.FnParams.structNames 17090262890851030719
 
 MojoGrimoire.Parse.boundMarkers 9547228752930563086
 
-MojoGrimoire.Parse.markVia 15176819777345817630
+MojoGrimoire.Parse.markVia 4879615571725788181
 ```

@@ -202,9 +202,9 @@ MojoGrimoire.Check.invertTy 10672141769713259517
 
 MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
 
-MojoGrimoire.Check.repeatMisfit 14448370702168320740
+MojoGrimoire.Check.repeatMisfit 16176987768979477268
 
-MojoGrimoire.Check.malformedRepeat 17192719338645047656
+MojoGrimoire.Check.malformedRepeat 12918188295986796944
 
 MojoGrimoire.Check.StringOp.ofMethod 6088962014780201873
 

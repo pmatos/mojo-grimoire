@@ -40,6 +40,15 @@ A value that an operation made, and `b^`, stay as they are. A chain in which
 every comparison is one of literals is a constant, and makes no such value.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.findsForStatic MojoGrimoire.Parse.BodyScope.find
+*Rule: finding a receiver.* A static method called through a value, `p.f(e)`,
+does not use the value, but what finding $`p` runs does run, once, before the
+arguments: the check of an index, a getter, a call. A value that a call gives
+ends at once. A variable, and a field of one, run nothing: `x.f(e)` is
+`S.f(e)`, also when `x` has no value yet, or none any more, and `x^.f(e)` does
+not move $`x`.
+:::
+
 :::readable MojoGrimoire.Parse.elementsOf
 *Definition: the types of elements.* The elements of a literal expect the type
 of the elements of the list or the array that it is to be, or each the type at
@@ -117,4 +126,8 @@ MojoGrimoire.Parse.valueConditional? 10886063446458344723
 MojoGrimoire.Parse.BodyScope.typeInPlace? 7438687268286378183
 
 MojoGrimoire.Parse.storesDirectly 2565414235657849039
+
+MojoGrimoire.Parse.TyEnv.findsForStatic 5632103682097991013
+
+MojoGrimoire.Parse.BodyScope.find 4698377265774001563
 ```

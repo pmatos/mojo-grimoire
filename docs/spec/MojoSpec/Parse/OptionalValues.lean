@@ -73,7 +73,7 @@ MojoGrimoire.Parse.noneTest 7726172908097340965
 
 MojoGrimoire.Parse.identity 3397583055857160151
 
-MojoGrimoire.Parse.identityCall 18431793398905013055
+MojoGrimoire.Parse.identityCall 351328330893231717
 
 MojoGrimoire.Parse.besideOptional 1975024986085939525
 

@@ -103,11 +103,11 @@ requirements in the order of their declarations. -/
 def unmetTrait (prog : Program) (sd : StructDecl) : Option Name :=
   let prelude := (boundNames prog (prog.structs.length + 1) sd.conformances).find? fun k =>
     (preludeRequirement sd.name k).any fun req => !sd.methods.any fun fd =>
-      fitsRequirement prog k sd.name req fd && !sd.statics.contains (baseName fd.name)
+      fitsRequirement prog k sd.name req fd && !sd.statics.contains fd.name
   prelude <|> (conformedTraits prog sd).findSome? fun t =>
     let reqs := t.methods.filter fun fd => t.required.contains fd.name
     if reqs.all (fun req => sd.methods.any fun fd => fitsRequirement prog t.name sd.name req fd &&
-        t.statics.contains req.name == sd.statics.contains (baseName fd.name)) then none
+        t.statics.contains req.name == sd.statics.contains fd.name) then none
     else some t.name
 
 /-- Rejects the first struct of the program, in the order of the

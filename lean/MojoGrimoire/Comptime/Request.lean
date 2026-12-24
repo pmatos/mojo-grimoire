@@ -186,7 +186,9 @@ def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
   let sig ← stub r names fd
   let i := (← get).out.structs.findIdx (·.name == x)
   let some out := (← get).out.structs[i]? | return none
-  setStruct i { out with methods := out.methods ++ [sig] }
+  setStruct i { out with
+    methods := out.methods ++ [sig]
+    statics := if sd.staticAt k then out.statics ++ [out.nextName fd.name] else out.statics }
   pure (some ⟨.method i out.methods.length, fd, bodyNames fd names, []⟩)
 
 /-- Records that the program calls the method `m` of the struct `x`, or of any
@@ -218,7 +220,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   modify fun st => { st with
     instances := (key, x) :: st.instances, structs := (x, s, params) :: st.structs
     out := { st.out with structs := st.out.structs ++
-      [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [] }] } }
+      [{ sd with name := x, fields := [], methods := [], init := none, deinit := none, replacedInits := [], statics := [] }] } }
   let names := [("Self", Meaning.type (.struct x))]
   let plain (m : Name) (earlier : Nat) := (signature? source (signatureKey (some s) m earlier)).isNone
   let self (fd : FunDecl) : FunDecl :=
@@ -266,7 +268,7 @@ def requestMethod (r : Reader) (x : Name) (k : Nat) (params : List (Name × Mean
   let some out := (← get).out.structs[i]? | outside "a struct that is not there"
   setStruct i { out with
     methods := out.methods ++ [sig]
-    statics := if sd.statics.contains fd.name then out.statics ++ [m] else out.statics }
+    statics := if sd.staticAt k then out.statics ++ [out.nextName m] else out.statics }
   addTask ⟨.method i out.methods.length, fd, bodyNames fd names, []⟩
   copyDefaults r (s ++ "." ++ overloadName fd.name ((sd.methods.take k).countP (·.name == fd.name)))
     (x ++ "." ++ m) fd.params names

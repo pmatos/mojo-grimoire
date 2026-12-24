@@ -174,4 +174,20 @@ def BodyScope.assignTo (sc : BodyScope) (p : Place) (t : Ty) (e : Expr) : LowerM
   sc.emit (.assign p (.place (.var h)))
   sc.heldValue h
 
+/-- Whether `p.m(es)` calls a static method (`staticCall`) and finding `p` runs
+something. -/
+def TyEnv.findsForStatic (env : TyEnv) (prog : Program) (p : Place) (m : Name) (es : List Expr) : Bool :=
+  !foundFreely p && prog.structs.any (·.statics.contains m) &&
+    (bindMethod prog env p m es) matches .call "$static" _
+
+/-- Runs what finding the place `p` runs, and uses nothing else of it (#1819):
+its subscripts, and the calls that give values, which end at once. -/
+def BodyScope.find (sc : BodyScope) : Place → LowerM Unit
+  | .var _ => pure ()
+  | .field p _ => sc.find p
+  | .transferred (.index p i) => sc.emit (.expr (.transfer (.index p i)))
+  | .transferred p => sc.find p
+  | .deref _ e => sc.emit (exprStmt e)
+  | p => sc.emit (.expr (.place p))
+
 end MojoGrimoire.Parse

@@ -22,7 +22,7 @@ and so is a call that gives a pointer to a value that no variable holds. A chain
 of comparisons makes its value in the same way.
 :::
 
-:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink
+:::readable MojoGrimoire.Parse.BodyScope.lower MojoGrimoire.Parse.BodyScope.choose MojoGrimoire.Parse.BodyScope.lowerAll MojoGrimoire.Parse.BodyScope.lowerPlace MojoGrimoire.Parse.BodyScope.comprehend MojoGrimoire.Parse.BodyScope.lowerChain MojoGrimoire.Parse.BodyScope.lowerLinks MojoGrimoire.Parse.BodyScope.lowerLink MojoGrimoire.Parse.BodyScope.findReceiver MojoGrimoire.Parse.BodyScope.findChosen MojoGrimoire.Parse.BodyScope.findArm
 *Rule: evaluating a conditional.* The statement that holds `a if c else b`
 runs the condition first and then only the arm that it chooses, which gives
 its value to a hidden variable:
@@ -48,16 +48,23 @@ turn of its operand: after what `a` evaluates, and before `b`. When a condition
 skips the operand, nothing is assigned. A conditional whose arms are places
 once their assignments are done, `x if c else (y := e)`, is a reference to one
 of the places.
+
+*Rule: a conditional receiver of a static method.* In `(a if c else b).f(e)`,
+with $`f` static, the condition runs, and no arm when both are variables or fields
+of variables. Otherwise the arm that the condition chooses is found too: a place
+is read, though not copied, so it must have a value, and a value is made and
+moved into the value of the conditional, which ends before the arguments run. A
+transfer beside a place is a place.
 :::
 
 ```pins
 MojoGrimoire.Parse.Place.splits 11138560268885112235
 
-MojoGrimoire.Parse.Expr.splits 8495276611950553826
+MojoGrimoire.Parse.Expr.splits 15194805789599496549
 
 MojoGrimoire.Parse.Expr.listSplits 1848707800825423231
 
-MojoGrimoire.Parse.BodyScope.lower 10966357331862979038
+MojoGrimoire.Parse.BodyScope.lower 15222970653824554126
 
 MojoGrimoire.Parse.BodyScope.choose 1370554573176704257
 
@@ -72,4 +79,10 @@ MojoGrimoire.Parse.BodyScope.lowerChain 17638539886538823706
 MojoGrimoire.Parse.BodyScope.lowerLinks 10004698204171543558
 
 MojoGrimoire.Parse.BodyScope.lowerLink 6884023619641567230
+
+MojoGrimoire.Parse.BodyScope.findReceiver 12646595814878692557
+
+MojoGrimoire.Parse.BodyScope.findChosen 1809378768613914128
+
+MojoGrimoire.Parse.BodyScope.findArm 11561197118943493381
 ```

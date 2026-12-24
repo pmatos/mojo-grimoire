@@ -141,7 +141,8 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       checkImplicit ds.implicit fd
       let sd := if ds.implicit then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
-      let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [fd.name] } else sd
+      if ds.static then markStatic
+      let sd := if ds.static && !initName fd.name then { sd with statics := sd.statics ++ [sd.nextName fd.name] } else sd
       match fd.name with
       | "__init__" =>
         members s n { sd with init := some fd, replacedInits := sd.replacedInits ++ sd.init.toList }
@@ -234,10 +235,11 @@ def traitMembers (k : Name) : Nat → StructDecl → List Member → P (StructDe
       checkImplicit ds.implicit fd
       let required := (← get).ellipsis == some true
       modify fun s => { s with ellipsis := none }
+      if ds.static then markStatic
       traitMembers k n
         { sd with methods := sd.methods ++ [fd],
                   required := if required then sd.required ++ [fd.name] else sd.required,
-                  statics := if ds.static then sd.statics ++ [fd.name] else sd.statics }
+                  statics := if ds.static then sd.statics ++ [sd.nextName fd.name] else sd.statics }
         (ms ++ [.method sd.methods.length])
     | _ =>
       let (sd, ms) ← simpleMember true n sd ms

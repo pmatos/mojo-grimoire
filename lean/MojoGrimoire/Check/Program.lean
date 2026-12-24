@@ -216,7 +216,7 @@ def repeatedBefore (sd : StructDecl) (ms : List Member) (m : Member) : Option Na
   match m with
   | .field _ | .init | .deinit => none
   | .method j =>
-    if sd.methods[j]?.any (repeatMisfit sd.name) then none else
+    if sd.methods[j]?.any (repeatMisfit sd.name · (sd.staticAt j)) then none else
     match memberName sd m with
     | none => none
     | some n =>

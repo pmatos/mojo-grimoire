@@ -254,7 +254,7 @@ MojoGrimoire.Parse.literalArg 12719832486384573227
 
 MojoGrimoire.Parse.literalsInTurn 1102379074063113447
 
-MojoGrimoire.Parse.indexArg 8561895404672205010
+MojoGrimoire.Parse.indexArg 3493517567224267492
 
 MojoGrimoire.Parse.listElement 15172755404358461203
 

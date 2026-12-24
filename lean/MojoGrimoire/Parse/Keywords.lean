@@ -50,7 +50,7 @@ stands. -/
 def TyEnv.early (prog : Program) (env : TyEnv) : Expr → Early
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => .late
   | .place p | .transfer p =>
-    if indexFree p && (inferExpr prog env .unknown (.place p)).2.isSome then .late else .effect
+    if foundFreely p && (inferExpr prog env .unknown (.place p)).2.isSome then .late else .effect
   | .list _ es => if (earlyAll prog env es).all (· == .late) then .late else .effect
   | e@(.unary _ a) => if scalar e && env.early prog a != .effect then .pure else .effect
   | e@(.binary _ a b) =>
@@ -60,11 +60,6 @@ def TyEnv.early (prog : Program) (env : TyEnv) : Expr → Early
 where
   /-- Whether `e` has a number type, `Bool` or a literal's. -/
   scalar (e : Expr) : Bool := (inferExpr prog env .unknown e).2.any fun t => t.isNum || t == .bool
-  /-- Whether the place `p` holds no subscript and no call. -/
-  indexFree : Place → Bool
-    | .var _ => true
-    | .field p _ | .transferred p => indexFree p
-    | .index .. | .deref .. => false
   /-- When each of the arguments `es` is evaluated. -/
   earlyAll (prog : Program) (env : TyEnv) : List Expr → List Early
     | [] => []
@@ -115,12 +110,12 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
   | cs =>
     let binding := cs.filterMap fun c =>
       (bindArgs (c.params.map (·.2)) names).toOption.map (c, ·)
-    let self := fun (c : Callee) => receiver.toList.filterMap fun r =>
+    let self := fun (c : Callee) => (receiver.filter fun _ => !c.cand.static).toList.filterMap fun r =>
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
     let given := binding.map fun (c, filled) => (c.cand, self c ++
       (c.params.zip filled).filterMap fun ((prm, _), i) =>
         (i.bind (known.get[·]?)).map (prm, ·))
-    match pickBound prog given with
+    match pickBound prog given receiver.isSome with
     | .one c => match binding.find? (·.1.cand.name == c.name) with
       | some (b, filled) => .ofCall (boundTo prog env c.name b.params filled args)
       | none => .noneFit
@@ -238,7 +233,9 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
 
 /-- The call `p.m(args)`, whose own calls are bound: of a method called on
 its struct, `S.m(…)`, whose receiver is an argument like any other; of a
-method of a value; or of a value that a field holds. A method of the
+method of a value; or of a value that a field holds. A static method called
+through a value is one called on its struct, once the value is found
+(`staticCall`, #1819). A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
@@ -265,9 +262,12 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     match t with
     | some (.struct s) =>
       if let some e := writeText? prog env s p m names values then e else
-      let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
+      let cs := throughValue (viewCallees prog views s m)
+      let static := fun g => cs.any fun c => c.cand.static && c.cand.name == g
+      let found := fun e => if foundFreely p then e else .call staticCall [.place p, e]
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
-      if plain && !marked cs && !bindsValue held args.length then .method p m args else
+      if plain && !marked cs && !bindsValue held args.length && !cs.any (·.cand.static) then .method p m args else
+      if plain && !marked cs && cs.length == 1 && held.isEmpty then found (.call (methodCallee s m) args) else
       if !held.isEmpty then
         match bindArgs (held.map (·.2)) names with
         | .ok filled => let (g, vs) := boundTo prog env m held filled values
@@ -277,8 +277,10 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       else
       match bindTo prog env cs names values known (some (env.resArg prog recv t)) with
       | .call g vs => match calleeTurns g with
-        | ([], g) => .method p (boundCallee g) vs
-        | (ts, g) =>
+        | (ts, g) => if static g then found (.call (boundCallee (turnedCallee ts (methodCallee s g))) vs) else
+        match ts with
+        | [] => .method p (boundCallee g) vs
+        | ts =>
           let recv := match p with | .transferred q => Expr.transfer q | p => .place p
           .call (boundCallee (turnedCallee (turnsAfter 1 ts) (methodCallee s g))) (recv :: vs)
       | .misbound why => .method p (misboundCallee why) values

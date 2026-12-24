@@ -147,7 +147,7 @@ def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketAr
   let names := [("Self", Meaning.type (.struct x))]
   let one (c : Nat × FunDecl × CtSig) : M Name := do
     let (i, fd, sig) := c
-    let ps := if sd.statics.contains m then fd.params else fd.params.drop 1
+    let ps := if sd.staticAt i then fd.params else fd.params.drop 1
     let key := s ++ "." ++ overloadName m ((sd.methods.take i).countP (·.name == m))
     -- The receiver of `S.m(…)` is an argument like any other.
     let given ← match filledBy p key ps args with

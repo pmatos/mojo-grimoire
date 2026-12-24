@@ -28,6 +28,7 @@ structure Declared where
   decl : FunDecl
   raises : Bool
   markers : Markers := {}
+  static : Bool := false
 
 /-- The parser's state: the tokens left to read; the lines where the
 statements of the function being read start, last first; each function

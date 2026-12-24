@@ -96,7 +96,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let body ← withLocals names (block true fuel)
   writerMisused writers body
   let fd : FunDecl := ⟨f, ps, result, body, origin, effect⟩
-  let d : Declared := ⟨owner, line, fd, fd.raises, m⟩
+  let d : Declared := { owner, line, decl := fd, raises := fd.raises, markers := m }
   let key := overloadName (owner.elim f (· ++ "." ++ f)) earlier
   modify fun s => { s with bodies := (d, s.lines.reverse) :: s.bodies,
                            declared := d :: s.declared }
@@ -108,6 +108,12 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   unless m == {} || f == copyInitName || f == moveInitName do
     modify fun s => { s with markers := s.markers ++ [(key, m)] }
   pure fd
+
+/-- Records that the method just read is static. -/
+def markStatic : P Unit :=
+  modify fun s => { s with
+    declared := s.declared.modifyHead ({ · with static := true })
+    bodies := s.bodies.modifyHead fun (d, ls) => ({ d with static := true }, ls) }
 
 /-- Rejects `@implicit`, which the method `fd`, just read, has when `implicit`
 holds, where the method is no `__init__` that one positional argument can

@@ -3,8 +3,6 @@
   "behind": {
     "traits/a_default_self_static": 1600,
     "traits/a_self_typed_trait": 1600,
-    "traits/r_static_through_value": 781,
-    "traits/r_static_through_variable": 781,
     "traits/sz_bound_range": 1814
   }
 }

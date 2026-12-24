@@ -258,9 +258,10 @@ def declared (r : Reader) : M Program := do
       let init ← (sd.init.map (ofSelf sd.name)).mapM (stub r names)
       let replacedInits ← (sd.replacedInits.map (ofSelf sd.name)).mapM (stub r names)
       let methods ← ms.mapM fun o => stub r (o.params ++ names) { ofSelf sd.name o.source with name := o.name }
-      let statics := sd.statics ++ (ms.filter fun o => sd.statics.contains o.source.name).map (·.name)
+      let statics := (ms.zipIdx.filter (sd.staticAt ·.2)).map fun (o, k) =>
+        overloadName o.name ((ms.take k).countP (·.name == o.name))
       let some done := (← get).out.structs[i]? | pure ()
-      setStruct i { done with init, replacedInits, methods, statics := statics.eraseDups }
+      setStruct i { done with init, replacedInits, methods, statics }
   setFun false
   -- The constants, the default values, the claims and the bodies.
   let mut order : List Decl := []

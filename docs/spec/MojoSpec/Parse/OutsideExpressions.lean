@@ -32,9 +32,7 @@ has a layout. Only then does the name carry the element size
 (`sizedMethodName`). Other uses of this name on a list are outside the subset.
 The inferred receiver type tells them apart from a struct's own field
 or method of the same name. When inference gives no receiver type,
-the member stays in the subset. A struct's static method called through
-a value, `x.m(…)`, is outside the subset: Mojo evaluates `x` and then
-calls the method without it.
+the member stays in the subset.
 :::
 
 :::readable MojoGrimoire.Parse.TypedScope.sliceOutside MojoGrimoire.Parse.refBindingOutside (pin := MojoGrimoire.Parse.TyEnv.collectionIndex) (pin := MojoGrimoire.Check.resolveMethodArgs) (pin := MojoGrimoire.Parse.collectionApplication) (pin := MojoGrimoire.Parse.primary) (pin := MojoGrimoire.Parse.TyEnv.collectionUse)
@@ -101,7 +99,7 @@ applies to a call used as a place, whatever names a program declares.
 ```pins
 MojoGrimoire.Parse.TypedScope 15954265077330702221
 
-MojoGrimoire.Parse.TypedScope.memberOutside 15671929553244060021
+MojoGrimoire.Parse.TypedScope.memberOutside 17102684640055016129
 
 MojoGrimoire.Parse.rangeMemberOutside 756639389577240884
 

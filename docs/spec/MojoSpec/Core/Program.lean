@@ -92,7 +92,7 @@ a move initializer for a struct that declares no conformance.
 * whether it is the archetype of a type parameter;
 * which of its methods are static, declared after `@staticmethod`: they
   take no receiver, and a call names them through the struct, $`S.m(e^*)`,
-  or through a type parameter, $`T.m(e^*)`;
+  through a type parameter, $`T.m(e^*)`, or through a value, $`p.m(e^*)`;
 * which of its initializers are declared `@implicit`, or synthesized by
   `@fieldwise_init("implicit")`: each converts a value where one of the
   struct is expected.
@@ -107,6 +107,12 @@ A struct may declare its own copy initializer,
 `__init__(out self, *, copy: Self)`, and its own move initializer,
 `__init__(out self, *, deinit move: Self)`; a struct that declares
 neither has the ones Mojo synthesizes.
+:::
+
+:::readable MojoGrimoire.Core.StructDecl.nextName MojoGrimoire.Core.StructDecl.staticAt
+*Definition: methods of one name.* A static method and one with a receiver may
+share a name. The struct keeps which of the declarations are static by the name
+that tells the later ones from the first.
 :::
 
 :::readable MojoGrimoire.Core.copyInitName MojoGrimoire.Core.moveInitName MojoGrimoire.Core.initName MojoGrimoire.Core.replacedInitName MojoGrimoire.Core.StructDecl.copyInit MojoGrimoire.Core.StructDecl.moveInit
@@ -298,4 +304,8 @@ MojoGrimoire.Core.isImportedCheck 4411764662930284658
 MojoGrimoire.Core.isImported 1938566622513857265
 
 MojoGrimoire.Core.FunDecl.raises 6662490243834020992
+
+MojoGrimoire.Core.StructDecl.nextName 7934375480841420943
+
+MojoGrimoire.Core.StructDecl.staticAt 14153308379886148203
 ```
