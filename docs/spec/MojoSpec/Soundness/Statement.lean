@@ -48,7 +48,7 @@ In a program with no structs, no call runs code of a struct, nor does any expres
 :::
 
 :::readable MojoGrimoire.Soundness.elabProgram_emptyMain MojoGrimoire.Soundness.soundEmptyMain
-Elaboration leaves the empty main as it is. This explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
+Destruction made explicit leaves the empty main as it is. This explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
 :::
 
 ```pins
