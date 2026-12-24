@@ -59,11 +59,11 @@ UTF-8 is outside the subset.
 be valid UTF-8, or the read raises, with the position already moved on. A
 prompt is printed before the line is read, so it is printed too when there is no
 line. The directory where the program runs has no known path, so
-a call that asks for it is outside the subset.
+a call that asks for it is outside the subset, as is what a library function does
+that has no meaning here.
 :::
 
 ```pins
-
 MojoGrimoire.Interp.onFile 6805004855084368545
 
 MojoGrimoire.Interp.lookAt 5934274836044802979
@@ -88,7 +88,7 @@ MojoGrimoire.Interp.writeText 8419846020114480410
 
 MojoGrimoire.Interp.inputLine 11711546191636536450
 
-MojoGrimoire.Interp.inputResult 14889524154838052046
+MojoGrimoire.Interp.inputResult 16805784407036673123
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
 ```

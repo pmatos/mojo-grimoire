@@ -66,3 +66,6 @@ same way: `smallSource` declares each as a text in the language.
   function that returns the reference is outside until it does.
 - Which module offers which name is a table read from the library's files, not a
   rule. A new pin needs a new one.
+- `Logger` (#2048, [tests/sweep/logger](../../tests/sweep/logger/README.md)) has a
+  method for each number of values that a file passes. Its messages have places
+  only where a file asks for them, and those are outside the subset.

@@ -45,4 +45,19 @@ Here $`d` has to be written out, as `DType.float32` or `.float32`.
 :::
 
 ```pins
+MojoGrimoire.Parse.smallCalls 11027615383845813886
+
+MojoGrimoire.Parse.bracketGroup 5837356862632227375
+
+MojoGrimoire.Parse.commaParts 10793993123061238629
+
+MojoGrimoire.Parse.namedPart 597366318737487674
+
+MojoGrimoire.Parse.platformValue 2402579026062761690
+
+MojoGrimoire.Parse.functionNameValue 2304956221903772611
+
+MojoGrimoire.Parse.limitValue 1050056050542779512
+
+MojoGrimoire.Parse.limitFunctions 16492915812145230400
 ```

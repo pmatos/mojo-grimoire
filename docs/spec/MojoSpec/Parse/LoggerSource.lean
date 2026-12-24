@@ -41,4 +41,13 @@ the place of the call that `source_location=True` writes, have no meaning here.
 :::
 
 ```pins
+MojoGrimoire.Parse.logLevels 2144842813994768486
+
+MojoGrimoire.Parse.levelSource 16061326557470771700
+
+MojoGrimoire.Parse.loggerSource 3112771923631464468
+
+MojoGrimoire.Parse.logMethod 16791205258926015809
+
+MojoGrimoire.Parse.logName 15517558385666072624
 ```

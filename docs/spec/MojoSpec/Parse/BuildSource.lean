@@ -78,8 +78,7 @@ the file calls it with.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.withBuildSources 17516401600510024967
+MojoGrimoire.Parse.withBuildSources 578909581323585763
 
 MojoGrimoire.Parse.buildSource 14697081717340380030
 
@@ -96,4 +95,10 @@ MojoGrimoire.Parse.machineSource 16458982344007670980
 MojoGrimoire.Parse.callCounts 10753585658833228658
 
 MojoGrimoire.Parse.argumentCount 9258381618653035863
+
+MojoGrimoire.Parse.buildLibrary 13053374231479647846
+
+MojoGrimoire.Parse.methodCounts 9702337105849305654
+
+MojoGrimoire.Parse.withLogNames 598952076430168654
 ```

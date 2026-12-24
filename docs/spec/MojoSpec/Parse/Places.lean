@@ -28,4 +28,11 @@ This program prints `0 6`.
 :::
 
 ```pins
+MojoGrimoire.Parse.placeFunction 16655539414206436524
+
+MojoGrimoire.Parse.placeColumns 9031577084123356065
+
+MojoGrimoire.Parse.PlaceWalk 17356641505121057977
+
+MojoGrimoire.Parse.placeCalls 14232958794306482808
 ```

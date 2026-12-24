@@ -47,4 +47,19 @@ reaches the call. A type that cannot be copied is a `typeMismatch`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.globalConstant 7158456097395568543
+
+MojoGrimoire.Comptime.constantMark 5926309932689559897
+
+MojoGrimoire.Comptime.callsGlobal 9448771074511869710
+
+MojoGrimoire.Comptime.globalCall 2004332738568809848
+
+MojoGrimoire.Comptime.constantView 4753645605849670861
+
+MojoGrimoire.Comptime.withPlaces 15845179386341384606
+
+MojoGrimoire.Comptime.plainData 18132047167380728429
+
+MojoGrimoire.Comptime.plainValue 6877003322248306835
 ```

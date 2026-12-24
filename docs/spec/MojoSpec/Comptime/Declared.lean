@@ -27,7 +27,6 @@ the main one imports it is checked only where something uses it.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.widen 8705453441604879001
 
 MojoGrimoire.Comptime.withFacts 16323363837926962858
@@ -40,7 +39,7 @@ MojoGrimoire.Comptime.visitedType 14615814120556870511
 
 MojoGrimoire.Comptime.declaredStep 6902766704232818722
 
-MojoGrimoire.Comptime.declaredBlock 3236336531403964958
+MojoGrimoire.Comptime.declaredBlock 14955259171741229623
 
 MojoGrimoire.Comptime.inOtherFile 16877179063336724805
 ```

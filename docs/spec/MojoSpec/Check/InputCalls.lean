@@ -14,12 +14,12 @@ open MojoSpecSite
 *Definition: the hidden functions on the surroundings.* They open, read, write,
 move in, close and remove a file, make, list and remove directories, say what a
 path leads to, give the parts of a path,
-read a line of standard input, and give the arguments of the program. A file is
+read a line of standard input, and give the arguments of the program. One more
+stands for what has no meaning here. A file is
 given by its descriptor. No program can name them: `open`, `input`, `argv` and
 the types `FileHandle` and `Path` are written with them.
 :::
 
 ```pins
-
-MojoGrimoire.Check.inputSig 7718778011888831072
+MojoGrimoire.Check.inputSig 5810797963134741762
 ```

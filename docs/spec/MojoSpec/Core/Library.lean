@@ -31,10 +31,18 @@ two elements, and one that exchanges them. The statement `assert c, m` is a
 call of a function of this kind too.
 :::
 
+:::readable MojoGrimoire.Core.smallNames
+*Definition: the small names of the library.* These are functions, types and
+constants of the library that a file must import, each with the module that has
+it. The exceptions are `debug_assert` and `breakpoint`, which every file has.
+:::
+
 :::readable MojoGrimoire.Core.hiddenFileTypes
-*Definition: the hidden types of files.* A program that uses `open` but does
+*Definition: the hidden types of the library.* A program that uses `open` but does
 not import `Path`, or that declares a type `Path` or `FileHandle` of its own,
-is read with the library's type under a name that no program can write.
+is read with the library's type under a name that no program can write. So is one
+that imports `Logger` but not `Level`, or `source_location` but not
+`SourceLocation`.
 :::
 
 :::readable MojoGrimoire.Core.listFunctions MojoGrimoire.Core.unmetCallee MojoGrimoire.Core.unmetMethod?
@@ -68,7 +76,6 @@ The second runs instructions of the machine, which are outside this semantics.
 :::
 
 ```pins
-
 MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
@@ -117,5 +124,7 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+MojoGrimoire.Core.hiddenFileTypes 1714852280785822625
+
+MojoGrimoire.Core.smallNames 7835554838924388261
 ```

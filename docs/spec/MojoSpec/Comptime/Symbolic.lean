@@ -39,7 +39,7 @@ constant reaches what its value calls, wherever else the constant is used.
 whether or not anything calls it, with each type parameter as an archetype and
 each other parameter as an unknown value. A call sees only the signature of what
 it calls, so an error in a body is reported once, where it stands, and never for
-a call.
+a call. The type of a parameter may be a struct that is declared further down.
 :::
 
 :::readable MojoGrimoire.Comptime.checkDeclared MojoGrimoire.Comptime.expand
@@ -76,7 +76,7 @@ MojoGrimoire.Comptime.plainSignature 10899265003557190965
 
 MojoGrimoire.Comptime.ofSelf 15603950377487511782
 
-MojoGrimoire.Comptime.declared 7769396270771022022
+MojoGrimoire.Comptime.declared 13539331513630923298
 
 MojoGrimoire.Comptime.checkDeclared 614082195418167239
 

@@ -57,7 +57,8 @@ as the function that asks for it.
 :::readable MojoGrimoire.Parse.callsName MojoGrimoire.Parse.withDeclarations MojoGrimoire.Parse.mapConstants MojoGrimoire.Parse.inputLibrary MojoGrimoire.Parse.withInput
 *Definition: the library's declarations.* A program that uses one of these names
 and does not declare it is read with the declarations of the library after its
-own. `Path` stays unknown in a program that does not import it. The library's
+own. One that imports `Logger` has the type of `stdout`, which a logger holds.
+`Path` stays unknown in a program that does not import it. The library's
 functions then use the type by a name that no program can write. The names mean the
 same in the value of a constant.
 :::
@@ -91,7 +92,7 @@ MojoGrimoire.Parse.callsName 12615211201118067544
 
 MojoGrimoire.Parse.withDeclarations 11923281425228961313
 
-MojoGrimoire.Parse.inputLibrary 16473784311058826537
+MojoGrimoire.Parse.inputLibrary 6081906474535877505
 
 MojoGrimoire.Parse.withInput 11954964821506136854
 

@@ -21,7 +21,7 @@ code when it declares a constant, a parameter in brackets that is more than a
 type with traits as its bounds, a type parameter of a static method, an
 argument declared `Some[K]`, a statement of compile time, or a default value
 that is computed (`computedDefault`), or when it imports a question about the
-build. Any other program stays as it is.
+build or a small name of the library. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -50,7 +50,7 @@ MojoGrimoire.Comptime.reader 7597429976786301951
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 11244067947982502124
+MojoGrimoire.Comptime.usesComptime 2007894682240574309
 
 MojoGrimoire.Comptime.takesSome 9081133294777348782
 

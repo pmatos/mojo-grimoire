@@ -84,15 +84,15 @@ MojoGrimoire.Comptime.requestStruct 1085240999857384754
 
 MojoGrimoire.Comptime.requestMethod 3751971237169762981
 
-MojoGrimoire.Comptime.readTask 1128513138131600846
+MojoGrimoire.Comptime.readTask 16278664875047599852
 
 MojoGrimoire.Comptime.drain 5596963616545546507
 
-MojoGrimoire.Comptime.mayCall 2684821139519972312
+MojoGrimoire.Comptime.mayCall 378725730993807550
 
-MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
+MojoGrimoire.Comptime.Slot.mayRun 8025726998401458142
 
-MojoGrimoire.Comptime.drainFor 1959489068271116203
+MojoGrimoire.Comptime.drainFor 7216732562139687364
 
 MojoGrimoire.Comptime.defaultValue 11903944133940832853
 
@@ -103,4 +103,8 @@ MojoGrimoire.Comptime.countedKey 1990268200726222766
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
 MojoGrimoire.Comptime.declaredKeys 10011847455284485383
+
+MojoGrimoire.Comptime.writesValue 12862985960329144170
+
+MojoGrimoire.Comptime.reachable 17311537834669364064
 ```

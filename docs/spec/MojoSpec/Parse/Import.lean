@@ -70,14 +70,13 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 17956304395595003713
+MojoGrimoire.Parse.importable 2684246192342975038
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 
@@ -89,7 +88,11 @@ MojoGrimoire.Parse.bindsName 17323688455235609094
 
 MojoGrimoire.Parse.importedTwice 1745131527304208445
 
-MojoGrimoire.Parse.withBuildImports 1735447019280727184
+MojoGrimoire.Parse.withBuildImports 14950305697970204310
 
 MojoGrimoire.Parse.setCalls 8603009428230696015
+
+MojoGrimoire.Parse.modelled 4619312517950662655
+
+MojoGrimoire.Parse.memoryOwn 515723575813772021
 ```

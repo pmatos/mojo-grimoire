@@ -67,7 +67,8 @@ of its bodies or one of its instances' bodies calls, found round by
 round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
-The types of vectors that a call takes or gives count as names it calls.
+The types of vectors that a call takes or gives count as names it calls, and a
+statement that prints calls `print`.
 :::
 
 ```pins
@@ -105,7 +106,7 @@ MojoGrimoire.Parse.Expr.callNames 6729917950535743041
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 
-MojoGrimoire.Parse.Stmt.callNames 1830743199401169841
+MojoGrimoire.Parse.Stmt.callNames 16601492735603956182
 
 MojoGrimoire.Parse.Stmt.blockCallNames 16307860791541051502
 

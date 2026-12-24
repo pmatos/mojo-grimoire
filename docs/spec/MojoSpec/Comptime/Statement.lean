@@ -47,7 +47,6 @@ constant that follows is.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.truth 11726049586092721566
 
 MojoGrimoire.Comptime.Arm 6307352101634534089
@@ -72,5 +71,5 @@ MojoGrimoire.Comptime.stmtStep 4864419518959677872
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
-MojoGrimoire.Comptime.blockStep 15984632979468376244
+MojoGrimoire.Comptime.blockStep 8696299553628795724
 ```

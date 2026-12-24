@@ -33,7 +33,6 @@ runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.valueName 13692197117796397034
 
 MojoGrimoire.Comptime.Stmt.valueDecl 9632033545973930017
@@ -44,17 +43,17 @@ MojoGrimoire.Comptime.bodiless 12511601043495227629
 
 MojoGrimoire.Comptime.typeWhere 8727805301417541797
 
-MojoGrimoire.Comptime.writtenTy 17362844712763045659
+MojoGrimoire.Comptime.writtenTy 2479177453717096174
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 9543153036931957881
+MojoGrimoire.Comptime.evaluate 15338554432602539039
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
 MojoGrimoire.Comptime.reifyAll 9802743069756503353
 
-MojoGrimoire.Comptime.reify 14558278065113260319
+MojoGrimoire.Comptime.reify 5219172672963776885
 
 MojoGrimoire.Comptime.typed 8584177659825172468
 ```

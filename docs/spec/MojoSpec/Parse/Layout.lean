@@ -157,7 +157,6 @@ is the sequence of its tokens.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.wordsBeforeOperand 3863139061048694839
 
 MojoGrimoire.Parse.endsOperand 17179058874738574767
@@ -206,7 +205,7 @@ MojoGrimoire.Parse.layoutLines 1574522906834745032
 
 MojoGrimoire.Parse.layout 18164303547620604763
 
-MojoGrimoire.Parse.lexAll 10957067248036163745
+MojoGrimoire.Parse.lexAll 2352056378478856248
 
 MojoGrimoire.Parse.lex 7842317872575579965
 ```
