@@ -69,7 +69,7 @@ field is not read. A call or a subscript on the way to `p` still runs. -/
 def lengthOf? (p : Place) (t : Option Ty) (f : Name) : Option InferredPlace :=
   match f, t with
   | "length", some (.array _ n) =>
-    some ⟨.deref "$length" (if foundOnce p then .call "len" [.place p] else .num (.ofInt (.int .int) n)), some .int, true⟩
+    some ⟨.deref "$refLength" (if foundOnce p then .call "len" [.place p] else .num (.ofInt (.int .int) n)), some .int, true⟩
   | _, _ => none
 
 /-- What reading an inferred place gives. A subscript of a range produces a
