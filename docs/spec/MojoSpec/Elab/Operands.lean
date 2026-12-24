@@ -28,7 +28,7 @@ or `deinit self` on `q^` consumes `q`, and so does a call whose `var` or
 `deinit` argument is `q^`, after the arguments' getters, so nothing
 destroys `q`.
 
-:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.ownedAfter MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.stored MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
+:::readable MojoGrimoire.Elab.Ctx MojoGrimoire.Elab.Ctx.ownedAfter MojoGrimoire.Elab.Ctx.valueOf MojoGrimoire.Elab.Ctx.stored MojoGrimoire.Elab.Ctx.bound MojoGrimoire.Elab.Ctx.valueOf_sl MojoGrimoire.Elab.Ctx.plain MojoGrimoire.Elab.Ctx.plain_prog MojoGrimoire.Elab.Ctx.plain_sl MojoGrimoire.Elab.Ctx.plain_owned MojoGrimoire.Elab.Ctx.plain_env MojoGrimoire.Elab.Ctx.plain_eq MojoGrimoire.Elab.Ctx.inTurn MojoGrimoire.Elab.locOperand MojoGrimoire.Elab.loadPlaces MojoGrimoire.Elab.leaves MojoGrimoire.Elab.leavesList MojoGrimoire.Elab.literalReads MojoGrimoire.Elab.wrapLiteral MojoGrimoire.Elab.directOf MojoGrimoire.Elab.opKeep MojoGrimoire.Elab.directArgs MojoGrimoire.Elab.placeUses MojoGrimoire.Elab.opDrops MojoGrimoire.Elab.splitPost MojoGrimoire.Elab.withDropsOf
 *Definition: what an operation destroys.* Inside a function, the destruction of values
 knows the program, the slots, the slots the function owns in the order they
 die, the types of the variables declared so far, and the slots of its
@@ -129,7 +129,8 @@ parameters die after the statement's other values, once it has read the
 reference. A call that returns a reference leaves to the statement only what
 the reference may point into: the other local variables die once the call is
 done, before the statement copies what the reference refers to. When the store
-makes a bit copy last (`Ctx.stored`), the call leaves all of them to the
+makes a bit copy last (`Ctx.stored`), or the statement binds the reference with
+`ref` and copies nothing (`Ctx.bound`), the call leaves all of them to the
 statement. The hidden variables of the temporaries made in its operands
 die with the temporaries that a call borrows, the last made first.
 :::
@@ -212,4 +213,6 @@ MojoGrimoire.Elab.literalMoved 6428830715317314853
 MojoGrimoire.Elab.Ctx.ownedAfter 8975250214680570052
 
 MojoGrimoire.Elab.Ctx.stored 732555023207181775
+
+MojoGrimoire.Elab.Ctx.bound 9285442180369127840
 ```

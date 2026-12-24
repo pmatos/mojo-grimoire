@@ -1,0 +1,33 @@
+struct Res(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        self.n = copy.n + 100
+        print("copy", copy.n)
+
+    def __init__(out self, *, deinit move: Self):
+        self.n = move.n
+        print("move", move.n)
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+def cfirst(ref a: Res, ref b: Res) -> ref [a] Res:
+    return a
+
+
+def cthree(ref a: Res, ref b: Res, ref c: Res) -> ref [a, b] Res:
+    return a
+
+
+def see(a: Res):
+    print("see", a.n)
+
+
+#each
+$body
+#end

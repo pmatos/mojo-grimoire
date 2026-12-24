@@ -85,7 +85,8 @@ it.
    reads it later (`rr_g_m_one_d`, `rr_e_loop`). `_ = f(z, y)` and
    `var a = f(z, y)` have the same two groups (`rr_h_disc`, `rr_h_declu`), and so
    has an element of a list literal (`rr_j_*`). A call that is a statement of its
-   own reads no reference: there all die in one order (`rr_k_x_*`).
+   own reads no reference: there all die in one order (`rr_k_x_*`). So they do
+   where a call gives what `ref r` names, which copies nothing (`rf_*_ref*_d`).
    A type whose copy copies bits, with no copy initializer and not passed in
    registers, differs when `p` is part of what the reference may refer to. The
    copy is then made last, in `p`, with no move: first die the values declared
@@ -121,10 +122,12 @@ destructor that print, `H`, with one field of each, and `ix(i)`, which prints
   its copies and moves. `mh(z, x)` refers to `z`, and `m2(z, x)` to either.
 - `rb_*`: the same programs with types whose copy copies bits
   (`bits.template`).
+- `rf_*`: `ref r = f(p, l)`, `_ = f(p, l)` and `f(p, l)` with a parameter
+  `var p` and with a variable (`binds.template`).
 
 ## Status
 
-The model agrees with 522 of the 530 probes. The other 8 are in
+The model agrees with 566 of the 576 probes. The other 10 are in
 `behind.json`, by cause:
 
 - Rule 4, the last use of `p` as the argument of a `var` parameter: the model
@@ -134,3 +137,6 @@ The model agrees with 522 of the 530 probes. The other 8 are in
   `ru_twice`, `ru_out`).
 - A conditional value is made before the index of the target is evaluated
   (`av_ternary`, #1753).
+- `ref r` of a part of what a call returns, or of a call with a temporary
+  beside the last use of a `var` parameter, when nothing reads `r`: the two die
+  in the other order (`rf_p_ref_field_d`, `rf_p_ref_tmp_d`).

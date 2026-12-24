@@ -32,7 +32,7 @@ subscript read late passed `mut` reads and those that its store reads
 again are independent of future writes.
 :::
 
-:::readable MojoGrimoire.Elab.MustCtx.inTurn MojoGrimoire.Elab.MustCtx.plain MojoGrimoire.Elab.MustCtx.valueOf MojoGrimoire.Elab.MustCtx.stored MojoGrimoire.Elab.MustCtx.elements MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.wrapped MojoGrimoire.Elab.MustCtx.placeSum MojoGrimoire.Elab.MustCtx.place MojoGrimoire.Elab.MustCtx.lateIndices
+:::readable MojoGrimoire.Elab.MustCtx.inTurn MojoGrimoire.Elab.MustCtx.plain MojoGrimoire.Elab.MustCtx.valueOf MojoGrimoire.Elab.MustCtx.stored MojoGrimoire.Elab.MustCtx.bound MojoGrimoire.Elab.MustCtx.elements MojoGrimoire.Elab.MustCtx.expr MojoGrimoire.Elab.MustCtx.ops MojoGrimoire.Elab.MustCtx.late MojoGrimoire.Elab.MustCtx.wrapped MojoGrimoire.Elab.MustCtx.placeSum MojoGrimoire.Elab.MustCtx.place MojoGrimoire.Elab.MustCtx.lateIndices
 *Theorem.* An expression destroys exactly the same values at the same
 points under either account of future writes, which changes none of the
 literals built in their turn. This holds for operands
@@ -120,4 +120,6 @@ MojoGrimoire.Elab.MustCtx.backs 17082194040405992436
 MojoGrimoire.Elab.MustCtx.built 11590698271023422634
 
 MojoGrimoire.Elab.MustCtx.stored 4082051404684550997
+
+MojoGrimoire.Elab.MustCtx.bound 16304795498779072636
 ```

@@ -85,6 +85,8 @@ theorem valueOf (c : Ctx) (e : Expr) :
 theorem stored (c : Ctx) (last : Bool) (e : Expr) :
     { c with mustWrite := w }.stored last e = { c.stored last e with mustWrite := w } := rfl
 
+theorem bound (c : Ctx) : { c with mustWrite := w }.bound = { c.bound with mustWrite := w } := rfl
+
 theorem elements (es : List Expr) (pre : List Place) :
     elementDrops { ctx with mustWrite := w } es pre = elementDrops ctx es pre := by
   simp only [elementDrops, operandLoads, load ctx w]
