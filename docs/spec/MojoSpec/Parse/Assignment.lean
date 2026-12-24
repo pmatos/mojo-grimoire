@@ -1,0 +1,106 @@
+import VersoManual
+import MojoGrimoire.Parse.Assignment
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+/-!
+The readable blocks of the section that renders `MojoGrimoire.Parse.Assignment`
+(ADR-2026-11-15-2030). Each block explains declarations of that module and
+pins their fingerprint; the build fails when the Lean changes under it.
+-/
+
+#doc (Manual) "The syntax of assignments: readable blocks" =>
+
+:::moduleDocs
+:::
+
+A declaration, an assignment and an expression that stands alone are read by
+one rule.
+
+$$`\begin{array}{lcl}
+\mathit{assignment} & ::= & (\mathit{target}~{=} \mid \mathit{target}~\mathit{op}{=})^*~e \mid \mathsf{var}~x~(:\mathit{type})^? \mid e : \mathit{type} \\
+\mathit{target} & ::= & \mathsf{var}~\mathit{pattern}~(:\mathit{type})^? \mid \mathsf{ref}~\mathit{pattern} \mid \mathsf{ref}~x : \mathit{type} \mid e~(:\mathit{type})^?
+\end{array}`
+
+:::readable MojoGrimoire.Parse.Target MojoGrimoire.Parse.ChainLink MojoGrimoire.Parse.target MojoGrimoire.Parse.namesTarget
+*Definition: targets.* A target says where an `=` stores: into the names that
+`var` declares, into those that `ref` binds, or into the place that an
+expression names. The parts of a tuple are targets too. A type may follow a
+target, but for a `ref` of several names, and an operator may stand before the `=`.
+:::
+
+:::readable MojoGrimoire.Parse.storeInto MojoGrimoire.Parse.typeOnly MojoGrimoire.Parse.typedName MojoGrimoire.Parse.takesContext
+*Rule: storing a value.* `var x: T = e` declares $`x` with the type $`T`.
+A place that exists keeps its own type. So `x: T = e` evaluates $`T`, which
+must be a type, and then stores $`e` into $`x` as `x = e` does. For example,
+with an `Int` $`x`, `x: String = 5` stores 5.
+
+A literal in brackets or braces, a tuple, a conditional and a member of the type
+that is expected, such as `.red`, take the type of their parts
+from where they stand. Such a value after `x: T =` is a $`T` first, and it is
+the $`T` that is stored. So `x: List[Int8] = [1]` is an error when $`x` is a
+`List[Int]`.
+
+`_: T = e` converts $`e` to $`T` and discards it. A tuple of targets takes
+apart the value. A tuple has no operator such as `+=`.
+:::
+
+:::readable MojoGrimoire.Parse.chainStmts MojoGrimoire.Parse.linkValue MojoGrimoire.Parse.hasElement MojoGrimoire.Parse.fixedIndices
+*Rule: chains.* `a = b = e` is read from the right. It stores $`e` into $`b`,
+and then the value of $`b` into $`a`, as the statements `b = e` and `a = b`
+do. So `var a = b = 3` declares $`a` alone, and a value that cannot be copied
+cannot pass through a chain when $`b` is used later. `a = b += e` stores
+$`\mathsf{None}` into $`a`. A `ref` binds only a name that is itself bound by
+a `ref`.
+
+An element, a pattern or `_` that gives its value to the target before it is
+outside the subset, and so is a computed index in a target before the last.
+:::
+
+:::readable MojoGrimoire.Parse.lastTarget MojoGrimoire.Parse.targetRoot MojoGrimoire.Parse.assignment MojoGrimoire.Parse.ChainLink.placed
+*Rule: a target with no value.* `var x: T` declares a variable that has no
+value yet. A type after a place, `x: T`, stores nothing: $`T` must be a type,
+and $`x` must be a variable that the program may assign to. After an element
+or a parameter it is outside the subset. An expression with neither a type nor
+an `=` is evaluated, and its value is discarded.
+
+A call may stand before an `=` too, as in `u.value() = e`. The value is then
+stored where the reference that the call returns points.
+:::
+
+```pins
+
+MojoGrimoire.Parse.Target 8255505661173795046
+
+MojoGrimoire.Parse.ChainLink 10933636610235687210
+
+MojoGrimoire.Parse.target 6146575819856863186
+
+MojoGrimoire.Parse.namesTarget 10439762189549247978
+
+MojoGrimoire.Parse.storeInto 5444509630738348870
+
+MojoGrimoire.Parse.typeOnly 2393457933680640854
+
+MojoGrimoire.Parse.typedName 1636993919966820155
+
+MojoGrimoire.Parse.takesContext 10517453275856821426
+
+MojoGrimoire.Parse.chainStmts 7378478891694022533
+
+MojoGrimoire.Parse.linkValue 12336079504239212178
+
+MojoGrimoire.Parse.fixedIndices 13720559111686836488
+
+MojoGrimoire.Parse.lastTarget 13997859425678821794
+
+MojoGrimoire.Parse.targetRoot 8525670451697985976
+
+MojoGrimoire.Parse.assignment 2880925915181361037
+
+MojoGrimoire.Parse.ChainLink.placed 7869118545826425085
+
+MojoGrimoire.Parse.hasElement 7317675265604868091
+```

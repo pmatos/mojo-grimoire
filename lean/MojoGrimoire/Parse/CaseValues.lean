@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.DType
 import MojoGrimoire.Parse.CaseTypes
 import MojoGrimoire.Check.Signature
 
@@ -27,6 +28,12 @@ def caseOfEnum (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option Ty)
   guard (!k.union && k.cases.any (·.1 == c))
   pure (.call (methodCallee k.name c) [], some t)
 
+/-- The value of the library's `DType` that its member `c` is, if `t` is that
+type (`MojoGrimoire.Comptime.runningDType`). -/
+def memberOfDType (prog : Program) (t : Ty) (c : Name) : Option (Expr × Option Ty) := do
+  guard (t == .struct "DType" && (findStruct prog "DType").any isLibraryDType)
+  pure (.call "DType" [.call madeMark [], .num (dtypeCodeValue (← NumTy.ofDType? c))], some t)
+
 /-- The call `f(args)` that stands for `.c` or `.c(…)`, if it does
 (`caseOfExpected`), where the type `exp` is expected: a call of a static
 method of that type. `infer` gives the arguments, the name of the case
@@ -36,9 +43,7 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
   if f != caseOfExpected true && f != caseOfExpected false then none else
   some <| match exp, args with
     | .struct s, .str c :: _ =>
-      -- A type of a number stays as it is written: the model has no values of `DType` (#1813).
-      if f == caseOfExpected false && s == "DType" && (findStruct prog s).isNone then (.call f args, none) else
-      let made := if f == caseOfExpected false then caseOfEnum prog exp c else do
+      let made := if f == caseOfExpected false then (caseOfEnum prog exp c).or (memberOfDType prog exp c) else do
         let sd ← findStruct prog s
         guard (sd.statics.contains c)
         let fd ← findMethod sd c

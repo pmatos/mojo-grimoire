@@ -1,0 +1,6 @@
+{
+  "outcome": "rejected",
+  "stdout": [],
+  "class": null,
+  "diagnostic": "implicit declaration of 'x' is not allowed; add 'var' to declare a new name"
+}
