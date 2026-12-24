@@ -225,8 +225,8 @@ theorem ScalarMain.functions {prog : Program} (h : ScalarMain prog) : ScalarFunc
 
 /-- An empty function ends with nothing, or its fuel ends first. -/
 theorem run_empty (prog : Program) (f : Name) (effect : Effect) (fuel : Nat)
-    (trivial : Thunk (List Name)) (system : Option System) :
-    let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system⟩
+    (trivial : Thunk (List Name)) (system : Option System) (book : AddressBook) :
+    let m : Machine := ⟨#[], #[], maxDepth, trivial, none, [], system, book⟩
     let result := ((callFun prog fuel ⟨f, [], .noneType, [], none, effect⟩ []).run m).1
     result = .error (.error .outOfFuel) ∨ result = .ok (.value .none) := by
   match fuel with
@@ -246,6 +246,6 @@ theorem soundEmptyMain : SoundOn (fun p =>
   intro prog mem _ fuel
   obtain ⟨order, effect, h⟩ := mem
   subst prog
-  exact allowed_of_empty _ (run_empty _ "main" effect fuel _ _)
+  exact allowed_of_empty _ (run_empty _ "main" effect fuel _ _ _)
 
 end MojoGrimoire.Soundness
