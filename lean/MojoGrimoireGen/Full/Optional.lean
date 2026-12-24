@@ -50,7 +50,7 @@ which leaves it empty. -/
 def takeOf (t : Ty) : GC (Option Expr) := do
   let c ← get
   let some v ← choose? (c.vars.filter fun v => v.ty == optionalTy t && v.minLen > 0 && readable c v &&
-    lockable c v && replaceable v && !v.pinned && !v.stays && emptiable c v) | pure none
+    lockable c v && replaceable v && unviewed c v && !v.pinned && !v.stays && emptiable c v) | pure none
   markLocked v.name
   modifyVar v.name fun v => { v with minLen := 0, reset := true }
   pure (some (.method (.var v.name) "take" []))

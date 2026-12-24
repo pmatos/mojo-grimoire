@@ -1,4 +1,5 @@
 import MojoGrimoireGen.Full.Keys
+import MojoGrimoireGen.Full.State
 
 /-!
 The strings of the generator over the whole subset (#1866): their literals,
