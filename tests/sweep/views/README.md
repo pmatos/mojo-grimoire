@@ -220,6 +220,7 @@ copy and `M` can only move.
   `l`, an array `a` and a view `s`, each of three elements.
 - `lf_`, `qd_`: lifetimes; `iv_`, `hu_`, `vm_`: invalidation; `ex_`, `al_`,
   `qi_`: aliasing; `mt_`: what can be changed, and views as parameters.
+- `fr_`: references and views in a `for ref` loop over the same list.
 - `li_`: list literals where a view is expected, with the functions that
   `literals.template` and `literals_order.template` declare.
 - `or_`: order and raising; `er_`: two errors, and strided slices as values;
@@ -248,4 +249,7 @@ are in the two folders' `behind.json` under #1225. They wait for:
 - a literal passed as a view, an element of which a later argument changes
   or moves (`li_late*`);
 - a list or a tuple of views;
+- a new value for the element of a `for ref` loop, by an assignment, `+=`, a
+  `mut` parameter or a method, which ends every other reference into the list
+  (`fr_*`, found by generated programs);
 - `reversed` as a value, `enumerate`, `max` and `repr`.

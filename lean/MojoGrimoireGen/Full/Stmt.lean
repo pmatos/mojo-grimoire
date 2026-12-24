@@ -169,7 +169,7 @@ def testOf (env : Env) (sh : Shape) (always : Bool := false) : GC Expr := do
   newStatement
   let text ← if env.features.strings && (← lift (chance 1 8)) then readPlace env .string else pure none
   let e ← match text with
-    | some p => pure (emptyTest (.place p))
+    | some p => pure (.place p)
     | none => genE env .bool sh.exprDepth
   let c ← get
   newStatement
@@ -212,12 +212,13 @@ def simpleStmt (env : Env) (sh : Shape) : GC (List Stmt) := do
     (if env.features.lists then 2 else 0, appendStmt env sh),
     (if env.features.calls then 2 else 0, callStmt env sh),
     (if env.features.methods then 2 else 0, setterStmt env sh),
-    (if env.features.raising then 10 else 0, raisingStmt env sh),
+    (if env.features.raising then 12 else 0, raisingStmt env sh),
     (if env.traits.isEmpty then 0 else 3, traitStmt env sh),
     (if env.structs.any (·.archetype) then 4 else 0, archetypeStmt env),
     (if env.features.refs then 1 else 0, refStmt env sh),
     (if env.tuples.isEmpty then 0 else 2, unpackStmt env sh),
     (if env.tuples.isEmpty then 0 else 1, swapStmt env),
+    (if env.features.views then 12 else 0, viewStmt env (genE env · sh.exprDepth)),
     (2, foldStmt env sh),
     (3, do pure (some (← printStmt env sh))),
     (1, pure (some [.pass]))]

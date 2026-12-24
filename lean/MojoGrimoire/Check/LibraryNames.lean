@@ -99,6 +99,10 @@ def iteratorParameters : Name → List (List Formal)
   | "next" => [required ["iterator"]]
   | _ => []
 
+/-- Parameters named `xs` that only a keyword reaches, and that a call must
+give. -/
+def requiredNames (xs : List Name) : List Formal := xs.map fun x => ⟨x, .keyword, none⟩
+
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
@@ -120,9 +124,21 @@ def libraryFunction : Name → List (List Formal)
   | "repr" => List.replicate 2 (required ["value"])
   | "exit" => [[], required ["code"]]
   | "prefetch" => [required ["addr"]]
+  | "unsafe_memcpy" | "unsafe_memmove" => [requiredNames ["dest", "src", "count"]]
+  | "unsafe_memset" => [required ["ptr", "value", "count"]]
+  | "unsafe_memset_zero" => [required ["ptr", "count"]]
+  | "unsafe_memcmp" => [required ["s1", "s2", "count"]]
+  | "unsafe_destroy_n" => [required ["pointer", "count"]]
+  | "forget_deinit" => [required ["value"]]
+  | "unsafe_uninit_move_n" | "unsafe_uninit_copy_n" => [requiredNames ["dest", "src", "count", inBrackets "overlapping"]]
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
   | "Span" => List.replicate 2 (required ["unsafe_ptr", "length"])
   | f => mathParameters f ++ assertParameters f ++ systemParameters f ++ iteratorParameters f
+
+/-- Whether every call of the function `f` on blocks of memory gives an argument by
+its name. -/
+def namesArguments (f : Name) : Bool :=
+  blockFunctions.contains f && (libraryFunction f).all (·.any fun p => p.kind == .keyword && p.default.isNone)
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)

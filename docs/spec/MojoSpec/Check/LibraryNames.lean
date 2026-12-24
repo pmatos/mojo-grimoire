@@ -38,7 +38,7 @@ names it `value`, or `lhs` for a `Bool`, and `__rfloordiv__` names it `rhs`.
 `__round__` may take `ndigits`.
 :::
 
-:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.libraryMethod
+:::readable MojoGrimoire.Check.formNamed MojoGrimoire.Check.requiredNames MojoGrimoire.Check.libraryFunction MojoGrimoire.Check.listParameters MojoGrimoire.Check.arrayParameters MojoGrimoire.Check.viewParameters MojoGrimoire.Check.textParameters MojoGrimoire.Check.namesArguments MojoGrimoire.Check.libraryMethod
 *Table: the names.* `len`, `Int`, `Bool` and `Error` take `value`; `range` takes
 `end`, `start` and `end`, or `start`, `end` and `step`; `min` and `max` take
 one value as `x`, and more than one by position only. `abs` and `repr` take
@@ -47,7 +47,9 @@ one value as `x`, and more than one by position only. `abs` and `repr` take
 `rhs`; `any` and `all` take `iterable`, or `value` for one number; `sort` takes
 `span` and `cmp_fn`; `chr` takes `c`, `ord` `s`, `ascii` `value`, `atol`
 `str_slice` and `base`, and `atof` `str_slice`. `hex`, `bin` and `oct` take their number by position only,
-and `prefix` by keyword only. `exit` takes nothing, or `code`. The methods of a list, an array, a view and a
+and `prefix` by keyword only. `exit` takes nothing, or `code`.
+`unsafe_memcpy` and `unsafe_memmove` take `dest`, `src` and `count` by keyword only,
+and the other functions on memory take their arguments by position too. The methods of a list, an array, a view and a
 String have the names that the definitions list. The library states a list's
 `append` and `insert` with names, yet they take none by keyword.
 :::
@@ -88,7 +90,7 @@ MojoGrimoire.Check.optional 1733006863981918022
 
 MojoGrimoire.Check.formNamed 7611066884927124543
 
-MojoGrimoire.Check.libraryFunction 8242223818532305484
+MojoGrimoire.Check.libraryFunction 17740519563384614747
 
 MojoGrimoire.Check.listParameters 16298585929109478478
 
@@ -123,4 +125,8 @@ MojoGrimoire.Check.iteratorParameters 9153856807814107726
 MojoGrimoire.Check.numberParameters 13220770317524300203
 
 MojoGrimoire.Check.listOnly 18238503291913635311
+
+MojoGrimoire.Check.requiredNames 15396166862337630517
+
+MojoGrimoire.Check.namesArguments 14283987850627725048
 ```

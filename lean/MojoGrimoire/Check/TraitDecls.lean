@@ -86,8 +86,9 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
   let ty (t : Ty) := Ty.renameStruct k s t
   baseName fd.name == req.name && fd.params.length == req.params.length &&
     (req.params.zip fd.params).all (fun (r, p) => ty r.ty == p.ty && convFits r.conv p.conv) &&
-    ty req.result == fd.result && (!fd.raises || req.raises) &&
+    ty req.result == fd.result && (!fd.raises || req.raises && ty req.error == fd.error) &&
     (fd.effect == .abiC) == (req.effect == .abiC) &&
+    (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
 /-- What a prelude trait of one method requires of the type `a`, a method that

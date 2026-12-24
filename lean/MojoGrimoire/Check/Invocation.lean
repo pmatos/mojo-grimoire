@@ -178,7 +178,7 @@ def checkSubscriptType (prog : Program) (t : Ty) (i : Expr) (typing : CheckM Ty)
     CheckM Unit := do
   if t matches .string | .str _ then rejectAfter (discard typing) (← stringIndexError prog i)
   else if isTupleTy t then rejectAfter (discard typing) (← tupleIndexError prog i)
-  else discard (lift (indexedOf t))
+  else discard (lift (elementOf prog t))
 
 /-- The String methods without a valid signature. Resolve the names
 of the receiver and arguments before deciding which positional access

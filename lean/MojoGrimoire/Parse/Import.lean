@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.Dict
 import MojoGrimoire.Parse.Parser
 import MojoGrimoire.Core.Foreign
@@ -26,23 +27,36 @@ def mathConstants : List (Name × Decimal) :=
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
   [("std.atomic", ["Atomic"]),
-   ("std.collections", ["Dict", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
+    ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
+    ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
    ("std.collections.dict", ["Dict", "DictEntry"]),
    ("std.collections.optional", ["Optional"]),
-   ("std.ffi", externalCall :: foreignTypes.map (·.1)),
+   ("std.ffi", externalCall :: foreignTypes.map (·.1) ++ foreignTextName :: errorNames),
    ("std.hash", ["Hashable", "Hasher", "hash"]),
-   ("std.memory", importedOwners ++ allocationFunctions ++ memoryFunctions),
+   ("std.memory", Check.pointerNames.map (·.1) ++ importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++ stackFunctions ++
+     opaqueNames.map (·.1)),
+   ("std.memory.alloc", [allocationOwner, thinOwner, layoutOwner, bareAllocation] ++ allocationFunctions),
    ("std.memory.arc_pointer", [sharedOwner]),
+   ("std.memory.memory", blockFunctions),
+   ("std.memory.owned_pointer", [singleOwner]),
+   ("std.memory.pointer", Check.pointerNames.map (·.1)),
+   ("std.memory.stack_allocation", stackFunctions),
+   ("std.memory.unsafe", memoryFunctions),
    ("std.hash.hash", ["Hashable", "hash"]),
    ("std.hash.hasher", ["Hasher"]),
-   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions ++ machineFunctions ++ exitFunctions ++ adviceFunctions),
+   ("std.reflection", ["reflect", "Reflected"]),
+   ("std.sys", ["argv", "stderr", "stdout"] ++ layoutFunctions ++ buildFunctions.filter (questionModule · == "std.sys") ++
+     machineFunctions ++ exitFunctions ++ adviceFunctions),
    ("std.sys.arg", ["argv"]),
    ("std.sys.terminate", exitFunctions),
    ("std.sys._assembly", ["inlined_assembly"]),
    ("std.sys.compile", ["is_defined", "get_defined_int"]),
    ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
-   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"] ++ layoutFunctions),
-   ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"] ++ adviceFunctions),
+   ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator", "simd_width_of", "simd_byte_width",
+     "simd_bit_width", "bit_width_of", "is_64bit", "is_32bit"] ++ layoutFunctions),
+   ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic", "_RegisterPackType"] ++ adviceFunctions),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),
@@ -81,17 +95,6 @@ def importLine (n : Nat) : P Unit := do
   importedNames m (← acceptSym "(") n
   expectNewline
 
-/-- The names that the lines `from M import a, b` of a file import. -/
-def importsOf (toks : List Token) : List Name :=
-  let step (acc : Nat × List Name) (t : Token) : Nat × List Name :=
-    match acc.1, t.tok with
-    | _, .ident "from" => (1, acc.2)
-    | 1, .ident "import" => (2, acc.2)
-    | 2, .ident x => (2, x :: acc.2)
-    | _, .newline => (0, acc.2)
-    | n, _ => (n, acc.2)
-  (toks.foldl step (0, [])).2
-
 /-- Whether the tokens `toks` bind the name `x`: a variable, a parameter, an
 argument by its name, or a declaration. -/
 def bindsName (x : Name) (toks : List Token) : Bool :=
@@ -100,6 +103,21 @@ def bindsName (x : Name) (toks : List Token) : Bool :=
     | .ident w, .ident y => y == x && ["var", "ref", "for", "def", "struct", "as"].contains w
     | .ident y, .sym s => y == x && (s == ":" || s == "=")
     | _, _ => false
+
+/-- The names that the lines `from M import a, b` of a file import. The prelude
+still has `alloc` of `std.memory`, so a file that uses it imports it (#1822). -/
+def importsOf (toks : List Token) : List Name :=
+  let step (acc : Nat × List Name) (t : Token) : Nat × List Name :=
+    match acc.1, t.tok with
+    | _, .ident "from" => (1, acc.2)
+    | 1, .ident "import" => (2, acc.2)
+    | 2, .ident x => (2, x :: acc.2)
+    | _, .newline => (0, acc.2)
+    | n, _ => (n, acc.2)
+  let names := (toks.foldl step (0, [])).2
+  let called := (toks.zip (toks.drop 1)).any fun (a, b) =>
+    a.tok == .ident "alloc" && [.sym "(", .sym "["].contains b.tok
+  if called && !names.contains "alloc" && !bindsName "alloc" toks then "alloc" :: names else names
 
 /-- The tokens `toks` with a literal for each use of a constant of
 `std.math` that the file imports, one of `imports`, and binds nowhere. A
@@ -128,18 +146,27 @@ def setCalls (toks : List Token) : List Token :=
     (ts.head?.map (·.tok), t :: ts)
   if (importsOf toks).contains "Set" then (toks.foldl step (none, [])).2.reverse else toks
 
+/-- The names that a handler takes for a type when they stand alone: those of
+the structs that the tokens `toks` declare, and those of the library, `Set`
+among them when it is one of the `imports`. `StopIteration` is not, since the
+model raises an `Error` in its place. -/
+def structNames (imports : List Name) (toks : List Token) : List Name :=
+  Check.preludeStructs.filter (· != "StopIteration") ++ imports.filter (· == "Set") ++ (toks.zip (toks.drop 1)).filterMap fun
+    | (⟨.ident "struct", _⟩, ⟨.ident x, _⟩) => some x
+    | _ => none
+
 /-- What stands for the import of a name that the program `prog` declares
 too, one of the file's `imports`: a second declaration of the name. -/
 def importedTwice (prog : Program) (imports : List Name) : Option StructDecl :=
   ((prog.structs.map (·.name) ++ prog.funs.map (·.name)).find? imports.contains).map fun x =>
     { name := x, fields := [], copying := .none, fieldwiseInit := false, init := none, deinit := none, methods := [] }
 
-/-- The program `prog` with the names of `std.sys` that the lines of its file,
+/-- The program `prog` with the names of `std.sys` and `std.reflection` that the lines of its file,
 whose tokens are `toks`, import and it does not declare, among those it
 imports. -/
 def withBuildImports (toks : List Token) (prog : Program) : Program :=
   let imports := importsOf toks
-  let used := (buildFunctions ++ machineFunctions).filter fun x =>
+  let used := ("Reflected" :: buildFunctions ++ machineFunctions).filter fun x =>
     imports.contains x && !prog.structs.any (·.name == x) && !prog.funs.any (·.name == x)
   { prog with imported := prog.imported ++ used }
 

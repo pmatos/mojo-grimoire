@@ -89,6 +89,16 @@ current fields give. A number of elements above `Int.MAX`, or none, is
 outside the subset.
 :::
 
+:::readable MojoGrimoire.Interp.rangeList (pin := MojoGrimoire.Core.IntRange.foldr) (pin := MojoGrimoire.Core.IntBounds.fits) (pin := MojoGrimoire.Core.IntKind.bounds) (pin := MojoGrimoire.Interp.integerValue)
+*Definition: a range's list.* The list holds the elements of the range
+in order, one value wrapped to the integer type of the elements for each
+position starting at zero. For example, an integer from $`-2^{63}` through $`2^{63}-1` fits in `Int` unchanged.
+When both bounds fit, every element between them fits as well.
+The fuel $`f` left at the call bounds the list's length. A range of
+more than $`f` elements stops the run with `outOfFuel` before the
+list is built.
+:::
+
 :::readable MojoGrimoire.Interp.RangeState MojoGrimoire.Interp.rangeProgression MojoGrimoire.Interp.rangeState MojoGrimoire.Interp.listSource (pin := MojoGrimoire.Interp.Value.fromIterable) (pin := MojoGrimoire.Interp.rangeList) (pin := MojoGrimoire.Core.IntRange.unit) (pin := MojoGrimoire.Core.RangeProgression.strided) (pin := MojoGrimoire.Core.IntRange.foldr)
 *Traversal.* A stored range holds either integers of one type or
 floating-point numbers of one type. Take the integers first. After construction a field write can put the end behind the current
@@ -117,9 +127,9 @@ MojoGrimoire.Interp.writePosition 5237825300598352927
 
 MojoGrimoire.Interp.readCursor 14359296742855638920
 
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 9073612417330776427
 
-MojoGrimoire.Interp.rangeList 18330911243531873092
+MojoGrimoire.Interp.rangeList 9076256450522438015
 
 MojoGrimoire.Interp.Value.fromIterable 15386847418171825076
 

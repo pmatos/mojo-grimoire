@@ -8,6 +8,7 @@ import MojoSpec.Core.Origin
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
+import MojoSpec.Core.TypeValue
 import MojoSpec.Core.Optional
 import MojoSpec.Core.Library
 import MojoSpec.Core.Conditional
@@ -52,19 +53,19 @@ import MojoSpec.Core.StringFormat
 import MojoSpec.Core.Comptime
 import MojoSpec.Core.Closure
 import MojoSpec.Core.Foreign
+import MojoSpec.Core.Raising
 import MojoSpec.Core.Pattern
 import MojoSpec.Core.Program
 import MojoSpec.Core.Keywords
+import MojoSpec.Core.Pack
 import MojoSpec.Core.TextLayout
 import MojoSpec.Core.Layout
 import MojoSpec.Core.TypeLayout
-import MojoSpec.Core.Hash
 import MojoSpec.Core.BitFunctions
 import MojoSpec.Core.NumberFunctions
 import MojoSpec.Core.ParameterText
 import MojoSpec.Core.Vector
 import MojoSpec.Core.TypeText
-import MojoSpec.Core.HashTable
 import MojoSpec.Core.Source
 import MojoSpec.Core.Equality
 import MojoSpec.Core.Way
@@ -100,6 +101,7 @@ import MojoSpec.Parse.Nested
 import MojoSpec.Parse.WriteTo
 import MojoSpec.Parse.CaseMember
 import MojoSpec.Parse.Stmt
+import MojoSpec.Parse.StructMembers
 import MojoSpec.Parse.Outside
 import MojoSpec.Parse.Declaration
 import MojoSpec.Parse.Subset
@@ -116,14 +118,8 @@ import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
 import MojoSpec.Parse.Writers
 import MojoSpec.Parse.Generics
-import MojoSpec.Parse.DefaultValues
-import MojoSpec.Check.Binding
-import MojoSpec.Parse.BoundCalls
-import MojoSpec.Parse.GenericArgs
-import MojoSpec.Parse.Callees
-import MojoSpec.Parse.Keywords
-import MojoSpec.Parse.Subscripts
-import MojoSpec.Parse.BindCalls
+import MojoSpec.Parse.Raised
+import MojoSpec.Parse.Handlers
 
 open Verso.Genre Manual
 open MojoSpecSite
@@ -156,6 +152,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Tuple "The types of tuples" MojoSpec.Core.Tuple (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.TypeValue "The names of types as values" MojoSpec.Core.TypeValue (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Optional "The types of optional values" MojoSpec.Core.Optional (level := 1)}
 
@@ -244,9 +242,13 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Pattern "Patterns and types with cases" MojoSpec.Core.Pattern (level := 1)}
 {includeReadable "." MojoGrimoire.Core.Foreign "C functions" MojoSpec.Core.Foreign (level := 1)}
 
+{includeReadable "." MojoGrimoire.Core.Raising "Types of errors" MojoSpec.Core.Raising (level := 1)}
+
 {includeReadable "." MojoGrimoire.Core.Program "Functions, structs and programs" MojoSpec.Core.Program (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Keywords "Names of arguments and markers of parameters" MojoSpec.Core.Keywords (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Pack "Parameters that take any number of arguments" MojoSpec.Core.Pack (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Formal "Parameters as a call sees them" MojoSpec.Core.Formal (level := 1)}
 
@@ -258,8 +260,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Core.TypeLayout "The layout of each type" MojoSpec.Core.TypeLayout (level := 1)}
 
-{includeReadable "." MojoGrimoire.Core.Hash "The hash of a value" MojoSpec.Core.Hash (level := 1)}
-
 {includeReadable "." MojoGrimoire.Core.NumberFunctions "Functions of numbers" MojoSpec.Core.NumberFunctions (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Vector "Vectors of numbers" MojoSpec.Core.Vector (level := 1)}
@@ -269,8 +269,6 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.TypeText "The names of types in representations" MojoSpec.Core.TypeText (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.ParameterText "Numbers in the name of a struct" MojoSpec.Core.ParameterText (level := 1)}
-
-{includeReadable "." MojoGrimoire.Core.HashTable "The hash table" MojoSpec.Core.HashTable (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Source "Source syntax and explicit ownership" MojoSpec.Core.Source (level := 1)}
 
@@ -339,6 +337,8 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.CaseMember "The syntax of the cases of a type" MojoSpec.Parse.CaseMember (level := 1)}
 
+{includeReadable "." MojoGrimoire.Parse.StructMembers "The traits and members of a struct" MojoSpec.Parse.StructMembers (level := 1)}
+
 {includeReadable "." MojoGrimoire.Parse.Stmt "The syntax of functions, structs and programs" MojoSpec.Parse.Stmt (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Outside "Excluded constructs" MojoSpec.Parse.Outside (level := 1)}
@@ -373,18 +373,6 @@ values and the concrete syntax in which a program is written.
 
 {includeReadable "." MojoGrimoire.Parse.Generics "Archetypes and instances" MojoSpec.Parse.Generics (level := 1)}
 
-{includeReadable "." MojoGrimoire.Parse.DefaultValues "Default values of parameters" MojoSpec.Parse.DefaultValues (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.Raised "What a statement can raise" MojoSpec.Parse.Raised (level := 1)}
 
-{includeReadable "." MojoGrimoire.Check.Binding "Binding arguments to parameters" MojoSpec.Check.Binding (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.GenericArgs "The arguments of a generic call" MojoSpec.Parse.GenericArgs (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.BoundCalls "The types of bound calls" MojoSpec.Parse.BoundCalls (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Callees "Declarations a call may run" MojoSpec.Parse.Callees (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Keywords "Calls with arguments given by keyword" MojoSpec.Parse.Keywords (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.Subscripts "Subscripts with several indices or a keyword" MojoSpec.Parse.Subscripts (level := 1)}
-
-{includeReadable "." MojoGrimoire.Parse.BindCalls "Binding every call of a statement" MojoSpec.Parse.BindCalls (level := 1)}
+{includeReadable "." MojoGrimoire.Parse.Handlers "Handlers and raise" MojoSpec.Parse.Handlers (level := 1)}

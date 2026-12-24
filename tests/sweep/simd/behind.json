@@ -26,7 +26,6 @@
     "simd/n_hash": 1813,
     "simd/o_matmul": 1813,
     "simd/p_fmt": 1813,
-    "simd/pb_import_bit": 1813,
     "simd/pb_infer_2": 1813,
     "simd/pb_infer_w4": 1813,
     "simd/r_bad_890000": 1813,

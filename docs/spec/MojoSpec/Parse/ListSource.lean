@@ -28,6 +28,12 @@ parameter, `Array[T, n]()` is checked as a function that makes as many values
 `T()`. No such function runs: each instance of the generic code knows $`n`.
 :::
 
+:::readable MojoGrimoire.Parse.builtArraySource
+*Rule: an array of built elements.* `Array[T, n]()` holds `n` values `T()`, and
+`Array[T, n](fill_with=f)` the values `f(0)`, `f(1)` and so on, in that order. Each is
+built where it stays, so none moves.
+:::
+
 :::readable MojoGrimoire.Parse.sumSource MojoGrimoire.Parse.addSource
 *Rule: `+` and `+=`.* `xs + ys` copies `xs`, then moves the elements of
 `ys` to the end of the copy. It takes `ys`, so a plain variable there is
@@ -106,4 +112,6 @@ MojoGrimoire.Parse.equalSource 6583480611510640073
 MojoGrimoire.Parse.equalArraySource 1108633205900802164
 
 MojoGrimoire.Parse.beforeArraySource 476395000091084949
+
+MojoGrimoire.Parse.builtArraySource 10873192532494741048
 ```

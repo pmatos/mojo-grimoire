@@ -25,7 +25,8 @@ type parameters too: it is then a generic method.
 *Definition: the archetype of a type parameter.* Each type parameter of a
 generic function stands, in that function, for a type of its own, named
 after the parameter and the function, or the struct and the method, so
-that two functions' parameters of one name stay apart. A function named as an instance of a generic
+that two functions' parameters of one name stay apart, as do those of the copies of
+a function with `*xs`. A function named as an instance of a generic
 function of the program is one.
 :::
 
@@ -36,20 +37,18 @@ inferred. An argument can hold brackets and commas of its own, as in
 `g[Tuple[S, Int]]`.
 :::
 
-:::readable MojoGrimoire.Check.preludeParents MojoGrimoire.Check.boundNames MojoGrimoire.Check.intTraits MojoGrimoire.Check.boolTraits MojoGrimoire.Check.stringTraits MojoGrimoire.Check.errorTraits MojoGrimoire.Check.conformsTo MojoGrimoire.Check.conformsTo.meets MojoGrimoire.Check.isArchetype
+:::readable MojoGrimoire.Check.boundNames MojoGrimoire.Check.conformsTo MojoGrimoire.Check.conformsTo.meets MojoGrimoire.Check.isArchetype
 *Rule: a type that meets a bound.* Every type meets `AnyType`. A struct
 meets the traits it names and those they inherit, transitively, and
 `Copyable` or `ImplicitlyCopyable` when its values are copied so, and
-`Movable` and `Deinitable` always. Of the prelude's traits, `Comparable`
-inherits `Equatable`, `Copyable` inherits `Movable`, and `ImplicitlyCopyable`
-inherits `Copyable`. `KeyElement` is another name for
-`Equatable & Hashable & Movable`, so a type that meets these three meets it. The
+`Movable` and `Deinitable` unless it is marked as not so. A struct that is
+`TrivialRegisterPassable` is also `RegisterPassable`, but not the other way
+around. A type that is `Equatable`, `Hashable` and `Movable` meets
+`KeyElement`. The
 archetype of a type parameter meets its bounds and what they inherit.
-Numbers, `Bool` and `String` meet the prelude's traits they conform to: an
-`Int8` is `Writable`, `Equatable` and `Comparable`, for example, and meets
-no trait of the program. A number is `Sized`, with the length 1, and a `String` is
-not. `NoneType` can be moved, copied, destroyed, written and
-made without arguments, and an `Error` all of these but the last. A list or an array is `Movable`, `Deinitable`, `Sized`
+Numbers, `Bool`, `String` and `Error` meet the prelude's traits that the section
+on them gives, and no trait of the program. `NoneType` can be moved, copied, destroyed, written and
+made without arguments. A list or an array is `Movable`, `Deinitable`, `Sized`
 and `Iterable`, and it is `Copyable`, `Equatable`, `Writable` or `Hashable` when
 its elements are. A list is also `Boolable` and `Defaultable`, whatever it holds,
 and an array `Comparable` or `Defaultable` when its elements are.
@@ -102,6 +101,11 @@ and its name, `S.m`. Its type parameters are inferred from its arguments
 after `self`, and a call `x.m(...)` on a value of the struct calls it.
 :::
 
+:::readable MojoGrimoire.Check.variantTypes?
+*Definition: the types of a variant.* They are read from the declaration of its
+type, which has a hidden list for each.
+:::
+
 :::readable MojoGrimoire.Check.genericCall MojoGrimoire.Check.bindTypes MojoGrimoire.Check.tupleTypes? MojoGrimoire.Check.heldTy?
 *Rule: the instance a call runs.* A call of a generic function or method
 with as many arguments as parameters binds each type parameter to the type
@@ -121,13 +125,12 @@ that cannot exist (`arityMismatch`). Otherwise the call stays a call of the
 generic function itself, whose arguments do not convert to their parameters'
 archetypes: `typeMismatch`, as for an `Int` given for a `List[T]`, or
 `arityMismatch` for too few or too many.
-The type of what an optional value holds is read from its declaration.
+The type of what an optional value holds is read from its declaration, and so
+are the types of a variant, of a dictionary or of another type of the library.
 :::
 
 ```pins
-MojoGrimoire.Check.preludeParents 9842795713309622639
-
-MojoGrimoire.Check.archetypeName 12491828172452399332
+MojoGrimoire.Check.archetypeName 625419714501270164
 
 MojoGrimoire.Check.archetypesOf 7234469441953373682
 
@@ -135,15 +138,7 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.intTraits 44470397403367119
-
-MojoGrimoire.Check.boolTraits 5628433282628884940
-
-MojoGrimoire.Check.stringTraits 9497069587082796944
-
-MojoGrimoire.Check.errorTraits 18312651608359429847
-
-MojoGrimoire.Check.conformsTo 16505575411711242565
+MojoGrimoire.Check.conformsTo 9540260723960796738
 
 MojoGrimoire.Check.conformsTo.meets 11203748387712294793
 
@@ -177,7 +172,7 @@ MojoGrimoire.Check.splitTypeArgs 17976518644745967751
 
 MojoGrimoire.Check.renameTypes 15993558287201896122
 
-MojoGrimoire.Check.bindTypes 9710131189822662502
+MojoGrimoire.Check.bindTypes 11569634489069244170
 
 MojoGrimoire.Check.tupleTypes? 3105195587257595286
 
@@ -187,11 +182,14 @@ MojoGrimoire.Check.bindTypeArgs 5559176463316332328
 
 MojoGrimoire.Check.inferredCallee 5989135812063670704
 
-MojoGrimoire.Check.lacksWithin 4221163602228432521
+MojoGrimoire.Check.lacksWithin 2036882384181940522
+
+MojoGrimoire.Check.variantTypes? 6001181936901989265
 
 MojoGrimoire.Check.typeTextTy 14800537991817139521
 
-MojoGrimoire.Check.typeNameTy 6725672960068211749
+MojoGrimoire.Check.typeNameTy 342476938732280691
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
+
 ```

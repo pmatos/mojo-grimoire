@@ -99,7 +99,7 @@ def moveValue (prog : Program) (fuel : Nat) (ev : Evaluators) : Nat → Option T
 /-- Whether the program declares a copy initializer, or a move
 initializer: without one, a copy or a move is the value itself. -/
 def ownsInits (prog : Program) (copy : Bool) : Bool :=
-  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
+  declaresInit prog copy
 
 /-- `copyValue` as deep as the fuel, when the program has a copy initializer.
 Without one the copy differs only in its memory. -/
@@ -218,7 +218,7 @@ def storeMoved (prog : Program) (fuel : Nat) (ev : Evaluators) (env : Env) (p : 
     (v : Value) (r : Ref) : EvalM Unit := do
   let old ← inspectRef r
   writeRef r v.narrow
-  unless old.empty do ev.destroy old
+  unless old.empty || (← keepsBytes r old) do ev.destroy old
   let refers := refersAtTop prog (placeTy prog env) e
   let t := placeTy prog env p
   if ownsInits prog false && (takesValue e || !old.empty || heldAtTop p refers e ||
@@ -338,7 +338,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     fin 0 [] (pure res.owned) []
     pure res
   if m == pointerMaker then return ← give (.value (.pointer (.place r)))
-  if m == "unsafe_ptr" || m == "unsafe_ptr_mut" then
+  if ["unsafe_ptr", "unsafe_ptr_mut", "as_c_string_span"].contains m then
     match ← readRef r (elements := false) with
     | .list .. | .string _ => return ← give (.value (.pointer (.place { r with path := r.path ++ [.elem 0] })))
     | .view o start _ => return ← give (.value (.pointer (.place { o with path := o.path ++ [.elem start] })))
@@ -355,7 +355,7 @@ def methodCallWith (prog : Program) (env : Env) (fuel : Nat) (ev : Evaluators)
     let t := placeTy prog env p
     let held := t.bind fun | .listIter u _ => some u | _ => none
     give (← pointerCall t target m args load
-      { destroy := ev.destroy, move := moved prog fuel ev held, blank := blankOf prog fuel })
+      { destroy := ev.destroy, move := moved prog fuel ev held, blank := fun t => blankOf prog fuel t })
   | .struct s _ => do
     if m == fieldEquality then
       compareFields prog (equal true) r (sideOf ev.placeRef ev.expr) args dropPre (fin 0 [] · [])

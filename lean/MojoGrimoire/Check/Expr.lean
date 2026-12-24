@@ -1,14 +1,15 @@
 import MojoGrimoire.Check.CallArms
+import MojoGrimoire.Check.NoCopy
 
 /-!
 The checking of expressions and of the arguments of calls.
 
-The mutual recursion follows the operands from left to right. The rules
+The recursion follows the operands from left to right. The rules
 for taking locations and passing references are in `Pass`, those for
 transfers in `Transfer` and those for late reads in `Change`. A function
-name used as a value and a call through such a value use `ValueCall`, and
+name as a value and a call through such a value use `ValueCall`, and
 a call of an undeclared name and a method call `CallArms`.
-`print` used as a value has type `None`.
+`print` as a value has type `None`.
 -/
 
 namespace MojoGrimoire.Check
@@ -71,7 +72,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
         if let ("$String$write", .place p :: _) := (f, args) then changePlace prog p
         pure r
       | _, _, _ => builtin
-  | .method p m args =>
+  | .method p m args => do
+    rejectLackedMember prog p m
     checkMethodCall prog asRef p m args project (checkIndices prog p) (typeArgs prog args) (ownArgs prog args)
       (fun fit load prms => checkArgs prog fit m load prms args prms.length args.length)
       fun u => match args with
@@ -82,7 +84,6 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectMisfit (unaryOperandMisfit prog op a (← operandTy prog a)) do
       discard (typeArg prog a); literalArgs prog a true
     let ta ← checkExprAs prog (!op.isArithmetic) a
-    if op == .not && builtinTested ta then rejectFolded
     checkedUnaryTy prog op a ta
   | original@(.binary op a b) | original@(.withDrops (.binary op a b) _ _ _) =>
     checkBinaryTemps prog original fun delayed right =>
@@ -118,7 +119,7 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
     rejectTypeName prog u
     rejectAfter (ownArgs prog args) (.noMatchingInit (.list u))
   | .withDrops e pre early post => do
-    -- What dies once `e` is done may be gone already (`Elab.endAt`).
+    -- What dies after `e` may be gone already (`Elab.endAt`).
     let held := e matches .withDrops _ [] [] []
     let t ← checkCleanup prog e late target pre (if held then post else early ++ post) (checkExprAs prog asRef e ·
       target false (if e matches .call .. | .method .. then project else id))
@@ -138,6 +139,8 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
 def printArg (prog : Program) (e : Expr) (construct := false) : CheckM Unit :=
   match e with
   | .str _ => pure ()
+  | .funRef f => if isAmbiguousName f && !construct then throw (.typeMismatch (.struct "Writable") .unknown)
+    else writableArg prog construct e (funRefTy prog f)
   | .withDrops (inner@(.list ..)) _ _ _ => printArg prog inner construct
   | e => writableArg prog construct e (checkExprAs prog true e true)
   termination_by (sizeOf e, 4)
@@ -180,7 +183,8 @@ def typeArgs (prog : Program) : List Expr → CheckM Unit
 
 /-- Types the own expressions of the arguments `es` of a call, before they
 are matched with the parameters (#89): a literal
-by its elements, any other by `typeArg`, without the releases (#38).
+by its elements, any other but an `unsettled` one by `typeArg`, without the
+releases (#38).
 Those of a literal that initializes a value come `atOnce`. -/
 def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := false) :
     CheckM Unit :=
@@ -192,7 +196,7 @@ def ownArgs (prog : Program) (es : List Expr) (atOnce := false) (construct := fa
     ownArgs prog rest atOnce construct
   | .withDrops e .. :: rest => ownArgs prog (e :: rest) atOnce construct
   | e :: rest => do
-    unless construct && (← noneValue e) do discard (typeArg prog e atOnce)
+    unless unsettled e || construct && (← noneValue e) do discard (typeArg prog e atOnce)
     ownArgs prog rest atOnce construct
   termination_by (sizeOf es, 2)
 
@@ -250,6 +254,7 @@ def indicesOf (prog : Program) (typed : Bool) : Place → CheckM Unit
     indicesOf prog typed p
     if isElementField f then checkTupleIndex prog p f (← placeTy prog p)
   | .index p i => do
+    rejectLackedMember prog p typeSubscript
     indicesOf prog typed p
     (if typed then do
       let t ← placeTy prog p
@@ -308,6 +313,7 @@ def typePlace (prog : Program) : Place → CheckM Unit
   | .deref x e => checkDeref prog x e (checkExprAs prog true e (project := locating))
   | .field p f => typeField prog p f (typePlace prog p)
   | .index p i => do
+    rejectLackedMember prog p typeSubscript
     typePlace prog p
     let t ← placeTy prog p
     rejectMissingGetter prog (some t)

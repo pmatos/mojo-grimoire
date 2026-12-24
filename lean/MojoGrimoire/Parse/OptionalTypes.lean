@@ -52,7 +52,7 @@ def optionalMembers (shown : Ty → String) (s : Name) (t : Ty) : List FunDecl :
   let error := "EmptyOptionalError[" ++ shown t ++ "]()"
   [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
-      effect := .mayRaise
+      raises := .plain
       body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call "Error" [.str error]])],
         .ret (some (.place (heldValue "self")))] },
     ⟨"__bool__", [self .read], .bool, [.ret (some (holds "self"))], none, false⟩,

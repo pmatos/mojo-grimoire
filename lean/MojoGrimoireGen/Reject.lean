@@ -13,7 +13,7 @@ statements at the end of `main`, which may use the program's structs and
 functions, or a declaration of its own when the program has none that
 fits. Every class of the file is reached:
 
-- `duplicate`, `typeMismatch`, `invalidType`, `unknownVariable`, `unknownAttribute`,
+- `duplicate`, `typeMismatch`, `typeAsValue`, `invalidType`, `unknownVariable`, `unknownAttribute`,
   `notAList`, `noMatchingMethod`, `violatedConstraint`, `implicitCopy`,
   `uninitializedUse`, `invalidatedReference`, `transferFromElement`,
   `negativeIndex`, `constantIndexOutOfBounds`, `ambiguousStringLength`,
@@ -47,7 +47,9 @@ fits. Every class of the file is reached:
 - the classes of compile-time code and of closures, and
   `conflictingSignature`, by code of its own (`MojoGrimoireGen.Mutations`);
 - `invalidDecorator` and `inlinedRecursion` by a function with a decorator
-  (`decorated`).
+  (`decorated`), and `badUnpack` by `*0` in a call (`unpacked`);
+- `unhandledError` and `noCommonError` by a `try` whose handlers do not fit
+  the errors of its body (`mishandled`).
 
 The names a mutation adds start with `m`, which no generated name does.
 -/
@@ -75,15 +77,6 @@ def valueOf (prog : Program) (t : Ty) : Nat → Expr
 
 /-- A value of the type `t`. -/
 def value (prog : Program) (t : Ty) : Expr := valueOf prog t (2 * prog.structs.length + 3)
-
-/-- `prog` with the struct `sd` added after its own. -/
-def addStruct (prog : Program) (sd : StructDecl) : Program :=
-  reorder { prog with structs := prog.structs ++ [sd] }
-
-/-- A `@fieldwise_init` struct of the fields `fields`, copied as `c`. -/
-def plainStruct (name : Name) (fields : List (Name × Ty)) (c : Copying := .none) : StructDecl :=
-  { name, fields, copying := c, fieldwiseInit := true, init := none, deinit := none, methods := [],
-    conformances := copyingTraits c }
 
 /-- `prog` with the function `f` changed by `g`. -/
 def changeFun (prog : Program) (f : Name) (g : FunDecl → FunDecl) : Program :=
@@ -114,11 +107,11 @@ def callOf (prog : Program) (fd : FunDecl) (change : List Expr → List Expr) : 
   parts.flatMap (·.1) ++ [if fd.result == .noneType then .expr call else .discard call]
 
 /-- The functions of the program but `main`, the generic ones, whose
-parameters may be of no type that has a value, and those with a parameter
-that only a keyword reaches. -/
+parameters may be of no type that has a value, and those with a view or with a
+parameter that only a keyword reaches. -/
 def funsOf (prog : Program) : List FunDecl :=
   prog.funs.filter fun fd => fd.name != "main" && (prog.generics.lookup fd.name).isNone &&
-    (prog.markers.lookup fd.name).all (·.star.isNone)
+    (prog.markers.lookup fd.name).all (·.star.isNone) && !fd.params.any (Full.isView ·.ty)
 
 /-- `var x: List[Int] = [1]`. -/
 def oneList (x : Name) : Stmt := .decl x (.list .int) (some (.list .unknown [.int 1]))
@@ -134,6 +127,7 @@ program. -/
 def inMain : List (String × (Program → Program)) := [
   ("duplicate", fun p => atEnd p [.decl "m0" .int (some (.int 0)), .decl "m0" .int (some (.int 0))]),
   ("typeMismatch", fun p => atEnd p [.decl "m0" .int (some (.bool true))]),
+  ("typeAsValue", fun p => atEnd p [.decl "m0" .unknown (some (.place (.var "Int")))]),
   ("invalidType", fun p => atEnd p [.decl "m0" .unknown (some (.list .unknown []))]),
   ("unknownVariable", fun p => atEnd p [.print [.place (.var "m0")]]),
   ("unknownAttribute", fun p =>

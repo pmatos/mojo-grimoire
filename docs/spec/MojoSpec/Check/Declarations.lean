@@ -20,9 +20,11 @@ The checks of declarations made as they are resolved, before any body:
 names that must be distinct, a function's signature, and a struct's
 conformances, fields and initializers.
 
-:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFieldNames
+:::readable MojoGrimoire.Check.checkDistinct MojoGrimoire.Check.checkFileNames MojoGrimoire.Check.checkFieldNames
 *Rule: declarations.* Names that must be unique are rejected when one
-repeats: a struct's fields have distinct names, and no method of a struct
+repeats. In a file no struct has the name of another struct or of a function,
+and no declaration is named `std`, the name that every file has for the
+standard library (`checkFileNames`). A struct's fields have distinct names, and no method of a struct
 has the name of one of its fields (`checkFieldNames`). The conventions of each declaration's parameters are checked on
 the declaration alone (`MojoGrimoire.Check.Shape`).
 :::
@@ -47,7 +49,8 @@ it has in any type place (`nameError`), and a name of nothing is
 declaration" for it; `_` is one, which Mojo reports as a read of the
 discard pattern. The traits a trait refines follow the same rule, and so
 do the bounds of a type parameter, its archetype's traits, except that a
-type there is a value where a trait is expected, `valueAsType`. The conformances are checked when the struct is
+type there is a value where a trait is expected, `valueAsType`. The mark that a struct is not `Movable` or
+not `Deinitable` names no trait. The conformances are checked when the struct is
 resolved, before its fields.
 :::
 
@@ -81,7 +84,8 @@ repeat one signature when their parameters but the `out` ones match in
 order, in type and in the kind of their convention, which takes `read`
 and `mut` as one and `var` and `deinit` as one (`initSignature`,
 `overloadKind`), and in the name of each parameter that only its name
-gives an argument; that is `duplicate`, at the second. Other names, and
+gives an argument, and both or neither take any number of arguments at the
+same place; that is `duplicate`, at the second. Other names, and
 the results, make no difference. So `(out self, n: Int)` and
 `(out self, *, n: Int)` are two initializers, and `(out self, m: Int)`
 repeats the first. The decorators of an initializer are checked last
@@ -106,9 +110,9 @@ MojoGrimoire.Check.checkDistinct 4570307363609692942
 
 MojoGrimoire.Check.checkFieldNames 2517487468709039435
 
-MojoGrimoire.Check.checkSignature 13386334381091409702
+MojoGrimoire.Check.checkSignature 7208708686345162432
 
-MojoGrimoire.Check.checkConformances 9570565090500803075
+MojoGrimoire.Check.checkConformances 11486316369227162488
 
 MojoGrimoire.Check.containerStruct 14167890282955224465
 
@@ -120,7 +124,7 @@ MojoGrimoire.Check.DeclChecks 2546371346932652264
 
 MojoGrimoire.Check.overloadKind 3920820879573277029
 
-MojoGrimoire.Check.initSignature 5549474464335377192
+MojoGrimoire.Check.initSignature 4113957942541088418
 
 MojoGrimoire.Check.initParams 12780984065725115411
 
@@ -133,4 +137,6 @@ MojoGrimoire.Check.checkDelCount 830814645139354052
 MojoGrimoire.Check.checkFieldDecls 9864320033050152003
 
 MojoGrimoire.Check.checkCopyField 290818496782107430
+
+MojoGrimoire.Check.checkFileNames 9724492457314177438
 ```

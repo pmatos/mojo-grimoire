@@ -228,7 +228,7 @@ move adds 1000), `M` can only be moved, and `P` holds two of `T`.
 
 ## Status
 
-Steps 1 to 4 of the loop are done. The model agrees with 1,075 of the 1,093
+Steps 1 to 5 of the loop are done. The model agrees with 1,074 of the 1,093
 probes of the two folders. `Comptime/Closures` and the modules beside it
 replace each closure by a struct whose method takes the variables that it
 refers to ([the design](../../../docs/decisions/semantics-closures.md)).

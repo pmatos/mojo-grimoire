@@ -11,8 +11,9 @@
     "dict/en_d_tuple_int_float64": 1770,
     "dict/en_o_def_int_thin_int": 1332,
     "dict/en_o_error": 1332,
+    "dict/en_o_list_staticstring": 1770,
     "dict/en_o_nonetype": 1332,
-    "dict/er_field": 1770,
+    "dict/en_o_staticstring": 1770,
     "dict/er_noraise_vs_type": 1770,
     "dict/er_typed_raises_fn": 1770,
     "dict/er_typed_raises_mismatch": 1770,
@@ -31,7 +32,6 @@
     "dict/l_ctor_bare": 1770,
     "dict/l_ctor_kw": 1770,
     "dict/l_one_param": 1770,
-    "dict/l_val_none": 1770,
     "dict/loop_index_keys_rev": 1770,
     "dict/loop_sub_vs_take": 1599,
     "dict/m_find": 1770,
@@ -70,14 +70,12 @@
     "dict/t_capacity": 1770,
     "dict/t_capctor": 1770,
     "dict/t_fromkeys_kp": 1770,
-    "dict/t_hash_parts": 1770,
     "dict/t_misc": 1770,
     "dict/t_mixed_1": 1770,
     "dict/t_mixed_2": 1770,
     "dict/t_mixed_3": 1770,
     "dict/t_mixed_4": 1770,
     "dict/wt_direct": 1770,
-    "dict/wt_keys": 1770,
-    "dict/wt_tuplekey": 1770
+    "dict/wt_keys": 1770
   }
 }

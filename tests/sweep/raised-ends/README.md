@@ -84,6 +84,8 @@ none.
   variables, fields, elements and references.
 - `raised_parts`: assignments to a part of what a call that may raise gives,
   and two to a whole variable beside them, `pt_*`.
+- `raised_patterns`: values named by a pattern, `var v, w = …`, with uses on
+  one path only, `pattern_*`.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
   branches and `finally`s, `rn_*`. The programs were chosen for having two
   `try`s or more and at least three runs.
@@ -92,9 +94,13 @@ none.
 
 ## Status
 
-The model agrees with every probe but one, `la_de_top_unread` (#1592): in
+The model agrees with every probe but NNN. In `la_de_top_unread` (#1592),
 `var x = give(n)`, where values that only the handler needed die after `give`
-and nothing uses `x`, the value moves into `x` once more than in the model.
+and nothing uses `x`, moves the value into `x` once more than the model does.
+Values named by a pattern die on the error's path in the opposite order of
+the names, as declared variables do, but the model has the other order when
+one is read on only one path later (`pattern_conditional`, `pattern_branch`,
+`pattern_three`; found by generated programs).
 
 Functions made at random, 2,280 runs in all with no `else`, and 1,080 more
 with `else` clauses, were compared before rule 7 was settled. The runs that

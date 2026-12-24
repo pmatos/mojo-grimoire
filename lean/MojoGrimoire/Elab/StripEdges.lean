@@ -214,19 +214,20 @@ theorem eraseEdges_elabStmt (ctx : Ctx) (prog : Program) (s : Stmt) (after : Lis
   | .ifElse c a b =>
     simp only [edgedStmt, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at h
     obtain ⟨⟨hc, ha⟩, hb⟩ := h
-    have own (ws : List Stmt) (hw : ∀ w ∈ ws, ∃ k, w = edge k) :
+    have own (ws vs : List Stmt) (hw : ∀ w ∈ ws, ∃ k, w = edge k) (hv : ∀ w ∈ vs, ∃ k, w = edge k) :
         (∀ ctx after, eraseEdges (elabBlockLive ctx (ws ++ edgeBlock prog a) after).2 = stripBlock a) ∧
-        ∀ ctx after, eraseEdges (elabBlockLive ctx (ws ++ edgeBlock prog b) after).2 = stripBlock b :=
+        ∀ ctx after, eraseEdges (elabBlockLive ctx (vs ++ edgeBlock prog b) after).2 = stripBlock b :=
       ⟨fun ctx after => eraseEdges_ways (fun ctx => eraseEdges_elabBlock ctx prog a after ha) ws hw ctx,
-        fun ctx after => eraseEdges_ways (fun ctx => eraseEdges_elabBlock ctx prog b after hb) ws hw ctx⟩
+        fun ctx after => eraseEdges_ways (fun ctx => eraseEdges_elabBlock ctx prog b after hb) vs hv ctx⟩
     simp only [edgeStmt]
+    generalize hvs : (if (c == .call "$leaving" []) = true then _ else _ : List Stmt) = vs
     generalize hws : (if (_ : Bool) = true then _ else _ : List Stmt) = ws
-    obtain ⟨oa, ob⟩ := own ws (by subst hws; split <;> simp)
+    obtain ⟨oa, ob⟩ := own ws vs (by subst hws; split <;> simp) (by subst hvs; split <;> (try split) <;> simp)
     simp only [elabStmt, elabStmtLive, elabIfWith]
     split
     · have copies {ways exits live after} : eraseEdges (elabCleanup ctx ways exits live
-          (elabBlockLive { ctx with sl := ctx.sl.noArm c } (ws ++ edgeBlock prog b) after)
-          (elabBlockLive { ctx with sl := ctx.sl.noArm c } (ws ++ edgeBlock prog b))) = stripBlock b := by
+          (elabBlockLive { ctx with sl := ctx.sl.noArm c } (vs ++ edgeBlock prog b) after)
+          (elabBlockLive { ctx with sl := ctx.sl.noArm c } (vs ++ edgeBlock prog b))) = stripBlock b := by
         refine eraseEdges_wayCopies _ (by simp [ob]) ?_
         intro p hp
         obtain ⟨w, _, rfl⟩ := List.mem_map.mp hp

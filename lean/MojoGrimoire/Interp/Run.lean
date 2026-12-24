@@ -47,20 +47,25 @@ as its output what `parts` makes of the texts printed, and the surroundings
 that it leaves. -/
 def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
     (parts : List String → List String := printedLines) : Outcome × System :=
+  let prog := prog.indexed
   let m : Machine :=
     ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators⟩
   match findFun prog "main" with
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>
     let (result, m') := (callFun prog fuel fd []).run m
-    (outcome result (parts m'.output.toList), m'.system.getD {})
+    let s := m'.system.getD {}
+    -- What C still keeps of its output comes out at the end.
+    let last := (String.fromUTF8? s.foreign.output).getD ""
+    (outcome result (parts (m'.output.toList ++ if last.isEmpty then [] else [last])), s)
 where
   /-- How a run ends whose output is `output`. -/
   outcome (result : Except Signal Result) (output : List String) : Outcome :=
     match result with
     | .ok _ => .finished output
     | .error (.outside what) => .outside what output
-    | .error (.raised msg) => .failed (.raised msg) output
+    | .error (.raised (.error msg) _) => .failed (.raised msg) output
+    | .error (.raised ..) => .failed (.stuck "an error of another type leaves main") output
     | .error (.error (.exited code)) => if code % 256 == 0 then .finished output else .failed (.exited code) output
     | .error (.error e) => .failed e output
     | .error (.returned _) => .failed (.stuck "a return outside a call") output

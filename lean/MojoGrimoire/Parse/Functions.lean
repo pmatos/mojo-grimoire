@@ -6,6 +6,7 @@ import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.IteratorCalls
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.OptionalValues
+import MojoGrimoire.Core.TypeValue
 
 /-!
 Which declaration a call of a function of the prelude runs (#1824).
@@ -130,6 +131,35 @@ def TyEnv.assertCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : Li
     callFor prog env f ([t, t, .string] ++ mathSig.closeness) rs .noneType
   | _ => none
 
+/-- The call of the function `f` of `blockFunctions` on the inferred arguments
+`rs`, the first of the type `t`, when they fit: pointers to values of one type,
+the first of which may change them unless `f` compares, a byte, and how many
+values. -/
+def TyEnv.blockCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
+    Option (Expr × Option Ty) := do
+  let .listIter u (.pointer k _) := t | none
+  let changes := k != .reading
+  let to := rs.head?.toList.map (borrowedTransfer ·.1)
+  let number (r : TypedArg) := argumentFor prog env .int r
+  let call (es : List Expr) (v : Ty) := (.call (functionName f [Print.tyText u]) (to ++ es), some v)
+  match f, rs.drop 1 with
+  | "unsafe_memcpy", [q, n] | "unsafe_memmove", [q, n] | "unsafe_memcmp", [q, n] => do
+    let some (.listIter v (.pointer ..)) := materialized q.1 q.2 | none
+    guard (u == v && (changes || f == "unsafe_memcmp"))
+    pure (call [borrowedTransfer q.1, ← number n] (if f == "unsafe_memcmp" then .int else .noneType))
+  | "unsafe_uninit_move_n", [q, n, b] | "unsafe_uninit_copy_n", [q, n, b] => do
+    let some (.listIter v (.pointer l _)) := materialized q.1 q.2 | none
+    guard (u == v && changes && (l != .reading || f == "unsafe_uninit_copy_n"))
+    guard (f == "unsafe_uninit_move_n" || copyingOf prog u != .none)
+    pure (call [borrowedTransfer q.1, ← number n, ← argumentFor prog env .bool b] .noneType)
+  | "unsafe_memset", [x, n] => do
+    guard changes
+    pure (call [← argumentFor prog env (.num (.int .uint8)) x, ← number n] .noneType)
+  | "unsafe_memset_zero", [n] | "unsafe_destroy_n", [n] => do
+    guard changes
+    pure (call [← number n] .noneType)
+  | _, _ => none
+
 /-- The call of the function `f` of the prelude on the inferred arguments
 `rs`, the first of the type `t`, when a declaration takes them. -/
 def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : List TypedArg) :
@@ -172,6 +202,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
     | .listIter (.num u) (.pointer ..) =>
       some (.call (functionName f [Print.tyText (.num u)]) (rs.map (borrowedTransfer ·.1)), some .noneType)
     | _ => none
+  | "forget_deinit", 1 => rs.head?.map fun r => (.call (functionName f [Print.tyText t]) [r.1], some .noneType)
   | "sort", 2 | "sort", 3 => env.sortCall prog t rs
   | "alloc", 1 | "dealloc", 1 => rs.head?.bind (memoryCall prog f t)
   | "hex", 2 | "bin", 2 | "oct", 2 => do
@@ -180,7 +211,7 @@ def TyEnv.fittingCall (prog : Program) (env : TyEnv) (f : Name) (t : Ty) (rs : L
       | .num (.int _), rs => some (t, rs)
       | _, _ => none
     callFor prog env f [t, .string] rs .string
-  | _, _ => env.mathCall prog f t rs <|> env.assertCall prog f t rs
+  | _, _ => env.blockCall prog f t rs <|> env.mathCall prog f t rs <|> env.assertCall prog f t rs
 
 /-- The call of the function `f` of `std.os` or `std.time` on the inferred
 arguments `rs`, when a declaration takes them (#1906). A parameter that owns
@@ -234,7 +265,7 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   let fitting := do
     let r ← rs.head?
     env.fittingCall prog f (← materialized r.1 r.2) rs
-  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f rs (argumentFor prog env .int) then return r
+  if let some r := env.systemCall prog f rs <|> fitting <|> env.iteratorCall prog f (if f == "reversed" then rs else rs.map (walkedEntries prog)) (argumentFor prog env .int) then return r
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
@@ -254,6 +285,9 @@ def explicitFunction (prog : Program) (c : Expr) (infer : List Param → List Ex
   guard (libraryFunctions.contains f && builtinName prog f || allocationFunctions.contains f && prog.imported.contains f)
   let unfit := pure (.call (if (unfitSig f).isSome then f else noMatchName f) (infer []), none)
   if !typedFunctions.contains f then unfit else
+  let a := match a with
+    | .call v [] => ((typeValue? v).map (Expr.place <| .var ·)).getD a
+    | _ => a
   let .ok t := typeArgTy prog (typeArgText a) | unfit
   let t := if f == "alloc" then layoutTy t else if f == "dealloc" then allocationTy t else t
   let conv : Conv := if f == "swap" then .mutable else if f == "dealloc" then .owned else .read

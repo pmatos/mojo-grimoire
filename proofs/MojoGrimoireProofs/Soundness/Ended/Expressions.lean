@@ -47,7 +47,7 @@ theorem testStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
       cases n with
       | zero => exact .fuel
       | succ n =>
-      obtain ⟨X, eq, res⟩ := resultBody (t := t) (T := T) (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false false false acc
+      obtain ⟨X, eq, res⟩ := resultBody (t := t) (T := T) (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false false false nofun acc
         (by rw [is]; rfl) g sc
       rw [eq]
       rw [is] at res
@@ -64,7 +64,7 @@ theorem testStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
     have no' : ∀ p, a ≠ .place p := by intro p e; subst e; exact no _ (by rw [stripExpr])
     simp only [tested no, tested no']
     refine Sim.leftNested 1 (Sim.rightNested 1 ?_)
-    refine (Rs _ _ _ acc g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_
+    refine (Rs.kept _ _ acc g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_
     subst e e'
     refine (Sim.still (Q := fun v w s₁ S₁ => v = w ∧ Flat v ∧ s₁ = s' ∧ S₁ = S') g (still_unary cast f) fun w _ f =>
       ⟨rfl, f, rfl, rfl⟩).bind
@@ -92,7 +92,7 @@ theorem unaryStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : 
       (same : ∀ {v : Value} {s' S' : St}, Good s' S' → Moves h h' env s.store S.store s'.store S'.store → Flat v →
         Sim t T (f (.value v)) (fun N => f' N (.value v)) s' S' (ValQ h h' env s S)) :
       Sim t T (do f (← evalResult q n env a)) (fun N => do f' N (← evalResult (stripProgram q) N env (stripExpr a))) s S (ValQ h h' env s S) := by
-    refine (Rs _ _ _ acc' g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_
+    refine (Rs.kept _ _ acc' g sc).bind fun r r' s' S' g ⟨w, e, e', f, m⟩ => ?_
     subst e e'
     exact same g m f
   cases op with
@@ -133,11 +133,11 @@ theorem exprStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
       cases n with
       | zero => exact .fuel
       | succ n =>
-        obtain ⟨X, eq, body⟩ := resultBody (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false st st' acc nc g sc (t := t) (T := T)
+        obtain ⟨X, eq, body⟩ := resultBody (fun m hm => (E m (by omega)).1) (E n (by omega)).2 false st st' nofun acc nc g sc (t := t) (T := T)
         rw [eq]
         exact .leftNested 1 body.up
     · obtain ⟨a, is, strip, -⟩ := call_shape acc (by simpa using nc)
-      have := Rs false st st' acc g sc (t := t) (T := T)
+      have := Rs.kept st st' acc g sc (t := t) (T := T)
       rw [strip] at this ⊢
       simp only [evalExpr_call is.strip]
       exact (called this).nested 1 1
@@ -158,7 +158,7 @@ theorem exprStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
     obtain ⟨x, is, k⟩ := place_acc acc
     rw [stripExpr]
     simp only [evalExpr_place]
-    exact Sim.nested 1 1 (simRead (fun m hm => (E m (Nat.le_of_lt hm)).1) is k g sc)
+    exact Sim.nested 1 1 (simRead (fun m hm => (E m (Nat.le_of_lt hm)).1) is k g sc).owning.owningLeft
   | unary => rw [stripExpr]; exact unaryStep E Rs acc g sc st st'
   | @binary op a b =>
     rw [stripExpr]
@@ -181,13 +181,13 @@ theorem exprStep {n : Nat} (E : ∀ m ≤ n, ExprOk q m ∧ LogicOk q m) (Rs : R
     simp only [stripExpr, evalExpr, explicitBuiltinCopy, Expr.asTransfer, Bool.and_true]
     exact Sim.nested 1 1 (Ls st st' k k' g sc)
   | call =>
-    have := Rs false st st' acc g sc (t := t) (T := T)
+    have := Rs.kept st st' acc g sc (t := t) (T := T)
     obtain ⟨_, is, strip, -⟩ := call_shape acc (by rw [stripExpr]; rfl)
     rw [strip] at this ⊢
     simp only [evalExpr_call is.strip, evalExpr_call .call]
     exact (called this).nested 1 1
   | method =>
-    have := Rs false st st' acc g sc (t := t) (T := T)
+    have := Rs.kept st st' acc g sc (t := t) (T := T)
     obtain ⟨_, is, strip, -⟩ := call_shape acc (by rw [stripExpr]; rfl)
     rw [strip] at this ⊢
     simp only [evalExpr_call is.strip, evalExpr_call (.method (method_acc (by simpa only [expr] using acc)).2.2.1)]

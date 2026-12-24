@@ -27,5 +27,11 @@
   "confirmation": {
     "status": "pending",
     "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  },
+  "nightly": {
+    "version": "1.4.0.dev2026122321",
+    "checked": "2026-12-24",
+    "reproduces": true,
+    "result": "as on the pin, at the default level and with -O0 (run 51495674456 of `nightly-mojo.yml`, which ran the reproducer only)"
   }
 }

@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -29,9 +29,11 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \mid \mathsf{List} \mid \mathsf{Array} \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
  & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \mid \mathsf{Set}[\mathit{type}] \\
+ & \mid & \mathsf{BitSet}[n] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
+ & \mid & \mathsf{type\_of}(e)~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
 \mathit{fparam} & ::= & \mathit{fconv}^?~(x^?:)^?~\mathit{type}~(=~\mathit{literal})^? \mid {*} \mid {/} \\
 \mathit{fconv} & ::= & \mathsf{imm} \mid \mathsf{mut} \mid \mathsf{var} \\
@@ -79,8 +81,7 @@ rejects as `invalidType`. The arguments of `Tuple` are separated by
 commas, and one may follow the last. `(A, B)` is read where a type is
 expected, but it is a value, which is rejected later (`tupleOfTypes`).
 `(A)` is the type `A`. A comma may follow the argument of `List` too.
-`type_of(e)` is the type of the value of $`e`. As an argument of a type other than
-`List` and `Array` it is outside the subset.
+`type_of(e)` is the type of the value of $`e`.
 The type of a view names the type of its elements and, after it, its origin.
 `_` leaves the origin to be found, and `mut=True` or `mut=False` before the
 element type says whether the view can change its elements. A place in
@@ -102,13 +103,13 @@ means the same, and `StringSpan[StaticConstantOrigin]` is `StaticString`.
 :::
 
 ```pins
-MojoGrimoire.Parse.abiEffect 9273732734901484451
+MojoGrimoire.Parse.abiEffect 3632464179442985853
 
-MojoGrimoire.Parse.effects 18043837504134737374
+MojoGrimoire.Parse.effects 15802651642519748467
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 9125659098132333348
+MojoGrimoire.Parse.ty 15488574609321987751
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -116,11 +117,7 @@ MojoGrimoire.Parse.fnParams 1373579008691090495
 
 MojoGrimoire.Parse.fnConv 5507441143185307144
 
-MojoGrimoire.Parse.typeArgs 17508119317413720808
-
-MojoGrimoire.Parse.appliedGenerics 9236024867036075726
-
-MojoGrimoire.Parse.appliesHere 11055070640883273546
+MojoGrimoire.Parse.typeArgs 15958838934295243951
 
 MojoGrimoire.Parse.heldType 16161767461194987439
 
@@ -137,6 +134,7 @@ MojoGrimoire.Parse.viewOrigin 16443094036557579664
 MojoGrimoire.Parse.fnDefault 17942278132807670486
 
 MojoGrimoire.Parse.functionTrait 3401585425185642271
+
 MojoGrimoire.Parse.writtenParams 16753078746495571188
 
 MojoGrimoire.Parse.textView 15546385681446800892

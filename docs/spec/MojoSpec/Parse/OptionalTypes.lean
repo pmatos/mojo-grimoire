@@ -47,7 +47,6 @@ be destroyed.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.heldIn 18026713840100645213
 
 MojoGrimoire.Parse.heldValue 8964499353364526440
@@ -58,7 +57,7 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 14216154185851983544
 
-MojoGrimoire.Parse.optionalMembers 9579491210949831990
+MojoGrimoire.Parse.optionalMembers 1916969696606054247
 
 
 MojoGrimoire.Parse.optionalEquality 6769857092401074857

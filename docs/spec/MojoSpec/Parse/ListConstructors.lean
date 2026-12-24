@@ -25,16 +25,18 @@ The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.
 :::
 
-:::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.filledArray
-*Rule: `Array[T, n](fill=v)`.* `T` must be copyable, and `v` a $`T` or a
-value that converts to it. The type is always written. A name that no
+:::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.hasDefault MojoGrimoire.Parse.filledArray
+*Rule: the constructors of an array.* In `Array[T, n](fill=v)`, `T` must be copyable, and `v` a $`T` or a
+value that converts to it. `Array[T, n]()` needs a `T` that `T()` makes, and
+`Array[T, n](fill_with=f)` a function from `Int` to `T`. The elements stand in no
+call of their own, so `Array[Int, 2](1, 2)` is `noMatchingInit`. The type is always written. A name that no
 constructor of an array has is `noMatchingInit`. `copy=a` and `move=a` are the
 constructors that every type has, and the names of the others are outside the
 subset.
 :::
 
 :::readable MojoGrimoire.Parse.defaultArray
-*Rule: `Array[T, n]()`.* Each element is what `T()` makes. When `T` is not
+*Rule: `Array[T, n]()` where `T` or `n` is a parameter.* When `T` is not
 `Defaultable`, no constructor matches, `noMatchingInit`. Generic code in which
 $`n` is not known yet is checked with a function that makes such an array
 (`madeArraySource`).
@@ -49,11 +51,15 @@ something of its own.
 ```pins
 MojoGrimoire.Parse.defaultArray 8793420626815366884
 
+MojoGrimoire.Parse.TyEnv.newList 8953598470445783671
+
 MojoGrimoire.Parse.TyEnv.newList 679881452168214610
 
-MojoGrimoire.Parse.arrayKeywords 14202878205634616572
+MojoGrimoire.Parse.arrayKeywords 14005794219305241800
 
-MojoGrimoire.Parse.filledArray 10015820697378482229
+MojoGrimoire.Parse.filledArray 16452021696528793040
 
-MojoGrimoire.Parse.bindNewList 16206513005342630377
+MojoGrimoire.Parse.bindNewList 16573575179141668755
+
+MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```

@@ -35,7 +35,7 @@ copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
-or moves each field in turn, what an `Optional` or a `union` holds included, and
+or moves each field in turn, what an `Optional`, a variant or a `union` holds included, and
 a list copies each element, so that a field or an element with an initializer of
 its own runs it. An array holds its elements itself, so a move of one moves each
 value in it. A list moves as a whole, and nothing in it moves. In a
@@ -118,7 +118,8 @@ returns, and when it raises. The two steps of `sort` move one element of a
 list, an array or what a view shows where it is, by its move initializer, and exchange two
 elements, whose moves are steps of their own. An element that a loop made
 itself gets its name with no move. `unsafe_ptr()` gives a pointer to the
-first element of a list, an array or a view, or to the first byte of a String.
+first element of a list, an array or a view, or to the first byte of a String,
+which `as_c_string_span()` gives as a text for a C function.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -154,7 +155,7 @@ MojoGrimoire.Interp.copyValue 5999401902853916537
 
 MojoGrimoire.Interp.moveValue 13168633190810084479
 
-MojoGrimoire.Interp.ownsInits 12209250645464173319
+MojoGrimoire.Interp.ownsInits 7287737793131614972
 
 MojoGrimoire.Interp.copied 9297705843824337253
 
@@ -166,17 +167,17 @@ MojoGrimoire.Interp.movedFrom 7547423013609794865
 
 MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 11789865487363259782
+MojoGrimoire.Interp.methodCallWith 5593530145016065991
 
 MojoGrimoire.Interp.heldAtTop 8383093634292865755
 
 MojoGrimoire.Interp.heldAtTop.given 1820784823335357845
 
-MojoGrimoire.Interp.storeMoved 9733116035242956083
+MojoGrimoire.Interp.storeMoved 8814231272566773355
 
 MojoGrimoire.Interp.storeSelf 6033724966122723984
 
-MojoGrimoire.Interp.listFrom 219676791120516256
+MojoGrimoire.Interp.listFrom 16965320703795673725
 
 MojoGrimoire.Interp.movedElement 13628736097365009839
 

@@ -3,8 +3,7 @@ import MojoGrimoire.Check.State
 /-!
 Literal conditions that remove an edge from the flow graph (#265).
 An integer literal expression keeps its exact value. Even two literal
-operands of `and` or `or` do not make a flow constant. This is narrower
-than the test for potentially dead code used by `rejectFolded` (#346).
+operands of `and` or `or` do not make a flow constant.
 -/
 
 namespace MojoGrimoire.Check
@@ -72,8 +71,13 @@ def shortCircuit (op : BinOp) (a : Expr) : Bool :=
   | some x => if x.truth then op == .or else op == .and
   | none => false
 
-/-- Restrict reachability without hiding names or suppressing type checks. -/
-def State.taking (s : State) (c : Expr) (b : Bool) : State :=
-  { s with live := s.live && canTake c b }
+/-- Checks that a call of the function `fd`, if there is one, may raise if it
+does (`checkRaises`). In a handler that no error reaches its result has no
+value (`State.phantom`). -/
+def checkCallee (prog : Program) (fd : Option FunDecl) : CheckM Unit :=
+  fd.forM fun fd => do
+    checkRaises fd.raises (errorKind prog (raisedTy prog fd))
+    if fd.raises && (← get).phantom && (← get).live && (fd.result != .noneType || fd.params.any (·.conv == .out)) then
+      flowThrow (.uninitializedUse (.var "(expression temporary)"))
 
 end MojoGrimoire.Check

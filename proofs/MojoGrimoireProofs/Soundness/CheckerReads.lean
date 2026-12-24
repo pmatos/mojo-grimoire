@@ -157,14 +157,6 @@ theorem typedFirst {α : Type} {x : CheckM α} {s} {P} (pre : CheckM Unit)
   · exact rejectAfter pre e
   · exact fail e
 
-theorem rejectFolded (s : Check.State) : CheckReads Check.rejectFolded s (fun _ => True) := by
-  unfold Check.rejectFolded
-  apply bindGet
-  intro c
-  split
-  · exact fail _
-  · exact pure _ trivial
-
 /-- The retry of `copyLast` after an implicit copy never succeeds: it reruns
 the check only to report what else it rejects, then fails. -/
 theorem copyLastRetry {α : Type} (x : CheckM α) (err : CheckError) (s : Check.State) :

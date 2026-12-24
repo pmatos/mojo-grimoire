@@ -21,7 +21,8 @@ program can see beyond the elements comes from which elements that moves.
    `capacity=`, `min_capacity=` and `maxlen=` stand after `*`.
 2. **The ring** has `cap` places. `cap` starts as the next power of two that
    is at least `capacity`, 64 if that is not given or not positive (`cp_*`,
-   `dq_cap*`), and never falls below the same of `min_capacity`. With
+   `dq_cap*`). It never shrinks below the same of `min_capacity`, but it may
+   start below that (`cp_neg_min`). With
    `maxlen=m`, `m > 0`, it is at most the next power of two that is at least
    `m + 1`. `maxlen` of 0 or less means no limit (`dq_maxlen_zero`,
    `cp_neg_maxlen`).
@@ -40,7 +41,8 @@ program can see beyond the elements comes from which elements that moves.
    three times. `extendleft` is the same at the other end, so `xs` ends up
    reversed (`ow_dq_ext*`).
 5. `insert(i, x)` at `maxlen` raises "IndexError: Deque is already at its
-   maximum size". Otherwise it makes room by moving the elements before `i`
+   maximum size". A negative `i`, or one above the length, stops the program.
+   Otherwise it makes room by moving the elements before `i`
    one place forward if `i` is at most half of the length, else those from
    `i` on one place back; then `x` moves in, then point 3 doubles
    (`dq_insert*`, `ow_dq_insert_full`).

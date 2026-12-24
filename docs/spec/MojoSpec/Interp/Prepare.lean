@@ -136,9 +136,9 @@ MojoGrimoire.Interp.intElemAt 10387609849182503073
 
 MojoGrimoire.Interp.intElemArg 9641680782645851569
 
-MojoGrimoire.Interp.intElemArg_eq_pure 88143194971746327
+MojoGrimoire.Interp.intElemArg_eq_pure 1650041052929366074
 
-MojoGrimoire.Interp.intElemArg_var 13850770513778929785
+MojoGrimoire.Interp.intElemArg_var 3451439324855071166
 
 MojoGrimoire.Interp.seqMethodCall 16196400562437158018
 

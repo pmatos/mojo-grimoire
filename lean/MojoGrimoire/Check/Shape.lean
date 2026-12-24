@@ -54,10 +54,10 @@ def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
   if badParamOrder fd.result then throw (.invalidType fd.result)
 
 /-- Resolve a member parameter's type before checking that a `deinit`
-parameter has the enclosing struct's type (#1019). -/
+parameter has the enclosing struct's type (#1019), which no `*xs` has. -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
   unless validParam prog q do throw (typeError prog q.ty)
-  if q.conv == .deinit && q.ty != .struct s then throw (.invalidSelf fn)
+  if q.conv == .deinit && (q.ty != .struct s || standsForPack q.name) then throw (.invalidSelf fn)
 
 /-- A method or destructor resolves each parameter before checking its
 name against the ones seen so far. Initializers also record the declarations
@@ -94,8 +94,8 @@ def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
 `deinit` or `var`, and no result, not even a reference to `None`. The
 parameter may be named anything. The compiler first walks the parameters
 (`memberParams`), and then reports a missing `self`, its type, a second
-parameter, the result, any convention but `deinit` or `var`, and a wrong
-decorator (`allDecorators`). -/
+parameter, the result, `raises` (#1918), any convention but `deinit` or `var`,
+and a wrong decorator (`allDecorators`). -/
 def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   checkParamOrder fd
   memberParams prog s fd.name [] fd.params
@@ -104,6 +104,7 @@ def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckEr
   unless self.ty == .struct s do throw (.invalidSelf fd.name)
   if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
+  if fd.raises != .none then throw (.invalidReturn fd.name)
   unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)
   allDecorators prog .method (s ++ "." ++ fd.name)
 

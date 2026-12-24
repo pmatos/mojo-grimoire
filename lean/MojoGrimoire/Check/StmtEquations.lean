@@ -37,7 +37,7 @@ theorem checkSimple_expr (prog : Program) (sig : FunDecl) (e : Expr) :
         let t ← if dead then locateResult prog e else checkExprAs prog false e
         if (← tempOrigin prog false e) then
           throw (CheckError.notAPlace (calleeOf e))
-        if e matches .call .. then requireDeinitable prog t "(expression temporary)")) := by
+        requireDroppable prog e t)) := by
   cases e <;> rfl
 
 /-- An expression statement that is a place only types and locates it: it

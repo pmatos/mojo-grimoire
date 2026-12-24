@@ -10,9 +10,8 @@ import MojoGrimoire.Interp.StructCall
 /-!
 The big-step evaluation of elaborated programs.
 
-A method callee `S.m` takes its receiver first (#191); `and`/`or`
-give the deciding operand, and `not`/`truth` destroy a temporary once
-tested (`testedResult`, #187). See `semantics-interpreter.md`.
+A method callee `S.m` takes its receiver first (#191). `and`/`or`
+give the deciding operand, and `not`/`truth` destroy a tested temporary. See `semantics-interpreter.md`.
 -/
 
 namespace MojoGrimoire.Interp
@@ -51,7 +50,7 @@ def runBody (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (body : List
       | .returned r => do modify ({ · with depth := d }); pure r
       | e => throw e
 
-/-- Destroys each owned remainder in `env`, in order. -/
+/-- Destroys what `env` still owns, in order. -/
 def destroyOwned (prog : Program) (fuel : Nat) (env : Env) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
@@ -144,7 +143,9 @@ def evalResult (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (discard := 
 def dropAll (prog : Program) (fuel : Nat) (env : Env) (ps : List Place) : EvalM Unit :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)
+  | n + 1 => nested 1 <| ps.forM fun p => do
+    let r ← placeRef prog n env p
+    unless ← nothingAt prog r do destroyRef r (destroy prog n)
 
 /-- The operand `e`, located or evaluated as `Operand` says. A literal `standing` is built here
 (`standingOperand`), and an element of an `Int` read (`lateElem`). -/
@@ -205,7 +206,7 @@ def loadGetter (prog : Program) (fuel : Nat) (env : Env) (fd : FunDecl) (args : 
     dropAll prog n env post
     pure r
 
-/-- The arguments of a call read (`loadPending`). -/
+/-- The arguments of a call, read. -/
 def loadArgs (prog : Program) (fuel : Nat) (env : Env) (ps : List Pending)
     (turns : List Nat := []) : EvalM (List Arg) :=
   match fuel with
@@ -220,7 +221,7 @@ def loadArg (prog : Program) (fuel : Nat) (env : Env) (p : Pending) : EvalM Arg 
     loadArgWith env (loadOperand prog n env) (loadGetter prog n env) (dropAll prog n env)
       (placeRef prog n env) p
 
-/-- `a and b`, or `a or b` when `isOr`, destroying `pre` and `post` as `logicWith` says. -/
+/-- `a and b`, or `a or b` when `isOr` (`logicWith`). -/
 def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Expr)
     (pre post : List Place) : EvalM Value :=
   match fuel with
@@ -230,7 +231,7 @@ def evalLogic (prog : Program) (fuel : Nat) (env : Env) (isOr : Bool) (a b : Exp
       (callFun prog n · ·) (destroy prog n) (dropAll prog n env) (evalExpr prog n env) isOr a b
       pre post
 
-/-- The arguments `args` of `callee` for `params` (`prepareCallArg`), in reverse order in `acc`. -/
+/-- The arguments `args` for `prms` (`prepareCallArg`), in reverse order in `acc`. -/
 def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
     (args : List Expr) (acc : List Pending := []) (callee : Name := "") : EvalM (List Pending) :=
   match fuel with
@@ -246,7 +247,7 @@ def evalArgs (prog : Program) (fuel : Nat) (env : Env) (prms : List Param)
       evalArgs prog n env tail rest (arg :: acc) callee
     | _, _ => nested 1 (pure acc.reverse)
 
-/-- What method calls, copies and moves evaluate with (`Evaluators`). -/
+/-- What calls, copies and moves evaluate with. -/
 def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
   match fuel with
   | 0 => .outOfFuel
@@ -255,17 +256,17 @@ def evaluators (prog : Program) (fuel : Nat) (env : Env) : Evaluators :=
       (callFun prog n · · · ·), (evalArgs prog n env · ·), (loadArgs prog n env ·),
       (evalListArg prog n env ·)⟩
 
-/-- Calls `fd` with `args`, then `fin` on its result and arguments; if its
-body raises, `raised` on the arguments, then the temporaries of
-subscripts read late passed `mut` die (`releasingBacks`). -/
+/-- Calls `fd` with `args`, then `fin` on its result and arguments, or `raised`
+if it raises; then the temporaries of late subscripts die (`releasingBacks`). -/
 def callFun (prog : Program) (fuel : Nat) (fd : FunDecl) (args : List Arg)
     (fin : Result → List Arg → EvalM Unit := fun _ _ => pure ())
     (raised : List Arg → EvalM Unit := fun _ => pure ()) : EvalM Result :=
   match fuel with
   | 0 => fail .outOfFuel
-  | n + 1 => nested 1 <| releasingBacks (destroy prog n) args do
+  | n + 1 => nested 1 <| if isGather fd.name then gathered fd args fin else releasingBacks (destroy prog n) args do
     let bound ← bindParams prog n fd.params args
-    let r ← outResult prog fd bound (← releasing (raised args) (runBody prog n fd.origin.isSome bound fd.body))
+    let r ← outResult prog fd bound (← releasing (raised args)
+      (leavingAs prog fd (callFun prog n · ·) (runBody prog n fd.origin.isSome bound fd.body)))
     fin r args
     pure r.narrow
 

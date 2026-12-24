@@ -26,7 +26,7 @@ def bindsSourceName (x name : Name) : Bool :=
 def findVar (x : Name) : CheckM (Option VarState) := do
   pure ((← get).vars.find? (·.name == x))
 
-/-- The variable named `x` that is innermost in scope. -/
+/-- The innermost variable named `x` in scope. -/
 def lookup (x : Name) : CheckM VarState := do
   let some v ← findVar x | throw (unknownName x)
   pure v
@@ -60,6 +60,13 @@ def subscriptType : Ty → Except CheckError (Ty × Bool)
 /-- The type of an indexed place's elements. -/
 def indexedOf (t : Ty) : Except CheckError Ty :=
   Prod.fst <$> subscriptType t
+
+/-- The type of an indexed place's elements (`indexedOf`), and of the value that an
+owner has alone, which its pointer leads to. -/
+def elementOf (prog : Program) (t : Ty) : Except CheckError Ty :=
+  match ownsAlone t, fieldOf prog t "$start" with
+  | true, .ok (.listIter u _) => pure u
+  | _, _ => indexedOf t
 
 /-- Checks `t[K]`, the field `f` of `p`, when `p` has the type `t`: a tuple
 has no element past its last one nor below zero, which only the
@@ -106,23 +113,23 @@ def memberTy (prog : Program) (f : Name) (t : Ty) : Except CheckError Ty :=
       .error (.immutablePlace (.var f))
     else fieldOf prog t f
 
-/-- Rejects the member `m` of the place `p` when `p` is the name of a struct,
-with no variable in scope of that name, and the struct lacks `m`
-(`lackedMember`, #1037). A member that the struct has is left to the lookup
+/-- Rejects the member `m` of the place `p` when `p` is the name of a type,
+with no variable in scope of that name, and the type lacks `m`
+(`lackedError?`, #1037). A member that a struct has is left to the lookup
 of `p`, which reports `unknownVariable`. -/
 def rejectLackedMember (prog : Program) (p : Place) (m : Name) : CheckM Unit := do
   if let .var x := p then
     if (← findVar x).isNone then
-      if let some sd := findStruct prog x then
-        unless hasMember sd m do throw (lackedMember x m)
+      if let some err := lackedError? prog x m then throw err
 
 /-- The check of a lacked member, by the form of the place: only a name that
-no variable in scope has, of a struct that lacks the member, fails it. -/
+no variable in scope has, of a type that lacks the member, fails it. -/
 theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : State) :
     (rejectLackedMember prog p m).run s = match p with
       | .var x =>
-        if (s.vars.find? (·.name == x)).isNone && (findStruct prog x).any (!hasMember · m)
-        then .error (lackedMember x m) else .ok ((), s)
+        match if (s.vars.find? (·.name == x)).isNone then lackedError? prog x m else none with
+        | some err => .error err
+        | none => .ok ((), s)
       | _ => .ok ((), s) := by
   cases p with
   | var x =>
@@ -132,12 +139,8 @@ theorem rejectLackedMember_run (prog : Program) (p : Place) (m : Name) (s : Stat
     cases s.vars.find? (·.name == x) with
     | some v => rfl
     | none =>
-      cases hs : findStruct prog x with
-      | none => rfl
-      | some sd =>
-        change StateT.run (if hasMember sd m then pure () else throw (lackedMember x m) : CheckM Unit) s =
-          if (!hasMember sd m) = true then Except.error (lackedMember x m) else Except.ok ((), s)
-        cases hasMember sd m <;> rfl
+      generalize lackedError? prog x m = lacked
+      cases lacked <;> rfl
   | field _ _ | index _ _ | transferred _ | deref _ _ => rfl
 
 /-- The check of a lacked member changes nothing. -/
@@ -153,7 +156,7 @@ theorem rejectLackedMember_readOnly (prog : Program) (p : Place) (m : Name) (s o
 def placeTy (prog : Program) : Place → CheckM Ty
   | .var x | .deref x _ => do pure (← lookup x).ty
   | .field p f => do rejectLackedMember prog p f; liftM (memberTy prog f (← placeTy prog p))
-  | .index p _ => do liftM (indexedOf (← placeTy prog p))
+  | .index p _ => do liftM (elementOf prog (← placeTy prog p))
   | .transferred p => placeTy prog p
 where
   /-- Lifts a result of the program's tables into the checker. -/
@@ -235,7 +238,7 @@ def shapeOf (prog : Program) : Place → CheckM Shape
       pure (match ← placeTy prog p with
         | .list _ | .string => ShapeStep.listElem
         | .num _ => .intElem
-        | _ => .arrayElem)) fun _ => pure .listElem
+        | t => if ownsAlone t then .listElem else .arrayElem)) fun _ => pure .listElem
     pure (x, steps ++ [step])
   | .transferred p => shapeOf prog p
 

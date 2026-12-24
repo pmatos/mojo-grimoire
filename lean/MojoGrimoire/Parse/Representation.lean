@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Pack
 import MojoGrimoire.Core.TypeText
 import MojoGrimoire.Core.Vector
 import MojoGrimoire.Parse.Library
@@ -24,6 +25,15 @@ def reprHead (prog : Program) (t : Ty) : Option String := typeText (structText p
 /-- What stands for a call of `repr` on a value whose type has no name here
 (`structText`). -/
 def unnamedRepr : Name := "$repr"
+
+/-- The name that `repr` gives the type of a parameter `*xs`, whose elements have
+the type that the argument of `packHeadCall` tells (#1917). -/
+def packHead (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) := do
+  guard (f == packHeadCall)
+  let some (.array t _) := args.get.head?.bind (·.2) | none
+  match reprHead prog t with
+  | some s => let s := s!"VariadicList[{s}]"; pure (.str s, some (.str s))
+  | none => pure (.call unnamedRepr [], some .string)
 
 /-- `repr` of a number, a `Bool` or a text. -/
 def reprPlainSource : String := "
@@ -110,6 +120,31 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a variant of `n` types, written as `head`: that of the value that
+it holds, in parentheses. -/
+def reprVariantSource (head : String) (n : Nat) : String :=
+  s!"
+def F(x: T) -> String:
+    var w = String(\"{head}(\")
+{String.join ((List.range n).map fun k =>
+    s!"    if len(x._held{k}) != 0:\n        w.write(R{k}(x._held{k}[0]))\n")}    w.write(\")\")
+    return w
+"
+
+/-- `repr` of a counter whose type is named `head`: its pairs, the greatest
+count first. -/
+def reprCounterSource (head : String) : String := s!"
+def F(x: T) -> String:
+    var ranks = x._ranked()
+    var w = String(\"{head}(\" + \"{'{'}\")
+    for i in range(len(ranks)):
+        if i != 0:
+            w.write(\", \")
+        w.write(R0(x._entries[ranks[i]].key), \": Int(\", x._entries[ranks[i]].value, \")\")
+    w.write(\"{'}'})\")
+    return w
+"
+
 /-- `repr` of a value of the type with cases `t`, whose struct is `sd`: the
 name of its case, and for a `union` the representations of what it holds in
 parentheses (#1810). `R1` is that of the value in the field `A1`. -/
@@ -139,11 +174,24 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     if t == errorTy prog then pure (reprErrorSource, parts [.string])
     else if s == staticName then pure (reprStaticSource, parts [.string])
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
+    else if let some ts := variantTypes? prog t then
+      pure (reprVariantSource head ts.length, parts ts)
+    else if isSequenceTy t then
+      pure ((reprListSource head).replace "x[" "x._entries[", parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isIndexListName s || isBitSetTy t then pure (s!"
+def F(x: T) -> String:
+    return \"{head}(\" + String(x) + \")\"
+", [])
+    else if isStaticTupleName s then
+      let [t, n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (reprPartsSource head ((List.range n).map fun k => ("", s!"[{k}]")) "", parts (List.replicate n t))
     else if genericOf? s == some "Dict" then
       pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
-    else if genericOf? s == some sharedOwner then
+    else if ownsValue s then
       pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s
@@ -172,7 +220,7 @@ def representable (prog : Program) : Nat → Ty → Bool
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
       if t == errorTy prog || isVectorName s then true
-      else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
+      else if isAppliedName s then ((appliedArguments prog s).getD []).all fun u => (typeNumber? u).isSome || representable prog fuel u
       else (findStruct prog s).any fun sd => writesItself sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
     | _ => true
 

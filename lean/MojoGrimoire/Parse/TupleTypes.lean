@@ -35,7 +35,21 @@ def elementTy (prog : Program) : Ty → Bool
   | .num _ | .bool | .string | .noneType => true
   | .struct s => isAppliedName s || (validTy prog (.struct s) && !isTraitTy prog (.struct s))
   | .list t | .array t _ => t != .noneType && elementTy prog t
+  -- A pointer to what no variable holds says in its text all that it may point to (#2086).
+  | t@(.listIter _ (.pointer _ .untracked)) | t@(.listIter _ (.pointer _ .static)) => validTy prog t
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
+  | _ => false
+
+/-- Whether values of the type `t` are ordered by `<`. -/
+def ordered (prog : Program) : Ty → Bool
+  | .noneType => false
+  | t => conformsTo prog t "Comparable"
+
+/-- Whether `t` is a type such as one of tuples that `declareTuple` has not
+declared yet. -/
+def undeclaredIn (prog : Program) (t : Ty) : Bool :=
+  match t with
+  | .struct s => isAppliedName s && !declaresStruct prog s
   | _ => false
 
 mutual
@@ -54,8 +68,18 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       .struct (tupleName (ps.types.map Print.tyText))
     else if appliedGeneric? r == some "Optional" && ps.types.length == 1 && ps.types.all (elementTy prog) then
       .struct (optionalName ((ps.types.map Print.tyText).headD ""))
-    else if let some g := (appliedGeneric? r).filter fun g => libraryArity g == some ps.types.length && ps.types.all (elementTy prog) then
-      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any (keyTy prog)) then hiddenTy "$indexType"
+    else if let (some "StaticTuple", [t, n]) := (appliedGeneric? r, ps.types) then
+      match typeNumber? n with
+      | some k => if elementTy prog t && staticElement prog 64 t then .struct (staticTupleName (Print.tyText t) k) else hiddenTy "$indexType"
+      | none => .fn ps r effect
+    else if let (some "IndexList", [n]) := (appliedGeneric? r, ps.types) then
+      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
+    else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
+      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
+    else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
+      if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
+      else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
+        hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
@@ -135,11 +159,6 @@ def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
     [.expr (.method (.var "w") "write" parts)], none, false⟩
 
-/-- Whether values of the type `t` are ordered by `<`. -/
-def ordered (prog : Program) : Ty → Bool
-  | .noneType => false
-  | t => conformsTo prog t "Comparable"
-
 /-- The struct of the tuples named `s`, whose elements have the types
 `ts`. -/
 def tupleDecl (prog : Program) (s : Name) (ts : List Ty) : StructDecl :=
@@ -176,7 +195,7 @@ def tableText (depth : Nat) (m g : String) (args : List String) : String :=
 
 /-- The name of the struct `s`, `depth` types deep in that of another, `fuel`
 applied types deep at most: that of an optional value names what it can hold,
-and that of a tuple the types of its elements, which it does not say inside
+and that of a tuple or a variant its types, which it does not say inside
 another type. A `StaticString` is named as the view that it is. A struct with
 parameters has the name that says them (`Program.shownName`), and deep in
 another type a struct of the program names its file. -/
@@ -186,11 +205,35 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
+    else if isVariantName s && depth ≥ 1 then
+      some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
+    else if isBitSetTy (.struct s) then do
+      let [n] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"BitSet[{← typeNumber? n}]"
+    else if isSequenceTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"{(genericOf? s).getD ""}[{← typeText (structText prog fuel) 1 k}]"
+    else if isCounterTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
+    else if isIndexListName s then do
+      let [n] ← appliedArguments prog s | none
+      let n ← typeNumber? n
+      pure (if depth == 0 then s!"IndexList[{n}, int64]" else
+        s!"{namedInModule depth "std.utils.index" "IndexList"}[{n} : SIMD[DType.int, 1], DType.int64]")
+    else if isStaticTupleName s then do
+      let [t, n] ← appliedArguments prog s | none
+      let size := toString (← typeNumber? n) ++ if depth ≥ 1 then " : SIMD[DType.int, 1]" else ""
+      pure s!"{namedInModule depth "std.utils.static_tuple" "StaticTuple"}[{← typeText (structText prog fuel) (depth + 1) t}, {size}]"
+    else if isTupleName s || isOptionalName s || isVariantName s || ownsValue s then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple"
+      let g := if isTupleName s then "Tuple" else if isVariantName s then "Variant"
         else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
-        else namedInModule depth "std.memory.arc_pointer" sharedOwner
+        else if genericOf? s == some sharedOwner then namedInModule depth "std.memory.arc_pointer" sharedOwner
+        else namedInModule depth "std.memory.owned_pointer" singleOwner
       pure s!"{g}[{", ".intercalate args}]"
     else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
@@ -230,6 +273,8 @@ def declareTuple : Nat → Program → Name → Program
     | some ts =>
       let inner := (ts.flatMap Ty.structNames).filter isAppliedName ++ libraryParts s ts
       let prog := inner.foldl (declareTuple fuel) prog
+      -- Two types may name each other.
+      if prog.structs.any (·.name == s) || isStaticTupleName s && (libraryDecl prog (argumentText prog) s ts).isNone then prog else
       let sd := if isOptionalName s then
           let sd := optionalDecl prog (argumentText prog) s (ts.headD .unknown)
           if ts.all (hashable prog) then { sd with conformances := sd.conformances ++ ["Hashable"] } else sd
@@ -242,7 +287,7 @@ def declareTuple : Nat → Program → Name → Program
 /-- The names of the types of tuples in the declarations and the bodies of
 the program. -/
 def programTuples (prog : Program) : List Name :=
-  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.result
+  let signature (fd : FunDecl) := fd.params.flatMap (Ty.structNames ·.ty) ++ Ty.structNames fd.error ++ Ty.structNames fd.result
   let declared := prog.funs.flatMap signature ++ prog.structs.flatMap fun sd =>
     sd.fields.flatMap (Ty.structNames ·.2) ++ (sd.init.map signature).getD [] ++ sd.methods.flatMap signature
   -- A static call `T.m(…)` names the type `T`, and so do `f[T](…)` and `Array[T, n]()`.
