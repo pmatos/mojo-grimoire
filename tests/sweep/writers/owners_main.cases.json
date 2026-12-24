@@ -1,0 +1,4 @@
+{"template": "owners_main.template", "cases": [
+{"name": "eo_print_two", "statements": ["print(N(1), nope)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nope'"},
+{"name": "xa_arg_effects_str", "statements": ["var s = String()\ns.write(mk(1), mk(2))\nprint(s)"], "outcome": "finished", "stdout": ["mk 1", "new 1", "mk 2", "new 2", "write 1", "write 2", "write 1", "write 2", "del 2", "del 1", "T1T2"]}
+]}

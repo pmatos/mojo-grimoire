@@ -25,9 +25,14 @@ def viewElem (origin : Ref) (first length : Nat) (k : Int) : EvalM Ref := do
   pure { origin with path := origin.path ++ [.elem (first + i)] }
 
 /-- The elements that the view of the `length` elements from `first` of the
-value at `origin` shows. -/
+value at `origin` shows. Those of a text are its bytes, with the zero byte that
+follows them. -/
 def viewElems (origin : Ref) (first length : Nat) : EvalM (List Value) := do
-  let .list es _ ← readRef origin (elements := false) | fail .indexOutOfBounds
+  let es ← match ← readRef origin (elements := false) with
+    | .list es _ => pure es
+    | .string text => pure (.ofList ((text.toUTF8.push 0).toList.map fun b =>
+        .num (.int (.ofInt .uint8 b.toNat))))
+    | _ => fail .indexOutOfBounds
   let shown := (es.drop first).take length
   if shown.length < length then fail .indexOutOfBounds
   shown.toList.mapM readValue

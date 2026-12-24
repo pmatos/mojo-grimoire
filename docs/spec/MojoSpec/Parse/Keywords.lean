@@ -59,6 +59,7 @@ any other, by position or as `self=x`. A construction of a vector takes no
 argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`).
+`Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
 A call of a variable whose `__call__` takes
 `*xs` is a call of that method.
 :::
@@ -89,7 +90,7 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 6773016455490792598
+MojoGrimoire.Parse.bindCall 6120685721802079498
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 

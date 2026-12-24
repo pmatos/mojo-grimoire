@@ -45,8 +45,10 @@ def iterate {α : Type} (act : EvalM α) : EvalM Bool := do
 
 /-- One test of a loop in the scope `env`: when `test` gives `True`, runs
 `body`, an iteration, and then `next`, the loop's next test, unless a
-`break` left the body; otherwise the loop ends in `env`. -/
-def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := do
+`break` left the body; otherwise the loop ends in `env`. It is compiled into
+the loop itself, so that the next test takes the place of this one on the
+native stack, and a loop of any length runs. -/
+@[inline] def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := do
   if ← asBool (← test) then
     if ← iterate body then next else pure env
   else pure env

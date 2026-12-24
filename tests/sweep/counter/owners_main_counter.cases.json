@@ -1,0 +1,4 @@
+{"template": "owners_main_counter.template", "cases": [
+{"name": "co_pop", "statements": ["var c = Counter[Int](3, 1, 1)\nprint(c.pop(1), c.pop(9, 4), len(c))\ntry:\n    print(c.pop(9))\nexcept e:\n    print(e)"], "outcome": "finished", "stdout": ["2 4 1", "DictKeyError[SIMD[DType.int, 1]]()"]},
+{"name": "co_popitem", "statements": ["var c = Counter[Int](3, 1, 1)\nvar t = c.popitem()\nprint(t[0], t[1], len(c))\nvar u = c.popitem()\nprint(u[0], u[1])\ntry:\n    _ = c.popitem()\nexcept e:\n    print(e)"], "outcome": "finished", "stdout": ["1 2 1", "3 1", "EmptyDictError()"]}
+]}

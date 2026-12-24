@@ -24,7 +24,7 @@ program here.
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.firstOf
 *Rule: constructing a value of a type.* A type of the library that is called constructs
 a value from the arguments. The arguments of an array's type are its elements, unless
-one is given by name.
+one is given by name. A pointer's type takes an address, given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
@@ -50,21 +50,21 @@ brackets: `arityMismatch`.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 4122995116520211813
+MojoGrimoire.Comptime.use 3590265661426759584
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 3440478470858900245
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.callOpen 3548152376602203162
+MojoGrimoire.Comptime.callOpen 6739543779388964717
 
-MojoGrimoire.Comptime.methodOpen 14665801506059557698
+MojoGrimoire.Comptime.methodOpen 540732823662545283
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 11986337974997431361
+MojoGrimoire.Comptime.placeStep 15866867285567432717
 ```

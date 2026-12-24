@@ -53,7 +53,9 @@ behaved alike. The `random_*` probes of `comptime-if/` and
    - Only a trait may leave out the value (`const_no_value`).
 2. **With parameters**, `comptime Twice[n: Int] = n * 2` declares one
    constant for each `n` (`decl_param_alias*`), and `P[3, _]` leaves a
-   parameter open (`decl_partial*`).
+   parameter open (`decl_partial*`). It may not name itself, whatever the
+   arguments are, though a function that it calls may (`pa_rec*` in
+   [open-types](../open-types/README.md)).
 3. **In a struct or a trait**, a constant is read as `Self.k`, `S.k` or
    `s.k`; the bare name is rejected (`decl_bare`, `decl_by_name`,
    `decl_self_val`). The order of declaration does not matter, and a cycle

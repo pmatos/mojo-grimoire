@@ -47,7 +47,7 @@ MojoGrimoire.Comptime.writtenTy 17362844712763045659
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 13499929073319690167
+MojoGrimoire.Comptime.evaluate 6863998498693406366
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 

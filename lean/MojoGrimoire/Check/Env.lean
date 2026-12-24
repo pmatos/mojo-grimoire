@@ -132,10 +132,11 @@ does not take are its `unmetError?`. -/
 def callSig (prog : Program) (f : Name) : Except CheckError Signature :=
   if let some sig := stringSig f then pure sig else
   if let some sig := numInPlaceSig f then pure sig else
-  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f then pure sig else
+  if let some sig := hashSig f <|> tableSig f <|> numberSig f <|> inputSig f <|> systemSig f then pure sig else
   if f == setCall then throw (.noMatchingInit .unknown) else
   if f == inCall || f == notInCall then throw (.missingMethod .unknown "__contains__") else
   if f == tupleCall || f == dictCall then throw (.noMatchingInit .unknown) else
+  if f == fromAddress then pure fromAddressSig else
   if f == noneCall || f == fallsCall then pure ⟨none, [], .noneType, none, false⟩ else
   if let some sig := vectorSig f then pure sig else
   if f == isCall then pure ⟨none, [⟨.read, "other", .noneType⟩], .bool, none, false⟩ else
@@ -209,11 +210,6 @@ def equatable (prog : Program) : Ty → Bool
     sd.conformances.contains "Equatable" || sd.conformances.contains "Comparable"
   | _ => false
 
-/-- The error for a member `m` of the struct type `t`, which declares nothing: an
-`Error` has none of that name (#1918), and any other type is not there. -/
-def missingMember (prog : Program) (t : Ty) (m : Name) : CheckError :=
-  if t == errorTy prog then .unknownAttribute "Error" m else .unknownStruct (typeName t)
-
 /-- The signature of the method `m` on a value of type `t`, called with `n`
 arguments: one of a list's or an array's methods, or a method of a
 struct, whose first input takes the receiver. Copyable data types have `copy`
@@ -235,12 +231,15 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     else throw (.unknownAttribute (typeName t) m)
   if let some why := misbinding? m then throw why.error else
   if m == pointerMaker then pure (pointerMakerSig t) else
+  if let some sig := if t == .string then textPointer m else if m == "unsafe_ptr" then elementsPointer t else none then pure sig else
   if m == "$takeFirst" && !(t matches .list _ | .listIter ..) then
     pure ⟨some ⟨.owned, "self", t⟩, [], t, none, false⟩ else
   match t with
   | .listIter u k => match if isPointer t then pointerMethod u k m n else viewMethod u k m <|> iteratorMethod u k m with
     | some sig =>
-      if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
+      if (changesTarget m && k matches .pointer .reading _) || (laneMoves.contains m && !(u matches .num _)) then
+        throw (.noMatchingMethod m)
+      else if isView t && searchesView m && !equatable prog u then throw (.noMatchingMethod (viewMethodName m))
       else pure sig
     | none => noMethod
   | .list u => match listMethod u m n with
@@ -254,7 +253,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
     | none => if seqMethod t m then pure (seqMethodSig t) else noMethod
   | .struct s => do
     if let some sig := (rangeType? t).bind (rangeMethod · m n) then return sig
-    let some sd := dataStruct prog s | throw (missingMember prog t m)
+    let some sd := dataStruct prog s | throw (missingMember prog s m)
     let some fd := findMethod sd m | do
       if m == fieldEquality && equatable prog t then return seqMethodSig t
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
@@ -315,7 +314,7 @@ def fieldOf (prog : Program) (t : Ty) (f : Name) : Except CheckError Ty :=
   match t with
   | .list _ => if f == "_len" then pure .int else throw (.unknownAttribute (typeName t) f)
   | .struct s => do
-    let some sd := dataStruct prog s | throw (missingMember prog t f)
+    let some sd := dataStruct prog s | throw (missingMember prog s f)
     let some ft := fieldTy sd f | throw (.unknownAttribute (typeName t) f)
     pure ft
   | .listIter (.struct "$text") _ => throw (boundSpanMember f)

@@ -139,7 +139,7 @@ MojoGrimoire.Check.instCond 14078951056876512430
 
 MojoGrimoire.Check.instBlock 7199110306763230023
 
-MojoGrimoire.Check.instStmt 10391190763485389784
+MojoGrimoire.Check.instStmt 3054846881796295786
 
 MojoGrimoire.Check.instBody 11343515606017512557
 

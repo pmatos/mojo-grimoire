@@ -194,11 +194,6 @@ explicitly, with `.copy()`, and only when its elements can be copied;
 $`?` is never copied.
 :::
 
-:::readable MojoGrimoire.Check.missingMember
-*A member of an error.* A member that a value lacks is `missingMethod` or
-`unknownAttribute` as the type says. An `Error` has no fields.
-:::
-
 :::readable MojoGrimoire.Check.validTy MojoGrimoire.Check.validParams
 *Definition: declarable types.* A parameter or a field may have the
 type of a number, $`\mathsf{Bool}`, `String`, the built-in `Error`, a struct of the program, a
@@ -258,7 +253,7 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 11392907216880049697
+MojoGrimoire.Check.fieldOf 2619925712404498395
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
@@ -270,9 +265,9 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 490134164949241547
+MojoGrimoire.Check.callSig 6587725919621507861
 
-MojoGrimoire.Check.methodSig 8278658709108723752
+MojoGrimoire.Check.methodSig 1691843187558503450
 
 MojoGrimoire.Check.builtinPrint 5034768518519786675
 
@@ -309,7 +304,4 @@ MojoGrimoire.Check.validParams 9299469407985828707
 MojoGrimoire.Check.StringOp.signature 1634616406187346239
 
 MojoGrimoire.Check.keptByTransfer 11712107525016448614
-
-MojoGrimoire.Check.missingMember 7217805538909883046
-
 ```

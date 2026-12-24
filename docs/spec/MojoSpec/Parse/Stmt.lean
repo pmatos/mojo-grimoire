@@ -92,12 +92,11 @@ literal alone on the line after a field or a case, when no
 `;` ends that member, is its docstring, and a `;` that starts the
 line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs".
-A field whose type names the places that a pointer may point to is outside the
-subset.
+"bare expressions must not appear within structs". A field whose type names
+the places that a pointer may point to is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.structNames MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
@@ -107,7 +106,8 @@ the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
 between them is skipped. The program's
 order of declarations records them, each
 struct with the order of its members. Any declaration but an
-import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
+import may have decorators before it (`decorators`). A `pass` or a `...` may stand among them and
+declares nothing. A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
@@ -129,7 +129,7 @@ $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\m
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
 its parentheses are the ones it refines, and its body, which may start with
-a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
+a docstring, holds methods, compile-time constants, `pass`, `...` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
@@ -141,7 +141,7 @@ MojoGrimoire.Parse.conformances 18291440700138064277
 
 MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
 
-MojoGrimoire.Parse.memberEnd 10052322056530488715
+MojoGrimoire.Parse.memberEnd 14135602671412604530
 
 MojoGrimoire.Parse.members 11208066509664936478
 
@@ -157,15 +157,15 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 1718885969809196420
 
-MojoGrimoire.Parse.decls 10878342358195553705
+MojoGrimoire.Parse.decls 16692900632285877164
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 6554173996453703287
+MojoGrimoire.Parse.parseTokens 14354932068159996162
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 3356684396609279860
+MojoGrimoire.Parse.simpleMember 7297442770444577542
 
 MojoGrimoire.Parse.lineMembers 12774654031615810044
 
@@ -178,8 +178,6 @@ MojoGrimoire.Parse.takeMemberGenerics 8852234810441064164
 MojoGrimoire.Parse.addDecorators 1798540361119791506
 
 MojoGrimoire.Parse.declaration 14088671183354755420
-
-MojoGrimoire.Parse.structNames 2250063276337367416
 
 MojoGrimoire.Parse.plainSig 7042137521594667599
 

@@ -28,7 +28,7 @@ arguments, by the first initializer that they fit. When none fits, it is
 :::
 
 ```pins
-MojoGrimoire.Comptime.initOpen 13592783959525623863
+MojoGrimoire.Comptime.initOpen 11627629553432313904
 
 MojoGrimoire.Comptime.constructed 4225638143881691480
 

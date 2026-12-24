@@ -1,0 +1,7 @@
+from std.utils import StaticTuple
+
+
+def main() raises:
+#each
+    $body
+#end

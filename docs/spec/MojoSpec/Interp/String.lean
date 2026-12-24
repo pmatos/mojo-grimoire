@@ -122,13 +122,13 @@ MojoGrimoire.Interp.replaceIn 3134164442832557849
 
 MojoGrimoire.Interp.stringReplace 14934544153759848765
 
-MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
+MojoGrimoire.Interp.Value.hasStruct 2676052452713137259
 
 MojoGrimoire.Interp.reprValue 12113106460338159743
 
-MojoGrimoire.Interp.stringFormat 2876538777386350066
+MojoGrimoire.Interp.stringFormat 18367289310869229849
 
-MojoGrimoire.Interp.stringJoin 9612088366212085603
+MojoGrimoire.Interp.stringJoin 11653444521183456859
 
 MojoGrimoire.Core.formatTemplate 13751744884269837875
 

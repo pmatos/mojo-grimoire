@@ -318,14 +318,14 @@ def vectorMark : Name := "$vector"
 may be of (`methodCandidates`), or the mark of an operation on vectors
 (`vectorMark`). -/
 def valueCandidates (prog : Program) (t : Ty) (m : Name) : List Candidate :=
-  if isVectorMethod m && t.vector?.isSome then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
+  if (isVectorMethod m && t.vector?.isSome) || (takesLanes m && isPointer t) then [⟨vectorMark, ⟨m, [], t, [], none, false⟩⟩]
   else methodCandidates prog t m
 
 /-- The operation on vectors that the method `m` is on the first of `args`,
 its receiver, with the others (`vectorMethod`). -/
 def vectorMethodCall (m : Name) : List (Expr × Option Ty) → Option (Expr × Option Ty)
-  | (.place (.deref _ a), t) :: rest => vectorMethod m (a, t) rest
-  | self :: rest => vectorMethod m self rest
+  | (.place (.deref _ a), t) :: rest => pointerLanes m (a, t) rest <|> vectorMethod m (a, t) rest
+  | self :: rest => pointerLanes m self rest <|> vectorMethod m self rest
   | [] => none
 
 /-- The call of the overloaded name `f` among the declarations `cands`,

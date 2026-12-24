@@ -96,11 +96,11 @@ MojoGrimoire.Comptime.binaryNorm 15620342836521715187
 
 MojoGrimoire.Comptime.unaryNorm 3610633798557516440
 
-MojoGrimoire.Comptime.convertedNorm 10444387217073128990
+MojoGrimoire.Comptime.convertedNorm 1587506330610889177
 
 MojoGrimoire.Comptime.sameNorm? 12835591868148040827
 
-MojoGrimoire.Comptime.norm 668514362713709251
+MojoGrimoire.Comptime.norm 16660940112849736806
 
 MojoGrimoire.Comptime.normKeys 3605983930924899472
 

@@ -59,5 +59,6 @@
 {"name": "in_ff", "statements": ["def main():\n    print(1)\n\f    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "in_ff_alone", "statements": ["def main():\n    print(1)\n\f\n    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "in_ff_mid", "statements": ["def main():\n    print(1)\f    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
-{"name": "in_vt_mid", "statements": ["def main():\n    print(1)\u000b    print(2)"], "outcome": "finished", "stdout": ["1", "2"]}
+{"name": "in_vt_mid", "statements": ["def main():\n    print(1)\u000b    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
+{"name": "li_docstring_dot_next", "statements": ["def main():\n    \"D.\"\n        .upper()\n    print(1)"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"}
 ]}
