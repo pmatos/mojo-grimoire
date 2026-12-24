@@ -29,7 +29,8 @@ before each getter of a literal.
 *Theorem.* For given old values that must outlive its value, an assignment
 borrows the same places and keeps the same slots until the store, those of an
 index read late included. A value built in place still replaces the same
-value, and a reference that the value gives may refer to the same places. The store makes the same bit copies last.
+value, and a reference that the value gives may refer to the same places. The store makes the same bit copies last,
+and a binding copies nothing in either case.
 All destruction before and after the store stays in the same
 order.
 :::
