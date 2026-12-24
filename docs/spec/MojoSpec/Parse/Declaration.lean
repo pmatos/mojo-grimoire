@@ -29,7 +29,8 @@ third. Names and results are not part of a signature.
 
 A declaration is valid alone when its parameters have distinct
 names; its parameters and its result have types of the program, which
-`Self` outside a struct, `List[None]` and a function are not; it has one
+`Self` outside a struct, `List[None]` and a function are not, while an `out`
+parameter may have the type `None`; it has one
 `out` parameter at most, and none beside a result; a `deinit` parameter
 only in a method, of its struct's type; a later `out self` only in
 `__init__`. An initializer starts with `out self`. In an ordinary
@@ -56,7 +57,7 @@ MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
 MojoGrimoire.Parse.Declared.selfValid 17085275502652954713
 
-MojoGrimoire.Parse.Declared.valid 15574875421695599425
+MojoGrimoire.Parse.Declared.valid 624390804763465035
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 

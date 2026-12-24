@@ -1,0 +1,82 @@
+import MojoGrimoire.Parse.TupleTypes
+import MojoGrimoire.Parse.WholeValues
+
+/-!
+A value made from another of its type by keyword, `T(copy=x)` and `T(move=x^)`
+(#1594, #1740).
+
+Every type of the language that can be copied or moved has these two
+constructors, those of the standard library included. `T(copy=x)` copies the
+place `x`, and `T(move=x)` takes a value, which a place gives by an implicit copy.
+A value that no variable holds is not copied: it is `T`'s already, and moves once
+more into a variable (`MojoGrimoire.Parse.movedValue`).
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- The value `e`, whose type is known where it stands, written out as one of the
+type `t` when it is a literal. -/
+def literalOf (t : Ty) (e : Expr) : Expr :=
+  match t, e with
+  | .list _, .list .unknown es | .array .., .list .unknown es => .list t es
+  | .int, _ | .bool, _ | .num _, _ | .string, .str _ => .call (Print.tyText t) [e]
+  | _, _ => e
+
+/-- The value that `T(x=e)` makes, where `x` is `copy` or `move` and `t` is the
+type `T`, or none when the call leaves it to `e`. It is none when the type cannot be
+copied or `e` is no `T`. -/
+def TyEnv.copyOrMove (prog : Program) (env : TyEnv) (t : Option Ty) (x : Name) (e : Expr) : Option Expr := do
+  let r := inferExpr prog env (t.getD .unknown) e
+  let t ← t <|> materialized r.1 r.2
+  let whole (p : Place) := (inferPlace prog env p).ty == some t
+  match x, e with
+  | _, .transfer p => if whole p then some e else none
+  | "copy", .place p => if whole p && copyingOf prog t != .none then some (.copy p) else none
+  | "move", .place p => if whole p then some e else none
+  | "copy", _ | "move", _ =>
+    let same := materialized r.1 r.2 == some t
+    let literal := (untypedList e).isSome || (literalNumber? e).isSome || e matches .str _ | .bool _
+    guard (if literal then (argumentFor prog env t r).isSome else same)
+    pure (if literal then literalOf t e else .transfer (.deref movedValue e))
+  | _, _ => none
+
+/-- The names of the types of the library that a call names with no arguments
+of its own, though they have some: the value gives them. -/
+def ofBareType (f : Name) (t : Ty) : Bool :=
+  match f with
+  | "List" => (t matches .list _)
+  | "Array" => (t matches .array ..)
+  | "Optional" => isOptionalTy t
+  | "Tuple" => isTupleTy t
+  | "Span" => isView t
+  | _ => false
+
+/-- The type of the library that `f` names as a callee, with its arguments. -/
+def writtenType? (prog : Program) (f : Name) : Option Ty :=
+  match namedType f with
+  | .struct _ | .noneType => match appliedArguments prog (tupleName [f]) with
+    | some [t@(.array ..)] => some t
+    | _ => none
+  | t => some t
+
+/-- What the call of the library's type `f` on the value `e` alone, given by the
+name `x`, makes, when `x` is `copy` or `move`: `Int(copy=n)` or
+`Array[Int, 2](copy=a)`. `written` is the type when the callee does not tell it. -/
+def TyEnv.libraryCopy (prog : Program) (env : TyEnv) (written : Option Ty) (f x : Name) (e : Expr) : Option Expr := do
+  guard ((x == "copy" || x == "move") && (env.lookup f).isNone && (findStruct prog f).isNone && (findFun prog f).isNone)
+  let r := inferExpr prog env .unknown e
+  let written := written <|> writtenType? prog f
+  let bare := (materialized r.1 r.2).any (ofBareType f)
+  guard (written.isSome || ["List", "Array", "Optional", "Tuple", "Span"].contains f)
+  let made := if written.isNone && !bare then none else env.copyOrMove prog written x e
+  pure (made.getD (.call (noMatchName f) [borrowedTransfer e]))
+
+/-- The value that the bound expression `e` is where no variable is given it: what
+moves once more into a variable (`movedValue`) is the value itself. -/
+def unmoved : Expr → Expr
+  | e@(.transfer (.deref m v)) => if m == movedValue then v else e
+  | e => e
+
+end MojoGrimoire.Parse

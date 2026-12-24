@@ -58,7 +58,7 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .int _ | .num _ | .bool _ | .str _ | .funRef _ => false
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
-  | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ => true
+  | .call "$chain" _ | .call "$assign" _ | .call "$comp" _ | .call "$turned" _ => true
   | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.writesPart prog (.call f es) ||
       env.pointsToValue prog (.call f es) || f == tupleCall && seesTurns prog && env.elementsTurn prog es true
   | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es || env.mixedElems prog es ||
@@ -167,6 +167,12 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
       | _ => .var condMark
     sc.emit (.assign (.transferred p) (← sc.lower .unknown e))
     pure (.place p)
+  | .call "$turned" [.method p m es, .list _ places] => do
+    -- The receiver comes before the arguments, which run in the order of the text.
+    let q ← sc.hoistPlace (← sc.lowerPlace p)
+    pure (.method q m (← sc.hoistTurned places (← sc.lowerAll [] es)))
+  | .call "$turned" [.call f es, .list _ places] => do
+    sc.lowerCall f (← sc.hoistTurned places (← sc.lowerAll [] es))
   | .call "$comp" [e] => do
     let m := compMethod e
     let some t ← (if exp != .unknown then pure (some exp) else

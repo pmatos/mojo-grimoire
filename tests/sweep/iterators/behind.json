@@ -11,8 +11,6 @@
     "iterators/en_bare": 1825,
     "iterators/en_dict": 1825,
     "iterators/en_idx": 1825,
-    "iterators/en_kwbad": 1825,
-    "iterators/en_kwiter": 1825,
     "iterators/en_len": 1825,
     "iterators/en_list": 1825,
     "iterators/en_opt": 1825,
@@ -33,7 +31,6 @@
     "iterators/ls_range": 1825,
     "iterators/ls_set": 1825,
     "iterators/ls_zip": 1825,
-    "iterators/mp_kw": 1825,
     "iterators/mp_ref": 1825,
     "iterators/mp_unused": 1825,
     "iterators/mt_L_p": 1825,
@@ -68,7 +65,6 @@
     "iterators/rr_ty3": 1825,
     "iterators/rv_enum2": 1825,
     "iterators/rv_kw": 1825,
-    "iterators/rv_kw_2": 1825,
     "iterators/rv_list": 1825,
     "iterators/rv_set": 1825,
     "iterators/rv_zip": 1825,
@@ -76,8 +72,6 @@
     "iterators/zmnext": 1825,
     "iterators/zmnextl": 1825,
     "iterators/zmprod": 1825,
-    "iterators/zp_kw": 1825,
-    "iterators/zp_ref": 1825,
-    "iterators/zp_strict": 1825
+    "iterators/zp_ref": 1825
   }
 }

@@ -47,6 +47,12 @@ soon as the last of its fields is read, before the next element is. What a call 
 before a later argument that is made in its turn is taken in the same way.
 :::
 
+:::readable MojoGrimoire.Parse.BodyScope.hoistTurned
+*Rule: keywords of the standard library out of order.* The arguments of
+`s.replace(new=f(), old=g())` are evaluated in the order of the text, each to a
+value of its own, and then given to the parameters.
+:::
+
 :::readable MojoGrimoire.Parse.BodyScope.hoistMade MojoGrimoire.Parse.BodyScope.hoistArgs MojoGrimoire.Parse.BodyScope.elementTurns
 *Rule: what is made in the first round.* A tuple that is no tuple of places is
 made as soon as its elements are evaluated, and so is one that stands in a list
@@ -120,4 +126,6 @@ MojoGrimoire.Parse.BodyScope.hoistMade 17710134121863428911
 MojoGrimoire.Parse.BodyScope.hoistArgs 14002720062541831791
 
 MojoGrimoire.Parse.BodyScope.elementTurns 15028643347875353107
+
+MojoGrimoire.Parse.BodyScope.hoistTurned 8222457335759113337
 ```

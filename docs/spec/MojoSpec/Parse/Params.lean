@@ -23,8 +23,9 @@ syntax error, and `imm`, `mut`, `out` and `deinit` each require a name
 after them. Thus `mut: Int` lacks a name and `mut mut: Int` names a
 mutable parameter `mut`. A parameter cannot be named `_`. The name
 `owned` in `owned xs: T` lacks a type. A method's first input may omit its
-type even when a result comes first. The same holds for `out self` in
-an initializer. Omitting the type of a later method input gives
+type even when a result comes first. An `out` parameter may omit its type too:
+it is the type of the struct in an initializer and `None` in any other
+function. Omitting the type of a later method input gives
 `invalidType`, even when that input is named `self`.
 A parameter may have a default value
 $`= e`, unless it is `mut` or `out`, and every parameter after one that has a default value has one
@@ -42,7 +43,7 @@ or end with `*`.
 ```pins
 MojoGrimoire.Parse.conv 12668797923672966700
 
-MojoGrimoire.Parse.params 4851785710594943518
+MojoGrimoire.Parse.params 6577795642601698032
 
 MojoGrimoire.Parse.originNames 13566624076364807269
 

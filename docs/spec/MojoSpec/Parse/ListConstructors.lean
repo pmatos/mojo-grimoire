@@ -19,8 +19,7 @@ constructor.
   `Int`, and `fill` a $`T` or a value that converts to it. When no type is
   written, `T` is the type that a variable holding `fill` has.
 - `capacity` stands alone, with `T` written, and is an `Int`.
-- `copy=xs` copies a list of $`T`, and takes the list itself when it is no
-  place. `move=xs^` takes the list.
+- `copy=xs` and `move=xs` are the constructors that every type has.
 
 The arguments are evaluated in the order of the text. A call that fits
 none of these is `noMatchingInit`, once its arguments are typed.
@@ -29,8 +28,9 @@ none of these is `noMatchingInit`, once its arguments are typed.
 :::readable MojoGrimoire.Parse.arrayKeywords MojoGrimoire.Parse.filledArray
 *Rule: `Array[T, n](fill=v)`.* `T` must be copyable, and `v` a $`T` or a
 value that converts to it. The type is always written. A name that no
-constructor of an array has is `noMatchingInit`, and the names of its other
-constructors are outside the subset.
+constructor of an array has is `noMatchingInit`. `copy=a` and `move=a` are the
+constructors that every type has, and the names of the others are outside the
+subset.
 :::
 
 :::readable MojoGrimoire.Parse.defaultArray
@@ -49,11 +49,11 @@ something of its own.
 ```pins
 MojoGrimoire.Parse.defaultArray 8793420626815366884
 
-MojoGrimoire.Parse.TyEnv.newList 7559205915374101081
+MojoGrimoire.Parse.TyEnv.newList 679881452168214610
 
-MojoGrimoire.Parse.arrayKeywords 14005794219305241800
+MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
-MojoGrimoire.Parse.filledArray 6871186959411384367
+MojoGrimoire.Parse.filledArray 10015820697378482229
 
 MojoGrimoire.Parse.bindNewList 16206513005342630377
 ```

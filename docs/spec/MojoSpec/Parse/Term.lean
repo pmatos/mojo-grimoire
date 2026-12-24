@@ -62,7 +62,8 @@ pointer $`p`.
 
 :::readable MojoGrimoire.Parse.appliedCall
 *Definition: what follows an applied type.* After `T[…]` stand the arguments
-that make a value of the type, in parentheses. After `Atomic[T]` a name may
+that make a value of the type, in parentheses, or another value by the keyword
+`copy` or `move`. After `Atomic[T]` a name may
 stand first, `.m(…)`, which calls that operation. The arguments of `Layout[T]`
 may have names, and `Layout[T].single()` is the layout of one value.
 :::
@@ -92,7 +93,7 @@ MojoGrimoire.Parse.layoutQuestion 4021447279826787384
 
 MojoGrimoire.Parse.viewFrom? 2941138764722041096
 
-MojoGrimoire.Parse.appliedCall 6923816289890428486
+MojoGrimoire.Parse.appliedCall 4538324243742664311
 
 MojoGrimoire.Parse.Term 12320195242334126305
 

@@ -54,7 +54,8 @@ def marker : P Unit := do
 
 /-- Reads parameters up to `)`. An ordinary method's first input may
 omit its type, including after a leading `out` result. A later input
-named `self` still needs a type. An initializer keeps its `out self`. A
+named `self` still needs a type. The `out` parameter of an initializer has the
+type of the struct, and any other the type `None`. A
 parameter not passed `mut` or `out` may have a default value, `x: T = e`,
 which waits in `PState.paramDefaults`; every parameter after one with a
 default has one, but for the keyword-only ones after `*` (`marker`). `value`
@@ -77,10 +78,11 @@ def params (value : Nat → P Expr) (type : Nat → P Ty) (selfTy : Option Ty) (
       else
       match selfTy with
       | some t =>
-        if receiver || (x == "self" && (init || c == .out)) then pure t
-        else if !init && c != .out then pure Ty.unknown
+        if receiver || (x == "self" || init) && c == .out || x == "self" && init then pure t
+        else if c == .out then pure Ty.noneType
+        else if !init then pure Ty.unknown
         else fail s!"the parameter `{x}` has no type"
-      | none => if untyped then pure Ty.unknown else fail s!"the parameter `{x}` has no type"
+      | none => if c == .out then pure Ty.noneType else if untyped then pure Ty.unknown else fail s!"the parameter `{x}` has no type"
     let p : Param := ⟨c, x, t⟩
     if ← acceptSym "=" then
       if c == .mutable || c == .out then fail "'mut' and 'out' arguments must not have defaults"

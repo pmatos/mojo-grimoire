@@ -84,6 +84,27 @@ def bindTurn (prog : Program) (env : TyEnv) (f : Name) (k : Expr) (args : List E
   | .call g vs => if g == f then .call (givenCallee ["shift"] f) (vs ++ [k]) else .call g vs
   | e => e
 
+/-- The call or the literal `e`, whose operands are bound. What makes a value from
+another of its type may be a move (`TyEnv.copyOrMove`), which only a variable
+that is given it needs (`unmoved`). -/
+def bindMade (prog : Program) (env : TyEnv) : Expr → Expr
+  | .call f args =>
+    match bracketsOf "sort" f with
+    | some given =>
+      if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
+    | none => match turnCall prog env f with
+      | some (f, k) => bindTurn prog env f k args
+      | none => bindNewList prog env f none args (bindCall prog env f)
+  | .list t es =>
+    let made := match es.map splitKeyword with
+      | [(some x, e)] => if x != "copy" && x != "move" then none else
+        let t := env.collectionType prog false t
+        some ((env.copyOrMove prog (some t) x e).getD (.call (noMatchName (Print.tyText t)) [borrowedTransfer e]))
+      | _ => none
+    made.getD (.list t (templateElements es))
+  | .listInit t es => bindNewList prog env "List" (some t) es (.listInit t)
+  | e => e
+
 mutual
 /-- The place `p` with the calls in it bound. -/
 def bindPlace (prog : Program) (env : TyEnv) : Place → Place
@@ -109,17 +130,10 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     let p := bindPlace prog env p
     (env.wholeValue? prog p).getD (.transfer p)
   | .copy p => .copy (bindPlace prog env p)
-  | .call f args =>
-    let args := bindList prog env args
-    match bracketsOf "sort" f with
-    | some given =>
-      if builtinName prog "sort" && (env.lookup "sort").isNone then bindSort prog env given args else .call f args
-    | none => match turnCall prog env f with
-      | some (f, k) => bindTurn prog env f k args
-      | none => bindNewList prog env f none args (bindCall prog env f)
+  | .call f args => unmoved (bindMade prog env (.call f (bindList prog env args)))
   | .method p m args =>
     let p := bindPlace prog env p
-    let args := bindList prog env args
+    let args := env.numberArgs prog p m (bindList prog env args)
     (env.namedMember prog p m args).getD (bindMethod prog env p m args)
   | .list t@(.listIter ..) es => .list t (typedArguments t (bindList prog env es))
   | .unary op a => .unary op (bindExpr prog env a)
@@ -132,8 +146,8 @@ def bindExpr (prog : Program) (env : TyEnv) : Expr → Expr
     | some (f, k) => bindTurn prog env f k args
     | none => bindValueCall prog env (bindExpr prog env c) args
   | .binary op a b => bindBinary prog env op (bindExpr prog env a) (bindExpr prog env b)
-  | .list t es => .list t (templateElements (bindList prog env es))
-  | .listInit t es => bindNewList prog env "List" (some t) (bindList prog env es) (.listInit t)
+  | .list t es => unmoved (bindMade prog env (.list t (bindList prog env es)))
+  | .listInit t es => unmoved (bindMade prog env (.listInit t (bindList prog env es)))
   | .callValue t c args => .callValue t (bindExpr prog env c) (bindList prog env args)
   | .withDrops e pre early post => .withDrops (bindExpr prog env e) pre early post
   | .temp x e => .temp x (bindExpr prog env e)
@@ -156,6 +170,10 @@ def bindGiven (prog : Program) (env : TyEnv) : Expr → Expr
   | .transfer p =>
     let p := bindPlace prog env p
     ((env.wholeValue? prog p).map fun e => .transfer (.deref movedValue e)).getD (.transfer p)
+  | .call f args => bindMade prog env (.call f (bindList prog env args))
+  | .list t@(.listIter ..) es => bindExpr prog env (.list t es)
+  | .list t es => bindMade prog env (.list t (bindList prog env es))
+  | .listInit t es => bindMade prog env (.listInit t (bindList prog env es))
   | e => bindExpr prog env e
 
 /-- The statement `st` with the calls in its own expressions bound, but not
@@ -178,7 +196,10 @@ def bindCalls (prog : Program) (env : TyEnv) : Stmt → Stmt
       else .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
     | none => .expr (bindExpr prog env (.call f [.place (.index q (.call i args)), e]))
   | .expr e@(.method p m [a]) =>
-    .expr ((env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)).getD (bindExpr prog env e))
+    let update := match env.numberArgs prog p m [a] with
+      | [a] => env.numberUpdate prog (bindPlace prog env p) m (bindExpr prog env a)
+      | _ => none
+    .expr (update.getD (bindExpr prog env e))
   | .expr e => .expr (bindExpr prog env e)
   | .discard e => .discard (bindExpr prog env e)
   | .print args => match bindCall prog env "print" (bindList prog env args) with

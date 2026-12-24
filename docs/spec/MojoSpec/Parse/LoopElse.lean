@@ -88,7 +88,7 @@ MojoGrimoire.Parse.blockJoinElses 1912438602878849054
 
 MojoGrimoire.Parse.joinLoopElses 6267525978716403
 
-MojoGrimoire.Parse.ownNames 16265787924217533303
+MojoGrimoire.Parse.ownNames 5964624355703511148
 
 MojoGrimoire.Parse.Stmt.ownJump 13933084707967810324
 

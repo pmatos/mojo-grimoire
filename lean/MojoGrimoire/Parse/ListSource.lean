@@ -30,12 +30,6 @@ def F(capacity: Int) -> List[T]:
     return made^
 "
 
-/-- `List[T](move=ys^)`: the list itself. -/
-def movedSource : String := "
-def F(var move: List[T]) -> List[T]:
-    return move^
-"
-
 /-- `xs + ys`: a copy of the first list, which the elements of the second
 extend. -/
 def sumSource : String := "
@@ -163,7 +157,6 @@ def listSource (g : Name) (n : Nat) : Option String :=
   match g with
   | "listFilled" => some filledSource
   | "listReserved" => some reservedSource
-  | "listMoved" => some movedSource
   | "listSum" => some sumSource
   | "listAdd" => some addSource
   | "listProduct" => some productSource

@@ -72,7 +72,7 @@ MojoGrimoire.Parse.Subject.bound 12920995102940290140
 
 MojoGrimoire.Parse.Subject.renamed? 537245234891669982
 
-MojoGrimoire.Parse.BodyScope.runCase 3730148774656099068
+MojoGrimoire.Parse.BodyScope.runCase 2008881150698457877
 
 MojoGrimoire.Parse.BodyScope.isNew 9303912410599206381
 

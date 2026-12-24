@@ -104,6 +104,20 @@ def BodyScope.hoistAll (sc : BodyScope) : List Expr → LowerM (List Expr)
     pure (e :: (← sc.hoistAll es))
 end
 
+/-- The arguments `es` of a call of the library, in the order of its parameters,
+each evaluated now in the order of the text, in which `places` gives the place of
+each (`turnedLibrary`). -/
+def BodyScope.hoistTurned (sc : BodyScope) (places : List Expr) (es : List Expr) : LowerM (List Expr) := do
+  let rank (i : Nat) : Int := match places[i]? with
+    | some (.int k) => k
+    | _ => es.length
+  let turns := (List.range es.length).mergeSort fun i j => rank i ≤ rank j
+  let made ← turns.mapM fun i => do
+    let (x, e) := splitKeyword (es.getD i (.bool false))
+    let e ← sc.hoist e
+    pure (i, x.elim e (keywordArg · e))
+  pure ((List.range es.length).zip es |>.map fun (i, e) => (made.lookup i).getD e)
+
 /-- The elements `es` of a literal, with each place read now, in its turn, and
 the getter of a field of a subscript read late called in its turn too. -/
 def BodyScope.loadElems (sc : BodyScope) (es : List Expr) : LowerM (List Expr) := do

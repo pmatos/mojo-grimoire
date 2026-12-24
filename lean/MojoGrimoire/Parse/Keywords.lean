@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.CopyCalls
 import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
 import MojoGrimoire.Parse.ConversionOrder
@@ -130,12 +131,16 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
     | .ambiguous => .ambiguous
 
 /-- The call of the standard library's `f`, whose overloads have the
-parameters `cs` (`bindLibrary`), if the model binds its arguments. -/
+parameters `cs` (`bindLibrary`), if the model binds its arguments. What
+`enumerate` starts with keeps its name. -/
 def TyEnv.library? (prog : Program) (env : TyEnv) (cs : List (List Formal)) (f : Name)
-    (names : List (Option Name)) (values : List Expr) : Option (Name × List Expr) :=
-  bindLibrary cs f names values fun order =>
-    let given := (order.zipIdx.map fun (i, j) => (i, j)).mergeSort fun a b => a.1 ≤ b.1
+    (names : List (Option Name)) (values : List Expr) : Option (Name × List Expr × List Nat) :=
+  let turned (order : List Nat) : Bool :=
+    let given := order.zipIdx.mergeSort fun a b => a.1 ≤ b.1
     outOfTurn (given.map (·.2)) (values.map (env.early prog))
+  (bindLibrary cs f names values turned).map fun (g, vs, turns) => match vs with
+    | [e, n] => if g == givenCallee ["start"] "enumerate" then ("enumerate", [e, keywordArg "start" n], turns) else (g, vs, turns)
+    | _ => (g, vs, turns)
 
 /-- What a call knows of the value `e` (`TyEnv.resArg`). -/
 def TyEnv.knownArg (prog : Program) (env : TyEnv) (e : Expr) : ResArg :=
@@ -175,18 +180,6 @@ def bindValueCall (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) :
     | .error why => .call (misboundCallee why) (c :: values)
   | _ => .callValue .unknown c args
 
-/-- The construction `S(copy=e)` or `S(move=e)` of a value of the struct
-`sd` from another: the copy or the transfer of the place `e` (#1594). -/
-def copyOrMove (prog : Program) (env : TyEnv) (sd : StructDecl) (x : Name) (e : Expr) :
-    Option Expr :=
-  let t := Ty.struct sd.name
-  match x, e with
-  | "copy", .place p =>
-    if (inferPlace prog env p).ty == some t && copyingOf prog t != .none then some (.copy p) else none
-  | "move", .transfer p =>
-    if (inferPlace prog env p).ty == some t then some (.transfer p) else none
-  | _, _ => none
-
 /-- The call of `f` with the arguments `args`, whose own calls are bound. A
 callee that nothing declares takes the values alone, and the checker
 reports it. A function of the standard library keeps the keywords, which
@@ -224,7 +217,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       | .call g vs => .call (boundCallee g) vs
       | .ambiguous => .call (ambiguousName f) values
       | _ => match names, values with
-        | [some x], [e] => (copyOrMove prog env sd x e).getD failed
+        | [some x], [e] => (env.copyOrMove prog (some (.struct sd.name)) x e).getD failed
         | _, _ => failed
     | none =>
       let cs := funCallees prog f
@@ -232,8 +225,14 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
         if plain then (env.templateWriter f args).getD (.call f args) else
         if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
-          ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
-            (.call f args) fun (g, vs) => (env.templateWriter g vs).getD (.call g vs))
+        let copied := match names, values with
+          | [some x], [e] => env.libraryCopy prog none f x e
+          | _, _ => none
+        let text := (bindText f names values).map fun (g, vs) => (g, vs, ([] : List Nat))
+        match copied, text <|> env.library? prog (libraryFunction f) f names values with
+        | some e, _ => e
+        | none, some (g, vs, turns) => (env.templateWriter g vs).getD (inTextOrder turns (.call g vs))
+        | none, none => .call f args
       else if plain && !marked cs then .call f args else
       match bindTo prog env cs names values known with
       | .call g vs => .call (boundCallee g) vs
@@ -241,11 +240,19 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       | .noneFit => .call (noMatchName f) values
       | .ambiguous => .call (ambiguousName f) values
 
+/-- The arguments `args` of a search in a list without the position where it stops
+when that is `None`, which is its end. -/
+def withoutStop (args : List Expr) : List Expr :=
+  (args.zipIdx.filter fun (a, i) =>
+    let (x, e) := splitKeyword a
+    !((e matches .place (.var "None") | .call "$none" []) && (x == some "stop" || x.isNone && i == 2))).map (·.1)
+
 /-- The call `p.m(args)`, whose own calls are bound: `Codepoint.ord(t)`, which is
 `Codepoint(t)` (#1820); of a method called on its struct, `S.m(…)`, whose receiver is an argument like any other; of a
 method of a value; or of a value that a field holds. A method of the
 standard library keeps the keywords, as in `bindCall`. -/
 def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : Expr :=
+  let args := if m == "index" || m == "try_index" then withoutStop args else args
   let (names, values) := (args.map splitKeyword).unzip
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
@@ -292,12 +299,12 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
       | .noneFit => .method p (noMatchName m) values
       | .ambiguous => .method p (ambiguousName m) values
     | some t =>
-      if plain then .method p m (if textTy t then env.writerArgs m args else args) else
+      let short := args.isEmpty && (t matches .int | .num _ | .bool) && !(libraryMethod t m).isEmpty
+      if plain && !short then .method p m (if textTy t then env.writerArgs m args else args) else
       if lacksMember t m then .method p m values else
-        let bound := if m == "split" && (textTy t || viewsText t) then bindSplit names values
+        let bound := if m == "split" && (textTy t || viewsText t) then (bindSplit names values).map fun (g, vs) => (g, vs, [])
           else env.library? prog (libraryMethod t m) m names values
-        (bound.elim (.method p m args)
-          fun (g, vs) => .method p g vs)
+        bound.elim (.method p m args) fun (g, vs, turns) => inTextOrder turns (.method p g vs)
     | none => .method p m values
 
 end MojoGrimoire.Parse

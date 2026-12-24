@@ -72,6 +72,15 @@ initializer, `__init__(out self, *, deinit move: Self)`, with the
 struct's name or `Self` as the type.
 :::
 
+:::readable MojoGrimoire.Parse.receiverFirst
+*Rule: the value that is made or destroyed.* The `out` parameter of `__init__` may stand
+anywhere among the parameters and may have any name. It is the new value, and the
+body knows it by that name alone: after `def __init__(n: Int, out t: Self)`, the
+body writes `t.n = n`, and `self` is an unknown name there. No call passes it, so
+the other parameters bind as if it stood first. The `deinit` parameter of a
+destructor may have any name too.
+:::
+
 :::readable MojoGrimoire.Parse.checkImplicit
 *Rule: implicit initializers.* `@implicit` stands only before an `__init__`
 that a call with one positional argument can run: it has a parameter after
@@ -79,11 +88,13 @@ that a call with one positional argument can run: it has a parameter after
 :::
 
 ```pins
-MojoGrimoire.Parse.funDecl 15660076654871912451
+MojoGrimoire.Parse.funDecl 10557726845499939581
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
 
 MojoGrimoire.Parse.takeOrigins 8123338890909628738
+
+MojoGrimoire.Parse.receiverFirst 11165314355397636386
 ```

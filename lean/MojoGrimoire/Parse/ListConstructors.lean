@@ -4,8 +4,9 @@ import MojoGrimoire.Parse.TupleTypes
 /-!
 The constructors of a list that take their arguments by keyword (#1891):
 `List[T](length=n, fill=v)`, `List[T](capacity=n)`, `List[T](copy=xs)` and
-`List[T](move=xs^)`. A text of the library declares each of them
-(`MojoGrimoire.Parse.listSource`).
+`List[T](move=xs^)`. A text of the library declares the first two
+(`MojoGrimoire.Parse.listSource`), and the others are those of any type
+(`MojoGrimoire.Parse.TyEnv.libraryCopy`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -29,6 +30,8 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     | none => .call (noMatchName "$List") read
   if names.isEmpty && t.isNone then return unfit
   guard (!given.isEmpty && !given.contains uninitLength)
+  if let ([some x], [e]) := (names, values) then
+    if let some made := env.libraryCopy prog (t.map Ty.list) "List" x e then return made
   let call (g : Name) (t : Ty) (ps : List Param) : Expr :=
     let fits := (ps.all fun p => (at_ p.name).any fun r => (argumentFor prog env p.ty r).isSome)
     if !fits then unfit else
@@ -44,13 +47,6 @@ def TyEnv.newList (prog : Program) (env : TyEnv) (t : Option Ty) (names : List (
     let some t := t <|> (at_ "fill").bind fun r => materialized r.1 r.2 | some unfit
     some (if copies t then call "listFilled" t [⟨.read, "length", .int⟩, ⟨.read, "fill", t⟩] else unfit)
   | true, ["capacity"], some t => some (call "listReserved" t [⟨.read, "capacity", .int⟩])
-  | true, ["copy"], _ | true, ["move"], _ =>
-    let some (e, some (.list u)) := typed.get.head? | some unfit
-    guard (t.all (· == u))
-    if given == ["copy"] then
-      if !copies u then return unfit
-      if let .place p := e then return .copy p
-    some (.call (boundCallee (functionName "listMoved" [Print.tyText u])) values)
   | _, _, _ => some unfit
 
 /-- The array that `Array[E, n]()` makes, the call of `f` with no arguments: its
@@ -67,17 +63,20 @@ def defaultArray (prog : Program) (f : Name) : Option Expr := do
 
 /-- The keywords of an array's constructors, other than `fill`. -/
 def arrayKeywords : List Name :=
-  ["copy", "move", "uninitialized", "unsafe_assume_initialized", "__list_literal__"]
+  ["uninitialized", "unsafe_assume_initialized", "__list_literal__"]
 
 /-- The new array that a call of `f` with the arguments `args`, given by the
 names `names`, makes: `Array[E, n](fill=v)`, where `v` is an `E` that can be
-copied, or converts to one. A call that names only one of `arrayKeywords`
-stays as it is, and any other that names a parameter has no matching constructor. -/
+copied, or converts to one, or that of another array (`TyEnv.libraryCopy`). A
+call that names only one of `arrayKeywords` stays as it is, and any other that
+names a parameter has no matching constructor. -/
 def filledArray (prog : Program) (env : TyEnv) (f : Name) (names : List (Option Name)) (args : List Expr)
     (typed : Thunk (List TypedArg)) : Option Expr := do
   guard ((f == "Array" || f.startsWith "Array[") && names.any (·.isSome))
   if let [x] := names.filterMap id then
     if arrayKeywords.contains x then return .call f args
+    if let [e] := args then
+      if let some made := env.libraryCopy prog none f x (splitKeyword e).2 then return made
   let filled : Option Expr := do
     let [some "fill"] := names | none
     let [r] := typed.get | none

@@ -21,6 +21,11 @@ def condCall : Name := "$if"
 `x` and `e` (#1819). Its value is that of `x` after it. -/
 def assignCall : Name := "$assign"
 
+/-- The callee that stands for a call of the library, its first argument, whose
+own arguments are given in another order than that of the parameters (#1740): its
+second argument lists the place of each in the text, in which order they run. -/
+def turnedLibrary : Name := "$turned"
+
 /-- The callee that stands for the type written in `ref x: T = e` (#1819): the
 value of the `ref` is a call of it with an empty list of `T`s and `e`. -/
 def typedRefCall : Name := "$typed"

@@ -80,6 +80,7 @@ import MojoSpec.Parse.TypeOf
 import MojoSpec.Parse.InferLine
 import MojoSpec.Parse.UnreadPlaces
 import MojoSpec.Parse.WholeValues
+import MojoSpec.Parse.CopyCalls
 import MojoSpec.Parse.LateFields
 import MojoSpec.Parse.ConversionOrder
 import MojoSpec.Parse.Hoist
@@ -270,6 +271,8 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.UnreadPlaces "Statements that only name a place" MojoSpec.Parse.UnreadPlaces (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.WholeValues "Transfers of whole values" MojoSpec.Parse.WholeValues (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.CopyCalls "Copies and moves by keyword" MojoSpec.Parse.CopyCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.InferLine "One statement in its block" MojoSpec.Parse.InferLine (level := 1)}
 

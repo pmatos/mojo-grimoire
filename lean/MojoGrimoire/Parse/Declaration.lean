@@ -78,7 +78,7 @@ def Declared.valid (prog : Program) (d : Declared) : Bool :=
   let ps := d.decl.params
   let r := d.decl.result
   decide (ps.map (·.name)).Nodup &&
-    ps.all (MojoGrimoire.Check.validTy prog <| d.ty ·.ty) &&
+    ps.all (fun p => MojoGrimoire.Check.validParam prog { p with ty := d.ty p.ty }) &&
     (r == .noneType || MojoGrimoire.Check.validTy prog (d.ty r)) &&
     ps.countP (·.conv == .out) ≤ 1 &&
     (r == .noneType || !ps.any (·.conv == .out)) &&

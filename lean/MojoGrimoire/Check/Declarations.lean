@@ -31,7 +31,7 @@ compiler resolves `main`'s signature so before it checks its shape. -/
 def checkSignature (prog : Program) (fd : FunDecl) : Except CheckError Unit := do
   checkDistinct (fd.params.map (·.name))
   for prm in fd.params do
-    unless validTy prog prm.ty do throw (typeError prog prm.ty)
+    unless validParam prog prm do throw (typeError prog prm.ty)
   unless fd.result == .noneType || validTy prog fd.result do throw (typeError prog fd.result)
   if let some e := signatureOriginError fd then throw e
 

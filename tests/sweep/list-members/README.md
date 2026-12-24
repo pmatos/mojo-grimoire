@@ -167,8 +167,7 @@ The programs on which the model is behind are in `behind.json`. By cause:
   does not have (`ct_un*`, `rs_un*`, `me_resize_un*`).
 - `List[T](copy=ys)` takes the list at the last use of `ys`, and the model
   copies it (`ct_copy_last`, `ci_inf_copy`, `mc_kwcopy`, `cc_copy_*`).
-- `Array[T, n](copy=xs)`, `(move=xs^)` and `(uninitialized=True)` are not in
-  the model (`ak_copy`, `ak_move`, `ac_copy`, `af_uninit`).
+- `Array[T, n](uninitialized=True)` is not in the model (`af_uninit`).
 - A `for` over a literal moves the elements once more (`lx_forlit`).
 - `List(range(n))` and `fill=None` for optional elements find no type
   (`ci_inf_range`, `ci_inf_none`).

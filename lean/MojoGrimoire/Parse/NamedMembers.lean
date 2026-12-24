@@ -89,6 +89,7 @@ a function. A reflected operator evaluates its receiver first, so it is
 only one where that is a variable or a field. -/
 def TyEnv.numberMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) :
     Option Expr := do
+  guard (args.all fun a => (splitKeyword a).1.isNone)
   let x := receiverValue p
   let t ← (inferExpr prog env .unknown x).2
   guard (t matches .int | .num _ | .bool)
@@ -120,6 +121,19 @@ def TyEnv.numberUpdate (prog : Program) (env : TyEnv) (p : Place) (m : Name) (a 
   guard (op != .pow || (inferExpr prog env .int a).2 == some .int)
   let _ ← env.numberMethod prog p (binaryMethod op) [a]
   pure (.call f [.place p, a])
+
+/-- The arguments `args` of the call `p.m(args)` of a method of a number, or of
+one named on its type, in the order of its parameters and without their names
+(`numberParameters`). Those that do not bind stay as they are. -/
+def TyEnv.numberArgs (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : List Expr) : List Expr :=
+  let (names, values) := (args.map splitKeyword).unzip
+  if names.all (·.isNone) then args else
+  let named := env.namesType? prog p
+  let forms := ((named <|> (inferExpr prog env .unknown (receiverValue p)).2).map (libraryMethod · m)).getD []
+  let forms := if named.isSome then forms.map (required ["self"] ++ ·) else forms
+  match env.library? prog forms m names values with
+  | some (g, vs, []) => if g == m then vs else args
+  | _ => args
 
 /-- What the call `p.m(args)` of a member by its name is instead: a new value for
 `__init__`, the method of the first argument when `p` names a built-in type, a copy

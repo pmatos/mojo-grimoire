@@ -46,7 +46,12 @@ and not to those of the function that the value holds.
 
 :::readable MojoGrimoire.Parse.TyEnv.library?
 *Rule: a call of the standard library.* It binds its arguments to the names that
-the library gives its parameters.
+the library gives its parameters, and they run in the order of the text.
+:::
+
+:::readable MojoGrimoire.Parse.withoutStop
+*Rule: a search to the end.* `None` as the position where a search in a list stops
+is the end of the list, as if it were not given.
 :::
 
 :::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
@@ -58,11 +63,6 @@ argument by name but `fill`. `Pointer(to=p)` makes a pointer to `p`, unless the
 program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`).
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
-:::
-
-:::readable MojoGrimoire.Parse.copyOrMove
-*Rule: copying and moving by an initializer's keyword.* `S(copy=x)` is the copy
-of `x`, and `S(move=x^)` its move, of a value of the struct `S`.
 :::
 
 ```pins
@@ -84,17 +84,17 @@ MojoGrimoire.Parse.outOfTurn 8579287735111861619
 
 MojoGrimoire.Parse.boundTo 10205437308149437846
 
-MojoGrimoire.Parse.copyOrMove 8840956952347378022
+MojoGrimoire.Parse.bindCall 13035315471045492533
 
-MojoGrimoire.Parse.bindCall 11998919472747296838
+MojoGrimoire.Parse.TyEnv.library? 3976439413761649294
 
-MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
-
-MojoGrimoire.Parse.bindMethod 11894099446507555405
+MojoGrimoire.Parse.bindMethod 4753027091653121206
 
 MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
 MojoGrimoire.Parse.bindValueCall 1933071765562248630
+
+MojoGrimoire.Parse.withoutStop 5907309224225002979
 ```

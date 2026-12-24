@@ -142,6 +142,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     env.copyOf prog p' t
+  | .call "$turned" [e, _] => inferExpr prog env exp e
   | .call f args =>
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else

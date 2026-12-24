@@ -26,6 +26,12 @@ expression is the call `$assign(x, e)`. The binding `ref x: T = e` is
 `ref x = $typed(…, e)`, whose first argument holds the type $`T`.
 :::
 
+:::readable MojoGrimoire.Core.turnedLibrary
+*Definition: arguments out of the order of the parameters.* A call `c` of the
+standard library whose arguments stand in another order than its parameters is
+`$turned(c, …)`, which also lists the place of each argument in the text.
+:::
+
 :::readable MojoGrimoire.Core.condMark MojoGrimoire.Core.isCondValue
 *Definition: the value of a conditional.* A conditional that makes a value
 makes it in a hidden variable, and the statement that holds the conditional
@@ -81,4 +87,6 @@ MojoGrimoire.Core.fixedArg? 2199096708677829483
 MojoGrimoire.Core.turnMark 10442770055702840891
 
 MojoGrimoire.Core.elementMark 3392550620427391530
+
+MojoGrimoire.Core.turnedLibrary 11507309167135037221
 ```

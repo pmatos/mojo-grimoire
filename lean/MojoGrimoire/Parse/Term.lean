@@ -124,7 +124,8 @@ def viewFrom? (type : P Ty) (args : P (List Expr)) : P (Option Expr) := do
 /-- Reads what follows the applied type `t` in an expression: the arguments
 that make a value of it, which `values` reads, or, after an `Atomic[T]`, the
 call of an operation, `.m(…)`, whose arguments `args` reads (#1906). A `Layout`
-takes named arguments, and `.single()` makes one of a single place (#1822). -/
+takes named arguments, and `.single()` makes one of a single place (#1822). Any
+type is made from another value of it by the names `copy` and `move`. -/
 def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
   let generic := match t with
     | .fn _ r _ => appliedGeneric? r
@@ -141,6 +142,8 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     expectSym "("
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
+  if [some (.ident "copy"), some (.ident "move")].contains (← peek) && (← peek2) == some (.sym "=") then
+    return .list t (← args)
   return .list t (← values)
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is

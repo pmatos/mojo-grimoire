@@ -36,6 +36,12 @@ the right operand. `x.__iadd__(y)` on a line of its own is
 of its own, which has the operators but not the functions.
 :::
 
+:::readable MojoGrimoire.Parse.TyEnv.numberArgs
+*Rule: the names of the operands.* `x.__add__(rhs=y)` is `x.__add__(y)`, and
+`Int.__pow__(exp=2, self=x)` is `Int.__pow__(x, 2)`. A name that the method does
+not have is an error.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.namedMember
 *Rule: members by name.* `P.__init__(e^*)` is `P(e^*)`, and so is `p.__init__(e^*)`
 for a place $`p` of the type $`P`: a new value, while $`p` stays as it is and is
@@ -63,9 +69,11 @@ MojoGrimoire.Parse.namedFunction? 1239211265025883903
 
 MojoGrimoire.Parse.writtenNumber 166313804457964830
 
-MojoGrimoire.Parse.TyEnv.numberMethod 15375108508068039770
+MojoGrimoire.Parse.TyEnv.numberMethod 12646933526248784976
 
 MojoGrimoire.Parse.TyEnv.numberUpdate 15618430275570225891
 
 MojoGrimoire.Parse.TyEnv.namedMember 7526587712610249040
+
+MojoGrimoire.Parse.TyEnv.numberArgs 12062177075231097015
 ```

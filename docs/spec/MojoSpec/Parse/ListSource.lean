@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Parse.filledSource MojoGrimoire.Parse.reservedSource MojoGrimoire.Parse.movedSource
+:::readable MojoGrimoire.Parse.filledSource MojoGrimoire.Parse.reservedSource
 *Rule: the constructors by keyword.* `List[T](length=n, fill=v)` is an empty
 list resized to `n` copies of `v`, which it borrows, with room for exactly
 `n`. `List[T](capacity=n)` is an empty list with room for `n`
@@ -75,13 +75,11 @@ on how many bounds the call gives.
 :::
 
 ```pins
-MojoGrimoire.Parse.listSource 1556618497989128073
+MojoGrimoire.Parse.listSource 7833797981941521405
 
 MojoGrimoire.Parse.filledSource 4462184482140493363
 
 MojoGrimoire.Parse.reservedSource 10970092798490777960
-
-MojoGrimoire.Parse.movedSource 5330606616700062760
 
 MojoGrimoire.Parse.filledArraySource 5944578590625623607
 
