@@ -45,19 +45,6 @@ def errorStmt (e : CheckError) : M Stmt := do pure (.expr (.call (← marked e) 
 code any more, makes. A chain of comparisons claims each of them. -/
 def conditionClaim (c : Expr) : M Claim := do pure (claimOf (← get).table (joinChains c))
 
-/-- The claims that hold in the types of a signature: `facts`, and those of its
-own `where` in `sig`, the signature of the declaration `key` (`names` are in scope). One with an
-error tells nothing here, since the check of the declaration reports it. -/
-def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (sig : CtSig)
-    (facts : List Claim := []) : M (List Claim) := do
-  if sig.claims.isEmpty then return facts
-  let sc : Scope := { names, within := declScope key, static := true, facts }
-  let extra := (← get).extra
-  let claims ← sig.claims.mapM fun c =>
-    caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
-  modify fun st => { st with extra }
-  pure (← withFacts sc claims.flatten).facts
-
 /-- Whether the body being read is of a file that the main one imports. There,
 a constant of a function is checked only when something uses it. -/
 def inOtherFile : M Bool := do
@@ -170,5 +157,18 @@ def declaredBlock (r : Reader) : Scope → List Stmt → M (List Stmt)
         pure { out := [← errorStmt e], scope := sc.dynamics bound }
     let extra ← takeExtra
     pure (before ++ extra ++ read.out ++ (← declaredBlock r read.scope rest))
+
+/-- The claims that hold in the types of a signature: `facts`, and those of its
+own `where` in `sig`, the signature of the declaration `key` (`names` are in scope). One with an
+error tells nothing here, since the check of the declaration reports it. -/
+def signatureFacts (r : Reader) (key : Name) (names : List (Name × Meaning)) (sig : CtSig)
+    (facts : List Claim := []) : M (List Claim) := do
+  if sig.claims.isEmpty then return facts
+  let sc : Scope := { names, within := declScope key, static := true, facts }
+  let extra := (← get).extra
+  let claims ← sig.claims.mapM fun c =>
+    caught (do pure [← conditionClaim (← r.expr sc c)]) fun _ => pure []
+  modify fun st => { st with extra }
+  pure (← withFacts sc claims.flatten).facts
 
 end MojoGrimoire.Comptime
