@@ -35,32 +35,46 @@ struct Elements:
         if _tableCrowded(self._table):
             var moves = _tableMoves(self._table)
             for i in range(len(moves)):
-                self._entries.append(self._entries.pop(moves[i]))
+                var entry = self._entries._take(i)
+                var moved = entry^
+                var placed = moved^
+                self._entries._put(i, placed^)
+            for i in range(len(moves)):
+                var entry = self._entries._take(moves[i])
+                self._entries._put(len(self._entries), entry^)
             self._table = _tableRebuilt(self._table)
 
     def _add(mut self, var key: K, hash: Int):
-        self._entries.insert(_tablePlace(self._table, hash), key^)
+        var placed = key^
+        self._entries._put(_tablePlace(self._table, hash), placed^)
         self._table = _tableAdded(self._table, hash)
 
     def add(mut self, var t: K):
         self._makeRoom()
         var hash = self._hash(t)
-        var i = self._find(t, hash)
+        var own = t^
+        var i = self._find(own, hash)
         if i < 0:
-            self._add(t^, hash)
+            self._add(own^, hash)
         else:
-            self._entries[i] = t^
+            self._entries[i] = own^
 
     def insert(mut self, var t: K) -> Maybe:
         self._makeRoom()
         var hash = self._hash(t)
-        var i = self._find(t, hash)
+        var own = t^
+        var i = self._find(own, hash)
         if i < 0:
-            self._add(t^, hash)
+            self._add(own^, hash)
             return None
-        var old = self._entries.pop(i)
-        self._entries.insert(i, t^)
-        return old^
+        var old = self._entries._take(i)
+        var placed = own^
+        self._entries._put(i, placed^)
+        var taken = old^
+        var pair = taken^
+        var held = pair^
+        var key = held^
+        return key^
 
     def __contains__(self, t: K) -> Bool:
         return self._find(t, self._hash(t)) >= 0
@@ -73,10 +87,13 @@ struct Elements:
 
     def _take(mut self, i: Int) -> K:
         self._table = _tableRemoved(self._table, i)
-        return self._entries.pop(i)
+        var key = self._entries._take(i)
+        return key^
 
     def _next(mut self) -> K:
-        return self._take(_tableAt(self._table, 0))
+        var key = self._take(_tableAt(self._table, 0))
+        var first = key^
+        return first^
 
     def remove(mut self, t: K) raises:
         var i = self._find(t, self._hash(t))
@@ -92,7 +109,9 @@ struct Elements:
     def pop(mut self) raises -> K:
         if len(self._entries) == 0:
             raise Error(\"Pop on empty set\")
-        return self._take(_tableAt(self._table, len(self._entries) - 1))
+        var key = self._take(_tableAt(self._table, len(self._entries) - 1))
+        var last = key^
+        return last^
 
     def clear(mut self):
         self._entries.clear()

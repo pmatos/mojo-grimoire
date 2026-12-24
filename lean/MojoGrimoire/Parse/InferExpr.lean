@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Range
+import MojoGrimoire.Parse.Counters
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
 import MojoGrimoire.Parse.SequenceCalls
@@ -76,7 +76,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     if let some (e, t) := env.textMember prog (.field p f) then ⟨.deref "$refText" e, t, false⟩ else
     (env.memberPlace prog (.field p f)).getD <|
     let ⟨p', t, _⟩ := inferBase prog env p
-    ⟨.field p' f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
+    memberPlace prog p' t f
   | .index p i =>
     have := sizeOf_expr_pos i
     let ⟨p', t, _⟩ := inferBase prog env p
@@ -143,11 +143,12 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let ⟨p', t, _⟩ := inferPlace prog env p
     env.copyOf prog p' t
   | .call f args =>
+    if f == typeCall then (.call f args, none) else
     if let some g := boundName? f then
       boundCall prog env g (inferList prog env [] args) (inferArgs prog env · args) else
     if f == tupleCall then tupleLiteral prog exp args.length (inferList prog env · args) else
     if f == condCall then env.conditional prog exp args (inferList prog env · args) else
-    if let some r := bracesValue prog env f exp args.length (inferList prog env · args) then r else
+    if let some r := counterCall? prog env f args.length (inferList prog env · args) <|> bracesValue prog env f exp args.length (inferList prog env · args) then r else
     if let some r := (expectedCase prog exp f args (inferArgs prog env · args)).or
       (identityCall prog f (inferList prog env [] args)) then r else
     match callableCall? prog (inferArgs prog env · args) (.place (.var f)) (env.lookup f) with
@@ -206,7 +207,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     if let some r := env.structSlice prog p' pt m typed then r else
     let m := if m == "__iter__" && args.isEmpty && (pt matches some (.list _)) &&
       (p' matches .transferred _) then "$intoIter" else m
-    let m := sizedMethodName prog pt (sequenceMethodName pt m args typed)
+    if let some r := variantCall? prog p' pt m typed <|> staticCall? prog p' pt m then r else
+    let m := typedMethodName prog pt m args typed
     let getter := env.stringGetter prog p'
     let pointer := m == pointerMaker || (textPointers.contains m && pt == some .string && getter.isNone)
     if !pointer && (textMethod pt m || getter.isSome) then
@@ -246,8 +248,8 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let x := inferExpr prog env (besideCase (env.leafTy prog b) a) a
     env.binary prog op a b x (inferExpr prog env (besideCase x.2 b) b)
   | .list t es =>
-    let t := env.collectionType prog true t
-    if let some r := appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
+    let t := if t == .unknown && isSequenceTy exp then exp else env.collectionType prog true t
+    if let some r := libraryCreation? prog env t es.length (inferList prog env · es) <|> appliedCreation prog t es.length (inferList prog env · es) (inferArgs prog env · es) then r else
     literalResult t exp (fun u => mergedValues prog (inferList prog env (List.replicate es.length u) es))
   | .listInit u args =>
     let u := env.collectionType prog false u

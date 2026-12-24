@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.PointerMethods
 import MojoGrimoire.Check.PreludeAttributes
+import MojoGrimoire.Core.StaticTuple
 import MojoGrimoire.Parse.CollectionArguments
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.Parser
@@ -41,6 +42,58 @@ def Term.asPlace (message : String) (member := false) : Term → P Place
   | .expr (.place p) => pure p
   | .expr e@(.list ..) | .expr e@(.listInit ..) => callPlace e
   | .expr _ => fail message
+
+/-- Whether the applied type just read ends an index in brackets, where the
+file imports `Variant`: in `v[List[Int]]` it is the type that a variant is asked
+for (#2059). -/
+def atVariantType : P Bool := do
+  pure ((← get).imports.contains "Variant" && ((← atSym "]") || (← atSym ",")))
+
+/-- The arguments `args` of the construction of a variant, whose value may be
+given by its name, `value` (#2059). A name that no initializer has makes one
+argument too many. -/
+def variantValues (args : List Expr) : P (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  if names.all (·.isNone) || names == [some "value"] then return values
+  if names.any fun x => [some "copy", some "move", some "init_with"].contains x then
+    fail "a variant made from another variant or by a function"
+  pure (values ++ [.int 0])
+
+/-- The arguments `args` of the construction of a static tuple (#2060), whose
+one value may be given by its name, `fill`. No initializer has another name. -/
+def staticValues (args : List Expr) : P (List Expr) := do
+  let (names, values) := (args.map splitKeyword).unzip
+  pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
+
+/-- The generic types that `collectionValue` makes. -/
+def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
+
+/-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
+def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter"] ++ collectionNames
+
+/-- What the arguments `args` make of the type `t`, an application of the
+generic type `g` of deques, linked lists, heaps or sets of small numbers, or
+of the type of `g` that they give: a value of these elements, or one by the
+keywords of `makerNames` (#2061). The list of `elements` is no literal, whose
+type nothing would give. -/
+def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
+  let (names, values) := (args.map splitKeyword).unzip
+  let other := Expr.call (noMatchName g) values
+  let made (m : Name) := (t.map fun t => methodCallee (Print.tyText t) m).getD heldDequeCall
+  if names.all (·.isNone) then
+    return match t with
+      | some t => if args.isEmpty || g == "Deque" || g == "LinkedList" then .list t values else other
+      | none => if args.isEmpty then other else
+          if g == "Deque" then .call dequeCall values else if g == "LinkedList" then .call linkedListCall values else other
+  let given := (names.map (·.getD "")).zip values
+  if let ("BitSet", some _, [("resized_from", .place p)]) := (g, t, given) then
+    return .call (made "$from") [.place p]
+  let sizes := sizeKeywords g
+  let elements := given.lookup "elements"
+  let known := given.all fun (x, _) => (g == "Deque" && x == "elements") || (sizes.lookup x).isSome
+  if !known || elements.any (· matches .list ..) || t.isNone && elements.isNone then return other
+  let sizes := sizes.map fun (x, e) => (given.lookup x).getD e
+  pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,
@@ -142,6 +195,45 @@ def appliedCall (t : Ty) (values args : P (List Expr)) : P Expr := do
     return .list t [.call (staticMark ++ pointedForm m) (← args)]
   expectSym "("
   return .list t (← values)
+
+/-- The value that a call of the type `x` of the library makes where the
+program gives it no arguments in brackets, if such a call is next: `args` reads
+the arguments of a call, and `values` those that no keyword gives. -/
+def openCollection? (x : Name) (args values : P (List Expr)) : P (Option Expr) := do
+  unless (← peek2) == some (.sym "(") do return none
+  let read (p : P (List Expr)) : P (List Expr) := do
+    let _ ← next
+    expectSym "("
+    p
+  if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x then
+    let es ← read values
+    return some (.list (appliedTy "IndexList" [literalTy es.length]) es)
+  unless x == "Variant" || x == "StaticTuple" || x == "Counter" || collectionNames.contains x do return none
+  unless ← appliesHere x do return none
+  if x == "Variant" then fail "a variant without its types"
+  if x == "StaticTuple" then return some (.call (noMatchName x) ((← read args).map (splitKeyword · |>.2)))
+  if x == "Counter" then return some (.call counterCall (← read values))
+  some <$> (do collectionValue x none (← read args))
+
+/-- Whether `m` names a method of a type of the library with arguments in
+brackets, as in `v.slice[4]()` or `v.isa[Int]()`. -/
+def takesBrackets (m : Name) : Bool :=
+  (takesLanes m || isVariantMethod m || isStaticMethod m) && m.endsWith "]"
+
+/-- What an expression that starts with the applied type `t` of the generic type
+`x` reads as: the type, where it ends an index of a variant; the type before a
+member of it; or the value that the arguments after it make. `args` and
+`values` are as for `appliedCall`. -/
+def appliedTerm (x : Name) (t : Ty) (values args : P (List Expr)) : P Term := do
+  if ← atVariantType then return .expr (typeValue t)
+  if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
+  let given : P (List Expr) := do
+    expectSym "("
+    args
+  if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← given)))
+  if x == "Variant" then return .expr (.list t (← variantValues (← given)))
+  if collectionNames.contains x then return .expr (← collectionValue x t (← given))
+  .expr <$> appliedCall t values args
 
 /-- Reads `.c` or `.c(…)`, a case or another member of the type that is
 expected where it stands (#1810, #1813). `args` reads the arguments. -/

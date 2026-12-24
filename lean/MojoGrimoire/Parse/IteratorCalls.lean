@@ -61,6 +61,20 @@ def TyEnv.ownsIterable (prog : Program) (env : TyEnv) : Expr × Ty → Bool
     | some (owns, _) => owns
     | none => !((rangeType? t).isSome || t matches .listIter .. || isView t || e matches .place _ || env.refResult prog e)
 
+/-- The type of the elements of the deques or linked lists of the type `t`, if
+the program declares it. -/
+def sequenceType? (prog : Program) (t : Ty) : Option Ty := do
+  guard (isSequenceTy t)
+  let .list u ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  pure u
+
+/-- The argument `r` of an iterator function, or, for the place of a deque or a
+linked list, the list that holds its elements (#2061). -/
+def walkedEntries (prog : Program) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r.1, r.2.bind (sequenceType? prog) with
+  | .place p, some u => (.place (.field p entriesField), some (.list u))
+  | _, _ => r
+
 /-- The call of the iterator function `f`, or of `reversed`, on the inferred
 arguments `rs`, when a declaration takes them; `count` gives the number that
 `enumerate` starts with, if it is one. -/

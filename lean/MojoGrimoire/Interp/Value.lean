@@ -217,13 +217,38 @@ def Value.ofBits (t : Ty) (n : Nat) : Option Value :=
   | .bool => if n < 2 then some (.bool (n == 1)) else Option.none
   | _ => Option.none
 
+/-- The size of a number or a `Bool` of the type `t`. -/
+def numberSize (t : Ty) : Nat := (numberLayout (numberType t)).size
+
+/-- What stands in memory for a number that only some bytes were written of. -/
+def someBytes : Name := "$bytes"
+
+/-- The bytes of the number of the type `t` that `v` is, the lowest first. Those
+that nothing was written to are missing (#1822). -/
+def Value.heldBytes? (t : Ty) : Value → Option (List (Option Nat))
+  | .uninit => some (List.replicate (numberSize t) Option.none)
+  | .struct s fs => if s == someBytes then some (fs.map (·.2.bits?)) else Option.none
+  | v => v.bits?.map fun n => (List.range (numberSize t)).map fun i => some (bytesAt n i 1)
+
+/-- The number of the type `t` with the bytes `bytes`, or what stands for it
+while some are missing. -/
+def Value.ofBytes (t : Ty) (bytes : List (Option Nat)) : Option Value :=
+  match bytes.mapM id with
+  | some bytes => Value.ofBits t (bytes.foldr (fun b n => n * 256 + b) 0)
+  | Option.none => some (.struct someBytes (bytes.map fun b =>
+      ("", b.elim .uninit fun n => .num (.int (.ofInt .uint8 n)))))
+
 /-- The value that the bytes in the window `w` of the value `v` make. There is
-none when a byte belongs to no number. -/
+none when a byte belongs to no number, and nothing is written there yet when a
+number lacks one of the bytes. -/
 def Value.throughWindow (v : Value) (w : Window) : Option Value := do
   if !w.full then return .uninit
-  let bytes ← w.pieces.foldlM (init := 0) fun sum p => do
-    let bits ← (← v.follow (fun _ _ => Option.none) p.steps).bits?
-    pure (sum + bytesAt bits p.skip p.count <<< (8 * p.at_))
+  let held ← w.pieces.mapM fun p => do
+    let bytes ← (← v.follow (fun _ _ => Option.none) p.steps).heldBytes? p.ty
+    pure (((bytes.drop p.skip).take p.count).mapM id, p.at_)
+  let some held := held.mapM fun (bytes, at_) => bytes.map (·, at_) | return .uninit
+  let bytes := held.foldl (init := 0) fun sum (bytes, at_) =>
+    sum + bytes.foldr (fun b n => n * 256 + b) 0 <<< (8 * at_)
   let made ← w.parts.foldlM (init := ([] : List Value)) fun done part => match part with
     | .number k t => do
       pure ((← Value.ofBits t (bytesAt bytes k (numberLayout (numberType t)).size)) :: done)
@@ -312,10 +337,11 @@ def Value.writeWindow (v : Value) (w : Window) (new : Value) : Option Value := d
     | _, _ => Option.none
   w.pieces.foldlM (init := v) fun v p => do
     let part := bytesAt bytes p.at_ p.count
-    let bits ← if p.count == (numberLayout (numberType p.ty)).size then some part else do
-      let old ← (← v.follow (fun _ _ => Option.none) p.steps).bits?
-      pure (withBytes old p.skip p.count part)
-    v.replace (fun _ _ _ _ => Option.none) p.steps (← Value.ofBits p.ty bits)
+    let made ← if p.count == numberSize p.ty then Value.ofBits p.ty part else do
+      let old ← (← v.follow (fun _ _ => Option.none) p.steps).heldBytes? p.ty
+      Value.ofBytes p.ty (old.zipIdx.map fun (b, i) =>
+        if p.skip ≤ i && i < p.skip + p.count then some (bytesAt part (i - p.skip) 1) else b)
+    v.replace (fun _ _ _ _ => Option.none) p.steps made
 
 /-- The value `v` with the part that `path` names replaced by `w`, if there
 is such a part. A part of what a window shows is replaced in the value that

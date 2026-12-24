@@ -37,7 +37,8 @@ the call, so a list is no `notMaterializable` here.
 *Rule: constructing a struct with parameters.* `Box[Int](1)` constructs a
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
-`noMatchingInit`.
+`noMatchingInit`. The type of an array is constructed by its own constructors.
+A pointer's type takes an address, given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
@@ -53,12 +54,12 @@ that has no value, and before a claim that does not hold.
 those of its struct: `p.m[3](x)`.
 :::
 
-:::readable MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
+:::readable MojoGrimoire.Comptime.isVariantType MojoGrimoire.Comptime.heldPlaceOf MojoGrimoire.Comptime.indexOf MojoGrimoire.Comptime.placeStep
 *Definition: places.* A place that starts at a constant is a part of the value
 made for the use. An element of a tuple needs an index known at compile time:
-a literal, a constant or a parameter. A type that takes no parameters has no
-brackets: `arityMismatch`. The name of a type or a trait where a place is
-expected stays that name.
+a literal, a constant or a parameter. The index of a variant is a type. A type
+that takes no parameters has no brackets: `arityMismatch`. The name of a type or
+a trait where a place is expected stays that name.
 :::
 
 ```pins
@@ -66,7 +67,7 @@ MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
 MojoGrimoire.Comptime.use 17968054787656253328
 
-MojoGrimoire.Comptime.construct 3440478470858900245
+MojoGrimoire.Comptime.construct 2833734507214985095
 
 MojoGrimoire.Comptime.callOf 11930202464641081271
 
@@ -86,5 +87,6 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 6813398990206154439
+MojoGrimoire.Comptime.placeStep 5913742826108610161
+MojoGrimoire.Comptime.isVariantType 10844200516059690277
 ```

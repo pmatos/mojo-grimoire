@@ -291,7 +291,7 @@ MojoGrimoire.Check.printArg 11770421566979853182
 
 MojoGrimoire.Check.printArgs 2462561402158063642
 
-MojoGrimoire.Check.checkExprAs 16255713754333502467
+MojoGrimoire.Check.checkExprAs 13592934443246014732
 
 MojoGrimoire.Check.typeArg 8029482709257073688
 

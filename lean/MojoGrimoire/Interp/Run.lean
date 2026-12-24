@@ -47,6 +47,7 @@ as its output what `parts` makes of the texts printed, and the surroundings
 that it leaves. -/
 def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
     (parts : List String → List String := printedLines) : Outcome × System :=
+  let prog := prog.indexed
   let m : Machine :=
     ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators⟩
   match findFun prog "main" with

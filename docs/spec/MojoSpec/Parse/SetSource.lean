@@ -11,7 +11,8 @@ open MojoSpecSite
 :::
 
 :::readable MojoGrimoire.Parse.setSource
-*Rule: what every set has.*
+*Rule: what every set has.* An element moves twice on its way into the set. One that is taken out moves once.
+When the table is built anew, every element moves twice, in the order of the places.
 
 - `s.add(x)` stores $`x`. An equal element is replaced, dies and leaves its
   place in the order to $`x`. `s.insert(x)` does the same and gives the old
@@ -56,7 +57,7 @@ were first stored.
 
 ```pins
 
-MojoGrimoire.Parse.setSource 1545547098694921428
+MojoGrimoire.Parse.setSource 7847760084970985632
 
 MojoGrimoire.Parse.copiedSetSource 2186450422028905084
 

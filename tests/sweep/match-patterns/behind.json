@@ -24,9 +24,6 @@
     "match-patterns/rest_custu_b": 1810,
     "match-patterns/rest_inner_b": 1810,
     "match-patterns/rest_lit": 1810,
-    "match-patterns/rest_nest": 1810,
-    "match-patterns/x_none": 1810,
-    "match-patterns/x_none2": 1810,
-    "match-patterns/y_bnone": 1810
+    "match-patterns/rest_nest": 1810
   }
 }

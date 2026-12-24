@@ -6,6 +6,7 @@
     "names-order/closure_struct_alias": 1814,
     "names-order/constant_trait_size": 1597,
     "names-order/constant_trait_type": 1597,
+    "names-order/counter_name_discarded": 1597,
     "names-order/cyc_fn_name_result": 1597,
     "names-order/cyc_fn_name_result_comptime": 1597,
     "names-order/dtype_constant_called": 1597,
@@ -24,6 +25,7 @@
     "names-order/random_86": 1597,
     "names-order/random_9": 1597,
     "names-order/recursive_family_member": 1814,
+    "names-order/static_tuple_as_value": 1597,
     "names-order/su_p_span_conf": 1597,
     "names-order/su_p_span_ftype": 1597,
     "names-order/twice_ct_use_ff": 1597,
@@ -35,6 +37,9 @@
     "names-order/twice_use_val_before_pf": 1597,
     "names-order/type_of_as_value": 1509,
     "names-order/type_of_called": 1509,
-    "names-order/type_of_unknown_unused": 1509
+    "names-order/type_of_unknown_unused": 1509,
+    "names-order/variant_default": 1689,
+    "names-order/variant_name_printed": 1597,
+    "names-order/variant_type_printed": 1597
   }
 }

@@ -10,10 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.libraryTakes MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName
 *Definition: the types of dictionaries, sets, atomic values and hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
-two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. The other kinds of types serve only the
+two arguments (`libraryArity`). `Set[T]` is the type of sets and `Atomic[T]` that of atomic values. `Variant[T, U]`,
+the type of variants, takes any number of types but none (`libraryTakes`). `StaticTuple[T, n]` and `IndexList[n]`
+take the number of their elements. The types of the other collections take the type of their elements, and `BitSet[n]` a number.
+The other kinds of types serve only the
 making of a set, a search with `in` and the hash of a value, and no program can write their names. The type of the hashers
 that a `__hash__` takes is one. Another, for a type $`T`, holds the two
 functions that hash a $`T`. The name of each of these types is a text with
@@ -120,9 +123,8 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 16940381739927116655
-
-MojoGrimoire.Core.isLibraryName 5878319338077418095
+MojoGrimoire.Core.libraryGenerics 14009881508335769254
+MojoGrimoire.Core.isLibraryName 9134774204532716985
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -132,7 +134,7 @@ MojoGrimoire.Core.libraryFunctions 16963145036136240091
 
 MojoGrimoire.Core.libraryFunction? 9953143131870582195
 
-MojoGrimoire.Core.libraryHelpers 11099618124650057609
+MojoGrimoire.Core.libraryHelpers 9075780682802940383
 
 MojoGrimoire.Core.mathFunctions 14738869062811582049
 
@@ -147,7 +149,7 @@ MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
 
-MojoGrimoire.Core.listFunctions 9116930797915943856
+MojoGrimoire.Core.listFunctions 13863737091576025597
 
 MojoGrimoire.Core.unmetCallee 11416037869183455034
 
@@ -165,18 +167,12 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.neverName 7922401424129063922
-
 MojoGrimoire.Core.exitFunctions 12784107724853559328
-
 MojoGrimoire.Core.environmentFunctions 4721056029018407674
-
 MojoGrimoire.Core.clockFunctions 13843615247964427736
-
 MojoGrimoire.Core.adviceFunctions 1607128552720472008
-
 MojoGrimoire.Core.atomicOperations 13395633593276958654
-
 MojoGrimoire.Core.pointedForm 13107164597756899862
-
 MojoGrimoire.Core.staticMark 13492627046145836087
+MojoGrimoire.Core.libraryTakes 12623007816853997502
 ```

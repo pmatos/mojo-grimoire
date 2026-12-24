@@ -101,7 +101,7 @@ MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
 MojoGrimoire.Parse.TyEnv.fittingCall 8697504297085987430
 
-MojoGrimoire.Parse.TyEnv.functionCall 13244484702605142031
+MojoGrimoire.Parse.TyEnv.functionCall 2210969715458143202
 
 MojoGrimoire.Parse.libraryNames 4122638538261889776
 
