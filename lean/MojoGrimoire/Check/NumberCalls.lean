@@ -1,7 +1,7 @@
 import MojoGrimoire.Core.BitFunctions
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
-import MojoGrimoire.Check.HashCalls
+import MojoGrimoire.Check.SystemCalls
 
 /-!
 The calls of the functions of numbers that no operator gives (#1824), which
@@ -37,10 +37,11 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
 /-- The names of the functions of numbers: those of one or two floating-point
 numbers, the product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
-there is one, those of the bits of an integer and a turn of them. -/
+there is one, those of the bits of an integer and a turn of them, and the end
+of the run with an integer as its code. -/
 def numberFunctions : List Name :=
   floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++ bitFunctionTable.map (·.1) ++
-    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn"]
+    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -49,6 +50,7 @@ def numberSig (f : Name) : Option Signature := do
   guard (numberFunctions.contains g)
   let t := Ty.num t
   match g with
+  | "stop" => some (readingSig [t] .noneType)
   | "digits" => some (readingSig [t, .int] .string)
   | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)
@@ -91,8 +93,10 @@ def mathSig (f : Name) : Option Signature :=
   | "fma" | "clamp" => some (numbers 3)
   | "factorial" => some (readingSig [.int] .int)
   | "comb" | "perm" => some (readingSig [.int, .int] .int)
+  | "sleep" => none
+  | "prefetch" => some (readingSig [.struct "Pointer"] .noneType)
   | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
-  | f => if bitFunctions.contains f then some (numbers 1) else none
+  | f => if bitFunctions.contains f then some (numbers 1) else systemFunctionSig f
 where
   /-- The type of a parameter that takes only numbers of some types. -/
   number : Ty := .struct "SIMD"

@@ -56,7 +56,8 @@ unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
 A list, an array, a tuple or an optional value lacks `Deinitable` when what it
-holds does. A concrete type lacks neither.
+holds does. A concrete type lacks neither, except memory that must be given away
+(`givenAway`), which lacks `Deinitable`.
 :::
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy MojoGrimoire.Check.typeTextTy MojoGrimoire.Check.typeNameTy
@@ -152,7 +153,7 @@ MojoGrimoire.Check.genericCall 13973383825184755516
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 12460387992044808564
+MojoGrimoire.Check.lacksBound 14884288039851617120
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 
