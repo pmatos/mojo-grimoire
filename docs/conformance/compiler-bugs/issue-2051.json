@@ -1,0 +1,33 @@
+{
+  "issue": 2051,
+  "title": "a function destroys an argument that it only borrows where an endless loop starts, and a second reference then reads freed memory",
+  "ruled": "2026-12-24",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.ffi import external_call\n\n\nstruct T(Movable):\n    var xs: List[Int]\n\n    def __init__(out self):\n        self.xs = [7, 8, 9]\n\n    def __deinit__(deinit self):\n        print(\"del\", self.xs, flush=True)\n\n\ndef f(a: T, b: T):\n    var n = 0\n    while True:\n        print(b.xs, flush=True)\n        n += 1\n        if n == 2:\n            _ = external_call[\"exit\", NoneType](Int32(0))\n\n\ndef main():\n    var t = T()\n    f(t, t)\n",
+  "compiler": "prints `del [7, 8, 9]` and then `[0, 8, 9]` twice, at every level: the value dies in `f`, which borrows it, and the loop reads its freed list",
+  "fixed": "prints `[7, 8, 9]` twice and destroys nothing",
+  "model": "does not destroy the borrowed value: without the call of `exit`, which is outside its subset, it prints `[7, 8, 9]` in each round",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] A function destroys a value it only borrows when an endless loop follows its last use (use after free)\n\n### Bug description\n\nA function borrows an argument and then enters a `while True:` that nothing leaves and whose body does not use the argument. The function destroys the argument where the loop starts, although the caller owns it. If the loop reads the same value through a second borrowed argument, it reads freed memory. The program has no unsafe code.\n\n### Steps to reproduce\n\nSave this program as `repro.mojo` and run `mojo run repro.mojo`. The call of C's `exit` only ends the program after two rounds:\n\n```mojo\nfrom std.ffi import external_call\n\n\nstruct T(Movable):\n    var xs: List[Int]\n\n    def __init__(out self):\n        self.xs = [7, 8, 9]\n\n    def __deinit__(deinit self):\n        print(\"del\", self.xs, flush=True)\n\n\ndef f(a: T, b: T):\n    var n = 0\n    while True:\n        print(b.xs, flush=True)\n        n += 1\n        if n == 2:\n            _ = external_call[\"exit\", NoneType](Int32(0))\n\n\ndef main():\n    var t = T()\n    f(t, t)\n```\n\n### Expected behavior\n\n`f` never destroys `a`, since it does not own it:\n\n```\n[7, 8, 9]\n[7, 8, 9]\n```\n\n### Actual behavior\n\n```\ndel [7, 8, 9]\n[0, 8, 9]\n[0, 8, 9]\n```\n\nThe result is the same at `-O0`, `-O1`, `-O2` and `-O3`. Without the call of `exit` it is too, and a build with `--sanitize address` then stops with `heap-use-after-free`.\n\n- If a branch of the loop's body goes on with `continue`, the value is destroyed more than once.\n- A `mut` and a `ref` argument are destroyed too, and so is `self` in a method that serves requests in an endless loop.\n- Each of these makes the program right: a use of `a` in the loop; a `return`, a `raise` or a call of `std.sys.exit` in it; `while c:` with a `Bool` argument `c` in place of `while True:`.\n\nFor the same reason a method of a type that is not `Deinitable` is rejected, though it consumes nothing:\n\n```mojo\nstruct S(not Deinitable):\n    def __init__(out self):\n        pass\n\n    def run(self):\n        while True:\n            pass\n\n    def close(deinit self):\n        pass\n\n\ndef main():\n    var s = S()\n    s.run()\n    s^.close()\n```\n\n```\nerror: 'self' abandoned without being explicitly destroyed: type 'S' does not conform to 'Deinitable' and must be explicitly destroyed\n```\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-24: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-24, checked read-only: no issue on modular/modular reports this (searches for `while True` with destroyed, an infinite loop with a destructor, use-after-free of a borrowed argument, and \"abandoned without being explicitly destroyed\")."
+  },
+  "notes": [
+    "2026-12-22: the human asked that likely compiler bugs found by the threads be reported under #177 as before. So this has a draft and no decision-log entry.",
+    "2026-12-24: found by probes on types that must be destroyed by a call (#2051), where a method with an endless loop was rejected. The variants in the draft were run on the pin.",
+    "2026-12-24: the program ends itself, so that a run of the reproducer on a nightly does not hang."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "none needed for the semantics"
+  }
+}
