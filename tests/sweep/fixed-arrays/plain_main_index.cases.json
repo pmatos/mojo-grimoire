@@ -1,0 +1,15 @@
+{"template": "plain_main_index.template", "cases": [
+{"name": "il_as_tuple", "statements": ["var t = Index(4, 5).as_tuple()\nprint(t[1], t)"], "outcome": "finished", "stdout": ["5 (4, 5)"]},
+{"name": "il_bad", "statements": ["var t = Index(\"a\", 1)"], "outcome": "rejected", "diagnostic": "invalid call to 'Index': an element of 'args' with type 'String' does not conform to trait 'Intable'; either prove the conformance with 'conforms_to', or add conformance"},
+{"name": "il_cmp", "statements": ["var a = Index(1, 5)\nvar b = Index(3, 5)\nprint(a == b, a != b, a < b, a <= b, a > b, a >= b)"], "outcome": "finished", "stdout": ["False True False True False False"]},
+{"name": "il_flat", "statements": ["print(Index(2, 3, 4).flattened_length(), Index(2, 3, 4).reverse(), Index(2, 3, 4).get_row_major_strides())"], "outcome": "finished", "stdout": ["24 (4, 3, 2) (12, 4, 1)"]},
+{"name": "il_get", "statements": ["var i = Index(4, 5)\nprint(i.get[1]())"], "outcome": "finished", "stdout": ["5"]},
+{"name": "il_hash", "statements": ["print(hash(Index(4, 5)) == hash(Index(4, 5)))"], "outcome": "finished", "stdout": ["True"]},
+{"name": "il_index", "statements": ["var i = Index(1, 2, 3)\nprint(i, i[1])"], "outcome": "finished", "stdout": ["(1, 2, 3) 2"]},
+{"name": "il_iter", "statements": ["for x in Index(1, 2):\n    print(x)"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'IndexList[Int(2)]' does not implement the '__iter__' method"},
+{"name": "il_mixed_add", "statements": ["var t = Index(4, 5)\nprint(t + 1)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "invalid call to '__add__': value passed to 'rhs' cannot be converted from 'IntLiteral[1]' to 'IndexList[Int(2)]'"},
+{"name": "il_one", "statements": ["var i = Index(4)\nprint(i, len(i))"], "outcome": "finished", "stdout": ["(4,) 1"]},
+{"name": "il_ops", "statements": ["var a = Index(1, 2)\nvar b = Index(3, 5)\nprint(a + b, b - a, a * b, b // a)"], "outcome": "finished", "stdout": ["(4, 7) (2, 3) (3, 10) (3, 2)"]},
+{"name": "il_set", "statements": ["var i = Index(1, 2, 3)\ni[1] = 9\nprint(i)"], "outcome": "finished", "stdout": ["(1, 9, 3)"]},
+{"name": "il_var_int", "statements": ["var n = 4\nvar t = Index(n, n + 1)\nprint(t)"], "outcome": "finished", "stdout": ["(4, 5)"]}
+]}

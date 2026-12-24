@@ -139,7 +139,6 @@ value. The places that a `ref` binding names are kept for the pointers made of i
 :::
 
 ```pins
-
 MojoGrimoire.Parse.writtenSetter 15701984256655071155
 
 MojoGrimoire.Parse.inferPrint 9505285367010519178
@@ -148,13 +147,13 @@ MojoGrimoire.Parse.inferCond 13009120242761653497
 
 MojoGrimoire.Parse.inferTarget 17015891652558678423
 
-MojoGrimoire.Parse.inferSimpleStmt 17231591406909926918
+MojoGrimoire.Parse.inferSimpleStmt 17142298210501358856
 
 MojoGrimoire.Parse.TyEnv.stringTemporary 12940167825762455573
 
 MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
 
-MojoGrimoire.Parse.InferredPlace.read 15680880781464568818
+MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
 MojoGrimoire.Check.bindsSourceName 11252559561738792655
 ```

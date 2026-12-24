@@ -151,6 +151,11 @@ class EmptyOptional(unittest.TestCase):
                 self.assertEqual(result.stdout, prior)
                 self.assertEqual(result.detail, self.reason)
 
+    def test_the_line_of_a_variant_is_the_reason(self):
+        reason = "get: wrong variant type"
+        result = self.observe("a\n" + self.line.replace(self.reason, reason))
+        self.assertEqual((result.stdout, result.detail), (("a",), reason))
+
     def test_relative_source_matches_its_absolute_location(self):
         program = Path("nested/../source.mojo")
         line = f"ABORT: {program.absolute()}:13:1: {self.reason}"

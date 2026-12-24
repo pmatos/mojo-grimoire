@@ -17,5 +17,5 @@
 {"name": "bo_var_move_out", "statements": ["var x = T(1)\ndef f() {var x}:\n    take(x^)\nf()\nprint(\"end\")"], "outcome": "rejected", "class": "uninitializedAtExit", "diagnostic": "'(positional-only argument # 0).x' is uninitialized at the implicit return from this function"},
 {"name": "bo_var_copy", "statements": ["var x = T(1)\ndef f() {var x}:\n    take(x)\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "del 1", "copy 101", "take 201", "del 201", "del 101", "end"]},
 {"name": "bo_imm_copy", "statements": ["var x = T(1)\ndef f() {imm x}:\n    take(x)\nf()\nprint(\"end\")"], "outcome": "finished", "stdout": ["new 1", "copy 1", "take 101", "del 101", "del 1", "end"]},
-{"name": "bo_mut_move_out", "statements": ["var x = T(1)\ndef f() {mut x}:\n    take(x^)\n    x = T(3)\nf()\nprint(\"end\")"], "outcome": "rejected", "diagnostic": "cannot consume indirect references to values"}
+{"name": "bo_mut_move_out", "statements": ["var x = T(1)\ndef f() {mut x}:\n    take(x^)\n    x = T(3)\nf()\nprint(\"end\")"], "outcome": "rejected", "class": "transferFromElement", "diagnostic": "cannot consume indirect references to values"}
 ]}

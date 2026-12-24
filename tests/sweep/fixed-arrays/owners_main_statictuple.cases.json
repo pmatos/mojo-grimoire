@@ -1,0 +1,5 @@
+{"template": "owners_main_statictuple.template", "cases": [
+{"name": "st_T", "statements": ["var t = StaticTuple[T, 2](T(1), T(2))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "'StaticTuple' parameter 'T' has 'RegisterPassable & ImplicitlyCopyable & Deinitable' type, but value has type 'AnyStruct[T]'"},
+{"name": "st_order", "statements": ["var t = StaticTuple[Int, 3](e(1), e(2), e(3))\nt[e(0)] = e(7)\nprint(t)"], "outcome": "finished", "stdout": ["e 1", "e 2", "e 3", "e 0", "e 7", "(7, 2, 3)"]},
+{"name": "st_order_aug", "statements": ["var t = StaticTuple[Int, 3](1, 2, 3)\nt[e(0)] += e(7)\nprint(t)"], "outcome": "finished", "stdout": ["e 0", "e 7", "(8, 2, 3)"]}
+]}

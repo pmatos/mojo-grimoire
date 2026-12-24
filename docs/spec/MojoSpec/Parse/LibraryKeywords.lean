@@ -39,12 +39,19 @@ no form of `String` matches it, but for `unsafe_from_utf8` and `from_utf8`, each
 of which alone gives the bytes of the new text.
 :::
 
+:::readable MojoGrimoire.Parse.bindSplit
+*Rule: `split`.* It takes a separator `sep` and a limit `maxsplit`, each by its name or in this
+order. `None` as the separator is none, so the text is cut at whitespace.
+:::
+
 ```pins
 MojoGrimoire.Parse.leading 1168414775373922641
 
 MojoGrimoire.Parse.bindLibrary 3936211888648143577
 
-MojoGrimoire.Parse.bindText 13814653941100435215
+MojoGrimoire.Parse.bindText 3091731079057393329
 
 MojoGrimoire.Parse.fillers 15408190604008401643
+
+MojoGrimoire.Parse.bindSplit 15850434848161964860
 ```

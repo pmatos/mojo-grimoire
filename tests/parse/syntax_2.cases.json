@@ -34,7 +34,7 @@
 {"name": "syntax_prose_br_no_paren_def", "statements": ["def main:\n    print(1)"], "line": 1, "diagnostic": "expected '(' for argument list"},
 {"name": "syntax_prose_br_no_name_def", "statements": ["def ():\n    print(1)"], "line": 1, "diagnostic": "expected function name"},
 {"name": "syntax_prose_br_no_name_def_next", "statements": ["def\nh():\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "identifier may not appear at the start of the line"},
-{"name": "syntax_prose_br_raises_top", "statements": ["raises:\n    pass\ndef main():\n    print(1)"], "excused": "#1600", "line": 2, "diagnostic": "unexpected token in expression"},
+{"name": "syntax_prose_br_raises_top", "statements": ["raises:\n    pass\ndef main():\n    print(1)"], "line": 2, "diagnostic": "unexpected token in expression"},
 {"name": "syntax_prose_br_async_x", "statements": ["async x\ndef main():\n    print(1)"], "excused": "#1600", "line": 2, "diagnostic": "identifier may not appear at the start of the line"},
 {"name": "syntax_prose_br_stmt_junk", "statements": ["def main():\n    print(1) print(2)"], "line": 2, "diagnostic": "statements must start at the beginning of a line"},
 {"name": "syntax_prose_br_stmt_junk5", "statements": ["struct S:\n    var x: Int 1\ndef main():\n    pass"], "line": 2, "diagnostic": "unknown tokens at the end of a declaration"},

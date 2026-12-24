@@ -33,7 +33,8 @@ the elements take one type together, as those of a list literal do.
 Literals of integers and of other numbers do not, which is a `typeMismatch`.
 Elements that cannot be keys, or that cannot be copied, are
 `noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
-no type where none is, as `[]` has none. `Set(…)` takes the type of its
+no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
+is expected. `Set(…)` takes the type of its
 elements from its arguments.
 :::
 
@@ -53,14 +54,15 @@ initializer's parameters when it is a type of dictionaries.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
 MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
 
 MojoGrimoire.Parse.dictLiteral 7157093612177451300
 
-MojoGrimoire.Parse.appliedCreation 13987151023466587387
+MojoGrimoire.Parse.appliedCreation 7065815791769976002
+
+MojoGrimoire.Parse.bracesValue 15419027125087469573
 
 MojoGrimoire.Parse.setType? 13153885405681951882
 
@@ -77,8 +79,6 @@ MojoGrimoire.Parse.mixedNumbers 8010872974605958292
 MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 11038208396328345573
-
-MojoGrimoire.Parse.bracesValue 14970301538037312811
 
 MojoGrimoire.Parse.containsCall 5576906247611436148
 ```

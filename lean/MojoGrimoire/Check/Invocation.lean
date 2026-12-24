@@ -3,6 +3,7 @@ import MojoGrimoire.Check.PrintDrops
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.ForeignKinds
 import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Check.PointerUse
 
 /-!
 Shared checks at a call site, after resolving its name. A call may
@@ -21,6 +22,7 @@ that gives a view. -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
   | some (.text (.decode _)) => .init .string
+  | some (.pieces (.split ..) _) => .overload "split"
   | some (.view op) => (op.overloaded.map Fit.overload).getD .call
   | some op@(.compare c) =>
     if op.overloaded && literalOperatorCall f || c matches .eq | .ne && !stringLiteralCall f ||
@@ -45,6 +47,7 @@ def checkInvocation (prog : Program) (f : Name) (sig : Signature) (n : Nat)
     (vectorFault f).forM instThrow
     finish marks
   let fit := if (calleeStruct prog f).isSome then Fit.init (.struct (calleeName f))
+    else if f == fromAddress then .init .unknown
     else textFit f
   let locs ← locations
   if !(calleeTurns f).1.isEmpty && (← get).phase == .type then
@@ -121,11 +124,25 @@ def checkLayout (prog : Program) (construct : Bool) (args : List Expr) : CheckM 
       | true, _ => throw (.noMatchingInit .string)
       | false, t => throw (.typeMismatch .string (t.getD .unknown))
 
+/-- Rejects two operands among `es` that reach one place, one of them by a
+pointer that may change it: `print(p, p)` passes two, and so does
+`print(p, a)` for a pointer `p` to `a` (#1822). -/
+def checkPointerAccess (prog : Program) (es : List Expr) : CheckM Unit := do
+  let env := scopeOrigins (← get).vars
+  let held := es.map fun e => ((exprTyAt prog env e).map pointedParts).getD []
+  if held.all (·.isEmpty) then return
+  let reached := (es.zip held).flatMap fun (e, ps) =>
+    ((exprAt prog env e).map (·.origin.places)).getD [] |>.map ((PointerKind.reading, ·)) |>.append ps
+  checkExclusive (← reached.mapM fun (k, p) => do
+    pure { conv := if k == .changing then .mutable else .read, place := p.place, places := [p.place],
+           shapes := [← placeShape prog p.place] })
+
 /-- Checks what `print`, or `String` when `construct`, does once its
 arguments `args` are evaluated, given the changes `ks` recorded when each
 was (`finishPrint`). -/
 def finishText (prog : Program) (construct : Bool) (args : List Expr) (ks : List Nat) :
     CheckM Unit := do
+  checkPointerAccess prog args
   checkLayout prog construct args
   finishPrint prog args ks
 

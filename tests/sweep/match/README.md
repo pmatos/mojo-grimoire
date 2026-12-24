@@ -46,8 +46,9 @@ apart, which moves what `var a = part` would copy.
 
    Then the same is done with the tests that are left to them. A case with
    no test left, or whose next test looks at another part, ends the group,
-   and what was known is forgotten after it. A test by `==`, by `|`, by a
-   list or under `as` is never shared.
+   and what was known is forgotten after it. A test by `|`, by a list or
+   under `as` is never shared. `== 1` counts as the literal `1`, and no other
+   test by `==` is shared, such as `== (1 + 1)` or `== E.a`.
 
    This changes no answer. It decides which code can follow a test, and so
    when a variable that a later case uses dies (point 8). After
@@ -131,7 +132,9 @@ apart, which moves what `var a = part` would copy.
    - A subject and names that die together die in the reverse order of
      their creation, the names first (`us_del_order_*`, `w_*`, `u_*`).
    - A case that can never run, as point 5 or coverage tells, uses nothing
-     (`ra_*`).
+     (`ra_*`). It never runs either when the cases before it, without an `if`,
+     cover each combination that it may match. Its tests are still made when
+     it only repeats a literal.
    - **The order of errors.** The subject comes first. Then the patterns and
      conditions of all cases are checked, in the order of the text, and only
      then the bodies, those of cases that never run included (`z_two_err_*`).
@@ -158,7 +161,8 @@ record, and those with a draft report are listed on #177:
   ([record](../../../docs/conformance/compiler-bugs/issue-1810-covered-case.json)):
   the program traps. A newer nightly fixes this.
 - A list pattern in a `for`, which crashes the compiler at `-O0`:
-  `modular/modular#7958`.
+  `modular/modular#7958`. A list pattern with a `*` in a `guard case` crashes
+  it at both levels: `modular/modular#7960`.
 
 ## Tested by prediction
 
@@ -194,6 +198,12 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 `UM` unions with `one(T)`, `two(T, T)` and `nil()`.
 
 - `trace_*`, `mc_*`: matching, owned subjects, conditions.
+- `ln_*`: cases, guards and their `else` on lines of their own. The layouts that
+  are rejected while parsing are in `tests/parse/pattern.cases.json`.
+- `mix_*`: a match beside a `with`, a dictionary, a pointer, a getter, a
+  comprehension, a C function, a vector, a file or a path, a set, a default
+  value, a chained comparison, a loop with an `else`, code of compile time, or an
+  error that passes them.
 - `rs_*`: changes and moves of the subject, and references; `sb_*`: other
   subjects, and names; `ub_*`: unions as values, and what binding uses;
   `us_*`, `up_*`, `uc_*`, `pk_*`, `od_*`: uses and the order of deaths.
@@ -203,13 +213,31 @@ can only be moved, `X` is copied only by `.copy()`, and `Q` prints its `==`.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: the rule explains each result of the
-four folders, recorded at both of the suite's compiler settings. The model
-has no `match`, `enum` or `union`, and is behind on 1,323 of the 1,334
-probes, each in the `behind.json` of its folder. The other 11 use none of
-them: `sm_plain_*`, `ds_tuple`, `ds_for_tuple`, `mvb_ctrl_*` and
-`uu_ctrl_*`.
+Steps 1 to 4 of the loop are done. The rule explains each result of the four
+folders, 1,558 probes recorded at both of the suite's compiler settings. The
+model follows it ([decisions](../../../docs/decisions/semantics-pattern-matching.md))
+and agrees with all but the 61 in the folders' `behind.json`:
 
-Step 4 is the model's change. It needs a class, or a ruling, for the errors
-listed in [match-patterns](../match-patterns/README.md#errors-with-no-class-yet)
-and [enums](../enums/README.md#errors-with-no-class-yet).
+- Forms that other features bring: types with cases that have parameters, and
+  `comptime match` (`en_generic`, `un_generic*`, `cm_*`), a list or struct
+  pattern left of an assignment (`ds_*`), an `enum` as the key of a
+  dictionary (`en_dict_key`), the type `NoneType` written out (`x_none*`,
+  `y_bnone`), a tuple that holds a pointer (`mix_ptr_field_union`), and a set
+  where an optional one is expected, which the model accepts (`mix_set_opt`).
+- A literal that is compared by a program's own `__eq__` (`trace_lit_eq`,
+  `li_user_lit`).
+- A type or a case used as a value (`sb_type`, `un_nocall`, `ub_fnvalue`).
+- A field moved out of a variable as the subject (`sb_field_xfer*`).
+- The order of effects and errors: an element of a list type of a program's
+  own is taken when its test is reached, and by the model after the tests
+  (`li_custom`), and which of two errors comes first (`z_two_err_guard_pat`,
+  `z_two_err_or`).
+- A name for the slice after `*` can be assigned as a whole in the model
+  (`rest_assign`).
+- Two layouts: the `if` of a case on the next line at the column of its `case`
+  (`ln_if_line_same`), and a later `case` less deep than the first but deeper
+  than its `match` (`ln_shallower_case`).
+
+The random programs of the predictors were also run by the model: 12,000
+that match values and 16,000 that call `__eq__`. It printed what the
+predictor said for all but one and those that meet a bug above.

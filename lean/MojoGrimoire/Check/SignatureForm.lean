@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Check.Errors
 
 /-!
@@ -33,9 +34,10 @@ structure Signature where
 def Signature.allParams (sig : Signature) : List Param :=
   sig.self.toList ++ sig.params
 
-/-- Whether a value of type `t` is a view (#1225). -/
+/-- Whether a value of type `t` is a view (#1225), or a list of views of a
+text, which holds references to the same place as each of them (#1820). -/
 def isView : Ty → Bool
-  | .listIter _ (.view _) => true
+  | .listIter _ (.view _) | .list (.listIter (.struct "$text") (.view _)) => true
   | _ => false
 
 /-- The parameter `prm` as the caller of `fd` meets it: a view whose origin
@@ -57,5 +59,14 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   match result with
   | some out => ⟨self, ps, out.ty, none, false⟩
   | none => ⟨self, ps, fd.result, fd.origin, false⟩
+
+/-- The error that a program with the fault is rejected for. -/
+def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
+  | .pattern what => .invalidPattern what
+  | .member t x => .unknownAttribute t x
+  | .value x => .valueAsType x
+  | .type x => .invalidType (.struct x)
+  | .untyped => .caseWithoutType
+  | .unreferable => .escapingReference "ref"
 
 end MojoGrimoire.Check

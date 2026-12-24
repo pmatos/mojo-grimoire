@@ -22,5 +22,5 @@
 {"name": "dt_string_body", "statements": ["def main():\n    print(1)\n    \"\"\"D.\"\"\"\n    \"x\"\n    print(2)"], "outcome": "finished", "stdout": ["1", "2"]},
 {"name": "dt_fun_second_same", "statements": ["def main():\n    \"\"\"D.\"\"\"\n    \"x\"\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
 {"name": "dt_fun_adj", "statements": ["def main():\n    \"\"\"D.\"\"\" \"x\"\n    print(1)"], "outcome": "finished", "stdout": ["1"]},
-{"name": "dt_fun_dot_next_same", "statements": ["def main():\n    \"D.\"\n    .upper()\n    print(1)"], "outcome": "rejected", "diagnostic": "cannot resolve inferred member without a contextual type"}
+{"name": "dt_fun_dot_next_same", "statements": ["def main():\n    \"D.\"\n    .upper()\n    print(1)"], "outcome": "rejected", "class": "caseWithoutType", "diagnostic": "cannot resolve inferred member without a contextual type"}
 ]}

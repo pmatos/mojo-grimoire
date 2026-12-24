@@ -1,0 +1,17 @@
+{"template": "mixed_main.template", "cases": [
+{"name": "df_call_default", "statements": ["var s = String()\nP(1, \"a\").write_to(s)\nP(1, \"a\").write_repr_to(s)\nQ(1).write_repr_to(s)\nprint(s)"], "outcome": "finished", "stdout": ["P(x=1, s=a)P(x=Int(1), s='a')Q(n=Int(1))"]},
+{"name": "fm_error", "statements": ["var er = Error(Q(3))\nprint(er)"], "outcome": "finished", "stdout": ["<3>"]},
+{"name": "fm_error2", "statements": ["try:\n    raise Error(\"a\", Q(3), 5)\nexcept ex:\n    print(ex)"], "outcome": "finished", "stdout": ["a<3>5"]},
+{"name": "fm_format", "statements": ["print(\"{} {} {}\".format(Q(1), R(2), P(3, \"z\")))\nprint(\"{!r} {!r} {!r}\".format(Q(1), R(2), P(3, \"z\")))\nprint(\"{!s} {0}\".format(Q(1)) if False else \"\")"], "outcome": "finished", "stdout": ["<1> r2 P(x=3, s=z)", "Q(n=Int(1)) R!2 P(x=Int(3), s='z')", ""]},
+{"name": "fm_format2", "statements": ["print(\"{0} {1!r} {0!s}\".format(Q(1), R(2)))"], "outcome": "finished", "stdout": ["<1> R!2 <1>"]},
+{"name": "fm_format_raise", "statements": ["print(\"{} {}\".format(Q(1)))"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "function instantiation failed: constraint failed: Automatic indexing require more args in *args"},
+{"name": "fm_format_str", "statements": ["var f = String(\"{} {!r}\")\nprint(f.format(R(1), R(2)))"], "outcome": "finished", "stdout": ["r1 R!2"]},
+{"name": "fm_join", "statements": ["print(\", \".join([Q(1), Q(2)]))\nprint(String(\"-\").join([R(1)]))\nprint(\"+\".join(Q(1), R(2), 3))"], "outcome": "rejected", "class": "arityMismatch", "diagnostic": "invalid call to 'join': unexpected argument"},
+{"name": "fm_print_sep", "statements": ["print(Q(1), Q(2), sep=String(Q(9)), end=\".\\n\")"], "outcome": "finished", "stdout": ["<1><9><2>."]},
+{"name": "ps_buf", "statements": ["var b = Buf()\nb.write(T(1), T(2))\nprint(\"--\")\nb.write(T(3))"], "outcome": "finished", "stdout": ["new 1", "new 2", "write 1", "write 2", "del 2", "del 1", "--", "new 3", "write 3", "del 3"]},
+{"name": "rq_kw_default_name", "statements": ["var s = String()\nP(1, \"a\").write_to(writer=s)\nprint(s)"], "outcome": "finished", "stdout": ["P(x=1, s=a)"]},
+{"name": "xb_format_default", "statements": ["print(\"{} {!r}\".format(P(1, \"a\"), P(1, \"a\")))"], "outcome": "finished", "stdout": ["P(x=1, s=a) P(x=Int(1), s='a')"]},
+{"name": "xb_format_list", "statements": ["print(\"{} {!r}\".format([Q(1)], [R(1)]))\nprint(\"{} {!r}\".format(Optional(R(1)), (R(1), 2)))"], "outcome": "finished", "stdout": ["[<1>] Array[R, 1]([R!1])", "r1 Tuple[R, SIMD[DType.int, 1]](R!1, Int(2))"]},
+{"name": "xb_string_of_dict", "statements": ["var d = {1: R(1), 2: R(2)}\nvar s = String(d)\ns.write(d, d)\nprint(s)"], "outcome": "finished", "stdout": ["{1: r1, 2: r2}{1: r1, 2: r2}{1: r1, 2: r2}"]},
+{"name": "xb_write_none", "statements": ["var s = String()\ns.write(None)\nvar b = Buf()\nb.write(None)\nprint(s, b.s)"], "outcome": "rejected", "class": "noMatchingMethod", "diagnostic": "no matching method in call to 'write'"}
+]}

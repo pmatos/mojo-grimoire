@@ -153,6 +153,10 @@ def signature? (p : Program) (key : Name) : Option CtSig :=
   p.signatures.lookup key <|>
     (p.generics.lookup key).map fun tps => { params := tps.map fun (t, bs) => { name := t, bounds := bs } }
 
+/-- The markers of the methods of the traits of the program `p`. -/
+def traitMethodMarkers (p : Program) : List (Name × Markers) :=
+  p.markers.filter fun (key, _) => p.structs.any fun sd => sd.trait && key.startsWith (sd.name ++ ".")
+
 /-- The error of a value that no constant may use. -/
 def dynamicError (x : Name) : CheckError := .valueAsType x
 
