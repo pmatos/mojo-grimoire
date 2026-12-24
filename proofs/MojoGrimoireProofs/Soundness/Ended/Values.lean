@@ -50,7 +50,7 @@ theorem detCopied (v : Value) (prog : Program) [NoCopies prog] {f : Nat → Nat}
 instance {q : Program} [no : NoCopies q] : NoCopies (Elab.stripProgram q) where
   none := by
     have := no.none
-    simp only [ownsInits, Elab.stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, ite_true] at this ⊢
+    simp only [ownsInits, declaresInit, Elab.stripProgram, List.any_map, List.any_eq_false, Function.comp_apply, ite_true] at this ⊢
     intro sd hsd
     have none := this sd hsd
     simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none, StructDecl.copyInit,
