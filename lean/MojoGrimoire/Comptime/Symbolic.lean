@@ -149,7 +149,6 @@ def declared (r : Reader) : M Program := do
         fields := fields ++ twice, methods := ← methodStubs sd i false, init := none, deinit := sd.deinit.map fun _ => stubBody, replacedInits := [] }
   for (sd, i) in source.structs.zipIdx do
     unless sd.trait do
-      let names := [("Self", Meaning.type (.struct sd.name))]
       let ms := (structs[i]?).getD []
       let inits ← withInits r sd ((← get).out.structs.getD i sd) (((owns[i]?).map (·.2.2)).getD [])
       let methods ← methodStubs sd i true
