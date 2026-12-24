@@ -3,9 +3,12 @@
 ```
 def main():
     var a = [1, 2]
-    print(a.length)
+    var b: a.T = 3
+    var c: a.device_type = [b, 4]
+    print(c[0], a.length)
 ```
 
-The compiler prints `2`. The specification still rejects `length`, `type`
-and `device_type` as unknown attributes of an array
+The compiler prints `3 2`. The specification gives an array its `length`,
+and still rejects the types that it holds, such as `T`, the type of its
+elements, and `device_type`
 ([#982](https://github.com/pmatos/mojo-grimoire/issues/982)).
