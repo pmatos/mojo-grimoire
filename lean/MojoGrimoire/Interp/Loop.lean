@@ -48,10 +48,29 @@ def iterate {α : Type} (act : EvalM α) : EvalM Bool := do
 `break` left the body; otherwise the loop ends in `env`. It is compiled into
 the loop itself, so that the next test takes the place of this one on the
 native stack, and a loop of any length runs. -/
-@[inline] def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := do
-  if ← asBool (← test) then
-    if ← iterate body then next else pure env
-  else pure env
+@[inline] def loopTest (env : Env) (test : EvalM Value) (body next : EvalM Env) : EvalM Env := fun m =>
+  let round : EvalM Bool := do if ← asBool (← test) then iterate body else pure false
+  match round m with
+  | .done again m => if again then next m else .done env m
+  | .stopped e m => .stopped e m
+  | .paused m rest => (Part.paused m rest).bind fun again => if again then next else pure env
+
+/-- One test of a loop, as the steps that it does in turn. -/
+theorem loopTest_eq (env : Env) (test : EvalM Value) (body next : EvalM Env) :
+    loopTest env test body next = (do
+      if ← asBool (← test) then
+        if ← iterate body then next else pure env
+      else pure env) := by
+  have round : loopTest env test body next = (do
+      let again ← (do if ← asBool (← test) then iterate body else pure false)
+      if again then next else pure env) := by
+    funext m
+    simp only [loopTest, bind, Pausing.bind]
+    split <;> simp_all <;> split <;> rfl
+  rw [round]
+  simp only [bind_assoc]
+  congr 1; funext v; congr 1; funext go
+  cases go <;> simp
 
 /-- Enter a protected scope. The sentinel separates the locals a
 transfer leaves behind from the bindings the next clause can still see.

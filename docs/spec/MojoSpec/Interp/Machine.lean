@@ -69,6 +69,8 @@ If evaluation reaches a value outside the subset, `outside` carries
 the reason and evaluation stops with the output so far.
 An ownership or type error stops the run with `stuck` and a description.
 Reading a location after its value was moved out is an ownership error.
+A program that uses an address where there is no value stops with `noValueAt`.
+`exit(c)` stops the run with its code $`c`, which no handler catches.
 A call gives back a value, or a reference when its function has an origin.
 A `return` carries it to the call, and a returned value narrows its integer
 literals to their type. A `break` or a `continue` carries which it is to
@@ -132,11 +134,19 @@ Adding and writing change the store in place, so a run that adds $`n`
 locations takes time linear in $`n`. `emit` adds a printed line.
 :::
 
+:::readable MojoGrimoire.Interp.noteArray MojoGrimoire.Interp.allocAs MojoGrimoire.Interp.inMemory MojoGrimoire.Interp.goneAt
+*Definition: locations with an address.* A location that holds a list or an array remembers
+the type of its elements, which gives them their size. A pointer that was made
+of an address can lead to a location whose value is gone. A read there stops the
+program with `noValueAt`. A read of memory from `alloc` that holds no value
+stops the program too.
+:::
+
 :::readable MojoGrimoire.Interp.outResult MojoGrimoire.Interp.outResult_none
 *Definition: the result of an `out` parameter.* A call of a function or
 of a method with an `out` parameter other than `self` returns the value
-that the binding of that parameter holds once the body is done: the
-location the caller passed. A function without one returns what its body
+that the binding of that parameter holds once the body is done, which moves
+out of it. A function without one returns what its body
 returns.
 :::
 
@@ -196,7 +206,7 @@ MojoGrimoire.Interp.Binding 7813640023825317684
 
 MojoGrimoire.Interp.Env 1085648136421704798
 
-MojoGrimoire.Interp.RunError 8528747309887504325
+MojoGrimoire.Interp.RunError 5334069288022902668
 
 MojoGrimoire.Interp.Result 16336357655891057598
 
@@ -204,7 +214,7 @@ MojoGrimoire.Interp.Result.narrow 16811214166660982950
 
 MojoGrimoire.Interp.Signal 6066199510551655387
 
-MojoGrimoire.Interp.Machine 189671320112152337
+MojoGrimoire.Interp.Machine 16787142309571963303
 
 MojoGrimoire.Interp.EvalM 13063557343857447754
 
@@ -214,7 +224,7 @@ MojoGrimoire.Interp.stuck 9711754628633658391
 
 MojoGrimoire.Interp.take 12202285743087399835
 
-MojoGrimoire.Interp.destroyRef 10362519559408249407
+MojoGrimoire.Interp.destroyRef 14317075027503483088
 
 MojoGrimoire.Interp.nested 5144075156208119610
 

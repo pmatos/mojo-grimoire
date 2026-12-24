@@ -39,14 +39,22 @@ a setter.
   subscripts of values; `we_*`, `wf_*`, `wh_*` and `wi_*` unpacking; `wg_*`
   tuple literals that read such parts; `wj_*` a late getter in an index; and
   `wx_*` random programs; `wk_*` stores into a subscript of a subscript.
+- `wl_*`: list literals with a part of a late subscript and a whole one. Those
+  of `writes_12` are stored in a late subscript. In `literals.template` the end
+  of the name says where the literal stands: `_var` an annotated variable,
+  `_arr` one without a type, `_arg` and `_own` an argument, `_fld` a field and
+  `_nst` another literal.
+- `wv_*` and `wt_*`: a getter and a setter that take the index as a `var`
+  parameter (`consumed.template`), and the types of index for which that
+  matters (`consumed_types.template`).
 - `d_*`: members of the elements of a dictionary, with `Int`, `UInt32` and
   `String` keys (`dictionaries.template`).
 - `i198_*`: the examples of #198, folded into the feature.
 
 ## Status
 
-The model agrees with 705 of the 745 probes, and `behind.json` lists the
-other 41. It reads and changes a part of a late subscript as rules 4 and 5
+The model agrees with 817 of the 859 probes, and `behind.json` lists the
+other 42. It reads and changes a part of a late subscript as rules 4 and 5
 say. The others wait for more of the language: subscripts with several
 indices as places, static methods called through a value, `-> ref [self.f]`,
 and a part moved out with `^`. A few are rare forms of rule 5: a pattern that
