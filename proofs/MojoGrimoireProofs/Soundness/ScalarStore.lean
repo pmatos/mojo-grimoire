@@ -126,20 +126,21 @@ theorem ScalarFrame.writeVar {prog store vars env} (frame : ScalarFrame prog sto
 /-- Root inspection permits an allocated slot to be blank. -/
 theorem inspectRoot {m : Machine} {loc w} (slot : m.store[loc]? = some w) :
     ReadOnly (inspectRef ⟨loc, []⟩) m w := by
-  intro depth
-  left
-  have state : (get : EvalM Machine) {m with depth, deferred := []} = (.ok {m with depth, deferred := []}, {m with depth, deferred := []}) := rfl
-  simp [inspectRef, bind, ExceptT.bind, StateT.bind, state, ExceptT.bindCont, slot]
+  refine ReadOnly.ofStep fun depth => ?_
+  unfold inspectRef
+  rw [runStepBind, runStepGet]
+  simp only [slot]
   rfl
 
 /-- Writing an allocated root gives precisely the store used by frame preservation. -/
 theorem writeRoot {m : Machine} {loc old} (slot : m.store[loc]? = some old) (w : Value) :
     Executes (writeRef ⟨loc, []⟩ w) m (fun _ store => store = m.store.set! loc w) := by
   intro depth writable
+  rw [runLift]
   unfold writeRef
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [show m.book.readOnly = [] from writable, List.contains_nil, Bool.false_eq_true, ite_false]
-  rw [runReadBind, runGet]
+  rw [runStepBind, runStepGet]
   simp only [slot]
   exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
@@ -147,7 +148,7 @@ theorem writeRoot {m : Machine} {loc old} (slot : m.store[loc]? = some old) (w :
 theorem putBackRoot {m : Machine} {loc : Nat} {t : Ty} {w : Value} (slot : m.store[loc]? = some w)
     (typed : ScalarValue t w) :
     Executes (do writeRef ⟨loc, []⟩ (← take ⟨loc, []⟩)) m (fun _ store => store = m.store) := by
-  simp only [take, bind_assoc, pure_bind]
+  simp only [take, lift_bind, lift_pure, bind_assoc, pure_bind]
   apply (readRoot slot typed).bindExec
   apply (writeRoot slot w.blank).bind
   intro _ gone cleared

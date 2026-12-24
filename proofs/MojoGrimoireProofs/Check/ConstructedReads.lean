@@ -88,9 +88,7 @@ theorem shownSteps_readonly (prog : Program) (view : Bool) (x : Name) : (e : Exp
     ReadOnly (shownSteps prog view x e)
   | .method p _ _ => by
     rw [shownSteps]
-    split
-    · exact readonly_try ((type_readonly prog p).bind fun _ => Preserves.pure _) fun _ => Preserves.pure _
-    · exact Preserves.pure _
+    split <;> exact readonly_try ((type_readonly prog p).bind fun _ => Preserves.pure _) fun _ => Preserves.pure _
   | .call f args => by
     have inner := fun os ps => argSteps_readonly prog view x os ps args
     rw [shownSteps]

@@ -42,25 +42,28 @@ theorem InOrder.runs {α : Type} {act : α → EvalM Unit} :
     rw [List.forM]
     exact RunsAs.bind h fun _ _ rest => rest.runs
 
-/-- One destruction of the place `r`, which holds `w`, when `w` holds
+/-- One destruction of the place `r`, which is no list's and no array's and
+holds `w`, when `w` holds
 something or the destruction is unconditional: the place is left holding
 what is left of `w` once it is taken (`Value.blank`), and `w` is destroyed
 from that machine, which printed nothing more. -/
 theorem destroyRefOrder {destroy : Value → EvalM Unit} {m : Machine} {r : Ref} {v v' w : Value}
     {ifPresent : Bool} {post : Unit → Machine → Prop} (slot : m.store[r.loc]? = some v)
     (part : v.part r.path = some w) (set : v.put r.path w.blank = some v')
-    (runs : ifPresent = false ∨ w.empty = false)
+    (runs : ifPresent = false ∨ w.empty = false) (unnoted : m.book.arrays[r.loc]? = none)
     (next : RunsAs (destroy w) {m with store := m.store.set! r.loc v'} post) :
     RunsAs (destroyRef r destroy ifPresent) m post := by
   have plain : r.throughBytes = false := Value.part_plain part
   have skip : ((ifPresent || r.throughBytes) && w.empty) = false := by rcases runs with h | h <;> simp [h, plain]
   unfold destroyRef
-  refine ReadOnly.bindRuns (a := w) (fun depth => .inl (inspectRun (m := {m with depth, deferred := []}) (by
-    simp [partAt, slot, part]))) ?_
+  refine ReadOnly.bindRuns (a := w) (.ofStep fun depth => inspectRun (m := {m with depth, deferred := []}) (by
+    simp [partAt, slot, part])) ?_
   simp only [skip, Bool.false_eq_true, ite_false]
+  refine ReadOnly.bindRuns (a := false) (.ofStep fun depth => keepsBytes_unnoted (m := {m with depth, deferred := []}) unnoted w) ?_
+  simp only [Bool.false_eq_true, ite_false]
   refine RunsAs.bind (q := fun _ s => s = {m with store := m.store.set! r.loc v'}) ?_ fun _ _ eq => eq ▸ next
   intro depth writable
-  rw [writeRun (m := {m with depth, deferred := []}) slot set writable]
+  rw [runLift, writeRun (m := {m with depth, deferred := []}) slot set writable]
   exact ⟨⟨rfl, rfl, writable⟩, rfl⟩
 
 /-- A conditional destruction of a place that holds nothing destroys
@@ -71,21 +74,23 @@ theorem destroyRef_skip {destroy : Value → EvalM Unit} {m : Machine} {r : Ref}
   intro depth
   left
   unfold destroyRef
-  rw [runReadBind, inspectRun (m := {m with depth, deferred := []}) part]
+  rw [runReadBind, runLift, inspectRun (m := {m with depth, deferred := []}) part]
   simp only [empty, Bool.true_or, Bool.and_self, ite_true]
   rfl
 
 /-- One drop of an operation: the place `p` is located, and the value it
 holds is taken out and destroyed. -/
 def dropPlace (prog : Program) (fuel : Nat) (env : Env) (p : Place) : EvalM Unit := do
-  destroyRef (← placeRef prog fuel env p) (destroy prog fuel)
+  let r ← placeRef prog fuel env p
+  unless ← nothingAt prog r do destroyRef r (destroy prog fuel)
 
 /-- A drop of a place located with no change destroys what the place
 holds, from the machine it starts from. -/
 theorem dropPlace_located {prog : Program} {fuel : Nat} {env : Env} {p : Place} {r : Ref} {m : Machine}
     {post : Unit → Machine → Prop} (located : ReadOnly (placeRef prog fuel env p) m r)
+    {w : Value} (only : FieldsOnly r.path) (part : partAt m.store r = some w)
     (next : RunsAs (destroyRef r (destroy prog fuel)) m post) : RunsAs (dropPlace prog fuel env p) m post :=
-  located.bindRuns next
+  located.bindRuns ((nothingAt_fields only part).bindRuns next)
 
 /-- The order of an operation's drops: the places are destroyed in the
 order of their list, each from the machine that the one before it

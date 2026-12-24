@@ -33,7 +33,9 @@ their slices `xs[a:b]` (#2046), as values, arguments, `Span` variables and
 parameters and in loops, with elements read, assigned, filled and reversed
 through them, and `extend`; in half of them, `min`, `max`, `abs`, `divmod`,
 `pow`, `any`, `all`, `swap`, `sort` and loops over `reversed`, `enumerate` and
-`zip`; in half of them, list comprehensions with a pattern and a test; `for` loops over ranges,
+`zip`; in half of them, list comprehensions with a pattern and a test; in half of
+them, one or two types `Dict[K, V]`, with literals, entries read, stored,
+tested with `in` and taken out, joins, loops and comprehensions; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
 loop (#1866); in half of the programs, one or two types `Optional[T]`
@@ -132,6 +134,8 @@ defined:
 - a function of the library or an iterator takes only the arguments on which
   the model has caught up: the module `MojoGrimoireGen.Full.Functions` names
   what is left out, with the probes that show it;
+- a key that a dictionary may lack is read only where an error may be raised,
+  and the other gaps are named in `MojoGrimoireGen.Full.Dicts`;
 - the arguments by keyword of a library function keep the order of its
   parameters, since the model leaves another order outside the subset where
   they have effects (`MojoGrimoireGen.Full.Keywords`);

@@ -33,6 +33,7 @@ theorem Good.push (g : Good s S) {v V : Value} (p : isStruct v = false → Plain
 theorem detTake {r : Ref} (path : r.path = []) (cell : S.store[r.loc]? = some v) (f : Flat v) :
     Sure T (take r) S v { S with store := S.store.set! r.loc .uninit } := by
   unfold take
+  simp only [lift_bind, lift_pure]
   refine (detRead path cell f true).bind ((detWrite path cell _).bind ?_)
   rw [f.blank]
   exact .pure

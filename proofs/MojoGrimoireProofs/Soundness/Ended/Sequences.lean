@@ -166,7 +166,7 @@ theorem Sim.ownedLeft {x : EvalM Value} {y : Nat → EvalM β} {Q : Post Value �
   | hard k h => cases state; cases r' <;> cases is; exact .hard k h
 
 theorem loadOperand_loc {prog : Program} [NoCopies prog] (n : Nat) (r : Ref) :
-    loadOperand prog (n + 1) env (.loc r) = nested 1 (readRef r >>= ownMemory) := by
+    loadOperand prog (n + 1) env (.loc r) = nested 1 ((readRef r : EvalM Value) >>= ownMemory) := by
   simp only [loadOperand, copied_own]
 
 /-- An operand is read alike in both runs. -/
@@ -196,7 +196,7 @@ theorem simReadOf {q' : Program} [NoCopies q'] {l : Option Late} {o O : Operand}
 
 /-- The operand `o` read, where the value of a place is copied. -/
 def readOwn (load : Operand → EvalM Value) : Operand → EvalM Value
-  | .loc r => readRef r >>= ownMemory
+  | .loc r => (readRef r : EvalM Value) >>= ownMemory
   | o => load o
 
 /-- An operand is copied alike in both runs. -/

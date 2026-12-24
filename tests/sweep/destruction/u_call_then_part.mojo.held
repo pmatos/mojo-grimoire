@@ -1,0 +1,28 @@
+@fieldwise_init
+struct A(Movable):
+    var n: Int
+
+    def __deinit__(deinit self):
+        print("del A", self.n)
+
+
+@fieldwise_init
+struct B(Movable):
+    var n: Int
+    var a: A
+
+
+def g(n: Int) -> Int:
+    return n + 1
+
+
+# A call reads one part of `u` for the last time and a later argument
+# another one, and then `u` is replaced whole, and a part of it. The compiler
+# destroys the old `u` after the `print`. The model destroys `u.a` right after
+# the call, gets stuck, and rejects the elaboration as `uninitializedUse`.
+def main():
+    var u = B(1, A(2))
+    print(g(u.a.n), u.n)
+    u = B(3, A(4))
+    u.a = A(5)
+    print("end")

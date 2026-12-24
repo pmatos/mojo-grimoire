@@ -91,7 +91,7 @@ theorem WholeValue.writeField {prior : Array Value} (before : WholeValue prog (.
   obtain ⟨old, read, full⟩ := before.part declared
   have part : partAt prior r = some old := by simp [partAt, r, slot, Value.part_append, get, read]
   have result := (writePart (m := start) part (only.append (.map path)) (by rintro rfl; cases full.initialized) w) 0 rfl
-  rw [run {start with depth := 0, deferred := []} rfl rfl] at result
+  rw [runLift, run {start with depth := 0, deferred := []} rfl rfl] at result
   have now : store[base.loc]? = some cell := by simp [store, partAt_lt held]
   have borrow : partAt store base = some next := by simp [partAt, now, get_set _ _ only replace]
   refine ⟨store, only, ⟨t, declared, whole⟩, run, result.2.1, ⟨v, next, held, set, borrow, typed⟩, ?_, result.2.2⟩
@@ -163,8 +163,11 @@ theorem assignWholePart {env : Env} {x : Name} {p : Place} {e : Expr} {fuel : Na
     apply (inspectPart (m := mid) (r := ⟨base.loc, base.path ++ steps⟩) slot get).bindExec
     apply (write mid rfl).bind
     intro _ state post
+    rw [← bind_assoc]
+    refine Executes.bind (q := fun _ store => store = state.store) (Executes.unlessKeptOver (fun _ => rfl) ?_)
+      fun _ _ same => Executes.pure ⟨rfl, same ▸ post⟩
     simp only [full.notEmpty]
-    exact (destroyWhole noDeinit full k state).bindExec (Executes.pure ⟨rfl, post⟩)
+    exact (destroyWhole noDeinit full k state).executes.weaken fun _ _ h => h.2
 
 /-- Assigning through a borrowed struct uses the part left by the
 right-hand side. Its postcondition `Q` is available alongside the effect
@@ -190,7 +193,7 @@ theorem assignStructField {env : Env} {x : Name} {p : Place} {e : Expr} {fuel : 
   refine ⟨⟨old, by simp [partAt, slot, Value.part_append, get, part], full⟩, ?_⟩
   obtain ⟨store, effect⟩ := before.writeField ok root only held declared whole.narrow
   intro s same k writable
-  rw [effect.run {s with depth := k, deferred := []} same writable]
+  rw [runLift, effect.run {s with depth := k, deferred := []} same writable]
   exact ⟨⟨rfl, rfl, writable⟩, w, mid, post, effect⟩
 
 end MojoGrimoire.Soundness

@@ -194,9 +194,16 @@ theorem plainName_external {f : Name} (h : plainName f = true) :
     · rfl
   have number : numberCall? f = none := by
     simp only [numberCall?, marked (p := "$number$") (by decide +kernel)]; rfl
+  have foreign : foreignSig f = none := by
+    simp only [foreignSig, beq_eq_false_iff_ne.mpr (other (g := literalForeign) (by decide +kernel)),
+      beq_eq_false_iff_ne.mpr (other (g := foreignLength) (by decide +kernel)),
+      beq_eq_false_iff_ne.mpr (other (g := foreignString) (by decide +kernel)),
+      beq_eq_false_iff_ne.mpr (other (g := foreignRepr) (by decide +kernel)),
+      beq_eq_false_iff_ne.mpr (other (g := foreignSame) (by decide +kernel)), Bool.or_self, Bool.false_eq_true, ite_false]
+    split <;> first | exact absurd dollar (by decide +kernel) | rfl
   have input : inputSig f = none := by
     unfold inputSig
-    split <;> first | exact absurd dollar (by decide +kernel) | rfl
+    split <;> first | exact absurd dollar (by decide +kernel) | rfl | exact foreign
   have system : systemSig f = none := by
     simp only [systemSig, systemCall?, marked (p := "$system$") (by decide +kernel)]; rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, caseFault_unmarked dollar, turns⟩
@@ -248,7 +255,7 @@ theorem ordinary_of_plainName {f : Name} (h : plainName f = true) (free : f ∉ 
 
 /-- The functions of the standard library that a call finds with a signature
 of their own, when the program declares none of that name. -/
-def unfitNames : List Name := ["abs", "divmod", "swap", "chr", "hash"]
+def unfitNames : List Name := ["abs", "divmod", "swap", "chr", "hash", "dealloc"]
 
 /-- A plain name has a signature of its own only when it is one of
 `unfitNames`. -/
@@ -261,7 +268,8 @@ theorem unfitSig_plain {f : Name} (h : plainName f = true) (other : f ∉ unfitN
   · exact absurd rfl other.2.1
   · exact absurd rfl other.2.2.1
   · exact absurd rfl other.2.2.2.1
-  · exact absurd rfl other.2.2.2.2
+  · exact absurd rfl other.2.2.2.2.1
+  · exact absurd rfl other.2.2.2.2.2
   · simp [misfit]
 
 /-- A call of a plain name that names no struct finds the function that the
