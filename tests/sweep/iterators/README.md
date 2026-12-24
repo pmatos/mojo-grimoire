@@ -192,7 +192,8 @@ gives the steps of a loop (rules 2 to 4). Not modelled yet:
 - patterns that mix `var` or `ref` with plain names, `i, var x`;
 - a `lambda` as the function of `map` and `filter` (#937);
 - loops over a `Dict`, a `Set`, an `Optional` or a type with an iterator of
-  its own inside these functions, and `std.itertools`;
+  its own inside these functions, and `std.itertools`, whose rule is in
+  [itertools](../itertools/README.md);
 - the names of parameters other than `start` (#1740);
 - the moves that an owned array costs, and a list that dies before the body
   of a loop over it that names nothing (`mt_L_p`, `mt_rv_p`).
