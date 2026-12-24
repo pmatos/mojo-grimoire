@@ -134,8 +134,15 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
       exact Executes.pure True.intro
   simp only [runMain, runMainIn, Program.indexed_eq, found]
   have safe := (calls ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some {},
-    .ofStructs prog.structs prog.decorators⟩ rfl).run rfl rfl
-  generalize (callFun prog fuel fd []).run _ = result at *
+    .ofStructs prog.structs prog.decorators, {}⟩ rfl).run rfl ⟨rfl, rfl⟩
+  rw [runThreads_solo rfl rfl (by
+    revert safe
+    generalize (callFun prog fuel fd []).solo _ = result
+    rintro safe ended
+    obtain ⟨signal, m⟩ := result
+    cases ended
+    exact safe.1.elim)]
+  generalize (callFun prog fuel fd []).solo _ = result at *
   obtain ⟨signal, m⟩ := result
   cases signal with
   | ok => trivial
