@@ -74,7 +74,8 @@ not rejected runs as the rules of destruction say.
 *Rule: bodies that are not looked at again.* The body of a default method is
 looked at in its trait, where `self` has only what the trait gives, and not once
 more in each struct that takes it. The methods of the library's types end every
-such value, or cannot be called with one.
+such value, or cannot be called with one. A requirement of a trait has no body,
+so nothing dies in it.
 :::
 
 ```pins

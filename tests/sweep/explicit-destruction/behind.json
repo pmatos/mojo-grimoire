@@ -16,6 +16,7 @@
     "explicit-destruction/p_deinit_where_true": 2051,
     "explicit-destruction/p_deinit_where_true_field": 2051,
     "explicit-destruction/q_box_with": 2051,
-    "explicit-destruction/q_loop_infinite_borrowed": 2051
+    "explicit-destruction/q_loop_infinite_borrowed": 2051,
+    "explicit-destruction/y_nested_result": 2051
   }
 }

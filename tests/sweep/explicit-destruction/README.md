@@ -116,7 +116,15 @@ the value, by the rule of [destruction](../destruction/README.md).
    for each this comes before the check that it can be copied
    (`u_union_copy_*`).
 
-8. **Order of errors.** Errors of names and types, a missing `return` and
+8. **Closures and traits.** The body of a nested function follows the same
+   rule (`y_nested*`). A closure that captures such a value by `var` has a
+   field that cannot be destroyed (`y_capture_moved*`: `recursiveStruct`); by
+   reference, the value stays with the outer function (`y_capture_*`). A
+   requirement of a trait has no body, so its `var` parameter is not lost
+   (`y_closure_takes`, `z_require_*`), while a default method loses one that it
+   does not end, called or not (`z_default_*`).
+
+9. **Order of errors.** Errors of names and types, a missing `return` and
    exclusivity come first (`o_type_after`, `o_missing_return`, `o_excl`).
    In one function the uses of what holds no value follow
    (`o_lost_then_uninit`, `o_mut_param_lost_uninit`), then values lost, in

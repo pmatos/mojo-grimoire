@@ -323,9 +323,10 @@ def takenBodies (prog : Program) : List Name :=
 functions and methods end each value that must be destroyed by a call, or a
 call of them is an error, but for `deinit_with` with a function that only
 borrows the elements. A default that a struct takes from a trait is looked at
-in the trait alone (`takenBodies`). -/
+in the trait alone (`takenBodies`). A requirement of a trait has no body in
+which its parameters could die. -/
 def uncheckedEnds (prog : Program) : Name → Bool :=
-  let taken := takenBodies prog
+  let taken := takenBodies prog ++ prog.structs.flatMap fun sd => sd.required.map (methodCallee sd.name ·)
   fun w => w.startsWith "$" && !w.startsWith "$listEachRead" && !w.startsWith "$arrayEachRead" ||
     isAppliedName ((dotParts w).headD "") || taken.contains w
 
