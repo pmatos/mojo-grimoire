@@ -30,12 +30,16 @@ theorem stored_set {s : Array Value} {l : Nat} {w v : Value} (cell : s[l]? = som
 theorem Stored.again {s s' s'' : Array Value} {l : Nat} {v w : Value} (a : Stored s s' l v) (b : Stored s' s'' l w) : Stored s s'' l w :=
   ⟨b.size.trans a.size, b.new, fun k h => (b.rest k h).trans (a.rest k h)⟩
 
-theorem Stored.plain {s s' : Array Value} {l : Nat} {v : Value} (a : Stored s s' l v) (p : Plain v) (all : ∀ (k :
-    Nat) w, s[k]? = some w → Plain w)
-    (k : Nat) (w : Value) (e : s'[k]? = some w) : Plain w := by
+theorem Stored.plain {s s' : Array Value} {l : Nat} {v : Value} (a : Stored s s' l v) (p : isStruct v = false → Plain v)
+    (all : ∀ (k : Nat) w, s[k]? = some w → isStruct w = false → Plain w)
+    (k : Nat) (w : Value) (e : s'[k]? = some w) : isStruct w = false → Plain w := by
   by_cases is : k = l
   · subst is; rw [a.new] at e; cases e; exact p
   · exact all k w (a.rest k is ▸ e)
+
+/-- A cell that held no struct holds none after an assignment. -/
+theorem Stored.grown {s s' : Array Value} {l : Nat} {v : Value} (a : Stored s s' l v) (no : isStruct v = false) (old : Loose s l) :
+    Grown s s' := Grown.some (L := (· = l)) (fun k _ h => a.rest k h) fun _ e _ => by rw [e]; exact ⟨old, v, a.new, no⟩
 
 /-- A variable that holds a value holds one after an assignment. -/
 theorem set_full {x : Name} (k : h.full x = some true) : set x true h = h := by
@@ -48,8 +52,9 @@ theorem set_full {x : Name} (k : h.full x = some true) : set x true h = h := by
     split
     · rename_i e
       rw [e] at k
-      obtain ⟨c, l⟩ := c
-      cases k; rfl
+      obtain ⟨c, l, ps⟩ := c
+      cases ps <;> cases k
+      rfl
     · rename_i e
       rw [ite_eq_right e] at k
       rw [ih k]
@@ -59,11 +64,15 @@ theorem Moves.write {s S s' S' : Array Value} (sc : Scope s S h env) {x : Name} 
     (k : h.full x = some true) (kept : Kept v) (a : Stored s s' b.ref.loc v) (a' : Stored S S' b.ref.loc v) : Moves h h env s S s' S' := by
   obtain ⟨b', look', -, -, -, mem, hx⟩ := sc.lookup k
   cases look'.symm.trans look
-  have scope := (sc.set look hx true a.size (fun _ => ⟨v, kept, a.new, a'.new⟩) fun l ne hl => by
+  have other := kept.1.plain.other
+  have loose := sc.loose _ (held_sub sc _ (mem rfl))
+  have g := a.grown other loose.1
+  have g' := a'.grown other loose.2
+  have scope := (sc.set look hx (sc.owns k look) true g g' (fun _ => ⟨v, kept, a.new, a'.new⟩) fun l ne hl => by
     obtain ⟨w, kw, e, e'⟩ := sc.same l hl
     exact ⟨w, kw, (a.rest l ne).trans e, (a'.rest l ne).trans e'⟩).1
   rw [set_full k] at scope
-  exact ⟨scope, fun _ h => h, Nat.le_of_eq a.size.symm, Nat.le_of_eq a'.size.symm, fun l _ no => a.rest l fun e => no (e ▸ mem rfl),
+  exact ⟨scope, fun _ h => h, g, g', fun l _ no => a.rest l fun e => no (e ▸ mem rfl),
     fun l _ no => a'.rest l fun e => no (e ▸ mem rfl)⟩
 
 /-- Both runs write the same value to a variable that holds one. -/
@@ -79,7 +88,7 @@ theorem simWrite (g : Good s S) (sc : Scope s.store S.store h env) {x : Name} {b
   have e := congrArg St.store e
   simp only at e
   rw [e]
-  exact ⟨⟨g.output, g.system, a.size.trans (g.size.trans a'.size.symm), a.plain kept.1.plain g.left, a'.plain kept.1.plain g.right⟩,
+  exact ⟨⟨g.output, g.system, a.size.trans (g.size.trans a'.size.symm), a.plain (fun _ => kept.1.plain) g.left, a'.plain (fun _ => kept.1.plain) g.right⟩,
     .write sc look k kept a a', a.new, a'.new⟩
 
 end MojoGrimoire.Soundness.Ended
