@@ -56,8 +56,10 @@ def problems (seed : Nat) : List String :=
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
-  let failures := seeds.filterMap fun seed =>
-    match problems seed with
+  -- The seeds are checked side by side, since this is one of the longest tests.
+  let checks := seeds.map fun seed => Task.spawn fun _ => (seed, problems seed)
+  let failures := (checks.map Task.get).filterMap fun (seed, broken) =>
+    match broken with
     | [] => none
     | ps =>
       let text := ((runG Full.genProgram seed).map (·.print)).getD ""

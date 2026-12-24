@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.LibraryNames
-import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.CallShapes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Representation
@@ -33,7 +33,7 @@ structure PackDecl where
 
 /-- The name that calls of `d` have: that of the struct for an initializer. -/
 def PackDecl.called (d : PackDecl) : Name :=
-  if initName d.fd.name then d.owner.getD "" else baseName d.fd.name
+  if initName d.fd.name then d.owner.getD "" else baseName ((d.fd.name.splitOn keywordsMark).headD "")
 
 /-- The number of parameters before `*xs`. -/
 def PackDecl.before (d : PackDecl) : Nat :=
@@ -68,9 +68,6 @@ def packPlace : FunDecl :=
 def packIndex : FunDecl :=
   { name := "$index", params := [⟨.read, "idx", .int⟩], result := .int, body := [.ret (some (.place (.var "idx")))] }
 
-/-- The name of the function that the callee `f` names, without type arguments. -/
-def calledName (f : Name) : Name := (decodeInstance f).elim f (·.1)
-
 /-- What stands for `*e` in a call of `f` that cannot take it: no declaration
 fits when `f` has several, as every type has initializers. -/
 def misusedUnpack (prog : Program) (f : Name) (e : Expr) : Expr :=
@@ -92,8 +89,11 @@ def unpackIn (prog : Program) (ds : List PackDecl) (other : Expr) (f : Name) (ar
   | none => args
   | some i =>
     let place (es : List Expr) := es.countP fun e => (splitKeyword e).1.isNone
+    -- What the program does not declare is a variable, whose value is called.
+    let called := if prog.funs.any (baseName ·.name == calledName f) || (findStruct prog f).isSome ||
+      ds.any (·.called == calledName f) then calledName f else "__call__"
     let fits := ds.filter fun d =>
-      d.called == calledName f && d.takes (place (args.take i)) && place (args.drop (i + 1)) == 0
+      d.called == called && d.takes (place (args.take i)) && place (args.drop (i + 1)) == 0
     let given (e : Expr) : List Expr := if fits.isEmpty then [misusedUnpack prog (calledName f) e] else
       (fits.findSome? (spread · e)).getD [other]
     args.flatMap fun e => ((unpack? e).map given).getD [e]
@@ -112,6 +112,14 @@ structure Pack where
 /-- Whether an expression in the statements `body` names the variable `x`. -/
 def namedIn (x : Name) (body : List Stmt) : Bool :=
   Stmt.blockMapIn id (fun e => if (exprVars e).contains x then .bool false else e) body != body
+
+/-- The parameters of `ps` before the one that takes any number of arguments, whose
+values die unused in `body`, each named by a statement, the last first. A copy
+has them after those of `*xs` (`packFirst`), but they die after them. -/
+def unusedBefore (ps : List Param) (body : List Stmt) : List Stmt :=
+  let before := ps.takeWhile fun p => (packOf? p.name).isNone
+  let dies := fun p => p.conv == .owned && !(p.ty.isNum || p.ty == .bool) && !namedIn p.name body
+  (before.filter dies).reverse.map fun p => .discard (.place (.var p.name))
 
 /-- The name of `xs`. -/
 def Pack.name (b : Pack) : Name := bareName b.param.name

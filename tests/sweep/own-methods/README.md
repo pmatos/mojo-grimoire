@@ -159,12 +159,11 @@ Errors that have no class yet:
 
 ## In the model
 
-The model agrees with 208 of the 246 probes and [behind.json](behind.json)
-lists the other 38:
+The model agrees with 210 of the 246 probes and [behind.json](behind.json)
+lists the other 36:
 
 - a slice beside another index, `ContiguousSlice` and `StridedSlice`
-  (`gi_slice_*`), several indices of an attribute's value as a place
-  (`random_11`, `random_23`), and `a[] = v` by a setter (`la_empty_set`);
+  (`gi_slice_*`), and `a[] = v` by a setter (`la_empty_set`);
 - `op=` through several setters (`gi_set_ov`), or through a getter with parameters
   in brackets in a program with compile-time code (`ct_getter_in_place`);
 - a static special method called on a value (`ca_static`, `ga_static`), `*` in

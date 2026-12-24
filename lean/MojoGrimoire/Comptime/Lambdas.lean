@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Closures
+import MojoGrimoire.Comptime.Construct
 
 /-!
 Functions without a name (#937). A `lambda` that captures nothing is a plain
@@ -69,5 +70,22 @@ def withLambdas (callees : M (List (Name × List Param × CtSig))) (args : List 
     match filled.find? (·.2 == e) with
     | some (t, _) => x.elim (withTypes t e) (keywordArg · (withTypes t e))
     | none => a
+
+/-- The declarations that a call of `g` may run, as `withLambdas` takes them. -/
+def calleesOf (g : Name) : M (List (Name × List Param × CtSig)) := do
+  let source := (← get).source
+  match ← sourceStruct? g with
+  | some sd => pure ((initParams sd).map fun (key, ps) => (key, ps, (signature? source g).getD {}))
+  | none => do
+    pure ((← candidates g).zipIdx.map fun ((_, fd, sig), k) => (overloadName g k, fd.params, sig))
+
+/-- The methods named `m` that a call may run, as `withLambdas` takes them. -/
+def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
+  let source := (← get).source
+  pure <| source.structs.flatMap fun sd =>
+    ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
+      let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
+      let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
+      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
 
 end MojoGrimoire.Comptime

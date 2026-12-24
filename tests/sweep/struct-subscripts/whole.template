@@ -1,0 +1,291 @@
+# A whole subscript with one index or two beside other operands, whose order
+# shows (#1599).
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+    def bump(mut self, k: Int) -> Int:
+        print("bump", self.n, k)
+        self.n += k
+        return self.n
+
+    def get(self) -> Int:
+        print("get", self.n)
+        return self.n
+
+
+struct H(Copyable):
+    var t: T
+    var n: Int
+    var xs: List[Int]
+
+    def __init__(out self, n: Int):
+        self.t = T(n)
+        self.n = n
+        self.xs = [n, n + 1]
+
+
+struct Q(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> H:
+        print("qget", i)
+        return H(self.n + i)
+
+    def __setitem__(mut self, i: Int, v: H):
+        print("qset", i, v.n, v.t.n)
+        self.n = v.n
+
+
+struct M(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int, j: Int) -> H:
+        print("mget", i, j)
+        return H(self.n + 10 * i + j)
+
+    def __setitem__(mut self, i: Int, j: Int, v: H):
+        print("mset", i, j, v.n, v.t.n)
+        self.n = v.n
+
+
+struct G(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int, j: Int) -> H:
+        print("gget", i, j)
+        return H(self.n + 10 * i + j)
+
+
+struct K(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int, *, by: Int) -> H:
+        print("kget", i, by)
+        return H(self.n + 10 * i + by)
+
+    def __setitem__(mut self, i: Int, *, by: Int, v: H):
+        print("kset", i, by, v.n)
+        self.n = v.n
+
+
+struct D(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int, j: Int) -> Q:
+        print("dget", i, j)
+        return Q(self.n + 10 * i + j)
+
+    def __setitem__(mut self, i: Int, j: Int, v: Q):
+        print("dset", i, j, v.n)
+        self.n = v.n
+
+
+struct V(Movable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, a: T, var b: T) -> H:
+        print("vget", a.n, b.n)
+        return H(self.n)
+
+    def __setitem__(mut self, a: T, var b: T, v: H):
+        print("vset", a.n, b.n, v.n)
+        self.n = v.n
+
+
+def num(n: Int) -> Int:
+    print("num", n)
+    return n
+
+
+def mk(n: Int) -> T:
+    print("mk", n)
+    return T(n)
+
+
+def add(a: Int, b: Int) -> Int:
+    print("add", a, b)
+    return a + b
+
+
+def inc(mut a: Int, b: Int):
+    print("inc", a, b)
+    a += b
+
+
+def two(mut a: Int, mut b: Int):
+    print("two", a, b)
+    a += 1
+    b += 1
+
+
+def one(a: T, b: Int):
+    print("one", a.n, b)
+
+
+struct Va(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> H:
+        print("vget", i)
+        return H(self.n + i)
+
+
+struct In(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> Int:
+        print("iget", i)
+        return self.n + i
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("iset", i, v)
+        self.n = v
+
+
+struct Ja(Copyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        self.n = n
+
+    def __getitem__(self, i: Int) -> T:
+        print("jget", i)
+        return T(self.n + i)
+
+    def __setitem__(mut self, i: Int, v: T):
+        print("jset", i, v.n)
+        self.n = v.n
+
+
+struct Re(Copyable):
+    var h: H
+
+    def __init__(out self, n: Int):
+        self.h = H(n)
+
+    def __getitem__(ref self, i: Int) -> ref [self] H:
+        print("rget", i)
+        return self.h
+
+    def __setitem__(mut self, i: Int, var v: H):
+        print("rset", i, v.n)
+        self.h = v^
+
+
+struct Rm(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 0
+
+    def __getitem__(self, mut k: Int) -> Int:
+        k += 1
+        print("rmget", k)
+        return k
+
+    def __setitem__(mut self, mut k: Int, v: Int):
+        self.a = v
+
+
+struct S1(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 10
+
+    def __getitem__(self, i: Int) -> Int:
+        print("s1get", i)
+        return self.a
+
+    def __setitem__(mut self, i: Int, v: Int):
+        print("s1set", i, v)
+        self.a = v
+
+
+struct S2(Movable):
+    var a: Int
+
+    def __init__(out self):
+        self.a = 20
+
+    def __getitem__(self, i: Int, j: Int) -> Int:
+        print("s2get", i, j)
+        return self.a
+
+    def __setitem__(mut self, i: Int, j: Int, v: Int):
+        print("s2set", i, j, v)
+        self.a = v
+
+
+struct F2(Movable):
+    var a: Float64
+
+    def __init__(out self):
+        self.a = 20
+
+    def __getitem__(self, i: Int, j: Int) -> Float64:
+        print("f2get", i, j)
+        return self.a
+
+    def __setitem__(mut self, i: Int, j: Int, v: Float64):
+        print("f2set", i, j, v)
+        self.a = v
+
+
+def main() raises:
+    var rm = Rm()
+    var s1 = S1()
+    var s2 = S2()
+    var f2 = F2()
+    var z = 1
+    var va = Va(200)
+    var ii = In(300)
+    var jj = Ja(400)
+    var r = Re(500)
+    var m = M(5)
+    var g = G(6)
+    var k = K(7)
+    var d = D(8)
+    var v = V(9)
+    var q = Q(3)
+    var x = T(4)
+    var i = 1
+    print("go")
+#each
+    $body
+#end

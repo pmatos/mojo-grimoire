@@ -59,7 +59,7 @@ type has only `__radd__` does not fit that operator. In `s[r[k]] += r[k]`, the g
 then the one in the index, twice. A key saved from a call stands for that
 call's temporary: a `var` parameter takes it by move (`movedKeys`), so when
 the getter takes it `var`, as in `s[key()] += 1`, the setter's use of it is
-a use of an uninitialized value.
+a use of an uninitialized value. A `mut` parameter does not take it at all.
 :::
 
 :::readable MojoGrimoire.Parse.inPlaceCall
@@ -74,18 +74,19 @@ does not stand in for it.
 struct of `s` declares `__getitem__` and `__setitem__` but the element is
 not one that `lateElement` takes, or declares a getter alone that returns
 a reference that may change, calls the element's in-place operator with
-the getter's call `s[i]` passed `mut`: `+=` or `*=` of a `String`,
+the getter's call `s[i]` passed `mut`: `+=` or `*=` of a `String` or a list,
 the in-place method of a struct, which it must declare,
 or a number's (`MojoGrimoire.Check.numInPlace`), to which the value converts. A getter that returns a mutable
 reference, on `ref self` of a mutable base or on `mut self`, gives the
 element, which the operator changes, and no setter runs; a getter that
 returns a value gives a temporary that the setter stores back once the
-operator is done. With a getter alone, the reference is located before the
+operator is done. A reference that may not change is copied into such a
+temporary, so its type must be implicitly copyable. With a getter alone, the reference is located before the
 value is evaluated: in `g[bump(k)] += bump(k)` the getter runs between the
 two calls.
 :::
 
-:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.getsValue MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
+:::readable MojoGrimoire.Parse.savesIndices MojoGrimoire.Parse.intIndices MojoGrimoire.Parse.indexStays MojoGrimoire.Parse.variableIndex MojoGrimoire.Parse.getsReference MojoGrimoire.Parse.setsSubscript MojoGrimoire.Parse.writtenCalls MojoGrimoire.Parse.writesThrough MojoGrimoire.Parse.getterCalls MojoGrimoire.Parse.getterCallsIn MojoGrimoire.Parse.getterCallsInAll MojoGrimoire.Parse.lateBase MojoGrimoire.Parse.lateSave
 *Rule: when indices are saved.* The indices of an augmented assignment are
 saved when one of them runs a call: a function, a method, an initializer,
 or an operator or a subscript of a struct, which are calls too. Then the
@@ -151,17 +152,17 @@ MojoGrimoire.Parse.intIndices 1702634434930503054
 
 MojoGrimoire.Parse.inElement 7022638683009848505
 
-MojoGrimoire.Parse.indexStays 8178924538101223360
+MojoGrimoire.Parse.indexStays 16620520180051773047
 
-MojoGrimoire.Parse.getsReference 12869216921092435
+MojoGrimoire.Parse.getsReference 16698851786412880870
 
 MojoGrimoire.Parse.variableIndex 12887260644426164317
 
-MojoGrimoire.Parse.getterCalls 16625552720365277755
+MojoGrimoire.Parse.getterCalls 7451823882966850209
 
-MojoGrimoire.Parse.getterCallsIn 5344286816384398807
+MojoGrimoire.Parse.getterCallsIn 7646713984514674720
 
-MojoGrimoire.Parse.lateElement 15573989557775841636
+MojoGrimoire.Parse.lateElement 17569805807829425295
 
 MojoGrimoire.Parse.elementAfterValue 14475466468648047812
 
@@ -169,23 +170,21 @@ MojoGrimoire.Parse.lateStore 10931179568155429279
 
 MojoGrimoire.Parse.lateBase 8640365661363875703
 
-MojoGrimoire.Parse.getsValue 12947478325274895734
-
 MojoGrimoire.Parse.partGetter 5336134482175344878
 
 MojoGrimoire.Parse.lateSave 18320752891006296665
 
 MojoGrimoire.Parse.movedKeys 17999653556617565121
 
-MojoGrimoire.Parse.movedArgs 5162879761378436921
+MojoGrimoire.Parse.movedArgs 15829864130175664736
 
 MojoGrimoire.Parse.movedPlace 6898935761014254275
 
 MojoGrimoire.Parse.inPlaceStruct 1886211704370168373
 
-MojoGrimoire.Parse.inPlaceCall 16727435712853772403
+MojoGrimoire.Parse.inPlaceThrough 17211975153156071702
 
-MojoGrimoire.Parse.inPlaceThrough 8776643297263122207
+MojoGrimoire.Parse.inPlaceCall 16727435712853772403
 
 MojoGrimoire.Parse.refSubscript 10470820088658562183
 
@@ -200,4 +199,6 @@ MojoGrimoire.Parse.writesThrough 11849041177925604552
 MojoGrimoire.Parse.saveDestination 14100079108243466380
 
 MojoGrimoire.Parse.genericIndexArg 15788135673309832092
+
+MojoGrimoire.Parse.getterCallsInAll 10112638970504079672
 ```

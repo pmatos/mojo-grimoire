@@ -18,6 +18,9 @@ import MojoSpec.Comptime.AddedInits
 import MojoSpec.Comptime.Apply
 import MojoSpec.Comptime.Reach
 import MojoSpec.Comptime.Choice
+import MojoSpec.Comptime.PackUses
+import MojoSpec.Comptime.Packs
+import MojoSpec.Comptime.PackTargets
 import MojoSpec.Comptime.Construct
 import MojoSpec.Comptime.MadeStructs
 import MojoSpec.Comptime.OpenCalls
@@ -38,6 +41,7 @@ import MojoSpec.Comptime.Conditions
 import MojoSpec.Comptime.LiteralType
 import MojoSpec.Comptime.TypeOf
 import MojoSpec.Comptime.Reflection
+import MojoSpec.Comptime.Rebind
 import MojoSpec.Comptime.DefaultValues
 import MojoSpec.Comptime.Request
 import MojoSpec.Comptime.Matching
@@ -46,6 +50,7 @@ import MojoSpec.Comptime.Decided
 import MojoSpec.Comptime.OpenVariables
 import MojoSpec.Comptime.PartsRead
 import MojoSpec.Comptime.Statement
+import MojoSpec.Comptime.Rounds
 import MojoSpec.Comptime.Parameters
 import MojoSpec.Comptime.Declared
 import MojoSpec.Comptime.Declaration
@@ -145,6 +150,11 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.TraitDefaults "Default values that a trait declares" MojoSpec.Comptime.TraitDefaults (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.PackUses "Uses of arguments of several types" MojoSpec.Comptime.PackUses (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Packs "Arguments of several types" MojoSpec.Comptime.Packs (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.PackTargets "What takes the arguments of several types" MojoSpec.Comptime.PackTargets (level := 1)}
 {includeReadable "." MojoGrimoire.Comptime.OpenCalls "Calls of open declarations" MojoSpec.Comptime.OpenCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Choice "Which of several declarations a call runs" MojoSpec.Comptime.Choice (level := 1)}
@@ -181,6 +191,8 @@ what it captures and how long that lives.
 
 {includeReadable "." MojoGrimoire.Comptime.Reflection "The members of `reflect[T]`" MojoSpec.Comptime.Reflection (level := 1)}
 
+{includeReadable "." MojoGrimoire.Comptime.Rebind "Rebinding a value of compile time" MojoSpec.Comptime.Rebind (level := 1)}
+
 {includeReadable "." MojoGrimoire.Comptime.Request "Which declarations a program reaches" MojoSpec.Comptime.Request (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Matching "Patterns of compile-time code" MojoSpec.Comptime.Matching (level := 1)}
@@ -194,6 +206,8 @@ what it captures and how long that lives.
 {includeReadable "." MojoGrimoire.Comptime.PartsRead "Fields that a branch reads and sets" MojoSpec.Comptime.PartsRead (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Statement "What compile-time statements run" MojoSpec.Comptime.Statement (level := 1)}
+
+{includeReadable "." MojoGrimoire.Comptime.Rounds "The rounds of a loop of compile time" MojoSpec.Comptime.Rounds (level := 1)}
 
 {includeReadable "." MojoGrimoire.Comptime.Parameters "Parameters checked for all values" MojoSpec.Comptime.Parameters (level := 1)}
 

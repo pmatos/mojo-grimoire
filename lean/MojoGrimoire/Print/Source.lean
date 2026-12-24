@@ -164,6 +164,7 @@ def withGenericImports (prog : Program) (decls : List (List String)) : List (Lis
     | .call c args => .call (if c == f then "" else c) args
     | e => e) != prog
   let used := [("Set", setTypeCall, "std.collections"), ("DictEntry", "$DictEntry", "std.collections.dict"),
+    ("StringDict", "$StringDict", "std.collections"),
     ("Variant", "$Variant", "std.utils"), ("StaticTuple", "$StaticTuple", "std.utils"),
     ("IndexList", "$IndexList", "std.utils"),
     ("Counter", counterCall, "std.collections"), ("Deque", dequeCall, "std.collections"),

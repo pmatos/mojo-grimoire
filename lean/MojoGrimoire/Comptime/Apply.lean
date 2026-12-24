@@ -100,6 +100,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
     if k == "FieldAt" then return .handle (← fieldTypeAt r sc t e)
     if k == "Field" || k == "field" then return .handle (← fieldTypeNamed sc t (← constantText r sc e))
   | .fieldTypes t, [(none, e)] => return .type (← fieldTypeAt r sc t e)
+  | .types _ ts texts, [(none, i)] => return ← typeAt r sc ts texts i
   | _, _ => pure ()
   let .family g given closed := m | reject sc (.arityMismatch "" 0 args.length)
   if g == reflectWord then return ← reflected r sc args

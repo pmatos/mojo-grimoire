@@ -16,16 +16,16 @@ Inference follows the program's declarations: the types of the parameters, of
 the variables declared so far, of the fields of each struct, and the signature
 of each call and method call; a call of an overloaded name names the declaration
 that fits its arguments best (`TyEnv.overloadCall`, #417). A variable takes the
-type of its initial value, `None` for a call that returns nothing (#131), unless
+type of its initial value, `None` for a call that returns nothing, unless
 it declares one. A literal takes the type expected there: the declared type of
-its variable, the type of the place it is assigned to, the function's result
+its variable, the type of the place assigned to, the function's result
 when it is returned, the parameter it is passed to, or the element type of the
 literal or list that holds it. A literal `[e]` of one `Int` element where an
-`Int` is expected is an `Int`, the value of `e` (#103), read as the operand `e`
+`Int` is expected is an `Int`, the value of `e`, read as the operand `e`
 is: a place in it once every operand of the operation is evaluated. So inference
-puts `e` in its stead, unless `e` is made only of literals and operators: that
-literal stays, typed `Int`, since Mojo does not compute an index that holds it
-at compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
+puts `e` there, unless `e` is made only of literals and operators: that
+literal stays, typed `Int`, since Mojo computes no index that holds it at
+compile time. Passed `mut` or `ref`, the literal is a temporary and stays too
 (`inferArg`), and a function that returns a reference expects no `Int` of what
 it returns, which must be a place. A literal of any other length where an `Int`
 is expected is typed `Int` too, and so is each of its elements; the checker
@@ -44,7 +44,7 @@ element's type, which this rule gives when that element is such a literal; an
 empty literal, or one whose first element is, has none (#341). What inference
 cannot find stays `unknown`, which the checker rejects (#123). Nothing is
 expected of the arguments of `List[u](e₁, …, eₙ)`. A single one is taken by
-`ref`, which borrows `p^` (#103). A call of a value, such
+`ref`, which borrows `p^`. A call of a value, such
 as one of a variable that hides a function, is in `InferFn`. A method call
 whose receiver is no variable in scope but names a struct of the program is the call of the method as a function,
 `S.m`, with the receiver as the first argument (#387); `Self` in a struct's own
@@ -125,7 +125,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       textIndex qt (stringReceiver q') (inferExpr prog env .unknown i).1
     else
     if let some r := env.listSlice prog q' qt i fun _ => inferExpr prog env .unknown i then r else
-    match env.getterCall prog q' qt i fun t => inferExpr prog env t i with
+    match indexGetter prog env q' qt i with
     | some (g, t, _) => (g, t)
     | none =>
       let a := env.rangeRead prog q' qt fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
@@ -137,8 +137,11 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p
     if q.ty.any (keptByTransfer prog) && !constantPlace p then (q.read, q.ty) else (.transfer q.place, q.ty)
   | .copy p =>
-    let ⟨p', t, _⟩ := inferPlace prog env p
-    env.copyOf prog p' t
+    match p with
+    | .index q i => let ⟨q', qt, _⟩ := inferBase prog env q; match indexGetter prog env q' qt i with
+      | some (e, t, _) => env.copyOf prog (.deref "$refItem" e) t
+      | none => let r := inferPlace prog env (.index q i); env.copyOf prog r.place r.ty
+    | p => let r := inferPlace prog env p; env.copyOf prog r.place r.ty
   | .call f args =>
     if f == typeCall then (.call f args, none) else
     if let some g := boundName? f then
@@ -191,7 +194,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
       | .index q i =>
         let ⟨q', qt, _⟩ := inferPlace prog env q
         have : sizeOf i < sizeOf p := by rw [hp]; simp only [Place.index.sizeOf_spec]; omega
-        match env.getterCall prog q' qt i fun t => inferExpr prog env t i with
+        match indexGetter prog env q' qt i with
         | some (g, _, fd) => (elementMethod prog fd m).map fun s =>
           env.elementCall prog s m g typed
             (inferArgsWith prog env · args (env.reusedArgs prog args typed.get))
@@ -276,6 +279,17 @@ def inferArgs (prog : Program) (env : TyEnv) : List Param → List Expr → List
   | [], args => (inferList prog env [] args).map (·.1)
   | _ :: _, [] => []
   termination_by _ args => (sizeOf args, 3)
+
+/-- The call of the getter that reads `q[i]`, where `q` has the type `t`
+(`TyEnv.getterCall`), also with several indices (`boundIndicesCall`). -/
+def indexGetter (prog : Program) (env : TyEnv) (q : Place) (t : Option Ty) (i : Expr) :
+    Option (Expr × Option Ty × FunDecl) :=
+  match i with
+  | .call f args =>
+    if f == boundIndicesCall then env.boundGetter prog q t (inferArgs prog env · args)
+    else env.getterCall prog q t (.call f args) fun t => inferExpr prog env t (.call f args)
+  | i => env.getterCall prog q t i fun t => inferExpr prog env t i
+  termination_by (sizeOf i, 2)
 
 /-- `inferArgs`, but each argument that `done` already holds inferred
 (`TyEnv.reusedArgs`) is taken from it, not inferred again. -/

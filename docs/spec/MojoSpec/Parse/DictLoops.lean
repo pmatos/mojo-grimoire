@@ -42,7 +42,8 @@ change an element of it, and `take_items` is `immutablePlace`.
 :::readable MojoGrimoire.Parse.TyEnv.dictLoop?
 *Rule: a loop that owns.* A loop over the transfer `s^` of a set moves each element out before its
 round. So does one over a transferred deque or linked list. A loop over `d^`, or over a dictionary that a call
-gives, moves each key out before its round and destroys the value. The key
+gives, moves each key out before its round and destroys the value. The dictionary of a
+`**k` keeps all its pairs until such a loop ends, and `reversed` does not take its keys. The key
 dies when its round ends, and the pairs that are left die when the loop is
 left. `for e in d.take_items()` moves out whole pairs in the same way, and
 those that are left stay in $`d`. Other traversals of a dictionary that a
@@ -51,7 +52,6 @@ dictionary whose pairs cannot be copied is a `violatedConstraint`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.DictPart 14727901286082798699
 
 MojoGrimoire.Parse.DictPart.ofMethod? 4327060682991840916
@@ -64,7 +64,7 @@ MojoGrimoire.Parse.visited? 6921104763930246305
 
 MojoGrimoire.Parse.TyEnv.borrowedDictLoop 5881986208889798935
 
-MojoGrimoire.Parse.TyEnv.dictLoop? 8384352064038043968
+MojoGrimoire.Parse.TyEnv.dictLoop? 13267733600945606875
 
 MojoGrimoire.Parse.callRoot? 7986090297152103722
 

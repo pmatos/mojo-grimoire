@@ -23,23 +23,13 @@ captures by `var`. A constant or a parameter that is declared as a `StaticString
 has the method `unsafe_ptr` of that type, which a literal lacks.
 :::
 
-:::readable MojoGrimoire.Comptime.reboundNumber MojoGrimoire.Comptime.rebindCall?
-*Rule: `rebind`.* `rebind[T](x)` is `x`, for a type `T` that `x` has. It lets a
-declaration use what is known of a parameter: below
-`comptime if dt == DType.int8`, a `Scalar[dt]` is an `Int8` only through
-`rebind[Int8](x)`. For another type it is `typeMismatch`, in the calls that
-reach it. A vector can be such a value too, as in `rebind[SIMD[DType.int8, 4]](x)`
-below `comptime if n == 4`. `rebind` of a value that is neither a number, a `Bool` nor
-a vector is outside the subset.
-:::
-
 :::readable MojoGrimoire.Comptime.clauseStep
 *Rule: comprehensions.* A name that a comprehension binds hides a constant or a
 parameter of the same name within it. A comprehension in compile-time code is
 outside this semantics.
 :::
 
-:::readable MojoGrimoire.Comptime.calleesOf MojoGrimoire.Comptime.methodsOf MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
+:::readable MojoGrimoire.Comptime.callStep MojoGrimoire.Comptime.exprStep
 *Definition: reading an expression.* Each name of compile-time code in an
 expression is replaced by what it stands for, and each call by one of the
 declaration, or of the C function, that it runs. `external_call` with no
@@ -54,21 +44,13 @@ call of that method. A function of the library that stands behind a name, such a
 ```pins
 MojoGrimoire.Comptime.staticOpen 9913442196563872460
 
-MojoGrimoire.Comptime.methodCall 701295970959319541
+MojoGrimoire.Comptime.methodCall 3128694641869743
 
 MojoGrimoire.Comptime.methodStep 9482083525546564384
 
-MojoGrimoire.Comptime.callStep 10483251984911353542
+MojoGrimoire.Comptime.callStep 10983206704382544140
 
-MojoGrimoire.Comptime.exprStep 1779804911160258219
-
-MojoGrimoire.Comptime.rebindCall? 14606869035000777957
+MojoGrimoire.Comptime.exprStep 12381131729339274787
 
 MojoGrimoire.Comptime.clauseStep 10593170892653091623
-
-MojoGrimoire.Comptime.calleesOf 3130030537423448151
-
-MojoGrimoire.Comptime.methodsOf 7106894086152585599
-
-MojoGrimoire.Comptime.reboundNumber 13070398030518429762
 ```

@@ -23,13 +23,6 @@ that they read. The body of a `comptime for` may run no more, so what it reads
 is used after each round.
 :::
 
-:::readable MojoGrimoire.Comptime.visited MojoGrimoire.Comptime.roundsLoop
-*Rule: `comptime for`.* The body runs once for each value of a `range`, a list
-or an array known at compile time, with the variable of the loop as a constant.
-`break` and `continue` work as in a loop of the running program, and the
-variables declared in the body die at the end of each round.
-:::
-
 :::readable MojoGrimoire.Comptime.writtenPlace
 *Definition: the target of an assignment.* `q[i] = e` writes with the setter alone, so a getter
 with parameters in brackets is not called for it.
@@ -71,11 +64,7 @@ MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
 MojoGrimoire.Comptime.Scope.inside 17518682725612139689
 
-MojoGrimoire.Comptime.visited 16031715382078746022
-
-MojoGrimoire.Comptime.roundsLoop 16890469355223250528
-
-MojoGrimoire.Comptime.stmtStep 11282404929426138901
+MojoGrimoire.Comptime.stmtStep 7997668697809952164
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 

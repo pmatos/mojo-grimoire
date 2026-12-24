@@ -17,10 +17,12 @@ the call `ambiguousCall`.
 
 1. The number of implicit conversions, where that of a literal counts once and
    that of any other value twice ([overload-costs](../overload-costs/README.md)).
-2. A candidate without a `*` parameter comes before one with it.
-3. Among candidates with one, the one whose `*xs` receives at least one
-   argument comes before the one whose `*xs` is left empty.
-4. The sum of the costs of the arguments, by the table.
+   A candidate whose `*xs` and `**k` all stay empty has one more for each of them,
+   as much as the conversion of a literal (`hv_*`).
+2. A candidate none of whose `*xs` and `**k` receives an argument comes before one
+   where one of them does.
+3. The sum of the costs of the arguments, by the table.
+4. A candidate without a `*xs` comes before one with it. A `**k` does not count here.
 5. The number of parameters in brackets, with or without a default value. A
    variadic one, `*Ts` or `*ns`, counts as two, and so does each `ref` parameter.
    A view with an open origin counts too
@@ -39,7 +41,8 @@ A generic, variadic or pack parameter that is `var` costs what `var` costs. A
 default that the call uses costs what a variable passed there would, so
 `var p: T = T(5)` costs 2 and `var n: Int = 5` costs 3, while a read one costs
 nothing (`gen_de_*`). A type parameter whose bound gives `TrivialRegisterPassable`
-costs what a read parameter costs, not a generic one (`gen_r1_*`).
+costs what a read parameter costs, not a generic one (`gen_r1_*`). An argument for `var **k: X`
+costs what one for `var *xs: X` does, and `**d^` costs nothing.
 
 So `f(1)` prefers `f(a: Int)` to `f(*a: Int)`, to a generic one and to one
 that converts, and `f(a)` beside `f(a, b=1)` is ambiguous
@@ -109,18 +112,24 @@ For initializers, 1,080 programs were compared with the model: 480 sets of initi
 that differ in one kind of parameter, which gave the row for a constant `Bool`, and 600
 random structs. All but those that need what the status lists agree.
 
+For `**k`, 447 pairs of signatures with `*xs`, `**k`, default values and keyword-only
+parameters (`kv_*`) gave parts 1, 2 and 4, and 1,071 random sets of two or three
+candidates tested them (`kq_*`, `kr_*`): all as predicted. Before that, the rule had
+the three cases of a `*xs` (none, filled, empty) as one part, which agrees with it as
+long as there is no `**k`.
+
 A sample of each is recorded here, the generic ones as `gen_*`, those for initializers as
 `in_*` and `co_*`. `kinds_*` are pairs of kinds of
 parameters for `Int` arguments, and `ov_*` the hand-written ones.
 
-## Part 3 may be a compiler bug
+## The empty `*xs` may be a compiler bug
 
-The language reference says the opposite of part 3: "A candidate that passes
-no values to a `*args` argument wins"
+The language reference says the opposite of the second sentence of part 1: "A
+candidate that passes no values to a `*args` argument wins"
 ([overloads](https://mojolang.org/docs/reference/function-overloads/)). By
 that sentence `f(1)` takes `f(a: Int, *b: Int)` before `f(*a: Int)`, and the
 compiler takes the second (`ov_two_var`, `ov_two_var_b`, some of `pair_*`).
-The part holds in all the probes with no exception, so it is stated here as
+That sentence holds in all the probes with no exception, so it is stated here as
 the compiler has it. Draft:
 `docs/conformance/compiler-bugs/issue-1917-empty-variadic.json`. If Modular
 calls it a bug, these probes change with the pin.
@@ -131,7 +140,6 @@ Steps 1 to 3 of #1917 are done, and the model follows the rule for functions,
 methods and initializers. [behind.json](behind.json) lists the probes on which it disagrees. They
 need something that it does not have yet:
 
-- packs of several types, `[*Ts: Trait]`, and `[*ns: Int]`;
 - conversions by an `@implicit` initializer with parameters in brackets (`in_i_*`): which
   argument one converts is known only after the pass that copies it;
 - the initializer that `Defaultable` gives (`in_d*`, `in_trait_def`), and a trait that

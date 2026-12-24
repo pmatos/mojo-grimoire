@@ -71,7 +71,8 @@ a stub for its body. A type may ask for the type of a parameter before it
 def stub (r : Reader) (names : List (Name × Meaning)) (fd : FunDecl) (site : Site := .fields "") : M FunDecl := do
   let after (params : List Param) : Scope :=
     { names := params.reverse.map (fun p => (p.name, .dynamic)) ++ names, within := { fd with params, body := [] }, static := true }
-  let params ← fd.params.foldlM (init := []) fun (ps : List Param) p => do
+  let params ← (← withSlots r (after []) fd.params).foldlM (init := []) fun (ps : List Param) p => do
+    if standsForPack p.name && !isPack p.name then return ps ++ [p]
     pure (ps ++ [{ p with ty := ← noting site p.name do storedType (← r.ty (after ps) p.ty) }])
   let result ← noting site "" do storedType (← r.ty (after params) fd.result)
   let raises ← match fd.raises with
@@ -91,6 +92,7 @@ def copyDefaults (r : Reader) (key key' : Name) (ps : List Param) (names : List 
   let source := (← get).source
   let out := (← get).out
   if let some m := (source.markers.lookup key).filter fun _ => (out.markers.lookup (place out)).isNone then
+    let m ← withSlotMarkers r { names, within := declScope key } ps m
     modify fun st => { st with out := { st.out with markers := st.out.markers ++ [(place st.out, m)] } }
   if let some ds := source.decorators.lookup key then
     let struct := source.structs.any (·.name == key)

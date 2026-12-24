@@ -39,7 +39,7 @@ of its parameters, and its calls choose there. In `def h[T: Copyable](x: T)`,
 outside it runs the one for `Int`.
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.repeats
+:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.ownSignatures MojoGrimoire.Comptime.Own.markerKey MojoGrimoire.Comptime.Own.unnamed MojoGrimoire.Comptime.Own.repeats
 *Rule: redefinitions.* Two declarations of one name are the same one, `duplicate`,
 when their parameters in brackets are of the same kinds with the same types or
 bounds in the same order, their claims are equal, and their other parameters have
@@ -54,7 +54,7 @@ MojoGrimoire.Comptime.Rival 17924504977401332223
 
 MojoGrimoire.Comptime.rivalName 13676194847161846421
 
-MojoGrimoire.Comptime.Rival.markers 4856645356595258314
+MojoGrimoire.Comptime.Rival.markers 7955293642671146508
 
 MojoGrimoire.Comptime.chooseRival 9514580921917480999
 
@@ -64,7 +64,9 @@ MojoGrimoire.Comptime.Own 16539944587856765676
 
 MojoGrimoire.Comptime.ownSignatures 4501607806284670426
 
-MojoGrimoire.Comptime.Own.unnamed 179416269194771991
+MojoGrimoire.Comptime.Own.unnamed 8096578006951268727
 
 MojoGrimoire.Comptime.Own.repeats 2027547497873689759
+
+MojoGrimoire.Comptime.Own.markerKey 4253624153197689294
 ```

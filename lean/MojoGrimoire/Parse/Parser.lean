@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.PackSyntax
 import MojoGrimoire.Parse.PointerSyntax
 import MojoGrimoire.Parse.Words
 import MojoGrimoire.Parse.Operators
@@ -52,21 +53,6 @@ def heldType (p : P Ty) (listed := false) : P Ty := do
   let t ← p
   if t matches .listIter _ (.view _) && !(listed && isTextSpan t) then fail "a type whose values hold views"
   pure t
-
-/-- Reads the convention of a parameter of a function type, if one is
-next: `mut`, `var` or `imm`. As in a declaration, `read` is an error. The
-model reads no other convention there: `ref` makes the type parametric,
-and the compiler rejects `out` beside a result and `deinit` (#418). -/
-def fnConv : P (Option Conv) := do
-  match ← peek with
-  | some (.ident "read") => fail "`read` was removed; use `imm`"
-  | some (.ident "imm") => let _ ← next; pure (some .read)
-  | some (.ident "mut") => let _ ← next; pure (some .mutable)
-  | some (.ident "var") => let _ ← next; pure (some .owned)
-  | some (.ident k) =>
-    if ["ref", "out", "deinit"].contains k then fail s!"a function type with a `{k}` parameter"
-    else pure none
-  | _ => pure none
 
 /-- Reads `abi("…")` if it is next, and gives its text (#1907), or `abi(.x)`, a
 member of `CallingConvention`, which gives `.x`. It may be any constant, but the
@@ -364,20 +350,25 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
   | 0 => fail "a type too deeply nested"
   | fuel + 1 => do
     if ← acceptSym ")" then return (.nil, false)
-    if ← acceptSym "*" then
+    if (← atSym "*") && (← peek2).any fun t => t == .sym "," || t == .sym ")" then
+      let _ ← next
       if star then fail "a second `*` in a parameter list"
       expectSym ","
       if ← atSym ")" then fail "'*' marker is not allowed at end of argument list"
+      unless ← atNamed do fail "unnamed argument cannot follow '/' or '*'"
       return ← fnParams value argument true none fuel
     if ← acceptSym "/" then
       if star || before.isNone then fail "a `/` out of place in a parameter list"
       unless ← acceptSym "," do
         expectSym ")"
         return (.nil, true)
+      if before.any (·.name == "") && (← atPack false) then fail "unnamed argument cannot follow '/' or '*'"
       let (ps, slash) ← fnParams value argument false before fuel
       if slash then fail "a second `/` in a parameter list"
       return (ps, true)
-    let c := (← fnConv).getD .read
+    let c? ← fnConv
+    let c := c?.getD .read
+    let pack ← fnPack
     let x ← match ← peek, ← peek2 with
       | some (.sym ":"), _ => do let _ ← next; pure none
       | some (.ident x), some (.sym ":") => do let _ ← next; let _ ← next; pure (some x)
@@ -386,6 +377,20 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
       if keywords.contains x || unbindableNames.contains x || x == "_" then
         fail "expected ')' in argument list"
     let t ← ty value argument fuel
+    if let some k := pack then
+      -- `*xs` and `**k`: only parameters that a name gives follow the first, and none the second.
+      if k == .keywords && c? != some .owned then fail "variadic keyword arguments only support the 'var' convention"
+      if k == .variadic && star && (x.isSome || before.isNone) then fail "cannot have two '*' markers in the same argument list"
+      if ← acceptSym "=" then fail "variadic arguments must not have defaults"
+      let p : Formal := ⟨x.getD "", k, none⟩
+      let more ← acceptSym ","
+      if !more || (← atSym ")") then
+        expectSym ")"
+        return (.cons p.encode c t .nil, false)
+      if k == .keywords then fail "'**' marker must be at end of argument list"
+      unless x.isSome || (← atNamed) || (← atPack true) do fail "unnamed argument cannot follow '/' or '*'"
+      let (ps, slash) ← withLocals x.toList (fnParams value argument true (some p) fuel)
+      return (.cons p.encode c t ps, slash)
     let default ← if ← acceptSym "=" then some <$> fnDefault t else pure none
     if default.isNone && !star && before.any (·.default.isSome) then
       fail "a parameter without a default value after one with it"
@@ -396,7 +401,7 @@ def fnParams (value : P Expr) (argument : Name → P Ty → P Ty) (star : Bool) 
         expectSym ")"
         pure (.nil, false)
     -- One with no name takes its argument by position, if no other follows.
-    let positional := slash || x.isNone && ps.formals.all (·.kind == .positional)
+    let positional := slash || x.isNone && ps.formals.all fun q => q.kind == .positional || q.kind == .keywords && q.name == ""
     let p := if positional && !star then { p with kind := .positional } else p
     pure (.cons p.encode c t ps, slash)
 end

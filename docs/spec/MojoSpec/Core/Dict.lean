@@ -10,8 +10,8 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.tableField MojoGrimoire.Core.entryValue
-*Definition: a type of dictionaries.* `Dict[K, V]` and `Set[T]` are types like that of a
+:::readable MojoGrimoire.Core.isDictTy MojoGrimoire.Core.isKeywordDictTy MojoGrimoire.Core.entriesField MojoGrimoire.Core.tableField MojoGrimoire.Core.entryValue
+*Definition: a type of dictionaries.* `Dict[K, V]`, `StringDict[V]` and `Set[T]` are types like that of a
 struct, named by their text as a type of tuples is. A dictionary holds two
 lists that no program can name: its pairs, in the order of the slots of its
 hash table, and the table. A reference that a method of the dictionary
@@ -56,7 +56,7 @@ even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
 ```pins
-MojoGrimoire.Core.isDictTy 17320728090843178203
+MojoGrimoire.Core.isDictTy 8129089159524071852
 
 MojoGrimoire.Core.entriesField 13470830320684516676
 
@@ -109,4 +109,6 @@ MojoGrimoire.Core.makerNames 2582523570554484240
 MojoGrimoire.Core.keywordMaker? 9234933305124341674
 
 MojoGrimoire.Core.copyingDeques 11168248475860437673
+
+MojoGrimoire.Core.isKeywordDictTy 12286752257173035893
 ```

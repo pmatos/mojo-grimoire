@@ -3,7 +3,8 @@ import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.Shadows
-import MojoGrimoire.Parse.Packs
+import MojoGrimoire.Parse.KeywordPacks
+import MojoGrimoire.Parse.VariadicValues
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
@@ -200,9 +201,9 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
 names (`renameOverloads`), then with the methods of traits
 (`supplyTraitMethods`) and each comparison default (`supplyComparisons`)
 supplied, and with a copy of each function with `*xs` for each number of
-arguments (`withPacks`), so that each declaration of one name stands alone. -/
+arguments, and of each with `**k` for the names of those (`withPacks`, `withKeywords`), so that each declaration of one name stands alone. -/
 def supplied (prog : Program) : Program :=
-  withPacks (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog))))
+  withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))))
 
 /-- Infers inside every declaration of a program (`supplied`), so that
 each call of an overloaded name names the declaration it runs. The structs that the declarations
@@ -254,10 +255,11 @@ def loweredFun (raw : Program) (fd : FunDecl) : FunDecl :=
 
 /-- The program of the core calculus that the program `raw`, as parsed,
 stands for: inference fills in what the program leaves open, from the
-program that `lowered` gives. The parser has already
+program that `lowered` gives, where a struct stands for each type of functions that take any
+number of arguments (`withCalledValues`). The parser has already
 bound the builtin type names that the program's structs take
 (`MojoGrimoire.Parse.parseLines`). -/
-def inferRaw (raw : Program) : Program := inferProgram (lowered raw)
+def inferRaw (raw : Program) : Program := inferProgram (lowered (withCalledValues raw))
 
 /-- Parses the text of a `.mojo` file into a program of the core calculus,
 as `inferRaw` gives it. It does not check the constructs outside the

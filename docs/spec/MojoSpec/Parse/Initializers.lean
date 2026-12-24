@@ -20,9 +20,10 @@ name of its own. All are checked in the order of the file, before any member
 that follows the first of them.
 :::
 
-:::readable MojoGrimoire.Parse.initCopy
+:::readable MojoGrimoire.Parse.initCopy MojoGrimoire.Parse.keysNumber
 *Definition: the names of copies.* An initializer with `*xs` has a copy for each
-number of arguments in use. The names of the copies follow those of the
+number of arguments in use, and one with `**k` a copy for each list of names, which stands
+for a number. The names of the copies follow those of the
 initializers that the struct declares.
 :::
 
@@ -69,4 +70,6 @@ MojoGrimoire.Parse.converted? 18089168134950302415
 MojoGrimoire.Parse.textArg 5409782508753643892
 
 MojoGrimoire.Parse.initCopy 8046195105342403489
+
+MojoGrimoire.Parse.keysNumber 13007446537995749286
 ```

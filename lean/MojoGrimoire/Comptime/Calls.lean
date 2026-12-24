@@ -1,8 +1,10 @@
 import MojoGrimoire.Comptime.Called
 import MojoGrimoire.Comptime.Construct
 import MojoGrimoire.Comptime.Reflection
+import MojoGrimoire.Comptime.Rebind
 import MojoGrimoire.Comptime.Lambdas
 import MojoGrimoire.Comptime.Foreign
+import MojoGrimoire.Comptime.PackTargets
 import MojoGrimoire.Comptime.Globals
 import MojoGrimoire.Comptime.OpenCalls
 import MojoGrimoire.Comptime.ValueCalls
@@ -17,45 +19,6 @@ compile-time code replaced by what it stands for (`exprStep`).
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- The number or the vector `x` where `rebind[t](x)` stands. In the pass that checks every
-declaration it is a `t` when one of the two types is a parameter
-(`tests/sweep/number-generic/README.md`). -/
-def reboundNumber (sc : Scope) (t u : Ty) (x : Expr) : M Expr := do
-  if t == u then return x
-  let st ← get
-  let isOpen (t : Ty) : Bool := st.isOpenType t || t.vector?.any (·.isOpen)
-  unless isOpen t || isOpen u do return ← erroneous sc (.typeMismatch t u)
-  addExtra (.discard x)
-  symbolFor (.other s!"rebind[{Print.tyText t}]({(norm st.table false x).key})") t
-
-/-- The call `rebind[t](e)`, if the call of `g` is one. -/
-def rebindCall? (r : Reader) (sc : Scope) (g : Name) (brackets : List BracketArg) (args : List Expr) :
-    M (Option Expr) := do
-  if g != "rebind" || (sc.names.lookup g).isSome || !(← candidates g).isEmpty then return none
-  let ([(none, t)], [e]) := (brackets, args) | reject sc (.arityMismatch g 1 args.length)
-  let .type t ← r.meaning sc .unknown t | notType sc t
-  let e ← r.expr sc e
-  if let some u ← typeOf sc e then
-    if [t, u].all (fun t => t == .bool || t.vector?.isSome) then return ← reboundNumber sc t u e
-  some <$> rebound sc t e
-
-/-- The declarations that a call of `g` may run, as `withLambdas` takes them. -/
-def calleesOf (g : Name) : M (List (Name × List Param × CtSig)) := do
-  let source := (← get).source
-  match ← sourceStruct? g with
-  | some sd => pure ((initParams sd).map fun (key, ps) => (key, ps, (signature? source g).getD {}))
-  | none => do
-    pure ((← candidates g).zipIdx.map fun ((_, fd, sig), k) => (overloadName g k, fd.params, sig))
-
-/-- The methods named `m` that a call may run, as `withLambdas` takes them. -/
-def methodsOf (m : Name) : M (List (Name × List Param × CtSig)) := do
-  let source := (← get).source
-  pure <| source.structs.flatMap fun sd =>
-    ((sd.methods.filter (·.name == m)).zipIdx.map fun (fd, k) =>
-      let own := (signature? source (signatureKey (some sd.name) m k)).getD {}
-      let all := { own with params := own.params ++ ((signature? source sd.name).getD {}).params }
-      (sd.name ++ "." ++ overloadName m k, if sd.statics.contains m then fd.params else fd.params.drop 1, all))
 
 /-- Reads the clause `for` of a comprehension that binds `bound` to each element
 of `source`: what follows, `rest`, stands in the loop that the clause is. No
@@ -77,6 +40,24 @@ def clauseStep (r : Reader) (sc : Scope) (f : Name) (bound source rest : Expr) :
 
 /-- One step of the reading of a call of the name `f`. -/
 def callStep (r : Reader) (sc : Scope) (f : Name) (args : List Expr) : M Expr := do
+  if f == unpackCall then return .call f (← args.mapM (r.expr sc))
+  if let ([.place q], true) := (args, ["len", "repr", "String"].contains f && (sc.names.lookup f).isNone) then
+    if let some m@(.pack p n _) ← r.known sc q then
+      if f == "String" then return ← (← writtenArgs r sc args).headD (.int 0) |> r.expr sc
+      if f == "repr" then
+        if let some q ← unwritable sc (packPlaces p n) then return .call f [.place q]
+        let ts ← (packPlaces p n).mapM fun q => do pure ((← typeOf sc (.place q)).getD .unknown)
+        return packRepr p ts !(← get).checking
+      if sc.static then return ← erroneous sc (dynamicError (placeRoot q))
+      return (← packSize? m).getD (.int n)
+    if let some e := ((← r.known sc q).bind heldValues?).bind fun (t, es) => callOnValues f t es then return ← r.expr sc e
+    if f == "len" then
+      if let some m@(.types ..) ← r.known sc q then return (← packSize? m).getD (.int 0)
+  let args ← if !args.any (· matches .call "$spread" _) then pure args else
+    let g := (bracketed? (.var f)).elim f (·.1)
+    match ← nameTargets g with
+    | none => writtenArgs r sc args
+    | targets => spreadPacks r sc targets args ((← isMade g).map Ty.struct)
   if f == ctValueCall then
     let [e] := args | outside "`comptime` with no value"
     return ← use r sc "" (← r.meaning { sc with static := true } .unknown e)
@@ -184,6 +165,13 @@ of the type `StaticString` keeps it where a literal lacks the method. -/
 def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List BracketArg)
     (args : List Expr) : M Expr := do
   let call := Print.exprText 0 (.method p m args)
+  if let some pack ← r.known sc p then
+    if pack matches .types .. | .pack .. then
+      if m == "__len__" && args.isEmpty then return (← packSize? pack).getD (.int 0)
+      return ← erroneous sc (.unknownAttribute (placeRoot p) m)
+  let args ← match ← methodTargets m with
+    | none => writtenArgs r sc args
+    | targets => spreadPacks r sc targets args
   let args ← (← withLambdas (methodsOf m) args).mapM (r.expr sc)
   let generic ← isOpenMethod m
   let finish (x : Name) (q : Place) (args : List Expr) (isType : Bool := false) : M Expr := do
@@ -286,6 +274,8 @@ def exprStep (r : Reader) (sc : Scope) (e : Expr) : M Expr := do
       keep sc q
       pure (.place q)
   | .transfer p =>
+    if let .index q _ := p then
+      if (← r.known sc q) matches some (.pack ..) then return ← erroneous sc (.transferFromElement p)
     match ← r.known sc p with
     | some .dynamic | some (.held _) | none =>
       let q ← r.place sc p
