@@ -89,8 +89,7 @@ theorem checkedScalarPrint {prog : Program} {sig : FunDecl} {s : Check.State} {a
         fun _ _ e mem => typed ⟨e, mem⟩ (List.mem_attach ..)
   · intro _ typed
     rw [bind_pure_unit]
-    apply CheckReads.bind (P := fun _ => True) (CheckReads.bind (instRecordReads mode.phase _) fun _ _ =>
-      instRecordReads mode.phase _)
+    apply CheckReads.bind (P := fun _ => True) (recordPrintReads mode.phase)
     intro _ _
     refine (CheckReads.forIn_unit args _ fun a _ => ?_).weaken fun _ _ => typed
     refine CheckReads.bind (CheckReads.ofReadOnly (Check.operandTy_readonly prog a) s) fun t _ => ?_

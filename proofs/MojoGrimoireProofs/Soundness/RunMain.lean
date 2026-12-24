@@ -98,7 +98,7 @@ theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     apply Executes.releasing
     apply bind.bind
     intro env s ok
-    simp only [outResult_none noOut, pure_bind]
+    simp only [outResult_none noOut]
     apply (body n env s rfl ok).leaving.releasing.bind
     intro r t done
     apply (finish n r t rfl done).bind

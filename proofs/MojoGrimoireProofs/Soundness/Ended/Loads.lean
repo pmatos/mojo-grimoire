@@ -97,6 +97,11 @@ theorem Cleared.grown {s s' : Array Value} {l : Nat} (c : Cleared s s' l) (own :
   have ⟨v, e, _⟩ := own
   exact ⟨own, .uninit, c.gone v e, rfl⟩
 
+/-- What the end of the place `p` does in a run (`dropAll`). -/
+def dropOne (prog : Program) (n : Nat) (env : Env) (p : Place) : EvalM Unit := do
+  let r ← placeRef prog n env p
+  unless ← nothingAt prog r do destroyRef r (destroy prog n)
+
 /-- One end of the check. -/
 theorem fewer_clear {x : Name} {b : Binding} {st : Array Value} (sc : Scope s.store S.store h env)
     (k : env.lookup x = some b) (hx : x ≠ "$frame") (own : lent b = false) (c : Cleared s.store st b.ref.loc)
@@ -126,7 +131,7 @@ theorem fewer_clear {x : Name} {b : Binding} {st : Array Value} (sc : Scope s.st
 
 omit [NoCopies prog] in
 theorem ownDrop (sc : Scope s.store S.store h env) {p : Place} (k : Ended.drop h p = some h') (n : Nat) :
-    Own t (do destroyRef (← placeRef prog n env p) (destroy prog n)) s fun _ s' =>
+    Own t (dropOne prog n env p) s fun _ s' =>
       Fewer h h' env S.store s.store s'.store := by
   cases p with
   | var x =>
@@ -139,6 +144,11 @@ theorem ownDrop (sc : Scope s.store S.store h env) {p : Place} (k : Ended.drop h
     have eq : st = s.store := congrArg St.store eq
     subst eq
     obtain ⟨v, f, a, -⟩ := sc.same _ (hc rfl)
+    refine (sureSomething path a prog).own.and fun _ st eq => ?_
+    obtain ⟨rfl, eq⟩ := eq
+    have eq : st = s.store := congrArg St.store eq
+    subst eq
+    simp only [Bool.false_eq_true, ite_false]
     exact (ownDestroyRef path a prog n false (.inl f.1)).weaken fun _ s' c =>
       fewer_clear sc look hx (sc.owns k look) c (.inl (hc rfl))
   | _ => cases k
@@ -147,7 +157,7 @@ omit [NoCopies prog] in
 /-- The ends of the check, in turn. -/
 theorem ownDrops (n : Nat) : ∀ {ps : List Place} {s : St} {h : Held}, Scope s.store S.store h env →
     Ended.drops ps h = some h' →
-    Own t (ps.forM fun p => do destroyRef (← placeRef prog n env p) (destroy prog n)) s fun _ s' =>
+    Own t (ps.forM (dropOne prog n env)) s fun _ s' =>
       Fewer h h' env S.store s.store s'.store
   | [], s, h, sc, k => by
     simp only [Ended.drops, List.foldlM_nil, Option.pure_def, Option.some.injEq] at k
@@ -156,7 +166,7 @@ theorem ownDrops (n : Nat) : ∀ {ps : List Place} {s : St} {h : Held}, Scope s.
   | p :: ps, s, h, sc, k => by
     simp only [Ended.drops, List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at k
     obtain ⟨g, k, k'⟩ := k
-    change Own t ((do destroyRef (← placeRef prog n env p) (destroy prog n)) >>= fun _ => ps.forM _) s _
+    change Own t (dropOne prog n env p >>= fun _ => ps.forM _) s _
     refine (ownDrop sc k n).and fun _ st f => ?_
     exact (ownDrops n (s := { s with store := st }) f.scope k').weaken fun _ s' f' => f.trans f'
 

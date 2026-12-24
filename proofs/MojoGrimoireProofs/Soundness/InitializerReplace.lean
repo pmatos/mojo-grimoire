@@ -31,8 +31,8 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
     (noDeinit : NoDeinit prog) (structs : PlainStructs prog) (unique : (frameMark.1 :: "self" :: ps.map Param.name).Nodup)
     (cells : ParamCells prog ps m.store rest) (away : ∀ b ∈ rest, b.2.ref.loc ≠ loc)
     (slot : m.store[loc]? = some val) (prior : val.empty = true ∨ WholeValue prog (.struct name) val)
-    (value : ∀ state : Machine, state.store =
-        (if aliasesSelf aliases e then m.store else m.store.setIfInBounds loc (clearedReceiver val)) →
+    (value : ∀ (state : Machine) (left : Value), EndedReceiver val left → state.store =
+        (if aliasesSelf aliases e then m.store else m.store.setIfInBounds loc left) →
       ∀ n < fuel, Executes (evalExpr prog n (receiverEnv name loc rest) e) state
         (fun w store => WholeValue prog (.struct name) w ∧ Overwrites rest state.store store)) :
     Executes (execBlock prog fuel refs (receiverEnv name loc rest)
@@ -40,11 +40,6 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
       (fun _ _ => False) (fun _ => InitializerExit prog name rest loc m.store) := by
   have lt := (getElem?_eq_some_iff.mp slot).choose
   have awayNamed : ∀ b ∈ named rest, b.2.ref.loc ≠ loc := fun b mem => away b (mem_of_named mem)
-  have empty : (clearedReceiver val).empty = true := by
-    unfold clearedReceiver
-    split
-    · assumption
-    · exact blank_empty _
   have lookup : (receiverEnv name loc rest).lookup "self" =
       some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩ := rfl
   cases fuel with
@@ -58,21 +53,21 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
     simp only [initBody, initStore, reads, Bool.false_eq_true, ite_false, List.cons_append, List.nil_append]
     rw [execBlock]
     apply (dropInitializerReceiver (fuel := k) (refs := refs) lookup slot noDeinit prior).unwindQuiet.bind
-    rintro _ state ⟨rfl, cleared⟩
+    rintro _ state ⟨rfl, left, ended, cleared⟩
     cases k with
     | zero => exact Executes.out _ _
     | succ j =>
       rw [execBlock]
       have assign := assignInitializerReceiver (prog := prog) (e := e) (fuel := j) (refs := refs)
-        (old := m.store) (m := state) (rest := rest) (keep := fun _ => True) structs (plain.1.assign _) other lookup
+        (old := m.store) (m := state) (rest := rest) (keep := fun _ => True) structs noDeinit (plain.1.assign _) other lookup
       refine Executes.bind (assign ?_).unwindQuiet ?_
       · intro n smaller
         rw [plain.1.standing plain.2]
-        apply (value state (by simpa [reads] using cleared) n (by omega)).weaken
+        apply (value state left ended (by simpa [reads] using cleared) n (by omega)).weaken
         rintro w store ⟨whole, grown⟩
         rw [cleared] at grown
         exact ⟨whole, _, (grown.outside (by simpa using lt) awayNamed).trans
-          (Array.getElem?_setIfInBounds_self_of_lt lt), empty, grown, trivial⟩
+          (Array.getElem?_setIfInBounds_self_of_lt lt), ended.prior prior, grown, trivial⟩
       · rintro _ next ⟨rfl, done, _⟩
         let fd : FunDecl := ⟨"__init__", ps, .noneType, [], none, false⟩
         exact returnAfterReplacement (done.finish fd each noDeinit structs unique cells away)
@@ -91,7 +86,7 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
         (fun result store => ∃ base : Array Value, ∃ w, result = tmp base.size ∧
           store = base.push w ∧ WholeValue prog (.struct name) w ∧ Overwrites rest m.store base) := by
       simp only [declareWith, plain.1.moved, bind_pure, plain.1.standing plain.2]
-      apply (value m (by simp [reads]) j (by omega)).bind
+      apply (value m val (.inl rfl) (by simp [reads]) j (by omega)).bind
       rintro w state ⟨whole, grown⟩
       apply (allocRoot w.narrow state).bind
       rintro _ next ⟨rfl, pushed⟩
@@ -105,7 +100,7 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
       simp [pushed, Array.getElem?_push, Nat.ne_of_lt below, grown.outside lt awayNamed, slot]
     rw [execBlock]
     apply (dropInitializerReceiver (fuel := j) (refs := refs) self original noDeinit prior).unwindQuiet.bind
-    rintro _ mid ⟨rfl, cleared⟩
+    rintro _ mid ⟨rfl, left, ended, cleared⟩
     cases j with
     | zero => exact Executes.out _ _
     | succ i =>
@@ -117,13 +112,13 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
     rw [execBlock]
     have assign := assignInitializerReceiver (prog := prog) (e := .transfer (.var "%init"))
       (fuel := i) (refs := refs) (old := m.store) (m := mid) (rest := rest)
-      (keep := fun store => store[base.size]? = some w.blank) structs rfl rfl self
+      (keep := fun store => store[base.size]? = some w.blank) structs noDeinit rfl rfl self
     refine Executes.bind (assign ?_).unwindQuiet ?_
     · intro n _
       apply (takeInitializerTemp (fuel := n) temp saved whole).weaken
       rintro _ store ⟨rfl, moved⟩
-      have priorStore := grown.setReceiver loc (clearedReceiver val)
-      have preserved : Overwrites rest (base.setIfInBounds loc (clearedReceiver val)) store := by
+      have priorStore := grown.setReceiver loc left
+      have preserved : Overwrites rest (base.setIfInBounds loc left) store := by
         rw [moved, cleared, pushed]
         refine ⟨by simp, fun t bound => .inl ?_⟩
         simp only [Array.size_setIfInBounds] at bound
@@ -131,7 +126,7 @@ theorem execInitializerReturn {ps : List Param} {aliases : List Name} {tail : Li
         simp [Array.getElem?_setIfInBounds, Array.getElem?_push, Nat.ne_of_lt bound, below, Nat.lt_succ_of_lt below]
       have held := priorStore.trans preserved
       refine ⟨whole, _, (held.outside (by simpa using lt) awayNamed).trans
-        (Array.getElem?_setIfInBounds_self_of_lt lt), empty, held, ?_⟩
+        (Array.getElem?_setIfInBounds_self_of_lt lt), ended.prior prior, held, ?_⟩
       rw [Array.getElem?_setIfInBounds_ne (Nat.ne_of_lt below), moved,
         Array.getElem?_setIfInBounds_self_of_lt (getElem?_eq_some_iff.mp saved).choose]
     · rintro _ next ⟨rfl, done, moved⟩
@@ -197,19 +192,15 @@ theorem safeInitializerReplacement {sd : StructDecl} {fd : FunDecl} {params : Li
     refine execInitializerReturn plain each noDeinit structs
       (markedNames (fun p mem => structs.unmarkedInit sd found.mem fd init p
         (by rw [signature]; exact List.mem_cons_of_mem _ mem)) unique) cells away slot (prior.imp_right And.left) ?_
-    intro state same i lower
+    intro state left ended same i lower
     have small : i < fuel := by omega
     split at same
     · exact value state rest loc blank (by rw [same]; exact ⟨cells, away, slot, ready, by simp⟩) i small
-    · have typed : InitializerValue prog (.struct sd.name) (clearedReceiver blank) := by
-        rcases prior with absent | ⟨whole, gone⟩
-        · simpa [clearedReceiver, absent] using ready.typed
-        · simpa [clearedReceiver, whole.notEmpty] using gone
-      apply value state rest loc (clearedReceiver blank) _ i small
+    · apply value state rest loc left _ i small
       rw [same]
       exact ⟨cells.setReceiver away _, away,
         Array.getElem?_setIfInBounds_self_of_lt (getElem?_eq_some_iff.mp slot).choose,
-        .blank typed, by simp⟩
+        .blank (ended.typed ready.typed), by simp⟩
   · rintro _ _ (⟨_, w, ready, held, bindings, _⟩ | ⟨w, ready, held, bindings, _⟩) <;>
       exact ⟨w, ready, held, bindings.borrowed⟩
 

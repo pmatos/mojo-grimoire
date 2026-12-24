@@ -47,7 +47,7 @@ theorem listMethodOn_flat {es : Storage Value} {cap : Nat} {m : Name} {vs : List
         refine .inr ⟨v, .list (es.take (es.length - 1)) cap, one e, Flat.keptList (Flat.list.mpr ⟨counted.take _, fun w hw => ?_⟩), fun r => ?_⟩
         · rw [Storage.toList_take] at hw
           exact all w (List.mem_of_mem_take hw)
-        · simp only [listMethodOn, e, (one e).readValue, pure_bind]
+        · simp only [listMethodOn, e, (one e).readValue, lift_pure, pure_bind]
     | [k], _ =>
       have int : (∃ e, asInt k = fail e) ∨ ∃ i, asInt k = Pure.pure i := by
         cases k <;> first | exact .inr ⟨_, rfl⟩ | exact .inl ⟨_, rfl⟩
@@ -55,19 +55,19 @@ theorem listMethodOn_flat {es : Storage Value} {cap : Nat} {m : Name} {vs : List
       · exact .inl ⟨e, fun r => by simp only [listMethodOn, int]; rfl⟩
       · by_cases inside : (0 ≤ i && i < es.length) = true
         · cases e : es[i.toNat]? with
-          | none => exact .inl ⟨.indexOutOfBounds, fun r => by simp only [listMethodOn, int, position, inside, ite_true, pure_bind, e]⟩
+          | none => exact .inl ⟨.indexOutOfBounds, fun r => by simp only [listMethodOn, int, position, inside, ite_true, lift_pure, pure_bind, e]⟩
           | some v =>
             refine .inr ⟨v, .refilled es cap (.ofList (es.toList.eraseIdx i.toNat)), one e, Flat.keptList (Flat.refilled (Flat.list.mpr ⟨.ofList _, fun w hw => ?_⟩)), fun r => ?_⟩
             · rw [Storage.toList_ofList] at hw
               obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hw
               exact (all u (List.mem_of_mem_eraseIdx hu)).narrow
-            · simp only [listMethodOn, int, position, inside, ite_true, pure_bind, e, (one e).readValue]
+            · simp only [listMethodOn, int, position, inside, ite_true, lift_pure, pure_bind, e, (one e).readValue]
         · exact .inl ⟨.indexOutOfBounds, fun r => by simp only [listMethodOn, int, position, inside, pure_bind]; rfl⟩
 
 /-- `append` and `pop` read the list first. -/
 theorem listMethodRun_eq {equal : Bool → Ty → Side → Side → EvalM Bool} {drop : Value → EvalM Unit} {copy : Value → EvalM Value} {fuel : Nat}
     {elem : Ty} {r : Ref} {m : Name} {vs : List Value} {sides : List Side} (is : listMethod m vs.length = true) :
-    ∃ k, listMethodRun equal drop copy fuel elem r m vs sides = readRef r (elements := false) >>= k ∧
+    ∃ k, listMethodRun equal drop copy fuel elem r m vs sides = (readRef r (elements := false) : EvalM Value) >>= k ∧
       (∀ es cap, k (.list es cap) = listMethodOn r es cap m vs) ∧
       ∀ v, Flat v → (∀ es cap, v ≠ .list es cap) → k v = stuck s!"{m} on a value that is not a list" := by
   refine ⟨_, rfl, fun es cap => ?_, fun v f no => ?_⟩
