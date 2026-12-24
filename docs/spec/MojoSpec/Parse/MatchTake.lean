@@ -38,7 +38,7 @@ MojoGrimoire.Parse.patternBinds 15857551965787601091
 
 MojoGrimoire.Parse.anyBinds 10249842660312145953
 
-MojoGrimoire.Parse.takesApart 12769515489020336689
+MojoGrimoire.Parse.takesApart 2159865452191359612
 
 MojoGrimoire.Parse.patternParts 14900880311038622633
 
