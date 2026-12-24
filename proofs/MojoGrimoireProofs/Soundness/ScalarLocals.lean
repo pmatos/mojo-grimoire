@@ -76,10 +76,10 @@ theorem blankLocal {t : Ty} (ty : LocalTy t) (prog : Program) (fuel : Nat)
 /-- Allocation extends the frame and leaves the prior environment as its tail. -/
 theorem declareSlot {prog : Program} {m : Machine} {env vars x t init w} (frame : ScalarFrame prog m.store vars env)
     (fresh : ∀ u ∈ vars, u.name ≠ x) (cell : ScalarCell (scalarLocal x t init) w) :
-    Executes (do pure ((x, ⟨← alloc w, true, t, false, none⟩) :: env)) m (fun env' store =>
+    Executes (do pure ((x, ⟨← allocAs t w, true, t, false, none⟩) :: env)) m (fun env' store =>
       env' = (x, scalarBinding m.store.size t) :: env ∧
       ScalarFrame prog store (scalarLocal x t init :: vars) env' ∧ Confined env env' m.store store) := by
-  apply (allocRoot w m).bind
+  apply (allocAsRoot t w m).bind
   rintro _ state ⟨rfl, slot⟩
   exact Executes.pure ⟨rfl, slot ▸ frame.declare fresh cell, slot ▸ Confined.push w rfl⟩
 
@@ -122,7 +122,7 @@ theorem execLocalDecl {prog : Program} {env vars m x t init fuel} (named : x ≠
     unfold declareWith
     have grow (s : Machine) (after : ScalarFrame prog s.store vars env)
         (confined : Confined env env m.store s.store) (v) (cell : ScalarCell (scalarLocal x t init.isSome) v) :
-        Executes (do pure ((x, ⟨← alloc v, true, t, false, none⟩) :: env)) s (fun env' store =>
+        Executes (do pure ((x, ⟨← allocAs t v, true, t, false, none⟩) :: env)) s (fun env' store =>
           (∃ loc, env' = (x, scalarBinding loc t) :: env) ∧
           ScalarFrame prog store (scalarLocal x t init.isSome :: vars) env' ∧
           Confined env env' m.store store) :=

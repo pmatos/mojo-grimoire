@@ -25,7 +25,7 @@ theorem takeScalar {m : Machine} {env : Env} {loc : Nat} {t : Ty} {w : Value} {r
   have named : ∃ b ∈ env, b.2.ref.loc = loc := ⟨entry, mem, by rw [binding]; rfl⟩
   have read : ReadOnly (readRef (scalarBinding loc t).ref) m w := by
     apply readSlot (t := t) _ typed
-    simp [slotAt, scalarBinding, slot, Value.get]
+    simp [slotAt, scalarBinding, slot, Value.part]
   have cleared := bindings.clear owners mem (by rw [binding]; rfl)
     (by rw [binding]; exact (getElem?_eq_some_iff.mp slot).choose)
   rw [binding] at cleared

@@ -11,7 +11,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp MojoGrimoire.Elab
 
 /-- What a computation gives that needs nothing of the machine. -/
 def given (x : EvalM Value) : Option Value :=
-  match (x.run ⟨#[], #[], 0, .mk fun _ => [], none, [], none⟩).1 with | .ok v => some v | .error _ => none
+  match (x.run ⟨#[], #[], 0, .mk fun _ => [], none, [], none, {}⟩).1 with | .ok v => some v | .error _ => none
 
 /-- The value of an expression of literals and operators. -/
 def literal : Expr → Option Value
