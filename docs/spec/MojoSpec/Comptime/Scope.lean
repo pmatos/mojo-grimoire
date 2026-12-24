@@ -72,6 +72,15 @@ string literal known at compile time is a `StaticString`.
 known by its literal.
 :::
 
+:::readable MojoGrimoire.Comptime.boundedType
+*Definition: archetypes.* A type parameter `T: K & L` stands as a type of
+which only the bounds are known: it has the members that `K` and `L` promise. A
+value of it is copied, moved or destroyed only when a bound says so. It is made
+as the initializers say that `K` and `L` ask for, and with no argument when a
+bound is `Defaultable`. Where `K` and `L` ask for methods of one name with other
+types of parameters, it has them all.
+:::
+
 :::readable MojoGrimoire.Comptime.addExtra MojoGrimoire.Comptime.takeExtra
 *Definition: checks beside a statement.* A statement whose types depend on
 parameters can bring statements of its own, which only check what it says and
@@ -79,6 +88,8 @@ stand before it.
 :::
 
 ```pins
+MojoGrimoire.Comptime.boundedType 14125065862314160906
+
 MojoGrimoire.Comptime.Meaning 1568578513846632147
 
 MojoGrimoire.Comptime.Scope 10249371466412311407
