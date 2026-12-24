@@ -38,7 +38,11 @@ uses it before defining it again. Liveness runs backwards:
   rules one branch out, and a handler starts from the statements of the body
   that raise, each of which needs what it needs;
 - before a `while`, the slots its test uses, those live after it, and those
-  live at the start of its body when those two are live at its end;
+  live at the start of its body when those two are live at its end; when the
+  test is a literal that is never false, only a `break` leaves the loop, so
+  those live after it count only where a `break` is: before
+  `while True:` with the body `t = T(2)` and `break`, the old value of `t` is
+  dead even when `t` is read after the loop;
 - before a `return`, the slots its value uses (`retUses`) and those live
   where it goes, but those its value replaces (`Slots.atReturn`): out of the
   function, the kept slots, and in the protected body of a `finally`, those
@@ -85,15 +89,13 @@ body adds the same slots whatever is live at its end and at its
 ```pins
 MojoGrimoire.Elab.liveBlock 6647219039567389958
 
-MojoGrimoire.Elab.liveStmt 14697018491765066419
+MojoGrimoire.Elab.liveStmt 17318032140013089455
 
-
-MojoGrimoire.Elab.raiseCall 9778155944016005866
+MojoGrimoire.Elab.raiseCall 17328561129652324419
 
 MojoGrimoire.Elab.withHeld 2521518291255979050
 
 MojoGrimoire.Elab.heldBy 12886121084249346934
-
 MojoGrimoire.Elab.edgeOf 17984563545541838439
 
 MojoGrimoire.Elab.Slots.armParts 17626291964317164398

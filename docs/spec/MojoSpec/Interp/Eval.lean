@@ -50,10 +50,12 @@ made first, by their numbers. When values are destroyed is in `MojoGrimoire.Inte
 unit at each step; with none left, the run stops with `outOfFuel`.
 
 - *Destruction.* Destroying a value requires it to be initialized.
-  Attempting to destroy an empty place again is stuck. Destruction of a
+  Attempting to destroy an empty place again is stuck, except in memory of the
+  program's own (`nothingAt`). Destruction of a
   partly built struct is also stuck (Appendix A). Destroying a struct
   with a `__deinit__` runs it on the value, and its explicit body destroys the fields. A struct
-  without one has its fields destroyed in order, and a list its elements;
+  without one has its fields destroyed in order, and a list its elements
+  (`endElements`);
   other values need nothing.
 - *Bodies.* A body runs from its parameters until it returns or ends.
   Either way, every value the function still owns is destroyed, in order
@@ -248,17 +250,17 @@ pointer that it converts.
 :::
 
 ```pins
-MojoGrimoire.Interp.lenOf 535338610497926250
+MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 3949150942939899021
 
-MojoGrimoire.Interp.rangeCall 12946095687513579011
+MojoGrimoire.Interp.rangeCall 4695334130908937855
 
-MojoGrimoire.Interp.builtinResult 18324682268839696988
+MojoGrimoire.Interp.builtinResult 5043731691960061928
 
-MojoGrimoire.Interp.destroy 5936885956898966673
+MojoGrimoire.Interp.destroy 18140888596386349364
 
 MojoGrimoire.Interp.runBody 2802583990499825140
 
@@ -266,11 +268,11 @@ MojoGrimoire.Interp.destroyOwned 388446568945153323
 
 MojoGrimoire.Interp.placeRef 5183450064320518477
 
-MojoGrimoire.Interp.evalExpr 5008488807956841683
+MojoGrimoire.Interp.evalExpr 6359100500994286007
 
-MojoGrimoire.Interp.evalResult 10726825941442623725
+MojoGrimoire.Interp.evalResult 12886486967357565809
 
-MojoGrimoire.Interp.dropAll 13126923896738820397
+MojoGrimoire.Interp.dropAll 14429407888186397248
 
 MojoGrimoire.Interp.evalOperand 17243003252432550090
 
@@ -286,15 +288,15 @@ MojoGrimoire.Interp.evalLogic 12520126890713791872
 
 MojoGrimoire.Interp.evalArgs 9013943958594975111
 
-MojoGrimoire.Interp.callFun 9494850168001601284
+MojoGrimoire.Interp.callFun 1630530398807813500
 
-MojoGrimoire.Interp.evalCall 10275029277509669656
+MojoGrimoire.Interp.evalCall 10249128745018491501
 
 MojoGrimoire.Interp.evalListArg 16010487382337151689
 
 MojoGrimoire.Interp.evalRef 6228574430758133362
 
-MojoGrimoire.Interp.execStmt 13182472152605248838
+MojoGrimoire.Interp.execStmt 15950918478105745091
 
 MojoGrimoire.Interp.evalReturn 15292984062511642417
 
@@ -302,7 +304,7 @@ MojoGrimoire.Interp.execWhile 15547401134401928267
 
 MojoGrimoire.Interp.execBlock 7259146791912172192
 
-MojoGrimoire.Interp.indexedRef 12559677530984718095
+MojoGrimoire.Interp.indexedRef 5313146960996821531
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
@@ -316,9 +318,9 @@ MojoGrimoire.Interp.discardDeclWith 6243142015456426031
 
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
-MojoGrimoire.Interp.writingResult 1554678181554753544
+MojoGrimoire.Interp.writingResult 1715162916388298461
 
-MojoGrimoire.Interp.stringResult 13429710716128541464
+MojoGrimoire.Interp.stringResult 9086881216493710083
 
-MojoGrimoire.Interp.assignTo 15280241826313821369
+MojoGrimoire.Interp.assignTo 6034441196308961903
 ```

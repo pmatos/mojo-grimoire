@@ -1,7 +1,8 @@
 import MojoGrimoire.Core.BitFunctions
 import MojoGrimoire.Core.Library
 import MojoGrimoire.Core.NumberFunctions
-import MojoGrimoire.Check.HashCalls
+import MojoGrimoire.Core.Sine
+import MojoGrimoire.Check.SystemCalls
 
 /-!
 The calls of the functions of numbers that no operator gives (#1824), which
@@ -35,12 +36,15 @@ def numberCall? (f : Name) : Option (Name × NumTy) :=
   | _ => none
 
 /-- The names of the functions of numbers: those of one or two floating-point
-numbers, the product and sum of three, a number times a power of two, the
+numbers, those whose steps depend on the type and whether they have a result, the
+product and sum of three, a number times a power of two, the
 root of an integer, its digits in a base, a power by a modulus and whether
-there is one, those of the bits of an integer and a turn of them. -/
+there is one, those of the bits of an integer and a turn of them, and the end
+of the run with an integer as its code. -/
 def numberFunctions : List Name :=
-  floatFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++ bitFunctionTable.map (·.1) ++
-    ["fma", "scale", "root", "digits", "powmod", "haspowmod", "turn"]
+  floatFunctions.map (·.1) ++ scalarFunctions.map (·.1) ++ floatPairFunctions.map (·.1) ++
+    bitFunctionTable.map (·.1) ++
+    ["hassin", "hascos", "fma", "scale", "root", "digits", "powmod", "haspowmod", "turn", "stop"]
 
 /-- The signature of the callee `f` when it is a function of numbers. -/
 def numberSig (f : Name) : Option Signature := do
@@ -49,12 +53,14 @@ def numberSig (f : Name) : Option Signature := do
   guard (numberFunctions.contains g)
   let t := Ty.num t
   match g with
+  | "stop" => some (readingSig [t] .noneType)
   | "digits" => some (readingSig [t, .int] .string)
   | "turn" => some (readingSig [t, .int] t)
   | "powmod" | "fma" => some (readingSig [t, t, t] t)
   | "copysign" | "remainder" => some (readingSig [t, t] t)
   | "scale" => some (readingSig [t, .num (.int .int32)] t)
   | "haspowmod" => some (readingSig [t, t, t] .bool)
+  | "hassin" | "hascos" => some (readingSig [t] .bool)
   | _ => some (readingSig [t] t)
 
 /-- The start of the name that a call of a function that a program imports
@@ -69,7 +75,7 @@ def unmetMark : String := "$unmet "
 when there is one: floating-point numbers (`true`) or integers. -/
 def numbersOfKind (f : Name) : Option Bool :=
   match f with
-  | "remainder" | "frexp" | "ldexp" => some true
+  | "remainder" | "frexp" | "ldexp" | "log" | "sin" | "cos" => some true
   | "align_up" | "align_down" => some false
   | f => if bitFunctions.contains f then some false else none
 
@@ -84,6 +90,7 @@ has. The count that a turn of bits takes in brackets is its second one. -/
 def mathSig (f : Name) : Option Signature :=
   match f with
   | "sqrt" | "floor" | "ceil" | "trunc" | "isnan" | "isinf" | "isfinite" | "modf" | "frexp"
+  | "log" | "sin" | "cos"
   | "assert_true" | "assert_false" => some (numbers 1)
   | "copysign" | "remainder" | "align_up" | "align_down" | "ldexp" => some (numbers 2)
   | "isclose" => some (readingSig ([number, number] ++ closeness) .bool)
@@ -91,8 +98,15 @@ def mathSig (f : Name) : Option Signature :=
   | "fma" | "clamp" => some (numbers 3)
   | "factorial" => some (readingSig [.int] .int)
   | "comb" | "perm" => some (readingSig [.int, .int] .int)
+  | "sleep" => none
+  | "prefetch" => some (readingSig [.struct "Pointer"] .noneType)
+  | "unsafe_memcpy" | "unsafe_memmove" | "unsafe_memcmp" => some (readingSig [.struct "Pointer", .struct "Pointer", .int] .int)
+  | "unsafe_memset" => some (readingSig [.struct "Pointer", .num (.int .uint8), .int] .noneType)
+  | "unsafe_destroy_n" => some (readingSig [.struct "Pointer", .int] .noneType)
+  | "forget_deinit" => some (readingSig [.struct "Movable"] .noneType)
+  | "unsafe_alloc" => some (readingSig [] .noneType)
   | "rotate_bits_left" | "rotate_bits_right" => some (numbers 2)
-  | f => if bitFunctions.contains f then some (numbers 1) else none
+  | f => if bitFunctions.contains f then some (numbers 1) else systemFunctionSig f
 where
   /-- The type of a parameter that takes only numbers of some types. -/
   number : Ty := .struct "SIMD"
@@ -111,6 +125,9 @@ def unfitSig (f : Name) : Option Signature :=
   | "swap" => some ⟨none, [⟨.mutable, "lhs", .struct "Movable"⟩, ⟨.mutable, "rhs", .struct "Movable"⟩], .noneType, none, false⟩
   | "chr" => some ⟨none, [⟨.read, "c", .int⟩], .string, none, false⟩
   | "hash" => some hashFunSig
+  | "dealloc" => some ⟨none, [⟨.owned, "allocation", .struct allocationOwner⟩], .noneType, none, false⟩
+  | "count" => some ⟨none, [⟨.read, "start", .int⟩, ⟨.read, "step", .int⟩], .int, none, false⟩
+  | "repeat" => some ⟨none, [⟨.read, "element", .struct "Copyable"⟩, ⟨.read, "times", .int⟩], .int, none, false⟩
   | f => if f.startsWith misfitMark then mathSig (f.drop misfitMark.length).toString else none
 
 end MojoGrimoire.Check

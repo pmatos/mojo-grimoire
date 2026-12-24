@@ -57,6 +57,8 @@ only read, `unprovenConstraint`.
 storage of the value's type and, in the flow check, an empty cell. The
 fill initializes the whole value.
 A cell that takes the pointer a call gives has the origin of that pointer.
+A pointer is never destroyed, so the condition of a loop may fill its cell
+again.
 :::
 
 :::readable MojoGrimoire.Check.lateErrors
@@ -81,7 +83,8 @@ that $`f` names. Destroying a value of a struct calls the destructor it
 declares, `__deinit__` or its older name `__del__`, or else the destructor
 that Mojo synthesizes, `__del__`; destroying a list or an array calls its elements'. The instantiation phase records each call
 (`InstEvent`), and the order of the bodies follows them
-(`MojoGrimoire.Check.checkInst`).
+(`MojoGrimoire.Check.checkInst`). A call of a function of the library records the
+calls of C functions in it (`libraryCalls`).
 :::
 
 :::readable MojoGrimoire.Check.refResult
@@ -194,7 +197,7 @@ MojoGrimoire.Check.lift 5963033531978230434
 
 MojoGrimoire.Check.expect 7955286609129940618
 
-MojoGrimoire.Check.checkTemp 154396926766614910
+MojoGrimoire.Check.checkTemp 3976020520989589661
 
 MojoGrimoire.Check.lateErrors 15336877659919807914
 
@@ -204,7 +207,7 @@ MojoGrimoire.Check.CheckError.phase 10392051006755454586
 
 MojoGrimoire.Check.calleeBody 11644191655522312546
 
-MojoGrimoire.Check.instCall 188125971797689179
+MojoGrimoire.Check.instCall 14849607520286822388
 
 MojoGrimoire.Check.destructorOf 12049069016528788376
 
@@ -236,7 +239,7 @@ MojoGrimoire.Check.recheckIntElemArgs_other 5924754153487137861
 
 MojoGrimoire.Check.passPlace 8340558520331332837
 
-MojoGrimoire.Check.typeFirst 10940925193381157454
+MojoGrimoire.Check.typeFirst 10626031816269341135
 
 MojoGrimoire.Check.ArgLoad 1976052119903615204
 

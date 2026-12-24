@@ -2,26 +2,27 @@ import MojoGrimoire.Check.SetterIndex
 import MojoGrimoire.Check.Transfer
 import MojoGrimoire.Check.OwnedOrigin
 import MojoGrimoire.Check.LoadOrder
+import MojoGrimoire.Check.LibraryForeign
 
 /-!
 Helpers for the checking of expressions (`MojoGrimoire.Check.Expr`):
 lifting the program's tables into the checker, comparing types, the
-result of a call that returns a reference, and passing a place to a parameter, which reads it by its convention: `read`
-and `ref` pass the location, which must be initialized, `mut` also needs a
-place the function may change, and `var` copies it implicitly
+result of a call that returns a reference, and passing a place to a parameter by its convention: `read`
+and `ref` pass the location, which must be initialized, `mut` needs one
+the function may change, and `var` copies it
 (`MojoGrimoire.Check.Transfer`). A misfit is reported as the call's fit
 says (`MojoGrimoire.Check.Fit`). Each error has its phase
 (`CheckError.phase`). An error of the instantiation phase, in an argument
-of `range`, may be recorded instead of thrown (`lateErrors`), so that the
-errors report in the compiler's order of passes (#121). What a call types before it reads its first argument is in
+of `range`, may be recorded instead of thrown (`lateErrors`), to keep the
+compiler's order of passes (#121). What a call types before its first argument is in
 `typeFirst`. A place passed as an argument is passed by its parameter's
 convention (`passPlace`), and so is a call that returns a reference and
 is a located operand (`locOf`), passed to a `read`, `mut` or `ref`
-parameter or to `len`: it is not copied, and it stands for its origins.
+parameter or to `len`: it is not copied.
 A place through the element of an `Int` passed `mut` or
-`ref` is passed as the temporary the compiler passes (`passIntElem`), and
+`ref` is passed as a temporary (`passIntElem`), and
 a `mut` one is rejected when a change of the call's own arguments
-invalidated the `Int` it points into (`recheckIntElemArgs`, #222). A
+ended the `Int` it points into (`recheckIntElemArgs`, #222). A
 module outside the mutual block of the checker of expressions is given
 the checks of the expressions inside the ones it checks as `Below` says.
 -/
@@ -68,7 +69,7 @@ def checkTemp (x : Name) (t : Ty) : CheckM Ty := do
   -- The pointer that a call gives points to what the call was passed.
   let v := if isPointer v.ty && isPointer t then { v with ty := t } else v
   expect v.ty t
-  unless v.held.isEmpty do flowThrow (CheckError.duplicate x)
+  unless v.held.isEmpty || isPointer t do flowThrow (CheckError.duplicate x)
   setVar { v with uninit := [], moved := [], held := [[]], touched := [], pieces := [] }
   pure t
 
@@ -161,11 +162,11 @@ def calleeBody (prog : Program) (f : Name) : Option Name :=
   else if let some sd := calleeStruct prog f then sd.init.map fun fd => methodCallee sd.name fd.name
   else (calleeMethod f).map fun (s, m, _) => methodCallee s m
 
-/-- Records the call of the body `f` instantiates (`calleeBody`), in the
-instantiation phase. -/
+/-- Records the call of the body `f` instantiates (`calleeBody`), or those of C
+functions that the library's `f` makes, in the instantiation phase. -/
 def instCall (prog : Program) (f : Name) : CheckM Unit := do
   unless (← get).phase == .inst do return
-  if let some b := calleeBody prog f then instRecord (.call b)
+  if let some b := calleeBody prog f then instRecord (.call b) else (libraryCalls f).forM instRecord
 
 /-- The destructor that destroying a value of type `t` calls: the
 `__deinit__` that its struct declares, or else the one that the compiler
@@ -351,7 +352,7 @@ def typeFirst (prog : Program) (f : Name) (recv : CheckM Unit) (rest : List (Exp
     CheckM Unit := do
   let s0 ← get
   if inPlaceCall f then inTypePhase recv
-  else if let (some (_, "__getitem__", false), .ok sig) := (calleeMethod f, callSig prog f) then
+  else if let (some _, .ok sig) := (pairedCallee setterFor f, callSig prog f) then
     try inTypePhase do
       for (prm, a, t) in sig.params.drop 1 |>.zip rest do
         let ty ← tryCatch t fun err => do

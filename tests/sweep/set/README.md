@@ -75,11 +75,14 @@ This rule explains the recorded result of every probe in this folder
      (`x_set_union_self`, `x_set_isub_self`), and `s | s` is accepted
      (`x_set_ops_self`).
 5. **The rest.** `len`, a truth value, `clear`, `copy`, `print` as
-   `{1, 2}` and loops are as for a dictionary. The element of a loop
+   `{1, 2}` and loops are as for a dictionary, and a loop finds its set
+   once too (`loop_index_*`, `loop_made_*`). The element of a loop
    cannot change. A set has no subscript, no `reversed` and no `+`
    (`so_index`, `so_reversed`, `so_plus`), and is not copied implicitly
    (`so_copy_impl`). A set of elements that cannot be copied allows `add`,
    `remove`, `pop`, `in`, `len` and `for x in s^` (`kms_*`).
+   Every method and operator that takes another set is
+   `violatedConstraint`, and `hash` is `typeMismatch` (`kms2_*`).
 
 The predictions of [dict](../dict/README.md#tested-by-prediction) were made
 over sets too.
@@ -91,7 +94,8 @@ destroyed, and two are equal when their last digits are. `KM` cannot be
 copied.
 
 - `l_*`, `mg_*`, `sy_*`, `wt_*`: literals and types; `kms_*`: elements that
-  cannot be copied; `k_*`, `ow_*`: copies and deaths.
+  cannot be copied (`kms2_*` with a second set); `ml_*`: mixed literals;
+  `ni_*`: files that do not import `Set`; `k_*`, `ow_*`: copies and deaths.
 - `m_ab_OP_XY`: the operator `OP` and its assignment on a set of `a` and `b` and one of
   the letters after it, `n` for none; `m_n_OP_XY` on an empty set.
 - `so_*`: results of the operations; `ra_*`, `er_*`: raising; `x_*`,
@@ -102,5 +106,5 @@ bugs, as [for a dictionary](../dict/README.md#probes).
 
 ## Status
 
-The model has no sets yet: `behind.json` lists every probe here on which it
-is behind. Next is step 4, the model.
+The model has sets: `behind.json` lists every probe here on which it is
+behind.

@@ -12,16 +12,27 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.anyWriter MojoGrimoire.Parse.libraryDecl MojoGrimoire.Parse.libraryParts
 *Definition: the library types of a program.* A program declares each type
-of dictionaries that it uses, after the type of its pairs, and the
-type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers.
-A type of vectors is declared once, and so is the type of a parameter that takes
-any writer, of which the program knows only that it conforms to `Writer`.
+of dictionaries that it uses, after the type of its pairs, each type of sets, and the
+type that hashes a $`T` for each $`T` that it hashes, after the type of the hashers. A type of shared
+owners comes after that of what they share. `Allocation[T]` and `ThinAllocation[T]`, whose
+methods name each other, come after `Layout[T]`.
+It declares each type `Atomic[T]` that it uses too. A type of vectors is
+declared once, and so is one of static tuples or of another collection, and the type of a parameter that takes
+any writer, of which the program knows only that it conforms to `Writer`. A
+counter is declared after the type of a key with its count.
+:::
+
+:::readable MojoGrimoire.Parse.neverDecl
+*Definition: the type `Never`.* It is a struct that nothing can make a value
+of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
 MojoGrimoire.Parse.anyWriter 7316894492206864405
 
-MojoGrimoire.Parse.libraryDecl 8265766248867509922
+MojoGrimoire.Parse.libraryDecl 10905351132949331887
 
-MojoGrimoire.Parse.libraryParts 872173670740464863
+MojoGrimoire.Parse.libraryParts 740529580780909389
+
+MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

@@ -23,13 +23,14 @@ one, or two that disagree, is an error.
 :::readable MojoGrimoire.Core.DecoratorArg MojoGrimoire.Core.Decorator
 *Definition: decorators.* A decorator has a name and, when it has parentheses, a
 list of arguments. An argument is a string, an integer, a member of
-`InlineLevel`, or one given by name: a string, a truth value or a declaration.
+`InlineLevel`, an expression whose value is one, or an argument given by name: a string, a truth value or a declaration.
 
 ```grammar MojoGrimoire.Core.DecoratorArg
 a
 text     \mathit{string}
 number   n
 level    .x
+value    e
 keyText  k=\mathit{string}
 keyBool  k=b
 keyName  k=x
@@ -40,6 +41,11 @@ keyName  k=x
 name  x
 args  (a^*)^?
 ```
+:::
+
+:::readable MojoGrimoire.Core.alignmentOf
+*Rule: alignment.* `@align(n)` asks for an alignment of $`n` bytes. The first
+written counts when there are several.
 :::
 
 :::readable MojoGrimoire.Core.InlineLevel MojoGrimoire.Core.InlineLevel.ofName? MojoGrimoire.Core.Decorator.level? MojoGrimoire.Core.alwaysInlined
@@ -61,8 +67,9 @@ levels of these three have the function always inlined.
 :::
 
 ```pins
+MojoGrimoire.Core.alignmentOf 8782186048607843989
 
-MojoGrimoire.Core.DecoratorArg 17761934196027002835
+MojoGrimoire.Core.DecoratorArg 10203800039225214698
 
 MojoGrimoire.Core.Decorator 2964152912783708244
 

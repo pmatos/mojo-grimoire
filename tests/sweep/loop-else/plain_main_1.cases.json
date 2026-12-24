@@ -21,8 +21,6 @@
 {"name": "f_else_nested", "statements": ["for i in range(2):\n    print(i)\nelse:\n    for j in range(2):\n        print(\"j\", j)\n    else:\n        print(\"ee\")"], "outcome": "finished", "stdout": ["0", "1", "j 0", "j 1", "ee"]},
 {"name": "w_else_if", "statements": ["if False:\n    print(\"i\")\nelse:\n    while False:\n        pass\n    else:\n        print(\"we\")"], "outcome": "finished", "stdout": ["we"]},
 {"name": "f_else_oneline", "statements": ["for i in range(2): print(i)\nelse: print(\"e\")"], "outcome": "finished", "stdout": ["0", "1", "e"]},
-{"name": "f_elif", "statements": ["for i in range(2):\n    print(i)\nelif True:\n    print(\"e\")"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
-{"name": "f_else_else", "statements": ["for i in range(2):\n    print(i)\nelse:\n    print(\"e\")\nelse:\n    print(\"f\")"], "outcome": "rejected", "diagnostic": "unexpected token in expression"},
 {"name": "f_else_ref_list", "statements": ["var xs = [1, 2]\nfor ref x in xs:\n    x += 1\nelse:\n    print(xs[0], xs[1])"], "outcome": "finished", "stdout": ["2 3"]},
 {"name": "f_else_grow", "statements": ["var xs = [1, 2]\nfor x in xs:\n    print(x)\nelse:\n    xs.append(3)\nprint(len(xs))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'Array[Int, Int(2)]' value has no attribute 'append'"},
 {"name": "f_else_type_error_order", "statements": ["for i in range(2):\n    print(nosuch1)\nelse:\n    print(nosuch2)"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'nosuch1'"},

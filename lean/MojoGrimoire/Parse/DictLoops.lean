@@ -1,15 +1,15 @@
-import MojoGrimoire.Parse.DictValues
+import MojoGrimoire.Parse.Deques
 import MojoGrimoire.Parse.Loops
 
 /-!
-Loops over dictionaries (#1770).
+Loops over dictionaries and sets (#1770), and over deques and linked lists (#2061).
 
 A loop visits the pairs in the order in which their keys were first stored,
-or backwards for `reversed`. Over a place it borrows the dictionary, and
+or backwards for `reversed`. Over a place it borrows the collection, and
 the loop variable is a reference into it: to a key, to a value or to a whole
-pair. Over a value or a transfer it owns the dictionary and moves the keys
-out, one before each round. The place is found once, before the first round,
-so a call in it runs once (`TyEnv.holdPlace`).
+pair. Over a value or a transfer it owns the collection and moves the keys
+or elements out, one before each round. The place is found once, before the
+first round, so a call in it runs once (`TyEnv.holdPlace`).
 -/
 
 namespace MojoGrimoire.Parse
@@ -31,8 +31,8 @@ def DictPart.ofMethod? (m : Name) : Option DictPart :=
   | "items" => some .items
   | _ => none
 
-/-- A loop over a dictionary: the dictionary, what is visited of it, and
-whether backwards. The method `take_items` moves the pairs
+/-- A loop over a dictionary or a set: the collection, what is visited of a
+dictionary, and whether backwards. The method `take_items` moves the pairs
 out of the dictionary, one before each round, and leaves the others there
 when the loop ends early. -/
 structure DictTraversal where
@@ -41,7 +41,7 @@ structure DictTraversal where
   back : Bool := false
   takes : Bool := false
 
-/-- The traversal of a dictionary that the iterable `e` of a loop names. The
+/-- The traversal of a collection that the iterable `e` of a loop names. The
 keys go backwards in `reversed(d)`, but `reversed(d.keys())` is an error. -/
 def dictTraversal? : Expr → DictTraversal
   | .call "reversed" [.method p "keys" []] =>
@@ -56,21 +56,27 @@ def dictTraversal? : Expr → DictTraversal
       | none => ⟨.method p m [], .keys, false, false⟩
   | e => ⟨e, .keys, false, false⟩
 
-/-- The type of the elements that a loop visits of the dictionary of the type
+/-- The type of the elements that a loop visits of the collection of the type
 `t`, and the field of a pair that holds one, if any. -/
 def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option Name) := do
-  let (k, v) ← dictTypes? prog t
+  if let some u := setType? prog t then
+    guard (part == .keys)
+    return (u, none)
+  if let some u := sequenceType? prog t then
+    guard (part == .keys)
+    return (u, none)
+  let (k, v) ← dictTypes? prog t <|> (counterKey? prog t).map (·, .int)
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
   pure (match part with
     | .keys => (k, some "key")
     | .values => (v, some "value")
     | .items => (entry, none))
 
-/-- The loop over the borrowed dictionary `p` of the type `t`, which visits
+/-- The loop over the borrowed collection `p` of the type `t`, which visits
 `elem`, the field `field` of each pair. Each round finds the next element by
-its position. -/
+its position, among those that the table orders if the collection is `tabled`. -/
 def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place) (elem : Ty)
-    (field : Option Name) (back : Bool) (b : LoopBinding) : ForLoop :=
+    (field : Option Name) (back tabled : Bool) (b : LoopBinding) : ForLoop :=
   let cursor := "$cursor" ++ toString env.vars.length
   let entries := Place.field p entriesField
   let n := Expr.call "len" [.place entries]
@@ -79,7 +85,8 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
     else ([n], RangeForm.zero)
   let range := (RangeType.mk form .int).ty
   let outer := env.push cursor range
-  let position := Expr.call "$tableAt" [.place (.field p tableField), .call rangeNext [.place (.var cursor)]]
+  let next := Expr.call rangeNext [.place (.var cursor)]
+  let position := if tabled then .call "$tableAt" [.place (.field p tableField), next] else next
   let entry := Place.index entries position
   let place := match field with
     | some f => Place.field entry f
@@ -139,17 +146,23 @@ def TyEnv.holdPlace (env : TyEnv) (prog : Program) (p : Place) (t : Ty) :
       if env.freePlace prog p then env' else { env' with fixed := nameIn env :: env'.fixed })
   else (setup, p, env)
 
-/-- The loop over the iterable `source` when it is a dictionary, or what one
-of its methods gives to visit. The function `infer` types an expression. A
-dictionary whose pairs cannot be copied can only be moved from. -/
+/-- The loop over the iterable `source` when it is a dictionary, a set, or
+what one of their methods gives to visit. The function `infer` types an
+expression. A collection whose elements cannot be copied can only be moved
+from. -/
 def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Option Ty) (x : Name)
     (source : Expr) (b : LoopBinding) : Option ForLoop := do
+  -- A linked list goes backwards only by the name of the method.
+  let (source, reversedCall) := match source with
+    | .method p "__reversed__" [] => (Expr.call "reversed" [.place p], true)
+    | e => (e, false)
   let ⟨source, part, back, takes⟩ := dictTraversal? source
   let (source, t) := infer source
   let t ← t
   let (elem, field) ← visited? prog t part
+  guard (!back || isDictTy t || isDequeTy t || part == .keys && isSequenceTy t && reversedCall)
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
-    let loop := env.borrowedDictLoop prog x p elem field back b
+    let loop := env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b
     if copyingOf prog t == .none then { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop
   let name := "$items" ++ toString env.vars.length

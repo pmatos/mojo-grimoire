@@ -39,8 +39,9 @@ resolved and before inference writes the types that the program does not.
 (`declaresStruct`) when one of its struct declarations has that name. A
 type of a name `Int`, `Int8` or another number type, `Bool` or `String` is
 the struct when the program declares one of that name, and the builtin type
-otherwise, with `Byte` another name of `UInt8` and `StringSlice` another name of `StringSpan`, also
-as the element type of a list or an array and as a parameter's type or
+otherwise, with `Byte` another name of `UInt8` and `StringSlice` another
+name of `StringSpan`, and so is `Never`, also
+as the element type of a list, an array or a view, as the target of a pointer, and as a parameter's type or
 the result of a function type, which are bound in the same way. `None` and the other types are left as they are.
 :::
 
@@ -57,8 +58,8 @@ bound, and those of the statements it holds.
 :::
 
 :::readable MojoGrimoire.Parse.FunDecl.bindBuiltin MojoGrimoire.Parse.StructDecl.bindBuiltin MojoGrimoire.Parse.bindBuiltinNames
-*Definition: binding a program.* Each function's parameter, result and body
-types are bound; the field types of each struct, its initializers, its
+*Definition: binding a program.* Each function's parameter, result, error and
+body types are bound; the field types of each struct, its initializers, its
 destructor's and its methods' types too. A whole program is bound before
 `Self` is resolved.
 :::
@@ -66,7 +67,7 @@ destructor's and its methods' types too. A whole program is bound before
 ```pins
 MojoGrimoire.Parse.declaresStruct 13236940521970835563
 
-MojoGrimoire.Parse.Ty.bindBuiltin 15152394360712422090
+MojoGrimoire.Parse.Ty.bindBuiltin 177277497346081184
 
 MojoGrimoire.Parse.Place.bindBuiltin 14392350113387909633
 
@@ -78,7 +79,7 @@ MojoGrimoire.Parse.Stmt.bindBuiltin 7477810457156924894
 
 MojoGrimoire.Parse.Stmt.blockBindBuiltin 4820738976500536047
 
-MojoGrimoire.Parse.FunDecl.bindBuiltin 155804568438100199
+MojoGrimoire.Parse.FunDecl.bindBuiltin 5199339747619138453
 
 MojoGrimoire.Parse.StructDecl.bindBuiltin 2057038629020376703
 

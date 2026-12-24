@@ -16,7 +16,7 @@ covered by a proof. Acceptance is validation's verdict, and evaluation
 starts from the program with its destruction made explicit.
 
 :::readable MojoGrimoire.Soundness.Allowed MojoGrimoire.Soundness.SoundOn
-For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, exhaust fuel or depth, stop at an out-of-bounds index or a negative exponent or propagate an unhandled error. An ownership or type error and an outcome outside the subset are both excluded.
+For each source program in the fragment that validation accepts, run it, with its destruction made explicit, at the default depth. At every amount of fuel it must finish, end itself with a code other than 0, exhaust fuel or depth, stop at an out-of-bounds index or a negative exponent or propagate an unhandled error. An ownership or type error and an outcome outside the subset are both excluded.
 :::
 
 :::readable MojoGrimoire.Soundness.run_of_accepted MojoGrimoire.Soundness.SoundOn.run
@@ -47,12 +47,16 @@ The fragment of scalar functions has any number of scalar functions, under any n
 In a program with no structs, no call runs code of a struct, nor does any expression, statement or block. The single scalar main is therefore one program of the fragment of scalar functions.
 :::
 
+:::readable MojoGrimoire.Soundness.run_empty MojoGrimoire.Soundness.allowed_of_empty
+A call of an empty function that a program can write comes to nothing, or its fuel ends before it. Both are permitted outcomes of a run.
+:::
+
 :::readable MojoGrimoire.Soundness.soundEmptyMain
 The explicit empty main, declared `raises` or not, has a permitted outcome for every fuel setting, including settings too small to finish the call or its cleanup.
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 18263843211486072649
+MojoGrimoire.Soundness.Allowed 13483310632045352407
 
 MojoGrimoire.Soundness.SoundOn 15021271102352277875
 
@@ -106,5 +110,9 @@ MojoGrimoire.Soundness.blockFree_nil 17783150280689771522
 
 MojoGrimoire.Soundness.ScalarMain.functions 4425742144448713088
 
-MojoGrimoire.Soundness.soundEmptyMain 16755837175965274695
+MojoGrimoire.Soundness.soundEmptyMain 6439759195550456756
+
+MojoGrimoire.Soundness.run_empty 8720944134353528979
+
+MojoGrimoire.Soundness.allowed_of_empty 7328100942365958844
 ```

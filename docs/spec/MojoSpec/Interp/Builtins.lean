@@ -26,7 +26,8 @@ statement `print` writes the line and keeps the variables. A `print` that names
 an output of the program writes there. `w.write(…)`
 on a writer `w` locates `w`, then writes its arguments to it (the section on
 writers), and gives `None`. So do the other operations that write.
-The length of a view is that of the elements that it shows.
+The length of a view is that of the elements that it shows, and the length of
+`xs`, for a parameter `*xs`, is the number of arguments.
 :::
 
 :::readable MojoGrimoire.Interp.builtinResult (pin := MojoGrimoire.Interp.advanceRange)
@@ -41,7 +42,8 @@ available. A `for` loop saves the range as its cursor. Its test and
 its next element both use that copy. The call `iter(r)` reads
 the current range into an independent value. The call `next(r)`
 takes an element from the place supplied by its argument, raising
-`StopIteration` if no element remains.
+`StopIteration` if no element remains. The functions that turn a text into bytes in
+memory or back (`foreignTextResult`) read their arguments together too.
 :::
 
 :::readable MojoGrimoire.Interp.numInPlaceResult
@@ -52,37 +54,39 @@ call: a temporary that the first argument is, such as the result of a
 getter, is stored back then.
 :::
 
-:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult
+:::readable MojoGrimoire.Interp.hashIntoResult MojoGrimoire.Interp.computedResult MojoGrimoire.Interp.readingResult MojoGrimoire.Interp.numberValue
 *The operations on a hasher, on a table, on vectors and on the surroundings.*
 Each reads its arguments, and does its work, before it releases
 the values last used there. The one that takes a value into a hasher then
-changes the hasher in its place.
+changes the hasher in its place. The call that ends the program ends it once
+its argument is read, and releases nothing.
 :::
 
-:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.errorMessage
+:::readable MojoGrimoire.Interp.caughtError MojoGrimoire.Interp.currentError MojoGrimoire.Interp.errorMessage
 *Error messages.* `Error()` carries the empty message.
 `Error("item ", 3)` joins the text of its arguments in order without
 inserting a separator, giving `item 3`. A handler keeps its error even
 when it binds no name. A nested handler has its own current error, and
-leaving it restores the surrounding one.
+leaving it restores the surrounding one. The current error is a value with its
+type, which the tests that choose a handler read.
 :::
 
 ```pins
-MojoGrimoire.Interp.advanceRange 3441793750697807845
+MojoGrimoire.Interp.advanceRange 3949150942939899021
 
 MojoGrimoire.Interp.errorMessage 5666844526453403521
 
 MojoGrimoire.Interp.caughtError 4001372996984123526
 
-MojoGrimoire.Interp.lenOf 535338610497926250
+MojoGrimoire.Interp.lenOf 7479247561033327200
 
 MojoGrimoire.Interp.rangeLength 11009251324769393631
 
-MojoGrimoire.Interp.writingResult 1554678181554753544
+MojoGrimoire.Interp.writingResult 1715162916388298461
 
 MojoGrimoire.Interp.printStmt 3910050158553427265
 
-MojoGrimoire.Interp.builtinResult 18324682268839696988
+MojoGrimoire.Interp.builtinResult 5043731691960061928
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
@@ -92,7 +96,11 @@ MojoGrimoire.Interp.readingResult 8337430720738119578
 
 MojoGrimoire.Interp.computedResult 1067385663069257696
 
+MojoGrimoire.Interp.numberValue 3097071564593211194
+
 MojoGrimoire.Interp.outputNumber 10318675294920926459
 
 MojoGrimoire.Interp.printLine 6652935991560347642
+
+MojoGrimoire.Interp.currentError 9821998872776261964
 ```

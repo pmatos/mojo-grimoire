@@ -12,12 +12,14 @@ open MojoSpecSite
 
 What a name selects in a program and in a struct.
 
-:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.turnedDecl MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor
+:::readable MojoGrimoire.Check.findFun MojoGrimoire.Check.turnedDecl MojoGrimoire.Check.findMethod MojoGrimoire.Check.declaresDestructor MojoGrimoire.Check.raisesAtTop
 *Definition: lookups.* A function name selects the first function of that name.
 A call whose arguments have turns sees its parameters in the order of the
 arguments, and its `out` result last (`turnedDecl`).
 A method name selects the corresponding method of a struct. A struct declares a destructor if it
-declares `__deinit__` or its older name `__del__`.
+declares `__deinit__` or its older name `__del__`. A call raises at the top
+of an expression when the function, method, initializer or function type that
+it names is declared to raise (`raisesAtTop`).
 :::
 
 :::readable MojoGrimoire.Check.fieldTy MojoGrimoire.Check.outsideElementTy
@@ -48,8 +50,8 @@ copied, and is `violatedConstraint` otherwise.
 A call of a field, $`S.f(e^*)`, is `unknownVariable` of $`S`, as other
 uses of a field with no value of the struct are. A call of a member that
 $`S` has and does not declare is an unknown attribute.
-The same holds of an optional value and what it holds. A hasher cannot be
-copied.
+The same holds of an optional value and what it holds. An `OwnedPointer` has no
+`copy`, whatever it owns, and a hasher cannot be copied.
 :::
 
 :::readable MojoGrimoire.Check.repeatsFieldwise MojoGrimoire.Check.repeatedFieldwise
@@ -63,7 +65,8 @@ as an overload of the synthesized one, `mut`, `var` beside `mut` and any
 `ref` included. Appendix A lists the `mut` overloads whose fields are each
 an $`\mathsf{Int}`, a $`\mathsf{Bool}` or `None` as a divergence. A struct
 repeats it when it is `@fieldwise_init` and one of its initializers,
-in declaration order, equals it.
+in declaration order, equals it. The initializer that the cases of an `enum` or
+a `union` use is not one that a program can repeat.
 :::
 
 ```pins
@@ -73,6 +76,8 @@ MojoGrimoire.Check.findMethod 8128808853612838083
 
 MojoGrimoire.Check.declaresDestructor 14588162471256059080
 
+MojoGrimoire.Check.raisesAtTop 188827007905513655
+
 MojoGrimoire.Check.fieldTy 3342129472323226436
 
 MojoGrimoire.Check.outsideElementTy 6068131152181372763
@@ -81,7 +86,7 @@ MojoGrimoire.Check.implicitMembers 11426641313847022288
 
 MojoGrimoire.Check.hasMember 3274137854846114089
 
-MojoGrimoire.Check.uncopyable 15016076612812494834
+MojoGrimoire.Check.uncopyable 4715558710355288100
 
 MojoGrimoire.Check.lackedMember 17031351869270479104
 
@@ -89,7 +94,7 @@ MojoGrimoire.Check.memberCallError 3552758324668195594
 
 MojoGrimoire.Check.repeatsFieldwise 6509758633838644828
 
-MojoGrimoire.Check.repeatedFieldwise 2880763102665129693
+MojoGrimoire.Check.repeatedFieldwise 11655077693779067147
 
 MojoGrimoire.Check.turnedDecl 16402837330960697362
 ```

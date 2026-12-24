@@ -1,3 +1,4 @@
+import MojoGrimoire.Check.ConstantOperand
 import MojoGrimoire.Check.Change
 import MojoGrimoire.Check.Generics
 import MojoGrimoire.Check.Operators
@@ -70,20 +71,6 @@ bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
-/-- Whether `e` is a constant: a literal of a number, a text or a truth value,
-or what an operator makes of constants. -/
-def constantValue : Expr → Bool
-  | .int _ | .num _ | .bool _ | .str _ => true
-  | .unary _ a => constantValue a
-  | .binary _ a b => constantValue a && constantValue b
-  | _ => false
-
-/-- Whether the place `p` is a constant (`constantValue`) or a member of one. -/
-def constantPlace : Place → Bool
-  | .deref _ e => constantValue e
-  | .field p _ | .index p _ | .transferred p => constantPlace p
-  | .var _ => false
-
 /-- The error of a transfer out of the place `p`, which has no origin of its
 own (`noOwnOrigin`): a constant is known at compile time (#2056). -/
 def originless (p : Place) : CheckError :=
@@ -93,21 +80,26 @@ def originless (p : Place) : CheckError :=
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
 the struct is no list (`notAList`). The name of a type is no variable, but
-stands for what is known at compile time (`transferFromConstant`, #1814). -/
+stands for what is known at compile time (`transferFromConstant`, #1814), and
+that of a function is a value with no origin. -/
 def subscriptTransfer (prog : Program) (p : Place) : CheckError → CheckError
   | .notAList (.struct s) =>
     if p matches .index .. && hasMethod prog (.struct s) "__getitem__" then .transferFromElement p
     else .notAList (.struct s)
   | .unknownVariable x =>
-    if p == .var x && ((findStruct prog x).isSome || preludeTypes.contains x) then .transferFromConstant p else .unknownVariable x
+    if p != .var x then .unknownVariable x
+    else if namesType prog x then .transferFromConstant p
+    else if (findFun prog x).isSome then .transferFromElement p else .unknownVariable x
   | e => e
 
 /-- Rejects `p^` inside a place whose own value is not moved, when the value
 in `p` is not used by value and no transfer could take it: it has no origin
-of its own, or the function may not change its variable. -/
+of its own, or the function may not change its variable. A constant is in no
+place (`constantPlace`). -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
+  if constantPlace p then throw (CheckError.transferFromConstant p)
   unless byValueIn prog (← placeTy prog p) do
-    if ← noOwnOrigin p then throw (originless p)
+    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
     unless (← lookup (splitPlace p).1).access.canEnd do
       throw (CheckError.transferFromBorrowed p)
 

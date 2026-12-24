@@ -37,14 +37,19 @@ def Arg.text (a : Arg) : EvalM String := do
 /-- What the operand of the operation `op` holds: a text, or the one that
 the bytes it views spell. Bytes that spell none have the message of an error
 when they are checked, and make a text that the model has no value for when
-they are not. -/
+they are not, or have marks in their place. -/
 def Arg.operand (op : StringOp) (a : Arg) : EvalM (Except String String) := do
-  let .text (.decode checked) := op | pure (.ok (← a.text))
+  let checked ← match op with
+    | .text (.decode checked) | .view (.decode checked) => pure (some checked)
+    | .text .decodeLossy => pure none
+    | _ => return .ok (← a.text)
   let .list es _ ← shownList (← a.read) | stuck "expected a view of bytes"
   let bytes ← es.toList.mapM fun
     | .num n => pure (n.toInt?.getD 0)
     | v => asInt v
-  match decodeUtf8 ⟨(bytes.map (·.toNat.toUInt8)).toArray⟩ with
+  let bytes : ByteArray := ⟨(bytes.map (·.toNat.toUInt8)).toArray⟩
+  let some checked := checked | return .ok (decodeLossily bytes)
+  match decodeUtf8 bytes with
   | .ok text => pure (.ok text)
   | .error i =>
     if checked then pure (.error s!"invalid UTF-8 at byte index {i}")
@@ -115,10 +120,10 @@ def stringReplace (text old new : String) : String :=
   if old.isEmpty then String.join (text.toList.map fun c => new.push c)
   else String.ofList (replaceIn old.toList new.toList text.length text.toList)
 
-/-- Whether the value `v` is a struct or holds one, which `join` and
+/-- Whether the value `v` is a struct or a pointer, or holds one, which `join` and
 `format` would write by its own writer, not modelled here yet. -/
 def Value.hasStruct : Value → Bool
-  | .struct .. => true
+  | .struct .. | .pointer _ => true
   | .list es _ => es.toList.attach.any fun ⟨v, _⟩ => v.hasStruct
   | _ => false
 decreasing_by simp only [Value.list.sizeOf_spec]; have := Value.sizeOf_elem ‹_›; omega
@@ -139,6 +144,13 @@ def writtenRepr (call : GetterCall) (t : Ty) (v : Value) : EvalM String := do
     discard (call (reprCall t) [.arg (.place x), .arg (.place w)] [] [] [])
     discard (take x)
 
+/-- The value `v`, or the text that it holds when it is a `StaticString`, and the
+one that a `Codepoint` is written as. -/
+def heldText : Value → Value
+  | .struct "StaticString[]" [(_, v)] => v
+  | v@(.struct "Codepoint[]" [(_, .num n)]) => (n.toInt?.map fun n => Value.string (Char.ofNat n.toNat).toString).getD v
+  | v => v
+
 /-- `format` of the template `text` with the arguments `args` of the
 types `ts`: each field writes its argument as `print` does, or its
 representation for `{!r}`. A template error is raised (`formatTemplate`).
@@ -155,7 +167,7 @@ def stringFormat (call : GetterCall) (text : String) (ts : List Ty) (args : List
       | .field i repr => do
         let some a := args[i]? | stuck "a format field past its arguments"
         let v ← a.read
-        if !repr then return ← writtenText call .text v
+        if !repr then return ← writtenText call .text (heldText v)
         writtenRepr call (ts.getD i .unknown) v
     pure (.ok (.string (String.join parts)))
 
@@ -164,10 +176,11 @@ written as `print` writes it. All are written once to find how long the text is
 (`countedLong`). A long one takes each once more. A short one takes the first so,
 and each other one twice, since `sep` and it are two values (`writeValues`). -/
 def stringJoin (call : GetterCall) (sep : String) (es : List Value) : EvalM String := do
+  let es := es.map heldText
   if !es.any Value.hasStruct then return sep.intercalate (es.map Value.show)
   let long ← countedLong call (sep.utf8ByteSize * (es.length - 1)) es
   collected (if long then .buffer else .text) fun w => es.zipIdx.forM fun (v, i) =>
-    writeValues call w (if i == 0 then [v] else [.string sep, v]) false
+    writeValues call w (if i == 0 then [v] else [.string sep, v]) (i != 0)
 
 /-- What the operation `op` gives for `text` with the values `vs` of its
 other arguments, or the message of the error that it raises (#1820). -/
@@ -186,16 +199,40 @@ def textValue (op : TextOp) (text : String) (vs : List Value) : EvalM (Except St
   | .isBoundary, [i] =>
     let i ← asInt i
     pure (.ok (.bool (0 ≤ i && (splitBytes text.toList i.toNat).isSome)))
-  | .decode _, [] => pure (.ok (.string text))
+  | .decode _, [] | .decodeLossy, [] => pure (.ok (.string text))
   | .integer, [base] => pure ((integerOfText text (← asInt base)).map .int)
   | .float, [] => pure ((floatOfText text).map fun x => .ofNumber (.float x))
   | _, _ => stuck "unexpected arguments to an operation on text"
+
+/-- The value of the operation `op` on a list of views, the argument `self`. -/
+def gatherValue (op : GatherOp) (self : Arg) (rest : List Arg) : EvalM Value := do
+  match op, rest with
+  | .empty _, [] => pure (.list (.ofList []) 0)
+  | .made, [] => self.read
+  | .has, [view] =>
+    let .list es _ ← self.read | stuck "expected a list of views"
+    let text ← view.text
+    pure (.bool (es.toList.any fun
+      | .string t => t == text
+      | _ => false))
+  | .put, [view] =>
+    let some r := self.cell | stuck "a list of views without a location"
+    let .list es _ ← readRef r | stuck "expected a list of views"
+    writeRef r (.list (es.push (.string (← view.text))) (es.length + 1))
+    pure .none
+  | _, _ => stuck "unexpected arguments to an operation on a list of views"
 
 /-- Apply the selected operation with the `fuel` left. Return a
 conversion error as data until the call has released the arguments it
 borrowed. -/
 def stringValue (fuel : Nat) (call : GetterCall) (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
   let self :: rest := args | stuck "String operation without a receiver"
+  if let .gather op := op then return .ok (← gatherValue op self rest)
+  if let .text .character := op then
+    let .num n ← self.read | stuck "expected the number of a character"
+    let n := (n.toInt?.getD 0).toNat
+    let held := if n.isValidChar then [characterValue n] else []
+    return .ok (.struct (optionalName "Codepoint") [(heldField, .packed held)])
   let .ok text ← self.operand op | return (← self.operand op).map .string
   match op, rest with
   | .copy, [] => pure (.ok (.string text))
@@ -205,6 +242,14 @@ def stringValue (fuel : Nat) (call : GetterCall) (op : StringOp) (args : List Ar
   | .truth, [] => pure (.ok (.bool (!text.isEmpty)))
   | .toInt, [] => pure ((integerOfText text).map Value.int)
   | .add, [other] => pure (.ok (.string (text ++ (← other.text))))
+  | .change op, [arg] =>
+    let some r := self.cell | stuck "a change of a text without a location"
+    let text ← match op, heldText (← arg.read) with
+      | .character, .string c => pure (text ++ c)
+      | .character, _ => stuck "expected a character"
+      | .reserve, _ => pure text
+    writeRef r (.string text)
+    pure (.ok .none)
   | .append, [other] =>
     let some r := self.cell | stuck "append without a location"
     writeRef r (.string (text ++ (← other.text)))
@@ -231,6 +276,10 @@ def stringValue (fuel : Nat) (call : GetterCall) (op : StringOp) (args : List Ar
     pure (.ok (.string (← stringJoin call text es.toList)))
   | .format ts, args => stringFormat call text ts args
   | .text op, args => do textValue op text (← args.mapM (·.read))
+  | .pieces op lasting, args => do pure (.ok (← pieceValues op lasting text (← args.mapM (·.read))))
+  | .iter op, [] => iterValue op text fun rest => do
+    let some r := self.cell | stuck "an iterator without a location"
+    writeRef r (.string rest)
   | .view op, args => do pure (.ok (← viewValue op text (← args.mapM (·.read))))
   | _, _ => stuck "unexpected arguments to a String operation"
 
@@ -246,6 +295,6 @@ def stringResult (fuel : Nat) (call : GetterCall) (op : StringOp) (prepare : Eva
   finish ps (pure (r.toOption.getD .none)) args
   match r with
   | .ok v => viewResult op v
-  | .error msg => throw (.raised msg)
+  | .error msg => throw (raiseText msg)
 
 end MojoGrimoire.Interp

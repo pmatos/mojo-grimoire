@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Dictionary literals" =>
+#doc (Manual) "Dictionary and set literals" =>
 
 :::moduleDocs
 :::
@@ -14,35 +14,82 @@ open MojoSpecSite
 *Rule: the type of a dictionary literal.* Where a type of dictionaries is
 expected, each key and each value takes its type from it. Where none is
 expected, the first pair alone gives the types, each as a variable declared
-with that value has. A key or a value that does not fit, a type that
+with that value has. A tuple among them keeps the type it has by itself: `(1, 2)`
+is no `Tuple[Float64, Int]`. A key or a value that does not fit, a type that
 cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`.
 :::
 
-:::readable MojoGrimoire.Parse.emptyBraces MojoGrimoire.Parse.bracesValue
-*Rule: empty braces.* `{}` where a type is expected is a call of that type
-without arguments: an empty dictionary, a zero, or a value of a struct of the program.
-Where none is expected it has no type, as `[]` has none.
+:::readable MojoGrimoire.Parse.counterKey?
+*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
+:::
+
+:::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
+*Rule: making a set.* A set is made of values of the type of its elements,
+which must be copied. `Set[T](xs)` of one list or array holds the elements of
+$`xs`, and of other arguments those arguments. With none it is empty.
+:::
+
+:::readable MojoGrimoire.Parse.setOf? MojoGrimoire.Parse.mixedNumbers MojoGrimoire.Parse.initParams? MojoGrimoire.Parse.setLiteral MojoGrimoire.Parse.bracesValue
+*Rule: the type of a set literal.* Where a type of sets is expected, each
+element takes its type from it. Where a struct of the program is expected,
+or a number, the braces are a call of that type. Where no type is expected,
+the elements take one type together, as those of a list literal do.
+Literals of integers and of other numbers do not, and neither do tuples of
+different types, which is a `typeMismatch`.
+Elements that cannot be keys, or that cannot be copied, are
+`noMatchingInit`. `{}` is an empty dictionary where one is expected, and has
+no type where none is, as `[]` has none. `{length = n}` is a `Layout` where one
+is expected. `Set(…)` takes the type of its
+elements from its arguments.
+:::
+
+:::readable MojoGrimoire.Parse.containsCall
+*Rule: `in`.* `a in b` is the call `b.__contains__(a)` with $`a` evaluated
+first, and it has the type that the method returns. $`a` becomes a value of the
+type of the parameter, unless that is a tuple. In a list, an array or a
+tuple it is a search among the elements, which must be comparable. In a
+string or a view of one it looks for a part equal to $`a`. A quoted literal $`a` takes the type of the
+parameter of `__contains__`, such as `StaticString`. A number holds only itself.
+Anything else is `missingMethod`.
 :::
 
 :::readable MojoGrimoire.Parse.appliedCreation
 *Rule: what a construction expects.* The arguments of $`T(e_1, \ldots, e_n)` are
 expected to have the types of the elements when $`T` is a type of tuples, the
 type of what is held when it is an `Optional`, and the types of the
-initializer's parameters when it is a type of dictionaries.
+initializer's parameters when it is a type of dictionaries. The arguments of an owner of
+memory may have names (`ownerOf?`).
 :::
 
 ```pins
-
 MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
-MojoGrimoire.Parse.TyEnv.fitAll 4845810405432703965
+MojoGrimoire.Parse.TyEnv.fitAll 18181397456606838831
 
-MojoGrimoire.Parse.dictLiteral 1434656406706178311
+MojoGrimoire.Parse.dictLiteral 5191314149010395913
 
-MojoGrimoire.Parse.emptyBraces 18069432371450611019
+MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
-MojoGrimoire.Parse.bracesValue 7951846887675977231
+MojoGrimoire.Parse.bracesValue 15419027125087469573
 
-MojoGrimoire.Parse.appliedCreation 5832479135089395709
+MojoGrimoire.Parse.setType? 13153885405681951882
+
+MojoGrimoire.Parse.setValue 16208322554577025637
+
+MojoGrimoire.Parse.setCreation 5845523993083327847
+
+MojoGrimoire.Parse.setOfType? 4930804651825472971
+
+MojoGrimoire.Parse.setOf? 9889155470005826579
+
+MojoGrimoire.Parse.mixedNumbers 8010872974605958292
+
+MojoGrimoire.Parse.initParams? 9132498068821464384
+
+MojoGrimoire.Parse.setLiteral 14465016731147412017
+
+MojoGrimoire.Parse.containsCall 659388521209734759
+
+MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

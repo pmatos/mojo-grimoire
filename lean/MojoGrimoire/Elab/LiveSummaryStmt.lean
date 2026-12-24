@@ -314,6 +314,21 @@ theorem loopSum_mem (sl : Slots) (uc : List Place) (B : Inputs → LiveSum) (bod
   show _ = (orSum start2S (B (atLoop start2S i))).mem A q
   rw [contains_union, h2, hb _ start2S h2, orSum_mem]
 
+/-- The summary of a loop whose test uses `uc` and never fails: only a
+`break` leaves it, so what follows the loop is live only where a `break` is. -/
+def foreverSum (uc : List Place) (B : Inputs → LiveSum) (i : Inputs) : LiveSum :=
+  orSum (ofPlaces uc false) (B (atLoop (ofPlaces uc false) i))
+
+/-- `foreverSum` finds live the slots live before a loop whose test never fails. -/
+theorem foreverSum_mem (uc : List Place) (B : Inputs → LiveSum) (body : List Place → List Place)
+    (A : List Place) (i : Inputs)
+    (hb : ∀ Y (S : LiveSum), (∀ d, Y.contains d = S.mem A d) →
+      ∀ d, (body Y).contains d = (B (atLoop S i)).mem A d) (q : Place) :
+    (union uc (body uc)).contains q = (foreverSum uc B i).mem A q := by
+  have hs : ∀ d, uc.contains d = (ofPlaces uc false).mem A d := fun d => by
+    rw [ofPlaces_mem, Bool.false_and, Bool.or_false]
+  rw [foreverSum, orSum_mem, contains_union, hs, hb _ _ hs]
+
 end LiveSum
 
 end MojoGrimoire.Elab

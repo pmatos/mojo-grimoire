@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.constantValue MojoGrimoire.Check.constantPlace MojoGrimoire.Check.originless MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.originless MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -53,7 +53,8 @@ stands leaves its place so once that literal is built (`loadStanding`),
 so `var q: List[List[Int]] = [b^]` followed by `print(b)` is
 $`\mathsf{uninitializedUse}`. The parts of $`T` strictly below
 it and of $`P` at or below it are removed, and $`T` records the touches
-of this move (`touchedAfterMove`). The value in $`p` must have an origin
+of this move (`touchedAfterMove`). The transfer of a constant
+(`constantPlace`) is $`\mathsf{transferFromConstant}`. The value in $`p` must have an origin
 of its own. An element of a list or an
 array, or a part of one, cannot be transferred out, nor can a value
 through a reference bound with `ref`, even one that may be changed, nor
@@ -86,7 +87,7 @@ MojoGrimoire.Check.copyPlace 3917276739886927738
 
 MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
-MojoGrimoire.Check.requireMovable 3985440104378642598
+MojoGrimoire.Check.requireMovable 2264020316388725305
 
 MojoGrimoire.Check.requireTransferable 5889438203635303419
 
@@ -102,11 +103,7 @@ MojoGrimoire.Check.usePlace 16086786302874762867
 
 MojoGrimoire.Check.requireCopyable 12084719305364095369
 
-MojoGrimoire.Check.subscriptTransfer 12147706959122164753
-
-MojoGrimoire.Check.constantValue 16529757186054434450
-
-MojoGrimoire.Check.constantPlace 12239613971885418002
+MojoGrimoire.Check.subscriptTransfer 11123895726164523646
 
 MojoGrimoire.Check.originless 10481888663176306343
 ```

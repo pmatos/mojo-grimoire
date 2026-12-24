@@ -35,7 +35,6 @@ them reported, whether it is reached or not.
 :::
 
 ```pins
-
 MojoGrimoire.Check.Reached 9887727669686310161
 
 MojoGrimoire.Check.Ty.reaches 1953992010616786953
@@ -52,9 +51,9 @@ MojoGrimoire.Check.Stmt.listReaches 17103444738880066891
 
 MojoGrimoire.Check.FunDecl.reaches 3790672153155878580
 
-MojoGrimoire.Check.Reached.bodies 6868449916731999808
+MojoGrimoire.Check.Reached.bodies 10809064655333350387
 
 MojoGrimoire.Check.reachedFrom 16370733967372260445
 
-MojoGrimoire.Check.flowPart 14700486676214086966
+MojoGrimoire.Check.flowPart 1207014432870367072
 ```

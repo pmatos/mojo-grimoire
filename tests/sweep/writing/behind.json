@@ -2,14 +2,7 @@
   "note": "Probes of tests/sweep/writing/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "writing/bd_22": 2056,
-    "writing/df_ptrs": 2056,
-    "writing/df_types": 2056,
-    "writing/f_fmt_types": 2056,
-    "writing/m_dict": 2056,
-    "writing/m_dkey": 2056,
     "writing/m_set": 2056,
-    "writing/ps_t_string": 2056,
-    "writing/st_dbg": 2056,
     "writing/td_extra": 2056,
     "writing/td_generic_method": 2056,
     "writing/td_generic_method2": 2056,
@@ -19,11 +12,6 @@
     "writing/td_result_call": 2056,
     "writing/td_static": 2056,
     "writing/td_type": 2056,
-    "writing/vt_33": 2056,
-    "writing/vt_34": 2056,
-    "writing/vt_44": 2056,
-    "writing/vt_45": 2056,
-    "writing/xd_nested_def": 2056,
-    "writing/xd_while": 2056
+    "writing/vt_33": 2056
   }
 }

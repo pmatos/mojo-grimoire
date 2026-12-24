@@ -45,7 +45,7 @@ the library calls, or a body once its `write` is known to be that of a writer
 of any type (`writeAll`). -/
 def hiddenWrite? (m : Name) : Option Name :=
   [(writePart, stringWritePart), (writeAll, stringWriteAll), ("$repr", stringWriteRepr),
-   ("$open", stringWriteOpen), ("$close", stringWriteClose)].lookup m
+   ("$writeOpen", stringWriteOpen), ("$writeClose", stringWriteClose)].lookup m
 
 /-- The names of the functions that write what `repr` gives for the arguments
 of `format`, if `f` is a call of it, whose template may ask for that. -/

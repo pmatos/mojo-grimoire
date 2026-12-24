@@ -44,8 +44,15 @@ only value of its type.
 :::readable MojoGrimoire.Core.unpackName MojoGrimoire.Core.isUnpacked MojoGrimoire.Core.ownedUnpack MojoGrimoire.Core.movesApart
 *Definition: a tuple taken apart.* `var a, b = e`, `a, b = e` and
 `for a, b in xs` hold the tuple in a hidden variable. When it is a value of
-its own, its elements move out of it one by one, each a part of its own as a
-field of a struct is, and the variable ends with those that are left.
+its own, its elements move out of it one by one, each a part of its own as a field of a struct is, and the variable ends with those that are left. So
+do the parts of a value that a case of a `match` takes apart.
+:::
+
+:::readable MojoGrimoire.Core.takenMark MojoGrimoire.Core.takenWhole MojoGrimoire.Core.takenName MojoGrimoire.Core.isTakenWhole
+*Definition: a value that a case takes apart.* The value stands in a hidden
+variable, to which it did not move, since it is the same value under another
+name. Each part that no name of the pattern stands for moves to a hidden
+variable of its own.
 :::
 
 ```pins
@@ -77,5 +84,13 @@ MojoGrimoire.Core.isUnpacked 10752636523120787783
 
 MojoGrimoire.Core.ownedUnpack 2043224306037202270
 
-MojoGrimoire.Core.movesApart 4735358393555026851
+MojoGrimoire.Core.movesApart 5163541155338508541
+
+MojoGrimoire.Core.takenMark 6018479414750180505
+
+MojoGrimoire.Core.takenWhole 13735830036691417655
+
+MojoGrimoire.Core.takenName 11857506510593078539
+
+MojoGrimoire.Core.isTakenWhole 13377126732778433271
 ```

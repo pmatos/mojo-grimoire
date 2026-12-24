@@ -1,10 +1,15 @@
+import MojoGrimoire.Parse.ForeignTexts
+import MojoGrimoire.Core.Pack
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.String
 import MojoGrimoire.Parse.Numbers
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
+import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
+import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Check.Generics
 
 /-!
@@ -14,8 +19,9 @@ number type `T`, `Bool(x)` and `String(x)` (#1331, #238).
 `T(x)` of a number or a `Bool` gives its value wrapped or rounded to `T`,
 `T()` is zero, and of a literal of a number it is a constant. `Bool` of
 one is a value too, not a test that the compiler knows. A struct that conforms
-to `Intable` is converted by its `__int__`, and to `Bool` by its
-`__bool__` when it conforms to `Boolable`. No other value converts to a
+to `Intable` is converted by its `__int__`, to `Float64` by its `__float__`
+when it conforms to `Floatable`, and to `Bool` by its `__bool__` when it
+conforms to `Boolable`. No other value converts to a
 number type, but the text that `Int` reads. The bounds of a number type,
 `T.MIN` and `T.MAX`, are constants too (`TyEnv.typeMember`).
 -/
@@ -25,11 +31,13 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The call of the method `m` that converts the value `e` of type `t`,
-when that is a struct that conforms to the trait `k`. -/
+when that is a struct that conforms to the trait `k`, or to `kRaising`, whose
+method may raise (#2047). -/
 def structConversion (prog : Program) (k m : Name) (e : Expr) (t : Option Ty) :
     Option (Expr × Option Ty) := do
-  guard (conformsTo prog (← t) k)
-  let (s, fd) ← declaredMethod prog t m
+  let t ← t
+  guard (conformsTo prog t k || conformsTo prog t (k ++ "Raising"))
+  let (s, fd) ← declaredMethod prog (some t) m
   return (.call (methodCallee s m) [e], some fd.result)
 
 /-- The conversion `T(e)` to the number type `t` of the inferred `e`, whose
@@ -37,6 +45,7 @@ type is `u`. -/
 def TyEnv.numberConversion (prog : Program) (env : TyEnv) (t : NumTy) (e : Expr) (u : Option Ty) :
     Expr × Option Ty :=
   let (e, u) := if e matches .list .unknown [_] then env.retype prog (.num t) e else (e, u)
+  if let some r := (guard (t == .float .float64)) *> structConversion prog "Floatable" "__float__" e u then r else
   match e, structConversion prog "Intable" "__int__" e u with
   | .int n, _ => (.num (.ofInt t n), some (.num t))
   | .num (.literal _), _ => given (.num t) (e, u)
@@ -53,6 +62,7 @@ def elementsConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   guard ((f == "Span" || f == "List") && (findStruct prog f).isNone && (findFun prog f).isNone)
   let [(e, some t)] := args.get | none
   guard !(isTextSpan t)
+  if f == "List" && t == .struct packTypeName then return (.call (noMatchName f) [e], none)
   let u ← match t with
     | .list u | .array u _ | .listIter u (.view _) => some u
     | _ => none
@@ -67,7 +77,9 @@ which writes each twice, as it does (#2056). -/
 def TyEnv.errorOfValues (prog : Program) (env : TyEnv) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
     Option (Expr × Option Ty) := do
   guard (f == "Error" && builtinName prog f)
-  guard (args.get.any fun r => r.2 matches some (.struct _) | some (.list _) | some (.array ..))
+  guard (args.get.any fun r => r.2.any isForeignText || r.2 != some staticText && r.2 != some (errorTy prog) &&
+    r.2 matches some (.struct _) | some (.list _) | some (.array ..))
+  let args := args.map (·.map writtenForeign)
   guard (args.get.all (·.2.any (printable prog)))
   let (text, _) ← env.stringConversion prog "String" args
   return (.call f [text], some (errorTy prog))
@@ -78,12 +90,19 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  let args := if hashNames.contains f || f == "repr" then args.map (·.map ownText) else args
+  if let some r := foreignTextCall prog f args <|> env.errorOfValues prog f args then some r else
+  let args := if f == "String" || f == "Error" then args.map (·.map writtenForeign) else args
+  let args := if hashNames.contains f || f == "repr" then
+      if args.get.any (·.2.any isForeignText) then args else args.map (·.map ownText)
+    else args.map (walkedArgs prog f)
+  if let some r := iterFunction prog f args then some r else
   if let some r := vectorConversion prog f args then some r else
-  if let some r := env.errorOfValues prog f args then some r else
+  -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
+  if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
-  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> textConversion prog f args <|> decodedText f args <|>
-      hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
+  if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> ownerConversion prog f args <|>
+      textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
+      hashConversion prog f args <|> packHead prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with
     | [] => some (.num (.ofInt t 0), some (.num t))
@@ -100,16 +119,20 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     | [(.num (.literal x), _)] => some (.unary .truth (.num (.bool x.literalBool)), some .bool)
     | [(e, u)] =>
       if u.any testable then some (.unary .truth (borrowedTransfer e), some .bool)
-      else structConversion prog "Boolable" "__bool__" e u
+      else structConversion prog "Boolable" "__bool__" e u <|> do
+        guard (u matches some (.struct _))
+        return (.call (noMatchName (methodCallee "Bool" "__init__")) [e], none)
     | _ => none
 
 /-- The bound of a number type that the place `p` is, `T.MIN` or `T.MAX`,
 where no variable hides the type's name, or `x.MAX` of a variable `x` that
-is a number, which its type alone gives, or the constant of `String` that it
-is (`TyEnv.textMember`). -/
+is a number, which its type alone gives, or the case of an `enum` that `p`
+names so (`caseOfEnum`), or the constant of `String` that it is
+(`TyEnv.textMember`). -/
 def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × Option Ty) :=
   env.textMember prog p <|> match p with
-  | .field (.var x) m => do
+  | .field (.var x) m =>
+    caseOfEnum prog (((env.lookup x).getD (.struct x))) m <|> do
     -- A type of vectors has the bound in every lane, and a length (#1813).
     let v ← match env.lookup x with
       | some t => t.vector?
@@ -117,6 +140,7 @@ def TyEnv.typeMember (prog : Program) (env : TyEnv) (p : Place) : Option (Expr �
     if m == "length" && v.length != 1 then return (.int v.length, some .int)
     let bound ← numberBound v.lane m
     return if v.length == 1 then (bound, some v.ty) else filled v v.lane bound
+  | .field p m => do caseOfEnum prog (← env.placeTy prog p) m
   | _ => none
 
 end MojoGrimoire.Parse

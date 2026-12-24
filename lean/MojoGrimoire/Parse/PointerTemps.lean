@@ -22,12 +22,31 @@ def givesPointers (prog : Program) : Bool :=
   prog.funs.any (holdsPointer ·.result) || prog.structs.any (·.methods.any (holdsPointer ·.result))
 
 /-- The value that the place `p` is a part of when no variable holds it, and
-it is not what a reference names. -/
-def TyEnv.madeValue? (prog : Program) (env : TyEnv) (p : Place) : Option Expr :=
-  (madeRoot? p).filter fun e => !env.refResult prog (inferExpr prog env .unknown e).1
+the same part of any other place. A subscript whose getter gives a value is
+one, and one whose getter gives a reference is a part of its receiver. What
+a reference from a call names is none. -/
+def TyEnv.madePart? (prog : Program) (env : TyEnv) (p : Place) : Option (Expr × (Place → Place)) :=
+  let made (e : Expr) : Bool := !env.refResult prog (inferExpr prog env .unknown e).1
+  match p with
+  | .var _ => none
+  | .deref x e => if x.startsWith "$ref" && made e then some (e, id) else none
+  | .field q f => (env.madePart? prog q).map fun (e, part) => (e, fun h => .field (part h) f)
+  | .transferred q => env.madePart? prog q
+  | .index q i =>
+    if getterSubscript prog env (.index q i) && made (.place (.index q i)) then some (.place (.index q i), id)
+    else (env.madePart? prog q).map fun (e, part) => (e, fun h => .index (part h) i)
 
 /-- Whether the place `p` is a part of a value that no variable holds. -/
-def TyEnv.madePlace (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.madeValue? prog p).isSome
+def TyEnv.madePlace (prog : Program) (env : TyEnv) (p : Place) : Bool := (env.madePart? prog p).isSome
+
+/-- Whether the operand `e` is a part of what the getter of a subscript read late
+gives, so that the value is made in the step in which the getters are called. -/
+def TyEnv.madeLate (prog : Program) (env : TyEnv) : Expr → Bool
+  | .place p => match env.madePart? prog p with
+    | some (.place (.index q i), _) => lateBase prog env q (getterOf i)
+    | _ => false
+  | .call f (.place _ :: _) => lateGetter prog ((boundName? f).getD f)
+  | _ => false
 
 /-- What a pointer from the call `e` may point to, of what no variable holds:
 whether the receiver is such a value, and for each argument the parameter
@@ -46,6 +65,9 @@ def TyEnv.pointedValues (prog : Program) (env : TyEnv) (e : Expr) : Bool × List
     if self || made.any Option.isSome then (self, made) else (false, [])
   match e, (inferExpr prog env .unknown e).1 with
   | .call _ es, .call f args => ((callSig prog f).toOption.map (found · none es args)).getD (false, [])
+  | .method p _ es, .call f args =>
+    ((callSig prog f).toOption.map fun sig =>
+      found { sig with self := sig.params.head?, params := sig.params.tail } (some p) es args.tail).getD (false, [])
   | .method _ _ es, .method p m args =>
     (((env.placeTy prog p).bind fun t => (methodSig prog t m args.length).toOption).map
       (found · (some p) es args)).getD (false, [])
@@ -59,17 +81,10 @@ def TyEnv.pointsToValue (prog : Program) (env : TyEnv) (e : Expr) : Bool :=
     | .method p "$pointer" _ => env.madePlace prog p
     | _ => false
 
-/-- The place `p` once a hidden variable holds its value, which stays in it. -/
-def keptPlace : Place → Place
-  | .transferred p => keptPlace p
-  | .field p f => .field (keptPlace p) f
-  | .index p i => .index (keptPlace p) i
-  | p => p
-
-/-- The pointer to the part `p` of a value that the hidden variable `h` holds,
-which it can only read. -/
-def keptPointer (h : Name) (p : Place) : Expr :=
-  .list (.listIter .unknown (.pointer .reading .open)) [.method (rebase (.var h) p) pointerMaker []]
+/-- The pointer to the place `p`, a part of a value that a hidden variable
+holds, which it can only read. -/
+def keptPointer (p : Place) : Expr :=
+  .list (.listIter .unknown (.pointer .reading .open)) [.method p pointerMaker []]
 
 /-- The type of the hidden variable for the argument of the parameter
 `prm`: that of the parameter, which the value converts to, unless it leaves

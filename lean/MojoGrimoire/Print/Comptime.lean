@@ -36,11 +36,11 @@ def bracketsText (sig : CtSig) : String :=
 def claimsText (sig : CtSig) : String :=
   String.join (sig.claims.map (" where " ++ exprText 0 ·))
 
-/-- The text of the constant named `x`, with its parameters, type and
+/-- The text of the constant named `x`, with its parameters, type, claims and
 value. -/
 def constText (x : Name) (sig : CtSig) (t : Ty) (value : Option Expr) : String :=
   "comptime " ++ x ++ bracketsText sig ++ (if t == .unknown then "" else ": " ++ tyText t) ++
-    (value.map (" = " ++ exprText 0 ·)).getD ""
+    claimsText sig ++ (value.map (" = " ++ exprText 0 ·)).getD ""
 
 /-- The signature of the declaration that the program keeps under `key`
 (`signatureKey`), its type parameters in `generics` included. -/
@@ -90,15 +90,21 @@ def constTexts (prog : Program) (owner : Option Name) (k size : Nat) : List Stri
     fun c => constText c.name c.sig c.ty c.value
 
 /-- The imports that the program `prog` needs: that of `Hasher`, when one of
-its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions that it
+its functions or methods takes a hasher, that of `DefaultHasher`, and those of the functions and types that it
 imports and of the names of `std.ffi` that it declares (#1907). -/
 def importLines (prog : Program) : List String :=
   let funs := prog.funs ++ prog.structs.flatMap (·.methods)
   let foreign := (prog.constants.filter (·.isForeign)).map (·.name)
   let imports := [("std.hash", prog.imported.filter (· == defaultHasher)), ("std.bit", prog.imported.filter bitFunctions.contains),
     ("std.math", prog.imported.filter mathFunctions.contains),
-    ("std.memory", prog.imported.filter memoryFunctions.contains),
-    ("std.testing", prog.imported.filter assertFunctions.contains), ("std.ffi", foreign)]
+    ("std.memory", prog.imported.filter (importedOwners ++ allocationFunctions ++ memoryFunctions ++ blockFunctions ++
+      stackFunctions ++ opaqueNames.map (·.1)).contains),
+    ("std.memory.alloc", prog.imported.filter (· == bareAllocation)),
+    ("std.os", prog.imported.filter environmentFunctions.contains),
+    ("std.sys", prog.imported.filter (layoutFunctions ++ exitFunctions ++ adviceFunctions).contains),
+    ("std.testing", prog.imported.filter assertFunctions.contains),
+    ("std.time", prog.imported.filter clockFunctions.contains), ("std.ffi", foreign ++ prog.imported.filter (foreignTextName :: errorNames).contains),
+    ("std.atomic", prog.imported.filter (· == "Atomic"))]
   (if funs.any (·.params.any (·.ty == .struct hasherName)) then ["from std.hash import Hasher"] else []) ++
     imports.filterMap fun (m, xs) => if xs.isEmpty then none else some (s!"from {m} import " ++ ", ".intercalate xs)
 

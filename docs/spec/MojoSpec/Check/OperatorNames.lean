@@ -55,9 +55,9 @@ to an integer type or the boolean scalar.
 
 ```pins
 
-MojoGrimoire.Check.binaryMethod 2657204740635476333
+MojoGrimoire.Check.binaryMethod 16443175092940113756
 
-MojoGrimoire.Check.reflectedMethod 3976198704371670148
+MojoGrimoire.Check.reflectedMethod 8884927738281348656
 
 MojoGrimoire.Check.unaryMethod 13625269259197235382
 

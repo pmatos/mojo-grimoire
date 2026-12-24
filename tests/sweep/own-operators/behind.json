@@ -1,0 +1,8 @@
+{
+  "note": "Probes of tests/sweep/own-operators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "own-operators/er_sub_order2": 2047,
+    "own-operators/ia_expr": 2047,
+    "own-operators/static_op": 2047
+  }
+}

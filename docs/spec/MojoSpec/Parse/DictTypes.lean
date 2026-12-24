@@ -5,22 +5,42 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Declaring the types of dictionaries" =>
+#doc (Manual) "Declaring the types of dictionaries and sets" =>
 
 :::moduleDocs
 :::
 
 :::readable MojoGrimoire.Parse.keyTy
-*Rule: the types of keys.* A key has a hash and can be compared for
+*Rule: the types of keys.* A key of a dictionary or an element of a set has a hash and can be compared for
 equality.
 :::
 
-:::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.joined MojoGrimoire.Parse.dictDecl
+:::readable MojoGrimoire.Parse.entryDecl MojoGrimoire.Parse.dictParts MojoGrimoire.Parse.dictDecl
 *Definition: the declaration of `Dict[K, V]`.* It has the members of the
 section above, and those that copy, compare or write the pairs only when
 its keys and values can be copied, compared or written. It is never copied
 implicitly. The types of its pairs and of what its methods give are declared
 with it.
+:::
+
+:::readable MojoGrimoire.Parse.setDecl MojoGrimoire.Parse.setLiteralDecl
+*Definition: the declaration of `Set[T]`.* It has the members that the
+section above gives to every set, and those that take another set only when
+its elements can be copied. Such a set can be copied, compared and hashed,
+and one whose elements can be written is written. It is never copied
+implicitly. A set literal of $`n` elements calls a function that takes them.
+:::
+
+:::readable MojoGrimoire.Parse.heldCountName MojoGrimoire.Parse.counterParts MojoGrimoire.Parse.countedDecl MojoGrimoire.Parse.counterDecl MojoGrimoire.Parse.counterLiteralDecl
+*Definition: the declaration of `Counter[K]`.* It has the members of `Dict[K, Int]`, except where a counter has
+its own of the same name. The keys must be copied. `CountTuple[K]`, a key with its count, is declared with
+it. A counter of $`n` keys given one by one calls a function that takes them.
+:::
+
+:::readable MojoGrimoire.Parse.containsDecl
+*Definition: a search.* `x in xs` on a list, an array or a tuple calls a
+function that compares $`x` with the elements. Of a tuple, those of the type
+of $`x` count.
 :::
 
 ```pins
@@ -31,7 +51,21 @@ MojoGrimoire.Parse.entryDecl 18277633850210968665
 
 MojoGrimoire.Parse.dictParts 5423014761084662511
 
-MojoGrimoire.Parse.joined 6447950157798401021
+MojoGrimoire.Parse.dictDecl 3476853375084806077
 
-MojoGrimoire.Parse.dictDecl 3800635107563560477
+MojoGrimoire.Parse.setDecl 3403448193146567814
+
+MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
+
+MojoGrimoire.Parse.containsDecl 12066350041695859838
+
+MojoGrimoire.Parse.heldCountName 12771404528916944702
+
+MojoGrimoire.Parse.counterParts 13145806054125322305
+
+MojoGrimoire.Parse.countedDecl 7864122418494775641
+
+MojoGrimoire.Parse.counterDecl 14735932458741793540
+
+MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 ```

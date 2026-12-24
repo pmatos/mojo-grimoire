@@ -79,15 +79,45 @@ theorem markMoved_steady (prog : Program) {x : Name} {q : Place} (other : (split
   keep_steps
   all_goals (apply setVar_steady; simp_all)
 
+theorem requireTransferable_readonly (prog : Program) (p : Place) : ReadOnly (requireTransferable prog p) := by
+  unfold requireTransferable
+  keep_steps
+
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (requireTransferable_readonly _ _).observed)
+
+theorem transferPlace_steady (prog : Program) {x : Name} {q : Place} (other : (splitPlace q).1 ≠ x) :
+    Steady x (transferPlace prog q) := by
+  unfold transferPlace
+  keep_steps
+  all_goals exact markMoved_steady prog other
 
 theorem checkPartEnd_readonly (prog : Program) (v : VarState) (path : Path) :
     ReadOnly (checkPartEnd prog v path) := by
   unfold checkPartEnd
   keep_steps
 
+theorem checkAbandoned_readonly (prog : Program) (v : VarState) : ReadOnly (checkAbandoned prog v) := by
+  unfold checkAbandoned requireDeinitable
+  keep_steps
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkAbandoned_readonly _ _).observed)
+
+theorem checkEnd_readonly (prog : Program) (v : VarState) : ReadOnly (checkEnd prog v) := by
+  unfold checkEnd
+  keep_steps
+
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkPartEnd_readonly _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkEnd_readonly _ _).observed)
+
+theorem checkExit_readonly (prog : Program) : ReadOnly (checkExit prog) := by
+  unfold checkExit flowCheck flowCheckAt
+  keep_steps
+
+theorem rejectOriginNames_readonly (t : Ty) : ReadOnly (rejectOriginNames t) := by
+  unfold rejectOriginNames
+  keep_steps
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectOriginNames_readonly _).observed)
 
 theorem rejectTypeName_readonly (prog : Program) (t : Ty) : ReadOnly (rejectTypeName prog t) := by
   unfold rejectTypeName

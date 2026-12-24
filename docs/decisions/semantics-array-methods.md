@@ -21,7 +21,7 @@ the compiler reports "value has no attribute".
   `__getitem__`, `__contains__`, `unsafe_get` and `concat` (below).
 - Outside the subset, exit 3, by the ruling of 2026-12-10 on #911, since
   they use types the model does not have yet: `__hash__` (a hasher),
-  `write_to` and `write_repr_to` (a writer), `unsafe_ptr` (a pointer),
+  `write_to` and `write_repr_to` (a writer),
   `__iter__` and `__reversed__` (iterators), `get_type_name` (a string),
   `deinit_with` (a closure), `repeat` and `__getitem_param__` (a parameter
   of the call), `__init__` and `__deinit__` called by name, and the

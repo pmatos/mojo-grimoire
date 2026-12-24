@@ -1,0 +1,12 @@
+{"template": "whole.template", "cases": [
+{"name": "ml_f_i_f", "statements": ["def main() raises:\n    var x = 2.5\n    var s = {2.5, 1, 3.5}\n    print(len(s), x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "ambiguous merge: left value has type 'FloatLiteral[2.5]' and right value has type 'IntLiteral[1]', and both convert to each other"},
+{"name": "ml_i8_i", "statements": ["def main() raises:\n    var x = 2.5\n    var s = {Int8(1), 2}\n    print(len(s), x)"], "outcome": "finished", "stdout": ["2 2.5"]},
+{"name": "ml_i_i8", "statements": ["def main() raises:\n    var x = 2.5\n    var s = {1, Int8(2)}\n    print(len(s), x)"], "outcome": "finished", "stdout": ["2 2.5"]},
+{"name": "ml_b_i", "statements": ["def main() raises:\n    var x = 2.5\n    var s = {True, 1}\n    print(len(s), x)"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "value of type 'Bool' is not compatible with value of type 'IntLiteral[1]'"},
+{"name": "ml_x_i", "statements": ["def main() raises:\n    var x = 2.5\n    var s = {x, 1}\n    print(len(s), x)"], "outcome": "finished", "stdout": ["2 2.5"]},
+{"name": "ml_s_l", "statements": ["def main() raises:\n    var x = 2.5\n    var s = {String(\"a\"), \"b\"}\n    print(len(s), x)"], "outcome": "finished", "stdout": ["2 2.5"]},
+{"name": "ni_call", "statements": ["def main() raises:\n    var s = Set([1])\n    print(len(s))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
+{"name": "ni_type", "statements": ["def main() raises:\n    var s = Set[Int]()\n    print(len(s))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
+{"name": "ni_annotation", "statements": ["def main() raises:\n    var s: Set[Int] = {1}\n    print(len(s))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'Set'; did you mean to import it from 'std.collections'? Add 'from std.collections import Set'"},
+{"name": "ni_literal", "statements": ["def main() raises:\n    var s = {1}\n    print(len(s))"], "outcome": "finished", "stdout": ["1"]}
+]}

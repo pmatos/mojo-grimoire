@@ -40,16 +40,26 @@ arguments are typed, the call is `missingMethod`.
 `Error` must be writable as text. The arguments are read as those of
 `print` are, so a getter among them can release what it last uses, and
 waits for the call. The operand of `raise`
-can be the error itself or a value that supplies its text. A bare
+can be the error itself or a value that supplies its text; a value that cannot
+be written, such as the name of a type, is `typeMismatch`. A bare
 `raise` needs a current error and propagates it again. Once its
 message is made, a `raise` leaves by its error edge, and execution cannot
 reach the next statement through it.
 :::
 
+:::readable MojoGrimoire.Check.leaveRaise MojoGrimoire.Check.checkThrow
+*Raising an error of another type.* The error is taken from the variable that
+holds it, and leaves by the edge of its type.
+:::
+
 ```pins
-MojoGrimoire.Check.checkErrorCall 7581760442034223504
+MojoGrimoire.Check.checkErrorCall 16800551139922142149
 
 MojoGrimoire.Check.valueCallee 9713667108084618772
 
-MojoGrimoire.Check.checkValueCall 17851200460654927912
+MojoGrimoire.Check.checkValueCall 4488340328112064236
+
+MojoGrimoire.Check.leaveRaise 15238006456879758707
+
+MojoGrimoire.Check.checkThrow 5054505847242024270
 ```

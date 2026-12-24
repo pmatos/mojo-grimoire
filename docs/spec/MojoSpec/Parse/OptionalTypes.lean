@@ -23,7 +23,7 @@ with nothing expected of it, so `3` is an `Int` and fits no
 `Optional[Float64]`. A list literal without a type fits no initializer.
 :::
 
-:::readable MojoGrimoire.Parse.optionalMembers MojoGrimoire.Parse.errorTyText
+:::readable MojoGrimoire.Parse.optionalMembers
 *Rule: the members.* `o.value()` and `o.unsafe_value()` return a reference to
 what $`o` holds, and `o.take()` and `o.unsafe_take()` move it out, so that $`o` is empty
 afterwards. All four fail when $`o` is empty. `o[]` gives the same reference
@@ -41,7 +41,8 @@ A full one is written as what it holds, and an empty one as `None`.
 :::readable MojoGrimoire.Parse.optionalDecl
 *Definition: the declaration of `Optional[T]`.* It has the members above. It
 is copied as a $`T` is, compares when a $`T` does, and can be written when a
-$`T` can.
+$`T` can. It has `or_else`, which destroys one of two values, when a $`T` can
+be destroyed.
 :::
 
 ```pins
@@ -55,13 +56,11 @@ MojoGrimoire.Parse.holds 17412311238671048270
 
 MojoGrimoire.Parse.wrapped 14216154185851983544
 
-MojoGrimoire.Parse.optionalMembers 4783460220536040449
-
-MojoGrimoire.Parse.errorTyText 9179980977213364800
+MojoGrimoire.Parse.optionalMembers 13404208034056906835
 
 MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
 MojoGrimoire.Parse.optionalWriter 13287682416744322450
 
-MojoGrimoire.Parse.optionalDecl 7832638205236578347
+MojoGrimoire.Parse.optionalDecl 17393585062439078698
 ```

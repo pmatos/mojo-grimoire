@@ -62,7 +62,7 @@ the instantiation of a struct's `write_to` rejects a program that prints
 the struct, and a list whose elements cannot be copied is
 `violatedConstraint`. `format` instantiates both what `print` writes of each
 argument and its representation, whichever the template asks for, and `join` the
-first of the two for its elements (`checkTextWriters`). `print` calls two C functions (`recordPrint`).
+first of the two for its elements (`checkTextWriters`). `print` calls six C functions (`recordPrint`).
 :::
 
 :::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
@@ -110,6 +110,13 @@ for each, and `String` a string literal alone, so no form of `String` matches a
 String there. `sep` is checked before `end`, and both after the values.
 :::
 
+:::readable MojoGrimoire.Check.checkPointerAccess
+*Rule: pointers among printed values.* Two arguments of `print` or `String` that
+reach one place are `argumentExclusivity` when one of them is a pointer that can
+change it. So neither `print(p, p)` nor `print(p, a)` is valid for a pointer `p`
+that can change its target `a`.
+:::
+
 ```pins
 MojoGrimoire.Check.checkWriter 346814307843533385
 
@@ -117,7 +124,7 @@ MojoGrimoire.Check.requireMutableArg 81686143620044043
 
 MojoGrimoire.Check.checkExclusive 1201852846908256652
 
-MojoGrimoire.Check.checkInvocation 17964860943291512082
+MojoGrimoire.Check.checkInvocation 9491644536755948401
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -125,11 +132,11 @@ MojoGrimoire.Check.writableArg 5339077418382903413
 
 MojoGrimoire.Check.checkWriting 7656806633224357636
 
-MojoGrimoire.Check.printable 14462579336099826482
+MojoGrimoire.Check.printable 16998723516152850837
 
 MojoGrimoire.Check.finishPrint 6443430222214691104
 
-MojoGrimoire.Check.checkSubscriptType 10106208575976545710
+MojoGrimoire.Check.checkSubscriptType 3379370073859829010
 
 MojoGrimoire.Check.sliceMisfit 892760068177364060
 
@@ -149,9 +156,11 @@ MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 6851062190722572689
+MojoGrimoire.Check.finishText 12158624286981649117
 
-MojoGrimoire.Check.textFit 12782033979770992851
+MojoGrimoire.Check.checkPointerAccess 12698320904240562592
+
+MojoGrimoire.Check.textFit 3216286500976583278
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 

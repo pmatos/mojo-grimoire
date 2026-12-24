@@ -1,9 +1,7 @@
 import MojoGrimoire.Parse.Infer
 import MojoGrimoire.Interp.Run
 import MojoGrimoireProofs.Soundness.RefOrigins
-import MojoGrimoireProofs.Soundness.RefPlaces
-import MojoGrimoireProofs.Soundness.ScalarArgs
-import MojoGrimoireProofs.Soundness.ScalarStore
+import MojoGrimoireProofs.Soundness.RefScalars
 
 /-!
 Reads and writes through a reference to an `Int`. The examples feed the

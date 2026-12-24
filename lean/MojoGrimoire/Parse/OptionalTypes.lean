@@ -9,7 +9,8 @@ The members of the types of optional values (#1332).
 element (`MojoGrimoire.Core.heldField`), and its members are functions on
 that list. `value()` is a reference to its element, `take()` and
 `or_else(d)` move the element out, and a test asks whether there is one.
-An `Optional` can be copied, written and compared when a `T` can.
+An `Optional` can be copied, written and compared when a `T` can, and has
+`or_else` when a `T` can be destroyed.
 -/
 
 namespace MojoGrimoire.Parse
@@ -42,20 +43,16 @@ def wrapped (exp u : Ty) (r : Expr × Option Ty) : Option (Expr × Option Ty) :=
   else if t == some u then some (holding exp u [r.1], some exp)
   else none
 
-/-- The text of the type `t` in the error of `o[]` on an empty `o`. -/
-def errorTyText : Ty → String
-  | .int => "SIMD[DType.int, 1]"
-  | t => Print.tyText t
-
-/-- The members that every `Optional[T]` has, whose type is named `s`. -/
-def optionalMembers (s : Name) (t : Ty) : List FunDecl :=
+/-- The members that every `Optional[T]` has, whose type is named `s`. The error
+of `o[]` on an empty `o` names the type `t` `held`. -/
+def optionalMembers (s : Name) (t : Ty) (held : String) : List FunDecl :=
   let self (c : Conv) : Param := ⟨c, "self", .struct s⟩
   let reads (m : Name) := (⟨m, [self .ref], t, [.ret (some (.place (heldValue "self")))], some ["self"], false⟩ : FunDecl)
   let takes (m : Name) := (⟨m, [self .mutable], t, [.ret (some (.method (heldIn "self") "pop" []))], none, false⟩ : FunDecl)
-  let error := "EmptyOptionalError[" ++ errorTyText t ++ "]()"
+  let error := "EmptyOptionalError[" ++ held ++ "]()"
   [reads "value", reads "unsafe_value", takes "take", takes "unsafe_take",
     { reads "__getitem__" with
-      effect := .mayRaise
+      raises := .plain
       body := [.ifElse (holds "self") [] [.expr (.call "$raise" [.call "Error" [.str error]])],
         .ret (some (.place (heldValue "self")))] },
     ⟨"__bool__", [self .read], .bool, [.ret (some (holds "self"))], none, false⟩,
@@ -83,13 +80,14 @@ def optionalWriter (s : Name) : FunDecl :=
   ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
     [.ifElse (holds "self") (writeParts [.place (heldValue "self")]) (writeParts [.str "None"])], none, false⟩
 
-/-- The struct of the optional values of the type `t`, named `s`. -/
-def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
+/-- The struct of the optional values of the type `t`, named `s`, which an error
+names `held` (`optionalMembers`). -/
+def optionalDecl (prog : Program) (s : Name) (t : Ty) (held : String) : StructDecl :=
   let writes := t != .noneType && printable prog t
   let equal := t != .noneType && equatable prog t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     init := none, deinit := none
-    methods := optionalMembers s t ++ (if equal then optionalEquality s else []) ++
+    methods := (optionalMembers s t held).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
     conformances := ["Movable", "Deinitable", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }

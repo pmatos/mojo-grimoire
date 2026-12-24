@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Foreign
 import MojoGrimoire.Core.Tuple
 import MojoGrimoire.Parse.Monad
 import MojoGrimoire.Check.PointerTypes
@@ -23,9 +24,24 @@ def namedOrigin? : Name → Option (PointerKind × PointerOrigin)
   | "MutUntrackedOrigin" | "MutUnsafeUntrackedOrigin" => some (.changing, .untracked)
   | "ImmUntrackedOrigin" | "ImmUnsafeUntrackedOrigin" => some (.reading, .untracked)
   | "MutUnsafeAnyOrigin" | "MutAnyOrigin" => some (.changing, .any)
-  | "ImmUnsafeAnyOrigin" | "ImmAnyOrigin" => some (.reading, .any)
+  | "ImmUnsafeAnyOrigin" | "ImmAnyOrigin" | "ImmutAnyOrigin" => some (.reading, .any)
   | "ImmStaticOrigin" => some (.reading, .static)
   | _ => none
+
+/-- The constants of the file `toks` whose value is an origin of the library,
+such as `comptime Raw = MutUntrackedOrigin` (#1903). -/
+def originConstants : List Tok → List (Name × Name)
+  | .ident "comptime" :: .ident x :: .sym "=" :: .ident o :: .newline :: rest =>
+    if (namedOrigin? o).isSome then (x, o) :: originConstants rest else originConstants rest
+  | _ :: rest => originConstants rest
+  | [] => []
+
+/-- The one of `untrackedResults` that `x` stands for, if it names the origin of
+memory that no variable is known to hold. -/
+def untrackedName? (x : Name) : P (Option Name) := do
+  match namedOrigin? (((← get).originNames.lookup x).getD x) with
+  | some (k, .untracked) => pure (some (if k == .changing then "MutUntrackedOrigin" else "ImmUntrackedOrigin"))
+  | _ => pure none
 
 /-- What a pointer whose origin is a parameter `[o: …]` of the function may
 do, by the bound of the parameter. -/
@@ -74,7 +90,8 @@ def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
   if x == "origin_of" && (← acceptSym "(") then
     let ps ← pointerPlaces fuel
     return if ps.isEmpty then (.reading, .untracked) else (.inferred, .parts ps)
-  if let some o := namedOrigin? x then return o
+  let named := ((← get).originNames.lookup x).getD x
+  if let some o := namedOrigin? named then return o
   if ← atSym "." then return (.inferred, .parts [⟨x, ← pointerPath fuel⟩])
   let kind := ((← get).originParams.lookup x).getD .inferred
   return (kind, .parts [⟨openRoot x, []⟩])
@@ -93,6 +110,61 @@ def pointerArgs (written : PointerKind) (inner : P Ty) (fuel : Nat) : P (Ty × O
   let (kind, o) ← pointerOrigin fuel
   expectSym "]"
   return (t, some (.listIter t (.pointer (if written == .inferred then kind else written) o)))
+
+/-- The names of these types that a program needs whose file imports the names
+`imports` and declares those that `declared` says: all, since the text of a type
+says what it may do, or none. -/
+def opaqueImports (imports : List Name) (declared : Name → Bool) : List Name :=
+  let names := (opaqueNames.map (·.1)).filter (!declared ·)
+  if names.any imports.contains then names else []
+
+/-- Reads the origin that the type `s` of a text for C or of an opaque pointer
+has in brackets, if it has one, when the file imports `s` (#2086). -/
+def foreignPointer? (s : Name) (fuel : Nat) : P (Option Ty) := do
+  let shape := if s == foreignTextName then some (foreignText, PointerKind.reading) else
+    (opaqueNames.lookup s).map (.noneType, ·)
+  let some (t, written) := shape | return none
+  if !(← get).imports.contains s && !(← get).library then return none
+  let (kind, o) ← if ← acceptSym "[" then do
+      let found ← pointerOrigin fuel
+      expectSym "]"
+      pure found
+    else pure (PointerKind.inferred, PointerOrigin.open)
+  return some (.listIter t (.pointer (if written == .inferred then kind else written) o))
+
+/-- Whether the name `x` where the parser stands has brackets after it, and is
+that of no variable. -/
+def bracketsFollow (x : Name) : P Bool := do
+  pure ((← peek2) == some (.sym "[") && !(← get).locals.contains x)
+
+/-- Whether the name `x` where the parser stands begins one of these types with
+an origin in brackets. -/
+def foreignHere (x : Name) : P Bool := do
+  pure ((x == foreignTextName || (opaqueNames.lookup x).isSome) && (← get).imports.contains x && (← bracketsFollow x))
+
+/-- Reads the call of such a type `x`, with `type` and `args` as the readers of
+a type and of arguments, up to the closing `)`. -/
+def foreignMade (x : Name) (type : P Ty) (args : P (List Expr)) : P Expr := do
+  let t ← type
+  expectSym "("
+  let es ← args
+  pure (if x == foreignTextName then .call x es else .list t es)
+
+/-- Reads what the method `m` of a pointer takes in brackets, after its `[`,
+and gives the type of the pointer that it makes, with what stays as it was
+left open (`castMethods`). -/
+def pointerCast (m : Name) (type : P Ty) (fuel : Nat) : P Ty := do
+  let t ← match m with
+    | "unsafe_bitcast" => do pure (Ty.listIter (← type) (.pointer .inferred .open))
+    | "unsafe_origin_cast" => do
+      let (k, o) ← pointerOrigin fuel
+      pure (Ty.listIter .unknown (.pointer k o))
+    | _ =>
+      if ← acceptKw "True" then pure (Ty.listIter .unknown (.pointer .changing .open)) else
+      if ← acceptKw "False" then pure (Ty.listIter .unknown (.pointer .reading .open)) else
+      fail "a cast of what a pointer may do that is no literal"
+  expectSym "]"
+  return t
 
 /-- The type `t` before the arguments of a pointer's initializer, where
 `Pointer[T]` leaves the origin to the place. -/

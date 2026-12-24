@@ -30,7 +30,7 @@ var n = 3^               # transferFromConstant
 ```pins
 MojoGrimoire.Parse.literalOfElements 10789999932146275544
 
-MojoGrimoire.Parse.TyEnv.keepsTransferred 15880137148245410118
+MojoGrimoire.Parse.TyEnv.keepsTransferred 16316965417818379929
 
-MojoGrimoire.Parse.TyEnv.transferOf 6429859160444906579
+MojoGrimoire.Parse.TyEnv.transferOf 18150218679823760201
 ```

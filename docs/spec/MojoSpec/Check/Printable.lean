@@ -24,7 +24,8 @@ itself or through a trait. A field that cannot be written is an error only
 where its struct is written. Declaring `write_to` without `Writable` is not
 enough: `print` of such a value is `notPrintable`. A tuple can be written
 when all of its elements can.
-A view can be written when its elements can.
+A view can be written when its elements can. A pointer can always be written,
+but its text is outside the subset.
 :::
 
 :::readable MojoGrimoire.Check.writtenStructs MojoGrimoire.Check.writesUncopyable
@@ -64,7 +65,7 @@ in the same call takes precedence over that initializer and over copies.
 :::
 
 ```pins
-MojoGrimoire.Check.writePart 18292366639393394030
+MojoGrimoire.Check.writePart 10225043305274403070
 
 MojoGrimoire.Check.writeAll 3458104213180847080
 
@@ -72,7 +73,7 @@ MojoGrimoire.Check.writeParts 13014391118409234583
 
 MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
-MojoGrimoire.Check.printable 14462579336099826482
+MojoGrimoire.Check.printable 16998723516152850837
 
 MojoGrimoire.Check.writesItself 8404530393257109918
 

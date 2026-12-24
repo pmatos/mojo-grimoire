@@ -2,6 +2,7 @@ import MojoGrimoire.Interp.Operand
 import MojoGrimoire.Interp.View
 import MojoGrimoire.Interp.Writers
 import MojoGrimoire.Core.TextLayout
+import MojoGrimoire.Check.ErrorTypes
 
 /-!
 The argument and operand helpers of the evaluator
@@ -15,6 +16,19 @@ and `and` and `or`.
 namespace MojoGrimoire.Interp
 
 open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- What a function that gathers the arguments of `*xs` gives
+(`MojoGrimoire.Core.gatherName`, #1917): a reference to a value that holds where
+each of the arguments `args` of the call is, or for one element where it is. -/
+def gathered (fd : FunDecl) (args : List Arg) (fin : Result → List Arg → EvalM Unit) : EvalM Result := do
+  let refs ← args.mapM fun
+    | .place r | .temp r | .tempWith r _ _ => pure r
+    | .value v => alloc v
+  let r ← match fd.result, refs with
+    | .array .., _ | _, [] => Result.ref <$> alloc (.struct fd.name (refs.map fun r => ("", .view r 0 0)))
+    | _, r :: _ => pure (.ref r)
+  fin r args
+  pure r
 
 /-- A value that a call makes and destroys once it returns, after the
 values that its `early` drops destroy: the temporary passed as its `i`th
@@ -128,7 +142,8 @@ def Written.value : Written → Value
 /-- Render the arguments of `print` or `String` separately (`writtenArgs`): each
 writes its text, with `call` for the writers of structs (`writtenText`), to a
 writer of the kind `sink`. For a `String` they are all counted first, and written
-through a buffer if the text gets long (`countedLong`). `send` takes each
+through a buffer if the text gets long (`countedLong`), but a t-string alone is
+not counted (`TextLayout.single`). `send` takes each
 text as soon as it is written. Also the values that the arguments made
 (`writtenTemps`). -/
 def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Value)
@@ -137,7 +152,8 @@ def writtenParts (operand : Expr → EvalM Operand) (load : Operand → EvalM Va
     EvalM ((String → String → String) × List Value) := do
   let (layout, args) := splitLayout args
   let vs ← writtenArgs operand load args call
-  let long ← if sink == .text then countedLong call 0 (vs.map Written.value) else pure true
+  let long ← if sink != .text then pure true else
+    if layout.any (·.single args) then pure false else countedLong call 0 (vs.map Written.value)
   let parts ← vs.mapM fun v => do
     let t ← writtenText call (if long then .buffer else sink) v.value
     send t
@@ -153,7 +169,7 @@ def declareWith (eval : Expr → EvalM Value) (blank : EvalM Value) (env : Env) 
   let v ← match init with
     | some e => eval e
     | none => blank
-  pure ((x, ⟨← alloc v.narrow, true, t, false, none⟩) :: env)
+  pure ((x, ⟨← allocAs t v.narrow, true, t, false, none⟩) :: env)
 
 /-- Runs `_ = e`. A place runs its indices without requesting storage for
 a computed result, and what dies after it is destroyed then. Any other expression gives a value to destroy or a
@@ -242,7 +258,7 @@ it with the elements of its argument after its own. -/
 def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : List Value) : EvalM Result := do
   match m, vs with
   | "append", [v] => do
-    writeRef r (.list (es.push v) (grownCapacity cap (es.length + 1)))
+    writeRef r (.refilled es cap (es.push v) (grownCapacity cap (es.length + 1)))
     pure (.value .none)
   | "pop", [] => do
     let some v := es[es.length - 1]? | fail .indexOutOfBounds
@@ -253,7 +269,7 @@ def listMethodOn (r : Ref) (es : Storage Value) (cap : Nat) (m : Name) (vs : Lis
     let j ← position es.length (← asInt k)
     let some v := es[j]? | fail .indexOutOfBounds
     let w ← readValue v
-    writeRef r (.list (.ofList (es.toList.eraseIdx j)) cap)
+    writeRef r (.refilled es cap (.ofList (es.toList.eraseIdx j)))
     pure (.value w)
   | m, [v] => match BinOp.ofMethod m, concatLength m, v with
     | some op, _, _ => do pure (.value (← binary op (.list es cap) v))
@@ -270,10 +286,12 @@ def lookupVar (env : Env) (x : Name) : EvalM Ref := do
 
 /-- Moves the value `v` of a temporary into its hidden variable `x`, which
 its declaration left blank (`MojoGrimoire.Elab.tempBlock`), and gives the
-place `x`. -/
+place `x`. The condition of a loop fills it at each test: whatever value it held
+was destroyed, unless it is a pointer, which is never destroyed. -/
 def fillTemp (env : Env) (x : Name) (v : Value) : EvalM Ref := do
   let r ← lookupVar env x
-  unless (← inspectRef r).empty do stuck s!"a temporary {x} filled twice"
+  let old ← inspectRef r
+  unless old.empty || old matches .pointer _ do stuck s!"a temporary {x} filled twice"
   writeRef r v
   pure r
 

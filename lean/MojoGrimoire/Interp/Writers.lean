@@ -95,7 +95,8 @@ def Value.reprPieces (v : Value) : List String :=
 
 /-- Writes the value `v` to the writer at `w`: a struct by its writer, which
 `call` runs (`writerCall`, #1333), a list or an array by its elements, between
-brackets and separated by `, `, and any other value by its pieces. -/
+brackets and separated by `, `, and any other value by its pieces. The text of a
+pointer is outside the subset. -/
 def writeValue (call : GetterCall) (w : Ref) : Value → EvalM Unit
   | .struct s fs => do
     let self ← alloc (.struct s fs)
@@ -109,6 +110,7 @@ def writeValue (call : GetterCall) (w : Ref) : Value → EvalM Unit
       writeValue call w v
     putPieces call w ["]"]
     closeWriter w
+  | .pointer _ => throw (.outside "the text of a pointer")
   | v => putPieces call w v.pieces
 decreasing_by
   simp only [Value.list.sizeOf_spec]
@@ -127,7 +129,7 @@ def collected (sink : Sink) (write : Ref → EvalM Unit) : EvalM String := do
 /-- The text that the value `v` writes to a writer of the kind `sink`. -/
 def writtenText (call : GetterCall) (sink : Sink) (v : Value) : EvalM String := do
   match v with
-  | .struct .. | .list .. => collected sink fun w => writeValue call w v
+  | .struct .. | .list .. | .pointer _ => collected sink fun w => writeValue call w v
   | v => pure v.show
 
 /-- The most bytes that a `String` holds in itself. A longer one has them in
@@ -142,12 +144,12 @@ def countedLong (call : GetterCall) (size : Nat) (vs : List Value) : EvalM Bool 
   pure (sizes.foldl (· + ·) size > heldBytes)
 
 /-- Writes the values `vs`, one after the other, to the writer at `w`. A
-`String` first counts them (`countedLong`), when they are two or
-more, or when the call takes a writer of any type (`any`). One that gets too
+`String` first counts them (`countedLong`), if they are `counted`: when they are
+two or more, or when the call takes a writer of any type. One that gets too
 long is given them through a writer that is no `String` (`openWriter`). -/
-def writeValues (call : GetterCall) (w : Ref) (vs : List Value) (any : Bool) : EvalM Unit := do
+def writeValues (call : GetterCall) (w : Ref) (vs : List Value) (counted : Bool) : EvalM Unit := do
   let .string text ← readRef w | vs.forM (writeValue call w)
-  let long ← if any || vs.length > 1 then countedLong call text.utf8ByteSize vs else pure false
+  let long ← if counted then countedLong call text.utf8ByteSize vs else pure false
   if long then openWriter w
   vs.forM (writeValue call w)
   if long then closeWriter w

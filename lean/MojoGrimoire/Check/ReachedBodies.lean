@@ -135,7 +135,7 @@ def Reached.bodies (prog : Program) (seen : Reached → Bool) : Reached → List
       let implied (fd : FunDecl) : Bool :=
         fd.name == copyInitName || fd.name == moveInitName || seen (.method fd.name) ||
           (!initName fd.name && !sd.conformances.isEmpty &&
-            (fd.name.startsWith "__" || ["write_to", "write_repr_to"].contains (baseName fd.name) ||
+            (fd.name.startsWith "__" || ["write_to", "write_repr_to", "write_string"].contains (baseName fd.name) ||
               required.contains (baseName fd.name)))
       let deinit := sd.deinit.toList.map fun b => (methodCallee sd.name "__deinit__", Stmt.listReaches b [])
       (deinit ++ (sd.methods.filter implied).map fun fd => (methodCallee sd.name fd.name, FunDecl.reaches fd),
@@ -181,6 +181,7 @@ def flowPart (prog : Program) (unchosen : List (Name × List Stmt) := []) : Prog
         init := sd.init.map fun fd => cut (methodCallee sd.name "__init__") sd.name fd
         deinit := sd.deinit.map fun b => if kept (methodCallee sd.name "__deinit__") sd.name then b else endless
         methods := sd.methods.map fun fd => cut (methodCallee sd.name fd.name) sd.name fd }
-    ({ prog with funs := prog.funs.map fun fd => cut fd.name fd.name fd, structs }, fun w => !other w || found.contains w)
+    let reached : Program := { prog with funs := prog.funs.map fun fd => cut fd.name fd.name fd, structs }
+    (reached.indexed, fun w => !other w || found.contains w)
 
 end MojoGrimoire.Check

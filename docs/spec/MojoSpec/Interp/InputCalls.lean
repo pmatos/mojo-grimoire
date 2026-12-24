@@ -26,7 +26,7 @@ needed. Then the file is opened.
 :::readable MojoGrimoire.Interp.makeAll MojoGrimoire.Interp.removeParents
 *Rule: directories one in the other.* To make a directory with those on the way
 to it, the missing ones are made first, and an error there shows only in the
-last step. One that is there already is an error unless the call allows it. To
+last step. Only the last directory gets the rights that the call names. One that is there already is an error unless the call allows it. To
 remove the directories around a path, the inner ones go first, and the first
 that cannot be removed ends it without an error.
 :::
@@ -43,7 +43,7 @@ on the system.
 :::readable MojoGrimoire.Interp.writeText
 *Rule: writing.* What is written to the standard output is printed, in order with
 what `print` prints. What is written to the standard error output is kept
-apart. What a program writes to a file that it opened only to read is lost, and
+apart, and is lost at compile time. What a program writes to a file that it opened only to read is lost, and
 nothing is raised.
 :::
 
@@ -54,29 +54,29 @@ read the call raises an `Error` with the text `EOF`. A line that is not valid
 UTF-8 is outside the subset.
 :::
 
-:::readable MojoGrimoire.Interp.inputResult MojoGrimoire.Interp.Value.whole?
+:::readable MojoGrimoire.Interp.realPath MojoGrimoire.Interp.inputResult MojoGrimoire.Interp.Value.whole?
 *Definition: the value of a call on the surroundings.* The text of a file must
 be valid UTF-8, or the read raises, with the position already moved on. A
+path gives its forms and parts as texts. A
 prompt is printed before the line is read, so it is printed too when there is no
-line. The directory where the program runs has no known path, so
-a call that asks for it is outside the subset.
+line. What is known of a file comes as three numbers. What a library function
+does that has no meaning here is outside the subset.
 :::
 
 ```pins
+MojoGrimoire.Interp.onFile 14683961012190050664
 
-MojoGrimoire.Interp.onFile 6805004855084368545
-
-MojoGrimoire.Interp.lookAt 5934274836044802979
+MojoGrimoire.Interp.lookAt 3968520105428042407
 
 MojoGrimoire.Interp.looking 3870008994306738558
 
 MojoGrimoire.Interp.changing 7761689500286738548
 
-MojoGrimoire.Interp.makeParents 16754642085788508470
+MojoGrimoire.Interp.makeParents 3438253382668974968
 
-MojoGrimoire.Interp.openFile 15950658381594714928
+MojoGrimoire.Interp.openFile 12330366256816406531
 
-MojoGrimoire.Interp.makeAll 17890295062503638682
+MojoGrimoire.Interp.makeAll 6659309005046014233
 
 MojoGrimoire.Interp.removeParents 10247376716745498350
 
@@ -84,11 +84,13 @@ MojoGrimoire.Interp.readBytes 15935822166934749630
 
 MojoGrimoire.Interp.seekFrom 13532178605413533755
 
-MojoGrimoire.Interp.writeText 8419846020114480410
+MojoGrimoire.Interp.writeText 10929985735030661056
 
-MojoGrimoire.Interp.inputLine 11711546191636536450
+MojoGrimoire.Interp.inputLine 6845825747945579981
 
-MojoGrimoire.Interp.inputResult 14889524154838052046
+MojoGrimoire.Interp.inputResult 7801076374841212401
 
 MojoGrimoire.Interp.Value.whole? 3388346631579614053
+
+MojoGrimoire.Interp.realPath 5879569495572534302
 ```

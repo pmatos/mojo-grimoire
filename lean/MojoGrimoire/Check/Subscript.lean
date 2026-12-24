@@ -28,8 +28,8 @@ def valueSubscript (prog : Program) (p : Place) : CheckM (Option Expr) := do
   if let .index q i := p then
     if let .struct s ← placeTy prog q then
       if (findStruct prog s).any fun sd =>
-          (findMethod sd "__getitem__").isSome && (findMethod sd "__setitem__").isNone then
-        return some (.call (methodCallee s "__getitem__") [.place q, i])
+          (findMethod sd (getterOf i)).isSome && (findMethod sd (setterOf i)).isNone then
+        return some (.call (methodCallee s (getterOf i)) [.place q, indexValue i])
   pure none
 
 /-- Rejects the place `p`, assigned to, when it holds a subscript `q[i]` of
@@ -139,13 +139,13 @@ getter raises does not matter, since it is not called. The state is left as
 it was. -/
 def checkSetter (prog : Program) (e : Expr) : CheckM Unit := do
   let .call f (.place q :: args) := e | pure ()
-  let some (s, "__setitem__", false) := calleeMethod f | pure ()
+  let some getter := pairedMethod prog getterFor (calleeName f) | pure ()
   -- The value is the setter's last parameter, wherever the text gives it.
   let ts := (calleeTurns f).1
   let last := if ts.isEmpty then args.length - 1 else ts.idxOf args.length - 1
   let some v := args[last]? | pure ()
   let indices := args.eraseIdx last
-  let g := turnedCallee (ts.filter (· != args.length)) (methodCallee s "__getitem__")
+  let g := turnedCallee (ts.filter (· != args.length)) getter
   let s0 ← get
   modify ({ · with raises := true })
   inTypePhase do

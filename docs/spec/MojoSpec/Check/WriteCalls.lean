@@ -48,7 +48,7 @@ MojoGrimoire.Check.stringWriteClose 8870600503436594743
 
 MojoGrimoire.Check.writesText 500567343856956818
 
-MojoGrimoire.Check.hiddenWrite? 4399656915656278544
+MojoGrimoire.Check.hiddenWrite? 12716932197416559416
 
 MojoGrimoire.Check.shownBy 6017673191221688977
 ```

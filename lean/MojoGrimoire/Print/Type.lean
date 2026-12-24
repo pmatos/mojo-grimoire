@@ -62,12 +62,13 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else if steps.getLast? == some .origin then originPartText ⟨x, steps⟩
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
+
 /-- An effect as Mojo writes it, after a space. -/
 def effectText : Effect → String
   | .plain => ""
   | .mayRaise => " raises"
   | .abiC => " abi(\"C\")"
-  | .abi text => " abi(" ++ stringText text ++ ")"
+  | .abi text => " abi(" ++ (if text.startsWith "." then text else stringText text) ++ ")"
 
 mutual
 /-- A type as Mojo writes it. `unknown` is a type that the program leaves
@@ -76,24 +77,34 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) `DefaultHasher`, and that of the writers (`writerName`) the
-parameter's type `Some[Writer]`. -/
+(`hasherName`) `DefaultHasher`, that of the writers (`writerName`) the
+parameter's type `Some[Writer]`, and that of the calls that never return
+(`neverName`) `Never`. -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
   | .str _ => "StringLiteral"
   | .string => "String"
-  | .noneType | .unknown => "None"
+  | .noneType => "NoneType"
+  | .unknown => "None"
   | .struct "Hasher[]" => "DefaultHasher"
   | .struct "Writer[]" => "Some[Writer]"
   | .struct "Slice[]" => "Slice"
+  | .struct "Never[]" => "Never"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
+  | .struct "Codepoint[]" => "Codepoint"
   | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"
   | .listIter t (.view .reading) => s!"Span[mut=False, {tyText t}, _]"
+  | .listIter (.struct "C text") (.pointer k o) => s!"CStringSpan[{originText k o}]"
+  | .listIter .noneType (.pointer k o) =>
+    (match k with
+      | .changing => "Mut"
+      | .reading => "Imm"
+      | _ => "") ++ s!"OpaquePointer[{originText k o}]"
   | .listIter t (.pointer k o) =>
     (match k with
       | .changing => "MutPointer["
@@ -104,8 +115,9 @@ def tyText : Ty → String
   | .array t n => s!"Array[{tyText t}, {n}]"
   | .fn ps r effect =>
     if let some g := appliedGeneric? r then
-      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ ")" else g ++ "[" ++ fnParamsText none ps ++ "]" else
-    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ tyText r
+      if g == tupleOfTypes then "(" ++ fnParamsText none ps ++ (if ps matches .cons _ _ _ .nil then ",)" else ")")
+      else g ++ "[" ++ fnParamsText none ps ++ "]" else
+    "def(" ++ fnParamsText none ps ++ ") thin" ++ effectText effect ++ " -> " ++ (if r == .noneType then "None" else tyText r)
 
 /-- The parameters of a function type, separated by commas. Use `mut`
 or `var` for those conventions and `imm` where omitting it would change

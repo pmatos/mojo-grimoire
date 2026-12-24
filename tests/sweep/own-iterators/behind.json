@@ -1,0 +1,18 @@
+{
+  "note": "Probes of tests/sweep/own-iterators/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
+  "behind": {
+    "own-iterators/it_conf": 2047,
+    "own-iterators/it_generic": 2047,
+    "own-iterators/it_generic_ok": 2047,
+    "own-iterators/it_list_of": 2047,
+    "own-iterators/it_nonext": 2047,
+    "own-iterators/it_nonext_struct": 2047,
+    "own-iterators/it_order_err2": 2047,
+    "own-iterators/rf_change_body": 2047,
+    "own-iterators/rf_owner_deaths": 2047,
+    "own-iterators/rf_plain_mut": 2047,
+    "own-iterators/rf_ptr": 2047,
+    "own-iterators/rf_ptr_ref_self": 2047,
+    "own-iterators/rf_ro_mut": 2047
+  }
+}

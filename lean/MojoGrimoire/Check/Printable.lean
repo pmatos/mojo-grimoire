@@ -46,7 +46,7 @@ def writeMethod : Name := "$write_to"
 
 /-- Whether a value of type `t` can be written as text: a number but one of
 the four-bit format, whose conversion for it is not there (#1028), a `Bool`,
-a text, an error, a list or an array whose elements can be written, or a value
+a text, an error, a list or an array whose elements can be written, a pointer, or a value
 of a struct that declares `Writable`. A field of it that cannot be written
 shows only in what writes the struct (`lacking`). The value of a type
 parameter bound by `Writable` is written as its type writes it (#1333). -/
@@ -56,6 +56,7 @@ def printable (prog : Program) : Ty → Bool
   | .listIter (.struct "$text") _ => true
   | .list t | .array t _ | .listIter t (.view _) => printable prog t
   | .struct s => Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable"
+  | .listIter _ (.pointer ..) => true
   | _ => false
 
 /-- Whether the writer of a value of type `t` cannot be instantiated: a list
@@ -91,7 +92,7 @@ def unresolvedPrint : Expr → Bool
   | _ => false
 
 /-- The method that gives a writer one value, once. No program can name it. -/
-def writePart : Name := "$write"
+def writePart : Name := "$writeOne"
 
 /-- The method that gives a writer of any type the values of a `write` (#2056).
 No program can name it. -/

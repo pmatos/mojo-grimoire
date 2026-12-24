@@ -67,11 +67,11 @@ MojoGrimoire.Interp.putPieces 2115796294921714433
 
 MojoGrimoire.Interp.Value.pieces 11550763691400938117
 
-MojoGrimoire.Interp.writeValue 12045323845075885969
+MojoGrimoire.Interp.writeValue 1985995672356859231
 
-MojoGrimoire.Interp.writtenText 6059311413133525848
+MojoGrimoire.Interp.writtenText 2333011069551058161
 
-MojoGrimoire.Interp.writeValues 11343755074413929809
+MojoGrimoire.Interp.writeValues 12675205416043417589
 
 MojoGrimoire.Interp.openWriter 15091468971069423889
 

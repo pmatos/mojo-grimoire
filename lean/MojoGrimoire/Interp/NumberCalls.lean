@@ -28,9 +28,20 @@ def numberResult (f : Name) (args : List Value) : Option Value := do
   | "fma", [.float x, .float y, .float z] =>
     some (.ofNumber (.float (.round x.format ((x.value.mul y.value).add z.value))))
   | g, [.int x] => do some (.ofNumber (.int (.ofInt x.kind ((← bitFunctionTable.lookup g) x))))
-  | g, [.float x] => do some (.ofNumber (.float (.round x.format ((← floatFunctions.lookup g) x.value))))
+  | "hassin", [.float x] => some (.bool (x.sine? 0).isSome)
+  | "hascos", [.float x] => some (.bool (x.sine? 1).isSome)
+  | g, [.float x] => do
+    if let some h := scalarFunctions.lookup g then return .ofNumber (.float (← h x))
+    some (.ofNumber (.float (.round x.format ((← floatFunctions.lookup g) x.value))))
   | g, [.float x, .float y] => do
     some (.ofNumber (.float (.round x.format ((← floatPairFunctions.lookup g) x.value y.value))))
   | _, _ => none
+
+/-- The code that the callee `f` ends the run with, of the arguments `args`, if
+it is the call that does (#1906). -/
+def stopCode? (f : Name) (args : List Value) : Option Int := do
+  guard ((← Check.numberCall? f).1 == "stop")
+  let [Number.int code] ← args.mapM Value.number? | none
+  pure code.toInt
 
 end MojoGrimoire.Interp

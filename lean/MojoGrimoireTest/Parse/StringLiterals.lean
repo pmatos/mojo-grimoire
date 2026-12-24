@@ -43,7 +43,7 @@ private def mutString : List String := ["def m(mut s: String):", "    s += \"x\"
 
 -- A member of a literal that the model has no operation for yet.
 #guard rejects ["var s = String(1)", "print(\"ab\".find(s))"] "typeMismatch"
-#guard outside ["var n = \"a,b\".split(\",\")"] 1
+#guard outside ["var n = \"a,b\".as_string_slice()"] 1
 
 /-- Two overloads of `f`, one of which takes a String. -/
 private def overloads : List String :=
@@ -72,7 +72,7 @@ private def overloads : List String :=
 #guard rejects ["print(\"ab\".upper)"] "typeMismatch"
 
 -- An operator's result has members, and the one element of a number, but no
--- member that is written. One of constants cannot be transferred.
+-- member that is written, and that of literals cannot be transferred.
 #guard rejects ["var a = 1", "print((a + 2).foo)"] "unknownAttribute"
 #guard outside ["var a = 1", "(a + 2).x = 3"] 2
 #guard outside ["var a = 1", "(a + 2).x += 3"] 2

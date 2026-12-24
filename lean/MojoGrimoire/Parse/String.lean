@@ -1,6 +1,8 @@
+import MojoGrimoire.Parse.Representation
 import MojoGrimoire.Check.HashCalls
 import MojoGrimoire.Check.SpanMembers
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.ForeignTexts
+import MojoGrimoire.Parse.OverloadCalls
 import MojoGrimoire.Parse.TextValues
 
 /-!
@@ -24,9 +26,9 @@ postfix. Preserve its getter as the operand, with the same timing
 as a subscript in the argument list. -/
 def TyEnv.stringGetter (prog : Program) (env : TyEnv) : Place → Option Expr
   | .index p i => do
-    let (s, fd) ← declaredMethod prog (env.placeTy prog p) "__getitem__"
+    let (s, fd) ← declaredMethod prog (env.placeTy prog p) (getterOf i)
     guard (fd.result == .string)
-    return .call (methodCallee s "__getitem__") [.place p, i]
+    return .call (methodCallee s (getterOf i)) [.place p, indexValue i]
   | _ => none
 
 /-- Supply the byte bounds left implicit in an affix test. Retain the
@@ -51,6 +53,13 @@ def textDefaults : TextOp → List Expr → List Expr
   | .integer, [] => [.int 10]
   | _, args => args
 
+/-- The name of the form of `split` that takes `n` arguments by position, a
+separator and a limit after it. -/
+def splitForm : Nat → Name
+  | 0 => splitMethod false false
+  | 1 => splitMethod true false
+  | _ => splitMethod true true
+
 /-- Borrow the receiver and arguments, including a bare transfer.
 The mutable receiver of an append is a location. An `operator` on a
 literal has a callee of its own, since only the operator is overloaded. The
@@ -64,6 +73,7 @@ def stringCall (m : Name) (receiver : Expr) (args : List Expr) (literal := false
     | some .startsWith | some .endsWith => affixBounds args
     | some (.justify _) => justifyFill args
     | some (.text op) => textDefaults op args
+    | some (.pieces .lines _) => if args.isEmpty then [.bool false] else args
     | _ => args
   (.call (viewedCallee callee views) ((receiver :: args).map borrowedTransfer), op.map (·.signature.result))
 
@@ -84,27 +94,44 @@ inferred types `ts`, which names a writer of text with the types of its
 arguments when they fit it (`textWriterMethod`), and is `m` otherwise. -/
 def textWriterName (prog : Program) (m : Name) (args : List Expr) (ts : List (Option Ty)) : Name :=
   if ["strip", "lstrip", "rstrip"].contains m && !args.isEmpty then stripChars m else
+  if m == "split" then splitForm args.length else
   if m != "join" && m != "format" then m else
   let fits := (args.zip ts).mapM fun (e, t) => t.filter (textWriterFits prog m e)
   (fits.bind (textWriterMethod m)).getD m
 
-/-- The inferred text `r` as a `String`: a copy of a view, and what a
-`StaticString` holds. -/
+/-- The inferred text `r` as a `String`: a copy of a view or of a text for
+C, and what a `StaticString` holds. -/
 def ownText (r : Expr × Option Ty) : Expr × Option Ty :=
-  if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf r
+  if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf (writtenForeign r)
+
+/-- Whether the text `e` is a literal that asks `format` for no `repr`. -/
+def plainFormat (e : Expr) : Bool :=
+  match e with
+  | .str s => (s.splitOn "!r").length == 1
+  | _ => false
+
+/-- The name of the operation that the method `m` of a receiver of the type `t`
+is, when that is an iterator over a text, which a place may have `held`. -/
+def iterMember? (t : Option Ty) (m : Name) (held := true) : Option Name :=
+  ((t.bind textIter?).bind (·.member held m)).map (·.method)
 
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
 ambiguous as a String's (#238). The `__hash__` of a String takes it into the
 hasher given (#1770). A method that gives a view gives a `StaticString` when
-the text is a literal or a `StaticString` itself (#1820). -/
+the text is a literal or a `StaticString` itself, and one that cuts it a list
+of them (#1820). -/
 def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
     (operator := false) (ts : List (Option Ty) := []) : Expr × Option Ty :=
+  if m.startsWith "format$" && ts.any (·.any isForeignText) && !plainFormat receiver then
+    (.call unnamedRepr [receiver], some .string) else
   let (args, ts) := if m.startsWith "format$" then ((args.zip ts).map ownText).unzip else (args, ts)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
+  let m := if textTy t && t != some .string && ((PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome) then m ++ lastingMark
+    else (iterMember? t m (receiver matches .place _)).getD m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
@@ -116,10 +143,19 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
   | some (.listIter ..), _, _ => stringCall m receiver args (views := 0 :: views)
   | _, _, _ => stringCall m receiver args (views := views)
 
+/-- The expression `e` as one whose value nothing keeps: the list that a text
+is cut into then needs no place, as if its parts never died (#1820). -/
+def unkeptPieces : Expr → Expr
+  | .call f args =>
+    let (g, views) := viewedArgs f
+    if stringOp f matches some (.pieces _ false) then .call (viewedCallee (g ++ lastingMark) views) args
+    else .call f args
+  | e => e
+
 /-- Whether the method `m` of a receiver of the type `t` is an operation on
-its text. -/
+its text, or on an iterator over one. -/
 def textMethod (t : Option Ty) (m : Name) : Bool :=
-  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m || (iterMember? t m).isSome
 
 /-- The subscript with the one index `i` of the receiver of the type `t`, a
 text: which unit it counts is not said. A view has no message for that. -/
@@ -137,6 +173,11 @@ def TyEnv.stringConversion (prog : Program) (env : TyEnv) (f : Name)
   if f == "String" then
     return (.call f (args.get.map fun arg => borrowedTransfer (env.printArg prog arg)), some .string)
   let [(e, t)] := args.get | none
+  if f == "Int" && t.any isPointer then
+    let p := match e with
+      | .place p => p
+      | e => .deref "$refPointer" e
+    return (.method p pointerAddress [], some .int)
   guard (textTy t || viewsText t)
   return receiverCall t (if f == "Int" then "__int__" else "__bool__") e []
 
