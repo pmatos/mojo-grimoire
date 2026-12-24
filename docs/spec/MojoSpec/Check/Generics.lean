@@ -188,9 +188,6 @@ MojoGrimoire.Check.typeTextTy 15249924115222325508
 
 MojoGrimoire.Check.typeNameTy 342476938732280691
 
-MojoGrimoire.Check.boundNames 2376638610322132711
 
-MojoGrimoire.Check.conformsTo 17125502990693037637
 
-MojoGrimoire.Check.isArchetype 17180173998674508891
 ```

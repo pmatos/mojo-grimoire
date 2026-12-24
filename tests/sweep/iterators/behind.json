@@ -10,6 +10,13 @@
     "iterators/en_Tvar": 1825,
     "iterators/en_bare": 1825,
     "iterators/en_dict": 1825,
+    "iterators/en_ends_comprehension": 1825,
+    "iterators/en_ends_loop": 1825,
+    "iterators/en_ends_operand": 1825,
+    "iterators/en_ends_print": 1825,
+    "iterators/en_ends_ref": 1825,
+    "iterators/en_ends_reversed": 1825,
+    "iterators/en_ends_view": 1825,
     "iterators/en_idx": 1825,
     "iterators/en_kwbad": 1825,
     "iterators/en_kwiter": 1825,
@@ -61,12 +68,18 @@
     "iterators/rv_kw_2": 1825,
     "iterators/rv_list": 1825,
     "iterators/rv_set": 1825,
+    "iterators/rv_slice": 1825,
+    "iterators/rv_view": 1825,
     "iterators/rv_zip": 1825,
     "iterators/zmlist": 1825,
     "iterators/zmnext": 1825,
     "iterators/zmnextl": 1825,
     "iterators/zp_kw": 1825,
     "iterators/zp_ref": 1825,
-    "iterators/zp_strict": 1825
+    "iterators/zp_strict": 1825,
+    "iterators/zp_view": 1825,
+    "iterators/zp_view_mut": 1825,
+    "iterators/zp_view_mut_slice": 1825,
+    "iterators/zp_view_slice": 1825
   }
 }

@@ -119,7 +119,7 @@ theorem bindParams_listRoot {prog : Program} {fuel loc : Nat} {m : Machine} {es 
     (slot : m.store[loc]? = some (.list es))
     (rest : ReadOnly (bindParams prog fuel tail actual) m inner) :
     ReadOnly (bindParams prog fuel (prm :: tail) (.place ⟨loc, []⟩ :: actual)) m
-      ((prm.name, ⟨⟨loc, []⟩, false, prm.ty, false⟩) :: inner) := by
+      ((prm.name, ⟨⟨loc, []⟩, false, prm.ty, false, some prm.conv⟩) :: inner) := by
   obtain ⟨notOut, notOwned⟩ : (prm.conv == .out) = false ∧ (prm.conv == .owned) = false := by
     rcases borrow with h | h <;> simp [h]
   rw [bindParams]
@@ -146,7 +146,7 @@ theorem evalArgs_listBorrows {prog : Program} {s : Check.State} {env : Env} {m :
         ∀ q b, (q, b) ∈ params.zip inner → ∃ v ∈ s.vars,
           (.place (.var v.name), q) ∈ args.zip params ∧
           env.lookup v.name = some (varBinding b.2.ref.loc v) ∧ (q.conv = .read ∨ v.access.canChange = true))
-  | _, _, _, 0, _, _, _, _ => fun _ => True.intro
+  | _, _, _, 0, _, _, _, _ => fun _ _ => ⟨trivial, nofun⟩
   | [], [], _, _ + 1, _, _, _, _ =>
     argsDone ⟨rfl, [], by simp, ReadOnly.pure _ _, ParamCells.nil _ _, by simp⟩
   | [], _ :: _, _, _ + 1, len, _, _, _ | _ :: _, [], _, _ + 1, len, _, _, _ => by simp at len
@@ -155,7 +155,7 @@ theorem evalArgs_listBorrows {prog : Program} {s : Check.State} {env : Env} {m :
     | @root v x name c u borrow elem found access ty init =>
       have key : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
       subst x
-      obtain ⟨loc, es, lookup, slot, complete⟩ := frame.lookupList found access ty (init strict)
+      obtain ⟨loc, es, ⟨_, lookup⟩, slot, complete⟩ := frame.lookupList found access ty (init strict)
       have allowed : c = .read ∨ v.access.canChange = true := borrow.imp_right fun mutable =>
         change _ (by simp [mutNames, mutable]) _ found
       rw [List.zip_cons_cons, List.pairwise_cons] at exclusive
@@ -169,7 +169,7 @@ theorem evalArgs_listBorrows {prog : Program} {s : Check.State} {env : Env} {m :
         (fun y mem => change y (by simp [mutNames, mem])) exclusive.2).weaken ?_
       rintro ps machine ⟨same, inner, rfl, bound, cells, origins⟩
       have mem := List.mem_of_find?_eq_some found
-      let first : Name × Binding := (name, ⟨⟨loc, []⟩, false, .list u, false⟩)
+      let first : Name × Binding := (name, ⟨⟨loc, []⟩, false, .list u, false, some .read⟩)
       refine ⟨same, first :: inner, by simp [first], bindParams_listRoot borrow slot bound, ?_, ?_⟩
       · have full : LocalValue (.list u) (.list es) := .list elem complete
         refine cells.cons rfl ⟨loc, []⟩ (.list es) ?_ (by rwa [partAt_root]) (full.param prog)

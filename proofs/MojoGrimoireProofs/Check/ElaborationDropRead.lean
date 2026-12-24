@@ -23,6 +23,11 @@ theorem SameSuccess.ok {α : Type} {a b : CheckM α} (h : SameSuccess a b) {s ou
   | error e => rw [hb] at eq; cases eq
   | ok pair => rw [hb] at eq; cases eq; rfl
 
+theorem use_readonly (p : Program) (asRef : Bool) (q : Place) : ReadOnly (usePlace p asRef q) := by
+  cases asRef
+  · exact (read_readonly p q).bind fun t => (readonly_implicit p t).bind fun _ => Preserves.pure t
+  · exact read_readonly p q
+
 theorem noOwn_readonly (q : Place) : ReadOnly (noOwnOrigin q) :=
   (readonly_lookup _).bind fun _ => Preserves.pure _
 

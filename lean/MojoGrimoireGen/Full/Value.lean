@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Views
+import MojoGrimoireGen.Full.Functions
 
 /-!
 Expressions of every type of the subset, nested at most a given depth
@@ -50,6 +50,8 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
       if let some e ← attempt (heldOf env t d) then return e
     if env.features.views && (← lift (chance 1 5)) then
       if let some e ← attempt (viewValue env t) then return e
+    if env.features.library && (← lift (chance 1 6)) then
+      if let some e ← attempt (libraryValue env t (genE env · d)) then return e
     if env.features.conditionals && (← lift (chance 1 7)) then
       if let some e ← attempt (conditionalOf env t d) then return e
     let calls := if env.features.calls then 2 else 0
@@ -192,7 +194,9 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
           let lists := env.scalars.eraseDups.map Ty.list
           let some r ← if ← lift (chance 1 2) then receiver env 0 else
             (some ∘ valuePlace) <$> lift textLit | pure none
-          let some p ← firstOf (lists.map (readPlace env)) | pure none
+          let some p ← firstOf (lists.map (readPlace env)) | do
+            let es ← lift ((List.range 2).mapM fun _ => textLit)
+            return some (.method r "join" [.list .unknown es])
           let c ← get
           let roots (q : Place) := Place.root q :: ((c.var? (Place.root q)).map (·.roots)).getD []
           if (roots r).any (roots p).contains then return none
@@ -219,6 +223,7 @@ def genE (env : Env) (t : Ty) : Nat → GC Expr
         (calls, callOf env t d)]
     | .list u => orLeaf env t [
         (1, pure none),
+        (if env.features.comprehensions then 8 else 0, comprehensionOf env u (genE env · d)),
         (2, transferOf env t),
         (2, copyOf env t),
         (1, do
