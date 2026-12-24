@@ -74,6 +74,8 @@ def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
   let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args.map (walkedArgs prog f)
   if let some r := iterFunction prog f args then some r else
   if let some r := vectorConversion prog f args then some r else
+  -- `NoneType()` is no literal, as `None` is, so a variant can hold it (#2059).
+  if f == "NoneType" && builtinName prog f && args.get.isEmpty then some (.place newNone, some .noneType) else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> allocationConversion prog f args <|>
       textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>

@@ -131,6 +131,8 @@ name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
 The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
+`Counter(…)`, `Deque(…)` and `LinkedList(…)` without a type, once imported, are calls that inference gives a type, and
+`Deque[Int](…)` is made of its arguments (`appliedTerm`).
 `Pointer[Int, o].unsafe_dangling()` (`pointerFrom`) and the casts of a pointer
 (`pointerCast`) are read here too. `size_of[T]()` and `align_of[T]()` are the
 sizes of the type $`T` when the program imports them and no local variable has
@@ -155,9 +157,8 @@ MojoGrimoire.Parse.unaryExpr 9767121763682734139
 
 MojoGrimoire.Parse.chain 18446642175696825289
 
-MojoGrimoire.Parse.trailers 13442399224896181046
-
-MojoGrimoire.Parse.primary 14071416976587696218
+MojoGrimoire.Parse.trailers 13216480013236956615
+MojoGrimoire.Parse.primary 12764517423521472851
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

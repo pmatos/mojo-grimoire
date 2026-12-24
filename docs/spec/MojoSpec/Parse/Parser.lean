@@ -20,7 +20,7 @@ The types of the concrete syntax. A type that a
 program leaves implicit is written $`?` here; the section on type
 inference says which type it stands for.
 
-:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.appliedGenerics MojoGrimoire.Parse.appliesHere MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
+:::readable MojoGrimoire.Parse.ty MojoGrimoire.Parse.namedType MojoGrimoire.Parse.typeArgument MojoGrimoire.Parse.fnParams MojoGrimoire.Parse.fnDefault MojoGrimoire.Parse.fnConv MojoGrimoire.Parse.abiEffect MojoGrimoire.Parse.effects MojoGrimoire.Parse.functionTrait MojoGrimoire.Parse.typeArgs MojoGrimoire.Parse.heldType MojoGrimoire.Parse.viewName? MojoGrimoire.Parse.viewMut MojoGrimoire.Parse.originPath MojoGrimoire.Parse.originPlaces MojoGrimoire.Parse.viewOrigin MojoGrimoire.Parse.writtenParams
 *Definition: types.*
 
 $$`\begin{array}{lcl}
@@ -29,6 +29,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \mid \mathsf{List} \mid \mathsf{Array} \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
  & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \mid \mathsf{Set}[\mathit{type}] \\
+ & \mid & \mathsf{BitSet}[n] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathsf{type\_of}(e) \mid (\mathit{type}) \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
@@ -108,7 +109,7 @@ MojoGrimoire.Parse.effects 18043837504134737374
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 9125659098132333348
+MojoGrimoire.Parse.ty 2903186485869077013
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 
@@ -117,10 +118,6 @@ MojoGrimoire.Parse.fnParams 1373579008691090495
 MojoGrimoire.Parse.fnConv 5507441143185307144
 
 MojoGrimoire.Parse.typeArgs 17508119317413720808
-
-MojoGrimoire.Parse.appliedGenerics 9236024867036075726
-
-MojoGrimoire.Parse.appliesHere 11055070640883273546
 
 MojoGrimoire.Parse.heldType 11135220129100382810
 

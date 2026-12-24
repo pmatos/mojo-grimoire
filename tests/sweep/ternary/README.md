@@ -267,7 +267,7 @@ probes alone.
 ## The model
 
 The model follows this rule. Of the 705 probes here and in
-`ternary-types/`, it misses 13, which `behind.json` lists under #1753:
+`ternary-types/`, it misses 7, which `behind.json` lists under #1753:
 
 - A field assigned again later is copied at its last use before that instead
   of moved (#1594: `so_field_last`, `so_set_field`, `r_3_7`).
@@ -275,7 +275,7 @@ The model follows this rule. Of the 705 probes here and in
   (`tc_default`, `tc_type`), `in` (`sy_in`), a line that ends in `\`
   (`nl_backslash`), a result that
   refers to a field, `ref[self.a]` (`pd_rgetter`), `+` on two lists
-  (`op_add`), a `Float64` as a condition (`cd_float`), and a `String`
+  (`op_add`), and a `String`
   where a bound asks for `ImplicitlyCopyable` (`ps_generic2`).
 - An argument that converts to an `Optional` is read before a later argument
   instead of after it (`cv_opt_after`).
