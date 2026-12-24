@@ -10,16 +10,17 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.bodiless MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
+:::readable MojoGrimoire.Comptime.valueName MojoGrimoire.Comptime.Stmt.valueDecl MojoGrimoire.Comptime.Stmt.blockValueDecl MojoGrimoire.Comptime.typeWhere MojoGrimoire.Comptime.writtenTy
 *Definition: the type of a constant.* The type of `e` in `comptime N = e` is
 the one that a variable declared `var N = e` in the same place has. It
 depends on the signatures of the other declarations, not on their bodies.
 :::
 
-:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.evaluate
+:::readable MojoGrimoire.Comptime.evalFuel MojoGrimoire.Comptime.functionsRun MojoGrimoire.Comptime.valueProgram MojoGrimoire.Comptime.evaluate
 *Rule: evaluation.* The value of `e` at compile time is the value that a
 function `def value() -> T: return e` of the program returns, by the rules of
-the chapter on execution. What it prints is lost. A run that raises, that
+the chapter on execution. It depends only on the functions that the run may
+call, if they name no struct of the program. What it prints is lost. A run that raises, that
 indexes out of bounds or that fails in any other way is
 `failedEvaluation`.
 :::
@@ -33,6 +34,8 @@ runs to make it, but its destructor runs when it dies.
 :::
 
 ```pins
+MojoGrimoire.Comptime.functionsRun 2663204691461213859
+
 
 MojoGrimoire.Comptime.valueName 13692197117796397034
 
@@ -40,15 +43,13 @@ MojoGrimoire.Comptime.Stmt.valueDecl 9632033545973930017
 
 MojoGrimoire.Comptime.Stmt.blockValueDecl 6034563001818044966
 
-MojoGrimoire.Comptime.bodiless 12511601043495227629
-
-MojoGrimoire.Comptime.typeWhere 8727805301417541797
+MojoGrimoire.Comptime.typeWhere 10321368947432121391
 
 MojoGrimoire.Comptime.writtenTy 17362844712763045659
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 5918995345569764031
+MojoGrimoire.Comptime.evaluate 11387410765781613329
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 

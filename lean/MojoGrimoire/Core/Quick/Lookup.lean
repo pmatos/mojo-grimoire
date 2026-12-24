@@ -138,11 +138,15 @@ def Index.of (structs : List StructDecl) (funs : List FunDecl) : Index where
 def Program.withTables (prog : Program) : Program :=
   { prog with index := Squash.mk (some (Index.of prog.structs prog.funs)) }
 
+/-- Whether the program has so many declarations that work to save time later
+takes less than it saves. -/
+def Program.isLong (prog : Program) : Bool :=
+  !(prog.funs.drop 32).isEmpty || !(prog.structs.drop 32).isEmpty
+
 /-- The program, with tables of its names if it is long. In a short one a
 search takes less time than the tables take to make. -/
 def Program.indexed (prog : Program) : Program :=
-  if (prog.funs.drop 32).isEmpty && (prog.structs.drop 32).isEmpty then { prog with index := Squash.mk none }
-  else prog.withTables
+  if prog.isLong then prog.withTables else { prog with index := Squash.mk none }
 
 /-- The tables change no meaning. -/
 @[simp] theorem Program.withTables_eq (prog : Program) : prog.withTables = prog := by
@@ -154,9 +158,9 @@ def Program.indexed (prog : Program) : Program :=
 @[simp] theorem Program.indexed_eq (prog : Program) : prog.indexed = prog := by
   unfold Program.indexed
   split
+  · exact prog.withTables_eq
   · congr 1
     exact Subsingleton.elim _ _
-  · exact prog.withTables_eq
 
 /-- What `use` makes of the tables when they are those of the structs of
 `prog`, and otherwise `search`, which is the same. -/

@@ -5,7 +5,7 @@ import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.BorrowedArgs
-import MojoGrimoire.Parse.InferRounds
+import MojoGrimoire.Parse.NeededRounds
 import MojoGrimoire.Parse.InputSource
 import MojoGrimoire.Parse.BindCalls
 import MojoGrimoire.Parse.ViewNames
@@ -187,9 +187,9 @@ def inferDeclared (prog : Program) : Program :=
   if renamed.generics.isEmpty then infer renamed else inferInstances infer renamed instanceRounds []
 
 /-- The program `prog` with the types of its tuples declared, and what
-inference makes of it (`inferDeclared`, `inferRounds`, #1332). -/
+inference makes of it (`inferDeclared`, `neededRounds`, #1332). -/
 def inferWithTuples (prog : Program) : Program × Program :=
-  inferRounds inferDeclared (writtenTuples prog) roundLimit
+  neededRounds inferDeclared (writtenTuples prog) roundLimit
 
 /-- Infers inside every declaration of a program (`inferWithTuples`). -/
 def inferProgram (prog : Program) : Program := (inferWithTuples prog).2

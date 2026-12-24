@@ -1,4 +1,4 @@
-import MojoGrimoire.Parse.Infer
+import MojoGrimoire.Parse.Growth
 
 /-!
 Inference inside one function among the declarations of a program.
@@ -16,17 +16,19 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- The declarations of the program `raw`, as parsed, which hold no bodies,
-as the inference of another function needs them: `base` has the types of
+/-- The declarations of the program `source`, as the inference of another
+function needs them. `raw` has no bodies (`bodiless`). `base` has the types of
 tuples and the functions of the prelude declared that the functions inferred
 so far use, `named` has the names and the methods that inference gives them
 (`supplied`), and `resolved` are the structs that they resolve in their
-order. -/
+order: all of them, if `complete` holds. -/
 structure Ready where
+  source : Program
   raw : Program
   base : Program
   named : Program
   resolved : List Name
+  complete : Bool
 
 /-- The signatures that inference gives the declarations of the program
 `prog`, with no bodies. -/
@@ -38,15 +40,80 @@ def inferredSignatures (prog : Program) : Program :=
     structs := p.structs.map fun sd =>
       { sd with init := sd.init.map signature, deinit := none, methods := sd.methods.map signature } }
 
-/-- The program `raw` made ready, where `base` declares some of the types and
+/-- The program `source` made ready, where `base` declares some of the types and
 functions that it needs: those that the signatures need join them. -/
-def Ready.of (raw base : Program) : Ready :=
-  let base := (inferRounds inferredSignatures base roundLimit).1
-  let named := supplied base
-  { raw, base, named, resolved := resolvedInOrder named }
+def Ready.of (source raw base : Program) : Ready :=
+  let base := (neededRounds inferredSignatures base roundLimit).1
+  let named := (supplied base).indexed
+  let (resolved, complete) := resolvedFrom named (typeOrder named) []
+  { source, raw, base, named, resolved, complete }
 
-/-- The declarations of the program `raw`, as parsed, made ready. -/
-def ready (raw : Program) : Ready := Ready.of raw (writtenTuples (lowered raw))
+/-- The declarations of the program `source`, as parsed, made ready, beside the
+structs `library` of the library, which are known already. -/
+def ready (source : Program) (library : List StructDecl := []) : Ready :=
+  let raw := bodiless source
+  let base := lowered raw
+  Ready.of source raw (writtenTuples { base with structs := base.structs ++ library })
+
+/-- The declarations of `r`, of which `g` speaks of the first `n` structs and
+`k` functions, grown by `g`, where `s` is what `g.small` is made ready. Nothing
+if a new declaration names something wrong: what is resolved then depends on
+its place among all. -/
+def Ready.join (r s : Ready) (g : Growth) (n k : Nat) : Option Ready := do
+  let base := { g.join n k r.base s.base with
+    defaults := r.base.defaults ++ s.base.defaults.drop r.base.defaults.length
+    markers := s.base.markers, decorators := s.base.decorators, shown := s.base.shown }
+  let own (p : Ready) := p.named.decorators.drop p.base.decorators.length
+  let named := { g.join n k r.named s.named with
+    defaults := base.defaults, markers := base.markers, shown := base.shown
+    decorators := base.decorators ++ own r ++ own s }
+  let named := named.indexed
+  -- After those that `g` speaks of come the ones that `r` has beside them.
+  let new (parts : List Part) (beside i : Nat) : Bool :=
+    if i < parts.length then parts[i]? == some .fresh else i ≥ parts.length + beside
+  let structs := named.structs.zipIdx.filter fun (_, i) => new g.structs (r.base.structs.length - n) i
+  let funs := (List.range named.funs.length).filter (new g.funs (r.base.funs.length - k))
+  let (resolved, complete) := resolvedFrom named
+    (structs.map (fun (sd, i) => .struct i sd.defaultMembers) ++ funs.map .func)
+    (r.resolved.filter fun x => !structs.any (·.1.name == x))
+  guard complete
+  pure { r with base, named, resolved, complete }
+
+/-- The program `source` made ready from `r`, when it has the declarations of
+`r.source` and more, or some of them changed: only these are made ready.
+Nothing if another part of the program changed. -/
+def Ready.grown (r : Ready) (source : Program) : Option Ready := do
+  guard (r.complete && source.generics.isEmpty && r.raw.generics.isEmpty)
+  let old := r.source
+  guard (old.mark == source.mark && old.modules == source.modules && old.signatures == source.signatures &&
+    old.constants == source.constants && old.imported == source.imported &&
+    source.defaults.take old.defaults.length == old.defaults)
+  let structs ← freshOnes sameShape old.structs source.structs
+  let funs ← freshOnes sameSignature old.funs source.funs
+  let raw := bodiless source
+  let (n, k) := (old.structs.length, old.funs.length)
+  let g := Growth.of raw structs funs (r.base.structs.drop n)
+  let s := ready g.small g.library
+  let grown ← r.join s g n k
+  pure { grown with source, raw }
+
+/-- The declarations of `r` with those that `next` has after the ones of
+`r.base`, types of the library that some function needs. -/
+def Ready.declared (r : Ready) (next : Program) : Ready :=
+  let (n, k) := (r.base.structs.length, r.base.funs.length)
+  let g := Growth.of next ((List.range next.structs.length).map (· ≥ n)) ((List.range next.funs.length).map (· ≥ k))
+  let grown := if r.complete then r.join (Ready.of g.small g.small g.small) g n k else none
+  grown.getD (Ready.of r.source r.raw next)
+
+/-- The declarations of the program `source` made ready, from `r` if that
+helps. -/
+def Ready.follow (r : Ready) (source : Program) : Ready :=
+  let old := r.source
+  let same := old.structs.length == source.structs.length && old.funs.length == source.funs.length &&
+    (old.structs.zip source.structs).all (fun (a, b) => sameShape a b) &&
+    (old.funs.zip source.funs).all (fun (a, b) => sameSignature a b) &&
+    { old with structs := [], funs := [], order := [] } == { source with structs := [], funs := [], order := [] }
+  if same then { r with source } else (r.grown source).getD (ready source)
 
 /-- What inference makes of the function `fd` among the declarations of `r`
 and the instances `insts` of generic functions, and those that its body
@@ -54,7 +121,7 @@ calls. Each round adds the ones that the round before found, up to `fuel`
 times (`inferInstances`). -/
 def Ready.withInstances (r : Ready) (fd : FunDecl) : Nat → List FunDecl → FunDecl × List FunDecl
   | fuel, insts =>
-    let p := Parse.withInstances r.named insts
+    let p := if insts.isEmpty then r.named else (Parse.withInstances r.named insts).indexed
     let q := borrowFun p (inferFun p r.resolved fd)
     match fuel with
     | 0 => (q, insts)
@@ -77,7 +144,7 @@ def Ready.rounds (fd : FunDecl) : Nat → Ready → FunDecl × Ready
     let next := (programTuples found).foldl (declareTuple (r.base.structs.length + 64)) r.base
     let next := (programCallNames found).foldl declarePick next
     if next.structs.length == r.base.structs.length && next.funs.length == r.base.funs.length then (q, r)
-    else Ready.rounds fd fuel (Ready.of r.raw next)
+    else Ready.rounds fd fuel (r.declared next)
 
 /-- What inference makes of the function `fd`, as parsed, among the
 declarations of `r`, and these with the declarations that it needs, for the

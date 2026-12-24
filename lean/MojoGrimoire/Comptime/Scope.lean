@@ -107,7 +107,8 @@ structure State where
   /-- What the constants computed so far are, by their keys. -/
   computed : List (Name × Meaning) := []
   /-- The declarations that `typeWhere` last gave a type among, ready for the
-  next expression. They only save time: another program is made ready anew. -/
+  next expression. They only save time: of a program that grew, only
+  the new declarations are made ready. -/
   ready : Option Parse.Ready := none
   /-- The constants being computed. -/
   open_ : List Name := []

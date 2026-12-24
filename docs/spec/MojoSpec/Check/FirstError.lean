@@ -141,7 +141,7 @@ MojoGrimoire.Check.openUses 6885997468918972977
 
 MojoGrimoire.Check.usesIn 8189287978427916521
 
-MojoGrimoire.Check.overloadsOf 14719557661581468782
+MojoGrimoire.Check.overloadsOf 9257732507489863685
 
 MojoGrimoire.Check.leastDepth 10045191417037042161
 

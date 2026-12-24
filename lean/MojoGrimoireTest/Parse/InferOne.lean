@@ -26,6 +26,34 @@ private def agrees (ls : List String) : Bool := Id.run do
       r := r'
   return true
 
+/-- As `agrees`, among declarations that are made ready one after another: each
+struct first has no methods, then each of them in turn, and the functions
+follow. Also whether it never had to start again. -/
+private def growing (ls : List String) : Bool := Id.run do
+  let .ok raw := parseRaw ("\n".intercalate ls) | return false
+  let whole := bodiless raw
+  let mut now := { whole with structs := [], funs := [] }
+  let mut r := ready now
+  let mut steps : List Program := []
+  for (sd, i) in whole.structs.zipIdx do
+    for k in List.range (sd.methods.length + 1) do
+      steps := steps ++ [{ whole with
+        structs := whole.structs.take i ++ [{ sd with methods := sd.methods.take k }], funs := [] }]
+  for k in List.range (whole.funs.length + 1) do
+    steps := steps ++ [{ whole with funs := whole.funs.take k }]
+  for step in steps do
+    now := step
+    let some r' := if (r.grown now).isSome then some (r.follow now) else none | return false
+    r := r'
+    for fd in raw.funs do
+      let fd := { fd with name := valueName }
+      let one := (r.infer fd).1
+      unless (inferRaw { now with funs := now.funs ++ [fd] }).funs.find? (·.name == valueName) == some one do
+        return false
+      -- The types that one function needs stay for the next.
+      r := (r.infer fd).2
+  return true
+
 private def structs : List String := [
   "trait Named:", "    def name(self) -> String: ...",
   "    def twice(self) -> String:", "        return self.name() + self.name()",
@@ -39,6 +67,13 @@ private def structs : List String := [
   "def g(p: P) -> Bool:", "    var t = (p.a, p.twice())", "    var u = t[1]", "    return p != p",
   "def h() -> Int:", "    var t = (1, True)", "    var x = 1", "    if t[1]:", "        var x = \"s\"",
   "    var o = Optional(x)", "    return o.value()",
+  "def main():", "    var xs = [f(P(1, [2])), 3]", "    for x in xs:", "        print(x)"])
+
+#guard growing (structs ++ [
+  "def f(p: P) -> Int:", "    var x = p.at(0)", "    return x",
+  "def g(p: P) -> Bool:", "    var t = (p.a, p.a)", "    var u = t[1]", "    return p == p",
+  "def f(p: P, x: Int) -> Int:", "    return f(p) + x",
+  "def h() -> Int:", "    var t = (1, True)", "    var o = Optional(P(1, [2]))", "    return f(o.value(), 2)",
   "def main():", "    var xs = [f(P(1, [2])), 3]", "    for x in xs:", "        print(x)"])
 
 -- A call of a generic function declares its instance, and a type that hides

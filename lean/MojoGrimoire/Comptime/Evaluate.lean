@@ -40,27 +40,13 @@ def Stmt.blockValueDecl : List Stmt → Option (Ty × Option Expr)
   | s :: rest => Stmt.valueDecl s <|> Stmt.blockValueDecl rest
 end
 
-/-- The program `prog` with no body: inference needs only the types of the
-declarations. -/
-def bodiless (prog : Program) : Program :=
-  let bare (fd : FunDecl) : FunDecl := { fd with body := [.pass] }
-  { prog with
-    funs := prog.funs.map bare
-    structs := prog.structs.map fun sd =>
-      { sd with init := sd.init.map bare, methods := sd.methods.map bare
-                replacedInits := sd.replacedInits.map bare, deinit := sd.deinit.map fun _ => [.pass] }
-    order := [] }
-
 /-- The type that the expression `e` has where the function `within` stands,
 after the statements that `wrap` puts before it, with what inference makes
 of it. The type `t` is expected of it, if it is known. Only the function that
 declares `valueName` is inferred, beside the declarations of `prog`. -/
 def typeWhere (prog : Program) (within : FunDecl) (wrap : List Stmt → List Stmt) (t : Ty) (e : Expr) :
     M (Option (Ty × Expr)) := do
-  let prog := bodiless prog
-  let r := match (← get).ready with
-    | some r => if r.raw == prog then r else ready prog
-    | none => ready prog
+  let r := (← get).ready.elim (ready prog) (·.follow prog)
   let (fd, r) := r.infer { within with name := valueName, origin := none, body := wrap [.decl valueName t (some e)] }
   modify fun st => { st with ready := some r }
   -- A conditional expression stands before the declaration, which then has no
@@ -134,6 +120,34 @@ def typed (t : Ty) (e : Expr) : Expr :=
 /-- The fuel of a run at compile time. -/
 def evalFuel : Nat := 1000000
 
+/-- The functions `fds` of the program `prog`, and those that a run of the code
+that names `names` may call, up to `fuel` calls deep. Nothing if the code names
+a struct of the program. -/
+def functionsRun (prog : Program) : Nat → List FunDecl → List Name → Option (List FunDecl)
+  | 0, _, _ => none
+  | fuel + 1, fds, names => do
+    guard !(prog.structs.any fun sd => names.contains sd.name)
+    let more := prog.funs.filter fun fd => names.contains fd.name && !fds.any (·.name == fd.name)
+    if more.isEmpty then return fds
+    functionsRun prog fuel (fds ++ more)
+      (more.flatMap namesInSignature ++ programCallNames { structs := [], funs := more })
+
+/-- The program whose function `valueName` returns `e`, of the type `u`, beside
+the declarations of `prog`. If `e` runs no code that names a struct of `prog`,
+only the functions that it runs are there. The others would only make a
+difference to which error is first, so they are there if something is wrong. -/
+def valueProgram (prog : Program) (e : Expr) (u : Ty) : Program :=
+  let value : FunDecl := ⟨valueName, [], writtenTy u, [.ret (some e)], none, false⟩
+  let main : FunDecl := ⟨"main", [], .noneType, [.discard (.call valueName [])], none, false⟩
+  let among (structs : List StructDecl) (funs : List FunDecl) : Program := inferRaw { prog with
+    structs, funs := funs.filter (·.name != "main") ++ [value, main], order := [] }
+  let alone := do
+    let names := namesInSignature value ++ programCallNames { structs := [], funs := [value] }
+    let program := among [] (← functionsRun prog (prog.funs.length + 2) [] names)
+    guard (checkedElaboration program).isOk
+    pure program
+  alone.getD (among prog.structs prog.funs)
+
 /-- The value of the expression `e`, of which the type `t` is expected, in
 the program `prog`, with its type. Its functions are read, and `e` holds
 nothing left to look up. -/
@@ -148,10 +162,7 @@ def evaluate (prog : Program) (make : Name → List (Name × Expr) → M Expr) (
   | .str _, .unknown => return (e', u)
   | .int _, .int => return (typed .int e', u)
   | _, _ => pure ()
-  let program := inferRaw { prog with
-    funs := prog.funs.filter (·.name != "main") ++
-      [main [.ret (some e)] (writtenTy u) valueName, main [.discard (.call valueName [])] .noneType "main"]
-    order := [] }
+  let program := valueProgram prog e u
   match checkedElaboration program with
   | .error r => throw (.rejected ⟨sc.within.name, r.error⟩)
   | .ok ir =>

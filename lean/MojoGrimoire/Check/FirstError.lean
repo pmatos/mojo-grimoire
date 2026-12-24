@@ -100,10 +100,12 @@ def usesIn (prog : Program) (t : Ty) : List TypeUse :=
   openUses prog (prog.structs.length + 1) (typeUses false 0 t)
 
 /-- The free functions of the name `x`, by index, in the order in which
-their declarations stand. -/
+their declarations stand. Most names asked for are those of structs. -/
 def overloadsOf (prog : Program) (x : Name) : List Nat :=
+  if !prog.funs.any (baseName ·.name == x) then [] else
+  let funs := prog.funs.toArray
   (turnOrder prog).filterMap fun
-    | .func i => if prog.funs[i]?.any (baseName ·.name == x) then some i else none
+    | .func i => if funs[i]?.any (baseName ·.name == x) then some i else none
     | .struct .. => none
 
 /-- Resolves the traits that the struct or trait `s` names, each with those it
