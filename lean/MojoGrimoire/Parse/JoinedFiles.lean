@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.ModuleMembers
 import MojoGrimoire.Parse.Subset
+import MojoGrimoire.Parse.FirstError
 
 /-!
 A program of several files as one (#1817).
@@ -147,7 +148,7 @@ def joinOthers : Nat → OtherFiles → Join (Array Held)
               o := { held := o.held.push h, names := (k, x) :: o.names, used := o.used.insertMany (usedMembers h.tokens) }
               new := true
       k := k + 1
-    let required := libraryRequired ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMethods r.items
+    let required := libraryRequired ++ (← getThe LinkState).read.flatMap fun (r, _) => requiredMembers r.items
     let mut held := #[]
     for h in o.held do
       let mut members := #[]
@@ -198,10 +199,10 @@ def JoinedFiles.place (j : JoinedFiles) (line : Nat) : List Name × Nat :=
 def JoinedFiles.errorOf (j : JoinedFiles) (n : Name) : Option LinkError :=
   (List.range j.errors.length).findSome? fun i => if errorName j.mark i == n then j.errors[i]? else none
 
-/-- Parses the joined text into a program of the subset, as `parseSubset`
-does the text of one file. -/
+/-- Parses the joined text into a program of the subset, or gives its first
+error, as `readProgram` does the text of one file. -/
 def JoinedFiles.parse (j : JoinedFiles) : Except ReadError Program := do
-  let (raw, bodies, declared) ← (parseTokens j.tokens).mapError ReadError.syntax
+  let (raw, bodies, declared) ← (parseTokens j.tokens).mapError (firstError j.mark j.modules j.tokens)
   subsetProgram j.tokens { raw with mark := j.mark, modules := j.modules } bodies declared
 
 end MojoGrimoire.Parse

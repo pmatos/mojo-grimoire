@@ -89,6 +89,12 @@ theorem checkPartEnd_readonly (prog : Program) (v : VarState) (path : Path) :
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkPartEnd_readonly _ _ _).observed)
 macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (checkEnd_readonly _ _).observed)
 
+theorem rejectOriginNames_readonly (t : Ty) : ReadOnly (rejectOriginNames t) := by
+  unfold rejectOriginNames
+  keep_steps
+
+macro_rules | `(tactic| keep_leaf) => `(tactic| with_reducible exact (rejectOriginNames_readonly _).observed)
+
 theorem rejectTypeName_readonly (prog : Program) (t : Ty) : ReadOnly (rejectTypeName prog t) := by
   unfold rejectTypeName
   keep_steps

@@ -59,6 +59,7 @@ def reached (r : Reader) : M Program := do
     { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
       modules := source.modules, imported := source.imported, cases := source.cases } }
   requestPlain r "main"
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
   drain r 1000000

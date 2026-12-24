@@ -104,7 +104,7 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
   | some c =>
     let some e := c.value | outside "a constant with no value"
     let params ← bindParams r sc g c.sig [] args
-    force r sc (.later (← instanceKey g params) c.ty e params (declScope g) id)
+    forceOf r sc g (.later (← instanceKey g params) c.ty e params (declScope g) id)
   | none =>
     let one (c : Nat × FunDecl × CtSig) : M Meaning := do
       let x ← requestFun r c.1 (← bindParams r sc g c.2.2 [] args)
@@ -114,7 +114,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
 /-- What the name `x` with no brackets is, if that is known at compile time,
 where `sc` holds the names in scope. A constant is not computed. -/
 def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
-  if let some m := sc.names.lookup x then return some m
+  if let some m := sc.names.lookup x then
+    let .nested g := m | return some m
+    return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g))
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -126,6 +128,14 @@ def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
   if cs.any fun (_, _, sig) => sig == {} then return some (← functionValue r x)
   return some (.family x)
 
+/-- The declaration of the member `k` of the type `t`, whatever the arguments of
+the type are. -/
+def memberKey (t : Ty) (k : Name) : M Name := do
+  let s := match t with
+    | .struct i => i
+    | t => Print.tyText t
+  pure s!"{(((← get).structs.lookup s).map (·.1)).getD s}.{k}"
+
 /-- What the member `k` of `m` is, if that is known at compile time. -/
 def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option Meaning) := do
   let t : Ty := match m with
@@ -136,11 +146,11 @@ def memberMeaning (r : Reader) (sc : Scope) (m : Meaning) (k : Name) : M (Option
   if let some m ← laneMember? t k then return some m
   match m with
   | .type t => match ← memberOf t k with
-    | some m => some <$> force r sc m
+    | some m => some <$> forceOf r sc (← memberKey t k) m
     | none => pure none
   | .value e t =>
     if t == dtypeTy && (← sourceStruct? "DType").all isLibraryDType then reject sc (.unknownAttribute "DType" k)
-    if let some m ← memberOf t k then return some (← force r sc m)
+    if let some m ← memberOf t k then return some (← forceOf r sc (← memberKey t k) m)
     let out := (← get).out
     if let some (e, u) := shownField? out e t k then return some (.value e u)
     let isField : Bool := match t with
@@ -182,7 +192,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           | none => reject sc (.unknownAttribute h k)
         | none, _ => pure none
   | .field q k => match ← r.known sc q with
-    | some .dynamic | none =>
+    | some .dynamic | some (.held _) | none =>
       if !(k == "dtype" || k == "length" || (← isMemberName k)) then pure none else
       match ← typeOf sc (.place (← r.place { sc with static := false } q)) with
       | some t => memberMeaning r sc (.type t) k
@@ -229,7 +239,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | .place p => match ← r.known sc p with
     | some m@(.value _ u) => if t == .unknown || t == u then return m
     | some m@(.family _) => return m
-    | some .dynamic => reject sc (dynamicError (placeRoot p))
+    | some .dynamic | some (.held _) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x => if preludeTraits.contains x then return .traits [x]
       | _ => pure ()
@@ -241,6 +251,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
+    if isFunctionTrait s then reject sc (.typeMismatch t .unknown)
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)

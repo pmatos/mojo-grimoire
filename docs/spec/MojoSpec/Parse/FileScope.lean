@@ -29,7 +29,7 @@ the end of their line or at a `;`. They open no block, so a deeper line after
 one is an error.
 :::
 
-:::readable MojoGrimoire.Parse.refusedKeywords MojoGrimoire.Parse.statementError MojoGrimoire.Parse.fileLineError
+:::readable MojoGrimoire.Parse.refusedKeywords MojoGrimoire.Parse.beforeLastColon MojoGrimoire.Parse.statementError MojoGrimoire.Parse.decoratedKeywords MojoGrimoire.Parse.besideDecorator MojoGrimoire.Parse.fileLineError
 *Definition: errors at file scope.* A line is at file scope when it starts a
 statement outside every block. These lines are errors there:
 
@@ -46,11 +46,17 @@ statement outside every block. These lines are errors there:
 
 : a line after a decorator
 
-  when it is no declaration, and no other decorator.
+  when it is no declaration, and no other decorator;
+
+: a decorator
+
+  when a declaration or a statement such as `pass` follows it on its line.
 
 A declaration starts its line: a `def`, `struct`, `enum`, `union` or `trait`
-after a `;` is an error. A line that starts with `fn`, `__extension`, `__enum` or a decorator is
-no error at file scope.
+after a `;` is an error. A line that starts with `fn`, `__extension` or `__enum` is
+no error at file scope, and other errors of a decorator are those of the
+declaration under it. A statement ends before a `:` that ends its line after a
+`)`.
 :::
 
 :::readable MojoGrimoire.Parse.LineWalk MojoGrimoire.Parse.walkLines MojoGrimoire.Parse.afterModuleDocstring MojoGrimoire.Parse.fileScopeError
@@ -63,6 +69,10 @@ or of a body, even one earlier in the file.
 A string literal alone on the first line of a file is the docstring of the
 file, and one alone on the line after a constant is that of the constant. A
 line that starts with `;` is an error, except after such a docstring.
+
+What a decorator decorates stands at the decorator's own column. A deeper line
+after a decorator is an error, and a line further left makes the decorator
+one.
 :::
 
 :::readable MojoGrimoire.Parse.memberLineError MojoGrimoire.Parse.checkMembers
@@ -82,12 +92,17 @@ line. It comes before every other syntax error.
 :::
 
 ```pins
+MojoGrimoire.Parse.beforeLastColon 15236398926703438722
+
+MojoGrimoire.Parse.decoratedKeywords 13116347312835961784
+
+MojoGrimoire.Parse.besideDecorator 16056428422020747908
+
 MojoGrimoire.Parse.bareLine 5251127680549919812
 
 MojoGrimoire.Parse.nameError 15110617977066714030
 
-
-MojoGrimoire.Parse.fileLineError 17858670079622389427
+MojoGrimoire.Parse.fileLineError 15220893983901441922
 
 MojoGrimoire.Parse.fileScopeError 16766693151954011648
 
@@ -101,11 +116,11 @@ MojoGrimoire.Parse.constantError 1367148414804368476
 
 MojoGrimoire.Parse.refusedKeywords 8113348333365092990
 
-MojoGrimoire.Parse.statementError 6910731711506250190
+MojoGrimoire.Parse.statementError 11497764180680742980
 
-MojoGrimoire.Parse.LineWalk 16197347835640687993
+MojoGrimoire.Parse.LineWalk 9668498199756650291
 
-MojoGrimoire.Parse.walkLines 1692220959081590867
+MojoGrimoire.Parse.walkLines 17313607373626281338
 
 MojoGrimoire.Parse.afterModuleDocstring 16922528605906507242
 

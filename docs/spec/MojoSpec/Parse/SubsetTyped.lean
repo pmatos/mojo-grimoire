@@ -35,7 +35,8 @@ A declaration can lie outside it for the pointers that its variable holds.
 *Definition: in a block.* The statements are walked in the order of the
 file, each before the statements it holds, and numbered as for the other
 constructs. Each is inferred with the types in scope before it, which it
-may extend. The condition of an `if` or a `while` is inferred as a
+may extend. The type that a declaration writes is examined before its value
+(`TyEnv.typeOfOutside`). The condition of an `if` or a `while` is inferred as a
 condition. A name of a pattern has the type of the part that it stands for. In a `for`, the iterable must give a list, an array, a list iterator, a
 range or a dictionary, whole or a part of it, stored or given by an
 expression. Its type is inferred before the counter
@@ -64,7 +65,7 @@ for after a `*`.
 :::readable MojoGrimoire.Parse.TypedScope.loopOutside MojoGrimoire.Parse.TypedScope.iterableOutside MojoGrimoire.Parse.TypedScope.clausesOutside MojoGrimoire.Parse.TypedScope.withoutComps MojoGrimoire.Parse.Stmt.compsOutside MojoGrimoire.Parse.TypedScope.headOutside MojoGrimoire.Parse.foundWithin
 *Definition: in a comprehension.* A comprehension is walked before the statement
 that holds it, as the loops and tests that it abbreviates: the iterable of
-each `for` with what it may bind, each condition, and then the element. In the
+each `for` with what it may bind, each condition, and then the element, or the key and the value. In the
 rest of the statement it is a value of its type.
 :::
 
@@ -74,7 +75,8 @@ destructor is walked as inference reads it, with its builtin type names
 bound, the types a variable hides marked, `Self` resolved, and each
 shadowing variable under its own name. The methods that traits give and
 comparison defaults are available when inferring calls. The walk starts from the
-parameters and reports the first construct at the line of its statement.
+parameters and reports the first construct at the line of its statement. A
+`type_of` outside the subset in a signature is reported at the first statement.
 :::
 
 ```pins
@@ -84,7 +86,7 @@ MojoGrimoire.Parse.outsideOperatorWrite 17770143067287400276
 
 MojoGrimoire.Parse.inOperatorResult 667119427043502957
 
-MojoGrimoire.Parse.writeOutside 13351571066761788245
+MojoGrimoire.Parse.writeOutside 14460647956212590308
 
 MojoGrimoire.Parse.Stmt.ownTypedOutside 3455536955329254066
 
@@ -96,7 +98,7 @@ MojoGrimoire.Parse.TypedExclusion 15640661830058350060
 
 MojoGrimoire.Parse.foundTyped 9995989003573775852
 
-MojoGrimoire.Parse.Stmt.typedOutside 14766281469267219054
+MojoGrimoire.Parse.Stmt.typedOutside 9035011930477330525
 
 MojoGrimoire.Parse.Stmt.blockTypedOutside 8210876648492747807
 
@@ -108,7 +110,7 @@ MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
 MojoGrimoire.Parse.typedOutsideSubset 9078882466898481907
 
-MojoGrimoire.Parse.Declared.typedOutside 5904258388979720288
+MojoGrimoire.Parse.Declared.typedOutside 3008811891522252105
 
 MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
@@ -120,13 +122,13 @@ MojoGrimoire.Parse.TypedScope.loopOutside 16488146471409069898
 
 MojoGrimoire.Parse.TypedScope.iterableOutside 15609951319774716627
 
-MojoGrimoire.Parse.TypedScope.clausesOutside 1325928886904438416
+MojoGrimoire.Parse.TypedScope.clausesOutside 11205159779852428793
 
 MojoGrimoire.Parse.TypedScope.withoutComps 15151651413569288012
 
-MojoGrimoire.Parse.Stmt.compsOutside 9525594612906130708
+MojoGrimoire.Parse.Stmt.compsOutside 9815309000765524862
 
-MojoGrimoire.Parse.TypedScope.headOutside 16114021256159235230
+MojoGrimoire.Parse.TypedScope.headOutside 7168167409157645502
 
 MojoGrimoire.Parse.foundWithin 11191943657032156935
 

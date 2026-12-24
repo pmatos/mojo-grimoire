@@ -1,6 +1,7 @@
 import MojoGrimoireGen.Reject
+import MojoGrimoireGen.Closures
 import MojoGrimoire.Comptime.Program
-import MojoGrimoire.Comptime.Symbolic
+import MojoGrimoire.Comptime.Expand
 import MojoGrimoire.Core.Foreign
 
 /-!
@@ -8,7 +9,7 @@ The list of the mutations of `MojoGrimoireGen.Reject`, with those that add
 code which the pass of compile-time code reads: `unprovenConstraint`,
 `notMaterializable`, `failedEvaluation`, `transferFromConstant` and
 `invalidParameter` by a declaration with parameters or a constant (#1814),
-and `conflictingSignature` by two calls of one C function that pass numbers
+`invalidCapture` and `notCaptured` by a closure (#937), and `conflictingSignature` by two calls of one C function that pass numbers
 of 64 and of 32 bits (#1907).
 -/
 
@@ -61,7 +62,9 @@ def foreignCode : List (String × (Program → Program)) := [
 
 /-- Every mutation, with the class of the rejection it makes. -/
 def mutations : List (String × (Program → Program)) :=
-  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ foreignCode
+  inMain ++ calls ++ bodies ++ generics ++ structs ++ comptimeCode ++ decorated ++ foreignCode ++ [
+  ("invalidCapture", fun p => atEnd p (captureOf [movedImm])),
+  ("notCaptured", fun p => atEnd p (captureOf []))]
 
 /-- The rejection of the program `prog` as parsed, whose compile-time code, if
 it has any, is read first. -/
@@ -69,7 +72,7 @@ def rejection? (prog : Program) : Option Check.Rejection :=
   let checked (p : Program) : Option Check.Rejection := match Check.checkProgram (Parse.inferRaw p) with
     | .ok _ => none
     | .error r => some r
-  if !Comptime.usesComptime prog then checked prog else
+  if !Comptime.usesComptime prog && !nests prog then checked prog else
   match Comptime.expand (fun _ => none) prog with
   | .ok p => checked p
   | .error (.rejected r) => some r

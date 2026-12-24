@@ -26,7 +26,7 @@ program here.
 value of the instance `Box[Int]`. In `Box(1)` the parameters come from the
 arguments, by the first initializer that they fit. When none fits, it is
 `noMatchingInit`. The arguments of an array's type are its elements, unless
-one is given by name.
+one is given by name. A pointer's type takes an address, given by name.
 :::
 
 :::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.callOpen
@@ -54,27 +54,27 @@ and what another index gives has a type without operations.
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 14968376699504012340
+MojoGrimoire.Comptime.use 3590265661426759584
 
-MojoGrimoire.Comptime.construct 2405171770962575543
+MojoGrimoire.Comptime.construct 3440478470858900245
 
 MojoGrimoire.Comptime.initParams 10998478855249267369
 
 MojoGrimoire.Comptime.firstOf 70696862025112287
 
-MojoGrimoire.Comptime.constructOpen 11051368017949026983
+MojoGrimoire.Comptime.constructOpen 14041868838741710903
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.callOpen 1830103700253367349
+MojoGrimoire.Comptime.callOpen 12200555755399043487
 
-MojoGrimoire.Comptime.methodOpen 6422860911638667383
+MojoGrimoire.Comptime.methodOpen 7577290158931923933
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 12922972807122453293
+MojoGrimoire.Comptime.placeStep 13620605311881437897
 
 MojoGrimoire.Comptime.packPart? 10453798646078213031
 ```

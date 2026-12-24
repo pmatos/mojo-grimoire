@@ -20,6 +20,9 @@ ordinary code can say what it gives.
    (`overflow_8`, `lanes`). A type that does not fit is an error with no class,
    only where the call is reached. So is a name that is no instruction. A
    `String`, a struct or a `Tuple` is no machine type (`a_tuple`).
+   The bound that says so, `TrivialRegisterPassable`, is one that no tuple or
+   optional value meets (`regs_trivial`); they are `RegisterPassable` when each
+   type they hold is (`regs_ok`, `regs_no`, `regs_deep`).
 3. **By lane.** On vectors an instruction works on each lane by itself
    (`lanes`), but `llvm.vector.reduce.*` makes one of all lanes (`reductions`).
 4. **Each processor has the general ones**, whose names do not start with

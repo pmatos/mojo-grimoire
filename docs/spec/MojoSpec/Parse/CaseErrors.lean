@@ -25,8 +25,8 @@ these rules is reported, with the first rule in this order:
 - the cases of an `enum` have no parentheses, and those of a `union` have
   them, else `invalidCase`;
 - a `union` does not hold itself, else `recursiveStruct`;
-- an `enum` has no fields and no copy initializer, else `invalidCase`, and no
-  destructor, else `traitConformance`;
+- an `enum` has no fields, else `invalidCase`, and no destructor and no copy
+  initializer, else `traitConformance`;
 - a case of a `union` does not hold a function, else `invalidCase`;
 - what a `union` that can be copied holds can be copied, else
   `uncopyableField`.
@@ -36,7 +36,7 @@ these rules is reported, with the first rule in this order:
 
 MojoGrimoire.Parse.holdsCopyable 3732489383936921930
 
-MojoGrimoire.Parse.caseTypeError 9212577197590887022
+MojoGrimoire.Parse.caseTypeError 2806013813951263260
 
 MojoGrimoire.Parse.withCases 5531876053432895949
 ```

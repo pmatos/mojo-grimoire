@@ -1,0 +1,3 @@
+{"template": "mixed_top.template", "cases": [
+{"name": "dq_deinit_with", "statements": ["def g(var m: MV):\n    print(\"g\", m.n)\n\n\ndef main():\n    var d = Deque[MV](MV(1), MV(2))\n    print(\"--\")\n    d^.deinit_with(g)\n    print(\"--\")"], "outcome": "finished", "stdout": ["new 1", "new 2", "move 1", "move 2", "--", "g 1", "del 1", "g 2", "del 2", "--"]}
+]}

@@ -1,0 +1,5 @@
+{"template": "plain.template", "cases": [
+{"name": "wh_val_bad", "statements": ["trait D:\n    comptime k: Int\n\n\nstruct B(D):\n    comptime k = 0\n\n\ndef g[X: D]() -> Int where X.k > 0:\n    return X.k\n\n\ndef main():\n    print(g[B]())"], "outcome": "rejected", "class": "violatedConstraint", "diagnostic": "invalid call to 'g': violated constraint"},
+{"name": "wh_val_proved", "statements": ["trait D:\n    comptime k: Int\n\n\nstruct B(D):\n    comptime k = 0\n\n\nstruct A(D):\n    comptime k = 7\n\n\ndef g[X: D]() -> Int where X.k > 0:\n    return X.k\n\n\ndef h[X: D]() -> Int:\n    comptime if X.k > 0:\n        return g[X]()\n    return -1\n\n\ndef main():\n    print(h[A](), h[B]())"], "outcome": "finished", "stdout": ["7 -1"]},
+{"name": "wh_val_unproved", "statements": ["trait D:\n    comptime k: Int\n\n\ndef g[X: D]() -> Int where X.k > 0:\n    return X.k\n\n\ndef h[X: D]() -> Int:\n    return g[X]()\n\n\ndef main():\n    print(1)"], "outcome": "rejected", "class": "unprovenConstraint", "diagnostic": "invalid call to 'g': lacking evidence to prove correctness"}
+]}

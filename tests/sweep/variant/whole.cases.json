@@ -1,0 +1,5 @@
+{"template": "whole.template", "cases": [
+{"name": "imp_as", "statements": ["from std.utils import Variant as V\n\n\ndef main():\n    var v = V[Int, String](1)\n    print(v, repr(v))"], "outcome": "finished", "stdout": ["1 Variant[SIMD[DType.int, 1], String](Int(1))"]},
+{"name": "imp_module", "statements": ["from std.utils import Variant\nimport std.utils\n\n\ndef main():\n    var v = std.utils.Variant[Int, String](1)\n    print(v)"], "outcome": "finished", "stdout": ["1"]},
+{"name": "imp_variant_mod", "statements": ["from std.utils.variant import Variant\n\n\ndef main():\n    print(Variant[Int, String](1))"], "outcome": "finished", "stdout": ["1"]}
+]}

@@ -34,6 +34,13 @@ the value of a parameter meets the bounds that it meets as the type of a
 variable.
 :::
 
+:::readable MojoGrimoire.Comptime.passesInRegisters
+*Rule: what fits in registers.* A tuple or an optional value is
+`RegisterPassable` when each type that it holds is, so `Tuple[Int, Bool]` is and
+`Optional[String]` is not. None is `TrivialRegisterPassable`, not even
+`Optional[Int]`.
+:::
+
 ```pins
 
 MojoGrimoire.Comptime.valueText 8498185033785839905
@@ -46,5 +53,7 @@ MojoGrimoire.Comptime.writesNoName 469397283117725036
 
 MojoGrimoire.Comptime.withLibraryTypes 14993769590102050849
 
-MojoGrimoire.Comptime.meetsBound 16541443976790885697
+MojoGrimoire.Comptime.meetsBound 1663562774625986760
+
+MojoGrimoire.Comptime.passesInRegisters 11459952715801070674
 ```

@@ -38,9 +38,7 @@ be unrecognized.
   a directory that holds more than one, the size of a directory, a file's
   times and owner, `std.sys.stdin`, writing bytes, and paths that lead out of
   the directory of the run.
-- Closures, nested functions and function types that are not `thin`
-  ([#937](https://github.com/pmatos/mojo-grimoire/issues/937)), and
-  overloaded operators and the other overloaded methods that the
+- Overloaded operators and the other overloaded methods that the
   language calls by a construct of its own
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)).
 - Type arguments in a call of a method, a member of `s[i, j]`, `s[i, j] op= v`

@@ -49,11 +49,21 @@ def withLibraryTypes (prog : Program) (t : Ty) : Program × Ty :=
   let t := Ty.withTuples prog (Ty.bindBuiltin prog t)
   (((Ty.structNames t).filter isAppliedName).foldl (declareTuple 64) prog, t)
 
+/-- Whether the type `t` is one of tuples or of optional values that is
+`RegisterPassable`, as it is when each type it holds is; `fuel` bounds how
+deep the types nest. -/
+def passesInRegisters : Nat → Program → Ty → Bool
+  | fuel + 1, prog, .struct s => (isTupleName s || isOptionalName s) &&
+    (appliedArguments prog s).any (·.all fun u =>
+      let (prog, u) := withLibraryTypes prog u
+      conformsTo prog u "RegisterPassable" || passesInRegisters fuel prog u)
+  | _, _, _ => false
+
 /-- Whether a value of the type `t` meets the bound `k` in the program `prog`
-(`conformsTo`). -/
+(`conformsTo`, `passesInRegisters`). -/
 def meetsBound (prog : Program) (t : Ty) (k : Name) : Bool :=
   let (prog, t) := withLibraryTypes prog t
-  conformsTo prog t k
+  conformsTo prog t k || (k == "RegisterPassable" && passesInRegisters 64 prog t)
 
 /-- The names of the prelude's types that are structs without parameters here,
 deep in the name of another type. -/

@@ -79,6 +79,8 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
+  | .struct "StaticString[]" =>
+    if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Codepoint[]" =>
     if call && MojoGrimoire.Check.unmodelledCodepointMembers.contains m then some s!"the member `{m}` of a `Codepoint`"
     else none
@@ -117,8 +119,7 @@ def outsideRepr := "`repr` of a type that names a file"
 neither a `for ref` loop binds nor a transfer moves out of yet; a string
 literal is a value of its own. -/
 def TyEnv.valueRooted (env : TyEnv) (prog : Program) : Place → Bool
-  | .deref _ (.str _) => false
-  | .deref _ e => !env.refResult prog e
+  | .deref _ e => !Check.constantOperand e && !env.refResult prog e
   | .field p _ | .index p _ | .transferred p => env.valueRooted prog p
   | .var _ => false
 
@@ -194,7 +195,8 @@ def outsideHeldPointer := "a tuple or an `Optional` that holds a pointer"
 /-- Whether the type `t` holds a pointer where `holdsPointer` does not see
 it. -/
 def hidesPointer : Ty → Bool
-  | .struct s => isAppliedName s && (s.splitOn "Pointer[").length > 1
+  -- The owners of a value are structs, whose text ends in the same letters.
+  | .struct s => isAppliedName s && ((s.replace s!"{sharedOwner}[" "[").splitOn "Pointer[").length > 1
   | .list t | .array t _ | .listIter t _ => hidesPointer t
   | _ => false
 

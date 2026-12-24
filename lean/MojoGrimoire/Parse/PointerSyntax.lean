@@ -27,6 +27,21 @@ def namedOrigin? : Name → Option (PointerKind × PointerOrigin)
   | "ImmStaticOrigin" => some (.reading, .static)
   | _ => none
 
+/-- The constants of the file `toks` whose value is an origin of the library,
+such as `comptime Raw = MutUntrackedOrigin` (#1903). -/
+def originConstants : List Tok → List (Name × Name)
+  | .ident "comptime" :: .ident x :: .sym "=" :: .ident o :: .newline :: rest =>
+    if (namedOrigin? o).isSome then (x, o) :: originConstants rest else originConstants rest
+  | _ :: rest => originConstants rest
+  | [] => []
+
+/-- The one of `untrackedResults` that `x` stands for, if it names the origin of
+memory that no variable is known to hold. -/
+def untrackedName? (x : Name) : P (Option Name) := do
+  match namedOrigin? (((← get).originNames.lookup x).getD x) with
+  | some (k, .untracked) => pure (some (if k == .changing then "MutUntrackedOrigin" else "ImmUntrackedOrigin"))
+  | _ => pure none
+
 /-- What a pointer whose origin is a parameter `[o: …]` of the function may
 do, by the bound of the parameter. -/
 def originBound? (o : Name) : List Name → Option PointerKind
@@ -74,7 +89,8 @@ def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
   if x == "origin_of" && (← acceptSym "(") then
     let ps ← pointerPlaces fuel
     return if ps.isEmpty then (.reading, .untracked) else (.inferred, .parts ps)
-  if let some o := namedOrigin? x then return o
+  let named := ((← get).originNames.lookup x).getD x
+  if let some o := namedOrigin? named then return o
   if ← atSym "." then return (.inferred, .parts [⟨x, ← pointerPath fuel⟩])
   let kind := ((← get).originParams.lookup x).getD .inferred
   return (kind, .parts [⟨openRoot x, []⟩])
@@ -93,6 +109,22 @@ def pointerArgs (written : PointerKind) (inner : P Ty) (fuel : Nat) : P (Ty × O
   let (kind, o) ← pointerOrigin fuel
   expectSym "]"
   return (t, some (.listIter t (.pointer (if written == .inferred then kind else written) o)))
+
+/-- Reads what the method `m` of a pointer takes in brackets, after its `[`,
+and gives the type of the pointer that it makes, with what stays as it was
+left open (`castMethods`). -/
+def pointerCast (m : Name) (type : P Ty) (fuel : Nat) : P Ty := do
+  let t ← match m with
+    | "unsafe_bitcast" => do pure (Ty.listIter (← type) (.pointer .inferred .open))
+    | "unsafe_origin_cast" => do
+      let (k, o) ← pointerOrigin fuel
+      pure (Ty.listIter .unknown (.pointer k o))
+    | _ =>
+      if ← acceptKw "True" then pure (Ty.listIter .unknown (.pointer .changing .open)) else
+      if ← acceptKw "False" then pure (Ty.listIter .unknown (.pointer .reading .open)) else
+      fail "a cast of what a pointer may do that is no literal"
+  expectSym "]"
+  return t
 
 /-- The type `t` before the arguments of a pointer's initializer, where
 `Pointer[T]` leaves the origin to the place. -/
