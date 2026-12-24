@@ -1,5 +1,7 @@
 import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.FileWrites
 import MojoGrimoire.Parse.LibraryKeywords
+import MojoGrimoire.Parse.ConversionOrder
 
 /-!
 The binding of a call's arguments to the parameters of its callee (#1740).
@@ -79,17 +81,22 @@ def outOfTurn (turns : List Nat) (early : List Early) : Bool :=
 /-- The call of the declaration `f` with the values `args`, whose parameters
 `ps` are filled as `filled` tells (`bindArgs`), the others by their default
 values: with an argument for each parameter in its place, or, where the
-order of the text matters (`outOfTurn`), as the text gives them, the default
-values last (`turnedCallee`). -/
+order in which the arguments are made matters (`outOfTurn`), in that order:
+as the text gives them, the default values last (`turnedCallee`). A default
+value other than a literal has a destructor that may show the order, also
+beside an argument that is converted (#1689). -/
 def boundTo (prog : Program) (env : TyEnv) (f : Name) (ps : List (Param × Formal))
     (filled : List (Option Nat)) (args : List Expr) : Name × List Expr :=
   let given := (ps.zip filled).zipIdx.filterMap fun ((_, i), j) => i.bind fun i =>
     (args[i]?).map fun e => (i, j, e)
   let given := given.mergeSort fun a b => a.1 ≤ b.1
-  if outOfTurn (given.map (·.2.1)) (given.map fun g => env.early prog g.2.2) then
-    let rest := (ps.zip filled).zipIdx.filterMap fun (((_, p), i), j) =>
-      if i.isSome then none else p.default.map (j, ·)
-    let all := given.map (·.2) ++ rest
+  let rest := (ps.zip filled).zipIdx.filterMap fun (((_, p), i), j) =>
+    if i.isSome then none else p.default.map (j, ·)
+  let all := given.map (·.2) ++ rest
+  let converted := hasConversions prog && rest.any (madeConstant ·.2)
+  let made := (given.map fun g => if converted then .effect else env.early prog g.2.2) ++
+    rest.map fun (_, e) => if computedValue e then .effect else .late
+  if outOfTurn (all.map (·.1)) made then
     (turnedCallee (all.map (·.1)) f, all.map (·.2))
   else (f, (ps.zip filled).filterMap fun ((_, p), i) => (i.bind (args[·]?)) <|> p.default)
 
@@ -184,6 +191,7 @@ reports it. A function of the standard library keeps the keywords, which
 are outside the subset. -/
 def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr :=
   let (names, values) := (args.map splitKeyword).unzip
+  if let some e := pointerCreation? f ((env.lookup f).isSome || !builtinName prog f) args then e else
   let known := Thunk.mk fun _ => values.map (env.knownArg prog)
   let plain := names.all (·.isNone)
   let single (ps : List (Param × Formal)) :=
@@ -218,6 +226,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
         if plain then .call f args else
+        if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
             (.call f args) fun (g, vs) => .call g vs)
       else if plain && !marked cs then .call f args else
@@ -255,6 +264,7 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
     let (recv, t) := inferExpr prog env .unknown (.place p)
     match t with
     | some (.struct s) =>
+      if let some e := writeText? prog env s p m names values then e else
       let cs := (viewCallees prog views s m).map fun c => { c with params := c.params.drop 1 }
       let held := if cs.isEmpty then fieldFormals prog (.struct s) m else []
       if plain && !marked cs && !bindsValue held args.length then .method p m args else

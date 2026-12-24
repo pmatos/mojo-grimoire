@@ -287,7 +287,6 @@ draft report for #177:
 
 ## Status
 
-The model has `Dict` with its literals, its methods and its loops, `hash(x)`,
+The model has `Dict` and `Set` with their literals, their methods and their loops, `in`, `hash(x)`,
 `Hashable` and the imports of the names that it has. `behind.json` lists
-every probe here on which it is behind. Next in step 4 are sets and
-`in`.
+every probe here on which it is behind.

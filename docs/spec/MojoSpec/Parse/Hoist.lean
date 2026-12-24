@@ -1,0 +1,103 @@
+import VersoManual
+import MojoGrimoire.Parse.Hoist
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Operands evaluated before their operation" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.hoist MojoGrimoire.Parse.BodyScope.hoistAll MojoGrimoire.Parse.BodyScope.hoistPlace MojoGrimoire.Parse.BodyScope.save MojoGrimoire.Parse.BodyScope.beforeConversions MojoGrimoire.Parse.BodyScope.lowerCall
+*Rule: what comes before an operation.* The operands on the left of a
+conditional run their calls, and find the elements that they name, before
+its condition. The places that they name are read later, once the operation
+itself runs. So in `f(g(), x, a if c else b)` the call `g()` comes before
+`c`, and the value of `x` is the one that it has after the arm. The arguments
+of a call are evaluated in the same way before one of them converts, when a
+later one does something, or when they stand in another order than the
+parameters: what is left of the call then follows the parameters, with the
+constants last. In all these cases the getter of a struct that has a setter too is called with the
+operation, and any other getter in its turn, as a call. An element of a list
+in a field of a subscript, as in `s[i].xs[j]`, is found in its turn, which
+calls the getter. A call that gives a pointer to one of its values keeps that
+value first (`BodyScope.keepValues`).
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.keepPlace MojoGrimoire.Parse.BodyScope.keepValue MojoGrimoire.Parse.BodyScope.keepValues MojoGrimoire.Parse.BodyScope.loadKept MojoGrimoire.Parse.BodyScope.keepMethod
+*Rule: values that a pointer keeps.* When a call returns a pointer to an
+argument that no variable holds, or `Pointer(to=e)` is made of such a value, the
+statement first puts the value in a hidden variable. The arguments before it are
+evaluated before it. For a subscript `h[i]` of a struct that also has a setter,
+the value is made when the operation calls its getters: every argument is
+evaluated first, and then each getter is called in its turn.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.beforeGetters MojoGrimoire.Parse.BodyScope.loadFirst MojoGrimoire.Parse.BodyScope.loadElems MojoGrimoire.Parse.BodyScope.loadLiteral
+*Rule: the operands of an operation that calls getters.* Once every operand
+is evaluated, the operation takes them in the order of its parameters. At its
+turn, a subscript `s[i]` calls its getter, a field `s[i].f` calls the getter
+and refers to the field, a `var` parameter copies a place, and a literal is
+made. The fields are read last, when the operation runs. A literal takes its
+elements in the same two steps: the places and the getters in their turn, and
+then the fields of what the getters gave.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.twoUses
+*Rule: evaluating a chain of comparisons.* The statement that holds
+`a < b < c < d` compares `a` and `b` first, and each other pair only when the
+comparison before it is true:
+
+```
+var h = a < b
+var m = b
+if h:
+    h = m < c
+    if h:
+        h = c < d
+```
+
+The second operand becomes a value of its own right after the first
+comparison. Each later operand is only borrowed by its two comparisons.
+A getter whose place also has a setter runs for each comparison that reads it,
+with the index that it had.
+
+Every comparison but the last needs a truth value. All of them give one type,
+which is passed by value, and the first may not raise.
+:::
+
+```pins
+MojoGrimoire.Parse.BodyScope.keepPlace 12010859841681147171
+
+MojoGrimoire.Parse.BodyScope.keepValues 9438502034259146932
+
+MojoGrimoire.Parse.BodyScope.keepValue 4939265386272208519
+
+MojoGrimoire.Parse.BodyScope.loadKept 10170081699583521170
+
+MojoGrimoire.Parse.BodyScope.keepMethod 15110295780551408900
+
+MojoGrimoire.Parse.BodyScope.hoist 15811520475303499223
+
+MojoGrimoire.Parse.BodyScope.hoistAll 15250866209090071352
+
+MojoGrimoire.Parse.BodyScope.hoistPlace 16938651019793302734
+
+MojoGrimoire.Parse.BodyScope.save 8539118517495995550
+
+MojoGrimoire.Parse.BodyScope.beforeConversions 2588269269473478498
+
+MojoGrimoire.Parse.BodyScope.lowerCall 10218300109280001122
+
+MojoGrimoire.Parse.BodyScope.beforeGetters 9624427491007572453
+
+MojoGrimoire.Parse.BodyScope.loadFirst 9765373544341475035
+
+MojoGrimoire.Parse.BodyScope.loadElems 12561140612065135271
+
+MojoGrimoire.Parse.BodyScope.loadLiteral 8705287588797506734
+
+MojoGrimoire.Parse.BodyScope.twoUses 12769924044181546148
+```

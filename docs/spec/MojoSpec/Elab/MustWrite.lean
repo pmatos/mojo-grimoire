@@ -53,7 +53,7 @@ finds the same slots in the same order.
 *Theorem: one pass finds what each suffix assigns.* What a block assigns
 on every path follows from what the rest of it assigns in the scope after
 its first statement: nothing after a `return`; for a `ref` binding or an array of
-borrowed list iterators, the same slots, unless the name denoted no reference before and the rest
+borrowed list iterators or a variable that holds pointers, the same slots, unless the name denoted no reference before and the rest
 assigns a place of it, which are then found again in the scope before the
 binding; for any other statement, its own slots joined to them. This is
 what the block assigns on every path, so a pass from the end of a block
@@ -87,7 +87,7 @@ MojoGrimoire.Elab.mustWriteJoin_eq 5798184496905891906
 
 MojoGrimoire.Elab.mustWriteBlockJoin_eq 17083137481319866304
 
-MojoGrimoire.Elab.mustStep 12106542771612725872
+MojoGrimoire.Elab.mustStep 10275272245151181888
 
 MojoGrimoire.Elab.mustStep_eq 7270888462921513913
 ```

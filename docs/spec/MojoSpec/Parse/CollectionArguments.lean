@@ -26,8 +26,8 @@ A value index may occur inside another subscript, as in
 
 :::readable MojoGrimoire.Parse.collectionApplication
 *Definition: a collection name used as a variable.* A local `List` or
-`Array` is a variable wherever a value is expected. Its brackets are a
-subscript. In `List[i]` with a local `i`, the index is that value.
+`Array` is a variable wherever a value is expected, alone or with brackets,
+which are a subscript. In `List[i]` with a local `i`, the index is that value.
 Likewise `List[1]` and `List[i + 1]` take ordinary value indices,
 including on the left of an assignment. In `List[i](a)` the call
 applies to the result of that subscript.
@@ -48,5 +48,5 @@ MojoGrimoire.Parse.scalarIndex 2170213821397074153
 
 MojoGrimoire.Parse.collectionArgument 9109800686545111925
 
-MojoGrimoire.Parse.collectionApplication 8334072010343926445
+MojoGrimoire.Parse.collectionApplication 2960108313166383729
 ```

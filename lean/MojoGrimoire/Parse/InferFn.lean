@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Check.FnTypes
+import MojoGrimoire.Core.Foreign
 
 /-!
 The inference of functions used as values (#418), for
@@ -14,7 +15,17 @@ call of any other expression, such as `xs[0](…)` or `pick(b)(…)`, calls
 its value too: a value of a function type is called with the parameters of
 its type, which inference records in the call, and one of a struct that
 declares `__call__` calls that method, with the value as its receiver
-(`valueCall`).
+(`valueCall`). A C function has no declaration, and takes what each call
+passes (`foreignType`).
+
+A call of a name that a variable in scope hides follows no signature and
+has no type: the checker rejects it, once it has typed the arguments
+(#176), unless the variable has function type or its struct declares
+`__call__`. So does a method call `p.m(…)` of a field `m`, when the
+receiver's struct has no method `m`: a field whose struct declares
+`__call__` calls it, on the place `p.m` (#196). `p.copy()` follows the same
+rule. A field of function type calls its value, including a field named
+`copy`.
 -/
 
 namespace MojoGrimoire.Parse
@@ -31,6 +42,14 @@ def nameValue (prog : Program) (env : TyEnv) (x : Name) : Expr × Option Ty :=
   | none => match findFun prog x with
     | some fd => (.funRef x, some (funTy prog fd))
     | none => if x == "None" then (.call noneCall [], some .noneType) else (.place (.var x), none)
+
+/-- The type of the callee `c` of a call that inference has read, when it is a
+C function called for a result of the type that `t` gives: what the arguments
+`args` pass are its parameters (#1907). -/
+def foreignType (t : Ty) (c : Expr) (args : List (Expr × Option Ty)) : Option Ty :=
+  match foreignCallee? c, t with
+  | some _, .fn _ r _ => some (.fn (.ofList (args.map fun (_, u) => (none, .read, u.getD .unknown))) r .abiC)
+  | _, _ => none
 
 /-- The call of the value `c`, of type `t`, with the arguments that
 `infer` infers for the parameters it is given: a value of a function type

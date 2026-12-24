@@ -98,13 +98,13 @@ MojoGrimoire.Elab.contains_union_nil 9118684941878999312
 
 MojoGrimoire.Elab.simple_plain 17479741149981403784
 
-MojoGrimoire.Elab.stmtSum 9742689363250952916
+MojoGrimoire.Elab.stmtSum 14943782571212415577
 
 MojoGrimoire.Elab.LiveTree 4628938125306568035
 
 MojoGrimoire.Elab.blockSum 9490310038105974499
 
-MojoGrimoire.Elab.treeStmt 7723241971246944524
+MojoGrimoire.Elab.treeStmt 8868238231675049491
 
 MojoGrimoire.Elab.treeBlock 14313880493736784404
 

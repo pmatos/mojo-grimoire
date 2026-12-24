@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.BareTypes
 import MojoGrimoire.Parse.InferExpr
 import MojoGrimoire.Parse.Loops
 import MojoGrimoire.Parse.WriteTargets
@@ -97,26 +98,33 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     (.decl "_" t (init.map fun e =>
       borrowedTransfer (standing prog t e (inferExpr prog env t e).1)), env)
   | .decl x t init =>
-    let t := env.collectionType prog false t
+    let (t, init) := bareDecl prog (inferExpr prog env .unknown) (resolveOrigins prog env.located (env.collectionType prog false t)) init
     let bare := t == .struct "Optional" && builtinName prog "Optional"
+    let t := match t with
+      | .struct s => ((pointerNames.lookup s).filter fun _ => builtinName prog s).elim t
+          fun k => .listIter .unknown (.pointer k .open)
+      | t => t
     let init' := init.map fun raw =>
       let r := boundLiteral t raw (inferExpr prog env t raw)
       (raw, if bare then bareOptional r else r)
-    let t := if t == .struct "SIMD" && builtinName prog "SIMD" && init'.any (·.2.2.any (·.vector?.isSome)) then .unknown else
-      if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
+    let t := if t == .struct "Tuple" && init'.any (·.2.2.any isTupleTy) ||
         bare && init'.any (·.2.2.any isOptionalTy) then .unknown else t
-    let t' := if t == .unknown then
-        ((init'.bind fun (_, e, u) => materialized e u).getD .unknown) else t
+    let made := init'.bind fun (_, e, u) => materialized e u
+    let t' := if t == .unknown then made.getD .unknown else (made.map (fillPointer t)).getD t
     match init' with
     | some (raw, e, _) =>
       if borrowedIterator t' then
         let e := iteratorOrigin false e
         let e := if (t matches .listIter _ (.view .reading)) && !isTextSpan t then readingView e else e
         let fixed := if isView t' && env.mutableAt prog e then env.fixed else x :: env.fixed
-        (.refDecl x e, { env.push x t' with fixed })
+        (.refDecl x e, TyEnv.locate prog { env.push x t' with fixed } (.refDecl x e))
       else (.decl x t' (some (standing prog t raw e)), env.push x t')
     | none => (.decl x t' none, env.push x t')
   | .refDecl x e =>
+    let (written, e) := typedRef e
+    let written := written.map (env.collectionType prog false)
+    if let some (t, e) := misfitRef prog (inferExpr prog env .unknown) written e then
+      (.decl x t (some e), env.push x t) else
     -- A subscript of a struct whose getter returns a reference, and that
     -- has no setter, binds the getter's reference (#1594).
     let e := match e with
@@ -157,7 +165,7 @@ def inferSimpleStmt (prog : Program) (result : Ty) (env : TyEnv) :
     -- A view that a slice gives is a value, whose place is a temporary
     -- that no name may refer to (#1225).
     let e' := if t.any isView && !(e' matches .place _) && !x.startsWith "$" then .place (.deref ("$refView" ++ x) e') else e'
-    (.refDecl x e', { binding.push x (t.getD .unknown) with fixed })
+    (.refDecl x e', TyEnv.locate prog { binding.push x (t.getD .unknown) with fixed } (.refDecl x e'))
   | .assign (.index q i) e =>
     let ⟨q', qt, _⟩ := inferPlace prog env q
     match declaredMethod prog qt "__getitem__", declaredMethod prog qt "__setitem__" with

@@ -26,8 +26,7 @@ MojoGrimoire.Parse.librarySplice 16157586104162491518
 
 MojoGrimoire.Parse.libraryStructs 9199365798379830822
 
-
 MojoGrimoire.Parse.fromSource 16367162621310753601
 
-MojoGrimoire.Parse.libraryText 6166224389765692952
+MojoGrimoire.Parse.libraryText 11030155191534118303
 ```

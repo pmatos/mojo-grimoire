@@ -98,6 +98,28 @@ def bracketed? : Place → Option (Name × List BracketArg)
   | .index (.var g) i => some (g, [(none, i)])
   | _ => none
 
+/-- The text of a string literal, or of several joined with `+`. -/
+def literalText? : Expr → Option String
+  | .str s => some s
+  | .binary .add a b => return (← literalText? a) ++ (← literalText? b)
+  | _ => none
+
+/-- Whether an expression of compile-time code is a type or a trait. -/
+def typeOrTraits? (r : Reader) (sc : Scope) (e : Expr) : M (Option Meaning) := do
+  let known (p : Place) := do
+    match ← r.known sc p with
+    | some m@(.type _) | some m@(.traits _) => pure (some m)
+    | some _ => pure none
+    | none => match p with
+      | .var x => pure <| (preludeType? x).map .type <|>
+          if preludeTraits.contains x then some (.traits [x]) else none
+      | .index (.var "List") (.list t []) => some <$> .type <$> r.ty sc t
+      | _ => pure none
+  match e with
+  | .place p => known p
+  | .call "$type" [.list t []] => some <$> .type <$> r.ty sc t
+  | _ => pure none
+
 /-- Whether the parameter `p`, in the scope `sc`, is a type, whose bounds are
 traits, or else the type of the value that it is. -/
 def paramTy (r : Reader) (sc : Scope) (p : CtParam) : M (Option Ty) := do
@@ -209,7 +231,7 @@ def bindParams (r : Reader) (sc : Scope) (g : Name) (sig : CtSig) (outer : List 
   for c in sig.claims do
     let claim ← r.expr (own all) c
     let st ← get
-    match proved? sc.facts (claimOf st.table claim) with
+    match proved? sc.facts (claimOf st.table (joinChains claim)) with
     | some true => pure ()
     | some false => reject sc (.violatedConstraint (.struct g) "where")
     | none => if st.checking then reject sc (.unprovenConstraint g)
@@ -245,6 +267,24 @@ def inferFrom (sc : Scope) (filled : List (Ty × Expr)) (f : Found) : M Found :=
         | .list _, .list .unknown _, .array u _ => .list u
         | _, _, u => u
       f := matchTy st 100 p u f
+  pure f
+
+/-- What the default values that a call with the arguments `args` of the
+declaration `key` takes, whose parameters are `ps`, tell of the parameters in
+brackets that the arguments leave open, unless they name one (#1689). `outer` are the names in scope
+there. -/
+def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Name × Meaning)) (args : List Expr)
+    (f : Found) : M Found := do
+  let source := (← get).source
+  let some ds := source.defaults.lookup key | return f
+  let .ok taken := bindArgs (formals ((source.markers.lookup key).getD {}) ds ps) (args.map (splitKeyword · |>.1)) | return f
+  let mut f := f
+  for (q, i) in (ps.filter (·.conv != .out)).zip taken do
+    if f.got.length == f.names.length then break
+    if let (none, some e) := (i, (ds.lookup q.name).filter fun e => !f.names.any (Expr.names · e)) then
+      let st ← get
+      if let .ok (.value _ u, _) := (r.meaning { names := outer, within := declScope key, static := true } .unknown e).run st then
+        f := matchTy st 100 q.ty (settledTy u) f
   pure f
 
 end MojoGrimoire.Comptime
