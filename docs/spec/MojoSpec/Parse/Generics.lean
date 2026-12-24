@@ -68,7 +68,8 @@ round, after its other declarations; an instance of a generic method is
 one more method of its struct. An instance that calls its function
 at a deeper type makes another each round; the rounds are bounded.
 The types of vectors that a call takes or gives count as names it calls, and
-so does the type before a method, as in `Atomic[Int].load(p)`.
+so do the type before a method, as in `Atomic[Int].load(p)`, and the type that a
+call of a C function gives.
 :::
 
 ```pins
