@@ -131,7 +131,7 @@ MojoGrimoire.Check.useDecorators 9299761002714523807
 
 MojoGrimoire.Check.checkUse 5972264552045869373
 
-MojoGrimoire.Check.constantDecorators 18365845225437183287
+MojoGrimoire.Check.constantDecorators 9257803450199877072
 
 MojoGrimoire.Check.bodyDecorators 14472742461488270538
 
