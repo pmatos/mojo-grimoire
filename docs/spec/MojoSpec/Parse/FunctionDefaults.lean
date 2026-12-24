@@ -18,9 +18,10 @@ before the digits; `prefix` replaces it, and must be a string literal.
 `isclose` and `assert_almost_equal` have `rtol` $`10^{-5}`, `atol` $`10^{-8}`
 and `equal_nan` `False`, and an assert has an empty message. `perm(n)` counts
 the orders of all $`n` things. `sort` need not keep the order of equal elements.
+`count()` starts at 0 and has the step 1.
 The count of a turn of bits has no default value: a call without it is an error.
 :::
 
 ```pins
-MojoGrimoire.Parse.settled 9282477760615597784
+MojoGrimoire.Parse.settled 2368378477907396876
 ```

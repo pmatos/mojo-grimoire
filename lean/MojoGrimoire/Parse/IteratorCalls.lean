@@ -5,7 +5,8 @@ import MojoGrimoire.Parse.Binary
 /-!
 Which version of a function that makes an iterator a call runs (#1825).
 
-`enumerate`, `zip`, `map` and `filter` have a version that reads what they
+`enumerate`, `zip`, `map`, `filter` and most functions of `std.itertools` have
+a version that reads what they
 walk and one that owns it. The call takes the cheaper one: a place given to
 the version that owns costs 2, and an owned value given to the one that reads
 costs 1.
@@ -72,6 +73,10 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
     pure (.call (iteratorCallee f) ((iterables.map fun (e, t) => env.iterableFor prog owns e t) ++ more),
       some (iteratorTy (owns && iterables.any (TyEnv.ownsIterable prog env)) (elem elems)))
   let typed (r : Expr × Option Ty) : Option (Expr × Ty) := do pure (r.1, ← r.2)
+  -- Over an iterator that is outside the subset, this one is too.
+  if rs.any (fun (e, t) => t.isNone && match e with
+      | .call g _ => prog.imported.contains g && iterationFunctions.contains g && (unfitSig g).isNone
+      | _ => false) then return (.call f (rs.map (·.1)), none)
   match f, rs with
   | "enumerate", r :: rest => do
     let start ← match rest with
@@ -93,6 +98,54 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
     let r ← typed r
     guard (iterated? prog r.2 == some u)
     made [r] [typedArgument h g] fun _ => u
+  | "take", [r, n] | "drop", [r, n] => do
+    let n ← count n
+    let r ← typed r
+    made [r] [n] fun ts => ts.headD .unknown
+  | "take_while", [r, (g, some h)] | "drop_while", [r, (g, some h)] => do
+    let .fn (.cons _ _ u .nil) .bool false := h | none
+    let r ← typed r
+    guard (iterated? prog r.2 == some u)
+    made [r] [typedArgument h g] fun _ => u
+  | "cycle", [r] => do
+    let r ← typed r
+    let u ← iterated? prog r.2
+    -- A copy of an iterator that owns copies what it owns, which shows for a
+    -- type of the program.
+    let .call c [.callValue t a []] := (← made [r] [] fun _ => u).1 | none
+    let a := match a with
+      | .call g [e] => if g == keptArgument || g == givenArgument then e else a
+      | _ => a
+    let owned := env.ownsIterable prog r
+    if owned && !(u matches .int | .bool | .string | .num _) then return (.call f [r.1], none)
+    pure (.call c [if owned && (iteratorElement? prog t).isNone then typedArgument t (.call keptArgument [a]) else .callValue t a []],
+      some (iteratorTy false u))
+  | "count", [start, step] => do
+    pure (.call (iteratorCallee f) [← count start, ← count step], some (iteratorTy false .int))
+  | "repeat", [r, n] => do
+    let n ← count n
+    let (e, t) ← typed r
+    let t ← materialized e t
+    guard (copyingOf prog t != .none)
+    pure (.call (iteratorCallee f) [typedArgument t e, n], some (iteratorTy false t))
+  | "product", rs => do
+    guard (2 ≤ rs.length && rs.length ≤ 4)
+    let rs ← rs.mapM typed
+    let elems ← rs.mapM fun (_, t) => iterated? prog t
+    let costs := rs.map fun (e, t) => env.iterableCost prog e t
+    -- The version that owns walks all but the first again, for which it
+    -- copies them. No list, and no iterator that owns elements, is copied so.
+    let again := rs.tail.all fun (_, t) => (iteratorElement? prog t).any (!·.1)
+    let owns : Bool ← match costSum (costs.map (·.reads)), if again then costSum (costs.map (·.owns)) else none with
+      | some r, some o => some (o < r)
+      | some _, none => some false
+      | none, some _ => some true
+      | none, none => none
+    -- An element is copied from a list that is only read, also from one that
+    -- no place holds.
+    let given := rs.map fun (e, t) => if owns then env.iterableFor prog true e t else typedArgument t
+      (if env.ownsIterable prog (e, t) && (iteratorElement? prog t).isNone then .call keptArgument [e] else e)
+    pure (.call (iteratorCallee f) given, some (iteratorTy false (.struct (tupleName (elems.map Print.tyText)))))
   | "reversed", [(e, some t)] =>
     if let some r := rangeType? t then
       -- A range of an unsigned type, or of floating-point numbers, is outside.

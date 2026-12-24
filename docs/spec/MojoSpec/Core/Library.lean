@@ -53,10 +53,10 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.iterationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions
 *Definition: the functions that a program must import.* These functions of
 the modules `std.math`, `std.testing` and `std.bit` are declared by a text in the
-same way. `bitcast` and `pack_bits` of `std.memory` are operations on
+same way. Those of `std.itertools` make iterators, which a loop walks. `bitcast` and `pack_bits` of `std.memory` are operations on
 vectors. A program has them only when it imports them, and may otherwise
 use their names for its own.
 :::
@@ -91,7 +91,7 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 7105408093979728223
+MojoGrimoire.Core.importedFunctions 423198532891775492
 
 MojoGrimoire.Core.memoryFunctions 8886345776948814665
 
@@ -118,4 +118,6 @@ MojoGrimoire.Core.bitFunctions 17851657688214610024
 MojoGrimoire.Core.turnFunctions 13411443623894114098
 
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+
+MojoGrimoire.Core.iterationFunctions 6323366109861720721
 ```

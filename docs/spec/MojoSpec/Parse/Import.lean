@@ -24,8 +24,8 @@ An import stands among the declarations of a file. It may name `Hasher`,
 `std.collections`, and `DictEntry` of `std.collections.dict`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and
 `std.collections.optional`, which declare all of these but `List`, may stand
-for them. It may also name the functions of `std.math`, `std.testing` and
-`std.bit` that the section on types of the library lists, the constants `pi`,
+for them. It may also name the functions of `std.math`, `std.testing`,
+`std.bit` and `std.itertools` that the section on types of the library lists, the constants `pi`,
 `tau` and `e` of `std.math`, `bitcast` and `pack_bits` of `std.memory`, the
 names of `std.ffi` that the section on C functions lists, and the questions
 about the build of `std.sys`, which the chapter on compile-time code describes.
@@ -40,7 +40,7 @@ forms and rules of their own.
 :::readable MojoGrimoire.Parse.importsOf MojoGrimoire.Parse.setCalls
 *Rule: the scope of an import.* An imported name is known in the whole file,
 also before the line that imports it. `Hasher`, `DictEntry`, `Set` and the names of
-`std.math`, `std.testing`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
+`std.math`, `std.testing`, `std.itertools`, `std.bit`, `std.memory`, `std.ffi`, `std.pathlib`,
 `std.sys`, `std.os` and `std.os.path` are known only in a file that imports
 them. The other names above are known in every file. A set literal
 needs no import, and `Set(…)` without one is a call of an `unknownVariable`.
@@ -71,7 +71,7 @@ MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 17956304395595003713
+MojoGrimoire.Parse.importable 11294542541881650662
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

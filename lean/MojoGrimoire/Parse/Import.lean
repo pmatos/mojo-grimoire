@@ -40,6 +40,7 @@ def importable : List (String × List Name) :=
    ("std.sys.defines", ["is_defined", "get_defined_int", "get_defined_bool"]),
    ("std.sys.info", ["CompilationTarget", "is_gpu", "has_accelerator"]),
    ("std.sys.intrinsics", ["is_gpu", "llvm_intrinsic"]),
+   ("std.itertools", iterationFunctions),
    ("std.math", mathFunctions ++ mathConstants.map (·.1)),
    ("std.bit", bitFunctions),
    ("std.testing", assertFunctions),

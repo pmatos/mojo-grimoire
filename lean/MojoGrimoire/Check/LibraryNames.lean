@@ -77,6 +77,20 @@ def bitParameters (f : Name) : List (List Formal) :=
   | "rotate_bits_left" | "rotate_bits_right" => [required ["x"]]
   | f => if bitFunctions.contains f then [required ["val"]] else []
 
+/-- The parameters of the function `f` of `std.itertools`. All but `count` and
+`repeat` have a form that reads what they walk and one that owns it, with the
+same names. -/
+def iterationParameters : Name → List (List Formal)
+  | "count" => [[optional "start", optional "step"]]
+  | "repeat" => [required ["element"] ++ [⟨"times", .keyword, none⟩]]
+  | "take" | "drop" => List.replicate 2 (required ["iterable", "count"])
+  | "take_while" | "drop_while" => List.replicate 2 (required ["iterable", "predicate"])
+  | "cycle" => List.replicate 2 (required ["iterable"])
+  | "product" =>
+    let names := ["iterable_a", "iterable_b", "iterable_c", "iterable_d"]
+    [2, 3, 4].map fun n => required (names.take n)
+  | _ => []
+
 /-- The overloads of the standard library's function `f`, each by its
 parameters; none when the model does not name them. -/
 def libraryFunction : Name → List (List Formal)
@@ -97,7 +111,7 @@ def libraryFunction : Name → List (List Formal)
   | "hex" | "bin" | "oct" => List.replicate 2 (unnamed ["value"] ++ keywordOnly ["prefix"])
   | "repr" => List.replicate 2 (required ["value"])
   | "sort" => [required ["span"], required ["span", "cmp_fn"]]
-  | f => mathParameters f ++ assertParameters f ++ bitParameters f
+  | f => mathParameters f ++ assertParameters f ++ bitParameters f ++ iterationParameters f
 
 /-- The overloads of the method `m` of a list, each by its parameters. -/
 def listParameters : Name → List (List Formal)

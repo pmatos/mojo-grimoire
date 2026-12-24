@@ -25,8 +25,10 @@ standard library are written with them.
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap` and `hash` have one declaration each, for every type that has
-what it needs, and `chr` has one that takes an `Int`. A call with another number of arguments is an `arityMismatch`,
-and a value of another type a `typeMismatch`. The arguments of `swap` must
+what it needs, and `chr` has one that takes an `Int`. So have `count` and
+`repeat` of `std.itertools`, for two numbers and for a value that can be copied
+with the number of copies. A call with another number of arguments is an
+`arityMismatch`, and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
 
@@ -57,7 +59,7 @@ MojoGrimoire.Check.numberFunctions 15785227025470156752
 
 MojoGrimoire.Check.numberSig 1403128513736485818
 
-MojoGrimoire.Check.unfitSig 16825792846227633388
+MojoGrimoire.Check.unfitSig 15840107174175633412
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 

@@ -211,8 +211,12 @@ def TyEnv.functionCall (prog : Program) (env : TyEnv) (callee : Name) (args : Th
   if (mathSig f).isSome then
     let mark := if unmet f rs then unmetMark else misfitMark
     return (.call (mark ++ f) (rs.map (borrowedTransfer ·.1)), none)
-  guard (unfitSig f).isNone
-  pure (.call (noMatchName f) (rs.map (borrowedTransfer ·.1)), none)
+  if (unfitSig f).isSome then
+    guard (iterationFunctions.contains f)
+    return (.call f (rs.map (borrowedTransfer ·.1)), none)
+  -- An iterator among the arguments is no value, but what it walks is.
+  let values := if (iteratorFunctions ++ iterationFunctions).contains f then rs.flatMap (iteratorLeaves 64 ·.1) else rs.map (·.1)
+  pure (.call (noMatchName f) (values.map borrowedTransfer), none)
 
 /-- The functions of the prelude whose one type a call may write in
 brackets. -/
