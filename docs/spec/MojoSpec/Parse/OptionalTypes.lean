@@ -41,8 +41,9 @@ A full one is written as what it holds, and an empty one as `None`.
 
 :::readable MojoGrimoire.Parse.optionalDecl
 *Definition: the declaration of `Optional[T]`.* It has the members above. It
-is copied, moved and destroyed as a $`T` is, compares when a $`T` does, and can be written when a
-$`T` can.
+is copied, moved and destroyed as a $`T` is, compares when a $`T` does, and can
+be written when a $`T` can. It has `or_else`, which destroys one of two values,
+when a $`T` can be destroyed.
 :::
 
 ```pins
@@ -65,5 +66,5 @@ MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
 MojoGrimoire.Parse.optionalWriter 972482578432782705
 
-MojoGrimoire.Parse.optionalDecl 16167347580888954843
+MojoGrimoire.Parse.optionalDecl 498515873433979477
 ```

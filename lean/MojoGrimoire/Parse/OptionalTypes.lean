@@ -9,7 +9,8 @@ The members of the types of optional values (#1332).
 element (`MojoGrimoire.Core.heldField`), and its members are functions on
 that list. `value()` is a reference to its element, `take()` and
 `or_else(d)` move the element out, and a test asks whether there is one.
-An `Optional` can be copied, written and compared when a `T` can.
+An `Optional` can be copied, written and compared when a `T` can, and has
+`or_else` when a `T` can be destroyed.
 -/
 
 namespace MojoGrimoire.Parse
@@ -92,7 +93,7 @@ def optionalDecl (prog : Program) (s : Name) (t : Ty) : StructDecl :=
   let equal := t != .noneType && equatable prog t
   { name := s, fields := [(heldField, .list t)], copying := copyingOf prog t, fieldwiseInit := true
     init := none, deinit := none
-    methods := optionalMembers s t ++ (if equal then optionalEquality s else []) ++
+    methods := (optionalMembers s t).filter (fun fd => fd.name != "or_else" || !lacksBound prog t "Deinitable") ++ (if equal then optionalEquality s else []) ++
       (if writes then [optionalWriter s] else [])
     conformances := ownTraits prog [t] ++ ["Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }

@@ -47,7 +47,7 @@ def preludeParents : Name → List Name
   | "TrivialRegisterPassable" =>
     ["RegisterPassable", "ImplicitlyCopyable", "Copyable", "Movable", "Deinitable"]
   | "Comparable" => ["Equatable"]
-  | "KeyElement" => ["Copyable", "Movable", "Hashable", "Equatable"]
+  | "KeyElement" => ["Movable", "Hashable", "Equatable"]
   | "Iterator" => ["Movable", "Deinitable"]
   | _ => []
 

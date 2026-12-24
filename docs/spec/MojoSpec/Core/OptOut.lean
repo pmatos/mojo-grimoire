@@ -29,7 +29,7 @@ does not opt out of.
 inherit `Movable`. `ImplicitlyCopyable` inherits `Copyable`.
 `TrivialRegisterPassable` inherits `RegisterPassable`, `ImplicitlyCopyable` and
 `Deinitable`. `Comparable` inherits `Equatable`. `KeyElement` inherits
-`Copyable`, `Hashable` and `Equatable`. `Iterator` inherits `Movable` and
+`Movable`, `Hashable` and `Equatable`. `Iterator` inherits `Movable` and
 `Deinitable`. Only `TrivialRegisterPassable` and `Iterator` give `Deinitable`: a
 value that can be copied need not be one that can be destroyed.
 :::
@@ -45,5 +45,5 @@ MojoGrimoire.Core.entryMessage 16072392987997598276
 
 MojoGrimoire.Core.StructDecl.optsOut 4273166539444222859
 
-MojoGrimoire.Core.preludeParents 4396932960515948033
+MojoGrimoire.Core.preludeParents 11772806711604389869
 ```

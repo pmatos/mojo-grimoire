@@ -1,0 +1,31 @@
+{
+  "issue": 2048,
+  "title": "`normpath` and `splitroot` stop on a path whose first character is not ASCII",
+  "ruled": "2026-12-23",
+  "decision_log": null,
+  "reference": {
+    "release": "1.4.0.dev2026121305",
+    "commit": "bc7fccf2"
+  },
+  "reproducer": "from std.os.path import normpath\n\n\ndef main():\n    print(normpath(\"\u00e9/a\"))\n",
+  "compiler": "builds it; the program stops with `Assert Error: String span ends on, 1 which is not a codepoint boundary.` at the default level and at -O0",
+  "fixed": "prints `\u00e9/a`",
+  "model": "has no `normpath` yet; the program is not a probe, since its output is a dump of the stack (tests/sweep/paths/README.md)",
+  "upstream": {
+    "status": "unfiled",
+    "draft": null,
+    "draft_text": "**Title:** [BUG] `normpath` and `splitroot` stop on a path whose first character is not ASCII\n\n### Bug description\n\n`normpath` and `splitroot` look at the first byte of the path with a slice, to see whether it is a `/`. A slice of a `String` may not end inside a character, so for a path that starts with a character of more than one byte the program stops. `split_extension`, `basename` and `Path.name()` take the same path without trouble.\n\n### Steps to reproduce\n\n```mojo\nfrom std.os.path import normpath\n\n\ndef main():\n    print(normpath(\"\u00e9/a\"))\n```\n\nRun `mojo build repro.mojo && ./repro`. `splitroot(\"\u00e9/a\")` does the same.\n\n### Expected behavior\n\nIt prints `\u00e9/a`, as Python's `os.path.normpath` does.\n\n### Actual behavior\n\nIt stops: `Assert Error: String span ends on, 1 which is not a codepoint boundary.`\n\n### System information\n\n- `mojo --version`: `Mojo 1.4.0.dev2026121305 (bc7fccf2)`\n- OS: Linux x86-64\n\nThis report was prepared with AI assistance and reviewed by a human before filing (`Assisted-by: AI` label).\n",
+    "target": "new report",
+    "tracking": 177,
+    "report": null,
+    "related": [],
+    "notes": "2026-12-23: the draft is proposed, not yet reviewed by the human, who files it or decides not to, adding the `Assisted-by: AI` label. 2026-12-23, checked read-only: no issue on modular/modular that a search for `normpath` or `splitroot` finds reports this. The library code behind it is unchanged in main at 342bd6a4."
+  },
+  "notes": [
+    "2026-12-23: the human asked on 2026-12-22 that the likely compiler bugs that the probing threads find be reported under #177, as before. So this has a draft and no decision-log entry, like #1821. Found by the probes of #2048."
+  ],
+  "confirmation": {
+    "status": "pending",
+    "notes": "whether the compiler should do what `fixed` says is for Modular to confirm"
+  }
+}

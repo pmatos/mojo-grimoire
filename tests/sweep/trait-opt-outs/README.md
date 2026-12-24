@@ -26,8 +26,8 @@ This rule explains the recorded result of every probe in this folder.
    an expression, not an entry (`d_amp`: `missingMethod`). The traits that
    a trait needs are: `Copyable`: `Movable`; `ImplicitlyCopyable`:
    `Copyable`; `Comparable`: `Equatable`; `Iterator`: `Movable` and
-   `Deinitable`; `KeyElement`: `Copyable`, `Hashable` and `Equatable`
-   (`t_not_icopy_copy`, `t_order_equatable`, `t_iterator_movable`,
+   `Deinitable`; `KeyElement`: `Movable`, `Hashable` and `Equatable`,
+   but not `Copyable` (`t_keyelement_copyable`) (`t_not_icopy_copy`, `t_order_equatable`, `t_iterator_movable`,
    `t_key_hash`, `t_key_deinit`).
 
 2. **`@explicit_destroy("message")`** is the older way to give the message

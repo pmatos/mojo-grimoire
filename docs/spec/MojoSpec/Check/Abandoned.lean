@@ -34,7 +34,7 @@ function, where the `out` parameter dies too. Code that is not read, such as the
 branch that a `comptime if` drops, destroys nothing.
 :::
 
-:::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock
+:::readable MojoGrimoire.Check.takesOver MojoGrimoire.Check.heldAcrossRaise MojoGrimoire.Check.untypedNone MojoGrimoire.Check.abandonedIn MojoGrimoire.Check.abandonedArgs MojoGrimoire.Check.abandonedAt MojoGrimoire.Check.leavesStmt MojoGrimoire.Check.leavesBlock MojoGrimoire.Check.abandonedRest MojoGrimoire.Check.abandonedStmt MojoGrimoire.Check.abandonedBlock
 *Rule: values that no variable holds.* A new value needs an owner. It has one
 when a variable or a field is initialized with it, when it is returned, when it is
 an element of a literal, and when it is the argument of a `var` or `deinit`
@@ -42,7 +42,10 @@ parameter or the receiver of a method that takes `self` so. A value that a call
 only borrows, that `print`, `len`, an operator or a condition reads, or that a
 statement leaves unused dies there, which is `missingExplicitDestruction`. An
 argument that is made before a later one that may raise dies on the way out of
-that one, which is the same error. Statements that no path reaches do not count.
+that one, which is the same error. So does a variable of which the function
+returns a part, such as `return t[1]`. A `None` whose type nothing says, as in
+`f(None)` for a parameter of the type `Optional[T]`, holds no value to lose.
+Statements that no path reaches do not count.
 :::
 
 :::readable MojoGrimoire.Check.receivesWhole MojoGrimoire.Check.givesAway MojoGrimoire.Check.anyGivesAway MojoGrimoire.Check.splitsWhole MojoGrimoire.Check.anySplitsWhole
@@ -99,7 +102,7 @@ MojoGrimoire.Check.takesOver 8832094874929030463
 
 MojoGrimoire.Check.heldAcrossRaise 17145702128927517714
 
-MojoGrimoire.Check.abandonedIn 7946135025284362392
+MojoGrimoire.Check.abandonedIn 4842141212248276885
 
 MojoGrimoire.Check.abandonedArgs 15518973236743670161
 
@@ -109,9 +112,9 @@ MojoGrimoire.Check.leavesStmt 6463344400624886049
 
 MojoGrimoire.Check.leavesBlock 6211713808439328089
 
-MojoGrimoire.Check.abandonedStmt 9629145101282545642
+MojoGrimoire.Check.abandonedStmt 7782143574428407220
 
-MojoGrimoire.Check.abandonedBlock 17974043623982566561
+MojoGrimoire.Check.abandonedBlock 16199108210306065357
 
 MojoGrimoire.Check.receivesWhole 10890297987192383075
 
@@ -123,11 +126,15 @@ MojoGrimoire.Check.splitsWhole 5731484183555137346
 
 MojoGrimoire.Check.anySplitsWhole 3337811824020640402
 
-MojoGrimoire.Check.abandonedValue 4396087801353014683
+MojoGrimoire.Check.abandonedValue 3568340309384042593
 
 MojoGrimoire.Check.takenBodies 6495393542706800329
 
 MojoGrimoire.Check.uncheckedEnds 7178808054149823336
 
 MojoGrimoire.Check.endsUnread 15500814003417057658
+
+MojoGrimoire.Check.untypedNone 15096688299087063704
+
+MojoGrimoire.Check.abandonedRest 8165525576599620484
 ```

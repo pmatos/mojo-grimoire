@@ -132,6 +132,12 @@ def heldAcrossRaise (prog : Program) (env : TyEnv) : List Expr → Bool
   | [] => false
   | a :: rest => (explicitValue prog env a && anyRaisesIn prog env rest) || heldAcrossRaise prog env rest
 
+/-- Whether the argument `e` of a call of `f` is a `None` whose type nothing
+says: `f` is generic, and no argument gives the type parameter. It holds no
+value of a type that lacks `Deinitable`. -/
+def untypedNone (prog : Program) (f : Name) (e : Expr) : Bool :=
+  (prog.generics.lookup f).isSome && e matches .call _ [.list _ []]
+
 mutual
 /-- The first value found that the expression `e` would destroy and that must
 be destroyed by a call (`explicitPlace`, `explicitValue`). `taken` says
@@ -145,7 +151,7 @@ def abandonedIn (prog : Program) (env : TyEnv) (taken : Bool) (e : Expr) : Optio
   | .call f args =>
     if heldAcrossRaise prog env args then some temporaryName else
     let convs := ((callSig prog f).toOption.map (·.params.map (takesOver ·.conv))).getD (args.map fun _ => f != "len")
-    abandonedArgs prog env convs args
+    abandonedArgs prog env (convs.zipWith (· || untypedNone prog f ·) args) args
   | .method p m args =>
     if (heldAcrossRaise prog env args) ||
         (p matches .transferred _ | .deref _ (.temp ..)) && (explicitPlace prog env p).isSome &&
@@ -205,11 +211,21 @@ def leavesBlock (b : List Stmt) : Bool :=
   | s :: rest => leavesStmt s || leavesBlock rest
 end
 
+/-- The variable that dies as the function returns its part `p`, when it must
+be destroyed by a call: one that is not among those of `borrowed`, which only
+name a value or end part by part. -/
+def abandonedRest (prog : Program) (env : TyEnv) (borrowed : List Name) (p : Place) : Option Name :=
+  let x := (splitPlace p).1
+  if p matches .field .. | .index .. then if borrowed.contains x then none else explicitPlace prog env (.var x)
+  else none
+
 mutual
-/-- The first value that no variable holds which the statement `s` would
-destroy and that must be destroyed by a call. -/
-def abandonedStmt (prog : Program) (env : TyEnv) (s : Stmt) : Option Name :=
+/-- The first value that the statement `s` would destroy with no variable
+holding it, or by returning a part of the variable that does
+(`abandonedRest`), and that must be destroyed by a call. -/
+def abandonedStmt (prog : Program) (env : TyEnv) (borrowed : List Name) (s : Stmt) : Option Name :=
   match s with
+  | .ret (some (.place p)) => abandonedAt prog env p <|> abandonedRest prog env borrowed p
   | .decl x _ (some e) => abandonedIn prog env (x != "_") e
   | .refDecl _ e | .ret (some e) => abandonedIn prog env true e
   | .assign p e => abandonedAt prog env p <|> abandonedIn prog env true e
@@ -217,20 +233,22 @@ def abandonedStmt (prog : Program) (env : TyEnv) (s : Stmt) : Option Name :=
   | .print es => abandonedArgs prog env (es.map fun _ => false) es
   | .ifElse c a b =>
     abandonedIn prog env false c <|>
-      (if canTake c true then abandonedBlock prog env a else none) <|>
-      (if canTake c false then abandonedBlock prog env b else none)
+      (if canTake c true then abandonedBlock prog env borrowed a else none) <|>
+      (if canTake c false then abandonedBlock prog env borrowed b else none)
   | .whileLoop c b =>
-    abandonedIn prog env false c <|> if canTake c true then abandonedBlock prog env b else none
+    abandonedIn prog env false c <|> if canTake c true then abandonedBlock prog env borrowed b else none
   | .pass | .decl _ _ none | .ret none | .loopExit _ | .drop _ | .dropIfPresent _ => none
 
 /-- `abandonedStmt` for the block `b`, each statement in the scope of the
 variables before it, up to one that control never gets past. -/
-def abandonedBlock (prog : Program) (env : TyEnv) (b : List Stmt) : Option Name :=
+def abandonedBlock (prog : Program) (env : TyEnv) (borrowed : List Name) (b : List Stmt) : Option Name :=
   match b with
   | [] => none
   | s :: rest =>
-    abandonedStmt prog env s <|>
-      if leavesStmt s then none else abandonedBlock prog (scopeAfter prog (slotsOf [] [] []) env s).2 rest
+    abandonedStmt prog env borrowed s <|>
+      if leavesStmt s then none else
+        let borrowed := if let .refDecl x _ := s then x :: borrowed else borrowed
+        abandonedBlock prog (scopeAfter prog (slotsOf [] [] []) env s).2 borrowed rest
 end
 
 /-- Whether `e` is a call of a method that takes the variable `x` as its
@@ -289,7 +307,7 @@ def abandonedValue (edged : Program) (fd : FunDecl) : Option Name :=
   let dying := fd.resultOut.toList.map fun p => Stmt.dropIfPresent (.var p.name)
   match checkBody edged false .flow .deaths { fd with body := openBlock edged env dying .pass fd.body } with
   | .error (.missingExplicitDestruction x) => some x
-  | _ => abandonedBlock edged env fd.body
+  | _ => abandonedBlock edged env ((fd.params.filter (·.conv != .owned)).map (·.name)) fd.body
 
 /-- The methods of the structs of `prog` that the order of its declarations
 leaves out: the defaults that a struct takes from its traits (#1333), which are

@@ -31,7 +31,9 @@ the value, by the rule of [destruction](../destruction/README.md).
 
 2. **Where a value is lost.** Mojo would destroy
    - a variable or `var` parameter after its last use, or at once when
-     nothing uses it (`a_abandon`, `a_unused`, `a_param_var_lost`);
+     nothing uses it (`a_abandon`, `a_unused`, `a_param_var_lost`), also when
+     that use returns a part of it (`v_return_part`, `v_return_part_param`; not
+     of a borrowed one: `v_return_part_borrowed`);
    - a value that no variable holds, after the operation that borrows it:
      an argument, a receiver, an operand, a condition, what `print` takes,
      or a struct of which one field is read (`a_temp_borrow`,
@@ -61,7 +63,8 @@ the value, by the rule of [destruction](../destruction/README.md).
    `n_while_true`), even a value that the function only borrows
    (`q_loop_infinite_borrowed`, `q_loop_infinite_borrowed_used`). A variable that never gets a value has none to lose
    (`a_decl_never`), nor has one that gets it on a path that also consumes
-   it (`b_decl_one_path`).
+   it (`b_decl_one_path`), nor has a `None` whose type nothing says
+   (`g_none_untyped`).
 
 4. **Inside the type.** In a method that takes `deinit self`, `self` is
    taken apart: each field dies on its own, so a field that is not

@@ -41,7 +41,8 @@ This rule explains the recorded result of every probe in this folder.
    destroys or copies an element is `violatedConstraint` (`kl_clear`,
    `kl_shrink`, `kl_copy`, `kc_opt_or_else`), and so is a `for` over the
    list or the array (`kl_for`, `kl_for_ref`, `kc_array_for`). Storing over
-   an element loses the old one (`kl_set`, `kc_array_set`); a field of it
+   an element loses the old one (`kl_set`, `kc_array_set`), and returning a part
+   of a tuple or a list loses the rest (`kc_tuple_return_part`, `kl_return_part`); a field of it
    may be stored (`kl_field_set`). A `Set` of such elements has neither `add`
    nor `clear`, and needs its end like a list (`ks_set_add`, `ks_set_clear`,
    `ks_set_lost`, `ks_set_borrowed`). An element cannot be moved out by `^`
