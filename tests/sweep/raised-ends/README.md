@@ -94,7 +94,7 @@ none.
 
 ## Status
 
-The model agrees with every probe but NNN. In `la_de_top_unread` (#1592),
+The model agrees with every probe but four. In `la_de_top_unread` (#1592),
 `var x = give(n)`, where values that only the handler needed die after `give`
 and nothing uses `x`, moves the value into `x` once more than the model does.
 Values named by a pattern die on the error's path in the opposite order of

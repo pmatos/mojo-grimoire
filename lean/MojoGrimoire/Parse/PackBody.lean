@@ -158,13 +158,11 @@ def Pack.shown (b : Pack) (e : Expr) : Expr :=
   else if b.decl.writable then b.text [] "" id else b.elem (.int 0)
 
 /-- The place `p` of the body, whose own expressions are rewritten. The index of
-an element is an `Int`, and `xs` has one getter, so indices that do not bind to
-its parameter are an error of the call. -/
+an element is an `Int`. -/
 def Pack.place (b : Pack) : Place → Place
   | .index (.var y) i => if !b.names.contains y then .index (.var y) i else match i with
     | .int k => .index (.var y) (if k < b.size then .int k else .call packIndex.name [i])
-    | .call f args => .index (.var y) (if f == indicesCall then .call packIndex.name args
-        else if isNoMatchName f then .call (misboundCallee .extra) args else .call packIndex.name [i])
+    | .call f args => .index (.var y) (if f == indicesCall then .call packIndex.name args else .call packIndex.name [i])
     | i => .index (.var y) (.call packIndex.name [i])
   | .index p i => .index (b.place p) i
   | .field p f => .field (b.place p) f

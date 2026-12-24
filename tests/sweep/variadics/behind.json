@@ -1,8 +1,6 @@
 {
   "note": "Probes of tests/sweep/variadics/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "variadics/co_a15": 1753,
-    "variadics/co_a16": 1753,
     "variadics/er_notype": 1917,
     "variadics/fv_type": 1917,
     "variadics/fv_type_named": 1917,

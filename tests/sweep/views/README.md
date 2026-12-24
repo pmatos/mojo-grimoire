@@ -230,9 +230,9 @@ copy and `M` can only move.
 
 ## Status
 
-Steps 1 to 3 of the loop are done: 908 probes here and in `view-types/`
+Steps 1 to 3 of the loop are done: 935 probes here and in `view-types/`
 are recorded at both of the suite's compiler settings, and the rule explains
-each result. The model has the rule: it agrees on 851 of them. The other 57
+each result. The model has the rule: it agrees on 872 of them. The other 63
 are in the two folders' `behind.json` under #1225. They wait for:
 
 - structs with several getters

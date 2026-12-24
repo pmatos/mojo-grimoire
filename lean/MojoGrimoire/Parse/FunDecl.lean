@@ -90,7 +90,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let ps ← params expr annotation selfTy (f == "__init__") (untyped := false) fuel true
   let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
-  let names := ps.map (·.name)
+  let names := ps.map (bareName ·.name)
   let m := (← get).paramMarkers
   let (ps, m, inBody) := match selfTy, f with
     | some _, "__init__" => receiverFirst .out m ps
