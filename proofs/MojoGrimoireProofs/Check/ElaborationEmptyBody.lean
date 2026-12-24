@@ -12,8 +12,8 @@ namespace MojoGrimoire.Check.FunctionExitPreservation
 
 open MojoGrimoire.Core MojoGrimoire.Elab
 
-theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (folds : Bool) (owner : Option (Option Name))
-    (empty : fd.body = []) (events : List InstEvent) (valid : checkBody p mode ph stage fd folds owner = .ok (none,events)) : fd.origin = none := by
+theorem good_origin (p : Program) (fd : FunDecl) (mode : Bool) (ph : Phase) (stage : Stage) (owner : Option (Option Name))
+    (empty : fd.body = []) (events : List InstEvent) (valid : checkBody p mode ph stage fd owner = .ok (none,events)) : fd.origin = none := by
   let byValue := Thunk.mk fun _ : Unit => owner.any (fun o => resolvesBefore p (o,fd.name))
   cases sig : checkSignature p fd <;> simp only [checkBody,sig,Bind.bind,Except.bind] at valid
   next err => cases valid

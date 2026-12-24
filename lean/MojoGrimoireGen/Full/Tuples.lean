@@ -1,4 +1,4 @@
-import MojoGrimoireGen.Full.Env
+import MojoGrimoireGen.Full.State
 
 /-!
 The tuples of the generator over the whole subset (#1793): the types that a

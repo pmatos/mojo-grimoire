@@ -28,7 +28,10 @@ wherever a number may stand, with literals, `String(e)`, `+`, `*`, `+=`,
 comparisons, `if s` and `not s`, its length, `upper`, `lower`, `replace`,
 `join`, `format`, padding, counts and tests of the text; lists of `Int`, of
 one more of these types and of structs and tuples of the program, with
-literals, `len`, `append`, indexing and copies; `for` loops over ranges,
+literals, `len`, `append`, indexing and copies; in half of the programs,
+their slices `xs[a:b]` (#2046), as values, arguments, `Span` variables and
+parameters and in loops, with elements read, assigned, filled and reversed
+through them, and `extend`; `for` loops over ranges,
 lists and literals, which bind an element by its name, with `var`, with
 `ref` or by a pattern, and `break` and `continue` under an `if` in every
 loop (#1866); in half of the programs, one or two types `Optional[T]`
@@ -121,6 +124,9 @@ defined:
   beside no place, where the compiler moves nothing
   ([a likely compiler bug](../conformance/compiler-bugs/issue-1753.json)); and
   an arm is `None` only where the type is written;
+- a slice has bounds within the length its list has on every path, a list is
+  changed itself only when no later statement reads a view of it, and a slice
+  with a step is taken of a list alone;
 - the arguments by keyword of a library function keep the order of its
   parameters, since the model leaves another order outside the subset where
   they have effects (`MojoGrimoireGen.Full.Keywords`);

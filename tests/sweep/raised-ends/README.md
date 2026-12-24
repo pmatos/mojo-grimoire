@@ -76,6 +76,8 @@ none.
   handler or the cleanup does with the same variable, `bd_*`.
 - `raised_parts`: assignments to a part of what a call that may raise gives,
   and two to a whole variable beside them, `pt_*`.
+- `raised_patterns`: values named by a pattern, `var v, w = …`, with uses on
+  one path only, `pattern_*`.
 - `random_raised_*`: functions made at random, with nested `try`s, loops,
   branches and `finally`s, `rn_*`. The programs were chosen for having two
   `try`s or more and at least three runs.
@@ -84,7 +86,7 @@ none.
 
 ## Status
 
-The model follows the rule, but for two gaps (`behind.json`, #1593):
+The model follows the rule, but for three gaps (`behind.json`, #1593):
 
 - Rule 7: in `u = give(…)` the old value of `u` dies before the other values
   that end there, not in its variable's place (`or_*`, `rn_*`), nor
@@ -93,6 +95,10 @@ The model follows the rule, but for two gaps (`behind.json`, #1593):
 - Rule 1: where the call that may raise is a part of a statement, as in
   `print("g", give(n).n)`, what only the error needed dies after the whole
   statement and its temporaries (`bd_*`).
+- Values named by a pattern die on the error's path in the opposite order of
+  the names, as declared variables do, but the model has the other order when
+  one is read on only one path later (`pattern_conditional`, `pattern_branch`,
+  `pattern_three`; found by generated programs).
 
 Functions made at random, 2,280 runs in all with no `else`, agree but for 69,
 and those have the same lines in another order: the first gap. So do 20 of 1,080
