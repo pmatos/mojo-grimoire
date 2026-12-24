@@ -50,15 +50,15 @@ something of its own.
 :::
 
 ```pins
-MojoGrimoire.Parse.defaultArray 8793420626815366884
+MojoGrimoire.Parse.defaultArray 11367607545699957895
 
-MojoGrimoire.Parse.TyEnv.newList 8953598470445783671
+MojoGrimoire.Parse.TyEnv.newList 17144083492379120188
 
-MojoGrimoire.Parse.arrayKeywords 14005794219305241800
+MojoGrimoire.Parse.arrayKeywords 14202878205634616572
 
-MojoGrimoire.Parse.filledArray 16452021696528793040
+MojoGrimoire.Parse.filledArray 4896424817387315946
 
-MojoGrimoire.Parse.bindNewList 16573575179141668755
+MojoGrimoire.Parse.bindNewList 16206513005342630377
 
 MojoGrimoire.Parse.hasDefault 9371755480997484217
 ```
