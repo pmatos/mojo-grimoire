@@ -18,7 +18,6 @@ variable {prog : Program} {fd : FunDecl} {s last : State} {c : Expr} {yes no bod
 theorem checkCond_eq (prog : Program) (c : Expr) :
     checkCond prog c = (do
       let t ← checkExpr prog c
-      if c matches .unary .truth _ then rejectFolded
       expect .bool t) := rfl
 
 /-- No additional bindings means no local cleanup at scope exit. -/
