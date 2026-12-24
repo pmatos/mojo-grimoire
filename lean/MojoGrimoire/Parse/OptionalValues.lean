@@ -61,6 +61,15 @@ def optionalConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × 
   | [r] => if (materialized r.1 r.2).isSome then some (bareOptional r) else none
   | _ => none
 
+/-- The call `Atomic(x)` in a program that imports the type: it holds a value
+of the type that `x` has on its own (#1906). -/
+def atomicConversion (prog : Program) (f : Name) (args : Thunk (List (Expr × Option Ty))) :
+    Option (Expr × Option Ty) := do
+  guard (f == "Atomic" && prog.imported.contains f)
+  let [(e, t)] := args.get | none
+  let s := appliedName f [Print.tyText (← materialized e t)]
+  pure (.call s [e], some (.struct s))
+
 /-- The test whether the optional value `r` is empty, or full when `full`
 holds: what `__bool__` gives, or its opposite. -/
 def emptyTest (prog : Program) (full : Bool) (r : Expr × Option Ty) : Option (Expr × Option Ty) := do
@@ -87,10 +96,18 @@ def noneTest (prog : Program) (full either : Bool) (a b : Expr × Option Ty) :
   else if either && isNone a then emptyTest prog full b
   else none
 
+/-- The method of a shared owner that tells whether another one owns the same
+value (#1822). No program can write its name. -/
+def sameValue : Name := "$is"
+
 /-- `a is b`, or `a is not b` when `full` holds, on the inferred operands.
-An optional value has the operator, and only `None` fits it. -/
+An optional value has the operator, and only `None` fits it. Two shared owners
+have it, which tells whether they own the same value. -/
 def identity (prog : Program) (full : Bool) (a b : Expr × Option Ty) : Expr × Option Ty :=
   if let some r := noneTest prog full false a b then r
+  else if let some (s, _) := declaredMethod prog a.2 sameValue then
+    let same := .call (methodCallee s sameValue) [borrowedTransfer a.1, borrowedTransfer b.1]
+    (if full then .unary .not same else same, some .bool)
   else if (a.2.bind (heldTy? prog)).isSome then (.call isCall [b.1], some .bool)
   else (.call isNotCall [], some .bool)
 

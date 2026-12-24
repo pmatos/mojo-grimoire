@@ -140,8 +140,4 @@ def Expr.lambda? : Expr → Option (NestedHead × Expr)
   | .call "$lambda" (body :: es) => (NestedHead.ofExprs? es).map (·, body)
   | _ => none
 
-/-- The name of the trait of the values that a call takes as the function type
-`t` says. -/
-def isFunctionTrait (k : Name) : Bool := k.startsWith "def("
-
 end MojoGrimoire.Core

@@ -50,6 +50,11 @@ the error of its type. The name of a type of the prelude, such as `Int` or
 `NoneType`, names that type there too.
 :::
 
+:::readable MojoGrimoire.Comptime.traitMethodMarkers
+*Rule: markers in a trait.* The markers `/` and `*` of a trait's method hold for a
+call through a type parameter that has the trait.
+:::
+
 ```pins
 MojoGrimoire.Comptime.Reader 5288690669486932734
 
@@ -80,4 +85,6 @@ MojoGrimoire.Comptime.typeOf 12589794044818846812
 MojoGrimoire.Comptime.preludeType? 9585822423802630004
 
 MojoGrimoire.Comptime.dynamicError 12617692517360173433
+
+MojoGrimoire.Comptime.traitMethodMarkers 15020463230487789387
 ```

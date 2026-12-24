@@ -18,11 +18,13 @@ def isOpenMethod (m : Name) : M Bool := do
   pure (p.signatures.any (ends ·.1) || p.generics.any (ends ·.1))
 
 /-- The struct of the program, as written, that the value of `p` is one of, when a call of
-it runs a method that the struct declares. -/
+it runs a method that the struct declares. A closure is none: its call passes
+the variables that it refers to as well (`callValueAt`). -/
 def calledStruct? (r : Reader) (sc : Scope) (p : Place) : M (Option StructDecl) := do
   if let some m ← r.known sc p then
     if !(m matches .dynamic) then return none
   let some (.struct s) ← typeOf sc (.place (← r.place sc p)) | return none
+  if ((← get).closures.lookup s).isSome then return none
   let some sd ← sourceStruct? ((decodeInstance s).elim s (·.1)) | return none
   pure (if sd.methods.any (baseName ·.name == "__call__") then some sd else none)
 

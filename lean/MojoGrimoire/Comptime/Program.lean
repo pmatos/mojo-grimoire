@@ -59,6 +59,7 @@ def reached (r : Reader) : M Program := do
     { structs := (source.structs.filter (·.trait)).map plainTrait, funs := [], mark := source.mark
       modules := source.modules, imported := source.imported, cases := source.cases } }
   requestPlain r "main"
+  modify fun st => { st with out := { st.out with markers := traitMethodMarkers source } }
   drain r 1000000
   for (w, _) in exports source do requestExported r w
   drain r 1000000
@@ -150,6 +151,7 @@ computed, or gives type parameters to a method (`givesMethodTypes`). -/
 def usesComptime (p : Program) : Bool :=
   -- A question about the build has an answer at compile time (#1947).
   if p.imported.any (buildFunctions ++ machineFunctions).contains then true else
+  if p.structs.any isLibraryDType then true else
   let isTrait (k : Name) := preludeTraits.contains k || p.structs.any fun sd => sd.trait && sd.name == k
   !p.constants.isEmpty || takesSome p || givesMethodTypes p || !p.signatures.isEmpty || p.defaults.any (computedDefault p) || p.generics.any fun (key, tps) =>
     isStaticMethod p key || tps.any fun (_, bs) => bs.isEmpty || !bs.all isTrait

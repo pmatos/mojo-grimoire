@@ -15,7 +15,8 @@ open MojoSpecSite
 with parameters in brackets, `f(x)` is the method call `f.__call__(x)`, whose
 arguments give the parameters. `f[3](x)` is `f.__call__[3](x)` when the struct
 has no `__getitem__`. When it has one, `f[3]` is that subscript, and its value
-is called.
+is called. A closure is called by its own rule, which passes the variables that it
+refers to.
 :::
 
 ```pins

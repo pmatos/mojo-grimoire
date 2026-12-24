@@ -47,6 +47,18 @@ literal that `insert` puts in a vector stays a literal. A method without an
 argument that it needs is `arityMismatch`.
 :::
 
+:::readable MojoGrimoire.Parse.pointerLanes
+*Rule: vectors in memory.* For a pointer `p` to a number,
+`p.unsafe_load[width=4]()` reads a vector of four lanes and
+`p.unsafe_store[width=4](v)` writes one. A store takes the width from its value
+when it is not given, and one number fills all the lanes. With two
+arguments, or one for a load, the first is an offset, as for `unsafe_offset`.
+An `alignment` changes nothing. A pointer to anything else than a number, even to a
+`Bool`, has neither method, and a value of another width or type does not fit:
+`noMatchingMethod`. The parameters `volatile`, `invariant` and `non_temporal`
+are outside the subset.
+:::
+
 :::readable MojoGrimoire.Parse.vectorFunction
 *Rule: functions of the prelude on vectors.* `len` gives the number of lanes.
 `min`, `max`, `abs`, `round`, `divmod`, `pow`, `any` and `all` take a vector as
@@ -72,6 +84,8 @@ the program declares hides the one of its name.
 :::
 
 ```pins
+MojoGrimoire.Parse.pointerLanes 941077819358263772
+
 
 MojoGrimoire.Parse.Operand 3802302213847027960
 

@@ -284,9 +284,10 @@ def lacksWithin (prog : Program) (k : Name) : Nat → Ty → Bool
   | _, _ => false
 
 /-- Whether a value of the type `t` lacks the trait `k` for a type parameter
-in it (`lacksWithin`). -/
+in it (`lacksWithin`), or `Deinitable` for memory of the program's own
+(`givenAway`, #1822). -/
 def lacksBound (prog : Program) (t : Ty) (k : Name) : Bool :=
-  lacksWithin prog k (Print.tyText t).length t
+  k == "Deinitable" && givenAway t || lacksWithin prog k (Print.tyText t).length t
 
 /-- The type parameters `arch`, bound as `binds`, with those that the
 parameter type `p` holds and `binds` lacks bound as the type `u` of an

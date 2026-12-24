@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.State.sizeValue MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
+:::readable MojoGrimoire.Comptime.Found MojoGrimoire.Comptime.Found.add MojoGrimoire.Comptime.paramName MojoGrimoire.Comptime.mentions MojoGrimoire.Comptime.matchTy MojoGrimoire.Comptime.matchAll MojoGrimoire.Comptime.matchArg MojoGrimoire.Comptime.inferFrom
 *Rule: inference.* What the brackets of a call leave open comes from the
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
@@ -19,7 +19,9 @@ Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides.
 
 `SIMD[DType.t, W]` beside a vector or a number gives `W` its number of lanes when
-the lanes have the type `t` and `W` is declared with the type `SIMDLength`. A
+the lanes have the type `t` and `W` is declared with the type `SIMDLength`.
+`Scalar[dt]` or `SIMD[dt, W]` beside a number or a vector gives `dt` the type of its
+lanes: an `Int` gives `DType.int` and a literal such as `2.5` gives `DType.float64`. A
 parameter of the type `Int` learns nothing there. A number of lanes that is still
 open after its argument is a type mismatch, even when a later argument would
 tell it.
@@ -51,6 +53,12 @@ by place or by name, as in any other call, before anything is inferred from
 their types.
 :::
 
+:::readable MojoGrimoire.Comptime.libraryName
+*Rule: brackets of a library method.* A constant in the brackets after a method
+of the library stands for its value: with `comptime K = 2`, `v.slice[K]()` is
+`v.slice[2]()`.
+:::
+
 :::readable MojoGrimoire.Comptime.paramTy MojoGrimoire.Comptime.boundsOf MojoGrimoire.Comptime.checkBounds MojoGrimoire.Comptime.argumentFor
 *Rule: values of parameters.* A parameter whose `:` is followed by traits
 takes a type that has each of them, and any other type is `typeMismatch`. So is
@@ -72,19 +80,23 @@ claim that does not hold is `violatedConstraint`.
 :::
 
 ```pins
+MojoGrimoire.Comptime.libraryName 12153364278985541004
+
+MojoGrimoire.Comptime.literalText? 6004532326584160982
+
+MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
+
 MojoGrimoire.Comptime.Found 2552256058076135932
 
 MojoGrimoire.Comptime.Found.add 7975054571568858716
 
 MojoGrimoire.Comptime.paramName 3362934714494985796
 
-MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
-
-MojoGrimoire.Comptime.matchTy 1616048470721385124
+MojoGrimoire.Comptime.matchTy 13532879577245647349
 
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 
-MojoGrimoire.Comptime.matchArg 11564582620652839639
+MojoGrimoire.Comptime.matchArg 16628884705901815354
 
 MojoGrimoire.Comptime.inferFrom 5345165052309885421
 
@@ -94,21 +106,17 @@ MojoGrimoire.Comptime.filledBy 1093884363962649163
 
 MojoGrimoire.Comptime.misfit 15505489429590470649
 
-MojoGrimoire.Comptime.paramTy 2603377846115441224
+MojoGrimoire.Comptime.paramTy 11225805325053522373
 
-MojoGrimoire.Comptime.boundsOf 4910175933938048065
+MojoGrimoire.Comptime.boundsOf 4054138674746791987
 
-MojoGrimoire.Comptime.checkBounds 10200488990265247920
+MojoGrimoire.Comptime.checkBounds 17897476031755624107
 
-MojoGrimoire.Comptime.argumentFor 8345487979063168822
+MojoGrimoire.Comptime.argumentFor 12871596043972022513
 
-MojoGrimoire.Comptime.bindParams 12213079212522541228
+MojoGrimoire.Comptime.bindParams 16691438815677910795
 
 MojoGrimoire.Comptime.mentions 11130917762983592811
-
-MojoGrimoire.Comptime.typeOrTraits? 9983379785819825495
-
-MojoGrimoire.Comptime.literalText? 6004532326584160982
 
 MojoGrimoire.Comptime.inferDefaults 4315915758876733906
 ```

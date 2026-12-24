@@ -47,7 +47,7 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
 #guard (IntRange.mk wide.stop (-1) wide.start).get? 1 == none
 
 private def runEmpty {α : Type} (action : EvalM α) : Except Signal α :=
-  (action.run ⟨#[], #[], 0, Thunk.mk fun _ => [], none, [], none⟩).1
+  (action.run ⟨#[], #[], 0, Thunk.mk fun _ => [], none, [], none, {}⟩).1
 
 private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
   runEmpty (rangeList fuel r)

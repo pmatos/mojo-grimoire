@@ -81,8 +81,10 @@ def Ready.rounds (fd : FunDecl) : Nat → Ready → FunDecl × Ready
 
 /-- What inference makes of the function `fd`, as parsed, among the
 declarations of `r`, and these with the declarations that it needs, for the
-next function. -/
+next function. What its calls that never return use is written out at the end,
+as in the whole program (`withNever`). -/
 def Ready.infer (r : Ready) (fd : FunDecl) : FunDecl × Ready :=
-  Ready.rounds (FunDecl.withTuples r.base (loweredFun r.raw fd)) roundLimit r
+  let (q, r) := Ready.rounds (FunDecl.withTuples r.base (FunDecl.typesOf r.base (loweredFun r.raw fd))) roundLimit r
+  (if r.named.structs.any (·.name == neverName) then neverFun r.named q else q, r)
 
 end MojoGrimoire.Parse

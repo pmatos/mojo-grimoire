@@ -36,11 +36,26 @@ that the getter gives, so `s[s[1]] = [2]` stores the integer 2. The elements of
 a literal run in their turn.
 :::
 
-:::readable MojoGrimoire.Parse.readAgain MojoGrimoire.Parse.indexAgain
+:::readable MojoGrimoire.Parse.BodyScope.elementsRead
+*Rule: the elements of a literal of an expected type.* When a type is expected
+of a literal, as in `var v: List[T] = [s[i].t, r[j]]`, a whole subscript `r[j]`
+is a value: its getter is called at its turn among the calls. After that the
+places are copied and the getters of the fields are called, and then the fields
+are read, so here the getter of `r` comes before that of `s`. In
+`var v = [s[i].t, r[j]]`, and in a literal that is an argument, no type is
+expected, and the getters are called from left to right.
+:::
+
+:::readable MojoGrimoire.Parse.TyEnv.readAgain MojoGrimoire.Parse.TyEnv.indexAgain MojoGrimoire.Parse.TyEnv.takesIndex
 *Rule: an index is read for each call.* The calls in an index run once. What the
 index then names is read by each call of a getter or a setter that it is for,
 so in `s[r[j].n].f = v` the getter of `r` is called twice. In `s[r[j]] = v` only
-the setter reads the index, once.
+the setter reads the index, once, and so does the setter of a part with its last
+index, as in `s[i][r[j]] = v`. A getter that takes its index into a `var`
+parameter takes a value that was made for it, so `s[T(1)].f = v` is
+`uninitializedUse`: nothing is left for the setter. A variable as the index is
+copied for each call instead, as in `s[x].f = v`, and a value passed in
+registers, such as an integer, stays.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.augmentPart
@@ -66,19 +81,23 @@ MojoGrimoire.Parse.TyEnv.takenTy 11945359695724970363
 
 MojoGrimoire.Parse.BodyScope.storePart 365801383310792931
 
-MojoGrimoire.Parse.BodyScope.assignPart 3157437553382749685
+MojoGrimoire.Parse.BodyScope.assignPart 2555255746820084559
 
 MojoGrimoire.Parse.BodyScope.storedValue 2331539238399616289
 
 MojoGrimoire.Parse.BodyScope.valueNow 10769227737150925599
 
-MojoGrimoire.Parse.readAgain 8936795188030784896
+MojoGrimoire.Parse.TyEnv.readAgain 2199651908519541303
 
-MojoGrimoire.Parse.indexAgain 14360885184839563638
+MojoGrimoire.Parse.TyEnv.indexAgain 14230932359195911551
 
-MojoGrimoire.Parse.BodyScope.augmentPart 6949526853450097854
+MojoGrimoire.Parse.TyEnv.takesIndex 16686434241803366112
 
-MojoGrimoire.Parse.BodyScope.callChanging 5118434632728039340
+MojoGrimoire.Parse.BodyScope.elementsRead 4106721128365804812
+
+MojoGrimoire.Parse.BodyScope.augmentPart 7172555826967201045
+
+MojoGrimoire.Parse.BodyScope.callChanging 2106986815868875476
 
 MojoGrimoire.Parse.BodyScope.readFirst 2255712049013558852
 

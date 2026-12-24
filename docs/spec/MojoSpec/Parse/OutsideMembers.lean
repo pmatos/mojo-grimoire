@@ -16,7 +16,7 @@ no error: a name that the type lacks is.
 :::readable MojoGrimoire.Parse.unmodelledListMembers
 *Definition: unavailable list members.* The members of `List` whose
 types are not specified yet are those listed: methods that take or give
-an optional value, a hasher, a writer, a pointer, an
+an optional value, a hasher, a writer, an
 allocation or a closure, and private members that use these types.
 The length field, growth, annotations and storage teardown are defined.
 A name that `List` lacks is no such member, and stays an unknown
@@ -50,13 +50,13 @@ operations on the lanes of a vector. The operators themselves are specified.
 :::readable MojoGrimoire.Parse.numberCallOutside MojoGrimoire.Parse.vectorMemberOutside
 *Definition: vectors.* A call of a number type with several values, such as
 `Int8(1, 2)`, is outside the subset. So are a member of a vector that the
-sections on vectors do not describe, such as `dtype`, and an operation whose
-result nothing fixes. So is a member written with a dot alone, `.uint32`, in the
-running program.
+sections on vectors do not describe, and an operation whose
+result nothing fixes. So is a member written with a dot alone, `.uint32`, in a
+running program that has no `DType`.
 :::
 
 ```pins
-MojoGrimoire.Parse.unmodelledListMembers 16484522015683835417
+MojoGrimoire.Parse.unmodelledListMembers 179955696167515725
 
 MojoGrimoire.Parse.compileTimeMember 9383515009974940612
 
@@ -64,7 +64,7 @@ MojoGrimoire.Parse.unmodelledNumberMembers 9089556892213023573
 
 MojoGrimoire.Parse.outsideNumberMember 13902433124534579941
 
-MojoGrimoire.Parse.numberCallOutside 12744055613279703110
+MojoGrimoire.Parse.numberCallOutside 12269250948869971670
 
 MojoGrimoire.Parse.vectorMemberOutside 13839327658246671811
 ```

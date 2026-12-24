@@ -109,7 +109,8 @@ def Number.ofInt (t : NumTy) (n : Int) : Number :=
   | .special f => .special (.ofIntLiteral f n)
 
 /-- The number of the floating-point type `t` that the float literal `x`
-becomes. No other type has one. -/
+becomes. No other type has one, but for a parameter, which may be such a
+type: no program runs with its value. -/
 def Number.ofLiteral? (t : NumTy) (x : FloatNumber) : Option Number :=
   match t with
   | .float f => some (.float (.ofLiteral f x))
@@ -117,7 +118,8 @@ def Number.ofLiteral? (t : NumTy) (x : FloatNumber) : Option Number :=
     | .finite q => .roundFour x.negative q (literal := true)
     | _ => .roundFour x.negative 0
   | .special .e8m0fnu => some (.special (.ofFloat .e8m0fnu (.ofLiteral .float32 x)))
-  | .int _ | .bool => none
+  | .int k => if k.isParam then some (.ofInt t 0) else none
+  | .bool => none
 
 /-- The number as a value of its type: a literal becomes a `Float64`. -/
 def Number.settled : Number → Number

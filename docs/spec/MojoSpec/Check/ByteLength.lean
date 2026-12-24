@@ -38,5 +38,5 @@ MojoGrimoire.Check.byteLengthName 1875626092711149052
 
 MojoGrimoire.Check.byteLengthSize 15866815264588251249
 
-MojoGrimoire.Check.sizedMethodName 15877554530128140006
+MojoGrimoire.Check.sizedMethodName 16530904881187201141
 ```

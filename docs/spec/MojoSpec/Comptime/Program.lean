@@ -22,7 +22,7 @@ type with traits as its bounds, a type parameter of a static method, an
 argument declared `Some[K]`, a statement of compile time, or a default value
 that is computed (`computedDefault`), when a call gives a method its type
 parameters in brackets, as in `a.m[Int](x)`, or when it imports a question about
-the build. Any other program stays as it is.
+the build or has a value of `DType`. Any other program stays as it is.
 :::
 
 :::readable MojoGrimoire.Comptime.openedParams MojoGrimoire.Comptime.openedDecls MojoGrimoire.Comptime.withOpened
@@ -51,7 +51,7 @@ MojoGrimoire.Comptime.reader 7597429976786301951
 
 MojoGrimoire.Comptime.readerFuel 11490941664336606221
 
-MojoGrimoire.Comptime.usesComptime 16753173068080771736
+MojoGrimoire.Comptime.usesComptime 6265819523502752581
 
 MojoGrimoire.Comptime.takesSome 9081133294777348782
 
@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.plainTrait 16035422874630850979
 
 MojoGrimoire.Comptime.withDefaults 13093609428976260506
 
-MojoGrimoire.Comptime.reached 3306884757663867223
+MojoGrimoire.Comptime.reached 17611890656123206083
 
 MojoGrimoire.Comptime.requestExported 3283160401857178151
 

@@ -1,7 +1,6 @@
 {
   "note": "Probes of tests/sweep/own-methods/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "own-methods/ca_arg_fn": 2047,
     "own-methods/ca_ref": 2047,
     "own-methods/ca_static": 2047,
     "own-methods/ca_var": 2047,

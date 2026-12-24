@@ -1,0 +1,14 @@
+{
+  "note": "The messages about closures and their capture lists, before those of diagnostics.json. See ./diagnostics.md.",
+  "patterns": [
+    {"pattern": "^reference to an unknown value: .*$", "class": "unknownVariable"},
+    {"pattern": "^(duplicate capture of '.*'|default capture convention was already specified); remove the duplicate( entry)?$", "class": "duplicate"},
+    {"pattern": "^(Cannot capture .* by mut because it could be immutable|register passible value '.*' can not be captured by 'mut'\\. Do you mean 'imm'\\?)$", "class": "immutablePlace"},
+    {"pattern": "^Cannot capture.* by move because the value is read only$", "class": "transferFromBorrowed"},
+    {"pattern": "^cannot consume indirect references to values$", "class": "transferFromElement"},
+    {"pattern": "^(Could not infer capture convention of the captured value .*|recursive references to nested functions are not supported; define '.*' at file scope)$", "class": "notCaptured"},
+    {"pattern": "^(capture lists expect references to variables|'.*' does not name a capturable value|'\\^' requires 'var' convention; .*)$", "class": "invalidCapture"},
+    {"pattern": "^lambda is not fully typed, .*$", "class": "invalidType"},
+    {"pattern": "^cannot implicitly convert lambda with captures to a thin function '.*'$", "class": "typeMismatch"}
+  ]
+}

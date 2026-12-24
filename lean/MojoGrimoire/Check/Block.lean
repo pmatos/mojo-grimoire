@@ -140,7 +140,7 @@ typed as the call. Probing a result reads no argument and records no
 change. A call that does not resolve is diagnosed at its own position by
 `indicesOf` or `typePlace`, after earlier operands. -/
 def prepareRefs (prog : Program) (s : Stmt) : CheckM Unit := do
-  leaveEdge
+  leaveEdge prog
   modify fun st => { st with changes := .empty }
   for (x, e) in s.refCalls do
     let e := if let .temp _ v := e then v else e
