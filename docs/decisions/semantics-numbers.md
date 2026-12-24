@@ -65,11 +65,10 @@ The outcome is `outside`, exit 3, as for
 A negative exponent is no such case. Every build stops with the same message,
 so it is the run-time error `negativePower`.
 
-`Allowed`, the statement of soundness, permits `negativePower`. It does not
-permit `outside`, so an evaluated `x // -1` on the least `Int` is a case that
-the proof of the scalar fragment has to settle when the proofs return
-(ADR-2026-12-13-1321). The fragment itself keeps its operators: the new ones
-are not in it.
+`Allowed`, the statement of soundness, permits `negativePower` and
+`outside`, so an evaluated `x // -1` on the least `Int` is no exception to
+it ([semantics-soundness.md](semantics-soundness.md)). The scalar fragment
+keeps its operators: the new ones are not in it.
 
 ## Ranges
 
