@@ -53,7 +53,10 @@ be unrecognized.
   does not define, such as `from std.os import getenv`
   ([#1906](https://github.com/pmatos/mojo-grimoire/issues/1906)).
 - Of values that must be destroyed by a call, a condition on `Deinitable` in a
-  struct's list of traits, and `forget_deinit`
+  struct's list of traits, and `forget_deinit`. Such a value is lost, and the
+  specification does not say so, where a function borrows it and then enters a
+  loop without end that never reads it, and in a default method of a trait when
+  the program has compile-time code
   ([#2051](https://github.com/pmatos/mojo-grimoire/issues/2051)).
 - Chained comparisons, such as `1 < 2 < 3`
   ([#1819](https://github.com/pmatos/mojo-grimoire/issues/1819)).
