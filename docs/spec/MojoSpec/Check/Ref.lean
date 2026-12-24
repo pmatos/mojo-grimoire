@@ -74,7 +74,7 @@ arguments are typed. A range among extra arguments of the built-in
 `len` still leaves the call's own error first.
 :::
 
-:::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
+:::readable MojoGrimoire.Check.registerValue MojoGrimoire.Check.locatePlace MojoGrimoire.Check.readOuterIndexBase MojoGrimoire.Check.refAccess MojoGrimoire.Check.refOfPlace MojoGrimoire.Check.noMemoryOrigin MojoGrimoire.Check.refTarget MojoGrimoire.Check.patternPart MojoGrimoire.Check.refLocated MojoGrimoire.Check.refReturn MojoGrimoire.Check.valueReturn (pin := MojoGrimoire.Check.structMisfit) (pin := MojoGrimoire.Check.checkIteration) (pin := MojoGrimoire.Check.rejectHiddenIndex) (pin := MojoGrimoire.Check.checkValueCall) (pin := MojoGrimoire.Core.calleeMethod) (pin := MojoGrimoire.Check.rejectHiddenBase)
 *Rule: what a reference names.* $`\mathsf{ref}~x = e` needs $`e` to be a
 place, which it locates: a bare or field place is not read, while a
 subscript reads the container it indexes; or a call or a method call whose
@@ -174,7 +174,7 @@ What an optional value or a dictionary holds is within the origin that names
 the value.
 :::
 ```pins
-MojoGrimoire.Check.checkIteration 16259418438977437139
+MojoGrimoire.Check.checkIteration 1360138368851402836
 
 MojoGrimoire.Check.checkRefCall 7817255323310439404
 
@@ -192,12 +192,13 @@ MojoGrimoire.Check.refOfPlace 9349383384109949717
 
 MojoGrimoire.Check.noMemoryOrigin 1715059330498898117
 
-MojoGrimoire.Check.refTarget 10993858139232691565
+MojoGrimoire.Check.patternPart 5780071376714154467
+
+MojoGrimoire.Check.refTarget 8695863726386402493
 
 MojoGrimoire.Check.refLocated 3414694558311080052
 
 MojoGrimoire.Check.refReturn 11924931323558428988
-
 
 MojoGrimoire.Check.structMisfit 6465541099249038405
 
@@ -211,12 +212,11 @@ MojoGrimoire.Check.rangeResult.isRange 14792681227269091212
 
 MojoGrimoire.Check.rejectHiddenIndex 14552154963137795440
 
-MojoGrimoire.Check.checkValueCall 17851200460654927912
+MojoGrimoire.Check.checkValueCall 4488340328112064236
 
-MojoGrimoire.Core.calleeMethod 7494290936530381237
+MojoGrimoire.Core.calleeMethod 6793433009822997282
 
 MojoGrimoire.Check.bindReference 346238585068516466
-
 
 MojoGrimoire.Check.rejectHiddenBase 16440969006883732114
 

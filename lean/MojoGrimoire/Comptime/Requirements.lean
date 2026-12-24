@@ -1,4 +1,5 @@
 import MojoGrimoire.Comptime.Conformance
+import MojoGrimoire.Comptime.Declaration
 
 /-!
 What a struct owes the traits of its head beyond plain methods (#2057): a
@@ -15,15 +16,6 @@ in the same order, each a type with the same traits or a value of the same type
 namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
-
-/-- A function or a method as written, with what its parameters in brackets
-are in the program that is checked, and its name there. -/
-structure Own where
-  source : FunDecl
-  key : Name
-  name : Name
-  sig : CtSig := {}
-  params : List (Name × Meaning) := []
 
 /-- The type that `Self` is in the trait `k`: one of which only the trait is
 known. -/
@@ -64,7 +56,7 @@ def fitsValue (r : Reader) (sc : Scope) (tr : Name) (c : CtConst) (m : Meaning) 
   | .value e _, .value g u, .value v t =>
     if (literalType? e).isSome then pure (literalType? v == literalType? g && settledTy t == settledTy u)
     else valueFits r sc (settledTy u) v t
-  | .family _, _, _ | _, .family _, _ => pure true
+  | .family .., _, _ | _, .family .., _ => pure true
   | _, _, _ => pure false
 
 /-- Whether the value `m` that a struct gives its member `own`, or that a trait
@@ -92,13 +84,15 @@ def fitsMember (r : Reader) (sc : Scope) (tr : Name) (c : CtConst) (own : Option
 
 /-- Checks the struct `sd` against the `comptime` members that the traits
 `traits` ask for: each needs a value that fits, its own or one that a single
-trait gives it. -/
+trait gives it. That two traits give it one is found where the struct stands, and
+what does not fit after the types of the program. -/
 def declaredMembers (r : Reader) (sd : StructDecl) (traits : List StructDecl) : M Unit := do
-  let source := (← get).source
+  let { source, cut, .. } ← get
   let self := Ty.struct sd.name
   let sc : Scope := { names := [("Self", .type self)], within := declScope sd.name, static := true }
   let params := (((← get).structs.lookup sd.name).map (·.2)).getD []
   let mine (k : Name) := source.constants.find? fun c => c.owner == some sd.name && (c.name.splitOn ", ").contains k
+  let mut unmet : List CheckError := []
   for tr in traits do
     for c in source.constants do
       if c.owner == some tr.name then
@@ -106,14 +100,18 @@ def declaredMembers (r : Reader) (sd : StructDecl) (traits : List StructDecl) : 
         let own := mine c.name
         let givers := traits.filter fun q => source.constants.any fun d =>
           d.owner == some q.name && d.name == c.name && d.value.isSome
-        if own.isNone && (params.lookup c.name).isNone && givers.length > 1 then
-          -- This is found with the functions, before what does not fit.
-          addError wrong
-        else match ← memberOf self c.name with
-          | none => addLate sd wrong
+        if own.isNone && (params.lookup c.name).isNone && givers.length > 1 then addError wrong
+        else if !cut then
+          match ← memberOf self c.name with
+          | none => unmet := unmet ++ [wrong]
           | some m =>
+            let around ← takeExtra
             let fits ← caught (do fitsMember r sc tr.name c own (← force r sc m)) fun _ => pure true
-            unless fits do addLate sd wrong
+            let _ ← takeExtra
+            around.forM addExtra
+            unless fits do unmet := unmet ++ [wrong]
+  declareChecks sd.name (.twice sd.name)
+  unmet.forM addError
 
 /-- The parameters in brackets of a requirement with the signature `sig`, by
 their names there, as those of the method `o`, if it has the same ones. -/
@@ -186,19 +184,18 @@ def declaredBounds (r : Reader) (decl : Name) (sig : CtSig) (named : Name → Bo
     if let k :: _ := clashing then
       if named p.name then modify fun st => { st with late := st.late ++ [⟨decl, .duplicate k⟩] }
 
-/-- Checks the names of the members of the declaration `sd`: no two members have
-one, and the traits `ts` that a trait inherits and the trait itself declare each
-with one type. The error of the second kind comes after all others. -/
+/-- Checks the names of the members of the trait `sd` against those of the traits
+`ts` that it inherits: no method has the name of a constant (`repeatedMember`
+looks at its own), and all of them declare a constant with one type. The error of
+the second kind comes after all others. -/
 def declaredNames (r : Reader) (sd : StructDecl) (ts : List StructDecl) : M Unit := do
   let source := (← get).source
   let membersOf (k : Name) := source.constants.filter (·.owner == some k)
-  let mine := membersOf sd.name
-  let methods := (sd :: if sd.trait then ts else []).flatMap (·.methods.map (·.name))
-  if sd.trait then
-    if let some fd := sd.methods.find? fun fd => ts.any fun tr => (membersOf tr.name).any (·.name == fd.name) then
-      addError (.duplicate fd.name)
-  for (c, i) in mine.zipIdx do
-    if methods.contains c.name || (mine.take i).any (·.name == c.name) then addError (.duplicate c.name)
-  if sd.trait then (← clashingMembers r (sd :: ts)).forM (addLate sd <| .duplicate ·)
+  if let some fd := sd.methods.find? fun fd => ts.any fun tr => (membersOf tr.name).any (·.name == fd.name) then
+    addError (.duplicate fd.name)
+  let methods := ts.flatMap (·.methods.map (·.name))
+  if let some c := (membersOf sd.name).find? (methods.contains ·.name) then addError (.duplicate c.name)
+  declareChecks sd.name (.twice sd.name)
+  (← clashingMembers r (sd :: ts)).forM (addLate sd <| .duplicate ·)
 
 end MojoGrimoire.Comptime

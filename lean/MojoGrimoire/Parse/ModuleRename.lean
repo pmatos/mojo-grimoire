@@ -96,7 +96,10 @@ def renameImport (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
     return (useOf line e, b)
   let form ← match readImport ts with
     | .ok form => pure form
-    | .error e => return (← instead ⟨file, e.line, .syntax, e.message⟩, b)
+    | .error e =>
+      -- An import that is not complete has its error at the end of its line.
+      let last := (← get).lineEnd
+      return (← instead ⟨file, if e.line == 0 then last else e.line, .syntax, e.message⟩, b)
   let new : List (Name × LocalBinding) := match form with
     | .modules ms => ms.map fun (m, k) => (k.getD (m.parts.headD ""), .module m k.isSome line)
     | .names m ns => ns.map fun (n, k) => (k.getD n, .name m n line)
@@ -144,11 +147,6 @@ def renameSimple (b : Block) (bs : List Block) (ts : List Token) : Walk (List To
       | _, _ => false
     if !binds then
       let renamed ← renameUses (b :: bs) ts
-      -- A module may be discarded.
-      if let [⟨.ident "_", _⟩, ⟨.sym "=", _⟩, ⟨.ident x, _⟩] := renamed then
-        let s ← get
-        if s.errors.zipIdx.any fun (e, i) => e.kind == .moduleValue && errorName s.mark i == x then
-          return ([⟨.ident "pass", line⟩], b)
       return (renamed, b)
     let ends (t : Tok) := t == .sym ":" || t == .sym "=" || (t == .sym "[")
     let (target, value) := splitOutside ends 0 [] rest
@@ -307,6 +305,7 @@ def renameLines (declared : Option (Name → Name)) (blocks : List Block) (ts : 
     match t.tok with
     | .newline | .indent _ | .dedent =>
       unless line.isEmpty do
+        modify ({ · with lineEnd := t.line })
         let ts := line.reverse
         let (ts, b, next) ← renameLine (blocks.headD { file := true }) (blocks.drop 1) (ts.length + 1) ts
         out := out ++ (match declared with

@@ -4,7 +4,6 @@
     "struct-subscripts/k_late_field_T": 1599,
     "struct-subscripts/k_late_static": 1599,
     "struct-subscripts/p_int_method": 1599,
-    "struct-subscripts/p_late_ref_bind": 1599,
     "struct-subscripts/p_ref_bump": 1599,
     "struct-subscripts/p_ref_field_store": 1599,
     "struct-subscripts/p_refset_bump": 1599,
@@ -39,6 +38,8 @@
     "struct-subscripts/wd_v_rb": 1599,
     "struct-subscripts/wd_v_rm": 1599,
     "struct-subscripts/we_y": 1599,
-    "struct-subscripts/wg_u27": 1599
+    "struct-subscripts/wg_u27": 1599,
+    "struct-subscripts/wl_ctor": 1599,
+    "struct-subscripts/wl_opt": 1599
   }
 }

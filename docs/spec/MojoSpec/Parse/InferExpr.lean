@@ -204,7 +204,7 @@ unknown attribute of the struct's name. An operator, a
 subscript read as a value and a call whose operand is a struct that
 has the method are calls of the method that `chooseBinary` and
 `declaredMethod` pick, with the type of its result: a subscript calls
-`__getitem__`, its index expected to have the type of the getter's
+the `__getitem__` that fits best (`TyEnv.getterCall`), its index expected to have the type of the getter's
 parameter; an
 operand that is a literal is inferred as an argument of the method's
 other parameter, as `inferArg` passes it (`literalArg`), so that one
@@ -281,11 +281,11 @@ MojoGrimoire.Parse.TyEnv.iterationType 6584004963328358353
 
 MojoGrimoire.Parse.TyEnv.methodResult 5696797831793574887
 
-MojoGrimoire.Parse.TyEnv.rangeRead 9345817271061159981
+MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 
 MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
-MojoGrimoire.Parse.inferPlace 15297915074962483725
+MojoGrimoire.Parse.inferPlace 7254451019818524799
 
 MojoGrimoire.Parse.inferExpr 575792163600843821
 
@@ -307,21 +307,21 @@ MojoGrimoire.Parse.TyEnv.indexResult 11534152169394748331
 
 MojoGrimoire.Parse.InferredPlace.read 18181563173730226444
 
-MojoGrimoire.Parse.TyEnv.mutableAt 11752119290717031732
+MojoGrimoire.Parse.TyEnv.mutableAt 13146614005395981679
 
-MojoGrimoire.Parse.TyEnv.mutableArgs 1805814723892870973
+MojoGrimoire.Parse.TyEnv.mutableArgs 6548061351580891904
 
 MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 
-MojoGrimoire.Parse.TyEnv.stringConversion 9303416295335783096
+MojoGrimoire.Parse.TyEnv.stringConversion 5760177712150233394
 
-MojoGrimoire.Parse.TyEnv.binary 18311487742603514727
+MojoGrimoire.Parse.TyEnv.binary 5705963541922769298
 
 MojoGrimoire.Parse.stringReceiver 18210516171381497575
 
-MojoGrimoire.Parse.getterSubscript 11985858839109925788
+MojoGrimoire.Parse.getterSubscript 15838576977470050346
 
-MojoGrimoire.Parse.inferOwn 17112482701708277250
+MojoGrimoire.Parse.inferOwn 1966793427427509022
 
 MojoGrimoire.Parse.inferBase 14921306669373274883
 ```

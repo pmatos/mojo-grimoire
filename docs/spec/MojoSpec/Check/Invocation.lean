@@ -59,7 +59,7 @@ for `None`. A variable named `None` is an ordinary argument instead. `String` gi
 Writing a value instantiates its writer (`checkWriters`), so an error in
 the instantiation of a struct's `write_to` rejects a program that prints
 the struct, and a list whose elements cannot be copied is
-`violatedConstraint`. `print` calls two C functions (`recordPrint`).
+`violatedConstraint`. `print` calls six C functions (`recordPrint`).
 :::
 
 :::readable MojoGrimoire.Check.stringIndexError MojoGrimoire.Check.checkSubscriptType MojoGrimoire.Check.rejectStringMethod (pin := MojoGrimoire.Check.sliceMisfit) (pin := MojoGrimoire.Check.operandTy.argumentTy)
@@ -97,8 +97,15 @@ for each, and `String` a string literal alone, so no form of `String` matches a
 String there. `sep` is checked before `end`, and both after the values.
 :::
 
+:::readable MojoGrimoire.Check.checkPointerAccess
+*Rule: pointers among printed values.* Two arguments of `print` or `String` that
+reach one place are `argumentExclusivity` when one of them is a pointer that can
+change it. So neither `print(p, p)` nor `print(p, a)` is valid for a pointer `p`
+that can change its target `a`.
+:::
+
 ```pins
-MojoGrimoire.Check.checkInvocation 17964860943291512082
+MojoGrimoire.Check.checkInvocation 9491644536755948401
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -110,7 +117,7 @@ MojoGrimoire.Check.printable 16385775086804750166
 
 MojoGrimoire.Check.finishPrint 6443430222214691104
 
-MojoGrimoire.Check.checkSubscriptType 10106208575976545710
+MojoGrimoire.Check.checkSubscriptType 3379370073859829010
 
 MojoGrimoire.Check.sliceMisfit 892760068177364060
 
@@ -124,16 +131,17 @@ MojoGrimoire.Check.noneValue 16719045069707091507
 
 MojoGrimoire.Check.literalResult 13567937575185194898
 
-
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
 MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 6851062190722572689
+MojoGrimoire.Check.finishText 12158624286981649117
 
-MojoGrimoire.Check.textFit 12106243445648178871
+MojoGrimoire.Check.checkPointerAccess 12698320904240562592
+
+MojoGrimoire.Check.textFit 3216286500976583278
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 ```

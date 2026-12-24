@@ -47,7 +47,7 @@ private def down : IntRange := ⟨wide.stop, wide.start, -1⟩
 #guard (IntRange.mk wide.stop (-1) wide.start).get? 1 == none
 
 private def runEmpty {α : Type} (action : EvalM α) : Except Signal α :=
-  (action.run ⟨#[], #[], 0, Thunk.mk fun _ => [], none, [], none⟩).1
+  (action.run ⟨#[], #[], 0, Thunk.mk fun _ => [], none, [], none, {}⟩).1
 
 private def materialize (fuel : Nat) (r : IntRange) : Except Signal Value :=
   runEmpty (rangeList fuel r)
@@ -105,7 +105,7 @@ private def pairedStep : EvalM (List Value) := do
   let start (r : Ref) : Ref := ⟨r.loc, [.field "start"]⟩
   let idx (r : Ref) : Ref := ⟨r.loc, [.field "idx"]⟩
   let alias := start live
-  let first ← advanceRange live
+  let first ← advanceRange { structs := [], funs := [] } live
   let available ← rangeStep env "r" false
   let second ← rangeStep env "r" true
   return [first, ← readRef alias, ← readRef (idx live), available, second,

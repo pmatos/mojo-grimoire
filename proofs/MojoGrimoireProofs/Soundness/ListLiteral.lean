@@ -15,20 +15,92 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Interp
 
 variable {prog : Program}
 
-/-- Leaving values to die later always runs to its end. -/
-theorem deferTemps (vs : List Value) (m : Machine) : RunsAs (vs.forM defer) m fun _ _ => True := by
-  induction vs generalizing m with
-  | nil => exact RunsAs.pure trivial
-  | cons v rest ih =>
-    exact RunsAs.bind (q := fun _ _ => True) (fun _ => ⟨rfl, trivial⟩) fun _ s _ => ih s
+/-- A scalar expression is the same operand where a literal would be built
+at once, since it is no literal. -/
+theorem evalOperand_standing {prog : Program} {vars : List VarState} {e : Expr} {t : Ty}
+    (typed : ScalarTyped prog vars e t) (n : Nat) (env : Env) (standing : Bool) :
+    evalOperand prog n env e standing = evalOperand prog n env e := by
+  cases n with
+  | zero => rfl
+  | succ n => cases typed <;> simp only [evalOperand, lateElem, Expr.asTransfer]
 
-/-- Leaving the temporaries of operands to die later always runs to its
-end. -/
-theorem deferOperands (os : List Operand) (m : Machine) :
-    RunsAs (os.forM fun o => (searchTemps o).forM defer) m fun _ _ => True := by
-  induction os generalizing m with
-  | nil => exact RunsAs.pure trivial
-  | cons o rest ih =>
-    exact (deferTemps _ m).bind fun _ s _ => ih s
+/-- Evaluating scalar expressions of the type `u`, from left to right,
+gives for each an operand of the type in the store the last one leaves,
+and overwrites the store for the variables. None raises, so no operand is
+left to die. -/
+theorem operandsScalar {prog : Program} {vars : List VarState} {env : Env} {fuel : Nat} {u : Ty}
+    {building : Bool} (calls : SafeCalls prog fuel) (es : List Expr) (m : Machine)
+    (frame : ScalarFrame prog m.store vars env building) (typed : ∀ e ∈ es, ScalarTyped prog vars e u) (value : ValueTy u)
+    (standing : Bool := false) :
+    RunsAs (operandsReleasing (evalOperand prog fuel env · standing) es) m
+      (fun os s => os.length = es.length ∧ (∀ o ∈ os, OperandAt s.store u o) ∧ Overwrites env m.store s.store) := by
+  have go : ∀ (es : List Expr) (made : List Operand) (m : Machine), ScalarFrame prog m.store vars env building →
+      (∀ e ∈ es, ScalarTyped prog vars e u) → (∀ o ∈ made, OperandAt m.store u o) →
+      RunsAs (operandsReleasing.go (evalOperand prog fuel env · standing) es made) m
+        (fun os s => os.length = made.length + es.length ∧ (∀ o ∈ os, OperandAt s.store u o) ∧
+          Overwrites env m.store s.store) := by
+    intro es
+    induction es with
+    | nil => exact fun made m _ _ held => RunsAs.pure ⟨by simp, by simpa using held, Overwrites.refl _ _⟩
+    | cons e rest ih =>
+      intro made m frame typed held
+      simp only [operandsReleasing.go, evalOperand_standing (typed e (.head _))]
+      refine (evalScalarTyped (typed e (.head _)) value fuel m calls frame).operand.runs.releasing.bind fun o s ⟨first, grown⟩ => ?_
+      refine (ih (o :: made) s (frame.overwrite grown) (fun x mem => typed x (.tail _ mem)) fun y mem => ?_).weaken
+        fun os s' ⟨len, all, more⟩ => ⟨by simp only [List.length_cons] at len ⊢; omega, all, grown.trans more⟩
+      rcases List.mem_cons.mp mem with rfl | mem
+      · exact first
+      · exact (held y mem).overwrite grown
+  simpa [operandsReleasing] using go es [] m frame typed (by simp)
+
+/-- Read a scalar literal from the current store in element order.
+Each element is narrowed on entering the list, and moving it there has no
+effect. -/
+theorem readScalarLiteral {u : Ty} {os : List Operand} (prog : Program) (fuel : Nat)
+    (env : Env) (ev : Evaluators) (m : Machine) (elem : u = .int ∨ u = .bool)
+    (typed : ∀ o ∈ os, OperandAt m.store u o) :
+    let v := Value.packed ((os.map (operandValue m.store)).map Value.narrow)
+    ReadOnly (literalValue (moved prog fuel ev) (loadOperand prog fuel env) os) m v ∧ LocalValue (.list u) v := by
+  have scalar : ∀ w ∈ os.map (operandValue m.store), ScalarValue u w := fun w mem => by
+    obtain ⟨o, ho, rfl⟩ := List.mem_map.mp mem
+    exact (typed o ho).value elem
+  have read := loadFirst_read Operand.literalRank (fun o => do
+      let v ← loadOperand prog fuel env o
+      if o matches .moved _ true then moved prog fuel ev v else pure v) (operandValue m.store) os
+    m (fun o mem => ((typed o mem).loadExact prog fuel env).bind (by
+      have pick : ∀ b : Bool, ReadOnly
+          (if b = true then moved prog fuel ev (operandValue m.store o) else pure (operandValue m.store o)) m
+          (operandValue m.store o)
+        | false => ReadOnly.pure _ m
+        | true => movedScalar ((typed o mem).value elem) prog fuel ev m
+      exact pick _)) (fun o _ => by
+      unfold Operand.literalRank
+      split <;> simp)
+  have moves := ReadOnly.mapM (fun v : Value => moved prog fuel ev v.narrow) Value.narrow m
+    (os.map (operandValue m.store)) fun w mem => movedScalar (scalar w mem).narrow prog fuel ev m
+  refine ⟨read.bind (moves.bind (ReadOnly.pure _ _)), .list elem (Storage.Counted.ofList _) fun w mem => ?_⟩
+  rw [Storage.toList_ofList] at mem
+  obtain ⟨w1, hw1, rfl⟩ := List.mem_map.mp mem
+  obtain ⟨w0, hw0, rfl⟩ := List.mem_map.mp hw1
+  exact (scalar w0 hw0).narrow.narrow
+
+/-- A list literal of scalar elements of the type `u` gives a list of
+scalars of the type, and overwrites the store for the variables. -/
+theorem evalListLiteral {prog : Program} {vars : List VarState} {env : Env} {m : Machine} {u : Ty}
+    {es : List Expr} {fuel : Nat} (frame : ScalarFrame prog m.store vars env) (elem : u = .int ∨ u = .bool)
+    (typed : ∀ e ∈ es, ScalarTyped prog vars e u) (calls : SafeCalls prog fuel)
+    (standing : Bool := false) :
+    Executes (evalExpr prog fuel env (.list (.list u) es) standing) m
+      (fun v store => LocalValue (.list u) v ∧ Overwrites env m.store store) := by
+  cases fuel with
+  | zero => exact Executes.out _ _
+  | succ n =>
+    simp only [evalExpr]
+    apply RunsAs.executes
+    apply RunsAs.nested 1
+    refine (operandsScalar (calls.mono (Nat.le_succ n)) es m frame typed
+      (by rcases elem with h | h <;> simp [ValueTy, h]) _).bind fun os s ⟨_, all, grown⟩ => ?_
+    obtain ⟨read, value⟩ := readScalarLiteral prog n env (evaluators prog n env) s elem all
+    exact read.runs.weaken fun _ _ ⟨eq, same⟩ => by subst_vars; exact ⟨value, grown⟩
 
 end MojoGrimoire.Soundness

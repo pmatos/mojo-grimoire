@@ -36,10 +36,12 @@ def offeredDefaults (p : Program) (sd : StructDecl) : List Default :=
   (conformedTraits p sd).flatMap fun tr => tr.methods.zipIdx.filterMap fun (fd, k) =>
     let own := FunDecl.renameStruct tr.name sd.name fd
     let sig := (signature? p (methodKey tr k)).getD {}
-    let has := sd.methods.zipIdx.any fun (gd, j) =>
+    let inits := (sd.earlierInits ++ sd.init.toList).map (·.params) ++ if sd.fieldwiseInit then [⟨.out, "self", .struct sd.name⟩ :: sd.fields.map fun (f, t) => ⟨.owned, f, t⟩] else []
+    let has := fd.name == "__init__" && (inits.any fun ps => sameCall p sd own { own with params := ps } {} {}) ||
+      sd.methods.zipIdx.any fun (gd, j) =>
       sameCall p sd own gd sig ((signature? p (methodKey sd j)).getD {}) &&
         tr.statics.contains fd.name == sd.statics.contains gd.name
-    if tr.requires fd || fd.name == "__init__" || has then none else
+    if tr.requires fd || has then none else
       let key := overloadName fd.name ((tr.methods.take k).countP (·.name == fd.name))
       some { trait := tr, source := fd, sig, key := tr.name ++ "." ++ key }
 
@@ -63,6 +65,15 @@ def doubleDefaults (sd : StructDecl) : M (List CheckError) := do
       Default.clash p sd d e && result d == result e).map
     fun (d, _) => .traitConformance sd.name d.trait.name
 
+/-- The program `p` and the declaration `sd` with the initializer `d` of a trait,
+last among those that `sd` declares. -/
+def takingInit (p : Program) (sd : StructDecl) (d : Default) : Program × StructDecl :=
+  let n := (sd.earlierInits ++ sd.init.toList).length
+  ({ p with signatures := if d.sig == {} then p.signatures else p.signatures ++ [(signatureKey (some sd.name) "__init__" n, d.sig)] },
+    { sd with
+      replacedInits := sd.replacedInits ++ sd.init.toList, init := some (FunDecl.renameStruct d.trait.name sd.name d.source)
+      implicitInits := sd.implicitInits.map fun k => if k ≥ n then k + 1 else k })
+
 /-- The program `p` where each struct has the default methods of its traits
 (`offeredDefaults`), with their default values, markers and decorators. When
 `stubs` holds, their bodies are left out, since those are checked where the
@@ -71,10 +82,14 @@ def withDefaults (p : Program) (stubs : Bool) : Program :=
   p.structs.foldl (init := { p with structs := [] }) fun q sd =>
     if sd.trait then { q with structs := q.structs ++ [sd] } else
     let ms := (offeredDefaults p sd).foldl (init := []) fun acc d => if acc.any (Default.clash p sd d) then acc else acc ++ [d]
-    let sd := { sd with copying := inheritedCopying sd (conformedTraits p sd) }
+    let ts := conformedTraits p sd
+    let sd := { sd with copying := inheritedCopying sd ts, registerPassable := inheritsTrivial sd ts }
     let (q, sd) := ms.foldl (init := (q, sd)) fun (q, sd) d =>
-      let own := s!"{sd.name}.{overloadName d.source.name (sd.methods.countP (·.name == d.source.name))}"
-      let (q, sd) := takingMethods q sd [(d.trait, if stubs then { d.source with body := stubBody } else d.source, d.sig)]
+      let isInit := d.source.name == "__init__"
+      let before := if isInit then (sd.earlierInits ++ sd.init.toList).length else sd.methods.countP (·.name == d.source.name)
+      let own := s!"{sd.name}.{overloadName d.source.name before}"
+      let d := if stubs then { d with source := { d.source with body := stubBody } } else d
+      let (q, sd) := if isInit then takingInit q sd d else takingMethods q sd [(d.trait, d.source, d.sig)]
       let copied {α : Type} (xs : List (Name × α)) : List (Name × α) := xs ++ ((xs.lookup d.key).map (own, ·)).toList
       ({ q with defaults := copied q.defaults, markers := copied q.markers, decorators := copied q.decorators }, sd)
     { q with structs := q.structs ++ [sd] }

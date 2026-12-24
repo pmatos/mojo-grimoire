@@ -89,47 +89,6 @@ theorem choose_read (p : Program) (s lowered mid : State) (q : Place) (ty : Ty)
     rw [StateT.run_bind,quiet_init w q lowered silent]
     rfl
 
-theorem read_readonly (p : Program) (q : Place) : ReadOnly (readPlace p q) := by
-  unfold readPlace
-  apply (type_readonly p q).bind; intro t
-  apply (readonly_lookup _).bind; intro v
-  cases v.access with
-  | alias os mutable sub tmp =>
-    apply Preserves.get.bind; intro st
-    split
-    all_goals try (apply (throw_readonly _ _).bind; intro)
-    all_goals
-      apply Preserves.bind _ (fun _ => Preserves.pure t)
-      apply Preserves.loop; intro o _ _
-      apply (readonly_lookup _).bind; intro w
-      exact (init_readonly w o).bind (fun _ => Preserves.pure _)
-  | _ => exact (init_readonly _ _).bind fun _ => Preserves.pure _
-
-/-- Locating a place as a reference target changes nothing: it types the
-place, finds its variable, and rejects an invalidated reference, but reads
-no value and requires nothing initialized. -/
-theorem locate_readonly (p : Program) (q : Place) : ReadOnly (locatePlace p q) := by
-  unfold locatePlace
-  apply (type_readonly p q).bind; intro t
-  apply (readonly_lookup _).bind; intro v
-  cases v.access with
-  | alias os mutable sub tmp =>
-    apply Preserves.get.bind; intro st
-    split
-    · apply (throw_readonly _ _).bind; intro
-      exact Preserves.pure t
-    · exact Preserves.pure t
-  | _ => exact Preserves.pure t
-
-theorem copy_policy (p : Program) (t : Ty) (s lowered mid : State) (policy : lowered.copyChecks = s.copyChecks)
-    (ok : (requireImplicitCopy p t).run s = .ok ((),mid)) :
-    (requireImplicitCopy p t).run lowered = .ok ((),lowered) := by
-  simp [requireImplicitCopy,policy] at ok ⊢
-  split at ok
-  · contradiction
-  · rename_i h
-    rw [ite_eq_right h]; rfl
-
 theorem use_place (p : Program) (s lowered mid : State) (q : Place) (t : Ty) (asRef : Bool)
     (scope : Extends s lowered) (silent : Silent lowered) (policy : lowered.copyChecks = s.copyChecks)
     (source : (usePlace p asRef q).run s = .ok (t,mid)) : (usePlace p asRef q).run lowered = .ok (t,lowered) := by

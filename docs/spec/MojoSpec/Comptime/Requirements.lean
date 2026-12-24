@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.Own MojoGrimoire.Comptime.selfOf MojoGrimoire.Comptime.boundSet
+:::readable MojoGrimoire.Comptime.selfOf MojoGrimoire.Comptime.boundSet
 *Definition: equal bounds.* Two bounds are the same when they name the same
 traits, with those that these inherit. Their order and a name for a combination
 do not matter.
@@ -41,13 +41,10 @@ different types, they clash: `duplicate`. A literal is a type of its own here,
 so `comptime k: Int` and `comptime k = 5` clash. Two bounds never do. The error
 is one of a trait that inherits both, or that declares the member again, of a
 struct with a type parameter that has both, and of a function with such a
-parameter that something names. It comes after all other errors. Two members of
-one declaration may not have one name either: `duplicate`.
+parameter that something names. It comes after all other errors.
 :::
 
 ```pins
-MojoGrimoire.Comptime.Own 16539944587856765676
-
 MojoGrimoire.Comptime.selfOf 17448611218911319212
 
 MojoGrimoire.Comptime.boundSet 2750999929131553580

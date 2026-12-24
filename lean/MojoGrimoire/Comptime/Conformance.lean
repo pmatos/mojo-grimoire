@@ -13,9 +13,6 @@ namespace MojoGrimoire.Comptime
 
 open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 
-/-- Adds the error `e` to what checks the current declaration. -/
-def addError (e : CheckError) : M Unit := do addExtra (← errorStmt e)
-
 /-- What is known of the condition `c` in the head of the struct `sd`, where the
 parameters are unknown values (`told`). -/
 def conditionHolds (r : Reader) (sd : StructDecl) (c : Expr) : M (Option Bool × Claim × Expr) := do
@@ -33,18 +30,27 @@ def destroyed (prog : Program) : Ty → Bool
 
 /-- The traits that the struct `sd` conforms to, those with a condition that may
 hold included. -/
-def possibleTraits (r : Reader) (sd : StructDecl) : M (List StructDecl) := do
+def possibleTraits (r : Reader) (sd : StructDecl) : M (List Name × List StructDecl) := do
   let source := (← get).source
   let mut given : List Name := []
   for (k, c) in conditionsOf source sd do
     if (← conditionHolds r sd c).1 != some false then given := given ++ [k]
-  pure (conformedTraits source { sd with conformances := sd.conformances ++ given })
+  let names := sd.conformances ++ given
+  pure (boundNames source (source.structs.length + 1) names, conformedTraits source { sd with conformances := names })
+
+/-- Checks the struct `sd` against those of `iterationTraits` that are among its
+traits `names`: each needs its constant and its method. -/
+def declaredIteration (sd : StructDecl) (names : List Name) : M Unit := do
+  let source := (← get).source
+  for (k, constant, method) in iterationTraits do
+    if names.contains k && !(source.constants.any (fun c => c.owner == some sd.name && c.name == constant) &&
+        sd.methods.any (baseName ·.name == method)) then
+      addError (.traitConformance sd.name k)
 
 /-- Checks that each field of the struct `sd` has a type whose values can be
 destroyed. -/
 def declaredFields (r : Reader) (sd : StructDecl) : M Unit := do
-  let source := (← get).source
-  let out := (← get).out
+  let { source, out, .. } ← get
   let some made := findStruct out sd.name | return
   let fields := made.fields.filter (!destroyed out ·.2)
   -- One that ends only under a condition has fields that end where it holds.

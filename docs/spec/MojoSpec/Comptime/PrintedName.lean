@@ -16,7 +16,7 @@ open MojoSpecSite
 braces with the character of code zero at its end, followed by its number of
 bytes. A value of a struct is its fields in braces, in the order of their
 declarations, `{1 : SIMD[DType.int, 1], True}`, and a tuple is its elements in two
-pairs of braces. No other value has a text here.
+pairs of braces. A `DType` is `DType.int8`. No other value has a text here.
 :::
 
 :::readable MojoGrimoire.Comptime.printedName MojoGrimoire.Comptime.libraryTypeText MojoGrimoire.Comptime.writesNoName
@@ -36,7 +36,7 @@ variable, by what it holds (`traitParts`).
 
 ```pins
 
-MojoGrimoire.Comptime.valueText 4452541702436124454
+MojoGrimoire.Comptime.valueText 8498185033785839905
 
 MojoGrimoire.Comptime.printedName 13469802899791905555
 
@@ -47,4 +47,5 @@ MojoGrimoire.Comptime.writesNoName 469397283117725036
 MojoGrimoire.Comptime.withLibraryTypes 14993769590102050849
 
 MojoGrimoire.Comptime.meetsBound 7003398108129392771
+
 ```

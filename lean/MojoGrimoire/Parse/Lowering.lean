@@ -86,19 +86,6 @@ def BodyScope.giveArm (sc : BodyScope) (put : Expr → LowerM Unit) (target : Op
     sc.emit (.decl h t (some e))
     put (.transfer (.var h))
 
-/-- What the hidden variable of a comprehension of the type `t` starts as: the
-value that the type makes without an argument. A type that has none has no
-`append` either. -/
-def emptyValue : Ty → Option Expr
-  | .list u => some (.list (.list u) [])
-  | .struct s => some (.call s [])
-  | _ => none
-
-/-- Whether a value of the type `t` has a method `append` that takes one
-value. -/
-def appends (prog : Program) (t : Ty) : Bool :=
-  t matches .list _ || (methodSig prog t "append" 1) matches .ok _
-
 /-- What `m` gives, with nothing that it adds kept. -/
 def dryRun {α : Type} (m : LowerM α) : LowerM α := do
   let before ← get
@@ -157,8 +144,8 @@ one that no setter writes, whose index runs no call. -/
 def storesDirectly (prog : Program) (env : TyEnv) : Place → Bool
   | .var _ => true
   | .field p _ => storesDirectly prog env p
-  | .index p i => storesDirectly prog env p && !lateBase prog env p &&
-      (declaredMethod prog (env.placeTy prog p) "__getitem__").isNone &&
+  | .index p i => storesDirectly prog env p && !lateBase prog env p (getterOf i) &&
+      (declaredMethod prog (env.placeTy prog p) (getterOf i)).isNone &&
       !exprRunsCall (inferExpr prog env .unknown i).1
   | .deref _ e => env.refResult prog (inferExpr prog env .unknown e).1
   | _ => false

@@ -55,6 +55,45 @@ theorem drop_new {x : Name} : (new : List Name) → (vars : List VarState) → (
     simp only [List.length_cons, List.drop_succ_cons, List.find?_cons, other]
     exact dropped
 
+theorem endScope_vars (prog : Program) (n : Nat) (s out : State) (a : Unit)
+    (run : (endScope prog n).run s = .ok (a, out)) : out.vars = s.vars.drop (s.vars.length - n) := by
+  unfold endScope at run
+  obtain ⟨_, _, got, run⟩ := bind_success run
+  cases got
+  dsimp only at run
+  split at run
+  · obtain ⟨_, mid, ends, run⟩ := bind_success run
+    have same : mid = s := by
+      refine (?ended : ReadOnly _) _ _ _ ends
+      keep_steps
+    subst same
+    cases run
+    rfl
+  · cases run
+    rfl
+
+/-- A scope whose block settles `x` keeps it, and the names of all the variables. -/
+theorem checkScope_keeps (prog : Program) (sig : FunDecl) {x : Name} {b : List Stmt}
+    (body : Settles x (checkBlock prog sig b)) : ScopeKeeps x (checkScope prog sig b) := by
+  intro s a out run
+  simp only [checkScope] at run
+  obtain ⟨_, _, got, run⟩ := bind_success run
+  cases got
+  obtain ⟨_, mid, ran, run⟩ := bind_success run
+  obtain ⟨same, new, named, absent⟩ := body _ _ _ ran
+  have len : mid.vars.length - s.vars.length = new.length := by
+    have lengths := congrArg List.length named
+    simp only [List.length_map, List.length_append] at lengths
+    omega
+  have dropped := drop_new new mid.vars _ named absent
+  have outVars := endScope_vars prog _ _ _ _ run
+  rw [len] at outVars
+  refine ⟨?_, ?_⟩
+  · show out.vars.find? _ = s.vars.find? _
+    rw [outVars, dropped.2]
+    exact same
+  · rw [outVars, dropped.1]
+
 /-- Merging two lists of records aligned by name, with a merge that keeps
 the first name, keeps the names. -/
 theorem zipWith_names {merge : VarState → VarState → VarState} (keepName : ∀ a b, (merge a b).name = a.name) :

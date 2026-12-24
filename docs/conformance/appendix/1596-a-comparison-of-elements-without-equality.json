@@ -1,7 +1,0 @@
-{
-  "program": 11829023977525,
-  "outcome": "rejected",
-  "stdout": [],
-  "class": "violatedConstraint",
-  "diagnostic": "invalid call to '__eq__': violated constraint"
-}

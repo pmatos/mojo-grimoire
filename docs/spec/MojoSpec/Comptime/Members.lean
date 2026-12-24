@@ -17,7 +17,7 @@ and for a type parameter it is that type only where the trait writes `E`
 without a bound, as in `comptime E = Int`: then every struct has the same.
 :::
 
-:::readable MojoGrimoire.Comptime.traitsIn MojoGrimoire.Comptime.memberBounds
+:::readable MojoGrimoire.Comptime.traitsIn MojoGrimoire.Comptime.memberBounds MojoGrimoire.Comptime.traitAndParents
 *Definition: associated types.* A member `comptime E: K & L` is a type with the
 traits `K` and `L`. A constant of the file may stand for traits joined by `&`,
 there and in the list of what a trait or a struct conforms to. A member

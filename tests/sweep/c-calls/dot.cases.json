@@ -1,0 +1,23 @@
+{"template": "set4.template", "cases": [
+{"name": "dot_c", "statements": ["def f(x: Int) abi(.c) -> Int:\n    return x + 1\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "dot_upper", "statements": ["def f(x: Int) abi(.C) -> Int:\n    return x + 1\ndef main():\n    print(f(1))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'CallingConvention' value has no attribute 'C'"},
+{"name": "dot_mojo", "statements": ["def f(x: Int) abi(.mojo) -> Int:\n    return x + 1\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "dot_type", "statements": ["def f(x: Int) abi(.c) -> Int:\n    return x + 1\ndef main():\n    var g: def(Int) thin abi(.c) -> Int = f\n    var h: def(Int) thin abi(\"C\") -> Int = f\n    print(g(1), h(1))"], "outcome": "finished", "stdout": ["2 2"]},
+{"name": "dot_ABI", "statements": ["def f(x: Int) abi(ABI.c) -> Int:\n    return x + 1\ndef main():\n    print(f(1))"], "outcome": "rejected", "class": "unknownVariable", "diagnostic": "use of unknown declaration 'ABI'"},
+{"name": "dot_unknown", "statements": ["def f(x: Int) abi(.foo) -> Int:\n    return x + 1\ndef main():\n    print(f(1))"], "outcome": "rejected", "class": "unknownAttribute", "diagnostic": "'CallingConvention' value has no attribute 'foo'"},
+{"name": "dot_paren", "statements": ["def f(x: Int) abi((.c)) -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_const2", "statements": ["comptime C = CallingConvention.c\ndef f(x: Int) abi(C) -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_full", "statements": ["def f(x: Int) abi(CallingConvention.c) -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_imp", "statements": ["from std.builtin.calling_convention import CallingConvention\ndef f(x: Int) abi(CallingConvention.c) -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_other", "statements": ["def f(x: Int) abi(.c) -> Int:\n    return x\ndef main():\n    var g: def(Int) thin -> Int = f\n    print(g(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'def f(x: Int) abi(\"C\") thin -> Int' value to 'def(Int) thin -> Int' in 'var' initializer"},
+{"name": "dot_dup", "statements": ["def f(x: Int) abi(.c) -> Int:\n    return x\ndef f(x: Int) abi(\"C\") -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "rejected", "class": "duplicate", "diagnostic": "redefinition of function 'f' with identical signature"},
+{"name": "dot_ifelse", "statements": ["def f(x: Int) abi(.c if True else .mojo) -> Int:\n    return x\ndef main():\n    var g: def(Int) thin abi(\"C\") -> Int = f\n    print(g(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_mojo_raises", "statements": ["def f(x: Int) abi(.mojo) raises -> Int:\n    return x\ndef main() raises:\n    print(f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_method", "statements": ["struct S:\n    @staticmethod\n    def f(x: Int) abi(.c) -> Int:\n        return x\ndef main():\n    print(S.f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_lambda", "statements": ["def ap(g: def(Int) thin abi(.c) -> Int) -> Int:\n    return g(2)\ndef f(x: Int) abi(\"C\") -> Int:\n    return x\ndef main():\n    print(ap(f))"], "outcome": "finished", "stdout": ["2"]},
+{"name": "dot_int", "statements": ["def f(x: Int) abi(3) -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "rejected", "class": "typeMismatch", "diagnostic": "cannot implicitly convert 'IntLiteral[3]' value to 'CallingConvention'"},
+{"name": "dot_call", "statements": ["def f(x: Int) abi(.c()) -> Int:\n    return x\ndef main():\n    print(f(1))"], "outcome": "rejected", "class": "missingMethod", "diagnostic": "'CallingConvention' does not implement the '__call__' method"},
+{"name": "dot_later", "statements": ["def f(x: Int) abi(C) -> Int:\n    return x\ncomptime C = CallingConvention.c\ndef main():\n    print(f(1))"], "outcome": "finished", "stdout": ["1"]},
+{"name": "dot_cmp", "statements": ["def main():\n    print(CallingConvention.c == .c, CallingConvention.c == .mojo)"], "outcome": "finished", "stdout": ["True False"]},
+{"name": "dot_cmpstr", "statements": ["def main():\n    print(CallingConvention.c == \"C\")"], "outcome": "finished", "stdout": ["True"]}
+]}

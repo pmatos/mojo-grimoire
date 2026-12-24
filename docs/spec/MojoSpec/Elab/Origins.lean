@@ -154,12 +154,11 @@ the result keeps the slots it can denote alive.
 ```pins
 MojoGrimoire.Elab.TyEnv 16700108291627664362
 
-MojoGrimoire.Elab.placeTyOf 17992904262201940390
+MojoGrimoire.Elab.placeTyOf 14439725423685650677
 
 MojoGrimoire.Elab.refCallee 2838935187779579922
 
 MojoGrimoire.Elab.locSlots 13070147069435086068
-
 
 MojoGrimoire.Elab.originArgs 14483127094532015941
 
@@ -170,7 +169,6 @@ MojoGrimoire.Elab.expandPlace 490745897993903942
 MojoGrimoire.Elab.isListPlace 1897012950780344559
 
 MojoGrimoire.Elab.refPlaces 6416445884814175061
-
 
 MojoGrimoire.Elab.originPlaces 9783603065399544989
 
@@ -192,7 +190,6 @@ MojoGrimoire.Elab.readsOnce 590306458167656810
 
 MojoGrimoire.Elab.methodModes 1616756978926234599
 
-
 MojoGrimoire.Elab.refTarget 7641839869182420985
 
 MojoGrimoire.Elab.valueModes 3556855020215191689
@@ -212,5 +209,4 @@ MojoGrimoire.Elab.methodSigOn 4413961290988164323
 MojoGrimoire.Elab.givesView 5332538554143268102
 
 MojoGrimoire.Elab.heldSlots 4167505036860902023
-
 ```

@@ -80,6 +80,11 @@ def memberBounds (p : Program) (c : CtConst) : Option (List Name) :=
   | [], _ => none
   | ks, _ => (ks.mapM named).map List.flatten
 
+/-- The trait `k` of the program `p` and those that it inherits. -/
+def traitAndParents (p : Program) (k : Name) : List Name :=
+  let ks := (boundNames p (p.structs.length + 1) [k]).eraseDups
+  if ks.contains "ImplicitlyCopyable" && !ks.contains "Copyable" then ks ++ ["Copyable"] else ks
+
 /-- Whether the types of the signature of `fd` hold nothing of compile-time
 code, nor `Self` inside another type, as in `List[Self]`. -/
 def plainSignature (fd : FunDecl) : Bool :=

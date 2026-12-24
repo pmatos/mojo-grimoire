@@ -3,6 +3,7 @@ import MojoGrimoire.Check.Errors
 import MojoGrimoire.Check.PreludeNames
 import MojoGrimoire.Core.RangeType
 import MojoGrimoire.Core.Optional
+import MojoGrimoire.Core.Foreign
 
 /-!
 Name resolution in type annotations. Resolve struct names against the
@@ -39,6 +40,11 @@ def calleeStruct (prog : Program) (f : Name) : Option StructDecl :=
 with its own declaration named `Error`. -/
 def errorTy (prog : Program) : Ty :=
   .struct (if (findStruct prog "Error").isSome then "Error$builtin" else "Error")
+
+/-- The error for a member `m` of the type of the struct `s`, which declares nothing: an
+`Error` has none of that name (#1918), and any other type is not there. -/
+def missingMember (prog : Program) (s m : Name) : CheckError :=
+  if .struct s == errorTy prog then .unknownAttribute "Error" m else .unknownStruct s
 
 /-- The data declaration of a struct value. The private types of
 `range` have fields and copying conventions but are never declarations
@@ -154,7 +160,7 @@ twice is overloaded, its second declaration under its internal name
 tables give it, and any other name is unknown. A variable that hides
 the name is found before this (`hiddenTy`). -/
 def nameKind (prog : Program) (s : Name) : NameKind :=
-  if Ty.struct s == errorTy prog then .type else
+  if Ty.struct s == errorTy prog || .struct s == foreignText then .type else
   match findStruct prog s with
   | some sd => if sd.trait then .trait else .type
   | none =>
@@ -162,7 +168,7 @@ def nameKind (prog : Program) (s : Name) : NameKind :=
     else if prog.funs.any (·.name == overloadName s 1) then .overloaded
     else if prog.funs.any (·.name == s) then .function
     else if preludeTraits.contains s then .trait
-    else if preludeGenerics.contains s then .generic
+    else if preludeGenerics.contains s || collectionGenerics.contains s then .generic
     else if preludeValues.contains s then .value
     else if preludeOverloaded.contains s then .overloaded
     else if preludeFunctions.contains s then .function
@@ -209,9 +215,11 @@ def nameError (prog : Program) (param : Bool) (s : Name) : Option CheckError :=
     | .unknown => some (.unknownVariable s)
 
 /-- The error of `abi(text)` whose text names no conventions: it converts to no
-value of Mojo's `CallingConvention` (#1907). -/
+value of Mojo's `CallingConvention` (#1907), or is `.x` for a member that this
+does not have. -/
 def abiError (text : String) : CheckError :=
-  .typeMismatch (.struct "CallingConvention") (.str text)
+  if text.startsWith "." then .unknownAttribute "CallingConvention" (text.drop 1).toString
+  else .typeMismatch (.struct "CallingConvention") (.str text)
 
 mutual
 /-- Resolve names in source order. A later hidden name must not take

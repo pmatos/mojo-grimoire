@@ -36,6 +36,13 @@ known. To name a member that two traits declare with different types is
 `duplicate`.
 :::
 
+:::readable MojoGrimoire.Comptime.hiddenBounds
+*Rule: what a method of a trait gives.* A method of the trait `P` with the
+result `Self.E` gives an `E` as `P` declares it. When only another trait of the
+type parameter asks that `E` is `Writable`, `print(x.f())` is `notPrintable`, and
+to pass `x.f()` for a parameter of the type `Y: Writable` is `typeMismatch`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.Offered 14389334942349401103
 

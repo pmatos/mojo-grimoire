@@ -30,7 +30,7 @@ function with nothing else in it, whose arguments are the variables that `e`
 names. They are values that it may take, but for a parameter that the function
 around only reads. -/
 def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
-  let xs := ((sc.names.filter fun (x, m) => m matches .dynamic && Expr.names x e).map (·.1)).eraseDups
+  let xs := ((sc.names.filter fun (x, m) => m.isVariable && Expr.names x e).map (·.1)).eraseDups
   let ps ← xs.mapM fun x => do
     let conv := match sc.within.params.find? (·.name == x) with
       | some p => if p.conv == .read then Conv.read else .owned
@@ -38,11 +38,14 @@ def errorOf (sc : Scope) (e : Expr) : M (Option CheckError) := do
     pure (⟨conv, x, (← typeOf sc (.place (.var x))).getD .unknown⟩ : Param)
   let out := (← get).out
   let bare (fd : FunDecl) : FunDecl := { fd with body := stubBody }
-  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], effect := .mayRaise }
+  -- The type of a field may not be read yet.
+  let isRead (t : Ty) := !(Ty.structNames t).any isTypeOf
+  let fd : FunDecl := { name := valueName, params := ps, result := .noneType, body := [.discard e], raises := true }
   let prog : Program := { out with
     funs := out.funs.map bare ++ [fd]
     structs := out.structs.map fun sd => if sd.trait then sd else
-      { sd with init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
+      { sd with fields := sd.fields.filter (isRead ·.2)
+                init := sd.init.map bare, methods := sd.methods.map bare, replacedInits := sd.replacedInits.map bare
                 deinit := sd.deinit.map fun _ => stubBody }
     order := [.func out.funs.length] }
   let terms := inferRaw prog
@@ -59,6 +62,15 @@ def boundMethod? (sc : Scope) (p : Place) : M (Option Name) := do
   let some sd := findStruct (← get).out s | pure none
   let method := sd.methods.any (·.name == m) || (← get).uncalled.any fun (y, n, _) => y == s && n == m
   pure (if method && (sd.fields.lookup m).isNone then some m else none)
+
+/-- The literal type of the place `p`, when it is a field of one
+(`storedField`). -/
+def literalPlace? (sc : Scope) (p : Place) : M (Option Ty) := do
+  let fields := (← get).literals
+  let .field q f := p | pure none
+  if fields.isEmpty then return none
+  let some (.struct x) ← typeOf sc (.place q) | pure none
+  pure (fields.lookup (x, f))
 
 /-- The type that the text `x`, `type_of(e)`, names in the scope `sc`. -/
 def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
@@ -79,6 +91,7 @@ def typeOfMeaning (r : Reader) (sc : Scope) (x : Name) : M Meaning := do
     if (sc.names.lookup g).isNone && (findFun (← get).out g).isSome then return .type (functionType g)
   if let .place p := e then
     if let some m ← boundMethod? sc p then reject sc (.unsupportedBoundMethod m)
+    if let some t ← literalPlace? sc p then return .type t
   if (← get).checking && !(e matches .place (.var _)) then
     if let some why ← errorOf sc e then reject sc why
   match ← typeOf sc e with

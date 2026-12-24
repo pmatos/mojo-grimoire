@@ -28,7 +28,7 @@ may have members that only its traits supply; they have no place in the text
 and change nothing for the others.
 :::
 
-:::readable MojoGrimoire.Check.defaultName MojoGrimoire.Check.isDefaultName
+:::readable MojoGrimoire.Check.defaultName MojoGrimoire.Check.isDefaultName MojoGrimoire.Check.defaultOf?
 *Definition: a default method on its own.* The default method of a trait is
 checked as a function that takes any type with the trait as `self`. It has a
 name that no program can write.

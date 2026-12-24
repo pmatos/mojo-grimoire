@@ -70,12 +70,26 @@ def writeBounds (sd : StructDecl) : M Unit := do
     instances := (sd.name ++ "[]", sd.name) :: st.instances
     uncalled := later.map (fun ((fd, k) : FunDecl × Nat) => (sd.name, fd.name, k)) ++ st.uncalled }
 
+/-- The bounds that what the method `m` of the type parameter with the declaration
+`sd` gives has not, where that is a member `E` of it: those of `sd.E` that
+neither the trait of the method nor a parent of it asks for
+(`tests/sweep/associated-types/README.md`). -/
+def hiddenBounds (p : Program) (sd : StructDecl) (m : Name) : List Name := Option.getD (dflt := []) do
+  let tr ← (conformedTraits p sd).find? (·.methods.any (·.name == m))
+  let .struct t ← (tr.methods.find? (·.name == m)).map (·.result) | none
+  let [_, x] := t.splitOn "Self." | none
+  let bounds (ts : List StructDecl) := boundNames p (p.structs.length + 1) <| List.flatten <|
+    (p.constants.filter fun c => c.name == x && ts.any fun q => c.owner == some q.name).filterMap (memberBounds p)
+  let known := (bounds (tr :: conformedTraits p tr)).flatMap (traitAndParents p)
+  pure ((bounds (conformedTraits p sd)).filter (!known.contains ·))
+
 /-- Declares the type parameter `t` of `g` with the bounds `bs`, of which only
 these are known, and gives its declaration. -/
 def declareBounded (g t : Name) (bs : List Name) : M StructDecl := do
   let st ← get
   let sd := boundedType st.out g t bs
-  set { st with out := { st.out with structs := st.out.structs ++ [sd] } }
+  set { st with out := { st.out with
+    markers := st.out.markers ++ boundMarkers st.out sd, structs := st.out.structs ++ [sd] } }
   writeBounds sd
   pure sd
 
@@ -93,7 +107,7 @@ def promised (a : StructDecl) (k : Name) : M (Option Meaning) := do
   let traits := (if a.trait then [a] else []) ++ conformedTraits p a
   let cs := traits.flatMap fun tr => p.constants.filter fun c => c.owner == some tr.name && c.name == k
   let some c := cs.head? | pure none
-  if !c.sig.params.isEmpty then return some (.family (a.name ++ "." ++ k))
+  if !c.sig.params.isEmpty then return some (.family (a.name ++ "." ++ k) [("Self", .type (.struct a.name))] [])
   if a.methods.any (·.name == k) then return some (.value (.call (← marked (.duplicate k)) []) c.ty)
   let key := s!"{a.name}.{k}"
   let asked (t : Ty) (args : List Expr) : Meaning :=

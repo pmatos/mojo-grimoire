@@ -14,26 +14,30 @@ open MojoSpecSite
 *Definition: the hidden functions of numbers.* For each type of numbers
 there are functions that give a whole number near a value, a square root, the
 parts of a number, a product and a sum rounded once, a number times a power of
-two, the digits of an integer, a power by a modulus, and the text of the
-codepoint with a number, or say whether there is such a power or such a
-codepoint. Others count, reverse or turn the bits of an integer. They read
+two, an exponential, a logarithm, a sine and a cosine, the digits of an integer, a power by a modulus, and the text of the
+codepoint with a number, or say whether there is such a power, such a
+codepoint or a known sine. Others count, reverse or turn the bits of an integer. They read
 arguments of that one type, but the exponent of a power of two is an `Int32`,
-and the places of a turn are an `Int`. No program can name them: the functions of the
+and the places of a turn are an `Int`. One more ends the program with an
+integer as its code. No program can name them: the functions of the
 standard library are written with them.
 :::
 
 :::readable MojoGrimoire.Check.unfitSig
 *Rule: a call that does not fit a function with one declaration.* `abs`,
 `divmod`, `swap` and `hash` have one declaration each, for every type that has
-what it needs, and `chr` has one that takes an `Int`. A call with another number of arguments is an `arityMismatch`,
-and a value of another type a `typeMismatch`. The arguments of `swap` must
+what it needs, `chr` has one that takes an `Int`, and `dealloc` one that takes an
+`Allocation`. So have `count` and
+`repeat` of `std.itertools`, for two numbers and for a value that can be copied
+with the number of copies. A call with another number of arguments is an
+`arityMismatch`, and a value of another type a `typeMismatch`. The arguments of `swap` must
 also be places that can change, or the call is an `immutablePlace`.
 :::
 
 :::readable MojoGrimoire.Check.misfitMark MojoGrimoire.Check.mathSig MojoGrimoire.Check.mathSig.numbers MojoGrimoire.Check.mathSig.number MojoGrimoire.Check.mathSig.closeness
 *Rule: a call that does not fit an imported function.* The functions of
-`std.math`, `std.testing` and `std.bit` that have one declaration follow the
-same rule:
+`std.math`, `std.testing`, `std.bit`, `std.os`, `std.time` and `std.memory` that have one
+declaration follow the same rule:
 `arityMismatch` for the number of arguments, and `typeMismatch` for a value of
 another type. A turn of bits with no count in brackets is an `arityMismatch`
 too. `ceildiv`, `gcd`, `lcm`, `assert_equal` and `assert_not_equal`
@@ -41,33 +45,33 @@ have several declarations, and a call that fits none is `noMatchingInit`.
 :::
 
 :::readable MojoGrimoire.Check.unmetMark MojoGrimoire.Check.numbersOfKind MojoGrimoire.Check.unmetError?
-*Rule: numbers of the wrong kind.* `remainder`, `frexp` and `ldexp` need
+*Rule: numbers of the wrong kind.* `remainder`, `frexp`, `ldexp`, `log`, `sin` and `cos` need
 floating-point numbers, and `align_up`, `align_down` and the functions of
 `std.bit` integers. A call of one
-of them with numbers of the other kind is a `violatedConstraint`.
+of them with numbers of the other kind is a `violatedConstraint`. `exp` of an integer
+is `noMatchingInit`.
 :::
 
 ```pins
-
 MojoGrimoire.Check.numberCallee 2653215002268210483
 
 MojoGrimoire.Check.numberCall? 1854314311127504161
 
-MojoGrimoire.Check.numberFunctions 15785227025470156752
+MojoGrimoire.Check.numberFunctions 914286931921423341
 
-MojoGrimoire.Check.numberSig 1403128513736485818
+MojoGrimoire.Check.numberSig 13208656818749311930
 
-MojoGrimoire.Check.unfitSig 16825792846227633388
+MojoGrimoire.Check.unfitSig 15253027320706023789
 
 MojoGrimoire.Check.misfitMark 5488981634482292132
 
-MojoGrimoire.Check.mathSig 6813887233339443611
+MojoGrimoire.Check.mathSig 5919654055108182855
 
 MojoGrimoire.Check.mathSig.numbers 4675443869965080331
 
 MojoGrimoire.Check.unmetMark 17589033570321219970
 
-MojoGrimoire.Check.numbersOfKind 4535695508822559803
+MojoGrimoire.Check.numbersOfKind 9079523651945032414
 
 MojoGrimoire.Check.unmetError? 4916325630157056944
 

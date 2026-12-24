@@ -45,7 +45,7 @@ theorem ScalarFrame.refOrigin {prog : Program} {store : Array Value} {vars : Lis
       wz.ty = w.ty := by
   have name : w.name = y := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == y) found)
   rcases shape with plain | ⟨z, ss, m, access⟩
-  · obtain ⟨loc, -, bound, -, -⟩ := frame.cells w (List.mem_of_find?_eq_some found) plain
+  · obtain ⟨loc, -, ⟨_, bound⟩, -, -⟩ := frame.cells w (List.mem_of_find?_eq_some found) plain
     rw [name] at bound
     obtain ⟨z, resolved⟩ := VarShape.resolve found (.inl plain)
     have same : z = y := by
@@ -72,7 +72,7 @@ changed through, at what the binding `by_` points at, which lies at `z`,
 keeps the frame. -/
 theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List VarState} {env : Env}
     (frame : ScalarFrame prog store vars env) {y z : Name} {wz : VarState} {by_ : Binding}
-    (bound : env.lookup y = some by_) (root : vars.find? (·.name == z) = some wz)
+    (bound : (y, by_) ∈ named env) (root : vars.find? (·.name == z) = some wz)
     (plainZ : ¬ wz.access matches .alias ..) (at_ : At env (.var z) by_.ref) {v : VarState} {ss : List Shape} {m : Bool}
     (ty : wz.ty = v.ty) (mutable : m = true → wz.access.canChange = true)
     (fresh : vars.find? (·.name == v.name) = none) (access : v.access = .alias [.var z] ss m false) :
@@ -107,10 +107,11 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     rw [← h.1.1, root] at seen
     cases seen
     exact mutable h.2.2.1
-  refine ⟨.cons _ frame.names, List.nodup_cons.mpr ⟨notIn, frame.distinct⟩, fun u hu ok => ?_, fun u hu free => ?_,
+  have unmarked : isMark (v.name, (⟨by_.ref, false, by_.ty, true, none⟩ : Binding)) = false := isMark_alias rfl
+  refine ⟨by rw [named_cons unmarked]; exact .cons _ frame.names, List.nodup_cons.mpr ⟨notIn, frame.distinct⟩, fun u hu ok => ?_, fun u hu free => ?_,
     fun u hu u' hu' ne a b ha hb pa pb over => ?_,
     frame.refs.push fresh roots fun os ss m h => ?_, .cons roots typed changes frame.positional, fun e he => ?_,
-    frame.noDeinit, frame.structs⟩
+    seen_cons unmarked frame.seen, frame.noDeinit, frame.structs⟩
   · rcases List.mem_cons.mp hu with rfl | hu
     · exact absurd ok notRef
     · rw [past u hu]
@@ -130,8 +131,8 @@ theorem ScalarFrame.pushRef {prog : Program} {store : Array Value} {vars : List 
     exact frame.apart u hu u' hu' ne a b ((past u hu).symm.trans ha) ((past u' hu').symm.trans hb) pa pb over
   · rw [access, Access.alias.injEq] at h
     exact ⟨.var z, by rw [← h.1]; exact List.mem_singleton_self _, at_⟩
-  · rcases List.mem_cons.mp he with rfl | he
-    · exact frame.allocated (y, by_) (lookup_mem bound)
+  · rcases mem_named_cons he with rfl | he
+    · exact frame.allocated (y, by_) bound
     · exact frame.allocated e he
 
 /-- Binding a fresh reference `x` of `y`'s type to a variable `y` of such
@@ -167,8 +168,11 @@ theorem RunsStmt.refVar {prog : Program} {res : Ty} {vars : List VarState} {x y 
   rw [resolved] at access
   apply ((execRef_var bound prog fuel false x mach).executes).weaken
   rintro _ store ⟨rfl, rfl⟩
-  have pushed := frame.pushRef bound root plainZ at_ (rootTy.trans ty.symm) changes (name ▸ fresh) access
+  have inEnv : (y, b) ∈ named env := by
+    have name : w.name = y := by simpa using List.find?_some found
+    exact name ▸ frame.bound (List.mem_of_find?_eq_some found) (name ▸ bound)
+  have pushed := frame.pushRef inEnv root plainZ at_ (rootTy.trans ty.symm) changes (name ▸ fresh) access
   rw [name] at pushed
-  exact ScopePost.decl pushed (Confined.alias ⟨(y, b), lookup_mem bound, rfl⟩)
+  exact ScopePost.decl pushed (Confined.alias ⟨(y, b), inEnv, rfl⟩)
 
 end MojoGrimoire.Soundness

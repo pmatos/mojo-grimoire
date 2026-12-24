@@ -76,10 +76,9 @@ def unknownType (key : String) : M Ty := do
                 out := { st.out with structs := st.out.structs ++ [sd] } }
   return .struct sd.name
 
-/-- Creates a value of the type `t`. A literal type has one value, which no
+/-- Creates a value of the literal type `t`. It has one value, which no
 argument makes. -/
-def constructed (sc : Scope) (t : Ty) (args : List Expr) (plain : Ty → List Expr → Expr) : M Expr := do
-  if !isLiteralType t then return plain t args
+def madeLiteral (sc : Scope) (t : Ty) (args : List Expr) : M Expr := do
   match literalOf? t, args with
   | some e, [] => pure e
   | _, _ => reject sc (.noMatchingInit t)
@@ -87,10 +86,18 @@ def constructed (sc : Scope) (t : Ty) (args : List Expr) (plain : Ty → List Ex
 /-- Whether the expression `e` holds a `type_of(…)`. -/
 def asksForType (e : Expr) : Bool := ((Print.exprText 0 e).splitOn (typeOfWord ++ "(")).length > 1
 
-/-- The type of a parameter, a field or a result, of which a literal type is
-outside the subset. -/
+/-- The type of a parameter or a result, of which a literal type is outside the
+subset. -/
 def storedType (t : Ty) : M Ty := do
   if isLiteralType t then outside "a parameter, a field or a result of the type of a literal"
   pure t
+
+/-- The type of the field `f` of the struct `x` of the program, declared as `sd`,
+where `t` is written. One of a literal type stands as a variable of the ordinary
+type, to which only the literal is assigned (`literalPlace?`). -/
+def storedField (x : Name) (sd : StructDecl) (f : Name) (t : Ty) : M Ty := do
+  if sd.fieldwiseInit || (literalOf? t).isNone then return ← storedType t
+  modify fun st => { st with literals := ((x, f), t) :: st.literals }
+  pure (ordinaryType t)
 
 end MojoGrimoire.Comptime

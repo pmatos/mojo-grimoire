@@ -63,7 +63,7 @@ reference, are `MojoGrimoire.Check.Compare`'s.
 
 :::readable MojoGrimoire.Check.lacks MojoGrimoire.Check.missingGetter MojoGrimoire.Check.rejectMissingGetter MojoGrimoire.Check.unaryMisfit
 *Rule: a method that a type lacks.* A value whose type is known and lacks
-the method $`m` gives `missingMethod` of that type and $`m`. Every type of
+the method $`m` gives `missingMethod` of that type and $`m` (`lackedMethod`). Every type of
 tuples has the comparisons, but they require that each element has them, and
 give `violatedConstraint` otherwise, as a method of a dictionary does that
 needs copies of pairs that have none (`constrainedLookup`). A unary
@@ -180,7 +180,8 @@ the method's invalid result before the unknown argument.
 A copied receiver passed to a `var self` named by the result origin
 is treated as a temporary passed to a `var` origin.
 A method of a view that changes elements needs a view that can change them,
-and records a change of the elements and not of the list.
+and records a change of the elements and not of the list. Two lists of views can be compared only
+when they show the same text (`showsSame`), else `typeMismatch`.
 The target that a method of a pointer names must hold a value when it is read
 (`readTarget`). The pointer itself is not read again after the arguments
 (`readAgain`).
@@ -195,19 +196,6 @@ goes through a subscript of a struct that declares `__getitem__` or
 `__setitem__` has no type here, since the model types such a subscript
 only through the call that inference makes of it, and is left to
 the checks that report its error (`throughGetter`).
-:::
-
-:::readable MojoGrimoire.Check.noAttributes MojoGrimoire.Check.rejectNoneCopy
-*Rule: values without a `copy` method.* $`p.\mathsf{copy}()` with $`p` of type
-$`\mathsf{None}` or of a function type is an unknown attribute: neither
-has attributes, `.copy()` included, and
-Mojo says so as it types the call, before
-it reads $`p`. The declared type follows from the path alone. When
-that type is $`\mathsf{None}` or a function type, a type error in an index comes first,
-but a read before initialization or a constant index out of bounds
-comes later. Otherwise the ordinary subscript rules apply. Each index
-is checked once in either case. A `copy` that a struct's name lacks
-is rejected first.
 :::
 
 :::readable MojoGrimoire.Check.rejectCalledVar
@@ -244,8 +232,7 @@ a place that may not change, and is `immutablePlace`.
 ```pins
 MojoGrimoire.Check.afterMethod 15668284759930542169
 
-MojoGrimoire.Check.lacks 17105527137324964859
-
+MojoGrimoire.Check.lacks 9012265919347386733
 MojoGrimoire.Check.missingGetter 16675848960489531341
 
 MojoGrimoire.Check.rejectMissingGetter 1628539634338030517
@@ -266,9 +253,9 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
-MojoGrimoire.Check.methodCall 14914075258758787458
+MojoGrimoire.Check.methodCall 11869051592323010424
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.operatorMisfit 13601727014169234870
 
@@ -276,13 +263,9 @@ MojoGrimoire.Check.typedFirst 8794270310748297134
 
 MojoGrimoire.Check.throughGetter 15876955615473133978
 
-MojoGrimoire.Check.rejectNoneCopy 16654130448018899617
-
 MojoGrimoire.Check.rejectCalledVar 8276844544946536678
 
 MojoGrimoire.Check.requireInPlace 6075528109034991136
-
-MojoGrimoire.Check.noAttributes 2906578207371110192
 
 MojoGrimoire.Check.settleOperands 6963294460152667944
 

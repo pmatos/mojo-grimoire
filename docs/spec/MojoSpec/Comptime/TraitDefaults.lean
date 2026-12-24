@@ -20,6 +20,12 @@ is `arityMismatch`. A call on a value of the struct itself takes the struct's
 own default values.
 :::
 
+:::readable MojoGrimoire.Comptime.fitsTwo
+*Rule: default values of two traits.* When `P` asks for `h(self, a: Int)` and `Q`
+for `h(self, a: Int, b: Int = 3)`, the call `x.h(1)` for `x` of the type `X: P & Q`
+is `ambiguousCall`.
+:::
+
 ```pins
 MojoGrimoire.Comptime.traitGives 3785093060603504028
 

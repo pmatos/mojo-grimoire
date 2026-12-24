@@ -70,7 +70,8 @@ that its writer appends to an empty String, `self` borrowed: its own
 out before the line that holds the struct's text. A struct that an
 argument of `print` or `String` makes is a temporary: it is destroyed once
 the text is written, after the line comes out, the last made first. The
-elements of a list or an array write their own texts, in order. Writing
+elements of a list or an array write their own texts, in order. The text of a
+pointer is outside the subset. Writing
 borrows a value and copies nothing.
 :::
 
@@ -153,6 +154,11 @@ evaluating an operand, reading one at once, calling a getter or a
 function, destroying values and evaluating `b`.
 :::
 
+:::readable MojoGrimoire.Interp.gathered
+*Definition: `xs` for a parameter `*xs`.* It is a value that holds the location of
+each argument, and a reference to it. The arguments stay where they are.
+:::
+
 ```pins
 MojoGrimoire.Interp.Result.read 11173268804495183915
 
@@ -164,7 +170,7 @@ MojoGrimoire.Interp.madeBy 10537991006059979376
 
 MojoGrimoire.Interp.dropMade 11015394109906807040
 
-MojoGrimoire.Interp.declareWith 12640740663924148596
+MojoGrimoire.Interp.declareWith 6750625197386908161
 
 MojoGrimoire.Interp.discardWith 17086231650201002710
 
@@ -176,7 +182,6 @@ MojoGrimoire.Interp.asInt 537558140224353902
 
 MojoGrimoire.Interp.asBool 3138541744479935456
 
-
 MojoGrimoire.Interp.lookupVar 9046589251107712285
 
 MojoGrimoire.Interp.fillTemp 11426014294557362254
@@ -187,28 +192,25 @@ MojoGrimoire.Interp.testedResult 1940447237642308953
 
 MojoGrimoire.Interp.copiedTest 12183279112445709472
 
-MojoGrimoire.Interp.listMethodOn 14559700727794139173
+MojoGrimoire.Interp.listMethodOn 10411014356890562563
 
 MojoGrimoire.Interp.logicWith 15387509106058995343
-
 
 MojoGrimoire.Interp.tempNumber 17033952621650161466
 
 MojoGrimoire.Interp.fillOrder 13921814464266836030
 
-MojoGrimoire.Interp.readRef 14539357525652201071
-
+MojoGrimoire.Interp.readRef 18164520490268408107
 
 MojoGrimoire.Interp.placePart 6335671427953712727
 
 MojoGrimoire.Interp.placeResult 13570228524168689106
 
-MojoGrimoire.Interp.writtenParts 5661311461784148147
+MojoGrimoire.Interp.writtenParts 10523857719038850361
 
 MojoGrimoire.Interp.writerCall 745714404569803391
 
-MojoGrimoire.Interp.writeValue 3519457358724887305
-
+MojoGrimoire.Interp.writeValue 14303483492770749972
 
 MojoGrimoire.Interp.destroyerCall 11751669333857090009
 
@@ -217,4 +219,6 @@ MojoGrimoire.Interp.destroyWritten 12201921644101378011
 MojoGrimoire.Interp.destroyWith 8347060745356049753
 
 MojoGrimoire.Interp.CallTemps 3600644257054640845
+
+MojoGrimoire.Interp.gathered 17963607956730554162
 ```

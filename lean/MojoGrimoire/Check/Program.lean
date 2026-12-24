@@ -50,7 +50,7 @@ def resolvesBefore (prog : Program) (f : Option Name × Name) : Bool :=
       sd.fields.all (fun (_, t) => validTy prog t) &&
       sd.init.all fun fd => ok do checkInitShape sd.name fd; checkSignature prog fd) &&
     methods.all fun (s, fd) => ok do
-      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains fd.name))
+      checkMethodShape s fd ((findStruct prog s).any (·.statics.contains (baseName fd.name)))
       checkSignature prog fd; origin fd
 where
   ok (e : Except CheckError Unit) : Bool := e matches .ok _
@@ -58,14 +58,13 @@ where
   register-passable origin gives the same error, so two such origins
   must not suppress each other. -/
   origin (fd : FunDecl) : Except CheckError Unit :=
-    unless (fd.origin.getD []).all (fun o => fd.params.any (·.name == o)) do
+    unless (fd.origin.getD []).all (fun o => untrackedResults.contains o || fd.params.any (·.name == o)) do
       throw (.invalidOrigin fd.name)
 
 /-- Checks the body of the function `fd`: its parameters and result must
 have declarable types, its origin must name parameters passed as locations,
 and the body must be accepted. It is checked in the phase `phase`, and in
-the flow phase up to the stage `stage`, with the test of an `Int` or a
-list when `folds` does (`State.folds`), and from the structs that the
+the flow phase up to the stage `stage`, from the structs that the
 declarations resolve in their order (`resolved`, `State.resolved`), which
 a caller that checks many bodies finds once (#880).
 When the body has a
@@ -75,14 +74,14 @@ the function returns a result, it gives the missing return. The flow phase
 reports either before its other errors (`checkFlow`). Otherwise the state
 at the end is checked as at a return. -/
 def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) (fd : FunDecl)
-    (folds : Bool := false) (owner : Option (Option Name) := none)
+    (owner : Option (Option Name) := none)
     (resolved : List Name := resolvedInOrder prog) :
     Except CheckError BodyResult := do
   checkSignature prog fd
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
-      stage, folds, resolved, raises := fd.raises }
+      stage, resolved, raises := fd.raises.written }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
@@ -154,7 +153,7 @@ def memberCheck (prog : Program) (strict : Bool) (sd : StructDecl) (resolved : L
 
 /-- Checks that every field of the struct `sd` can be copied as `sd`
 declares its values are: at all for `Copyable`, implicitly for
-`ImplicitlyCopyable`. The first field that cannot is the error, since the
+`ImplicitlyCopyable`, unless `sd` has a copy initializer of its own. The first field that cannot is the error, since the
 compiler cannot synthesize the copy initializer from it (#164). A field
 that can be copied but leads to a cycle of fields that the compiler
 rejects when it is copied is the error at its place too, located at the
@@ -163,7 +162,7 @@ def checkCopying (prog : Program) (sd : StructDecl) :
     Except Rejection Unit :=
   for (f, t) in sd.fields do
     let copies := copyingOf prog (heldBy f t)
-    let ok := match sd.copying with
+    let ok := sd.copyInit.isSome || match sd.copying with
       | .none => true
       | .explicit => copies != Copying.none
       | .implicit => copies == Copying.implicit
@@ -241,7 +240,9 @@ last member, located at the struct on it that the compiler names
 (`deinitCycle`), even when `sd` is not on it (#1394), and then
 the copy initializer when the struct declares no `__init__` (#164, #96 part
 6), and then a cycle through a struct that declares `__deinit__`, which
-the search for trivial moves finds (`cycleThrough`, #1401). A Comparable
+the search for trivial moves finds (`cycleThrough`, #1401). A struct with
+memory in a field and no `__deinit__` to give it away (`givenAway`) cannot be
+destroyed, which is the same error (#1822). A Comparable
 struct with no supplied comparison has its strict order checked last. -/
 def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Member)
     (resolved : List Name := resolvedInOrder prog) :
@@ -260,6 +261,7 @@ def checkStruct (prog : Program) (strict : Bool) (sd : StructDecl) (ms : List Me
   for (_, t) in sd.fields do
     if let some v := deinitCycle prog sd t then throw ⟨v, .recursiveStruct v⟩
   if sd.init.isNone then checkCopying prog sd
+  if sd.deinit.isNone && !givenAway (.struct sd.name) && sd.fields.any (givenAway ·.2) then throw ⟨sd.name, .recursiveStruct sd.name⟩
   for (_, t) in sd.fields do
     if let some v := cycleThrough prog sd.name t then throw ⟨v, .recursiveStruct v⟩
   atStruct (checkComparable sd)

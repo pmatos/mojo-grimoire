@@ -34,7 +34,7 @@ string literal alone on the first line of a struct's body is the struct's
 docstring, and one alone on the line after a field or a case belongs to it; every
 other string literal in a struct's body is a syntax error.
 
-:::readable MojoGrimoire.Parse.PState.deinitScope MojoGrimoire.Parse.memberEnd MojoGrimoire.Parse.memberDocstring MojoGrimoire.Parse.simpleMember MojoGrimoire.Parse.lineMembers MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
+:::readable MojoGrimoire.Parse.members MojoGrimoire.Parse.addDecorators MojoGrimoire.Parse.structDecl (pin := MojoGrimoire.Parse.emptyBody) (pin := MojoGrimoire.Parse.fileScopeError) (pin := MojoGrimoire.Parse.docstringOnly)
 *Definition: structs.*
 
 $$`\begin{array}{lcl}
@@ -85,12 +85,11 @@ literal alone on the line after a field or a case, when no
 `;` ends that member, is its docstring, and a `;` that starts the
 line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs".
-A field whose type names the places that a pointer may point to is outside the
-subset.
+"bare expressions must not appear within structs". A field whose type names
+the places that a pointer may point to is outside the subset.
 :::
 
-:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
+:::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.plainSig MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
 *Definition: programs.* An error in the text of the file or at file scope
 is reported before any other syntax error of the program
 (`firstFileError`). The others are reported in the order of the file. A program is a
@@ -100,39 +99,39 @@ the file if it has one. A line of `pass`, `break`, `continue` or `...` alone
 between them is skipped. The program's
 order of declarations records them, each
 struct with the order of its members. Any declaration but an
-import may have decorators before it (`decorators`). A function declared with `fn` is a syntax error
+import may have decorators before it (`decorators`). A `pass` or a `...` may stand among them and
+declares nothing. A function declared with `fn` is a syntax error
 (`fnRemoved`), after a decorator too. `parseTokens` also gives every function, method,
 initializer and destructor in the order of the file, with the lines of its
 statements, and each declaration, a replaced `__init__` or `__deinit__`
 included, with its struct, the line of its `def` and whether it declares
 `raises`. The identities of calls that supply places start afresh
 in each function body.
-The builtin type names
+A name that stands alone after `except` is a type if it names a struct of the
+library or of the program (`structNames`), and otherwise the variable that
+holds the error. The builtin type names
 that the program's structs take are bound to them as it is read
 (`bindBuiltinNames`). A generic function's type parameters are recorded
 with it (`addFun`), those of a later function of its name apart from those of
-the first, and a
-generic method's with its struct, as `S.m` (`addStruct`), unless a method
-of its name comes first. The default values of parameters and the decorators
+the first (`plainSig`), and a
+generic method's with its struct, as `S.m` (`addStruct`), in the same way. The default values of parameters and the decorators
 are recorded with the program once its last declaration is read (`decls`), and
-so are the questions about the build that it imports (`withBuildImports`).
+so are the questions about the build that it imports (`withBuildImports`). Before
+all this, the uses of a test suite are read (`suiteTokens`), and each call of `vectorize` becomes the loops that it stands for
+(`vectorizeTokens`).
 
 $$`\mathit{trait} ::= \mathsf{trait}~K~(\mathit{traits})^?~:~\mathsf{newline}~\mathsf{indent}~(\mathit{string}~\mathsf{newline})^?~\mathit{member}^+~\mathsf{dedent}`
 
 A trait is read as a struct marked as a trait (`traitDecl`): the traits in
 its parentheses are the ones it refines, without conditions. Its body may be
 `pass` on the line of the `:`. Otherwise the body, which may start with
-a docstring, holds methods, compile-time constants, `pass` and fields, read as a struct's
+a docstring, holds methods, compile-time constants, `pass`, `...` and fields, read as a struct's
 (`traitMembers`). In each method `self` has the trait's type, and a method
 whose body holds `...` is a requirement; the others are default bodies.
 :::
 
 ```pins
-MojoGrimoire.Parse.PState.deinitScope 3358394852613628601
-
-MojoGrimoire.Parse.memberEnd 10052322056530488715
-
-MojoGrimoire.Parse.members 15847203975094019435
+MojoGrimoire.Parse.members 11208066509664936478
 
 MojoGrimoire.Parse.structDecl 10759904823788987788
 
@@ -144,21 +143,17 @@ MojoGrimoire.Parse.docstringOnly 15762128179189233087
 
 MojoGrimoire.Parse.addStruct 17789646104589206210
 
-MojoGrimoire.Parse.addFun 12292532358679489644
+MojoGrimoire.Parse.addFun 1718885969809196420
 
-MojoGrimoire.Parse.decls 10878342358195553705
+MojoGrimoire.Parse.decls 16655929280518116866
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 
-MojoGrimoire.Parse.parseTokens 10181699119013574575
+MojoGrimoire.Parse.parseTokens 4629735437257009616
 
 MojoGrimoire.Parse.parseRaw 4844021390991998508
 
-MojoGrimoire.Parse.simpleMember 3356684396609279860
-
-MojoGrimoire.Parse.lineMembers 12774654031615810044
-
-MojoGrimoire.Parse.traitMembers 17315925873530318842
+MojoGrimoire.Parse.traitMembers 12918240146424708840
 
 MojoGrimoire.Parse.traitDecl 18336371821959157730
 
@@ -168,5 +163,5 @@ MojoGrimoire.Parse.addDecorators 1798540361119791506
 
 MojoGrimoire.Parse.declaration 14088671183354755420
 
-MojoGrimoire.Parse.memberDocstring 5489863560108077644
+MojoGrimoire.Parse.plainSig 7042137521594667599
 ```

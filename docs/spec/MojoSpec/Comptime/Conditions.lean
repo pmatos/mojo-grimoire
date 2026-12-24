@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.told MojoGrimoire.Comptime.traitAndParents MojoGrimoire.Comptime.withParents MojoGrimoire.Comptime.conditionsOf MojoGrimoire.Comptime.whereOf
+:::readable MojoGrimoire.Comptime.told MojoGrimoire.Comptime.withParents MojoGrimoire.Comptime.conditionsOf MojoGrimoire.Comptime.whereOf
 *Definition: the condition of a conformance.* `struct B[X](K where c)` conforms
 to `K` when `c` holds, and `not K` is `K where False`. The condition is written
 with the parameters by their plain names. That of a trait is also the condition
@@ -45,9 +45,7 @@ cannot be moved or destroyed.
 :::
 
 ```pins
-MojoGrimoire.Comptime.told 12747290990223114380
-
-MojoGrimoire.Comptime.traitAndParents 5677796814093050955
+MojoGrimoire.Comptime.told 16026472085924337637
 
 MojoGrimoire.Comptime.withParents 5831457467394403626
 
@@ -59,9 +57,9 @@ MojoGrimoire.Comptime.denied 7578387002256996994
 
 MojoGrimoire.Comptime.withTraits 4618913693220398973
 
-MojoGrimoire.Comptime.givenBy 7865501759944721282
+MojoGrimoire.Comptime.givenBy 8959870104373260851
 
-MojoGrimoire.Comptime.conditioned 1084915766951801317
+MojoGrimoire.Comptime.conditioned 1841121488800224317
 
 MojoGrimoire.Comptime.instanceDecl? 9575198153034217256
 ```

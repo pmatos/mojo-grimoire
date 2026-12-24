@@ -1,21 +1,17 @@
 import MojoGrimoireProofs.Check.ElaborationValidation
 import MojoGrimoireProofs.Check.ElaborationPassBody
 import MojoGrimoireProofs.Check.ElaborationSwapBase
-import MojoGrimoireProofs.Check.ElaborationFold
 import MojoGrimoireProofs.Check.EnvCases
 
 /-!
 Every body check is a signature check, an origin check and one core action
 (`bodyCore`) from a start state of its phase and flags. The type and flow
 passes run it, behind the convention and shape checks, with an owner for
-free functions and methods. The folded-condition pass runs the bare body
-check with the folding flag set and no owner, and the strict index pass
-reruns the type and flow passes with the strict flag set. The signature and
-the origin checks agree on every lowered body, the origin check once
-resolution before it is kept (`ResolutionKept`). So the recheck of an
-accepted source reduces to one obligation per body core and mode, and the
-folded and strict tiers are those obligations at other flags
-(`checkElaborated_of_cores`).
+free functions and methods, and the strict index pass reruns them with the
+strict flag set. The signature and the origin checks agree on every lowered
+body, the origin check once resolution before it is kept
+(`ResolutionKept`). So the recheck of an accepted source reduces to one
+obligation per body core and mode.
 -/
 
 namespace MojoGrimoire.Check.ValidationPreservation

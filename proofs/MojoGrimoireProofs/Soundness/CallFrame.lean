@@ -36,6 +36,24 @@ type, even if it is empty. The types of struct fields stay unchanged. -/
 def ParamValue (prog : Program) (t : Ty) (w : Value) : Prop :=
   WholeValue prog t w ∨ (∃ u, t = .list u) ∧ LocalValue t w
 
+/-- A parameter's value is no view of another value. -/
+theorem ParamValue.noView {prog : Program} {t : Ty} {w : Value} (h : ParamValue prog t w) (u : Ty)
+    (k : ViewAccess) : t ≠ .listIter u (.view k) := by
+  rintro rfl
+  rcases h with h | ⟨⟨_, eq⟩, -⟩
+  · cases h with
+    | scalar h => cases h
+  · cases eq
+
+/-- A parameter's value is no iterator over a list. -/
+theorem ParamValue.noIter {prog : Program} {t : Ty} {w : Value} (h : ParamValue prog t w) (u : Ty)
+    (k : ListTraversal) : t ≠ .listIter u k := by
+  rintro rfl
+  rcases h with h | ⟨⟨_, eq⟩, -⟩
+  · cases h with
+    | scalar h => cases h
+  · cases eq
+
 /-- A complete local can be borrowed as a parameter. -/
 theorem LocalValue.param {t : Ty} {w : Value} (h : LocalValue t w) (prog : Program) :
     ParamValue prog t w := by
@@ -59,13 +77,13 @@ of the cell it is bound to: a scalar, a list of scalars, or a struct of the prog
 A reference bound with `ref` is left out: its referent may hold no value
 yet. -/
 def Borrowed (prog : Program) (env : Env) (store : Array Value) : Prop :=
-  ∀ b ∈ env, b.2.alias = false → b.2.owned = false →
+  ∀ b ∈ named env, b.2.alias = false → b.2.owned = false →
     ∃ w, partAt store b.2.ref = some w ∧ ParamValue prog b.2.ty w
 
 /-- What holds of an environment holds of each of its later parts. -/
 theorem Borrowed.suffix {prog : Program} {new env : Env} {store : Array Value}
     (h : Borrowed prog (new ++ env) store) : Borrowed prog env store :=
-  fun b mem => h b (List.mem_append_right new mem)
+  fun b mem => h b (by rw [named_append]; exact List.mem_append_right _ mem)
 
 /-- At return, a borrowed scalar still has its type. A borrowed struct
 can share its cell with other arguments. Its whole parts keep their
@@ -74,28 +92,28 @@ the caller's cells. -/
 theorem ConfinedTo.overwrites_bound {fields : List Ref} {prog : Program} {env result outer : Env} {old new base : Array Value}
     (h : ConfinedTo fields env result old new) (borrowed : Borrowed prog env new)
     (grown : OverwritesAt fields outer base old)
-    (bound : ∀ b ∈ env, base.size ≤ b.2.ref.loc ∨ (b.2.owned = false ∧ b.2.ref.path = [] ∧
-      (∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, base[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
+    (bound : ∀ b ∈ named env, base.size ≤ b.2.ref.loc ∨ (b.2.owned = false ∧ b.2.ref.path = [] ∧
+      (∃ c ∈ named outer, c.2.ref.loc = b.2.ref.loc) ∧ ∃ w, base[b.2.ref.loc]? = some w ∧ ScalarValue b.2.ty w) ∨
       StructRoot base b.2.ref)
-    (plain : ∀ b ∈ env, b.2.alias = false)
-    (authorized : ∀ r ∈ fields, ∃ c ∈ outer, c.2.ref.loc = r.loc) :
+    (plain : ∀ b ∈ named env, b.2.alias = false)
+    (authorized : ∀ r ∈ fields, ∃ c ∈ named outer, c.2.ref.loc = r.loc) :
     OverwritesAt fields outer base new := by
   refine ⟨Nat.le_trans grown.size h.size, fun i lt => ?_⟩
-  by_cases named : ∃ b ∈ env, b.2.ref.loc = i
-  · obtain ⟨b, mem, rfl⟩ := named
+  by_cases inside : ∃ b ∈ named env, b.2.ref.loc = i
+  · obtain ⟨b, mem, rfl⟩ := inside
     rcases bound b mem with high | ⟨free, root, outerNamed, w, slot, typed⟩ | ⟨s, fs, slot⟩
     · omega
     · obtain ⟨w', now, typed'⟩ := borrowed b mem (plain b mem) free
-      have now' : new[b.2.ref.loc]? = some w' := by simpa [partAt, root, Value.get] using now
+      have now' : new[b.2.ref.loc]? = some w' := by simpa [partAt, root, Value.part] using now
       exact .inr ⟨outerNamed, .inl ⟨b.2.ty, w, w', slot, now', typed, typed'.toScalar typed.isScalar⟩⟩
     · have prior := grown.structChange slot
       obtain ⟨_, _, _, _, mid⟩ := prior.roots
       have updated := prior.trans (h.structs mid)
-      by_cases named : ∃ c ∈ outer, c.2.ref.loc = b.2.ref.loc
-      · exact .inr ⟨named, .inr updated⟩
-      · exact .inl (updated.unchanged fun r hr eq => named (eq ▸ authorized r hr))
+      by_cases borrows : ∃ c ∈ named outer, c.2.ref.loc = b.2.ref.loc
+      · exact .inr ⟨borrows, .inr updated⟩
+      · exact .inl (updated.unchanged fun r hr eq => borrows (eq ▸ authorized r hr))
   · have keep : new[i]? = old[i]? := h.outside i (Nat.lt_of_lt_of_le lt grown.size)
-      fun b mem eq => named ⟨b, mem, eq⟩
+      fun b mem eq => inside ⟨b, mem, eq⟩
     rw [keep]
     exact grown.changes i lt
 
@@ -156,6 +174,22 @@ theorem ParamCellsAt.plain {parts} {prog : Program} {params : List Param} {store
   obtain ⟨-, r, w, binding, -⟩ := cells.cells _ _ pair
   rw [binding]
 
+/-- No parameter of a call has the type `None`, so none is a mark. -/
+theorem ParamCellsAt.named {parts} {prog : Program} {params : List Param} {store : Array Value} {env : Env}
+    (cells : ParamCellsAt parts prog params store env) : named env = env := by
+  refine named_eq fun b mem => isMark_ty fun none => ?_
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp mem
+  have lt : i < (params.zip env).length := by simp [List.length_zip, cells.length] at hi ⊢; omega
+  have pair := List.getElem_mem (l := params.zip env) lt
+  simp only [List.getElem_zip] at pair
+  obtain ⟨-, r, w, binding, -, value, -⟩ := cells.cells _ _ pair
+  rw [binding] at none
+  dsimp only at none
+  rw [none] at value
+  rcases value with value | ⟨⟨_, list⟩, -⟩
+  · cases value with | scalar h => cases h
+  · cases list
+
 /-- The parameters keep their parts of cells in a store that keeps every
 cell of the first. -/
 theorem ParamCellsAt.grow {parts} {prog : Program} {params : List Param} {old new : Array Value} {env : Env}
@@ -210,7 +244,7 @@ structure SafeCalls (prog : Program) (fuel : Nat) : Prop where
   ordinary : ∀ fd ∈ prog.funs, ∀ n < fuel, ∀ (m : Machine) (env : Env), ParamCells prog fd.params m.store env →
     Executes (runBody prog n fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed prog env store)
-  initializers : ∀ {sd : StructDecl} {fd : FunDecl}, Check.Declares prog sd.name sd → sd.init = some fd →
+  initializers : ∀ {sd : StructDecl} {fd : FunDecl}, Check.OrdinaryCallee sd.name → Check.Declares prog sd.name sd → sd.init = some fd →
     initializerEligible prog sd fd = true → SafeInitializerBody prog sd fd fuel
 
 /-- Safety below some fuel gives safety below any smaller fuel. -/
@@ -218,6 +252,6 @@ theorem SafeCalls.mono {prog : Program} {fuel k : Nat} (calls : SafeCalls prog f
     (le : k ≤ fuel) : SafeCalls prog k where
   accepted := calls.accepted
   ordinary fd mem n lt := calls.ordinary fd mem n (Nat.lt_of_lt_of_le lt le)
-  initializers found init eligible n lt := calls.initializers found init eligible n (Nat.lt_of_lt_of_le lt le)
+  initializers callee found init eligible n lt := calls.initializers callee found init eligible n (Nat.lt_of_lt_of_le lt le)
 
 end MojoGrimoire.Soundness

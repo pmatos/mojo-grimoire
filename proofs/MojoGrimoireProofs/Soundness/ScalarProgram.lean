@@ -95,34 +95,37 @@ determined. -/
 theorem callSig_of_found {prog : Program} {f : Name} {fd : FunDecl} (ordinary : OrdinaryCallee f)
     (free : structFree prog f = true) (found : findCallee prog f = some fd) :
     callSig prog f = .ok (funSig fd false) := by
-  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, calleeStruct_free free, found, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, Bool.or_false,
+    calleeStruct_free free, found, Bool.false_eq_true, ite_false]
   split
   · next h => simp [methodStruct_free free h]; rfl
   · rfl
 
 /-- An ordinary call that runs no function has no signature. -/
 theorem callSig_missing {prog : Program} {f : Name} (ordinary : OrdinaryCallee f)
-    (free : structFree prog f = true) (missing : findCallee prog f = none) :
-    ∃ err, callSig prog f = .error err := by
-  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.none,
+    (free : structFree prog f = true) (fits : findCallee prog f = none → unfitSig f = none)
+    (missing : findCallee prog f = none) : ∃ err, callSig prog f = .error err := by
+  simp only [callSig, ordinary.stringSig, ordinary.inPlace, ordinary.library, ordinary.tuple, ordinary.address, ordinary.none,
     ordinary.vector, ordinary.isNone, ordinary.isNotNone, ordinary.bound, ordinary.method, ordinary.met,
-    ordinary.set, ordinary.within, ordinary.chain, calleeStruct_free free, missing, ordinary.unfit, Bool.false_eq_true, ite_false]
+    ordinary.set, ordinary.within, ordinary.chain, ordinary.falls, ordinary.fault, Bool.or_false,
+    calleeStruct_free free, missing, fits missing, Bool.false_eq_true, ite_false]
   repeat' split
   all_goals exact ⟨_, rfl⟩
 
 /-- An ordinary call that runs no code of a struct has the signature of
 the function it runs. -/
 theorem callSig_ok {prog : Program} {f : Name} (ordinary : OrdinaryCallee f) (free : structFree prog f = true)
-    {sig : Signature} (ok : callSig prog f = .ok sig) : ∃ fd, findCallee prog f = some fd ∧ sig = funSig fd false := by
+    (fits : findCallee prog f = none → unfitSig f = none) {sig : Signature} (ok : callSig prog f = .ok sig) :
+    ∃ fd, findCallee prog f = some fd ∧ sig = funSig fd false := by
   cases hc : findCallee prog f with
   | some fd =>
     rw [callSig_of_found ordinary free hc] at ok
     cases ok
     exact ⟨fd, rfl, rfl⟩
   | none =>
-    obtain ⟨err, missing⟩ := callSig_missing ordinary free hc
+    obtain ⟨err, missing⟩ := callSig_missing ordinary free fits hc
     cases missing.symm.trans ok
 
 /-- An ordinary call that runs no code of a struct and whose signature is
@@ -150,23 +153,42 @@ theorem OpFunctions.callee {prog : Program} (fragment : OpFunctions prog) {f : N
     (ordinary : OrdinaryCallee f) (free : structFree prog f = true) {fd : FunDecl} (found : findCallee prog f = some fd) :
     ScalarCallee prog f fd := by
   have mem := findCallee_mem ordinary free found
-  obtain ⟨params, -, origin, -⟩ := opFun_parts (fragment.2 fd mem)
+  obtain ⟨params, -, origin, -⟩ := opFun_parts (fragment.2.1 fd mem)
   exact ⟨ordinary, free, found, mem, params, origin⟩
 
 /-- In a program of the fragment, the signature of a call that runs no
 code of a struct is that of the function it runs, which returns no
 reference. -/
 theorem OpFunctions.signature {prog : Program} (fragment : OpFunctions prog) {f : Name}
-    (ordinary : OrdinaryCallee f) (free : structFree prog f = true) {sig : Signature} (ok : callSig prog f = .ok sig) :
+    (ordinary : OrdinaryCallee f) (free : structFree prog f = true)
+    (fits : findCallee prog f = none → unfitSig f = none) {sig : Signature} (ok : callSig prog f = .ok sig) :
     ∃ fd, ScalarCallee prog f fd ∧ sig = funSig fd false := by
-  obtain ⟨fd, found, rfl⟩ := callSig_ok ordinary free ok
+  obtain ⟨fd, found, rfl⟩ := callSig_ok ordinary free fits ok
   exact ⟨fd, fragment.callee ordinary free found, rfl⟩
 
 /-- In a program of the fragment, a function's result is `None`, an
 `Int` or a `Bool`. -/
 theorem OpFunctions.result {prog : Program} (fragment : OpFunctions prog) {fd : FunDecl}
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool :=
-  (opFun_parts (fragment.2 fd mem)).2.2.2.1
+  (opFun_parts (fragment.2.1 fd mem)).2.2.2.1
+
+/-- The function that an ordinary call runs has the name that the call gives, so
+it gathers no arguments. -/
+theorem ScalarCallee.gather {prog : Program} {f : Name} {fd : FunDecl} (callee : ScalarCallee prog f fd) :
+    isGather fd.name = false := by
+  have found := callee.found
+  unfold findCallee at found
+  rw [callee.ordinary.noMethod] at found
+  split at found
+  · next g function =>
+    cases found
+    simp only [findFun, callee.ordinary.turns, Bool.not_false, ite_true, Option.orElse_eq_orElse, Option.orElse_eq_or,
+      Option.or_none] at function
+    have named : fd.name = f := by simpa using List.find?_some function
+    rw [named]
+    exact callee.ordinary.gather
+  · contradiction
+  · cases found
 
 /-- A function of the scalar fragment has no `out` parameter. -/
 theorem ScalarCallee.noOut {prog : Program} {f : Name} {fd : FunDecl} (callee : ScalarCallee prog f fd) :

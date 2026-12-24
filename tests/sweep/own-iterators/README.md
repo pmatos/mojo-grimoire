@@ -55,6 +55,9 @@ and it held (`it_manual`, `it_manual_ok`).
    - It is so in a generic struct or function too, and for an iterable that
      is a field or an element (`it_generic`, `it_generic_ok`, `it_generic_struct`,
      `it_field_iter`, `it_nested`).
+   - A type that declares `Iterable` or `Iterator` must have the member
+     `IteratorType` or `Element`, and the method, also when no loop uses it
+     (`it_req_*`, `it_iterable_unconforming`, `it_member_same`).
    - `r` must have an `__iter__`. A type with only `__next__`, or with
      `__getitem__` and `__len__`, is `missingMethod` (`it_next_only`,
      `it_getitem_only`, `it_iterator_direct`,
@@ -112,5 +115,14 @@ printed the same. 30 are `random_*`.
 
 ## In the model
 
-The model has no loop over an iterator of the program, nor the typed error of
-its `__next__` (#1918): [behind.json](behind.json) lists all 98 probes.
+The model agrees with 91 of the 104 probes and [behind.json](behind.json)
+lists the other 13:
+
+- a `__next__` that returns a reference, and iterators whose fields hold a
+  pointer (`rf_*`), which wait for pointers in fields (#1822);
+- `enumerate`, `zip` and `List(r)` over a struct of the program (`it_conf`,
+  `it_list_of`);
+- a loop in a function whose type parameter is `Iterable` (`it_generic`,
+  `it_generic_ok`);
+- an `__iter__` that gives something without a `__next__`, which has no class
+  yet (`it_nonext*`, `it_order_err2`).

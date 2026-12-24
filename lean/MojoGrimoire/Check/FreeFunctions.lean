@@ -53,6 +53,13 @@ def defaultName (k m : Name) (i : Nat) : Name := s!"{k}_{m}$of{i}"
 /-- Whether `f` is the name of such a function. -/
 def isDefaultName (f : Name) : Bool := (f.splitOn "$of").length > 1
 
+/-- The name of the method of the trait `k` for which `f` stands, if that is a
+`defaultName`. -/
+def defaultOf? (k f : Name) : Option Name :=
+  match f.splitOn "$of" with
+  | [m, _] => (m.dropPrefix? (k ++ "_")).map (·.toString)
+  | _ => none
+
 /-- The order in which the declarations have their turns: that of the source,
 which `declOrder` keeps only when no member of a struct is missing from it, as
 one that a trait supplies is. -/

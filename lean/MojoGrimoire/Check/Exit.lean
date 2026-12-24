@@ -100,16 +100,27 @@ def requireDeinitable (prog : Program) (t : Ty) (name : Name) : CheckM Unit :=
     flowThrowAt .ends (CheckError.missingExplicitDestruction name)
   else pure ()
 
+/-- Whether a field of `v` still holds memory of the program's own, which must be
+given away (`givenAway`, #1822). -/
+def holdsMemory (prog : Program) (v : VarState) : Bool :=
+  match v.ty with
+  | .struct s => (findStruct prog s).any fun sd =>
+      sd.fields.any fun (f, t) => givenAway t && initialized v.uninit [f]
+  | _ => false
+
 /-- Rejects the owned variable `v` where its value would be destroyed, when
-it holds one (`requireDeinitable`). -/
+it holds one (`requireDeinitable`), and the `self` of a destructor that has
+not given away the memory in its fields (`holdsMemory`). -/
 def checkAbandoned (prog : Program) (v : VarState) : CheckM Unit :=
   if v.access == .owned && initialized v.uninit [] then requireDeinitable prog v.ty v.name
+  else if v.access == .dying && holdsMemory prog v then
+    flowThrowAt .ends (CheckError.missingExplicitDestruction v.name)
   else pure ()
 
 /-- Rejects a variable that cannot end in its present state. Each direct
-field of destructor `self` may end independently. An owned value of a type
-parameter must be one that may be destroyed (`checkAbandoned`). A tuple
-taken apart ends with the elements left in it (`movesApart`). -/
+field of destructor `self` may end independently. An owned value must be one
+that may be destroyed (`checkAbandoned`). A tuple
+taken apart ends with the elements left (`movesApart`). -/
 def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
   let start := if v.access == .dying then 1 else 0
   if !movesApart v.name && cannotEnd prog v.ty v.uninit v.moved v.held v.touched v.pieces start then
@@ -118,8 +129,8 @@ def checkEnd (prog : Program) (v : VarState) : CheckM Unit := do
 
 /-- Rejects the state at a return: every `mut` parameter and the `self` of
 `__init__` must be wholly initialized, with no part built from its fields,
-and every variable must be allowed to end, checked after, as the compiler
-reports a parameter left uninitialized first: the `mut` parameters in
+and every variable must be allowed to end. A parameter left uninitialized is
+reported first: the `mut` parameters in
 their order, then the `self` of `__init__`. The caller uses a `mut`
 parameter whole, so the compiler reports one that is itself built field by
 field as a use of it. -/
@@ -202,10 +213,11 @@ def joinMay (v w : VarState) : VarState :=
 
 /-- The state after two branches that started from the same state: a part
 is uninitialized, a field moved out, or a reference invalidated, when either
-branch leaves it so. A branch that cannot reach its end does not count. -/
+branch leaves it so. A branch that cannot reach its end does not count, nor does
+a handler that no error reaches (`State.phantom`). -/
 def joinStates (a b : State) : State :=
-  if !a.live then b
-  else if !b.live then a
+  if !a.live || a.phantom && b.live then b
+  else if !b.live || b.phantom && a.live then a
   else { a with
          vars := List.zipWith (fun v w =>
              { joinMay v w with uninit := joinUninit v.uninit w.uninit })
@@ -216,7 +228,7 @@ def joinStates (a b : State) : State :=
 join, an owned variable that holds its value on one of them only: the
 join destroys it on the other (`checkAbandoned`). -/
 def checkJoinEnds (prog : Program) (a b : State) : CheckM Unit := do
-  if a.live && b.live then
+  if a.live && b.live && !a.phantom && !b.phantom then
     for (v, w) in List.zip a.vars b.vars do
       if initialized v.uninit [] != initialized w.uninit [] then
         checkAbandoned prog (if initialized v.uninit [] then v else w)
@@ -227,7 +239,7 @@ before, or with a part moved out that was initialized and not moved out
 before: the next iteration would use it uninitialized. A part uninitialized before the loop
 may be assigned and moved out in each iteration. -/
 def checkLoop (before after : State) : CheckM Unit := flowCheck do
-  if after.live then
+  if after.live && !after.phantom then
     for (v, w) in List.zip before.vars after.vars do
       let fresh := w.uninit.filter (fun u => !v.uninit.any (·.isPrefixOf u)) ++
         w.moved.filter fun m => !v.moved.contains m && !v.uninit.any (·.isPrefixOf m)
@@ -257,6 +269,7 @@ failure of a case leaves it for the cases after it in the same way. -/
 def checkLoopExit (prog : Program) (k : LoopExit) : CheckM Unit := do
   let s ← get
   if !s.live then return
+  if s.phantom then return ← set { s with live := false }
   match if k == .nextCase then s.next else s.loop with
   | none => pure ()
   | some n =>

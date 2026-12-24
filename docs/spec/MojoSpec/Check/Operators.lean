@@ -42,6 +42,15 @@ A view has `__eq__`, `__ne__` and `__bool__`, and a view of a text
 what the operations on texts allow.
 :::
 
+:::readable MojoGrimoire.Check.lackedMethod
+*Rule: the name of a type as an operand.* A method that a type lacks is
+`missingMethod`. The name of a type $`T` lacks every method, but when $`T`
+itself has the method, the error is that the name is no value of $`T`:
+`Int + 1` is `typeMismatch`, and `A + 1` is `missingMethod` for a struct `A`
+without `__add__`. The equality of a `String` has several overloads, so none
+of them fits, `noMatchingMethod`.
+:::
+
 :::readable MojoGrimoire.Check.boolLiteralMisfit
 *Rule: a $`\mathsf{Bool}` compared with an empty literal.* When the left
 operand of $`<`, $`\le`, $`>`, $`\ge`, $`==` or $`!=` is a
@@ -172,7 +181,7 @@ A test result is a temporary, so that case gives `immutablePlace`.
 :::
 
 ```pins
-MojoGrimoire.Check.hasMethod 13613835429060303015
+MojoGrimoire.Check.hasMethod 458673647689357287
 
 MojoGrimoire.Check.boolLiteralMisfit 7548574162988841886
 
@@ -188,7 +197,7 @@ MojoGrimoire.Check.binaryTy 17569585329714693508
 
 MojoGrimoire.Check.unaryTy 9045397535801500639
 
-MojoGrimoire.Check.operatorArity 11910452758639536587
+MojoGrimoire.Check.operatorArity 4946874952744500260
 
 MojoGrimoire.Check.methodOnlyOperator 93320746387488202
 
@@ -200,13 +209,13 @@ MojoGrimoire.Check.invertible 10386642559422121489
 
 MojoGrimoire.Check.invertTy 10672141769713259517
 
-MojoGrimoire.Check.inferredOperatorArity 17486927407901954153
+MojoGrimoire.Check.inferredOperatorArity 11698376067999675064
 
 MojoGrimoire.Check.repeatMisfit 14448370702168320740
 
 MojoGrimoire.Check.malformedRepeat 17192719338645047656
 
-MojoGrimoire.Check.StringOp.ofMethod 16256317387105742597
+MojoGrimoire.Check.StringOp.ofMethod 344701599592417578
 
 MojoGrimoire.Check.textual 13132904508370128358
 
@@ -221,4 +230,6 @@ MojoGrimoire.Check.literalNumTy? 9730629463759670394
 MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
+
+MojoGrimoire.Check.lackedMethod 18329530827999506852
 ```

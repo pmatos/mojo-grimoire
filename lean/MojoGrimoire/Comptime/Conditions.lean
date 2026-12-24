@@ -19,7 +19,7 @@ open MojoGrimoire.Core MojoGrimoire.Check MojoGrimoire.Parse
 claim that it makes, and what it is read as. -/
 def told (r : Reader) (sc : Scope) (c : Expr) : M (Option Bool × Claim × Expr) := do
   let sc := { sc with static := true }
-  let e ← r.expr sc c
+  let e ← caught (r.expr sc c) fun why => do pure (.call (← marked why) [])
   if (← get).checking then
     if (markIn? [e]).isSome then return (none, .fact "an error", e)
     let claim := claimOf (← get).table e
@@ -28,11 +28,6 @@ def told (r : Reader) (sc : Scope) (c : Expr) : M (Option Bool × Claim × Expr)
   let b := match v with
     | .call "Bool" [v] | v => (plainNorm v).truth?
   pure (b, .truth (b.getD false), v)
-
-/-- The trait `k` of the program `p` and those that it inherits. -/
-def traitAndParents (p : Program) (k : Name) : List Name :=
-  let ks := (boundNames p (p.structs.length + 1) [k]).eraseDups
-  if ks.contains "ImplicitlyCopyable" && !ks.contains "Copyable" then ks ++ ["Copyable"] else ks
 
 /-- The claims `cs` with those that they give of the parents of a trait: a type
 parameter that has the trait `L(K)` has `K`. -/
@@ -109,7 +104,7 @@ def conditioned (r : Reader) (x : Name) (sd : StructDecl) (params : List (Name �
       let same := (sd.methods.zipIdx.filter fun (gd, j) => j != k && !dropped.contains j && gd.name == fd.name &&
         gd.params.map (·.ty) == fd.params.map (·.ty) && (j < k || (whereOf source sd j).isNone))
       let name := if same.isEmpty then fd.name else s!"{fd.name}__w{k}"
-      modify fun st => { st with kept := ((x, k), name) :: st.kept }
+      modify fun st => { st with keptMethods := ((x, k), name) :: st.keptMethods }
   let done := withTraits { sd with conformances := sd.conformances ++ lacks } has
   if (← get).checking then return done
   -- What the traits give, in place of what is not there.

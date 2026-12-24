@@ -1,7 +1,8 @@
+import MojoGrimoire.Parse.AllocationCalls
 import MojoGrimoire.Parse.DictTypes
 import MojoGrimoire.Parse.OptionalValues
 import MojoGrimoire.Parse.Compared
-import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.OverloadCalls
 
 /-!
 Dictionary literals, and the operators `in` and `not in` (#1770).
@@ -23,6 +24,13 @@ def dictTypes? (prog : Program) (t : Ty) : Option (Ty × Ty) := do
   let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
   let sd ← findStruct prog entry
   pure (← sd.fields.lookup "key", ← sd.fields.lookup "value")
+
+/-- The type of the keys of the counters of the type `t`, if the program
+declares it. -/
+def counterKey? (prog : Program) (t : Ty) : Option Ty := do
+  guard (isCounterTy t)
+  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  (← findStruct prog entry).fields.lookup "key"
 
 /-- Whether the inferred values `rs` fit the types `ts` in order: each has
 that type, or becomes a value of it as an argument does. -/
@@ -137,18 +145,27 @@ tests. -/
 def containsCall (prog : Program) (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) := do
   let [a, b] := elements [] | none
   if let some (s, fd) := declaredMethod prog b.2 "__contains__" then
+    -- A literal takes the type of the parameter, such as a `StaticString`.
+    let a := match a.2, fd.params with
+      | some (.str _), [_, p] => (elements [p.ty]).headD a
+      | _, _ => a
     return (.call (methodCallee s "__contains__" true) [borrowedTransfer a.1, borrowedTransfer b.1], some fd.result)
+  let textIn (a b : Expr × Option Ty) : Expr × Option Ty :=
+    (.call "$textIn" [borrowedTransfer (ownText a).1, borrowedTransfer (ownText b).1], some .bool)
   let search (row t : Ty) : Option (Expr × Option Ty) :=
     if !equatable prog t then some (.binary .eq b.1 b.1, some .bool) else do
       let [a, b] := elements [t, row] | none
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with
-  | .list t => search (.list t) t
+  | .list t =>
+    if isTextSpan t then pure (.call (stringCallee GatherOp.has.method) [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
+    else search (.list t) t
   | .array t n => search (.array t n) t
-  | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
+  | .string => pure (textIn a b)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)
   | t => do
+    if viewsText (some t) then return textIn a b
     guard (isTupleTy t)
     let u ← materialized a.1 a.2
     let [a, b] := elements [u, t] | none
@@ -157,10 +174,14 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
 
 /-- What the callee `f` of a literal in braces, of `in` or of the type `Set`
 stands for, with `n` arguments that `elements` gives, where the type `exp`
-is expected, if it is one. -/
+is expected, if it is one. An argument that a request for memory names keeps
+its name (`layoutValue`). -/
 def bracesValue (prog : Program) (env : TyEnv) (f : Name) (exp : Ty) (n : Nat)
     (elements : List Ty → List (Expr × Option Ty)) : Option (Expr × Option Ty) :=
-  if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
+  if (keywordName? f).isSome then (elements [exp]).head?.map fun (e, t) => (.call f [e], t)
+  else if f == layoutCall then
+    if (ownedBy? prog layoutOwner exp).isSome then some (layoutValue exp (elements (List.replicate n .int))) else none
+  else if f == dictCall then some (dictLiteral prog env exp (n / 2) elements)
   else if f == setCall then some (setLiteral prog env exp n elements)
   else if f == inCall then containsCall prog elements
   else if f == notInCall then (containsCall prog elements).map fun (e, t) => (.unary .not e, t)
@@ -180,9 +201,22 @@ inferred with the types that they are expected to have by `typed`, or for
 parameters by `passed`. -/
 def appliedCreation (prog : Program) (t : Ty) (n : Nat) (typed : List Ty → List (Expr × Option Ty))
     (passed : List Param → List Expr) : Option (Expr × Option Ty) :=
+  if (ownedBy? prog layoutOwner t).isSome then some (layoutValue t (typed (List.replicate n .int))) else
+  if let some r := ownerOf? prog t (.mk fun _ => typed (List.replicate n .unknown)) then some r else
   if let some us := tupleTypes? prog t then some (tupleCreation prog t us (typed us)) else
   if let some u := heldTy? prog t then
     some (optionalCreation t u n fun u => typed (List.replicate n u))
+  else if (variantTypes? prog t).isSome then
+    match typed [] with
+    -- A variant is a value too, which another of its type cannot hold.
+    | [r] => some <| if r.2 == some t then (otherType t, r.2) else
+      -- The type of a value is not known before the library declares its function.
+      if r.2.isNone then (.list t [r.1], some t) else
+      let r := match r with
+        | (.list .unknown es, some u) => (.list ((materialized r.1 r.2).getD u) es, materialized r.1 r.2)
+        | r => r
+      (converted? prog t r).getD (otherType t, some t)
+    | rs => some (.call (noMatchName (methodCallee (typeName t) "__init__")) (rs.map (borrowedTransfer ·.1)), some t)
   else setOfType? prog t n typed <|> (libraryInit prog t).map fun ps => (.call (typeName t) (passed ps), some t)
 
 end MojoGrimoire.Parse

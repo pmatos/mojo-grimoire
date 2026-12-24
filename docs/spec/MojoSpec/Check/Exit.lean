@@ -49,7 +49,7 @@ hold each of its fields. A part held whole whose field was moved out and
 assigned again is recorded as its fields, which hold all of it.
 :::
 
-:::readable MojoGrimoire.Check.requireDeinitable MojoGrimoire.Check.checkAbandoned
+:::readable MojoGrimoire.Check.requireDeinitable MojoGrimoire.Check.holdsMemory MojoGrimoire.Check.checkAbandoned
 *Rule: a value that may not be destroyed.* A value of a type parameter
 whose bound lacks `Deinitable` (`lacksBound`) may not reach a point where
 it would be destroyed: an owned variable, a `var` parameter or a local,
@@ -59,7 +59,9 @@ dropped by an expression statement, by `_ = e` or after `print`. Each is
 $`\mathsf{missingExplicitDestruction}`, an error of the flow phase, named
 after the variable or `(expression temporary)`. Moving the value into
 another owner, `y = x^`, a `var` argument or a `return`, hands the
-obligation on.
+obligation on. The same holds for memory that must be given away
+(`givenAway`), and for the `self` of a `__deinit__` that has such memory in a
+field and does not give it away.
 :::
 
 :::readable MojoGrimoire.Check.partlyBuilt MojoGrimoire.Check.cannotEnd MojoGrimoire.Check.checkEnd
@@ -182,6 +184,8 @@ holds none of the loop around it either.
 :::
 
 ```pins
+MojoGrimoire.Check.holdsMemory 10016958696134744025
+
 MojoGrimoire.Check.holdsAll 11710467024586152633
 
 MojoGrimoire.Check.partlyBuilt 16407882392755658731
@@ -198,19 +202,19 @@ MojoGrimoire.Check.joinUninit 9985997485344381992
 
 MojoGrimoire.Check.joinMay 2602750657888549283
 
-MojoGrimoire.Check.joinStates 16091040983803039803
+MojoGrimoire.Check.joinStates 10283930027099134827
 
 MojoGrimoire.Check.initialized_uninitialize 8344931726536368034
 
 MojoGrimoire.Check.initialized_join 591734202313884487
 
-MojoGrimoire.Check.checkLoop 16815011808585100081
+MojoGrimoire.Check.checkLoop 11396507266711408788
 
 MojoGrimoire.Check.joinEdge 1412887956593120456
 
 MojoGrimoire.Check.joinWithEdge 7073354676569767692
 
-MojoGrimoire.Check.checkLoopExit 12964181081708358873
+MojoGrimoire.Check.checkLoopExit 18418765326926082934
 
 MojoGrimoire.Check.Stmt.ownExits 7313151981300807427
 
@@ -242,7 +246,7 @@ MojoGrimoire.Check.blockExitOutside_cons 10942989881245224558
 
 MojoGrimoire.Check.requireDeinitable 13083521147133275556
 
-MojoGrimoire.Check.checkAbandoned 10905996113296185918
+MojoGrimoire.Check.checkAbandoned 2754488794683123898
 
-MojoGrimoire.Check.checkJoinEnds 14391913817423670439
+MojoGrimoire.Check.checkJoinEnds 11395164994509622053
 ```

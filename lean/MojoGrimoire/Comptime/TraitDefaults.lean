@@ -50,6 +50,20 @@ def filledFrom (r : Reader) (tr : StructDecl) (req : FunDecl) (names : List (Nam
   let (plain, named) := renamed.partition fun e => (splitKeyword e).1.isNone
   pure (plain ++ (rest.filter (·.1)).map (·.2) ++ named ++ (rest.filter (!·.1)).map (·.2))
 
+/-- Whether a call with the arguments `args` of the method `m` of the type
+parameter with the declaration `sd` fits two methods of its traits that differ
+only in parameters that have default values. -/
+def fitsTwo (p : Program) (sd : StructDecl) (m : Name) (args : List Expr) : Bool :=
+  let names := args.map (splitKeyword · |>.1)
+  let ms := (conformedTraits p sd).flatMap fun tr => (tr.methods.zipIdx.filter (·.1.name == m)).filterMap fun (fd, k) => do
+    guard ((signature? p (methodKey tr k)).isNone && !tr.statics.contains m)
+    let key := s!"{tr.name}.{overloadName m ((tr.methods.take k).countP (·.name == m))}"
+    let fs := formals ((p.markers.lookup key).getD {}) ((p.defaults.lookup key).getD []) fd.params
+    let taken ← (bindArgs (fs.drop 1) names).toOption
+    let types := (fd.params.drop 1).map fun q => settledType p sd (Ty.renameStruct tr.name sd.name q.ty)
+    pure (types.length, ((types.zip taken).filterMap fun (t, i) => i.map (·, t)).mergeSort (·.1 ≤ ·.1))
+  ms.zipIdx.any fun ((n, a), i) => (ms.take i).any fun (k, b) => n != k && a == b
+
 /-- The arguments `args` of the call of the method `m` of `p`, whose type `ty`
 finds, with those that the trait of a type parameter gives. -/
 def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (args : List Expr) : M (List Expr) := do
@@ -62,6 +76,7 @@ def withTraitValues (r : Reader) (p : Place) (m : Name) (ty : M (Option Ty)) (ar
     let some sd := findStruct (← get).out x | return args
     unless sd.archetype do return args
     let some tr := traitsOf sd | return args
+    if fitsTwo st.source sd m args then addExtra (.expr (.call (← marked (.ambiguousCall m)) []))
     modify fun st => { st with viaTrait := (call, tr.name) :: st.viaTrait }
     if ((← get).out.defaults.lookup (x ++ "." ++ m)).isNone then
       if let some req := tr.methods.find? (·.name == m) then

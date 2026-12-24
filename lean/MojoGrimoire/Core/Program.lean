@@ -1,6 +1,11 @@
+import Std.Data.HashMap
+import Std.Data.HashSet
 import MojoGrimoire.Core.Comptime
 import MojoGrimoire.Core.Decorator
+import MojoGrimoire.Core.Getters
 import MojoGrimoire.Core.Keywords
+import MojoGrimoire.Core.Pack
+import MojoGrimoire.Core.Raising
 import MojoGrimoire.Core.Pattern
 
 /-!
@@ -22,25 +27,33 @@ structure Param where
   ty : Ty
   deriving BEq
 
+/-- The markers `m` of the parameters `ps` that stand in the text: a parameter
+`*xs` has no other `*` beside it, though those after it take only their names. -/
+def Markers.written (m : Markers) (ps : List Param) : Markers :=
+  if ps.any fun p => (packOf? p.name).isSome then { m with star := none } else m
+
 /-- A function: its name, parameters, result type, body and origin. A
 function that returns nothing has the result type `noneType`. A function
 whose `origin` is `some os` returns a reference into the values of its
 parameters named `os`, Mojo's `-> ref [a, b] T`; one whose origin is `none`
 returns a value. An ordinary instance method takes its receiver as
-its first input. An initializer starts with `out self`. `effect` says whether
-it is declared `raises` or `abi("C")`, which the type of the function used as
-a value records (#418, #1907). -/
+its first input. An initializer starts with `out self`. `raises` says
+whether it is declared `raises`, and with which type of error, or `abi("C")`,
+which the type of the function used as a value records (#418, #1907, #1918). -/
 structure FunDecl where
   name : Name
   params : List Param
   result : Ty
   body : List Stmt
   origin : Option (List Name) := none
-  effect : Effect := .plain
+  raises : Raising := .none
   deriving BEq
 
-/-- Whether the function is declared `raises`. -/
-def FunDecl.raises (fd : FunDecl) : Bool := fd.effect == .mayRaise
+/-- The type of the errors that the function raises, if it raises any. -/
+def FunDecl.error (fd : FunDecl) : Ty := fd.raises.type
+
+/-- What the type of the function used as a value says of its calls. -/
+def FunDecl.effect (fd : FunDecl) : Effect := fd.raises.effect
 
 /-- The `out` parameter that is the function's result, if it has one: the
 parameter of convention `out` other than `self`. A
@@ -106,14 +119,6 @@ structure StructDecl where
   statics : List Name := []
   implicitInits : List Nat := []
   deriving BEq
-
-/-- Whether the method `fd` of the trait or type parameter `sd` is one that a
-struct must have. A trait may have requirements and defaults of one name, which
-`required` then holds once for each requirement; the body of a requirement is
-that of `...`, a lone `pass`. -/
-def StructDecl.requires (sd : StructDecl) (fd : FunDecl) : Bool :=
-  sd.required.contains fd.name &&
-    (sd.archetype || sd.methods.countP (·.name == fd.name) ≤ sd.required.count fd.name || fd.body == [.pass])
 
 /-- The destructor declarations of the struct, `__deinit__` and its older
 name `__del__`, in source order; the parser keeps them in `replacedInits`,
@@ -182,6 +187,29 @@ inductive Decl where
   | struct (i : Nat) (members : List Member)
   deriving BEq, Repr
 
+/-- Tables that find the declarations of the lists `structs` and `funs` by
+their names, with the names that several functions have, and what the names of
+methods as callees stand for (`calleeMethod`). Each table says what a search
+of the lists says, and is made when it is first used. -/
+structure Index where
+  structs : List StructDecl
+  funs : List FunDecl
+  structAt : Thunk (Std.HashMap Name StructDecl)
+  funAt : Thunk (Std.HashMap Name FunDecl)
+  repeated : Thunk (Std.HashSet Name)
+  methodAt : Thunk (Std.HashMap Name (Option (Name × Name × Bool)))
+  copyInits : Bool
+  moveInits : Bool
+  structAt_eq (s : Name) : structAt.get[s]? = structs.find? (·.name == s)
+  funAt_eq (f : Name) : funAt.get[f]? = funs.find? (·.name == f)
+  repeated_eq (f : Name) : repeated.get.contains f = decide (1 < (funs.filter (·.name == f)).length)
+  methodAt_eq (f : Name) : ∀ m ∈ methodAt.get[f]?, calleeMethod f = m
+  copyInits_eq : copyInits = structs.any (·.copyInit.isSome)
+  moveInits_eq : moveInits = structs.any (·.moveInit.isSome)
+
+/-- All values of `Squash` are equal. -/
+instance {α : Type} : BEq (Squash α) := ⟨fun _ _ => true⟩
+
 /-- A program: its structs and its functions. It runs by calling `main`.
 The parser also records the order of its declarations in the source,
 `order`, since the compiler reports some errors in that order (#96), and
@@ -212,6 +240,7 @@ structure Program where
   order : List Decl := []
   generics : List (Name × List (Name × List Name)) := []
   defaults : List (Name × List (Name × Expr)) := []
+  index : Squash (Option Index) := Squash.mk none
   markers : List (Name × Markers) := []
   mark : String := ""
   modules : List String := []
@@ -350,7 +379,7 @@ def passedInRegisters (sd : StructDecl) : Bool :=
 inherits this property from its elements. A String and a list each own
 their allocation. -/
 def trivialType (trivial : List Name) : Ty → Bool
-  | .num _ | .bool | .fn .. | .noneType => true
+  | .num _ | .bool | .fn .. | .noneType | .listIter _ (.pointer ..) => true
   | .struct s => trivial.contains s
   | .array t _ => trivialType trivial t
   | _ => false
@@ -371,5 +400,14 @@ where
 /-- The destructor of the struct `s`, whose body is `body`, as a function. -/
 def deinitDecl (s : Name) (body : List Stmt) : FunDecl :=
   ⟨"__deinit__", [⟨.deinit, "self", .struct s⟩], .noneType, body, none, false⟩
+
+/-- Whether several functions of the program have the name `f`. -/
+def repeats (prog : Program) (f : Name) : Bool :=
+  decide (1 < (prog.funs.filter (·.name == f)).length)
+
+/-- Whether a struct of the program declares a copy initializer, with `copy`,
+or a move initializer. -/
+def declaresInit (prog : Program) (copy : Bool) : Bool :=
+  prog.structs.any fun sd => if copy then sd.copyInit.isSome else sd.moveInit.isSome
 
 end MojoGrimoire.Core

@@ -28,9 +28,13 @@ lifetimes.
    - Two nested functions with one name and one signature are `duplicate`
      anywhere in the function around them, in separate blocks too
      (`de_same_signature`, `de_later_same_signature`,
-     `de_inner_same_signature`). In an inner block, another signature
-     hides the outer function whole (`de_inner_overload`), as a nested one
-     hides a top-level function (`sc_overload_top*`, `de_shadows_top`).
+     `de_inner_same_signature`). Two closures with a capture list are, whatever
+     their signatures: a function around them may hold only one of each name
+     (`rd_*`). The error stands at the second `def`, after those of its capture
+     list and before those of its body. In an inner block, a plain function with
+     another signature hides the outer one whole (`de_inner_overload`), as a
+     nested one hides a top-level function (`sc_overload_top*`,
+     `de_shadows_top`).
    - The body has its own scope: a variable, a parameter or a loop
      variable may have the name of a variable outside, unless the body has
      used that one before or the list names it, which is `duplicate`
@@ -52,8 +56,8 @@ lifetimes.
    function, type or part of a variable (`cl_function*`, `cl_name_*`,
    `cl_top_function`, `cl_field`, `cl_self_field`, `cl_elem`,
    `cl_expression`). It cannot name one twice (`cl_dup_*`), or one that is
-   not known yet (`cl_unknown`, `de_capture_*`). These errors have no class
-   yet.
+   not known yet (`cl_unknown`, `de_capture_*`). Their classes are
+   below.
    `mut` needs a variable that can be changed here, `var x^` one that can
    be moved from: not an element that a loop borrows, a read parameter, or
    what an outer closure captured `imm` (`sc_loop_*`, `sc_nested_*`),
@@ -76,11 +80,15 @@ lifetimes.
      `pa_p6`, `pa_p8`).
    - A function conforms when it has as many parameters, those with a
      default included, the same result type with no conversion, and the same
-     parameter types; names do not matter. It may leave out a `raises` of
+     parameter types; names matter only for a parameter that one of the
+     two takes by its name alone (`fk_*`). It may leave out a `raises` of
      the bound, not add one. A read parameter fits where the bound has
      `mut` or `var`; otherwise the conventions must be the same, and a
      `ref` parameter fits nowhere (`cv_*`, `ar_extra`, `ar_default`,
      `ar_less`, `rs_*`, `res_*`, `ty_t7` to `ty_t10`).
+   - A call through the bound follows the names, the markers and the default
+     values that the bound writes, not those of the function
+     (`fk_names_swapped`, `fk_default_other`, `fk_struct_field`).
    - A closure has no `==`, `+` or truth value and cannot be printed
      (`val_*`). Calls take defaults and keywords as any function does
      (`ar_call_*`).
@@ -113,11 +121,15 @@ lifetimes.
     first, then in the functions and methods, and then in nested plain
     functions, both in the order of the text (`eo_late_*`).
 
-## Errors with no class yet
+## Errors of captures
 
-The model step needs a class, or a ruling, for each of these. `var x^` of
-a type that cannot move has a class, `arityMismatch`, because the compiler
-reports the move initializer's missing argument (`mk_nomove`).
+The classes are in
+[conformance-classes-closures.md](../../../docs/decisions/conformance-classes-closures.md).
+Three of these messages have no class: that of `read x`, that of a `lambda` with
+the wrong number of parameters, and that of a `struct` in a function, which is
+outside the model. `var x^` of a
+type that cannot move is `arityMismatch`, because the compiler reports the move
+initializer's missing argument (`mk_nomove`).
 
 | Error | The compiler's message | Probe |
 | --- | --- | --- |
@@ -153,6 +165,5 @@ A syntax error has no class, so these are not recorded.
 
 ## Status
 
-See [closures](../closures/README.md#status). Of the 461 probes here, the
-model agrees with one, `th_arg_name`. The others are in this folder's
-`behind.json`.
+See [closures](../closures/README.md#status). Of the 515 probes here, the
+model agrees with 504. The others are in this folder's `behind.json`.

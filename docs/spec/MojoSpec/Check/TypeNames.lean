@@ -23,6 +23,11 @@ A construction whose arguments have turns sees the parameters of the
 initializer, or the fields, in the order of its arguments (`calleeStruct`).
 :::
 
+:::readable MojoGrimoire.Check.missingMember
+*A member of an error.* A member that a value lacks is `missingMethod` or
+`unknownAttribute` as the type says. An `Error` has no fields.
+:::
+
 :::readable MojoGrimoire.Check.badParamOrder MojoGrimoire.Check.badOrderInParams
 *Rule: parameter order.* An unnamed parameter following a named one, or one
 that is not positional-only, makes the annotation invalid. Each function type has its own list,
@@ -73,7 +78,8 @@ function `def f() -> Int`, `var x: f` is `valueAsType` and `List[f]` is
 :::readable MojoGrimoire.Check.abiError
 *Definition: conventions that do not exist.* The text of an `abi` is converted
 to `CallingConvention`. One that names no conventions does not convert, which
-is `typeMismatch`.
+is `typeMismatch`. A convention may also be named as a member, `abi(.c)`, and one
+that `CallingConvention` does not have is `unknownAttribute`.
 :::
 
 :::readable MojoGrimoire.Check.annotationErrorIn MojoGrimoire.Check.paramNameError MojoGrimoire.Check.annotationError MojoGrimoire.Check.argumentError
@@ -133,7 +139,11 @@ for a repeated parameter, and with `invalidType` otherwise.
 :::
 
 ```pins
+MojoGrimoire.Check.abiError 15250179365022808785
+
 MojoGrimoire.Check.errorTy 4380553953132922035
+
+MojoGrimoire.Check.missingMember 3017233949430375100
 
 MojoGrimoire.Check.findStruct 10550254789602374663
 
@@ -171,7 +181,7 @@ MojoGrimoire.Check.indexErrorType 8347667622462280786
 
 MojoGrimoire.Check.NameKind 3304755488147807431
 
-MojoGrimoire.Check.nameKind 11330955199438603450
+MojoGrimoire.Check.nameKind 15436208175870246359
 
 MojoGrimoire.Check.isTraitName 9181478578262409264
 
@@ -186,6 +196,4 @@ MojoGrimoire.Check.annotationErrorIn 242264641527643898
 MojoGrimoire.Check.argumentError 3138904413754854658
 
 MojoGrimoire.Check.calleeStruct 13830329785833644662
-
-MojoGrimoire.Check.abiError 9313158401731806181
 ```

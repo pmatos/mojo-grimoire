@@ -10,7 +10,7 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.boundMethod?
+:::readable MojoGrimoire.Comptime.typeOfOperands MojoGrimoire.Comptime.typeOfMeaning MojoGrimoire.Comptime.literalPlace? MojoGrimoire.Comptime.boundMethod?
 *Rule: `type_of(e)`.* It is the type that `e` has where it stands. `e` does not
 run, so it prints nothing and changes nothing, and it is not a use: a variable
 in it needs no value, and may have been moved away. In a signature, `e` may name
@@ -29,9 +29,11 @@ the value beside it, as in `var y: type_of(e) = v`.
 
 MojoGrimoire.Comptime.typeOfOperands 1055279082788786791
 
-MojoGrimoire.Comptime.typeOfMeaning 15424519677820037860
+MojoGrimoire.Comptime.typeOfMeaning 12539027971075850838
 
 MojoGrimoire.Comptime.boundMethod? 17599802744758107291
 
-MojoGrimoire.Comptime.errorOf 15210816849637897843
+MojoGrimoire.Comptime.errorOf 6168587010766128371
+
+MojoGrimoire.Comptime.literalPlace? 3842519330983409748
 ```

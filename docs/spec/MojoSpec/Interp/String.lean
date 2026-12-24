@@ -39,6 +39,8 @@ A `Scalar[DType.bool]` is `SIMD[DType.bool, 1](True)`. A
 template error is raised with its message. A struct written by `join`
 or `format`, by its own writer or as its representation, is outside the
 subset for now.
+An operation that reads a `StaticString` or a character reads its text (`heldText`). That of a
+character is the one to four bytes that it has in a text.
 :::
 
 :::readable MojoGrimoire.Interp.countIn MojoGrimoire.Interp.stringCount MojoGrimoire.Interp.stringIsCase MojoGrimoire.Interp.stringRepeat MojoGrimoire.Interp.stringJustify
@@ -68,6 +70,11 @@ for the text as it is when the operation runs, after the arguments. `find` and
 runs. Bytes that are not checked and spell no text give no value here.
 :::
 
+:::readable MojoGrimoire.Interp.gatherValue
+*Lists of views.* A view that is added comes after the others. `v in l` compares the texts that
+the views show.
+:::
+
 :::readable MojoGrimoire.Interp.stringValue (pin := MojoGrimoire.Core.stringUpper) (pin := MojoGrimoire.Core.stringLower) (pin := MojoGrimoire.Core.stringAffixMatches) (pin := MojoGrimoire.Core.integerOfText)
 A copy has the same text. `upper` and `lower` give the Unicode case
 conversions of the text. `byte_length` counts UTF-8 bytes. The empty
@@ -94,7 +101,7 @@ MojoGrimoire.Interp.Arg.read 15426421189072208981
 
 MojoGrimoire.Interp.Arg.text 13680594262740157317
 
-MojoGrimoire.Interp.stringValue 17801023523202309741
+MojoGrimoire.Interp.stringValue 16093664696800037751
 
 MojoGrimoire.Core.stringUpper 13762860404100406425
 
@@ -104,7 +111,7 @@ MojoGrimoire.Core.stringAffixMatches 16656637012084168879
 
 MojoGrimoire.Core.integerOfText 14891151995127345376
 
-MojoGrimoire.Interp.stringResult 10242915062159472470
+MojoGrimoire.Interp.stringResult 6873035382232775035
 
 MojoGrimoire.Interp.countIn 8368126203256578751
 
@@ -122,13 +129,13 @@ MojoGrimoire.Interp.replaceIn 3134164442832557849
 
 MojoGrimoire.Interp.stringReplace 14934544153759848765
 
-MojoGrimoire.Interp.Value.hasStruct 4778035043557205094
+MojoGrimoire.Interp.Value.hasStruct 2676052452713137259
 
 MojoGrimoire.Interp.reprValue 12113106460338159743
 
-MojoGrimoire.Interp.stringFormat 2876538777386350066
+MojoGrimoire.Interp.stringFormat 8097542924730059050
 
-MojoGrimoire.Interp.stringJoin 9612088366212085603
+MojoGrimoire.Interp.stringJoin 11653444521183456859
 
 MojoGrimoire.Core.formatTemplate 13751744884269837875
 
@@ -136,7 +143,7 @@ MojoGrimoire.Interp.Value.show 3843744595027837951
 
 MojoGrimoire.Core.textRepr 6475095310786626606
 
-MojoGrimoire.Interp.textValue 6648822567924325408
+MojoGrimoire.Interp.textValue 15664603904041004258
 
 MojoGrimoire.Core.textFind 12047833150974110332
 
@@ -148,7 +155,9 @@ MojoGrimoire.Core.textAscii 16562877694147745073
 
 MojoGrimoire.Core.floatOfText 5922401261535300332
 
-MojoGrimoire.Interp.Arg.operand 8025305283775495197
+MojoGrimoire.Interp.Arg.operand 2056265402362332585
 
-MojoGrimoire.Interp.heldText 17203104919942321720
+MojoGrimoire.Interp.heldText 10514289291460738106
+
+MojoGrimoire.Interp.gatherValue 8250843536777894930
 ```

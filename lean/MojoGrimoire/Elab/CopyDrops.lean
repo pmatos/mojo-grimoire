@@ -230,10 +230,10 @@ def elemPlan (ctx : Ctx) (q : Place) (i : Expr) (after due : List Place) : ElemP
 /-- The element `q[i]` of an `Int` read late, its base elaborated as `b` and
 its index as `r`, as `k` plans. The hidden variables of the temporaries
 made in the index die once the element is read, as those of the index of
-a place do. -/
-def elemOut (ctx : Ctx) (q : Place) (i : Expr) (k : ElemPlan) (b : Elaborated Place)
+a place do, unless they are live `after` it. -/
+def elemOut (ctx : Ctx) (q : Place) (i : Expr) (after : List Place) (k : ElemPlan) (b : Elaborated Place)
     (r : Elaborated Expr) : Elaborated Expr :=
-  let post := k.post ++ diff (tempsIn i).reverse r.dropped
+  let post := k.post ++ diff (diff (tempsIn i).reverse r.dropped) after
   ⟨.withDrops (.place (.index b.out r.out)) k.pre k.early post,
     union (ctx.sl.of (.index q i)) (union b.uses (diff r.uses (tempsIn i))),
     k.pre ++ k.early ++ post ++ (b.dropped ++ r.dropped), union b.transferred r.transferred⟩

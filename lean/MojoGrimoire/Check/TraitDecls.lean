@@ -37,6 +37,14 @@ def FnParams.renameStruct (a b : Name) : FnParams → FnParams
   | .cons x c t ps => .cons x c (Ty.renameStruct a b t) (FnParams.renameStruct a b ps)
 end
 
+/-- Whether the method `fd` of the trait or type parameter `sd` is one that a
+struct must have. A trait may have requirements and defaults of one name, which
+`required` then holds once for each requirement; the body of a requirement is
+that of `...`, a lone `pass`. -/
+def StructDecl.requires (sd : StructDecl) (fd : FunDecl) : Bool :=
+  sd.required.contains fd.name &&
+    (sd.archetype || sd.methods.countP (·.name == fd.name) ≤ sd.required.count fd.name || fd.body == [.pass])
+
 end MojoGrimoire.Core
 
 namespace MojoGrimoire.Check
@@ -86,14 +94,28 @@ def fitsRequirement (prog : Program) (k s : Name) (req fd : FunDecl) : Bool :=
   let ty (t : Ty) := Ty.renameStruct k s t
   baseName fd.name == req.name && fd.params.length == req.params.length &&
     (req.params.zip fd.params).all (fun (r, p) => ty r.ty == p.ty && convFits r.conv p.conv) &&
-    ty req.result == fd.result && (!fd.raises || req.raises) &&
+    ty req.result == fd.result && (!fd.raises || req.raises && ty req.error == fd.error) &&
     (fd.effect == .abiC) == (req.effect == .abiC) &&
+    (req.params.zip fd.params).all (fun (r, p) => isPack r.name == isPack p.name) &&
     keywordsAgree (methodMarkers prog k req.name) (methodMarkers prog s fd.name) req.params fd.params
 
 /-- What a prelude trait of one method requires of the type `a`: `Sized` a
-`__len__` that reads the value and gives an `Int`. -/
+`__len__` that reads the value and gives an `Int`, and so on for the method of
+each other trait, which may raise under a `Raising` one (#2047). -/
 def preludeRequirement (a k : Name) : Option FunDecl :=
-  if k == "Sized" then some ⟨"__len__", [⟨.read, "self", .struct a⟩], .int, [], none, false⟩ else none
+  let self : Param := ⟨.read, "self", .struct a⟩
+  let gives (m : Name) (t : Ty) (raises : Bool := false) : Option FunDecl :=
+    some ⟨m, [self], t, [], none, raises⟩
+  match k with
+  | "Sized" => gives "__len__" .int
+  | "SizedRaising" => gives "__len__" .int true
+  | "Boolable" => gives "__bool__" .bool
+  | "Intable" => gives "__int__" .int
+  | "IntableRaising" => gives "__int__" .int true
+  | "Floatable" => gives "__float__" (.num (.float .float64))
+  | "FloatableRaising" => gives "__float__" (.num (.float .float64)) true
+  | "Identifiable" => some ⟨"__is__", [self, ⟨.read, "other", .struct a⟩], .bool, [], none, false⟩
+  | _ => none
 
 /-- The initializers of the struct `sd`, by which it meets a requirement for
 one: those it declares, and the one that takes a value for each field, if it

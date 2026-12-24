@@ -10,8 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Comptime.addError MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.possibleTraits MojoGrimoire.Comptime.declaredFields
-*Rule: fields.* A field
+:::readable MojoGrimoire.Comptime.conditionHolds MojoGrimoire.Comptime.destroyed MojoGrimoire.Comptime.possibleTraits MojoGrimoire.Comptime.declaredIteration MojoGrimoire.Comptime.declaredFields
+*Rule: loops and fields.* `Iterable` promises `IteratorType` and asks for the method `__iter__`,
+`IterableOwned` for `IteratorOwnedType` and `__iter__`, and `Iterator` for
+`Element` and `__next__`. A field
 whose values cannot be destroyed makes the struct `recursiveStruct`, or, when it
 writes a destructor, `missingExplicitDestruction`. In a struct that is
 `Deinitable` under a condition, the fields need to be so only where that holds.
@@ -37,8 +39,6 @@ These errors come after those of the types in all bodies.
 :::
 
 ```pins
-MojoGrimoire.Comptime.addError 14881037303580076214
-
 MojoGrimoire.Comptime.conditionHolds 3483252373244794127
 
 MojoGrimoire.Comptime.destroyed 8263084626781099956
@@ -51,9 +51,9 @@ MojoGrimoire.Comptime.headAgrees 1862478446932262253
 
 MojoGrimoire.Comptime.addLate 16408523626414732111
 
-MojoGrimoire.Comptime.declaredConformances 13835447909248227615
+MojoGrimoire.Comptime.declaredConformances 15673993728685128164
+
+MojoGrimoire.Comptime.declaredFields 10526172442035179707
 
 MojoGrimoire.Comptime.possibleTraits 11618956401322502974
-
-MojoGrimoire.Comptime.declaredFields 12085993266381588772
 ```

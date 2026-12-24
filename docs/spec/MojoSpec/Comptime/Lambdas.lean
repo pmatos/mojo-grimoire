@@ -1,0 +1,36 @@
+import VersoManual
+import MojoGrimoire.Comptime.Lambdas
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Functions without a name: readable blocks" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Comptime.lambdaStep
+*Rule: `lambda`.* `lambda (a: Int) {imm x} -> Int: e` is a function where it
+stands, a closure as a `def` with this list is. Without a list it captures what it
+uses by `imm`. When it captures nothing, and the list is empty or left out, it is
+a plain function. The type of each parameter must be known.
+:::
+
+:::readable MojoGrimoire.Comptime.withTypes MojoGrimoire.Comptime.boundType MojoGrimoire.Comptime.withLambdas
+*Rule: the types of its parameters.* `lambda (a): e` takes the types that it
+leaves out from the function type that is expected: that of the parameter that it
+is an argument for, or the bound of its type, or that of the variable that it
+initializes.
+:::
+
+```pins
+
+MojoGrimoire.Comptime.lambdaStep 2335716398927440392
+
+MojoGrimoire.Comptime.withTypes 2408936219292815649
+
+MojoGrimoire.Comptime.boundType 18168770067861048962
+
+MojoGrimoire.Comptime.withLambdas 3317945890540339202
+```

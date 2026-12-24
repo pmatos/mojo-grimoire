@@ -41,9 +41,11 @@ call belongs to the values it points into and is left alone.
 *Definition: running.* When a program is accepted, execution uses the same explicit bodies as instantiation. It calls `main` on an empty machine with the fuel given,
 its steps of evaluation allowed to nest 2,700,000 levels deep unless the
 caller allows another depth. Reaching an operation outside the subset
-ends the run with the reason for that limit. A run starts in some
+ends the run with the reason for that limit. A run that `exit` stops has finished
+when the last eight bits of the code are 0, and has failed otherwise. A run starts in some
 surroundings, and leaves them as the program changed them. Unless the caller
-gives others, nothing surrounds it.
+gives others, nothing surrounds it. What C functions wrote to the output and C
+still holds comes out at the end of the run.
 :::
 
 :::readable MojoGrimoire.Interp.printedLines MojoGrimoire.Interp.printedText MojoGrimoire.Interp.runText
@@ -56,15 +58,15 @@ whole text (`runText`) does.
 ```pins
 MojoGrimoire.Interp.Outcome 6449359957949675572
 
-MojoGrimoire.Interp.execStmt_expr 6689472952114209800
+MojoGrimoire.Interp.execStmt_expr 10657113814583821464
 
-MojoGrimoire.Interp.execStmt_expr_place 11764760051944723852
+MojoGrimoire.Interp.execStmt_expr_place 773545570272389804
 
-MojoGrimoire.Interp.execStmt_expr_place_succ 16998811489635641208
+MojoGrimoire.Interp.execStmt_expr_place_succ 4943979455913061873
 
-MojoGrimoire.Interp.execStmt_expr_transfer 18121639611006441137
+MojoGrimoire.Interp.execStmt_expr_transfer 3627662057858094571
 
-MojoGrimoire.Interp.execStmt_expr_other 17387989874682897947
+MojoGrimoire.Interp.execStmt_expr_other 939796228056477396
 
 MojoGrimoire.Interp.maxDepth 1001371613839795998
 
@@ -80,9 +82,9 @@ MojoGrimoire.Interp.printedLines 5917512577899096102
 
 MojoGrimoire.Interp.runText 16483371409331907317
 
-MojoGrimoire.Interp.runMainIn 7086231628666170532
+MojoGrimoire.Interp.runMainIn 13505870247505538673
 
-MojoGrimoire.Interp.runMainIn.outcome 4679751669296249611
+MojoGrimoire.Interp.runMainIn.outcome 14594059823940208007
 
 MojoGrimoire.Interp.runIn 3582741148529472722
 

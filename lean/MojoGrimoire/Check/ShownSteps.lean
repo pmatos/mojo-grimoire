@@ -19,6 +19,10 @@ def viewSteps (x : Name) : Ty → List ShapeStep
   | .struct _ => [.part x, .listElem]
   | _ => []
 
+/-- The steps from an owner of the type `t` to its value, which is an element of what the
+owner alone holds: another value in the owner invalidates a reference to it (#1822). -/
+def ownedSteps (t : Ty) : List ShapeStep := if ownsAlone t then [.listElem] else []
+
 mutual
 /-- The steps from what the operands of `e` name to the elements that a
 view shows (`viewSteps`): the one that `e` gives, when `view` holds, or else
@@ -26,7 +30,7 @@ one that `e` takes, which the reference it gives goes through. The bounds of
 a slice are no part of them. -/
 def shownSteps (prog : Program) (view : Bool) (x : Name) : Expr → CheckM (List ShapeStep)
   | .method p _ _ =>
-    if view then tryCatch (do pure (viewSteps x (← placeTy prog p))) fun _ => pure [] else pure []
+    tryCatch (do pure ((if view then viewSteps x else ownedSteps) (← placeTy prog p))) fun _ => pure []
   | .call f args => match callSig prog f with
     | .ok ⟨_, params, _, some os, _⟩ => argSteps prog view x os params args
     | _ => pure []
@@ -41,7 +45,7 @@ def argSteps (prog : Program) (view : Bool) (x : Name) (os : List Name) :
     let rest ← argSteps prog view x os prms args
     if !os.contains prm.name then return rest
     let own ← if isView prm.ty then shownSteps prog true x a
-      else pure (if view then viewSteps x prm.ty else [])
+      else pure ((if view then viewSteps x else ownedSteps) prm.ty)
     pure (if own.isEmpty then rest else own)
   | _, _ => pure []
 end
@@ -52,5 +56,12 @@ def viewShapes (prog : Program) (e : Expr) (shapes : List Shape) (x : Name := "$
     CheckM (List Shape) := do
   let steps ← shownSteps prog true x e
   pure (shapes.map fun (y, s) => (y, s ++ steps))
+
+/-- Whether the views `a` and `b`, or the lists of views, show the same
+places, whose indices are not told apart, so that they have one type (#1820). -/
+def showsSame (prog : Program) (a b : Expr) : CheckM Bool := do
+  let shown (e : Expr) : CheckM (List Shape) := do
+    pure ((← viewShapes prog e (← refShapes prog e)).map fun (x, s) => (x, inPlace s))
+  pure ((← shown a) == (← shown b))
 
 end MojoGrimoire.Check

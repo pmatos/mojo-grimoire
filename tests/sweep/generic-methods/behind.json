@@ -3,12 +3,10 @@
   "behind": {
     "generic-methods/gm_as_value": 2057,
     "generic-methods/gm_assoc": 2057,
-    "generic-methods/gm_call": 2057,
     "generic-methods/gm_default_values": 2057,
     "generic-methods/gm_getitem": 2057,
-    "generic-methods/gm_init_explicit": 2057,
-    "generic-methods/gm_op": 2057,
-    "generic-methods/gm_overload": 2057,
+    "generic-methods/gm_some": 2057,
+    "generic-methods/gm_some_vs_named": 2057,
     "generic-methods/gm_value_default": 2057
   }
 }

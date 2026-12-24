@@ -116,9 +116,8 @@ calls (`setterCallee`) that takes the index that the setter `callee` takes
 for `prm`, at the same position, or none when `prm` takes the value. -/
 def getterParam (prog : Program) (callee : Name) (prm : Option Param) : Option Param := do
   let p ← prm
-  let (s, _) ← calleeMethod callee
   let i ← (← findCallee prog callee).params.findIdx? (·.name == p.name)
-  (← findCallee prog (methodCallee s "__getitem__")).params[i]?
+  (← findCallee prog (← pairedMethod prog getterFor callee)).params[i]?
 
 /-- Whether the argument of `callee` for its parameter `prm` is evaluated
 in its turn: one passed `ref` as the index of a late getter, or as the
@@ -197,8 +196,7 @@ def ArgTurn.called : ArgTurn → Bool
 /-- The setter of the late getter `g`, with the parameters of `g` and of
 the setter, the receiver first. -/
 def setterParams? (prog : Program) (g : Name) : Option (Name × List Param × List Param) := do
-  let (s, _) ← calleeMethod g
-  let setter := methodCallee s "__setitem__"
+  let setter ← pairedMethod prog setterFor g
   pure (setter, (← findCallee prog g).params, (← findCallee prog setter).params)
 
 /-- How each of the arguments `args` of `callee` is evaluated (`argTurn`). -/

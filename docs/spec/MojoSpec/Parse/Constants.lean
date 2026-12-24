@@ -18,54 +18,53 @@ $$`\begin{array}{lcl}
 \mathit{bound} & ::= & K~(\&~K)^* \mid \mathit{type}
 \end{array}`
 The parameters before `//` take their arguments only from the types of a
-call's arguments, and those after `*`, or after a parameter `*ns`, only by
-name. Whether a single name after `:` is a trait or the type of a value
+call's arguments and of the values of later parameters, and those after `*`, or after a parameter `*ns`, only by
+name. `//` stands at most once, and after a parameter. Whether a single name after `:` is a trait or the type of a value
 depends on its declaration. A bound `K` may also be a function type that is
 not `thin`, as in `F: def(Int) -> Int & Copyable`. A declaration whose parameters are only types
 with their bounds is a generic one, and the program keeps any other's
-parameters with the claim after its `where`. A text after the claim,
-`where c else "…"`, is for the message of an error alone.
+parameters with the claims after its `where`. There may be several, `where a
+where b`, and all must hold. A claim may have a message for its error, a string
+literal, as in `where (n > 0, "too small")`, or a text after it, `where c else "…"`.
+The claims of a constant stand between its type and its `=`.
 :::
 
-:::readable MojoGrimoire.Parse.traitComposition MojoGrimoire.Parse.conformances
-*Definition: the traits of a struct or a trait.*
-
-$$`\begin{array}{lcl}
-\mathit{traits} & ::= & (\,) \mid (\mathit{conformance}~(,~\mathit{conformance})^*~,^?) \\
-\mathit{conformance} & ::= & \mathsf{not}^?~\mathit{composition}~(\mathsf{where}~e~(\mathsf{else}~e)^?)^? \\
-\mathit{composition} & ::= & \mathit{trait}~(\mathbin{\&}~\mathit{trait})^* \\
-\mathit{trait} & ::= & \mathit{name} \mid \mathit{ftype} \mid (\mathit{composition})
-\end{array}`
-
-Empty parentheses after
-the name of a struct declare no conformances. Each entry in the comma list may join
-names with `&`, and the list may end with a comma. `K & L where c` gives both
-traits the condition `c`, and `not K` stands for `K where False`; the signature
-of the struct records them apart from the other traits. For example,
-`S((Movable & Copyable),)` declares the same traits in the same order as
-`S(Movable, Copyable)`.
-:::
-
-:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
+:::readable MojoGrimoire.Parse.constValue MojoGrimoire.Parse.constNames MojoGrimoire.Parse.memberValue MojoGrimoire.Parse.lineDocstring MojoGrimoire.Parse.constType MojoGrimoire.Parse.constDecl MojoGrimoire.Parse.ctConstant MojoGrimoire.Parse.ctAssert
 *Definition: constants and claims.*
 $$`\begin{array}{lcl}
-\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(: \mathit{bound})^?~(= (e \mid \mathit{type}))^? \\
+\mathit{const} & ::= & \mathsf{comptime}~x~(,~x)^*~\mathit{tparams}^?~(:\mathit{type}~(\&~K)^*)^?~(\mathsf{where}~e)^*~(= (e \mid \mathit{type}))^? \\
 \mathit{claim} & ::= & \mathsf{comptime~assert}~e~(,~e)^?
 \end{array}`
 The $`\mathit{bound}` is that of a parameter: traits joined by `&`, or a type.
 What reads as both a value and a type is a value. A constant without a value
-is a member of a trait. A constant in a block has a value and no parameters.
+is a member of a trait. If that member is a type, its bounds follow the `:`,
+several joined by `&`, as in `comptime E: Copyable & Deinitable`. A constant with parameters may claim something of them with
+`where`, as a function does. A constant in a block has a value, and one there with
+parameters is outside the subset.
+Where the type is a struct, a member of it may be written without its name:
+`comptime L: InlineLevel = .never`, also in the arms of a conditional.
 `comptime a, b = e` declares two constants from the parts of one tuple.
-A string literal alone on the line after a constant of the file, a struct or a
-trait is its docstring.
+A string literal after a constant on its line is the constant's docstring, and so
+is one alone on the line after a constant of the file, a struct or a trait. A
+constant of the file that names an origin of the library, such as
+`MutUntrackedOrigin`, is another name of that origin (`originConstants`).
+:::
+
+:::readable MojoGrimoire.Parse.bracketedType MojoGrimoire.Parse.handlerHead
+*Definition: the head of a handler.* After `except` comes the name of a struct,
+a type and `as` with a variable, or a variable alone, with or without `as`. So a
+single name is a type only if a struct has it, and a type of another form needs
+`as`. Parentheses may stand around a type and not around the variable. A generic type of the library needs no parameters there: no
+error has such a type, so that handler takes none.
+:::
+
+:::readable MojoGrimoire.Parse.handlers
+*Definition: the handlers of a `try`.* They follow one another at the column of
+the `try`, and each is tried when those before it do not take the error.
 :::
 
 ```pins
-MojoGrimoire.Parse.traitComposition 8742463182203813731
-
-MojoGrimoire.Parse.conformances 5043660829022961691
-
-MojoGrimoire.Parse.ctParams 8792938530327420383
+MojoGrimoire.Parse.ctParams 5435514591848665987
 
 MojoGrimoire.Parse.paramBound 16163906451377023193
 
@@ -73,21 +72,37 @@ MojoGrimoire.Parse.markInferred 2004524524627171262
 
 MojoGrimoire.Parse.plainTypeParams? 12091027679321870816
 
-MojoGrimoire.Parse.ctClaims 17166152635217171283
+MojoGrimoire.Parse.ctClaims 14070582922303390594
 
 MojoGrimoire.Parse.addSignature 6130417844818587582
 
-MojoGrimoire.Parse.constValue 14225108803560291616
+MojoGrimoire.Parse.constValue 4734628409230936368
 
 MojoGrimoire.Parse.constNames 1781052118234165197
 
-MojoGrimoire.Parse.constDecl 2189746533969533072
+MojoGrimoire.Parse.constDecl 12612589104488018800
 
-MojoGrimoire.Parse.ctConstant 11046651858212141394
+MojoGrimoire.Parse.ctConstant 3389018872929814417
 
 MojoGrimoire.Parse.ctAssert 7821497056807620193
 
-MojoGrimoire.Parse.constType 6468045576978324897
+MojoGrimoire.Parse.handlerHead 18445843653827676640
+
+MojoGrimoire.Parse.lineDocstring 6830251554830353584
 
 MojoGrimoire.Parse.boundName 2835737795456299521
+
+MojoGrimoire.Parse.memberValue 12337082487268592523
+
+MojoGrimoire.Parse.bracketedType 15833847410797050199
+
+MojoGrimoire.Parse.handlers 9848611166754325890
+
+MojoGrimoire.Parse.joinedBounds 15115931475963884475
+
+MojoGrimoire.Parse.traitComposition 8742463182203813731
+
+MojoGrimoire.Parse.conformances 5043660829022961691
+
+MojoGrimoire.Parse.constType 6468045576978324897
 ```

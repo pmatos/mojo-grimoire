@@ -2,18 +2,16 @@
   "note": "Probes of tests/sweep/associated-types/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
     "associated-types/at_associatedtype": 2057,
+    "associated-types/at_bound_alias": 2057,
     "associated-types/at_child_default": 2057,
-    "associated-types/at_child_narrows": 2057,
     "associated-types/at_const": 2057,
     "associated-types/at_eq_assoc": 2057,
+    "associated-types/at_from_param_self": 2057,
     "associated-types/at_loud": 2057,
     "associated-types/at_nested": 2057,
     "associated-types/at_no_value_no_type": 2057,
-    "associated-types/at_pick_14": 2057,
     "associated-types/at_recursive_bound": 2057,
-    "associated-types/at_same_member_two": 2057,
     "associated-types/at_two_comma": 2057,
-    "associated-types/at_two_order": 2057,
     "associated-types/ct_opaque_gen_lit": 2057,
     "associated-types/ct_opaque_gen_var": 2057,
     "associated-types/ct_opaque_self_construct": 2057,
@@ -23,15 +21,10 @@
     "associated-types/fn_req": 2057,
     "associated-types/in_struct_bound": 2057,
     "associated-types/it_generic": 2057,
-    "associated-types/it_user": 2057,
     "associated-types/ov_int_float_conv": 2057,
-    "associated-types/pv_comp_methods": 2057,
-    "associated-types/pv_direct": 2057,
-    "associated-types/pv_generic_arg": 2057,
     "associated-types/pv_list": 2057,
     "associated-types/pv_list_var": 2057,
     "associated-types/pv_name_clash": 2057,
-    "associated-types/pv_var_untyped": 2057,
-    "associated-types/tv_own_unknown_field": 2057
+    "associated-types/pv_var_untyped": 2057
   }
 }
