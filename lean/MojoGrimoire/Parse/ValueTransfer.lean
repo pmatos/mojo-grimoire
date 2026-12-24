@@ -1,0 +1,38 @@
+import MojoGrimoire.Check.Transfer
+import MojoGrimoire.Parse.Overloads
+import MojoGrimoire.Parse.Range
+
+/-!
+Transfers out of values (#2056).
+
+`f()^`, `(a + b)^` and `f()^.x` name a value that a call or an operator gives. No
+variable holds it, so there is nothing to take it from: `^` does nothing. A
+constant, as in `3^` or `(1 < 2)^`, is known at compile time, and a literal of a
+list lies nowhere yet, so a transfer out of either is an error.
+-/
+
+namespace MojoGrimoire.Parse
+
+open MojoGrimoire.Core MojoGrimoire.Check
+
+/-- Whether the inferred `e` is a literal of a list or of a dictionary. -/
+def literalOfElements : Expr → Bool
+  | .list .. => true
+  | .call f _ => (calleeMethod f).any (·.2.1 == literalMethod)
+  | _ => false
+
+/-- Whether a transfer out of the inferred place `q` does nothing: its value is
+read (`keptByTransfer`), or it is one that a call or an operator gives, which is
+nowhere else (#2056). No constant and no literal of a collection is such a value. -/
+def TyEnv.keepsTransferred (prog : Program) (env : TyEnv) (q : InferredPlace) : Bool :=
+  !constantPlace q.place && (q.ty.any (keptByTransfer prog) || match q.place with
+    | .deref _ e => !literalOfElements e && !env.refResult prog e
+    | _ => false)
+
+/-- The transfer out of the inferred place `q`, or the value there when the
+transfer does nothing (`TyEnv.keepsTransferred`). -/
+def TyEnv.transferOf (prog : Program) (env : TyEnv) (q : InferredPlace) : Expr × Option Ty :=
+  if !env.keepsTransferred prog q then (.transfer q.place, q.ty) else
+  (if let .deref _ e := q.place then if env.refResult prog e then q.read else e else q.read, q.ty)
+
+end MojoGrimoire.Parse

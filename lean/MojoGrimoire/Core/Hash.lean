@@ -86,14 +86,13 @@ bits. -/
 def bytesAt (bytes : ByteArray) (i n : Nat) : UInt64 :=
   (List.range n).foldr (fun k word => word <<< 8 ||| (bytes.get! (i + k)).toUInt64) 0
 
-/-- Take the UTF-8 bytes of a text: their number, then two words at a time.
+/-- Take the bytes `bytes`: their number, then two words at a time.
 More than 16 bytes give the last 16 first, then each block of 16 from the
-start that ends before the text does. A shorter text gives its beginning
-and its end, which may overlap: 8 bytes of each, or 4 when it has no more
-than 8. A text of two or three bytes gives the first two and the last, one
-byte stands for both words, and an empty text gives two zeros. -/
-def text (h : Hasher) (s : String) : Hasher :=
-  let bytes := s.toUTF8
+start that ends before the last byte. Fewer give their beginning
+and their end, which may overlap: 8 bytes of each, or 4 when there are no more
+than 8. Two or three bytes give the first two and the last, one
+byte stands for both words, and no bytes give two zeros. -/
+def bytes (h : Hasher) (bytes : ByteArray) : Hasher :=
   let n := bytes.size
   let h : Hasher := ⟨(h.state + .ofNat n) * multiplier⟩
   let ends (h : Hasher) (i j k : Nat) := h.twoWords (bytesAt bytes i k) (bytesAt bytes j k)
@@ -105,6 +104,9 @@ def text (h : Hasher) (s : String) : Hasher :=
   else if n ≥ 2 then h.twoWords (bytesAt bytes 0 2) (bytesAt bytes (n - 1) 1)
   else if n = 1 then ends h 0 0 1
   else h.twoWords 0 0
+
+/-- Take the UTF-8 bytes of a text. -/
+def text (h : Hasher) (s : String) : Hasher := h.bytes s.toUTF8
 
 /-- Take a set whose elements have the hashes `hashes`: their exclusive or,
 which no order changes, is one part. -/

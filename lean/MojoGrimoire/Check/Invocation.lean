@@ -67,14 +67,36 @@ def checkTextPosition (f : Name) (args : List Expr) : CheckM Unit := do
   let some k := constInt i | return
   if k < 0 then instRecord (.fail (.negativeIndex (.index (.var "") i)))
 
+/-- Instantiates what writes a value of the type `t`: the loop over a list,
+whose elements must be copyable (`writesUncopyable`), and the writers of its
+structs (`writtenStructs`). -/
+def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
+  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
+  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
+
+/-- Instantiates what a `format` or a `join` of a text, the operation `f`,
+writes with (#2056): `format` has the text that `print` writes and the one
+that `repr` gives of each of its arguments, whichever its template asks
+for. -/
+def checkTextWriters (prog : Program) (f : Name) : CheckM Unit := do
+  match stringOp f with
+  | some (.join t) => checkWriters prog t
+  | some (.format ts) =>
+    for t in ts do checkWriters prog t
+    for g in shownBy f do if (findFun prog g).isSome then instRecord (.call g)
+  | _ => pure ()
+
 /-- The result of a method of a literal: its copy is a literal of the
 same text, and so is the sum of two literals (#238). The template of a
 literal's `format` is checked when its function is instantiated, against
-the number of arguments (`formatTemplate`). Any other callee names the
+the number of arguments (`formatTemplate`), and so is a part of a value that
+lacks a trait (`lacking`). Any other callee names the
 origins of its arguments in its result (`settledSig`, #1822). -/
 def literalResult (prog : Program) (f : Name) (sig : Signature) (args : List Expr) :
     CheckM Signature := do
   checkTextPosition f args
+  if let some k := lackedTrait? f then instThrow (.violatedConstraint .unknown k)
+  checkTextWriters prog f
   unless stringLiteralCall f do return ← settledSig prog sig none args
   let ts ← args.mapM (operandTy prog)
   if let (some (.format _), some (some (.str text))) := (stringOp f, ts.head?) then
@@ -91,13 +113,6 @@ def noneValue : Expr → CheckM Bool
   | .call f [] => pure (f == noneCall)
   | .place (.var "None") => do pure !((← get).vars.any (·.name == "None"))
   | _ => pure false
-
-/-- Instantiates what writes a value of the type `t`: the loop over a list,
-whose elements must be copyable (`writesUncopyable`), and the writers of its
-structs (`writtenStructs`). -/
-def checkWriters (prog : Program) (t : Ty) : CheckM Unit := do
-  if writesUncopyable prog t then instThrow (.violatedConstraint t "Copyable")
-  for s in writtenStructs prog t do instRecord (.call (methodCallee s writeMethod))
 
 /-- A non-writable value fails String construction at the initializer.
 For `print`, the same value lacks the required writing operation. -/

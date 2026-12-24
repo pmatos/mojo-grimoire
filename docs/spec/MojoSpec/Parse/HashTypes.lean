@@ -12,7 +12,8 @@ open MojoSpecSite
 
 :::readable MojoGrimoire.Parse.hasherSource MojoGrimoire.Parse.hasherDecl
 *Definition: a hasher.* A hasher is a struct with one hidden field, its
-state. It can be moved and not copied, and none of its members can be named.
+state, and a method `finish`, which gives the hash of what it has taken and
+leaves the hasher as it was. It can be moved and not copied.
 :::
 
 :::readable MojoGrimoire.Parse.hashable
@@ -30,8 +31,7 @@ holds, or 0 when it is empty.
 :::
 
 ```pins
-
-MojoGrimoire.Parse.hasherSource 14286723664677849779
+MojoGrimoire.Parse.hasherSource 13643845763984021609
 
 MojoGrimoire.Parse.hasherDecl 10839014413173682934
 

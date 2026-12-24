@@ -1,5 +1,6 @@
 import MojoGrimoire.Parse.TraitDefaults
 import MojoGrimoire.Check.Generics
+import MojoGrimoire.Check.WriteCalls
 import MojoGrimoire.Parse.VectorTypes
 
 /-!
@@ -310,13 +311,6 @@ def Stmt.blockCallNames : List Stmt → List Name
   | [] => []
   | st :: rest => Stmt.callNames st ++ Stmt.blockCallNames rest
 end
-
-/-- The names of the functions that write what `repr` gives for the arguments
-of `format`, if `f` is a call of it, whose template may ask for that. -/
-def shownBy (f : Name) : List Name :=
-  match stringOp f with
-  | some (.format ts) => (ts.filter (· matches .struct _ | .list _ | .array ..)).map fun t => functionName reprWriter [Print.tyText t]
-  | _ => []
 
 /-- The names of the functions that the bodies of the program call or that
 write their values (`shownBy`), and of the types of vectors that one of these is an operation on. -/

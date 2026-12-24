@@ -208,7 +208,6 @@
     "syntax/pr_pow_not": 1600,
     "syntax/pr_xfer_brace": 1600,
     "syntax/pr_xfer_in": 1600,
-    "syntax/pr_xfer_paren_lit": 1600,
     "syntax/pr_xfer_twice": 1600,
     "syntax/pr_xor_not": 1600,
     "syntax/sd_bad_indent": 1600,

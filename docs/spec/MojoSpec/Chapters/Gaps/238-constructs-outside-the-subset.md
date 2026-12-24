@@ -74,9 +74,10 @@ def main():
   that byte alone, giving text that is not UTF-8. When no padding is
   needed, the fill is unused
   ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
-- A transfer of an operator's result, `(a + 2)^`. Its members and its
-  elements can be read
-  ([#238](https://github.com/pmatos/mojo-grimoire/issues/238)).
+- A transfer out of a field or an element of a value that no variable
+  holds, such as `f().x^`, and two transfers in a row, `f()^^`. The
+  value itself is in the subset, `f()^`
+  ([#1599](https://github.com/pmatos/mojo-grimoire/issues/1599)).
 - Overloads of `print`, `len` or `range`, or of a method that an operator,
   a subscript, a test, a call of a value or a copy calls
   ([#417](https://github.com/pmatos/mojo-grimoire/issues/417)). Overloads

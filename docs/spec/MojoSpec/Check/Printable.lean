@@ -12,7 +12,7 @@ open MojoSpecSite
 
 Which types `print` and `String` can write, nested lists and arrays included.
 
-:::readable MojoGrimoire.Check.printableIn MojoGrimoire.Check.printable
+:::readable MojoGrimoire.Check.printable
 *Definition: printable types.* A value that `print` or `String` can write is a
 number but a `Float4_e2m1fn`, a $`\mathsf{Bool}`, a `String`, an `Error`, the value of a type
 parameter bound by `Writable`, or a list or an array of values that
@@ -20,8 +20,8 @@ parameter bound by `Writable`, or a list or an array of values that
 its text. A user declaration named `Error` does not acquire the built-in
 type's ability to print. A handler still receives the built-in type.
 A value of a struct can be written when the struct declares `Writable`,
-itself or through a trait, and either writes itself or has only fields
-that can be written. Declaring `write_to` without `Writable` is not
+itself or through a trait. A field that cannot be written is an error only
+where its struct is written. Declaring `write_to` without `Writable` is not
 enough: `print` of such a value is `notPrintable`. A tuple can be written
 when all of its elements can.
 A view can be written when its elements can.
@@ -68,13 +68,11 @@ MojoGrimoire.Check.writePart 18292366639393394030
 
 MojoGrimoire.Check.writeAll 3458104213180847080
 
-MojoGrimoire.Check.writeParts 10930275420287466535
+MojoGrimoire.Check.writeParts 13014391118409234583
 
 MojoGrimoire.Check.unresolvedPrint 13855472730127885571
 
-MojoGrimoire.Check.printable 16385775086804750166
-
-MojoGrimoire.Check.printableIn 15533216392196796451
+MojoGrimoire.Check.printable 14462579336099826482
 
 MojoGrimoire.Check.writesItself 2231391483983764746
 

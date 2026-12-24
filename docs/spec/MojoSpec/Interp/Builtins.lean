@@ -86,7 +86,7 @@ MojoGrimoire.Interp.builtinResult 18324682268839696988
 
 MojoGrimoire.Interp.numInPlaceResult 12645941085430185839
 
-MojoGrimoire.Interp.hashIntoResult 2416932260659689415
+MojoGrimoire.Interp.hashIntoResult 8918650370415619993
 
 MojoGrimoire.Interp.readingResult 8337430720738119578
 

@@ -10,13 +10,13 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.writerName
+:::readable MojoGrimoire.Core.appliedName MojoGrimoire.Core.genericOf? MojoGrimoire.Core.libraryGenerics MojoGrimoire.Core.libraryArity MojoGrimoire.Core.isLibraryName MojoGrimoire.Core.hasherName MojoGrimoire.Core.defaultHasher MojoGrimoire.Core.writerName
 *Definition: the types of dictionaries and of hashers.* `Dict[K, V]` is the
 type of dictionaries and `DictEntry[K, V]` that of their pairs, each with
 two arguments (`libraryArity`). Two more kinds of types serve only the hash
-of a value, and no program can write their names. The type of the hashers
-that a `__hash__` takes is one. The other, for a type $`T`, holds the two
-functions that hash a $`T`. The type of a parameter that takes any writer has
+of a value. The type of the hashers that a `__hash__` takes is one, which a
+program may import as `DefaultHasher`. The other, whose name no program can
+write, holds for a type $`T` the two functions that hash a $`T`. The type of a parameter that takes any writer has
 such a name too. The name of each of these types is a text with
 brackets, as for a type of tuples.
 :::
@@ -65,6 +65,13 @@ use their names for its own.
 *Definition: the names of `std.sys`.* A program that imports one of these names
 gets a declaration of it. The first list asks about the build of the program.
 The second runs instructions of the machine, which are outside this semantics.
+:::
+
+:::readable MojoGrimoire.Core.lacking MojoGrimoire.Core.lackedTrait?
+*Definition: a field that lacks a trait.* A struct that declares `Writable` or
+`Hashable` without the method for it gets one that uses each of its fields. In
+place of the use of a field whose type lacks the trait stands an operation that
+only says so.
 :::
 
 ```pins
@@ -119,4 +126,10 @@ MojoGrimoire.Core.turnFunctions 13411443623894114098
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
 
 MojoGrimoire.Core.reprWriter 12988860566352043611
+
+MojoGrimoire.Core.lacking 10192525403354357447
+
+MojoGrimoire.Core.lackedTrait? 3843376551735899079
+
+MojoGrimoire.Core.defaultHasher 9786643042985339266
 ```

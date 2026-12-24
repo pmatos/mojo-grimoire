@@ -68,7 +68,12 @@ whether writes within these are doubled in turn.
 11. A struct that declares `Writable` and has a field that cannot be written is
     an error only where it is written (`df_bad_field_*`), after every other
     check; a list of elements that cannot be copied likewise
-    (`df_noncopy_list`).
+    (`df_noncopy_list`). The program must run the function that writes it
+    (`fd_1`, `fd_18` to `fd_20`). With an own `write_to` only its representation
+    is missing, with an own `write_repr_to` only the other text (`fw_9` to
+    `fw_11`, `fw_14`). `format` asks for both of each argument, whatever its template
+    says (`fw_1` to `fw_6`, `fw_13`, `fw_15` to `fw_17`), and `join` for the
+    first alone (`fw_7`, `fw_8`).
 
 ### A default beside an own method of its name
 
@@ -101,3 +106,21 @@ and `write_repr_to` among them.
     field's `repr`, whatever `write_to` does (`xe_repr_to_only`,
     `df_only_repr*`, `rq_two_repr`). The two defaults do not call each other;
     own ones may (`xe_repr_to_calls_to`, `xe_mutual`).
+
+### `^` after a value
+
+Values in parentheses came up with the receivers of `write_to`.
+
+16. **`(a)^` is `a^`**, with any number of parentheses (`vt_1`, `vt_3`, `vt_4`,
+    `vt_8`, `vt_9`, `vt_11`).
+17. **`^` after a value that no variable holds does nothing**: after a call, an
+    operator, a tuple, a slice, and before a member (`vt_2`, `vt_5`, `vt_17`, `vt_27`,
+    `vt_31`, `vt_39`, `vt_50`, `vt_53` to `vt_55`). A field can be taken out of such a value
+    (`vt_33`), and a second `^` does nothing either (`vt_34`).
+18. **After a constant it is an error**, `transferFromConstant`: a literal of a
+    number, a text or a truth value, `None`, and what operators make of literals
+    (`vt_6`, `vt_13` to `vt_16`, `vt_29`, `vt_44`, `vt_52`). With a variable
+    among the operands it is no constant (`vt_7`, `vt_12`).
+19. After a literal of a list or a dictionary, a subscript, and a call that
+    returns a reference it is `transferFromElement` (`vt_18`, `vt_26`, `vt_32`,
+    `vt_41`, `vt_47`).

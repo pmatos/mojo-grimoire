@@ -1,23 +1,22 @@
 {
   "note": "Probes of tests/sweep/hashers/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "hashers/hb_bytes": 2056,
-    "hashers/hb_update_field": 2056,
-    "hashers/hc_bad_field": 2056,
-    "hashers/hc_bad_field_direct": 2056,
+    "hashers/dh_11": 2056,
     "hashers/hc_dict_field": 2056,
     "hashers/hc_overload": 2056,
     "hashers/hc_overload_direct": 2056,
     "hashers/hc_seq": 2056,
     "hashers/hc_trait_default": 2056,
     "hashers/hc_type": 2056,
+    "hashers/hd_1": 2056,
+    "hashers/hd_2": 2056,
+    "hashers/hd_3": 2056,
+    "hashers/hd_4": 2056,
+    "hashers/hd_5": 2056,
+    "hashers/hd_8": 2056,
     "hashers/hg_dict_generic": 2056,
-    "hashers/hh_ahasher": 2056,
     "hashers/hh_builder": 2056,
-    "hashers/hh_default": 2056,
-    "hashers/hh_default2": 2056,
     "hashers/hh_dict_h": 2056,
-    "hashers/hh_hash_param": 2056,
     "hashers/hh_missing": 2056,
     "hashers/hh_own": 2056,
     "hashers/hh_own_var": 2056,
@@ -46,6 +45,9 @@
     "hashers/ky_list_key": 2056,
     "hashers/ky_noeq_set": 2056,
     "hashers/ky_print": 2056,
-    "hashers/ky_set": 2056
+    "hashers/ky_set": 2056,
+    "hashers/up_4": 2056,
+    "hashers/up_5": 2056,
+    "hashers/up_6": 2056
   }
 }

@@ -31,6 +31,14 @@ def hashResult (f : Name) (args : List Value) : Option Value :=
   | "$hashDone", [.int s] => some (.int (ofWord (Hasher.mk (wordOf s)).finish))
   | _, _ => none
 
+/-- The bytes that the values `es` are, if each is a number. -/
+def byteArray? (es : List Value) : Option ByteArray := do
+  let bytes ← es.mapM fun
+    | .num n => n.toInt?
+    | .int n | .intLit n => some n
+    | _ => none
+  pure ⟨(bytes.map (·.toNat.toUInt8)).toArray⟩
+
 /-- The hasher `h` once it has taken the value `v`. -/
 def hashInto (h : Value) (v : Value) : Option Value := do
   let .struct s [(f, .int n)] := h | none
@@ -40,6 +48,7 @@ def hashInto (h : Value) (v : Value) : Option Value := do
     | .string x => some (state.text x)
     | .int n | .intLit n => some (state.number (.ofInt (.int .int) n))
     | .num x => some (state.number x)
+    | .list es _ => (byteArray? es.toList).map state.bytes
     | _ => none
   pure (.struct s [(f, .int (ofWord state.state))])
 

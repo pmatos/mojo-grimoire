@@ -1,10 +1,6 @@
 {
   "note": "Probes of tests/sweep/writing/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "writing/df_bad_field_direct": 2056,
-    "writing/df_bad_field_own_write_repr": 2056,
-    "writing/df_bad_field_print": 2056,
-    "writing/df_bad_field_repr": 2056,
     "writing/df_ptrs": 2056,
     "writing/df_types": 2056,
     "writing/f_fmt_types": 2056,
@@ -20,7 +16,6 @@
     "writing/rd_result": 2056,
     "writing/rd_result_use": 2056,
     "writing/rd_string": 2056,
-    "writing/rq_kw_default_name": 2056,
     "writing/rq_raises_direct": 2056,
     "writing/rq_two": 2056,
     "writing/rq_two_repr": 2056,
@@ -34,6 +29,10 @@
     "writing/td_result_call": 2056,
     "writing/td_static": 2056,
     "writing/td_type": 2056,
+    "writing/vt_33": 2056,
+    "writing/vt_34": 2056,
+    "writing/vt_44": 2056,
+    "writing/vt_45": 2056,
     "writing/xd_nested_def": 2056,
     "writing/xd_while": 2056
   }

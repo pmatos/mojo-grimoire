@@ -11,6 +11,9 @@ be unrecognized.
   methods `keep_if` and `fromkeys`, and `keys()`, `values()`, `items()` and
   `take_items()` anywhere but in the header of a loop
   ([#1770](https://github.com/pmatos/mojo-grimoire/issues/1770)).
+- A program's own hashers, structs that conform to `Hasher`, and the hash
+  of a dictionary
+  ([#2056](https://github.com/pmatos/mojo-grimoire/issues/2056)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop

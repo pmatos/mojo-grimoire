@@ -78,7 +78,7 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
+  let args := if hashNames.contains f || f == "repr" then args.map (·.map ownText) else args
   if let some r := vectorConversion prog f args then some r else
   if let some r := env.errorOfValues prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else

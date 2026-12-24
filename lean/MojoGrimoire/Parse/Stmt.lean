@@ -334,7 +334,7 @@ def decls : Nat → Program → P Program
         defaults := st.defaults, markers := st.markers, signatures := prog.signatures ++ st.signatures
         constants := st.constants.filter fun c => !(c.isForeign && declared c.name)
         decorators := st.decorators
-        imported := (importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
+        imported := (defaultHasher :: importedFunctions ++ memoryFunctions).filter fun f => st.imports.contains f && !declared f }
     | some .newline => let _ ← next; decls n prog
     | some (.ident "from") => importLine n; decls n prog
     | _ => decls n (← declaration n prog)

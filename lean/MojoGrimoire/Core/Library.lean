@@ -43,6 +43,18 @@ def hiddenFileTypes : List Name :=
 /-- The name of the type of the hashers that a `__hash__` takes. -/
 def hasherName : Name := "Hasher[]"
 
+/-- The name by which a program imports the type of the library's hashers
+(#2056). -/
+def defaultHasher : Name := "DefaultHasher"
+
+/-- The callee of the call that stands, in what the library makes of a struct,
+for the use of a field whose type lacks the trait `k` (#2056). No program can
+write it. A function that a program runs cannot be made with it. -/
+def lacking (k : Name) : Name := "$lacks$" ++ k
+
+/-- The trait that the callee `f` says is lacking (`lacking`). -/
+def lackedTrait? (f : Name) : Option Name := (f.dropPrefix? "$lacks$").map (·.toString)
+
 /-- The name of the type of a parameter that takes any `Writer` (#2056). -/
 def writerName : Name := "Writer[]"
 

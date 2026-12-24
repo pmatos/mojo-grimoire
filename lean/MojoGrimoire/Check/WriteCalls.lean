@@ -47,4 +47,11 @@ def hiddenWrite? (m : Name) : Option Name :=
   [(writePart, stringWritePart), (writeAll, stringWriteAll), ("$repr", stringWriteRepr),
    ("$open", stringWriteOpen), ("$close", stringWriteClose)].lookup m
 
+/-- The names of the functions that write what `repr` gives for the arguments
+of `format`, if `f` is a call of it, whose template may ask for that. -/
+def shownBy (f : Name) : List Name :=
+  match stringOp f with
+  | some (.format ts) => (ts.filter (· matches .struct _ | .list _ | .array ..)).map fun t => functionName reprWriter [Print.tyText t]
+  | _ => []
+
 end MojoGrimoire.Check

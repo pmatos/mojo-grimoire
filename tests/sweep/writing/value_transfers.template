@@ -1,0 +1,30 @@
+@fieldwise_init
+struct D(Movable, Writable):
+    var n: Int
+    def __deinit__(deinit self): print("del", self.n)
+    def __add__(self, o: Self) -> Self: return Self(self.n + o.n)
+
+
+struct E(Movable, Writable):
+    var d: D
+    def __init__(out self): self.d = D(9)
+
+
+def f(n: Int) -> D: return D(n)
+
+
+def g(n: Int) -> Int: return n
+
+
+def r(ref x: D) -> ref [x] D: return x
+
+
+def t(var d: D) -> Int:
+    print("take", d.n)
+    return d.n
+
+
+def main() raises:
+#each
+    $body
+#end

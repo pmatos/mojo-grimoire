@@ -80,10 +80,11 @@ def reprOptionalSource (head : List String) : String :=
   reprBody (writeTexts (head ++ ["("]) ++ ["if x:", "    R0(x.value(), w)", "else:", "    w._write(\"None\")"] ++ writeTexts [")"])
 
 /-- `repr` of a value written as `head`, then the `parts`, each with the pieces that
-stand before it, and `last`. -/
-def reprPartsSource (head : List String) (parts : List (List String × String)) (last : List String) : String :=
+stand before it, and `last`. A part that is none cannot be written (`lacking`),
+which `L` stands for. -/
+def reprPartsSource (head : List String) (parts : List (List String × Option String)) (last : List String) : String :=
   reprBody (writeTexts head ++ (parts.zipIdx.flatMap fun ((before, part), k) =>
-    writeTexts ((if k == 0 then [] else [", "]) ++ before) ++ [s!"R{k}(x{part}, w)"]) ++ writeTexts last)
+    writeTexts ((if k == 0 then [] else [", "]) ++ before) ++ [part.elim "L()" fun p => s!"R{k}(x{p}, w)"]) ++ writeTexts last)
 
 /-- The pieces of the name `name` of the type `t`: the parts of a type
 that has some stand apart, each of the types `parts` between two empty pieces. -/
@@ -103,6 +104,7 @@ def headPieces (prog : Program) (t : Ty) (name : String) : List String :=
 /-- The text that writes `repr` of a value of the type `t`, and what its names stand
 for beside `F` and `T`. -/
 def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
+  guard !(isDictTy t)
   let name ← reprHead prog t
   let head := headPieces prog t name
   let parts (ts : List Ty) := ts.zipIdx.map fun (u, k) =>
@@ -121,13 +123,14 @@ def reprWriterSource (prog : Program) (t : Ty) : Option (String × List (Name ×
     else if isTupleName s then
       let ts ← appliedArguments prog s
       let last := if ts.isEmpty then [] else "" :: if ts.length == 1 then [","] else []
-      pure (reprPartsSource (head ++ ["(", ""]) ((List.range ts.length).map fun k => ([], s!"[{k}]")) (last ++ [")"]),
+      pure (reprPartsSource (head ++ ["(", ""]) ((List.range ts.length).map fun k => ([], some s!"[{k}]")) (last ++ [")"]),
         parts ts)
     else
       let sd ← findStruct prog s
       if writesItself prog sd "write_repr_to" then return (reprBody ["x.write_repr_to(w)"], [])
-      pure (reprPartsSource (head ++ ["("]) (sd.fields.zipIdx.map fun ((f, _), k) => ([f, "="], s!".A{k}")) [")"],
-        parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
+      pure (reprPartsSource (head ++ ["("])
+          (sd.fields.zipIdx.map fun ((f, u), k) => ([f, "="], if printable prog u then some s!".A{k}" else none)) [")"],
+        ("L", Ty.struct (lacking "Writable")) :: parts (sd.fields.map (·.2)) ++ sd.fields.zipIdx.map fun ((f, _), k) => (s!"A{k}", Ty.struct f))
   | _ => pure (plain, [])
 
 /-- The declaration of `repr`, or of the function that writes what it gives
@@ -138,15 +141,18 @@ def reprDecl (prog : Program) (f : Name) (t : Ty) (whole : Bool) : Option FunDec
   (← libraryText (("F", .struct f) :: ("T", t) :: names) text).funs.head?
 
 /-- Whether every part of a value of the type `t` has a representation here:
-the types in it have names (`reprHead`), `fuel` structs deep at most. -/
+the types in it have names (`reprHead`), `fuel` structs deep at most, but for
+a field that cannot be written. -/
 def representable (prog : Program) : Nat → Ty → Bool
   | 0, _ => false
   | fuel + 1, t => (reprHead prog t).isSome && match t with
     | .list u | .array u _ => representable prog fuel u
     | .struct s =>
-      if t == errorTy prog || isVectorName s then true
+      if isDictTy t then false
+      else if t == errorTy prog || isVectorName s then true
       else if isAppliedName s then ((appliedArguments prog s).getD []).all (representable prog fuel)
-      else (findStruct prog s).any fun sd => writesItself prog sd "write_repr_to" || sd.fields.all (representable prog fuel ·.2)
+      else (findStruct prog s).any fun sd => writesItself prog sd "write_repr_to" ||
+        sd.fields.all fun (_, u) => !printable prog u || representable prog fuel u
     | _ => true
 
 end MojoGrimoire.Parse

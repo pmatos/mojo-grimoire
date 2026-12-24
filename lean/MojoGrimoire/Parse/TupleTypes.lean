@@ -119,7 +119,7 @@ def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   let parts := (List.range n).flatMap fun k =>
     (if k == 0 then [] else [Expr.str ", "]) ++ [tuplePart "self" k]
   let parts := .str "(" :: .str "" :: parts ++ .str "" :: (if n == 1 then [.str ","] else []) ++ [.str ")"]
-  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType,
+  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
     writeParts parts, none, false⟩
 
 /-- Whether values of the type `t` are ordered by `<`. -/

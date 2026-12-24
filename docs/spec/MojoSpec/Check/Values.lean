@@ -91,7 +91,7 @@ MojoGrimoire.Check.checkExpr 17132169729509058810
 
 MojoGrimoire.Check.checkPrintArg 17580029299849182829
 
-MojoGrimoire.Check.printable 16385775086804750166
+MojoGrimoire.Check.printable 14462579336099826482
 
 MojoGrimoire.Check.argOwn 3583634688912278876
 

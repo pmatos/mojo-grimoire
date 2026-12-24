@@ -10,10 +10,10 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-:::readable MojoGrimoire.Check.hashCall MojoGrimoire.Check.hashedTy? MojoGrimoire.Check.hashParams MojoGrimoire.Check.readingSig MojoGrimoire.Check.hashSig
+:::readable MojoGrimoire.Check.hashCall MojoGrimoire.Check.hashBytes MojoGrimoire.Check.hashedTy? MojoGrimoire.Check.hashParams MojoGrimoire.Check.readingSig MojoGrimoire.Check.hashSig
 *Definition: the operations on a hasher.* Three operations hash a value: one
 gives the state in which a hasher starts, one gives the hash from the last state, and one takes
-a number, a `Bool` or a `String` into a hasher that it is passed `mut`. No
+a number, a `Bool`, a `String` or a view of bytes into a hasher that it is passed `mut`. No
 program can name them.
 :::
 
@@ -24,10 +24,9 @@ type conforms to `Hashable`. An argument of another type is a
 :::
 
 ```pins
-
 MojoGrimoire.Check.hashCall 4460462302526653649
 
-MojoGrimoire.Check.hashedTy? 17343193687142741028
+MojoGrimoire.Check.hashedTy? 15274373403418924023
 
 MojoGrimoire.Check.hashParams 5161825196023820545
 
@@ -36,4 +35,6 @@ MojoGrimoire.Check.readingSig 5275745115118935376
 MojoGrimoire.Check.hashSig 2149831129943266750
 
 MojoGrimoire.Check.hashFunSig 6816491475783886135
+
+MojoGrimoire.Check.hashBytes 4531119048270857121
 ```

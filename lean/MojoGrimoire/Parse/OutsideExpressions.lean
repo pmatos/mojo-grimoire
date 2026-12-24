@@ -124,7 +124,8 @@ the subset. -/
 def outsideValueLoop := "a `for ref` loop over a member of a call that returns a value"
 
 /-- A transfer out of a member of a value that a call returns is outside the
-subset. -/
+subset. One out of the value itself does nothing or is an error
+(`TyEnv.keepsTransferred`). -/
 def outsideValueTransfer := "a transfer out of a member of a call that returns a value"
 
 /-- The construct outside the subset that the slice `m` of the place `p`
@@ -225,7 +226,7 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
     (found <|> Expr.typedOutside sc env i, env.indexResult t)
   | .transferred p =>
     let r := Place.typedOutside sc env p
-    (if env.valueRooted sc.prog p then some outsideValueTransfer else r.1, r.2)
+    (if env.valueRooted sc.prog p && !(p matches .deref ..) then some outsideValueTransfer else r.1, r.2)
   | .deref _ (.method p m args) =>
     sc.methodOutside env p m args (Place.typedOutside sc env p) (Expr.listTypedOutside sc env args ·)
   | .deref x e =>
@@ -240,7 +241,8 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
   | .int _ | .num _ | .bool _ | .str _ => none
   | .place (.var _) | .transfer (.var _) | .copy (.var _) => none
   | .transfer p =>
-    if env.valueRooted sc.prog p then some outsideValueTransfer else (Place.typedOutside sc env p).1
+    if env.valueRooted sc.prog p && !(p matches .deref ..) then some outsideValueTransfer
+    else (Place.typedOutside sc env p).1
   | .place p | .copy p => (Place.typedOutside sc env p).1
   | .funRef f => functionValueOutside sc.prog f
   | .callValue t c args =>

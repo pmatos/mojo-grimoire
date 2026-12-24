@@ -20,7 +20,7 @@ $$`\begin{array}{lcl}
 \end{array}`
 
 An import stands among the declarations of a file. It may name `Hasher`,
-`Hashable` and `hash` of the module `std.hash`, `Dict`, `List` and `Optional` of
+`DefaultHasher`, `Hashable` and `hash` of the module `std.hash`, `Dict`, `List` and `Optional` of
 `std.collections`, and `DictEntry` of `std.collections.dict`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict` and
 `std.collections.optional`, which declare all of these but `List`, may stand
@@ -63,14 +63,13 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 125824219900892137
+MojoGrimoire.Parse.importable 18408374439799392158
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

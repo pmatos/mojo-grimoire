@@ -70,6 +70,25 @@ bound with `ref`, mutable or not. -/
 def noOwnOrigin (p : Place) : CheckM Bool := do
   pure (splitPlace.indexed p || (← lookup (splitPlace p).1).access matches .alias ..)
 
+/-- Whether `e` is a constant: a literal of a number, a text or a truth value,
+or what an operator makes of constants. -/
+def constantValue : Expr → Bool
+  | .int _ | .num _ | .bool _ | .str _ => true
+  | .unary _ a => constantValue a
+  | .binary _ a b => constantValue a && constantValue b
+  | _ => false
+
+/-- Whether the place `p` is a constant (`constantValue`) or a member of one. -/
+def constantPlace : Place → Bool
+  | .deref _ e => constantValue e
+  | .field p _ | .index p _ | .transferred p => constantPlace p
+  | .var _ => false
+
+/-- The error of a transfer out of the place `p`, which has no origin of its
+own (`noOwnOrigin`): a constant is known at compile time (#2056). -/
+def originless (p : Place) : CheckError :=
+  if constantPlace p then .transferFromConstant p else .transferFromElement p
+
 /-- The error of `p^` once typing `p` fails with `e`. A subscript of a
 struct that declares `__getitem__` is a call of its getter, whose value
 has no origin of its own (`transferFromElement`, #1594); without a getter
@@ -88,7 +107,7 @@ in `p` is not used by value and no transfer could take it: it has no origin
 of its own, or the function may not change its variable. -/
 def requireMovable (prog : Program) (p : Place) : CheckM Unit := do
   unless byValueIn prog (← placeTy prog p) do
-    if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+    if ← noOwnOrigin p then throw (originless p)
     unless (← lookup (splitPlace p).1).access.canEnd do
       throw (CheckError.transferFromBorrowed p)
 
@@ -101,7 +120,7 @@ A value of a type parameter moves only under a bound that gives
 def requireTransferable (prog : Program) (p : Place) : CheckM Ty := do
   let t ← placeTy prog p
   if lacksBound prog t "Movable" then throw (CheckError.notMovable t)
-  if ← noOwnOrigin p then throw (CheckError.transferFromElement p)
+  if ← noOwnOrigin p then throw (originless p)
   let t ← readPlace prog p
   unless (← lookup (splitPlace p).1).access.canEnd do
     throw (CheckError.transferFromBorrowed p)

@@ -91,7 +91,7 @@ successful `List.index` search supplies fresh storage too. Three accesses
 on a value stay outside the subset: one on what `len`, `range`, `iter`,
 `next` or a function value gives, or on a copy of a range; a `for ref`
 loop over a member of a value; and a transfer `^` out of a member of a
-value. A string literal is a value of its own and none of these. For
+value, though not one out of the whole value. A string literal is a value of its own and none of these. For
 a chain of methods each result supplies the receiver type for the next
 method. A call that does not resolve, such as one with the wrong number of
 arguments or of a method that the receiver lacks, is rejected. The rule
@@ -123,9 +123,9 @@ MojoGrimoire.Parse.outsideLateView 1206722856853482363
 
 MojoGrimoire.Parse.outsideViewConditional 6782469587755586524
 
-MojoGrimoire.Parse.Place.typedOutside 11777963946018460093
+MojoGrimoire.Parse.Place.typedOutside 14367589547379973511
 
-MojoGrimoire.Parse.Expr.typedOutside 15849991894757889782
+MojoGrimoire.Parse.Expr.typedOutside 13845701151602141143
 
 MojoGrimoire.Parse.Expr.listTypedOutside 11155992602097660489
 

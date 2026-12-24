@@ -31,31 +31,19 @@ to a `String`, as `print` writes it: its own `write_to` if it fits
 program's has a `$`. -/
 def writeMethod : Name := "$write_to"
 
-/-- Whether a value of type `t` can be written, `fuel` structs deep: a
-number but one of the four-bit format, whose conversion for it is not
-there (#1028), a `Bool`, a text, an error, a list or an array whose
-elements can be written, or a value of a struct that declares `Writable`,
-if it writes itself or every field of it can be written. The value of a
-type parameter bound by `Writable` is written as its type writes it
-(#1333). -/
-def printableIn (prog : Program) : Nat → Ty → Bool
-  | _, .num t => t != .special .e2m1fn
-  | _, .bool | _, .string | _, .str _ => true
-  | _, .listIter (.struct "$text") _ => true
-  | n, .list t | n, .array t _ | n, .listIter t (.view _) => printableIn prog n t
-  | n, .struct s =>
-    Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable" &&
-      (isArchetype prog s || match n with
-        | 0 => false
-        | n + 1 => (findStruct prog s).any fun sd =>
-          writesItself prog sd || sd.fields.all (printableIn prog n ·.2))
-  | _, _ => false
-  termination_by n t => (n, sizeOf t)
-
-/-- Whether the prelude can write a value of type `t` as text
-(`printableIn`). -/
-def printable (prog : Program) (t : Ty) : Bool :=
-  printableIn prog (prog.structs.length + 1) t
+/-- Whether a value of type `t` can be written as text: a number but one of
+the four-bit format, whose conversion for it is not there (#1028), a `Bool`,
+a text, an error, a list or an array whose elements can be written, or a value
+of a struct that declares `Writable`. A field of it that cannot be written
+shows only in what writes the struct (`lacking`). The value of a type
+parameter bound by `Writable` is written as its type writes it (#1333). -/
+def printable (prog : Program) : Ty → Bool
+  | .num t => t != .special .e2m1fn
+  | .bool | .string | .str _ => true
+  | .listIter (.struct "$text") _ => true
+  | .list t | .array t _ | .listIter t (.view _) => printable prog t
+  | .struct s => Ty.struct s == errorTy prog || conformsTo prog (.struct s) "Writable"
+  | _ => false
 
 /-- Whether the writer of a value of type `t` cannot be instantiated: a list
 is written by a loop over it, which needs elements that can be copied. An
@@ -99,6 +87,6 @@ def writeAll : Name := "$writeAll"
 /-- The statements that write the values `parts` to the writer `w`, one by
 one. -/
 def writeParts (parts : List Expr) : List Stmt :=
-  parts.map fun e => .expr (.method (.var "w") writePart [e])
+  parts.map fun e => .expr (.method (.var "writer") writePart [e])
 
 end MojoGrimoire.Check

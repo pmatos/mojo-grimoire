@@ -18,7 +18,6 @@
     "writers/wt_indent": 2056,
     "writers/wt_nested_fn": 2056,
     "writers/wt_print_struct_none": 2056,
-    "writers/wt_printing_fn": 2056,
     "writers/wt_ref_writer": 2056,
     "writers/wt_shared_count": 2056,
     "writers/wt_span_field": 2056,

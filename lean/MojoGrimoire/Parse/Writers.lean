@@ -15,9 +15,8 @@ i=In(n=2))`.
 Such a struct with no `write_to` of its own has the default as its
 `write_to`, which a call may name too. Each such struct also gets a method
 that `print` and `String` call (`MojoGrimoire.Check.writeMethod`),
-`def $write_to(self, mut w: String)`: it calls `write_to` when that fits,
-and otherwise writes the default. A struct none of whose values can be
-written gets neither. Both come after the struct's own members, which the
+`def $write_to(self, mut writer: String)`: it calls `write_to` when that fits,
+and otherwise writes the default. Both come after the struct's own members, which the
 text of the program orders, so neither is part of its text.
 -/
 
@@ -25,33 +24,35 @@ namespace MojoGrimoire.Parse
 
 open MojoGrimoire.Core MojoGrimoire.Check
 
-/-- What `Writable`'s default writes for the struct `sd`, in order: its name
-(`Program.shownName`) and `(`, each field's name, `=` and the field itself,
-separated by `, `, and `)`. -/
-def defaultParts (prog : Program) (sd : StructDecl) : List Expr :=
-  let field (i : Nat) (f : Name) : List Expr :=
-    (if i == 0 then [] else [.str ", "]) ++ [.str f, .str "=", .place (.field (.var "self") f)]
-  .str (prog.shownName sd.name) :: .str "(" :: (sd.fields.zipIdx.flatMap fun ((f, _), i) => field i f) ++ [.str ")"]
+/-- The statements by which `Writable`'s default writes the struct `sd`: its
+name (`Program.shownName`) and `(`, each field's name, `=` and the field
+itself, separated by `, `, and `)`. In place of a field that cannot be written
+stands what shows that (`lacking`). -/
+def defaultBody (prog : Program) (sd : StructDecl) : List Stmt :=
+  let field (i : Nat) (f : Name) (t : Ty) : List Stmt :=
+    writeParts ((if i == 0 then [] else [.str ", "]) ++ [.str f, .str "="]) ++
+      if printable prog t then writeParts [.place (.field (.var "self") f)] else [.expr (.call (lacking "Writable") [])]
+  writeParts [.str (prog.shownName sd.name), .str "("] ++ (sd.fields.zipIdx.flatMap fun ((f, t), i) => field i f t) ++
+    writeParts [.str ")"]
 
 /-- A method of the struct `s` that writes to `w`, a mutable `String`,
 with the body `body`. -/
 def writerDecl (s m : Name) (body : List Stmt) : FunDecl :=
-  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType, body, none, false⟩
+  ⟨m, [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType, body, none, false⟩
 
-/-- The struct `sd` with its writers, if it declares `Writable` and its
-values can be written (`printable`): `Writable`'s default as its
+/-- The struct `sd` with its writers, if it declares `Writable`:
+`Writable`'s default as its
 `write_to` when it has none, and the method that `print` calls
 (`writeMethod`), a call of `write_to` when that fits (`writesItself`) and
-the default otherwise (`defaultParts`). -/
+the default otherwise (`defaultBody`). -/
 def withWriters (prog : Program) (sd : StructDecl) : StructDecl :=
-  if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" ||
-      !printable prog (.struct sd.name) then sd
+  if sd.trait || sd.archetype || !conformsTo prog (.struct sd.name) "Writable" then sd
   else
-    let default := writeParts (defaultParts prog sd)
+    let default := defaultBody prog sd
     let own := if sd.methods.any (·.name == "write_to") then []
       else [writerDecl sd.name "write_to" default]
     let sd' := { sd with methods := sd.methods ++ own }
-    let body := if writesItself prog sd' then [Stmt.expr (.method (.var "self") "write_to" [.place (.var "w")])]
+    let body := if writesItself prog sd' then [Stmt.expr (.method (.var "self") "write_to" [.place (.var "writer")])]
       else default
     { sd' with methods := sd'.methods ++ [writerDecl sd.name writeMethod body] }
 

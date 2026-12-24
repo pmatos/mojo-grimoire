@@ -107,6 +107,7 @@ import MojoSpec.Parse.OutsideExpressions
 import MojoSpec.Parse.SubsetTyped
 import MojoSpec.Parse.LateLiterals
 import MojoSpec.Parse.Overloads
+import MojoSpec.Parse.ValueTransfer
 import MojoSpec.Parse.SequenceCalls
 import MojoSpec.Parse.Defaults
 import MojoSpec.Parse.TraitDefaults
@@ -336,6 +337,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Parse.LateLiterals "Literals that a later argument changes" MojoSpec.Parse.LateLiterals (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.Overloads "Overloads the subset keeps" MojoSpec.Parse.Overloads (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ValueTransfer "Transfers out of values" MojoSpec.Parse.ValueTransfer (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.SequenceCalls "Calls of sequence methods" MojoSpec.Parse.SequenceCalls (level := 1)}
 

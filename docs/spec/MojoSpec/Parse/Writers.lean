@@ -18,7 +18,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 
 How a value of a struct that declares `Writable` is written.
 
-:::readable MojoGrimoire.Parse.defaultParts MojoGrimoire.Parse.writerDecl MojoGrimoire.Parse.withWriters
+:::readable MojoGrimoire.Parse.defaultBody MojoGrimoire.Parse.writerDecl MojoGrimoire.Parse.withWriters
 *Rule: `Writable`'s default.* A struct that declares `Writable` and has no
 `write_to` of its own takes `Writable`'s, which writes the struct's name
 as its file gives it, with the values of its parameters if it has any, then, in parentheses and separated by `, `, each field's name, `=` and
@@ -30,13 +30,14 @@ writes `S()`. The name, the parentheses, each field's name, each `=` and each
 `, ` are pieces of their own, and the fields write theirs between them, one by
 one. Its writer calls its `write_to` when that fits `Writable`'s,
 and otherwise writes the default: a struct whose `write_to` raises is
-written as if it had none.
+written as if it had none. A struct with a field that cannot be written may be
+declared, and Mojo rejects a program that runs a function which writes one so.
 :::
 
 ```pins
-MojoGrimoire.Parse.defaultParts 7956088187475439620
+MojoGrimoire.Parse.defaultBody 5893673190380344110
 
-MojoGrimoire.Parse.writerDecl 13855033760712097544
+MojoGrimoire.Parse.writerDecl 2538867648876508293
 
-MojoGrimoire.Parse.withWriters 6781817052555618169
+MojoGrimoire.Parse.withWriters 15399556352244339594
 ```

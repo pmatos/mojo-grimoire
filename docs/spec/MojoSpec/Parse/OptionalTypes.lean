@@ -61,7 +61,7 @@ MojoGrimoire.Parse.errorTyText 9179980977213364800
 
 MojoGrimoire.Parse.optionalEquality 6769857092401074857
 
-MojoGrimoire.Parse.optionalWriter 6875305998845919465
+MojoGrimoire.Parse.optionalWriter 13287682416744322450
 
 MojoGrimoire.Parse.optionalDecl 7832638205236578347
 ```

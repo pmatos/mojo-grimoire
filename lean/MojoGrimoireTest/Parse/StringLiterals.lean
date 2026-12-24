@@ -72,12 +72,12 @@ private def overloads : List String :=
 #guard rejects ["print(\"ab\".upper)"] "typeMismatch"
 
 -- An operator's result has members, and the one element of a number, but no
--- transfer and no member that is written.
+-- member that is written. One of constants cannot be transferred.
 #guard rejects ["var a = 1", "print((a + 2).foo)"] "unknownAttribute"
 #guard outside ["var a = 1", "(a + 2).x = 3"] 2
 #guard outside ["var a = 1", "(a + 2).x += 3"] 2
 #guard prints ["var a = 1", "print((1 + 2)[0], (-2.5)[0], (a + 1)[0], (~a)[a - 1])"] ["3 -2.5 2 -2"]
 #guard rejects ["print((not True)[0])"] "notAList"
-#guard (parseSubset (program ["var y = (1 + 2)^"])) matches .error (.syntax _)
+#guard rejects ["var y = (1 + 2)^"] "transferFromConstant"
 
 end MojoGrimoireTest.Parse.StringLiterals

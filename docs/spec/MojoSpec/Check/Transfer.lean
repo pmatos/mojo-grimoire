@@ -31,7 +31,7 @@ or one between it and the field has since moved whole. Moving a variable
 whole clears its touches.
 :::
 
-:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
+:::readable MojoGrimoire.Check.requireImplicitCopy MojoGrimoire.Check.requireCopyable MojoGrimoire.Check.copyLast MojoGrimoire.Check.copyPlace MojoGrimoire.Check.noOwnOrigin MojoGrimoire.Check.constantValue MojoGrimoire.Check.constantPlace MojoGrimoire.Check.originless MojoGrimoire.Check.subscriptTransfer MojoGrimoire.Check.requireMovable MojoGrimoire.Check.requireTransferable MojoGrimoire.Check.markMoved MojoGrimoire.Check.loadStanding MojoGrimoire.Check.transferPlace
 *Rule: reading and moving a place.* Using a place $`p` as a value copies it
 implicitly: $`p` must be initialized, and its type implicitly copyable,
 while copies are checked (`copyChecks`); a struct copied so must lead to
@@ -60,8 +60,8 @@ through a reference bound with `ref`, even one that may be changed, nor
 a subscript of a struct that declares `__getitem__`, a call of the getter
 (`subscriptTransfer`). Mojo rejects all of them alike (`transferFromElement`), once the place has a
 type and before anything else; a struct with no getter is no list
-($`\mathsf{notAList}`), and the name of a type is no variable
-(`transferFromConstant`). Its later errors, which such a transfer
+($`\mathsf{notAList}`). The name of a type is no variable, nor is a constant,
+such as `3`, `"a"` or `1 < 2` (`transferFromConstant`). Its later errors, which such a transfer
 comes before, are the use of an uninitialized or invalidated value and a
 constant index out of range. These conditions, without the move, are
 what $`q\,\hat{}` before a field or a method needs of $`q`. While the place
@@ -86,9 +86,9 @@ MojoGrimoire.Check.copyPlace 3917276739886927738
 
 MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
-MojoGrimoire.Check.requireMovable 4050260107232740879
+MojoGrimoire.Check.requireMovable 3985440104378642598
 
-MojoGrimoire.Check.requireTransferable 18237040529791206466
+MojoGrimoire.Check.requireTransferable 5889438203635303419
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 
@@ -103,4 +103,10 @@ MojoGrimoire.Check.usePlace 16086786302874762867
 MojoGrimoire.Check.requireCopyable 12084719305364095369
 
 MojoGrimoire.Check.subscriptTransfer 12147706959122164753
+
+MojoGrimoire.Check.constantValue 16529757186054434450
+
+MojoGrimoire.Check.constantPlace 12239613971885418002
+
+MojoGrimoire.Check.originless 10481888663176306343
 ```

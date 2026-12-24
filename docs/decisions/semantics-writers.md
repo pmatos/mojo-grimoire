@@ -54,3 +54,14 @@ for each type (`Parse.reprWriterSource`). The template of `format` may be known
 only when the program runs, so a program has the function for every argument of
 `format` that is a struct, a list or an array. A type with no name in the model
 has none, and a run that needs it ends outside the subset.
+
+## A field that cannot be written or hashed
+
+A struct may declare `Writable` or `Hashable` with a field that lacks the trait.
+Mojo makes the missing method only where a function that the program runs needs
+it, and reports the field there, after every other check. The model declares the
+method all the same. In place of the use of that field stands a call of
+`$lacks$Writable` or `$lacks$Hashable`, which types as a call that gives
+nothing, and which the check of the functions that run rejects as
+`violatedConstraint` (`Core.lacking`). So nothing has to know in advance which
+of a program's structs are written.

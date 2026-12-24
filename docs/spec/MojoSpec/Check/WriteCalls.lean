@@ -27,6 +27,12 @@ The last two kinds, and the others for the text of the prelude's functions,
 have names that no program can write.
 :::
 
+:::readable MojoGrimoire.Check.shownBy
+*Definition: what `format` may show.* The template of `format` may ask for the
+representation of each argument, so the call needs the function that writes it
+for every argument that is a struct, a list or an array.
+:::
+
 ```pins
 MojoGrimoire.Check.stringWrite 9020056917034788589
 
@@ -43,4 +49,6 @@ MojoGrimoire.Check.stringWriteClose 8870600503436594743
 MojoGrimoire.Check.writesText 500567343856956818
 
 MojoGrimoire.Check.hiddenWrite? 4399656915656278544
+
+MojoGrimoire.Check.shownBy 6017673191221688977
 ```

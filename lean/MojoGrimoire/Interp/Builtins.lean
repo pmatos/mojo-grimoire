@@ -70,7 +70,7 @@ def hashIntoResult (prepare : EvalM (List Pending)) (load : List Pending → Eva
   let args ← load ps
   let [hasher, value] := args | stuck "a hash without a value"
   let some r := hasher.cell | stuck "a hasher without a location"
-  let some v := hashInto (← readRef r) (← value.read) | stuck "a hash of another value"
+  let some v := hashInto (← readRef r) (← shownList (← value.read)) | stuck "a hash of another value"
   drop
   writeRef r v
   finish ps (pure .none) args

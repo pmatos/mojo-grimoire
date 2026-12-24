@@ -21,6 +21,9 @@ struct Hasher:
 
     def __init__(out self):
         self._state = _hashStart()
+
+    def finish(self) -> UInt64:
+        return UInt64(_hashDone(self._state))
 "
 
 /-- What `hash(x)` calls for a value of the type `K`, and what takes a value

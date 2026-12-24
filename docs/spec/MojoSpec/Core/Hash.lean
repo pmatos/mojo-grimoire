@@ -59,20 +59,21 @@ have one hash, and `Int(-1)` has another.
   number that it becomes where nothing gives it a type.
 :::
 
-:::readable MojoGrimoire.Core.Hasher.bytesAt MojoGrimoire.Core.Hasher.text
-*Strings.* A string of $`n` bytes of UTF-8 first sets
+:::readable MojoGrimoire.Core.Hasher.bytesAt MojoGrimoire.Core.Hasher.bytes MojoGrimoire.Core.Hasher.text
+*Strings and bytes.* A string is taken as its bytes in UTF-8. Of $`n` bytes, a
+hasher first sets
 $`b := (b + n) \cdot M`. Then it gives words, two at once, each read from
 the bytes with the first one lowest:
 
 - $`n > 16`: the last 16 bytes, then each block of 16 bytes from the start
-  that ends before the string does.
+  that ends before the last byte.
 - $`8 < n \le 16`: the first 8 bytes and the last 8.
 - $`4 \le n \le 8`: the first 4 bytes and the last 4.
 - $`2 \le n \le 3`: the first 2 bytes and the last one.
 - $`n = 1`: the byte, twice.
 - $`n = 0`: two zeros.
 
-The two parts overlap where the string is shorter than both together.
+The two parts overlap where there are fewer bytes than both together have.
 :::
 
 :::readable MojoGrimoire.Core.Hasher.elements
@@ -82,7 +83,6 @@ does not matter. An empty set gives the word 0.
 :::
 
 ```pins
-
 MojoGrimoire.Core.foldedProduct 7874138447592382636
 
 MojoGrimoire.Core.rotatedLeft 18158015137778241840
@@ -113,7 +113,9 @@ MojoGrimoire.Core.Hasher.bool 5297900111369903195
 
 MojoGrimoire.Core.Hasher.bytesAt 14339661764892684132
 
-MojoGrimoire.Core.Hasher.text 10207887505103268945
+MojoGrimoire.Core.Hasher.text 12188056516194011191
 
 MojoGrimoire.Core.Hasher.elements 17687437127020029001
+
+MojoGrimoire.Core.Hasher.bytes 241648920964905600
 ```

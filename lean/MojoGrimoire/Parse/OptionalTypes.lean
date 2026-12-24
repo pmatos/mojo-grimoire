@@ -80,7 +80,7 @@ def optionalEquality (s : Name) : List FunDecl :=
 /-- The method that writes an optional value whose type is named `s`: what
 it holds, or `None`. -/
 def optionalWriter (s : Name) : FunDecl :=
-  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .struct writerName⟩], .noneType,
+  ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "writer", .struct writerName⟩], .noneType,
     [.ifElse (holds "self") (writeParts [.place (heldValue "self")]) (writeParts [.str "None"])], none, false⟩
 
 /-- The struct of the optional values of the type `t`, named `s`. -/

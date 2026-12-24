@@ -31,7 +31,8 @@ Conversion of a text to a number must be allowed to raise, even if its
 argument is known to represent one, and so must `ord` of a String and its
 `format`, whose template is known only when it runs. A literal's
 `format` does not raise: its template is checked when its function is
-instantiated, and an error there is `violatedConstraint`. The conditions of an operation on
+instantiated, and an error there is `violatedConstraint`. So is the use of a
+field that lacks a trait in what the library makes of a struct. The conditions of an operation on
 vectors are checked then too (`vectorFault`). So
 `"{}{}".format(1)` in a function that `main` reaches is rejected, and in
 one that it never calls is not. Finally apply the changes
@@ -48,7 +49,7 @@ as in `s[byte=-1]`, is an error found when the function is instantiated. A bound
 a slice that fits no form of the getter leaves the call with no matching method.
 :::
 
-:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
+:::readable MojoGrimoire.Check.noneValue MojoGrimoire.Check.checkWriters MojoGrimoire.Check.checkTextWriters MojoGrimoire.Check.writableArg MojoGrimoire.Check.checkWriting (pin := MojoGrimoire.Check.printable) (pin := MojoGrimoire.Check.finishPrint)
 `String` and `print` both take a sequence of writable values. Each
 argument is evaluated before the borrowed places are read together.
 The late getters among them wait for the operation, which checks its
@@ -59,7 +60,9 @@ for `None`. A variable named `None` is an ordinary argument instead. `String` gi
 Writing a value instantiates its writer (`checkWriters`), so an error in
 the instantiation of a struct's `write_to` rejects a program that prints
 the struct, and a list whose elements cannot be copied is
-`violatedConstraint`. `print` calls two C functions (`recordPrint`).
+`violatedConstraint`. `format` instantiates both what `print` writes of each
+argument and its representation, whichever the template asks for, and `join` the
+first of the two for its elements (`checkTextWriters`). `print` calls two C functions (`recordPrint`).
 :::
 
 :::readable MojoGrimoire.Check.checkWriter (pin := MojoGrimoire.Check.requireMutableArg) (pin := MojoGrimoire.Check.checkExclusive)
@@ -122,7 +125,7 @@ MojoGrimoire.Check.writableArg 5339077418382903413
 
 MojoGrimoire.Check.checkWriting 7656806633224357636
 
-MojoGrimoire.Check.printable 16385775086804750166
+MojoGrimoire.Check.printable 14462579336099826482
 
 MojoGrimoire.Check.finishPrint 6443430222214691104
 
@@ -138,8 +141,7 @@ MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 
 MojoGrimoire.Check.noneValue 16719045069707091507
 
-MojoGrimoire.Check.literalResult 13567937575185194898
-
+MojoGrimoire.Check.literalResult 12655428086247412458
 
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
@@ -152,4 +154,6 @@ MojoGrimoire.Check.finishText 6851062190722572689
 MojoGrimoire.Check.textFit 12782033979770992851
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
+
+MojoGrimoire.Check.checkTextWriters 12394272537624227114
 ```

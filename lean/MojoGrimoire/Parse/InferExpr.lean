@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.ValueTransfer
 import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.HiddenTypes
 import MojoGrimoire.Parse.Binary
@@ -87,7 +88,7 @@ def inferPlace (prog : Program) (env : TyEnv) : Place → InferredPlace
     env.rangeRead prog p' t fun exp => placeIndex (intIndex exp (inferExpr prog env exp i))
   | .transferred p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) && !isCondValue (.transferred p) then q
+    if env.keepsTransferred prog q && !isCondValue (.transferred p) then q
     else ⟨.transferred q.place, q.ty, false⟩
   termination_by p => (sizeOf p, 0)
 
@@ -142,7 +143,7 @@ def inferOwn (prog : Program) (env : TyEnv) (exp : Ty) : Expr → Expr × Option
     let q := inferPlace prog env p; (.place q.place, q.ty)
   | .transfer p =>
     let q := inferPlace prog env p
-    if q.ty.any (keptByTransfer prog) then (q.read, q.ty) else (.transfer q.place, q.ty)
+    env.transferOf prog q
   | .copy p =>
     let ⟨p', t, _⟩ := inferPlace prog env p
     if let some e := env.stringGetter prog p' then stringCall "copy" e [] else

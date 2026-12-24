@@ -65,7 +65,7 @@ MojoGrimoire.Parse.tupleEquality 14746945021260389601
 
 MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
-MojoGrimoire.Parse.tupleWriter 3321445060198125979
+MojoGrimoire.Parse.tupleWriter 5840571217721222666
 
 MojoGrimoire.Parse.elementTy 3571037289832797104
 

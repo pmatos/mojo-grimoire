@@ -39,7 +39,8 @@ of the file `main.mojo`.
 - A struct that declares `Writable` with a method `write_repr_to` is what
   that method writes. Any other is its name, then in parentheses each field
   as its name, `=` and its representation, even when the struct has a
-  `write_to` of its own.
+  `write_to` of its own. A field that cannot be written makes that
+  `violatedConstraint`, once a function that the program runs needs it.
 
 A writer gets such a text in pieces. The name of a type that has others in it is
 one piece for each part, and an empty piece stands on either side of its
@@ -63,13 +64,13 @@ MojoGrimoire.Parse.reprHead 5083755999734564691
 
 MojoGrimoire.Parse.reprOptionalSource 14036677732055320060
 
-MojoGrimoire.Parse.reprPartsSource 10508755450876891384
+MojoGrimoire.Parse.reprPartsSource 11034237139576233084
 
 MojoGrimoire.Parse.reprSource 9888651788516257516
 
 MojoGrimoire.Parse.reprDecl 6239063345037525013
 
-MojoGrimoire.Parse.representable 17344709437964349821
+MojoGrimoire.Parse.representable 17847841196672347289
 
 MojoGrimoire.Parse.unnamedRepr 9422618142121185199
 
@@ -81,5 +82,5 @@ MojoGrimoire.Parse.reprRowSource 13767195259695463526
 
 MojoGrimoire.Parse.headPieces 13398218159709290878
 
-MojoGrimoire.Parse.reprWriterSource 5588644012631133699
+MojoGrimoire.Parse.reprWriterSource 3513305815922354477
 ```

@@ -355,6 +355,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       if isSimdName s && (← atSym "[") then return (← simdArguments s).ty
       if (← atSym "[") || (← atSym ".") then
         return .struct ((← ownName s) ++ (← typeSuffix value (ty value argument fuel) fuel))
+      if s == defaultHasher && (← get).imports.contains s then return .struct hasherName
       pure (namedType s)
 
 /-- Reads the arguments of an applied type (`appliedTy`), after its `[` and
