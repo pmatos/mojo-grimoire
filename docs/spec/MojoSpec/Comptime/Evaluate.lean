@@ -24,6 +24,14 @@ indexes out of bounds or that fails in any other way is
 `failedEvaluation`.
 :::
 
+:::readable MojoGrimoire.Comptime.reachedNames MojoGrimoire.Comptime.familyOf MojoGrimoire.Comptime.structLeads MojoGrimoire.Comptime.ledTo MojoGrimoire.Comptime.neededBy
+*Note: what a value needs.* A value depends only on the functions and structs
+that its expression leads to: those that it names, those that their bodies and
+signatures name, and so on. The rest of the program has no influence on it, so
+`evaluate` leaves the rest out. When that smaller program is wrong, the error
+is the one of the whole program.
+:::
+
 :::readable MojoGrimoire.Comptime.elementValues MojoGrimoire.Comptime.reifyAll MojoGrimoire.Comptime.reify MojoGrimoire.Comptime.typed
 *Definition: a value as an expression.* A computed value stands in the
 program as an expression that gives it: a literal for a number, a `Bool` or a
@@ -48,7 +56,7 @@ MojoGrimoire.Comptime.writtenTy 17362844712763045659
 
 MojoGrimoire.Comptime.evalFuel 9052106973408985181
 
-MojoGrimoire.Comptime.evaluate 9543153036931957881
+MojoGrimoire.Comptime.evaluate 9815490136266734639
 
 MojoGrimoire.Comptime.elementValues 3808267197474360565
 
@@ -57,4 +65,14 @@ MojoGrimoire.Comptime.reifyAll 9802743069756503353
 MojoGrimoire.Comptime.reify 14558278065113260319
 
 MojoGrimoire.Comptime.typed 8584177659825172468
+
+MojoGrimoire.Comptime.reachedNames 16763522194246201645
+
+MojoGrimoire.Comptime.familyOf 17262150597868768000
+
+MojoGrimoire.Comptime.structLeads 16270339036872272401
+
+MojoGrimoire.Comptime.ledTo 17010758269713207215
+
+MojoGrimoire.Comptime.neededBy 9182424501234067298
 ```
