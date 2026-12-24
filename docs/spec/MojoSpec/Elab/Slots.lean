@@ -20,7 +20,7 @@ The slots of a function, the units that the destruction of values destroys
 on their own, and the slots that a use, an assignment or a transfer of a
 place touches.
 
-:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots MojoGrimoire.Elab.Slots.atReturn MojoGrimoire.Elab.Slots.retDest
+:::readable MojoGrimoire.Elab.Slots MojoGrimoire.Elab.Slots.within MojoGrimoire.Elab.graftPlace MojoGrimoire.Elab.heldAlias MojoGrimoire.Elab.Slots.held MojoGrimoire.Elab.Slots.of MojoGrimoire.Elab.Slots.isSlot MojoGrimoire.Elab.Slots.defines MojoGrimoire.Elab.Slots.above MojoGrimoire.Elab.Slots.movesOf MojoGrimoire.Elab.transferSlots MojoGrimoire.Elab.Slots.atReturn MojoGrimoire.Elab.Slots.retDest
 *Definition: slots.* A slot is what the destruction of values destroys on its own. It is
 a variable, except in `__deinit__`, where each field $`f` of `self` is
 the slot $`\mathit{self}.f`, and so is each field of a `deinit` parameter
@@ -144,13 +144,13 @@ MojoGrimoire.Elab.Slots.within 4008739346679049866
 
 MojoGrimoire.Elab.graftPlace 1068863186513290898
 
-MojoGrimoire.Elab.Slots.of 13155167782812281427
+MojoGrimoire.Elab.Slots.of 15567705548614629185
 
 MojoGrimoire.Elab.Slots.isSlot 744540327128398368
 
 MojoGrimoire.Elab.Slots.defines 623268986514801374
 
-MojoGrimoire.Elab.Slots.above 3027640192146435207
+MojoGrimoire.Elab.Slots.above 3693846731361696588
 
 MojoGrimoire.Elab.Slots.movesOf 2597760509849040838
 
@@ -193,4 +193,8 @@ MojoGrimoire.Elab.blockEnd 16441405773658480423
 MojoGrimoire.Elab.Slots.wayOn 6111915836310461246
 
 MojoGrimoire.Elab.Slots.keptBy 11458476148822023005
+
+MojoGrimoire.Elab.heldAlias 2678218642654207799
+
+MojoGrimoire.Elab.Slots.held 11749656946749412027
 ```

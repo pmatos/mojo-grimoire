@@ -244,7 +244,7 @@ available across a handler (#239). -/
 def needsDrop : Ty → Bool
   | t@(.struct _) => (rangeType? t).isNone
   | .array t _ => needsDrop t
-  | .list t | .listIter t .consuming => !holdsPointer t
+  | .list t | .listIter t .consuming => !onlyPointers t
   | .num _ | .bool | .string | .fn .. => true
   | _ => false
 

@@ -148,6 +148,9 @@ def locOfAs (prog : Program) (strict : Bool) (e : Expr) (mutableOf : Place → C
     if let some r ← pointees prog p m then return some r
     let some (⟨self, params, result, some os, _⟩, target) ← calledOn prog p m args.length | pure none
     let some (rest, mr) ← originsOf prog strict os params args mutableOf | pure none
+    let opened ← openedSelf prog os self p
+    let rest := opened.1 ++ rest
+    let mr := mr && opened.2
     match self with
     | some s =>
       if (originRoots os).contains s.name && !receiverByCopy p s then
@@ -281,7 +284,7 @@ def originPlaces (prog : Program) : Expr → CheckM (List Place)
   | .method p m args => do
     if let some (os, _) ← pointees prog p m then return os
     let some (⟨self, params, _, some os, _⟩, target) ← calledOn prog p m args.length | pure []
-    let rest ← argPlaces prog os params args
+    let rest := (← openedSelf prog os self p).1 ++ (← argPlaces prog os params args)
     match self with
     | some s => pure (if receiverByCopy p s then rest else namedParts os s.name [target] ++ rest)
     | none => pure rest

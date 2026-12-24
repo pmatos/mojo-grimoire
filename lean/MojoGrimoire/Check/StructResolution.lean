@@ -86,11 +86,18 @@ def argumentStructs (prog : Program) : Nat → Ty → List Name
         | _ => []
     | _ => []
 
+/-- The first origin in the type `t` of a field of the struct `sd` that is no
+origin parameter of `sd`, such as `o` where it is `Self.o` (#1822). -/
+def unknownOrigin? (prog : Program) (sd : StructDecl) (t : Ty) : Option Name :=
+  (originParts t).findSome? fun p =>
+    (originName? p.root).filter fun x => !(refOrigins prog sd.name).any (·.1 == x)
+
 /-- Checks that each field of the struct `sd` has a declarable type, in
 order, each first for parameter order, then from left to right
 (`checkTyNames`): the conformances of the
 structs it names, its unknown names and its repeated parameter names, in
-the order they are written, and then any other type that no field may
+the order they are written, an origin that is no parameter of the struct
+(`unknownOrigin?`), and then any other type that no field may
 have (#1394), but the type of `None` for an element of a tuple, a trait among them: "struct fields do not support trait
 types" (#1333). Resolve a struct under two or more lists or arrays here,
 before the next field, with the current chain of waiting structs (#1406),
@@ -102,6 +109,7 @@ def checkFieldTypes (prog : Program) (sd : StructDecl)
   for (_, t) in sd.fields do
     if badParamOrder t || leavesOrigin t then throw ⟨sd.name, .invalidType t⟩
     checkTyNames prog sd t false t
+    if let some x := unknownOrigin? prog sd t then throw ⟨sd.name, .unknownVariable x⟩
     unless validTy prog t || (t == .noneType && isTupleName sd.name) do throw ⟨sd.name, typeError prog t⟩
     if isTraitTy prog t then throw ⟨sd.name, .invalidType t⟩
     if nestedContainer t then

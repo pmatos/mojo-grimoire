@@ -320,6 +320,17 @@ def primary (fuel : Nat) : P Term :=
         let t := pointerApplied (← annotation n)
         expectSym "("
         return .expr (.list t (← argList n))
+      if x == "Self" && !(← get).ownOrigins.isEmpty && (← peek2) == some (.sym "(") then
+        let s := (← get).ownStruct
+        let _ ← next
+        let _ ← next
+        return .expr (.list (← selfType s) [.call s (← argList n)])
+      if let some os := (← get).heldStructs.lookup x then
+        if (← peek2) == some (.sym "[") && !(← get).locals.contains x then
+          let _ ← next
+          let t ← heldType? x os n
+          expectSym "("
+          return .expr (.list t [.call x (← argList n)])
       if isSimdName x && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let _ ← next
         return .place (.var (← simdArguments x).name)

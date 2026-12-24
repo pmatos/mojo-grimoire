@@ -1,0 +1,73 @@
+import VersoManual
+import MojoGrimoire.Core.Held
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Structs with origin parameters" =>
+
+:::moduleDocs
+:::
+
+A struct that holds a pointer names the pointer's origin by a parameter:
+
+```
+struct V[o: Origin]:
+    var p: Pointer[Int, Self.o]
+```
+
+:::readable MojoGrimoire.Core.HeldOrigin MojoGrimoire.Core.heldName MojoGrimoire.Core.heldParts MojoGrimoire.Core.heldStruct
+*Definition: the type of a value with origins.* The type `V[origin_of(a)]` has
+the struct `V` and one origin for each origin parameter. It also says for each
+whether a pointer with the origin can change its target. Two values of the
+struct have the same type only when these agree.
+:::
+
+:::readable MojoGrimoire.Core.heldMark MojoGrimoire.Core.heldText MojoGrimoire.Core.heldPart MojoGrimoire.Core.heldStep MojoGrimoire.Core.heldEscapes MojoGrimoire.Core.escapeHeld
+*Definition: the name of such a type.* The name of the type is that of the
+struct with a text for the origins after it, which no name in a program can
+have.
+:::
+
+:::readable MojoGrimoire.Core.heldText? MojoGrimoire.Core.heldPart? MojoGrimoire.Core.heldStep? MojoGrimoire.Core.unescapeHeld
+*Definition: the origins in a name.* The text after the struct's name gives the
+origins back.
+:::
+
+:::readable MojoGrimoire.Core.isOwn
+*Definition: values of one struct.* The methods and the initializers of a struct
+belong to its values with any origins.
+:::
+
+```pins
+MojoGrimoire.Core.HeldOrigin 16184487145152009613
+
+MojoGrimoire.Core.heldName 4838399666787362335
+
+MojoGrimoire.Core.heldParts 3332040624458947188
+
+MojoGrimoire.Core.heldStruct 16899633178449841587
+
+MojoGrimoire.Core.heldMark 16843647485997260246
+
+MojoGrimoire.Core.heldText 4922946133186465561
+
+MojoGrimoire.Core.heldPart 2745921037577457199
+
+MojoGrimoire.Core.heldStep 11965998893489529024
+
+MojoGrimoire.Core.heldEscapes 180393002718099281
+
+MojoGrimoire.Core.escapeHeld 3434845338626317502
+
+MojoGrimoire.Core.heldText? 9019273278619741225
+
+MojoGrimoire.Core.heldPart? 7242618340595272960
+
+MojoGrimoire.Core.heldStep? 13385685227606836927
+
+MojoGrimoire.Core.unescapeHeld 16871691547026034355
+
+MojoGrimoire.Core.isOwn 12739062999316658801
+```

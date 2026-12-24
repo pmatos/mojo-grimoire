@@ -259,7 +259,16 @@ def Slots.within (sl : Slots) (p : Place) : List Place :=
 /-- The place `q` followed by the fields `path`. -/
 def graftPlace (q : Place) (path : Path) : Place := partPlace (splitPlace q).1 ((splitPlace q).2 ++ path)
 
-/-- The slots that a use of the place `p` touches (`Slots.within`). A use
+/-- The name under which `Slots.aliases` keeps what the pointers in the struct
+`x` point to. The struct has a slot of its own too (#1822). -/
+def heldAlias (x : Name) : Name := "$held " ++ x
+
+/-- What the pointers in the struct that the place `p` starts from point to. -/
+def Slots.held (sl : Slots) (p : Place) : List Place :=
+  (sl.aliases.lookup (heldAlias (splitPlace p).1)).getD []
+
+/-- The slots that a use of the place `p` touches (`Slots.within`). A use of a
+struct that holds pointers touches their targets too (`heldAlias`). A use
 through a reference touches every slot it may point into, so that they
 live as long as it is used; a use of a part of a reference bound to a
 place touches that part of the place alone (`Slots.targets`, #917). -/
@@ -267,9 +276,9 @@ def Slots.of (sl : Slots) (p : Place) : List Place :=
   match sl.aliases.lookup (splitPlace p).1 with
   | some os =>
     match sl.targets.lookup (splitPlace p).1 with
-    | some q => sl.within (graftPlace q (splitPlace p).2)
+    | some q => sl.within (graftPlace q (splitPlace p).2) ++ sl.held q
     | none => os
-  | none => sl.within p
+  | none => sl.within p ++ sl.held p
 
 /-- Whether `p` is the assigned part `q`, whatever its `p^` or index on the
 way: the place of its variable and path. -/
@@ -300,12 +309,13 @@ def Slots.defines (sl : Slots) (p : Place) : List Place :=
 /-- The slots that hold an assignment to the proper part `p` while it
 writes: the variable and the assigned parts above it; for a part inside a
 field of a variable that dies field by field, the field and the assigned
-parts above it, and none for the field, which is a slot of its own. -/
+parts above it, and none for the field, which is a slot of its own. What the
+pointers in the variable point to outlives it. -/
 def Slots.above (sl : Slots) (p : Place) : List Place :=
   match sl.fieldwise.lookup (splitPlace p).1, splitPlace p with
   | _, (_, []) | some _, (_, [_]) => []
   | some _, (x, f :: _) => .field (.var x) f :: sl.parts.filter fun q => belowPlace q p
-  | none, (x, _) => .var x :: sl.parts.filter fun q => belowPlace q p
+  | none, (x, _) => .var x :: (sl.parts.filter fun q => belowPlace q p) ++ sl.held p
 
 /-- The slots that a transfer of `p` moves away: the slot itself and the
 assigned parts below it. -/

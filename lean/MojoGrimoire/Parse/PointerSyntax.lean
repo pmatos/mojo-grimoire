@@ -48,6 +48,46 @@ def mutBound? (o : Name) (t : Ty) : Option (PointerKind × Option Name) :=
     | m => if Name.isIdentifier m then some (.same [openRoot o], some m) else none
   | _ => none
 
+/-- The origin parameters among the tokens `toks` of the parameters in brackets
+of a struct, up to its `]`, each with what a pointer with it may do; none when
+one is no origin parameter. The parameter `m` of
+`[m: Bool, //, o: Origin[mut=m]]` goes with its origin. -/
+def heldParams (toks : List Tok) (muts : List Name) : Nat → Option (List (Name × PointerKind))
+  | 0 => none
+  | fuel + 1 =>
+    let own (o : Name) := "Self." ++ o
+    let more (rest : List Tok) (p : Name × PointerKind) := match rest with
+      | .sym "]" :: _ => some [p]
+      | .sym "," :: rest => (heldParams rest muts fuel).map (p :: ·)
+      | _ => none
+    match toks with
+    | .ident m :: .sym ":" :: .ident "Bool" :: .sym "," :: .sym "//" :: .sym "," :: rest =>
+      heldParams rest (m :: muts) fuel
+    | .ident o :: .sym ":" :: .ident "Origin" :: .sym "[" :: .ident "mut" :: .sym "=" :: .ident m :: .sym "]" :: rest =>
+      if m == "True" then more rest (o, .changing) else if m == "False" then more rest (o, .reading)
+      else if muts.contains m then more rest (o, .same [openRoot (own o)]) else none
+    | .ident o :: .sym ":" :: .ident b :: rest => (originBound? (own o) [b]).bind fun k => more rest (o, k)
+    | _ => none
+
+/-- The structs that the tokens `toks` declare with origin parameters and no
+others, `struct V[o: Origin]`. A type may name one before its declaration. -/
+def heldStructsOf : List Tok → List (Name × List (Name × PointerKind))
+  | .ident "struct" :: .ident s :: .sym "[" :: rest =>
+    ((heldParams rest [] rest.length).map (s, ·)).toList ++ heldStructsOf rest
+  | _ :: rest => heldStructsOf rest
+  | [] => []
+
+/-- Reads the rest of the name of an origin that starts with `x`: `Self.o` is
+the origin parameter `o` of the struct being read. -/
+def originName (x : Name) : P Name := do
+  if x != "Self" then return x
+  let some (.ident o) ← peek2 | return x
+  let whole := "Self." ++ o
+  unless (← get).ownOrigins.any (·.1 == whole) do return x
+  let _ ← next
+  let _ ← next
+  return whole
+
 /-- The place that the origin parameter `o` stands for, with what its bound
 says of changes to it. -/
 def paramPlace (o : Name) (kind : PointerKind) : OriginPart :=
@@ -95,6 +135,7 @@ def refPlaces (views : List Name) : Nat → P (List OriginPart)
   | 0 => fail "an origin too long"
   | fuel + 1 => do
     let .ident x ← next | fail "an origin that is no name"
+    let x ← originName x
     if (namedOrigin? x).isSome then fail s!"the origin `{x}` of a reference"
     let ps ← if x == "origin_of" && (← atSym "(") then do
         expectSym "("
@@ -109,23 +150,27 @@ def refPlaces (views : List Name) : Nat → P (List OriginPart)
     expectSym "]"
     return ps
 
-/-- Reads an origin, and what a pointer that has it may do as far as the
-origin alone tells. An origin parameter that no pointer among the function's
+/-- The origin that the origin parameter `x` stands for, with what `kind` says
+that a pointer with it may do. One that no pointer among the function's
 parameters has stands for the places passed for the parameters with it
 (`PState.sharedParams`). -/
+def paramOrigin (x : Name) (kind : PointerKind) : P (PointerKind × PointerOrigin) := do
+  match (← get).sharedParams.lookup x with
+  | some ps => return (if kind matches .same _ then .inferred else kind, .parts (ps.map (⟨·, []⟩)))
+  | none => return (kind, .parts [⟨openRoot x, []⟩])
+
+/-- Reads an origin, and what a pointer that has it may do as far as the
+origin alone tells. -/
 def pointerOrigin (fuel : Nat) : P (PointerKind × PointerOrigin) := do
   let .ident x ← next | fail "an origin that is no name"
+  let x ← originName x
   if x == "_" then return (.inferred, .open)
   if x == "origin_of" && (← acceptSym "(") then
     let ps ← pointerPlaces fuel
     return if ps.isEmpty then (.reading, .untracked) else (.inferred, .parts ps)
   if let some o := namedOrigin? x then return o
   if ← atSym "." then return (.inferred, .parts [⟨x, ← pointerPath fuel⟩])
-  let { originParams, sharedParams, .. } ← get
-  let kind := (originParams.lookup x).getD .inferred
-  match sharedParams.lookup x with
-  | some ps => return (if kind matches .same _ then .inferred else kind, .parts (ps.map (⟨·, []⟩)))
-  | none => return (kind, .parts [⟨openRoot x, []⟩])
+  paramOrigin x (((← get).originParams.lookup x).getD .inferred)
 
 /-- Reads the arguments of a pointer type after its `[` and up to its `]`:
 `inner` reads the type of the target, and `written` says what the pointer's
@@ -141,6 +186,43 @@ def pointerArgs (written : PointerKind) (inner : P Ty) (fuel : Nat) : P (Ty × O
   let (kind, o) ← pointerOrigin fuel
   expectSym "]"
   return (t, some (.listIter t (.pointer (if written == .inferred then kind else written) o)))
+
+/-- Reads the origins of a struct with the origin parameters `os`, after its
+`[` and up to its `]`, after those `read`: in their order, or by name,
+`o=origin_of(a)`. `...` leaves the rest open, as leaving them out does. -/
+def heldArgs (os : List (Name × PointerKind)) (fuel : Nat) (read : List (Name × HeldOrigin)) :
+    Nat → P (List (Name × HeldOrigin))
+  | 0 => fail "an origin too many"
+  | n + 1 => do
+    if read.isEmpty && (← acceptSym "]") then return read
+    if ← acceptSym "..." then
+      expectSym "]"
+      return read
+    let name? ← match (← peek), (← peek2) with
+      | some (.ident x), some (.sym "=") => do
+        let _ ← next
+        let _ ← next
+        pure (os.find? (·.1 == x))
+      | _, _ => pure os[read.length]?
+    let some (x, k) := name? | fail "an origin for no parameter"
+    let (l, o) ← pointerOrigin fuel
+    let read := read ++ [(x, if k matches .same _ then l else k, o)]
+    if ← acceptSym "," then heldArgs os fuel read n else
+      expectSym "]"
+      if read.length < os.length then fail "a struct with an origin parameter left out"
+      return read
+
+/-- Reads the type of a value of the struct `s`, which has the origin
+parameters `os`, after its name: `V[o]`, or `V`, which leaves the origins to
+the value. -/
+def heldType? (s : Name) (os : List (Name × PointerKind)) (fuel : Nat) : P Ty := do
+  let given ← if ← acceptSym "[" then heldArgs os fuel [] (os.length + 2) else pure []
+  return .struct (heldName s (os.map fun (x, k) =>
+    (given.lookup x).getD (if k matches .same _ then .inferred else k, .open)))
+
+/-- The type of `Self` in the struct `s` being read. -/
+def selfType (s : Name) : P Ty := do
+  return .struct (heldName s (← (← get).ownOrigins.mapM fun (o, k) => paramOrigin o k))
 
 /-- The type `t` before the arguments of a pointer's initializer, where
 `Pointer[T]` leaves the origin to the place. -/

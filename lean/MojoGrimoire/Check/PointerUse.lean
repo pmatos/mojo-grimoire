@@ -46,8 +46,15 @@ def openedPlaces (prog : Program) (os : List OriginPart) (prm : Param) (a : Expr
     List Place × Bool :=
   if !holdsPointer prm.ty || !os.any (isOpenRoot ·.root) then ([], true) else
   let given := (((exprTyAt prog (scopeOrigins vars) a).map (bindOpen prm.ty)).getD []).flatMap fun (x, o, k) =>
-    (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k != .reading && part.canChange? != some false)
+    (os.filter (·.root == x)).map fun part => (o.places.map (fun q => part.below q.place), k == .changing && part.canChange? != some false)
   (given.flatMap (·.1), given.all (·.2))
+
+/-- What the receiver in the place `p` of a method whose result has the origin
+`os` gives to it (`openedPlaces`): the places that the origin parameters of its
+struct name, and whether they may be changed through it. -/
+def openedSelf (prog : Program) (os : List OriginPart) (self : Option Param) (p : Place) : CheckM (List Place × Bool) := do
+  let vars := (← get).vars
+  pure ((self.map fun s => openedPlaces prog os s (.place p) vars).getD ([], true))
 
 /-- The signature `sig` as a call that passes `args`, with the receiver
 `self`, meets it (`Signature.settled`). -/
@@ -62,16 +69,24 @@ def settledResult (prog : Program) (e : Expr) (t : Option Ty) : CheckM (Option T
   else pure t
 
 /-- The type that the elements `es` of a literal share, the first of the type
-`t`: for pointers, that of one that may point to what any of them does. -/
+`t`: for pointers, that of one that may point to what any of them does. Structs
+that hold pointers have one type only when their origins agree. -/
 def sharedPointer (prog : Program) (t : Ty) (es : List Expr) : CheckM Ty := do
-  if !isPointer t then return t
-  pure ((elemTyAt prog (scopeOrigins (← get).vars) es).getD t)
+  let env := scopeOrigins (← get).vars
+  if isPointer t then return (elemTyAt prog env es).getD t
+  if holdsPointer t && t matches .struct _ then
+    if let some u := (es.filterMap (exprTyAt prog env)).find? (· != t) then throw (.typeMismatch t u)
+  pure t
 
 /-- Rejects the elements `es` of a literal, pointers of the type `t` that they
 share, when they may change what they point to: each may then change what
 another points to. -/
 def checkSharedAccess (t : Ty) (es : List Expr) : CheckM Unit := do
-  if let some (_, .changing, .parts (p :: _)) := pointerTy? t then
+  let held := match t with
+    | .listIter _ (.pointer k o) => [(k, o)]
+    | .struct s => (heldParts s).2
+    | _ => []
+  if let some p := held.findSome? fun (k, o) => if k == .changing then o.places.head? else none then
     if es.length ≥ 2 then throw (.argumentExclusivity p.place)
 
 /-- The places that the method `m` of a pointer of type `t` may give, and

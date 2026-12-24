@@ -53,12 +53,31 @@ stand before the arguments of an initializer, as in `Pointer[T](to=x)`, and
 nowhere else.
 :::
 
+:::readable MojoGrimoire.Parse.heldParams MojoGrimoire.Parse.heldStructsOf
+*Definition: structs with origin parameters.* A struct takes origins in the same
+forms as a function, `struct V[o: Origin, q: MutOrigin]`. A type can name the
+struct before its declaration.
+:::
+
+:::readable MojoGrimoire.Parse.originName MojoGrimoire.Parse.paramOrigin
+*Definition: the origin parameter of a struct.* Inside the struct, its origin
+parameter $`o` is written `Self.o`.
+:::
+
+:::readable MojoGrimoire.Parse.heldArgs MojoGrimoire.Parse.heldType? MojoGrimoire.Parse.selfType
+*Definition: the arguments of such a struct.* In brackets after its name, a
+struct takes one origin for each origin parameter, by position or by name.
+An argument `_` leaves its origin to the value, and `...` leaves all that
+follow. `V` alone leaves all origins to the value. In the struct, `Self` has the
+struct's own origins.
+:::
+
 ```pins
 MojoGrimoire.Parse.mutBound? 5005030129648347289
 
 MojoGrimoire.Parse.paramPlace 4855404300177655166
 
-MojoGrimoire.Parse.refPlaces 14358147522872270835
+MojoGrimoire.Parse.refPlaces 14445054308977256625
 
 MojoGrimoire.Parse.namedOrigin? 15026830487540578729
 
@@ -68,9 +87,23 @@ MojoGrimoire.Parse.pointerPath 11257653208464581926
 
 MojoGrimoire.Parse.pointerPlaces 7610346083448225915
 
-MojoGrimoire.Parse.pointerOrigin 6340554764781142676
+MojoGrimoire.Parse.pointerOrigin 16046881804128920717
 
 MojoGrimoire.Parse.pointerArgs 11899159192229463895
 
 MojoGrimoire.Parse.pointerApplied 17946473749394083565
+
+MojoGrimoire.Parse.heldParams 657706064663980295
+
+MojoGrimoire.Parse.heldStructsOf 12732780590238739026
+
+MojoGrimoire.Parse.originName 17573715768976728691
+
+MojoGrimoire.Parse.paramOrigin 1950707357318502442
+
+MojoGrimoire.Parse.heldArgs 4051319398425512067
+
+MojoGrimoire.Parse.heldType? 2680732381385993218
+
+MojoGrimoire.Parse.selfType 9597787737876792744
 ```

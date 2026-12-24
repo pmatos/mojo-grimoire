@@ -51,11 +51,11 @@ def Declared.selfValid (d : Declared) : Bool :=
   | some _, none => false
   | some s, some p =>
     if d.decl.name == "__init__" then
-      p.conv == .out && p.name == "self" && d.ty p.ty == .struct s
+      p.conv == .out && p.name == "self" && isOwn s (d.ty p.ty)
     else if p.conv == .out then
-      (p.name != "self" || d.ty p.ty == .struct s) && d.decl.result == .noneType &&
+      (p.name != "self" || isOwn s (d.ty p.ty)) && d.decl.result == .noneType &&
         d.decl.params.tail.head?.any (fun q => d.ty q.ty == .struct s)
-    else d.ty p.ty == .struct s
+    else isOwn s (d.ty p.ty)
 
 /-- Whether the compiler takes the declaration `d` of the program `prog`
 alone, before it compares it with another of its name: its parameters have

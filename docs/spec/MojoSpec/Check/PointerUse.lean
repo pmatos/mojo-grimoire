@@ -33,17 +33,26 @@ into the places that the pointers in the argument point to. It can change them
 when each of these pointers can and the origin does not say otherwise.
 :::
 
+:::readable MojoGrimoire.Check.openedSelf
+*Rule: the origin of the receiver in a result.* A method of a struct with an
+origin parameter can return `ref [Self.o] T`. The result points into the places
+that the receiver's type names for $`o`, not into the receiver.
+:::
+
 :::readable MojoGrimoire.Check.sharedPointer MojoGrimoire.Check.checkSharedAccess
 *Rule: pointers in one literal.* A literal of two or more pointers that can
 change their targets is `argumentExclusivity`, because each could change what
-another points to. Pointers that only read may share a literal.
+another points to. Pointers that only read may share a literal. The same holds
+for structs that hold pointers. Their types must also be the same, or the literal
+is `typeMismatch`.
 :::
 
 :::readable MojoGrimoire.Check.givenPointer
 *Rule: a type before a pointer.* `Pointer[T, o](p)` needs a pointer to a value
 of type $`T` whose places are all within `o`. A pointer that only reads does
 not become one that can change its target. Otherwise no initializer takes it,
-`noMatchingInit`.
+`noMatchingInit`. A struct with origins before its arguments, `V[o](e)`, follows the
+same rule for each origin.
 :::
 
 :::readable MojoGrimoire.Check.readPassed MojoGrimoire.Check.readTarget
@@ -54,7 +63,7 @@ used.
 :::
 
 ```pins
-MojoGrimoire.Check.openedPlaces 14010433413725186403
+MojoGrimoire.Check.openedPlaces 17517158746480852922
 
 MojoGrimoire.Check.Access.canChange 10407184019809383042
 
@@ -70,13 +79,15 @@ MojoGrimoire.Check.pointeesOf 17394410987643976395
 
 MojoGrimoire.Check.pointees 14385332462896665297
 
-MojoGrimoire.Check.sharedPointer 3208293285951332244
+MojoGrimoire.Check.sharedPointer 18038108195261053079
 
-MojoGrimoire.Check.checkSharedAccess 2017441811672216775
+MojoGrimoire.Check.checkSharedAccess 414688972580279333
 
 MojoGrimoire.Check.givenPointer 17073119822075653255
 
 MojoGrimoire.Check.readPassed 12415448703758048846
 
 MojoGrimoire.Check.readTarget 4558099781249077134
+
+MojoGrimoire.Check.openedSelf 9971354718543624459
 ```

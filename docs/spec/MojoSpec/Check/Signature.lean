@@ -202,7 +202,7 @@ MojoGrimoire.Check.resolveCallee 8446432526991364663
 
 MojoGrimoire.Check.lateResolution 8492879482256260199
 
-MojoGrimoire.Check.structMisfit 6465541099249038405
+MojoGrimoire.Check.structMisfit 8485405786209112542
 
 MojoGrimoire.Check.resolvedFrom 13693624918046340705
 

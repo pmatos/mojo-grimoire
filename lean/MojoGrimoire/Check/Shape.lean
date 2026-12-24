@@ -52,7 +52,7 @@ def checkParamOrder (fd : FunDecl) : Except CheckError Unit := do
 parameter has the enclosing struct's type (#1019). -/
 def memberParam (prog : Program) (s fn : Name) (q : Param) : Except CheckError Unit := do
   unless validTy prog q.ty do throw (typeError prog q.ty)
-  if q.conv == .deinit && q.ty != .struct s then throw (.invalidSelf fn)
+  if q.conv == .deinit && !isOwn s q.ty then throw (.invalidSelf fn)
 
 /-- A method or destructor resolves each parameter before checking its
 name against the ones seen so far. Initializers also record the declarations
@@ -75,14 +75,14 @@ def checkMethodShape (s : Name) (fd : FunDecl) (static : Bool := false) :
   unless static do
     let some first := fd.params.head? | throw (.invalidSelf fd.name)
     if first.conv == .out then
-      if first.name == "self" && first.ty != .struct s then throw (.invalidSelf fd.name)
+      if first.name == "self" && !isOwn s first.ty then throw (.invalidSelf fd.name)
       if fd.result != .noneType then throw (.invalidReturn fd.name)
       let some next := fd.params.tail.head? | throw (.invalidSelf fd.name)
-      unless next.ty == .struct s do throw (.invalidSelf fd.name)
-    else unless first.ty == .struct s do throw (.invalidSelf fd.name)
+      unless isOwn s next.ty do throw (.invalidSelf fd.name)
+    else unless isOwn s first.ty do throw (.invalidSelf fd.name)
   if (fd.params.filter (·.conv == .out)).length > 1 then throw (.invalidConvention fd.name)
   for prm in fd.params.tail do
-    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidSelf fd.name)
+    if prm.conv == .deinit && !isOwn s prm.ty then throw (.invalidSelf fd.name)
 
 /-- Checks the signature of a destructor of the struct `s`, named
 `__deinit__` or `__del__`: one parameter, of the struct's type, passed
@@ -96,7 +96,7 @@ def checkDeinitShape (prog : Program) (s : Name) (fd : FunDecl) : Except CheckEr
   memberParams prog s fd.name [] fd.params
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
   if self.conv == .out then throw (.invalidSelf fd.name)
-  unless self.ty == .struct s do throw (.invalidSelf fd.name)
+  unless isOwn s self.ty do throw (.invalidSelf fd.name)
   if fd.params.length > 1 then throw (.arityMismatch fd.name 1 fd.params.length)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
   unless self.conv == .deinit || self.conv == .owned do throw (.invalidSelf fd.name)
@@ -119,7 +119,7 @@ struct `s`: its first parameter is `out self`, and it has no value or reference 
 def initReceiver (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   checkParamOrder fd
   let some self := fd.params.head? | throw (.invalidSelf fd.name)
-  unless self == ⟨.out, "self", .struct s⟩ do throw (.invalidSelf fd.name)
+  unless self.conv == .out && self.name == "self" && isOwn s self.ty do throw (.invalidSelf fd.name)
   unless fd.result == .noneType && fd.origin.isNone do throw (.invalidReturn fd.name)
 
 /-- Checks the shape of the initializer `fd` of the struct `s`: its first
@@ -130,6 +130,6 @@ def checkInitShape (s : Name) (fd : FunDecl) : Except CheckError Unit := do
   initReceiver s fd
   checkOuts fd.name fd.params.tail
   for prm in fd.params.tail do
-    if prm.conv == .deinit && prm.ty != .struct s then throw (.invalidConvention fd.name)
+    if prm.conv == .deinit && !isOwn s prm.ty then throw (.invalidConvention fd.name)
 
 end MojoGrimoire.Check

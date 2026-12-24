@@ -119,7 +119,7 @@ MojoGrimoire.Elab.bitCopied 17208664444227872007
 
 MojoGrimoire.Elab.copiedVar 13900068677846393746
 
-MojoGrimoire.Elab.bitCopyType 5359255004501245550
+MojoGrimoire.Elab.bitCopyType 13304255487370208874
 
 MojoGrimoire.Elab.bitCopyStructs 1994276349281940360
 

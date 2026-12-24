@@ -64,6 +64,7 @@ theorem findStruct_eq (p : Program) (s : Name) :
     simp only [elabProgram, List.find?_map]
     rfl
   simp only [findStruct, found]
+  generalize heldStruct s = s
   cases p.structs.find? (·.name == s) with
   | some sd => rfl
   | none =>

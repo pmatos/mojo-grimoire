@@ -88,11 +88,13 @@ def locSlots (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Place
     match (placeTyOf prog env p).bind fun t => (methodSig prog t m args.length).toOption with
     | some sig =>
       let os := sig.originNames
-      union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else [])
+      union (union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then sl.of p else [])
+          ((sig.self.elim [] fun self => openedBy prog sl env os self (.place p)).flatMap fun q => sl.of q.place))
         (union (originArgs prog sl env os sig.params args) (givenPointed prog sl env sig (.method p m args)))
     | none => []
   | .withDrops e _ _ _ => locSlots prog sl env e
   | .temp x _ => sl.of (.var x)
+  | .transfer p => sl.held p
   | .list t _ => sl.pointed t
   | _ => []
 
@@ -168,7 +170,8 @@ def refPlaces (prog : Program) (sl : Slots) (env : TyEnv) : Expr → List Origin
     | some sig =>
       let os := sig.originNames
       wholeOrigins (union
-        (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
+        (union (if sig.self.any (fun self => os.contains self.name && !receiverByCopy p self) then expandPlace prog sl env p else [])
+          ((sig.self.elim [] fun self => openedBy prog sl env os self (.place p)).map partOrigin))
         (originPlaces prog sl env os sig.params args))
     | none => []
   | .withDrops e _ _ _ => refPlaces prog sl env e
@@ -261,7 +264,7 @@ scope and can bind a reference to its own origins. -/
 def scopeAfter (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) : Slots × TyEnv :=
   match s with
   | .decl x t init =>
-    let aliases := if iteratorArray t || holdsPointer t then (x, heldSlots sl t init) :: sl.aliases
+    let aliases := if iteratorArray t || holdsPointer t then (aliasName x t, heldSlots sl t init) :: sl.aliases
       else sl.aliases
     ({ sl with aliases }, (x, t) :: env)
   | .refDecl x e =>

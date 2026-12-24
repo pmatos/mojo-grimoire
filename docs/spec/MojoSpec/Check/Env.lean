@@ -252,11 +252,11 @@ MojoGrimoire.Check.builtinIteration 14960901605216731727
 
 MojoGrimoire.Check.declaredResult 12428125447265203069
 
-MojoGrimoire.Check.fieldOf 5324369628345262979
+MojoGrimoire.Check.fieldOf 11906964074518471643
 
 MojoGrimoire.Check.fieldNames 6716451567080525843
 
-MojoGrimoire.Check.typeName 4404053807430594616
+MojoGrimoire.Check.typeName 693293718123223019
 
 MojoGrimoire.Check.asCallee 10398533134286054982
 
@@ -264,7 +264,7 @@ MojoGrimoire.Check.findCallee 1962455056942122304
 
 MojoGrimoire.Check.lateGetter 9655625791494604006
 
-MojoGrimoire.Check.callSig 12040314703672788342
+MojoGrimoire.Check.callSig 5241005391487881032
 
 MojoGrimoire.Check.methodSig 13364380705120332208
 
@@ -282,7 +282,7 @@ MojoGrimoire.Check.validTy 11495101596347875093
 
 MojoGrimoire.Check.declarableTy 4606169402504399341
 
-MojoGrimoire.Check.elemBase 7420372467220456614
+MojoGrimoire.Check.elemBase 7051451224113537601
 
 MojoGrimoire.Check.byValueIn 5722922393089626728
 

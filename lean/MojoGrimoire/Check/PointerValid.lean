@@ -29,20 +29,29 @@ def originShapes (t : Ty) : List Shape := (originParts t).map (·.shape)
 
 /-- The targets of the pointers in a value of type `t` whose origin a caller
 gives (`MojoGrimoire.Core.openRoot`), each a variable that holds a value and
-that no name reaches. -/
-def openTargets : Ty → List VarState
-  | .listIter t (.pointer k (.parts ps)) =>
+that no name reaches. A struct with origin parameters has the targets of its
+fields. -/
+def openTargets (prog : Program) : Nat → Ty → List VarState
+  | 0, _ => []
+  | n + 1, .listIter t (.pointer k (.parts ps)) =>
     let access : Access := match k with
       | .changing => .mutable
       | .reading => .readOnly
       | _ => .refParam
-    ((ps.filter fun p => isOpenRoot p.root).map fun p => ⟨p.root, t, access, [], [], [[]], [], []⟩) ++ openTargets t
-  | .list t | .array t _ | .listIter t _ => openTargets t
-  | _ => []
+    ((ps.filter fun p => isOpenRoot p.root).map fun p => ⟨p.root, t, access, [], [], [[]], [], []⟩) ++ openTargets prog n t
+  | n + 1, .list t | n + 1, .array t _ | n + 1, .listIter t _ => openTargets prog n t
+  | n + 1, .struct s =>
+    if (heldParts s).2.isEmpty then [] else
+    let below := ((findStruct prog s).elim [] (·.fields)).flatMap fun (f, _) =>
+      ((fieldOf prog (.struct s) f).toOption.map (openTargets prog n)).getD []
+    below.foldl (fun vs v => if vs.any (·.name == v.name) then vs else vs ++ [v]) []
+  | _, _ => []
 
 /-- The targets of the pointers that the parameters of `fd` take, as its body
 finds them (`openTargets`). -/
-def openStates (fd : FunDecl) : List VarState := fd.params.flatMap fun p => openTargets p.ty
+def openStates (prog : Program) (fd : FunDecl) : List VarState :=
+  (fd.params.flatMap fun p => openTargets prog (prog.structs.length + 8) p.ty).foldl
+    (fun vs v => if vs.any (·.name == v.name) then vs else vs ++ [v]) []
 
 /-- Rejects a use of the place `p` of the variable `v` when a change
 invalidated a pointer in it. -/

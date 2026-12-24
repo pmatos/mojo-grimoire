@@ -133,7 +133,7 @@ MojoGrimoire.Check.checkAt 4501748512671397671
 
 MojoGrimoire.Check.TypeUse 17664221440608057119
 
-MojoGrimoire.Check.typeUses 2967002381125168178
+MojoGrimoire.Check.typeUses 7565327575878630517
 
 MojoGrimoire.Check.paramUses 6398127456511966792
 
@@ -161,7 +161,7 @@ MojoGrimoire.Check.resolveUsed 17820666499320447801
 
 MojoGrimoire.Check.resolveName 628210225629094747
 
-MojoGrimoire.Check.resolveMethod 13134953475031796479
+MojoGrimoire.Check.resolveMethod 225729998969351255
 
 MojoGrimoire.Check.resolveMember 17904526667768853372
 

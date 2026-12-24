@@ -89,6 +89,13 @@ structure PState where
   /-- The parameters `ref [o] x: T` of each origin parameter `o` of the function
   being read that no pointer among its parameters has (#1822). -/
   sharedParams : List (Name × List Name) := []
+  /-- The structs of the file that have origin parameters and no others, each
+  with its parameters and what a pointer with each may do (`heldStructsOf`). -/
+  heldStructs : List (Name × List (Name × PointerKind)) := []
+  /-- The origin parameters of the struct being read, each as `Self.o`. -/
+  ownOrigins : List (Name × PointerKind) := []
+  /-- The struct being read, if it has origin parameters. -/
+  ownStruct : Name := ""
 
 /-- The parser's monad: its state, and failure with a syntax error. -/
 abbrev P := StateT PState (Except SyntaxError)

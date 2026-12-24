@@ -27,7 +27,7 @@ mutual
 /-- The structs that the type `t` names, itself, as its elements or in a
 function type. -/
 def tyStructs : Ty → List Name
-  | .struct s => [s]
+  | .struct s => [heldStruct s]
   | .listIter (.struct "$text") _ => []
   | .list t | .listIter t _ | .array t _ => tyStructs t
   | .fn ps r _ => paramsStructs ps ++ tyStructs r

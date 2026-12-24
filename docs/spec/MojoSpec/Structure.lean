@@ -5,6 +5,7 @@ import MojoSpec.Parse.Layout
 import MojoSpec.Parse.Decimal
 import MojoSpec.Core.Types
 import MojoSpec.Core.Origin
+import MojoSpec.Core.Held
 import MojoSpec.Core.Turns
 import MojoSpec.Core.Formal
 import MojoSpec.Core.Tuple
@@ -148,6 +149,8 @@ values and the concrete syntax in which a program is written.
 {includeReadable "." MojoGrimoire.Core.Types "Names, types, conventions and operators" MojoSpec.Core.Types (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Origin "Origins" MojoSpec.Core.Origin (level := 1)}
+
+{includeReadable "." MojoGrimoire.Core.Held "Structs with origin parameters" MojoSpec.Core.Held (level := 1)}
 
 {includeReadable "." MojoGrimoire.Core.Turns "The order of the arguments of a call" MojoSpec.Core.Turns (level := 1)}
 

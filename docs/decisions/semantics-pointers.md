@@ -29,6 +29,21 @@ pointer declared with a wider origin keeps all of it alive.
 Rejected: a struct type with a pointer field. No check of the model would see
 its origin.
 
+## A struct with origin parameters
+
+A value of `struct V[o: Origin]` has its origins in its type too. They are a part
+of the type's name (`MojoGrimoire.Core.heldName`): `Ty.struct` holds the name `V`
+with a text for each origin. So `Ty` has no new constructor, and every
+function that compares two types compares the origins. A function that looks up
+the struct takes the name apart (`heldStruct`).
+
+The struct can have a destructor, unlike a pointer. So a variable that holds one
+has a slot of its own, and what it points to is kept under a second name
+(`MojoGrimoire.Elab.heldAlias`).
+
+Rejected: a list of arguments in `Ty.struct`. It would change about 290 places,
+nearly all of which have no use for it.
+
 ## The value of a pointer
 
 A pointer holds a `PointerTarget`. Its one case so far is `place`, a location of

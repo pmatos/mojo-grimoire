@@ -266,7 +266,7 @@ MojoGrimoire.Check.lenMisfit 293011706415961678
 
 MojoGrimoire.Check.lenCall 2621609005749407395
 
-MojoGrimoire.Check.methodCall 8354591742506497605
+MojoGrimoire.Check.methodCall 4802871932090600113
 
 MojoGrimoire.Check.operatorArity 11910452758639536587
 

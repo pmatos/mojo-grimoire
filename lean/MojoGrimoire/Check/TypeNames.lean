@@ -18,6 +18,7 @@ of several initializers (`StructDecl.variant`, #1405). Retain the declared
 struct name and expose only the selected initializer. A source identifier
 cannot contain `$`. -/
 def findStruct (prog : Program) (s : Name) : Option StructDecl :=
+  let s := heldStruct s
   match prog.structs.find? (·.name == s) with
   | some sd => some sd
   | none => do

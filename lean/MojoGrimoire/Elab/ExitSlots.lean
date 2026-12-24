@@ -52,7 +52,8 @@ theorem openedBy_exits (prog : Program) (env : TyEnv) (os : List Name) (p : Para
 mutual
 theorem refPlaces_exits (prog : Program) (env : TyEnv) (e : Expr) :
     refPlaces prog {sl with exits := x} env e = refPlaces prog sl env e := by
-  cases e <;> simp only [refPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits, pointeeOrigins_exits]
+  cases e <;>
+    simp only [refPlaces, originPlaces_exits, refPlaces_exits, expandPlace_exits, pointeeOrigins_exits, openedBy_exits]
 termination_by structural e
 
 theorem originPlaces_exits (prog : Program) (env : TyEnv) (os : List Name)

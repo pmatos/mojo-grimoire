@@ -140,7 +140,7 @@ MojoGrimoire.Check.instBlock 7199110306763230023
 
 MojoGrimoire.Check.instStmt 15040401720153465554
 
-MojoGrimoire.Check.instBody 17104160685273062651
+MojoGrimoire.Check.instBody 11664209406236283463
 
 MojoGrimoire.Check.instReturnDrops 11357475521225222628
 
@@ -172,7 +172,7 @@ MojoGrimoire.Check.checkWithBodies 3809086419078931040
 
 MojoGrimoire.Check.checkProgram 6147689488679271285
 
-MojoGrimoire.Check.sourceBodies 15351563697874847144
+MojoGrimoire.Check.sourceBodies 11681716854190856473
 
 MojoGrimoire.Check.checkFolded 10209733799211596866
 

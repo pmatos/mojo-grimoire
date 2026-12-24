@@ -55,9 +55,9 @@ MojoGrimoire.Core.OriginPart.shape 6848258549898030710
 
 MojoGrimoire.Check.originShapes 13554539721301911640
 
-MojoGrimoire.Check.openTargets 9928426420306786301
+MojoGrimoire.Check.openTargets 14405635081135595268
 
-MojoGrimoire.Check.openStates 1247646645255577752
+MojoGrimoire.Check.openStates 12250543975056026626
 
 MojoGrimoire.Check.requireFresh 5211141056693598404
 

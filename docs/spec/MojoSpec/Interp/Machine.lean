@@ -254,7 +254,7 @@ MojoGrimoire.Interp.initReturns 15461342034378033787
 
 MojoGrimoire.Interp.position 13738350485162581631
 
-MojoGrimoire.Interp.blankOf 11670405968360613386
+MojoGrimoire.Interp.blankOf 16531186518973000384
 
 MojoGrimoire.Interp.emptyStruct 8241165789992550669
 

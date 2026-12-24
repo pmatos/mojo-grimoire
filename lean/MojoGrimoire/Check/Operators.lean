@@ -226,7 +226,7 @@ def operatorMisfit (fd : FunDecl) : Option CheckError := do
 malformed operator signature. Such a declaration must resolve its
 signature before it can count as a redefinition (#215, #1128). -/
 def repeatMisfit (s : Name) (fd : FunDecl) : Bool :=
-  (fd.params.find? (·.conv != .out)).all (·.ty != .struct s) ||
+  (fd.params.find? (·.conv != .out)).all (!isOwn s ·.ty) ||
     fd.params.any (·.ty == .unknown) || (operatorMisfit fd).isSome
 
 /-- An invalid second declaration of the method `m` resolves at lookup.

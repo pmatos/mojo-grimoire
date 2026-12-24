@@ -307,7 +307,7 @@ that takes another number of operands than its operator, for one. -/
 def structMisfit (prog : Program) (resolved : List Name) (t : Ty) (m : Name) : Option CheckError :=
   match t with
   | .struct s => match (findStruct prog s).bind (findMethod · m) with
-    | some fd => match methodResolution prog resolved s fd with
+    | some fd => match methodResolution prog resolved (heldStruct s) fd with
       | .error err => some err
       | .ok _ => none
     | none => none

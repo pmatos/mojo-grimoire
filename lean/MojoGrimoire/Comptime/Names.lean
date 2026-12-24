@@ -101,7 +101,7 @@ parameter or a constant of its struct, or a constant that a trait gives it.
 -/
 def memberOf (t : Ty) (k : Name) : M (Option Meaning) := do
   let .struct i := t | pure none
-  let some (s, params) := (← get).structs.lookup i
+  let some (s, params) := (← get).structs.lookup (heldStruct i)
     | match findStruct (← get).out i with
       | some sd => if sd.archetype || sd.trait then promised sd k else pure none
       | none => pure none

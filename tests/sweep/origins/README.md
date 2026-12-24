@@ -124,6 +124,27 @@ or a reference may point into, and is a part of its type:
    - A value that no variable holds is read through the result (`op_ref_value`),
      and one with `MutOrigin` is `immutablePlace` (`op_mut_value`). Each function has origin
      parameters of its own (`op_same_name*`).
+9. **Structs with an origin parameter**, `struct V[o: Origin]` with a field
+   `Pointer[T, Self.o]` (`sh_*`, `sg_*`, `sc_*`).
+   - The origins are part of the type. An initializer finds them from its
+     arguments. `V[origin_of(a)]` writes them, by position or by name, and `V`,
+     `V[_]` and `V[...]` leave them to the value (`sg_an_*`, `sg_tw_*`). Inside
+     the struct the name is `Self.o`; `o` alone is `unknownVariable`
+     (`sg_se_noself`).
+   - A value converts to the type with more places in an origin, as in rule 2,
+     but never gives up changing them. Else it is `typeMismatch`
+     (`sh_fw_*_reassign`, `sg_es_*`), also between the elements of a literal
+     and the values of a conditional expression (`sg_cp_pair`, `sg_cp_tern`).
+   - `[o: MutOrigin]` takes only a place that can change; any other is
+     `noMatchingInit` (`sh_in_mu_*`). With `[o: ImmOrigin]` the target cannot
+     change through the struct (`sh_in_im_*`).
+   - A method that returns `ref [Self.o] T` gives a place in the target, not in
+     the struct (`sh_in_*_at`).
+   - Every use of the struct is a use of its targets, and so is its destruction.
+     So it is destroyed before what it points to (`sg_de_*`, `sg_dn_*`).
+   - Two arguments that can change one place are `argumentExclusivity`, also
+     when one of them is a struct that points to it (`sg_tw_same`, `sg_op_eq`,
+     `sg_es_mut*`).
 
 ## Not recorded
 
@@ -148,6 +169,10 @@ under `pointers/`.
 - `pa_`: parts in a signature. `op_`, `oq_`: origin parameters. These are a
   sample of 757 programs that were run: where several programs with one form
   have the same result, two of them are kept.
+- `sh_`: forms of a struct, `fw` with a fieldwise initializer and `in` with its
+  own, by bound: `or` for `Origin`, `mu` for `MutOrigin`, `im` for `ImmOrigin`, `pm` for
+  `Origin[mut=m]`. `sg_`: one program for each question. `sc_`: beside
+  compile-time code and generic functions.
 - `cv_CONTEXT_ok_SOURCE`: every target that this source converts to, in one
   program. `cv_CONTEXT_no_SOURCE_to_TARGET`: a sample of the conversions that
   are `typeMismatch`. The contexts are `par` (the first set), `var`, `ret` and

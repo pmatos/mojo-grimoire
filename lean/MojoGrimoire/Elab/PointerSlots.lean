@@ -1,5 +1,6 @@
 import MojoGrimoire.Elab.Slots
 import MojoGrimoire.Check.PointerPlaces
+import MojoGrimoire.Check.Places
 
 /-!
 The slots that a pointer keeps alive (#1822).
@@ -66,8 +67,12 @@ def pointeeOrigins (prog : Program) (sl : Slots) (env : List (Name × Ty)) (p : 
   let (_, _, o) ← pointerTy? (← placeAt prog (originEnv sl env) p).ty
   return o.places.map partOrigin
 
+/-- The name under which `Slots.aliases` keeps what the variable `x` of type `t`
+points to: its own, or `heldAlias` for a value that has an end. -/
+def aliasName (x : Name) (t : Ty) : Name := if iteratorArray t || onlyPointers t then x else heldAlias x
+
 /-- The aliases of the variables `vars`, those that hold a pointer. -/
 def Slots.pointers (sl : Slots) (vars : List (Name × Ty)) : List (Name × List Place) :=
-  (vars.filter fun (_, t) => holdsPointer t).map fun (x, t) => (x, sl.pointed t)
+  (vars.filter fun (_, t) => holdsPointer t).map fun (x, t) => (aliasName x t, sl.pointed t)
 
 end MojoGrimoire.Elab

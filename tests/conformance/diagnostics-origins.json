@@ -1,0 +1,6 @@
+{
+  "note": "The messages about origins given as parameters, before those of diagnostics.json. See ./diagnostics.md.",
+  "patterns": [
+    {"pattern": "^value passed to '.*' cannot be converted from '.*' to '.*Origin.*'$", "class": "typeMismatch"}
+  ]
+}

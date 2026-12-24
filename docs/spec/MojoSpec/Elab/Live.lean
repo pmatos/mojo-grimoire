@@ -232,7 +232,7 @@ MojoGrimoire.Elab.movesStmt 5523884724617261580
 
 MojoGrimoire.Elab.dying 9183451138066808978
 
-MojoGrimoire.Elab.needsDrop 5270552555351273858
+MojoGrimoire.Elab.needsDrop 8626136884173509034
 
 MojoGrimoire.Elab.drops 10563326353566814105
 

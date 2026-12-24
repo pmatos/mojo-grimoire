@@ -341,7 +341,7 @@ def blankOf (prog : Program) : Nat → Ty → EvalM Value
       if Ty.struct s == errorTy prog || isTraitName prog s then pure .uninit
       else stuck s!"unknown struct {s}"
     if sd.fields.isEmpty then pure .uninit
-    else pure (.struct s (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog n t)))
+    else pure (.struct (heldStruct s) (← sd.fields.mapM fun (f, t) => do pure (f, ← blankOf prog n t)))
   | _ + 1, _ => pure .uninit
 
 /-- The value of the struct `sd` with no field initialized, as `out self`

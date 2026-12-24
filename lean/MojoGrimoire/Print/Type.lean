@@ -77,7 +77,8 @@ parser reads `None` so (`typeArgument`). A function type is written
 `def(…) thin -> T`, with its effect after `thin` (`effectText`), and an applied type
 (`appliedTy`) as `Tuple[A, B]`. An integer literal
 read as a type (`literalTy`) is the literal, and the type of the hashers
-(`hasherName`) the parameter's type `Some[Hasher]`. -/
+(`hasherName`) the parameter's type `Some[Hasher]`. A struct with origin
+parameters is written with its origins (`heldName`). -/
 def tyText : Ty → String
   | .num t => t.name
   | .bool => "Bool"
@@ -88,7 +89,9 @@ def tyText : Ty → String
   | .struct "Slice[]" => "Slice"
   | .struct "StaticString[]" => "StaticString"
   | .struct "StringSlice[]" => "StringSlice"
-  | .struct s => (s.dropPrefix? "$#").elim s (·.toString)
+  | .struct s => match heldParts s with
+    | (s, []) => (s.dropPrefix? "$#").elim s (·.toString)
+    | (s, os) => s ++ "[" ++ ", ".intercalate (os.map fun (k, o) => originText k o) ++ "]"
   | .listIter (.struct "$text") (.view _) => "StringSpan[_]"
   | .listIter t (.view .inferred) => s!"Span[{tyText t}, _]"
   | .listIter t (.view .changing) => s!"Span[mut=True, {tyText t}, _]"

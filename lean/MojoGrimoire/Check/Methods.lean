@@ -189,6 +189,7 @@ def methodCall (prog : Program) (asRef : Bool) (p : Place) (t : Ty) (m : Name) (
           pure [{ ← passedPlace prog (if changes then .mutable else .read) p with
             misfit := receiverMisfit t m changes }]
         else do pure [← passedPlace prog self.conv p]
+  let recv := recv ++ (← if t matches .struct _ then pointerLocs prog self (.place p) else pure [])
   let locs := (← sharedLocs prog (methodKey t m) ((methodSig prog t m args.length).toOption.getD sig) p args) ++ recv ++
     (← methodArgLocs prog t m sig.params args)
   callOrder typing (arityMisfit fit m sig.params.length args.length) locs (do

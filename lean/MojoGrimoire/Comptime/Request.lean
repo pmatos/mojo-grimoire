@@ -193,7 +193,7 @@ def installMethod (r : Reader) (x : Name) (k : Nat) : M (Option Task) := do
 struct when it is not known: its signature and its body are read. -/
 def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
   let st ← get
-  let called (y : Name) (n : Name) : Bool := n == m && x.all (· == y)
+  let called (y : Name) (n : Name) : Bool := n == m && x.all (heldStruct · == y)
   let (now, later) := st.uncalled.partition fun (y, n, _) => called y n
   if now.isEmpty then return
   set { st with uncalled := later }
@@ -245,7 +245,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
   if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, []⟩
   for key in declaredKeys source do
-    if key.startsWith (s ++ ".") then
+    if key == s || key.startsWith (s ++ ".") then
       copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
   pure x
 

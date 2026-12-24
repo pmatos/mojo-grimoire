@@ -67,7 +67,7 @@ MojoGrimoire.Comptime.promised 12231161122837599063
 
 MojoGrimoire.Comptime.force 6957040282646543675
 
-MojoGrimoire.Comptime.memberOf 7209269443240763368
+MojoGrimoire.Comptime.memberOf 14520288277608315463
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 

@@ -67,7 +67,7 @@ must have the origin $`o`. The list `[m: Bool, //, o: Origin[mut=m]]` means
 the same as `[o: Origin]`.
 :::
 
-:::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withShared
+:::readable MojoGrimoire.Parse.sharedParams MojoGrimoire.Parse.withPlaces MojoGrimoire.Parse.withShared
 *Definition: what an origin parameter stands for.* When no pointer that the
 function takes has the origin $`o`, then in the type of the result and in the
 body, $`o` stands for the places passed for the parameters `ref [o] a: T`. So in
@@ -100,11 +100,13 @@ MojoGrimoire.Parse.sharedParams 10814870316490536135
 
 MojoGrimoire.Parse.withShared 9742951312511623976
 
-MojoGrimoire.Parse.funDecl 16089100902745257212
+MojoGrimoire.Parse.funDecl 2243766768532368931
 
 MojoGrimoire.Parse.keywordInit 10003084560155904936
 
 MojoGrimoire.Parse.checkImplicit 15466481973213147702
 
-MojoGrimoire.Parse.takeOrigins 2104089059553650287
+MojoGrimoire.Parse.takeOrigins 4007202715278478917
+
+MojoGrimoire.Parse.withPlaces 11261994065177769789
 ```

@@ -19,7 +19,8 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- Whether a function or a method of the program gives a pointer. -/
 def givesPointers (prog : Program) : Bool :=
-  prog.funs.any (holdsPointer ·.result) || prog.structs.any (·.methods.any (holdsPointer ·.result))
+  prog.funs.any (holdsPointer ·.result) ||
+    prog.structs.any fun sd => sd.methods.any (holdsPointer ·.result) || !(refOrigins prog sd.name).isEmpty
 
 /-- The value that the place `p` is a part of when no variable holds it, and
 the same part of any other place. A subscript whose getter gives a value is
@@ -93,8 +94,13 @@ something to the argument. -/
 def keptTy (prm : Param) : Ty := if prm.ty matches .listIter .. then .unknown else prm.ty
 
 /-- The pointer `e` from a call that passes `made` for its parameters: it can
-only read when a `ref` parameter names a value that no variable holds. -/
-def readingValue (made : List (Option Param)) (e : Expr) : Expr :=
-  if made.any (·.any (·.conv == .ref)) then .list (.listIter .unknown (.pointer .reading .open)) [e] else e
+only read when a `ref` parameter names a value that no variable holds. So does a
+struct that holds such a pointer. -/
+def TyEnv.readingValue (prog : Program) (env : TyEnv) (made : List (Option Param)) (e : Expr) : Expr :=
+  if !made.any (·.any (·.conv == .ref)) then e else
+  let t := match (inferExpr prog env .unknown e).2 with
+    | some (.struct s) => .struct (heldName (heldStruct s) ((Core.heldParts s).2.map fun _ => (.reading, .open)))
+    | _ => .listIter .unknown (.pointer .reading .open)
+  .list t [e]
 
 end MojoGrimoire.Parse

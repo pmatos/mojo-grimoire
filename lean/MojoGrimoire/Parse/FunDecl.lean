@@ -36,7 +36,7 @@ def takeOrigins (ps : List CtParam) : P (List CtParam) := do
     if p.default.isSome then none
     else if p.ty == .unknown then (originBound? p.name p.bounds).map (·, none) else mutBound? p.name p.ty
   let muts := ps.filterMap fun p => (bound p).bind (·.2)
-  modify fun s => { s with originParams := ps.filterMap fun p => (bound p).map (p.name, ·.1) }
+  modify fun s => { s with originParams := (ps.filterMap fun p => (bound p).map (p.name, ·.1)) ++ s.ownOrigins }
   pure (ps.filter fun p => (bound p).isNone && !(muts.contains p.name && p.bounds == ["Bool"]))
 
 /-- The origin `os` of a function's result, in full. A reference to what is
@@ -63,6 +63,15 @@ def sharedParams (refs : List (Name × List OriginPart)) (ps : List Param) : Lis
   roots.filterMap fun o => (originName? o).map fun x =>
     (x, (refs.filter (·.2.any (·.root == o))).map (·.1))
 
+/-- The type `t` with each origin parameter among `shared` as the places of the
+parameters that have it. -/
+def withPlaces (shared : List (Name × List Name)) (t : Ty) : Ty :=
+  Check.mapOrigins (fun k o => match o with
+    | .parts [⟨x, []⟩] => match (originName? x).bind (shared.lookup ·) with
+      | some ps => (if k matches .same _ then .inferred else k, .parts (ps.map (⟨·, []⟩)))
+      | none => (k, o)
+    | o => (k, o)) t
+
 /-- Reads a function, from its `def`, with the type of `self` for a
 method, and records it with the lines where its statements start, and with
 the struct it belongs to, the line of its `def` and whether it declares
@@ -85,11 +94,13 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
   let (ps, tps, writers) := writerParams (← get).imports ps (← get).typeParams
   modify fun s => { s with typeParams := tps }
   let m := (← get).paramMarkers
-  modify fun s => { s with sharedParams := sharedParams m.refs ps }
+  let shared := sharedParams m.refs (ps.filter (·.conv != .out))
+  modify fun s => { s with sharedParams := shared }
+  let ps := ps.map fun p => if p.conv == .out then { p with ty := withPlaces shared p.ty } else p
   let named := (m.refs.flatMap (·.2) ++ ps.flatMap (Check.originParts ·.ty)).map (·.root)
   unless ps.any (·.ty matches .listIter _ (.view _)) do
     for (o, _) in (← get).originParams do
-      unless named.contains (openRoot o) do fail s!"the origin parameter `{o}`, which no parameter has"
+      unless named.contains (openRoot o) || (← get).ownOrigins.any (·.1 == o) do fail s!"the origin parameter `{o}`, which no parameter has"
   let f := if f == "__init__" && m == { star := some 1 } then keywordInit selfTy ps else f
   let names := ps.map (·.name)
   let (_, effect) ← effects false
@@ -120,7 +131,7 @@ def funDecl (selfTy : Option Ty) (fuel : Nat) (ds : List Decorator := []) : P Fu
     fail "functions must not declare both an 'out' argument and a return type"
   let claims ← ctClaims fuel
   let owner := match selfTy with
-    | some (.struct s) => some s
+    | some (.struct s) => some (heldStruct s)
     | _ => none
   let earlier := (← get).declared.countP fun d => d.owner == owner && d.decl.name == f
   if (plainTypeParams? ctps).isNone || !claims.isEmpty then

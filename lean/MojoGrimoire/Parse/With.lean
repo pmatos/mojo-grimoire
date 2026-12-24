@@ -39,7 +39,7 @@ def TyEnv.holdsManager (env : TyEnv) (m : Place) : Bool :=
 
 /-- The name of the struct that the type `t` is. -/
 def structOf : Ty → Name
-  | .struct s => s
+  | .struct s => heldStruct s
   | _ => ""
 
 /-- Whether the method `fd` consumes its receiver. -/

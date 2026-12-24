@@ -169,6 +169,7 @@ def mustStep (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place
   | .ret _ => []
   | .decl x t _ =>
     if iteratorArray t || holdsPointer t then
+      let x := aliasName x t
       if (sl.aliases.lookup x).isSome || !assignsToBlock x rest then must
       else mustWriteBlockJoin sl rest after
     else must
@@ -195,7 +196,7 @@ theorem mustStep_eq (prog : Program) (sl : Slots) (env : TyEnv) (s : Stmt) (rest
     · split
       · next h =>
         simp only [Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
-        exact mustWriteBlock_refDecl sl x _ _ _ rest after h
+        exact mustWriteBlock_refDecl sl (aliasName x t) _ _ _ rest after h
       · rfl
     · rfl
   | refDecl x e =>

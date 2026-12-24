@@ -102,6 +102,8 @@ def checkDeclInput (prog : Program) (x : Name) (t : Ty) (init : Option Expr) : C
     if let (.unknown, some e) := (t, init) then let _ ← checkExpr prog e
     throw (typeError prog t)
   if let some e := init then checkInitValue prog t e (checkExpr prog e)
+  -- No argument of the initializer gives an origin parameter of the struct.
+  if t matches .struct _ && leavesOrigin t then throw (.noMatchingInit t)
 
 /-- Checks the typed discard `_: t = e`, also written `var _: t = e`, or
 `_: t` with no value, which binds nothing (#401, #756). The type is checked

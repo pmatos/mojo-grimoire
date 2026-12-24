@@ -138,6 +138,7 @@ own, called with `args` and `brackets` in brackets, by its name there; `m`
 itself when it has none. -/
 def methodOpen (r : Reader) (sc : Scope) (x m : Name) (brackets : List BracketArg) (args : List Expr) :
     M Name := do
+  let x := heldStruct x
   let some (s, _) := (← get).structs.lookup x | pure m
   let some sd ← sourceStruct? s | pure m
   let p := (← get).source

@@ -221,7 +221,8 @@ def BodyScope.keepMethod (sc : BodyScope) (self : Bool) (made : List (Option Par
       sc.emit (if env.lateField sc.prog q then .refDecl h (.place q) else .decl h .unknown (some (.place q)))
       pure (.var h)
     else pure q
-  pure (readingValue made (.method q m (← sc.loadKept made (.method q m es) es)))
+  let e := .method q m (← sc.loadKept made (.method q m es) es)
+  pure ((← get).env.readingValue sc.prog made e)
 
 /-- The call of `f` with the arguments `es`, evaluated now where a
 conversion waits for them (`beforeConversions`), but for the constants. What is
@@ -231,7 +232,8 @@ def BodyScope.lowerCall (sc : BodyScope) (f : Name) (es : List Expr) : LowerM Ex
   let (_, made) := (← get).env.pointedValues sc.prog (.call f es)
   if !made.isEmpty then
     let es ← sc.keepValues made es
-    return readingValue made (.call f (← sc.loadKept made (.call f es) es))
+    let e := .call f (← sc.loadKept made (.call f es) es)
+    return (← get).env.readingValue sc.prog made e
   if !(← get).env.waits sc.prog (.call f es) then return .call f es
   let es ← sc.hoistAll es
   let (f, es) := match boundName? f with

@@ -25,7 +25,7 @@ whether a name denotes a struct that lacks the requested member. Thus
 both states agree on which subscripts select integer lanes or range elements.
 :::
 
-:::readable MojoGrimoire.Check.Probe.location MojoGrimoire.Check.Probe.argsStable
+:::readable MojoGrimoire.Check.Probe.location MojoGrimoire.Check.Probe.argsStable MojoGrimoire.Check.Probe.self_stable
 For a fixed rule for mutability and the same treatment of temporary
 arguments, a place has the same origins in both states. A function or
 method returning a reference inherits this property from the arguments
@@ -85,4 +85,6 @@ MojoGrimoire.Check.Probe.passedMutable_stable 6722734714185896804
 MojoGrimoire.Check.computedElement 5651054008451001870
 
 MojoGrimoire.Check.intElem 13305846654439569948
+
+MojoGrimoire.Check.Probe.self_stable 1824824929223358060
 ```

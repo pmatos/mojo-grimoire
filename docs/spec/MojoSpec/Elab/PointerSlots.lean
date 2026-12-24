@@ -13,11 +13,12 @@ open MojoSpecSite
 A value lives until its last use, and a use of a pointer is a use of every
 value that it may point to.
 
-:::readable MojoGrimoire.Elab.originEnv MojoGrimoire.Elab.Slots.pointed MojoGrimoire.Elab.pointedBy MojoGrimoire.Elab.givenPointed MojoGrimoire.Elab.pointeeOrigins MojoGrimoire.Elab.Slots.pointers
+:::readable MojoGrimoire.Elab.originEnv MojoGrimoire.Elab.Slots.pointed MojoGrimoire.Elab.pointedBy MojoGrimoire.Elab.givenPointed MojoGrimoire.Elab.pointeeOrigins MojoGrimoire.Elab.aliasName MojoGrimoire.Elab.Slots.pointers
 *Rule: the last use through a pointer.* Each use of a variable that holds a
 pointer is a use of all the places that its type names. So a value stays alive
 while a pointer to it is used later, as it does for a reference. A pointer has
-no destruction of its own.
+no destruction of its own. A struct that holds a pointer has one, and each use of
+the struct, its destruction among them, is a use of the target too.
 
 A pointer that nothing uses again ends where it is made or assigned. Its end is
 a use of the places in its declared type. In
@@ -52,5 +53,7 @@ MojoGrimoire.Elab.givenPointed 15390133923597872578
 
 MojoGrimoire.Elab.pointeeOrigins 11679490267005208339
 
-MojoGrimoire.Elab.Slots.pointers 8810030249546584974
+MojoGrimoire.Elab.Slots.pointers 1240138359878620847
+
+MojoGrimoire.Elab.aliasName 17014450240126534770
 ```

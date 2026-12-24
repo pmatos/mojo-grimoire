@@ -195,7 +195,7 @@ MojoGrimoire.Parse.TyEnv.rangeResult 12736215561547910763
 
 MojoGrimoire.Parse.callOfCallable 751034221165176112
 
-MojoGrimoire.Parse.declaredMethod 8154600387430820590
+MojoGrimoire.Parse.declaredMethod 930830783264592162
 
 MojoGrimoire.Parse.otherParam 7688086069475894208
 

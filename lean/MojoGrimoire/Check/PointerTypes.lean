@@ -37,12 +37,16 @@ def bindOpen : Ty → Ty → List (Name × PointerOrigin × PointerKind)
     (match o with
       | .parts [⟨x, []⟩] => if isOpenRoot x then [(x, a, l)] else []
       | _ => []) ++ bindOpen t u
+  | .struct s, .struct u => ((heldParts s).2.zip (heldParts u).2).flatMap fun ((_, o), (l, a)) => match o with
+    | .parts [⟨x, _⟩] => if isOpenRoot x then [(x, a, l)] else []
+    | _ => []
   | .list t, .list u | .array t _, .array u _ | .listIter t _, .listIter u _ => bindOpen t u
   | _, _ => []
 
 /-- The type `t` of a signature as a call that passes `args` for the
 parameters `params` meets it: each origin that names a parameter is that of
-its argument. -/
+its argument. An origin parameter of a struct that no argument gives stays
+open. -/
 def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty :=
   if !holdsPointer t then t else
   let opened := args.flatMap fun a =>
@@ -51,13 +55,13 @@ def substOrigins (params : List Param) (args : List PassedOrigin) (t : Ty) : Ty 
     match opened.lookup q.root, args.find? (·.name == q.root) with
     | some (o, _), _ => o
     | none, some a => .of (a.places.map fun r => { r with steps := r.steps ++ q.steps })
-    | none, none => .parts [q]
+    | none, none => if q.root.startsWith "$Self." then .open else .parts [q]
   mapOrigins (fun k o =>
     let k := match k with
       | .same xs => (xs.map fun x => match opened.lookup x, args.find? (·.name == x) with
         | some (_, l), _ => l
         | none, some a => a.kind
-        | none, none => .same [x]).foldl .join .changing
+        | none, none => if x.startsWith "$Self." then .inferred else .same [x]).foldl .join .changing
       | k => k
     let o := match o with
       | .parts (q :: qs) => qs.foldl (fun o q => o.join (part q)) (part q)
@@ -90,8 +94,46 @@ def refOrigins (prog : Program) (key : Name) : List (Name × List OriginPart) :=
 under. -/
 def methodKey (t : Ty) (m : Name) : Name :=
   match t with
-  | .struct s => s ++ "." ++ m
+  | .struct s => heldStruct s ++ "." ++ m
   | _ => m
+
+/-- The type of `self` in the struct `s`: the struct with its own origin
+parameters, `V[Self.o]`, or its name alone when it has none. -/
+def ownType (prog : Program) (s : Name) : Ty :=
+  .struct (heldName s ((refOrigins prog s).flatMap fun (_, os) => os.map fun o =>
+    (match o.canChange? with
+      | some true => .changing
+      | some false => .reading
+      | none => .same [o.root], .parts [o.bare])))
+
+/-- The destructor of the struct `s` with the body `body`, whose `self` has the
+struct's own type (`ownType`). -/
+def ownDeinit (prog : Program) (s : Name) (body : List Stmt) : FunDecl :=
+  let fd := deinitDecl s body
+  { fd with params := fd.params.map fun p => { p with ty := ownType prog s } }
+
+/-- Whether the type named `t` gives no origin that only reads for a parameter
+`[o: MutOrigin]` of its struct. -/
+def reachesHeld (prog : Program) (t : Name) : Bool :=
+  match ownType prog (heldStruct t) with
+  | .struct s => !(heldParts t).2.isEmpty && ((heldParts s).2.zip (heldParts t).2).all fun ((k, _), (l, _)) =>
+      k != .changing || l != .reading
+  | _ => false
+
+/-- The type `t` that the struct `s` declares for a field or a method, in a value
+of the type `actual`: each origin parameter of the struct is what that type
+says. -/
+def inHeld (prog : Program) (s : Name) (actual t : Ty) : Ty :=
+  if !holdsPointer t then t else
+  let opened := bindOpen (ownType prog s) actual
+  mapOrigins (fun k o =>
+    let k := match k with
+      | .same [x] => ((opened.lookup x).map (·.2)).getD k
+      | k => k
+    let o := match o with
+      | .parts [⟨x, _⟩] => ((opened.lookup x).map (·.1)).getD o
+      | o => o
+    (k, o)) t
 
 /-- The convention that a pointer argument counts as an access of its
 target by: one that may change it does, unless the parameter's type says that

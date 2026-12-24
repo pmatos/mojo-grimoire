@@ -345,6 +345,9 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
       set st
       return .struct ("Array" ++ (← bracketText value (ty value argument fuel) fuel))
     | s =>
+      if s == "Self" && !(← get).ownOrigins.isEmpty && !(← atSym "[") && !(← atSym ".") then
+        return ← selfType (← get).ownStruct
+      if let some os := (← get).heldStructs.lookup s then return ← heldType? s os fuel
       if let some access := viewName? s then
         if ← acceptSym "[" then
           let access := (← viewMut).getD access

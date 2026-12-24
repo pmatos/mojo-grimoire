@@ -1,4 +1,4 @@
-import MojoGrimoire.Core.Types
+import MojoGrimoire.Core.Held
 
 /-!
 Pointer types (#1822): the origins that a type names, and which pointers
@@ -28,12 +28,22 @@ def isPointer (t : Ty) : Bool := (pointerTy? t).isSome
 /-- Whether a value of type `t` holds a pointer, itself or in its elements. -/
 def holdsPointer : Ty → Bool
   | .listIter _ (.pointer ..) => true
+  | .struct s => !(heldParts s).2.isEmpty
   | .list t | .array t _ | .listIter t _ => holdsPointer t
+  | _ => false
+
+/-- Whether a value of type `t` is a pointer, or holds nothing but pointers in
+its elements, so that no program sees its end. A struct that holds a pointer
+may have a destructor, and fields of other types. -/
+def onlyPointers : Ty → Bool
+  | .listIter _ (.pointer ..) => true
+  | .list t | .array t _ | .listIter t _ => onlyPointers t
   | _ => false
 
 /-- The places that the pointers in a value of type `t` may point to. -/
 def originParts : Ty → List OriginPart
   | .listIter t (.pointer _ o) => o.places ++ originParts t
+  | .struct s => (heldParts s).2.flatMap (·.2.places)
   | .list t | .array t _ | .listIter t _ => originParts t
   | _ => []
 
@@ -41,6 +51,7 @@ def originParts : Ty → List OriginPart
 what its pointer may do. -/
 def pointedParts : Ty → List (PointerKind × OriginPart)
   | .listIter t (.pointer k o) => o.places.map (k, ·) ++ pointedParts t
+  | .struct s => (heldParts s).2.flatMap fun (k, o) => o.places.map (k, ·)
   | .list t | .array t _ | .listIter t _ => pointedParts t
   | _ => []
 
@@ -50,11 +61,19 @@ def fillPointer (t u : Ty) : Ty :=
   match pointerTy? t, pointerTy? u with
   | some (a, k, .open), some (b, l, o) =>
     .listIter (if a == .unknown then b else a) (.pointer (if k == .inferred then l else k) o)
+  | none, none => match t, u with
+    | .struct s, .struct v =>
+      let (b, os) := heldParts s
+      let filled := (os.zip (heldParts v).2).map fun ((k, o), (l, a)) =>
+        (if k == .inferred then l else k, if o == .open then a else o)
+      if b == heldStruct v then .struct (heldName b filled) else t
+    | _, _ => t
   | _, _ => t
 
 /-- The type `t` with what each pointer in it says replaced as `f` gives. -/
 def mapOrigins (f : PointerKind → PointerOrigin → PointerKind × PointerOrigin) : Ty → Ty
   | .listIter t (.pointer k o) => let (k, o) := f k o; .listIter (mapOrigins f t) (.pointer k o)
+  | .struct s => let (b, os) := heldParts s; .struct (heldName b (os.map fun (k, o) => f k o))
   | .list t => .list (mapOrigins f t)
   | .array t n => .array (mapOrigins f t) n
   | .listIter t k => .listIter (mapOrigins f t) k
@@ -62,7 +81,10 @@ def mapOrigins (f : PointerKind → PointerOrigin → PointerKind × PointerOrig
 
 /-- Whether the pointer type `t`, as a program writes it, leaves its origin to
 the value. -/
-def leavesOrigin (t : Ty) : Bool := t matches .listIter _ (.pointer _ .open)
+def leavesOrigin : Ty → Bool
+  | .listIter _ (.pointer _ .open) => true
+  | .struct s => (heldParts s).2.any (·.2 == .open)
+  | _ => false
 
 /-- Whether every place of the origin `a` is in the origin `b`. An
 untracked origin names none. -/
@@ -80,6 +102,10 @@ changing at once. -/
 def pointerGiven (t u : Ty) : Bool :=
   match pointerTy? t, pointerTy? u with
   | some (a, k, o), some (b, l, q) => a == b && originWithin q o && k.join l == k
+  | none, none => match t, u with
+    | .struct s, .struct v => heldStruct s == heldStruct v && ((heldParts s).2.zip (heldParts v).2).all
+      fun ((k, o), (l, q)) => q == .open || originWithin q o && k.join l == k
+    | _, _ => false
   | _, _ => false
 
 /-- Whether a pointer that `k` and `a` describe converts to one that `l` and
@@ -88,10 +114,15 @@ def originConverts (k : PointerKind) (a : PointerOrigin) (l : PointerKind) (b : 
   k == l && originWithin a b || l == .reading && a == b
 
 /-- Whether a pointer of type `actual` converts to the pointer type
-`expected`. -/
+`expected`, or a struct that holds pointers to the same struct with wider
+origins. -/
 def pointerConverts (actual expected : Ty) : Bool :=
   match pointerTy? actual, pointerTy? expected with
   | some (t, k, a), some (u, l, b) => t == u && originConverts k a l b
+  | none, none => match actual, expected with
+    | .struct s, .struct u => !(heldParts s).2.isEmpty && heldStruct s == heldStruct u &&
+      ((heldParts s).2.zip (heldParts u).2).all fun ((k, a), (l, b)) => k == l && originWithin a b
+    | _, _ => false
   | _, _ => false
 
 /-- Whether the error of a pointer that does not convert is a type mismatch:

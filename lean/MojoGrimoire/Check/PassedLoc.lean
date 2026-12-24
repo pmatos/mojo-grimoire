@@ -57,13 +57,18 @@ parameter `prm`, name: every place in the origin of each, which the call may
 change when neither the pointer nor the parameter's type only reads it
 (`pointerConv`, #1822). -/
 def pointerLocs (prog : Program) (prm : Param) (a : Expr) : CheckM (List PassedLoc) := do
-  let some (_, declared, wanted) := pointerTy? prm.ty | return []
+  if !holdsPointer prm.ty then return []
   let env := scopeOrigins (← get).vars
-  let some (_, kind, given) := (exprTyAt prog env a).bind pointerTy? | return []
-  let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
-  let p :: ps := o.places.map (·.place) | return []
-  let places := p :: ps
-  pure [{ conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }]
+  let some t := exprTyAt prog env a | return []
+  let held : List (HeldOrigin × HeldOrigin) := match prm.ty, t with
+    | .listIter _ (.pointer l b), .listIter _ (.pointer k a) => [((l, b), (k, a))]
+    | .struct s, .struct u => (heldParts s).2.zip (heldParts u).2
+    | _, _ => []
+  held.filterMapM fun ((declared, wanted), (kind, given)) => do
+    let o := if wanted.places.isEmpty || wanted.places.any (isOpenRoot ·.root) then given else wanted
+    let p :: ps := o.places.map (·.place) | return none
+    let places := p :: ps
+    return some { conv := pointerConv declared kind, place := p, places, shapes := ← places.mapM (placeShape prog) }
 
 /-- The places that the pointers in the value of the operand `e` may point to,
 a call, which must stay valid until its operation starts (#1822). -/

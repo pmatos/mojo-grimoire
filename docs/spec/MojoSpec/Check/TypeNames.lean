@@ -135,7 +135,7 @@ for a repeated parameter, and with `invalidType` otherwise.
 ```pins
 MojoGrimoire.Check.errorTy 4380553953132922035
 
-MojoGrimoire.Check.findStruct 10550254789602374663
+MojoGrimoire.Check.findStruct 1725835716365730782
 
 MojoGrimoire.Check.hiddenTypeError 14390621729370783018
 

@@ -19,7 +19,8 @@ The result `Pointer[Int, origin_of(a)]` points to what the caller passes for
 *Rule: the types of a call.* In the types of the parameters and of the result,
 a call replaces each parameter in an origin by the places of its argument, and
 each origin that the caller gives by that of the argument. A pointer to
-a `ref` parameter can change its target when the argument can change.
+a `ref` parameter can change its target when the argument can change. The
+call of an initializer finds the origin parameters of the struct in the same way.
 :::
 
 :::readable MojoGrimoire.Check.pointerNames
@@ -46,24 +47,50 @@ the elements of what is passed. The origins written before the parameters,
 `ref [o] a: T`, belong to the function or the method that the call names.
 :::
 
+:::readable MojoGrimoire.Check.ownType MojoGrimoire.Check.ownDeinit
+*Definition: the struct's own type.* In a struct with origin parameters, `Self`
+is the struct with those parameters, `V[Self.o]`. This is the type of `self` in
+its methods, its initializers and its destructor.
+:::
+
+:::readable MojoGrimoire.Check.inHeld
+*Rule: a field with an origin parameter.* The type of a field or of a method of
+the struct names the origin parameter `Self.o`. In a value of the type
+`V[origin_of(a)]` it is `origin_of(a)`.
+:::
+
+:::readable MojoGrimoire.Check.reachesHeld
+*Rule: an origin that can change.* A parameter `[o: MutOrigin]` of a struct takes no
+origin that only reads. Such a type before the arguments of an initializer is
+`noMatchingInit`.
+:::
+
 ```pins
 MojoGrimoire.Core.OriginPart.below 10837457500243891253
 
 MojoGrimoire.Check.refOrigins 15151197226096174991
 
-MojoGrimoire.Check.methodKey 7125085187828260984
+MojoGrimoire.Check.methodKey 3690908296505940271
 
 MojoGrimoire.Check.namedParts 2374227566469455708
 
 MojoGrimoire.Check.PassedOrigin 4426855026316526903
 
-MojoGrimoire.Check.bindOpen 7886247242409551871
+MojoGrimoire.Check.bindOpen 6152344736574406758
 
-MojoGrimoire.Check.substOrigins 7972774821327206512
+MojoGrimoire.Check.substOrigins 8060351142368669869
 
 MojoGrimoire.Check.pointerNames 13576386518436498827
 
 MojoGrimoire.Core.OriginPart.place 7023206841056085162
 
 MojoGrimoire.Check.pointerConv 10582296006097098365
+
+MojoGrimoire.Check.ownType 6169675485192229937
+
+MojoGrimoire.Check.ownDeinit 14458682588099570613
+
+MojoGrimoire.Check.inHeld 14439538875558744537
+
+MojoGrimoire.Check.reachesHeld 2997353654405468956
 ```

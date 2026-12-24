@@ -70,17 +70,21 @@ private def step (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List P
   match s with
   | .ret _ => ⟨[], 0⟩
   | .refDecl x _ => binding x
-  | .decl x t _ => if iteratorArray t || holdsPointer t then binding x else ⟨must, 0⟩
+  | .decl x t _ => if iteratorArray t || holdsPointer t then binding (aliasName x t) else ⟨must, 0⟩
   | s => join sl s must
 
 private theorem step_eq (sl : Slots) (s : Stmt) (rest : List Stmt) (must after : List Place) :
     (step sl s rest must after).value = mustStep sl s rest must after := by
+  have h (x : Name) : rest.any (assignsTo x) = assignsToBlock x rest := by
+    induction rest <;> simp_all only [List.any_cons, assignsToBlock, List.any_nil]
   cases s with
-  | refDecl x _ | decl x _ _ =>
-    have h : rest.any (assignsTo x) = assignsToBlock x rest := by
-      induction rest <;> simp_all only [List.any_cons, assignsToBlock, List.any_nil]
+  | refDecl x _ =>
     cases hb : (sl.aliases.lookup x).isSome <;> cases hf : assignsToBlock x rest <;>
-      simp [step, Counted.bound_value, Counted.any_value, h, hb, hf, walk_eq, mustStep] <;> split <;> rfl
+      simp [step, Counted.bound_value, Counted.any_value, h, hb, hf, walk_eq, mustStep]
+  | decl x t _ =>
+    cases hb : (sl.aliases.lookup (aliasName x t)).isSome <;>
+      cases hf : assignsToBlock (aliasName x t) rest <;>
+        simp [step, Counted.bound_value, Counted.any_value, h, hb, hf, walk_eq, mustStep] <;> split <;> rfl
   | _ => simp only [step, mustStep, join_eq]
 
 private def old (ctx : Ctx) : List Stmt → Counted (List Place)

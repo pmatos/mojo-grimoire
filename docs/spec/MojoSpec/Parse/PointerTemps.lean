@@ -29,13 +29,14 @@ pointer. The arguments to its left are evaluated before it.
 A pointer made to such a value, as in `Pointer(to=T(1))` or `Pointer(to=h[4])`, can only read it.
 :::
 
-:::readable MojoGrimoire.Parse.readingValue
+:::readable MojoGrimoire.Parse.TyEnv.readingValue
 *Rule: only reading.* Through a pointer to a `ref` parameter, a value that no
-variable holds can only be read.
+variable holds can only be read. The same is true when the call gives a struct
+that holds the pointer.
 :::
 
 ```pins
-MojoGrimoire.Parse.givesPointers 16210204480566876322
+MojoGrimoire.Parse.givesPointers 2392092721015440996
 
 MojoGrimoire.Parse.TyEnv.madePart? 12203537413224613826
 
@@ -51,5 +52,5 @@ MojoGrimoire.Parse.keptPointer 2808789995957390828
 
 MojoGrimoire.Parse.keptTy 11312744150730369686
 
-MojoGrimoire.Parse.readingValue 2755610927638516556
+MojoGrimoire.Parse.TyEnv.readingValue 12726799299035209867
 ```

@@ -64,7 +64,7 @@ method is matched by name in its struct's members (`isMethod`).
 :::
 
 ```pins
-MojoGrimoire.Check.tyStructs 16871143317869569954
+MojoGrimoire.Check.tyStructs 8896215963001641692
 
 MojoGrimoire.Check.exprNames 5417821108278951192
 

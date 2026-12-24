@@ -91,7 +91,7 @@ MojoGrimoire.Parse.TyEnv.holdsManager 13377188831219497191
 
 MojoGrimoire.Parse.consumesSelf 10076226661816817447
 
-MojoGrimoire.Parse.structOf 13980478851819239508
+MojoGrimoire.Parse.structOf 3922571004299944146
 
 MojoGrimoire.Parse.TyEnv.notEntered? 4617286237512257272
 

@@ -124,7 +124,7 @@ def genericIndexArg (t : Option Ty) (m : Name) : Bool :=
 struct that declares it. -/
 def declaredMethod (prog : Program) (t : Option Ty) (m : Name) : Option (Name × FunDecl) :=
   match t with
-  | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (s, ·)
+  | some (.struct s) => ((findStruct prog s).bind (findMethod · m)).map (heldStruct s, ·)
   | _ => none
 
 /-- The type of the place `p`. -/

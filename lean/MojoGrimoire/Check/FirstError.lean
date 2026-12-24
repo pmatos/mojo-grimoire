@@ -67,7 +67,7 @@ whose `abi` names no conventions gives none: that is an error before its names
 (#1907). A pointer is no container, and what holds it does not hold what it
 points to. -/
 def typeUses (inFn : Bool) (depth : Nat) : Ty → List TypeUse
-  | .struct s => [⟨s, depth, inFn⟩]
+  | .struct s => [⟨heldStruct s, depth, inFn⟩]
   | .listIter t (.pointer ..) => typeUses inFn 0 t
   | .list t | .listIter t _ | .array t _ => typeUses inFn (depth + 1) t
   | .fn _ _ (.abi _) => []
@@ -241,7 +241,7 @@ def resolveMethod (prog : Program) (used : Bool) (sd : StructDecl) (j : Nat) : R
   modify fun st => { st with methods := (sd.name, j) :: st.methods }
   let who := sd.name ++ "." ++ fd.name
   checkAt who (checkParamOrder fd)
-  let wrong (p : Param) := p.conv == .deinit && p.ty != .struct sd.name
+  let wrong (p : Param) := p.conv == .deinit && !isOwn sd.name p.ty
   for p in fd.params do
     resolveUses prog (resolveUsed prog) who (leastDepth p) (usesIn prog p.ty)
     if wrong p then checkAt who (methodSignature prog sd.name fd (Thunk.pure false))

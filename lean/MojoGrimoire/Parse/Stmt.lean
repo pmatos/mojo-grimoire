@@ -93,7 +93,7 @@ def simpleMember (docs : Bool) (n : Nat) (sd : StructDecl) (ms : List Member) :
     let f ← nonDiscardName
     expectSym ":"
     let t ← annotation n
-    if !(MojoGrimoire.Check.originParts t).isEmpty then fail "a struct field that holds a pointer"
+    if (MojoGrimoire.Check.originParts t).any (!isOpenRoot ·.root) then fail "a struct field that holds a pointer"
     if docs then
       if let (some .newline, some (.str _), some .newline) := (← peek, ← peek2, ← peek3) then
         let _ ← next
@@ -137,7 +137,7 @@ def members (s : Name) : Nat → StructDecl → List Member → P (StructDecl ×
       unless ← acceptKw "def" do
         valueDecorators ds.all
         return ← members s n sd ms
-      let fd ← funDecl (some (.struct s)) n ds.others
+      let fd ← funDecl (some (← selfType s)) n ds.others
       checkImplicit ds.implicit fd
       let sd := if ds.implicit then
           { sd with implicitInits := sd.implicitInits ++ [sd.earlierInits.length + sd.init.toList.length] } else sd
@@ -176,6 +176,10 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
   addDecorators s ds
   let params ← if ← acceptSym "[" then do pure (markInferred (← ctParams fuel .either)) else pure []
   let names ← if ← acceptSym "(" then conformances fuel [] else pure []
+  let own := (((← get).heldStructs.lookup s).getD []).map fun (o, k) => ("Self." ++ o, k)
+  let params := if own.isEmpty then params else []
+  modify fun st => { st with ownStruct := s, ownOrigins := own, originParams := own, markers := st.markers ++
+    if own.isEmpty then [] else [(s, { refs := own.map fun (o, k) => (o, [paramPlace o k]) })] }
   addSignature s { params, claims := ← ctClaims fuel }
   let registerPassable := names.contains "TrivialRegisterPassable"
   let copying := if registerPassable || names.contains "ImplicitlyCopyable" then Copying.implicit
@@ -202,6 +206,7 @@ def structDecl (fieldwise : Bool) (fuel : Nat) (ds : List Decorator := []) : P (
       else
         checkMembers true
         lineMembers fuel empty []
+  modify fun st => { st with ownOrigins := [], originParams := [] }
   -- The destructor declarations follow the initializers, in source order,
   -- so that the printer, which writes the one group at `__init__` and the
   -- other at the destructor, reads back the same list.
@@ -355,7 +360,8 @@ def parseTokens (toks : List Token) :
   let toks := setCalls toks
   let imports := importsOf toks
   let (raw, st) ← (decls (10 * toks.length + 100) { structs := [], funs := [] }).run
-    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports }
+    { toks := withConstants imports (afterModuleDocstring toks), lines := [], bodies := [], imports,
+      heldStructs := heldStructsOf (toks.map (·.tok)) }
   let prog := bindBuiltinNames raw
   pure (withBuildImports toks prog, st.bodies.reverse,
     st.declared.reverse.map fun d => { d with decl := FunDecl.bindBuiltin raw d.decl })

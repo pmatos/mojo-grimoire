@@ -17,7 +17,14 @@ promises no more than the old one.
 :::readable MojoGrimoire.Check.pointerTy? MojoGrimoire.Check.isPointer MojoGrimoire.Check.holdsPointer MojoGrimoire.Check.originParts MojoGrimoire.Check.pointedParts
 *Definition: what a pointer type says.* It has three parts: the type of the
 target, whether the pointer can change the target, and the origin. The pointers
-that a value holds include those in the elements of a list or an array.
+that a value holds include those in the elements of a list or an array, and
+those in the fields of a struct with origin parameters.
+:::
+
+:::readable MojoGrimoire.Check.onlyPointers
+*Definition: values that only point.* A pointer and a list of pointers have no
+destruction that a program can see. A struct that holds a pointer can have a
+destructor.
 :::
 
 :::readable MojoGrimoire.Check.mapOrigins MojoGrimoire.Check.leavesOrigin MojoGrimoire.Check.fillPointer
@@ -38,6 +45,9 @@ pointer type for $`T` in two cases:
 So one conversion may add places to the origin or give up changing the target,
 but not both. An untracked origin converts to every origin. Only an origin of
 any value takes one of any value.
+
+A struct with origin parameters converts to the same struct when each origin
+converts by the first case. It never gives up changing a target.
 :::
 
 :::readable MojoGrimoire.Check.pointerGiven
@@ -63,27 +73,29 @@ MojoGrimoire.Check.pointerTy? 15495234388948214309
 
 MojoGrimoire.Check.isPointer 11903358509009331317
 
-MojoGrimoire.Check.holdsPointer 12110852119184109362
+MojoGrimoire.Check.holdsPointer 12621939991105183133
 
-MojoGrimoire.Check.originParts 13192535358918617448
+MojoGrimoire.Check.originParts 14691031339048901583
 
-MojoGrimoire.Check.pointedParts 4582961088651803727
+MojoGrimoire.Check.pointedParts 475175436624845813
 
-MojoGrimoire.Check.mapOrigins 8724729315821873393
+MojoGrimoire.Check.mapOrigins 3127571135478828631
 
-MojoGrimoire.Check.leavesOrigin 16753214561254797880
+MojoGrimoire.Check.leavesOrigin 5137822638522670276
 
-MojoGrimoire.Check.fillPointer 15058288455976111962
+MojoGrimoire.Check.fillPointer 3630629789759732147
 
 MojoGrimoire.Check.originWithin 7312808519601649271
 
 MojoGrimoire.Check.originConverts 13214463402252703036
 
-MojoGrimoire.Check.pointerConverts 5196339153858999306
+MojoGrimoire.Check.pointerConverts 7277304162989461541
 
-MojoGrimoire.Check.pointerGiven 12538930596027882324
+MojoGrimoire.Check.pointerGiven 13250148422816970740
 
 MojoGrimoire.Check.pointerMismatch 8764981985643965570
 
 MojoGrimoire.Check.joinPointers 1413397589796443335
+
+MojoGrimoire.Check.onlyPointers 4877244262080843033
 ```

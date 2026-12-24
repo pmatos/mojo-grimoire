@@ -43,9 +43,9 @@ that gives an `Int`, the index in `s[f(s)]` is an integer.
 :::
 
 ```pins
-MojoGrimoire.Check.operandTy 13875262774776191186
+MojoGrimoire.Check.operandTy 4212852136533732180
 
-MojoGrimoire.Check.operandTy.formTy 17975096491000786204
+MojoGrimoire.Check.operandTy.formTy 15427185315719315449
 
 MojoGrimoire.Check.operandTy.argumentTy 6468481563433194214
 

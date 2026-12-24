@@ -187,7 +187,7 @@ MojoGrimoire.Check.lateCall 16870320471292765071
 
 MojoGrimoire.Check.lateArgs 10957306702196236564
 
-MojoGrimoire.Check.locOfAs 13389593996060853339
+MojoGrimoire.Check.locOfAs 7640611875238704287
 
 MojoGrimoire.Check.placeOf 14806418413693757300
 
@@ -218,7 +218,7 @@ MojoGrimoire.Check.placeShapesOr 9461528305428048501
 
 MojoGrimoire.Check.refShapes 289506485003089563
 
-MojoGrimoire.Check.originPlaces 5405397758965855398
+MojoGrimoire.Check.originPlaces 5251114208778908619
 
 MojoGrimoire.Check.argPlaces 12700685916425137862
 

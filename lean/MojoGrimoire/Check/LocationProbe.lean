@@ -93,6 +93,10 @@ theorem element (p : Program) (q : Place) : Stable (intElemBool p q) := by
     cases q <;> unfold intElem <;> first | exact .ret _ | exact probe p _ (fun t => some (computedElement t))
   exact h.bind fun _ => .ret _
 
+theorem self_stable (p : Program) (os : List OriginPart) (self : Option Param) (q : Place) :
+    Stable (openedSelf p os self q) :=
+  Stable.read (fun v => pure ((self.map fun s => openedPlaces p os s (.place q) v).getD ([], true))) fun _ => .ret _
+
 mutual
 theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     (hm : ∀ q, Stable (m q)) : (e : Expr) → Stable (locOfAs p strict e m)
@@ -119,7 +123,10 @@ theorem location (p : Program) (strict : Bool) {m : Place → CheckM Bool}
     · rename_i self params result os _ target
       refine (argsStable p strict hm os params args).bind fun r => ?_
       split
-      · rename_i rest mr
+      · rename_i given mr
+        refine (self_stable p os self q).bind fun opened => ?_
+        dsimp only
+        generalize opened.1 ++ given = rest, (mr && opened.2) = mr
         split
         · rename_i recv
           split

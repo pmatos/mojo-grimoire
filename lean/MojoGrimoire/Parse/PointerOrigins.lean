@@ -17,11 +17,17 @@ namespace MojoGrimoire.Parse
 open MojoGrimoire.Core MojoGrimoire.Check
 
 /-- The type `t` of the parameter `x`, where the origin that it leaves open is
-that of what is passed for `x`. -/
+that of what is passed for `x`. A struct may leave several open, each one of
+its own. -/
 def openOrigins (x : Name) (t : Ty) : Ty :=
-  mapOrigins (fun k o => match o with
-    | .open => (if k == .inferred then .same [openRoot x] else k, .parts [⟨openRoot x, []⟩])
-    | o => (k, o)) t
+  let opened (root : Name) (k : PointerKind) (o : PointerOrigin) := match o with
+    | .open => (if k == .inferred then .same [root] else k, .parts [⟨root, []⟩])
+    | o => (k, o)
+  match t with
+  | .struct s =>
+    let (b, os) := heldParts s
+    .struct (heldName b (os.zipIdx.map fun ((k, o), i) => opened (openRoot (if i == 0 then x else s!"{x}.{i}")) k o))
+  | t => mapOrigins (opened (openRoot x)) t
 
 /-- The parameter `p` in the body of its function: the place of what is passed
 for it. -/
@@ -43,7 +49,8 @@ def FunDecl.origins (prog : Program) (fd : FunDecl) : FunDecl :=
   if !FunDecl.namesPointer fd then fd else
   let env (ps : List Param) : OriginEnv := fun x => (ps.find? (·.name == x)).map paramLocated
   let params := fd.params.foldl (init := []) fun ps p =>
-    ps ++ [{ p with ty := openOrigins p.name (resolveOrigins prog (env ps) p.ty) }]
+    ps ++ [{ p with ty := if p.conv == .out then p.ty else openOrigins p.name (resolveOrigins prog (env ps) p.ty) }]
+  let params := params.map fun p => if p.conv == .out then { p with ty := resolveOrigins prog (env params) p.ty } else p
   let origin := fd.origin.map (·.flatMap fun o =>
     (o.resolve prog (env params)).elim [o] fun l => if l.origin.places.isEmpty then [o]
       else l.origin.places.map fun q => { q with steps := q.steps ++ o.canChange?.toList.map .mut })

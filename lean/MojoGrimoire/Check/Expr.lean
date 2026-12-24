@@ -101,6 +101,12 @@ def checkExprAs (prog : Program) (asRef : Bool) (e : Expr) (late := false)
           es.length es.length
     typedFirst (do ownArgs prog (e :: es); literalElems prog (e :: es)) (copyLast lit)
   | .list t@(.listIter ..) [e] => do rejectOriginNames t; givenPointer t (← checkExprAs prog false e)
+  | .list t@(.struct s) [e] => do
+    if (heldParts s).2.isEmpty then
+      return ← typedFirst (do rejectHiddenIndex prog t; ownArgs prog [e]) (throw (typeError prog t))
+    rejectOriginNames t
+    unless reachesHeld prog s do throw (.noMatchingInit t)
+    givenPointer t (← checkExprAs prog false e)
   | .list .int [e] => do expect .int (← checkExprAs prog false e (late || scalarArg)); pure .int
   | .list .int es => do
     rejectIntElems prog .call es (fun p _ => typePlace prog p) (fun a _ => checkExprAs prog false a)
