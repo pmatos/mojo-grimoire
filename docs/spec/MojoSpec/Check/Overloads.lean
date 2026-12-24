@@ -37,6 +37,7 @@ form     \mathsf{form}
 litFit   \mathsf{litFit}
 constant \mathsf{constant}
 integer  \mathsf{integer}
+literal  \mathsf{literal}
 wraps    \mathsf{wraps}
 initializes \mathsf{initializes}
 ```
@@ -96,7 +97,9 @@ parameter, which takes it in memory; by one more when it is a temporary, and no 
 passed to a `ref` parameter; by two when it is a place passed to a `var`
 parameter, which copies it; and by one when it is a temporary passed to
 a `read` parameter, but a constant used by value, made of literals and
-operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. A list literal with no type of its
+operators but `and` and `or`, such as `3 + 4` and unlike `a + 1`. Such a constant
+that is not made of literals of numbers alone, as $`\mathsf{True}`, `1 < 2` and `Int(3)` are not,
+is kept in a place, so to a `var` parameter it mismatches by two more, as a place does. A list literal with no type of its
 own mismatches a `read` or `ref` parameter by one, and a `var` one by
 one when its type is used by value, such as $`\mathsf{Int}`, and
 otherwise not at all. A `mut`
@@ -140,7 +143,7 @@ prefers a struct that converts from an $`\mathsf{Int}` to an `Optional[Int]`.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 13563003286193197847
+MojoGrimoire.Check.ResArg 12328817209240005681
 
 MojoGrimoire.Check.Candidate 10374754656856043411
 
@@ -148,11 +151,11 @@ MojoGrimoire.Check.Score 10108393349648837915
 
 MojoGrimoire.Check.Pick 3186187803907788269
 
-MojoGrimoire.Check.argConversions 355692982647603827
+MojoGrimoire.Check.argConversions 16898913062087321314
 
 MojoGrimoire.Check.ResArg.untypedLiteral 3371242054661784602
 
-MojoGrimoire.Check.argMismatches 5636941116235323753
+MojoGrimoire.Check.argMismatches 1582386927240597410
 
 MojoGrimoire.Check.boundCount 9235614058488611390
 

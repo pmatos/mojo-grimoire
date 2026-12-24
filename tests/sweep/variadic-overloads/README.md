@@ -30,7 +30,8 @@ the call `ambiguousCall`.
 | an owned value of such a type | 1 | 0 | 1 | 1 | 1 |
 | a place of type `Int` | 0 | 3 | 1 | 1 | 1 |
 | the `Int` that a call returns | 0 | 0 | 1 | 1 | 1 |
-| a literal or constant | 0 | 1 | 1 | 1 | 1 |
+| a literal of a number | 0 | 1 | 1 | 1 | 1 |
+| another constant, such as `True` or `Int(3)` | 0 | 3 | 1 | 1 | 1 |
 
 A generic, variadic or pack parameter that is `var` costs what `var` costs. A
 default that the call uses costs what a constant passed there would, so

@@ -29,7 +29,8 @@ its convention by one; a value passed to an owned parameter that is not a
 temporary is an implicit copy, which mismatches by two; and a temporary
 passed to a `read` or `ref` parameter mismatches by one, but a register-passable
 constant, made of literals and operators but `and` and `or`, as `3 + 4`
-is and `a + 1` is not. Each `ref` parameter
+is and `a + 1` is not. Such a constant that is not a literal of a number, as `True` and
+`Int(3)`, is copied into an owned parameter like a place (#1819). Each `ref` parameter
 binds an origin of its own, which counts as a parameter for the tie of
 bound parameters, so that `mut` is a better fit than `ref` on a place,
 and `read` a better one than both. A declaration that may raise mismatches
@@ -53,7 +54,8 @@ inductive ArgForm where
 is passed, when it is a list literal with no type of its own, which
 types it fits, as the forms of its elements give them, whether it is
 a constant, made of literals and operators but `and` and `or`, whether
-it is an integer literal, whose type is `Int` unless it converts, and which
+it is an integer literal, whose type is `Int` unless it converts, whether it is made
+of literals of numbers alone, as `2 + 2` is and `Int(3)` is not, and which
 types of optional values or of views it becomes one of, and which types have
 an `@implicit` initializer that takes it. -/
 structure ResArg where
@@ -62,6 +64,7 @@ structure ResArg where
   litFit : Option (Ty → Bool) := none
   constant : Bool := false
   integer : Bool := false
+  literal : Bool := false
   wraps : Ty → Bool := fun _ => false
   initializes : Ty → Bool := fun _ => false
 
@@ -105,7 +108,7 @@ A text literal fits a `String`, and `None` an optional value, for free too
 that of any other argument two (#1819).
 An argument whose type the caller could not find fits any known type. -/
 def argConversions (a : ResArg) (p : Param) : Option Nat :=
-  let weight := if a.integer || a.ty matches some (.str _) then 1 else 2
+  let weight := if a.literal || a.ty matches some (.str _) then 1 else 2
   match a.litFit, a.ty with
   | some fits, _ => if fits p.ty then some 1 else none
   | none, some t =>
@@ -129,9 +132,11 @@ def argMismatches (prog : Program) (a : ResArg) (p : Param) : Option Nat :=
   let lvalue := a.form matches .place _
   let temporary := a.form matches .value | .transfer && !(reg && a.constant)
   let literal := a.untypedLiteral
+  -- A constant that is no literal is kept in a place of its own (#1819).
+  let kept := lvalue || reg && a.constant && !a.literal
   match p.conv with
   | .read => some (if literal then 1 else if temporary then 1 else 0)
-  | .owned | .deinit => some ((if reg then 1 else 0) + (if lvalue then 2 else 0))
+  | .owned | .deinit => some ((if reg then 1 else 0) + (if kept then 2 else 0))
   | .ref => some (if literal then 1
     else (if reg then 1 else 0) + (if temporary then 1 else 0))
   | .mutable => match a.form with

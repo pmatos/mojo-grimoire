@@ -44,8 +44,9 @@ A conversion to an `Optional` that holds a register-passable type, such as
 
 Not converted:
 
-- a constant of a register-passable type costs 1 for `ref`, as for `var`, and 0
-  for read, so `f(3)` with `ref a: Int` costs what `var a: Int` does;
+- a constant of a register-passable type costs 0 for read and 1 for `ref`. For `var` a
+  literal of a number, or arithmetic on such, costs 1, and any other constant 3, as a
+  place does: `True`, `1 < 2`, `Int(3)` (`const_*`);
 - a view costs what other register-passable values do: 3 for `var` and 1 for `ref` and
   `mut` when it is a place; and a slice costs what the value of a call does.
 

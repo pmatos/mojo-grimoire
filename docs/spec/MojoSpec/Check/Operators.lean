@@ -151,7 +151,7 @@ computes when it compiles the program, with the same integer arithmetic
 as a run.
 :::
 
-:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral
+:::readable MojoGrimoire.Check.intLiteral MojoGrimoire.Check.literalNumber MojoGrimoire.Check.literalNumTy? MojoGrimoire.Check.numLiteral MojoGrimoire.Check.leftLiteral
 *Literals of numbers.* An integer literal, or an expression made only of
 them, the signs, inversion, arithmetic, bitwise operators and shifts, has the type `IntLiteral`, whose operators
 have several overloads too. So has a floating-point literal. On the left of
@@ -221,4 +221,6 @@ MojoGrimoire.Check.literalNumTy? 9730629463759670394
 MojoGrimoire.Check.numLiteral 4924625886789154198
 
 MojoGrimoire.Check.leftLiteral 6773927336195050788
+
+MojoGrimoire.Check.literalNumber 6106971553263573336
 ```

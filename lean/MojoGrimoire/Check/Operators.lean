@@ -169,6 +169,14 @@ def literalNumTy? (e : Expr) : Option Ty :=
 def numLiteral (e : Expr) : Bool :=
   (literalNumTy? e).isSome
 
+/-- Whether `e` is made of literals of numbers, integers or not, and arithmetic. The
+compiler keeps its exact value, of a literal's type (#1819). -/
+def literalNumber : Expr → Bool
+  | .int _ | .num (.literal _) => true
+  | .unary .neg a | .unary .pos a | .unary .invert a => literalNumber a
+  | .binary op a b => (op.intOp?.isSome || op == .div) && literalNumber a && literalNumber b
+  | _ => false
+
 /-- The type of the literal `a` on the left of an operator that has several
 overloads there: every operator of numbers but `**`. -/
 def leftLiteral (op : BinOp) (a : Expr) : Option Ty :=
