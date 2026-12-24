@@ -34,7 +34,7 @@ text.
 ```pins
 MojoGrimoire.Parse.sizeOf_args_pos 11221265774650543949
 
-MojoGrimoire.Parse.boundCall 6208086837554366130
+MojoGrimoire.Parse.boundCall 8230643925239119113
 
-MojoGrimoire.Parse.boundMethod 16677695425579997088
+MojoGrimoire.Parse.boundMethod 12931594804832871792
 ```
