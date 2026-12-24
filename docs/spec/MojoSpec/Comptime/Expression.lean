@@ -16,7 +16,9 @@ fresh value of it where it stands. Only a value of a type that is copied
 implicitly is made so. For any other type, such as a list, the use is
 `notMaterializable`: the program writes `materialize[N]()`, or asks for what it needs at compile
 time, `comptime (len(N))`. In compile-time code a constant is used without being
-made. A variable of the running program has no value there.
+made. A variable of the running program has no value there. A number
+of lanes of the type `SIMDLength` and a `DType` make no values of the running
+program here.
 :::
 
 :::readable MojoGrimoire.Comptime.construct MojoGrimoire.Comptime.initParams MojoGrimoire.Comptime.firstOf MojoGrimoire.Comptime.constructOpen
@@ -28,7 +30,7 @@ without brackets neither does a struct whose claim does not hold. The arguments
 of an array's type are its elements, unless one is given by name.
 :::
 
-:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.Name.mentions MojoGrimoire.Comptime.argumentCost MojoGrimoire.Comptime.costsLess MojoGrimoire.Comptime.callOpen
+:::readable MojoGrimoire.Comptime.candidates MojoGrimoire.Comptime.argumentCost MojoGrimoire.Comptime.costsLess MojoGrimoire.Comptime.callOpen
 *Rule: calling a function with parameters.* A call runs the instance that its
 parameters name. Of several functions with one name whose parameters and claims
 fit, it runs the one that converts the fewest arguments, then the one whose
@@ -54,24 +56,10 @@ a literal, a constant or a parameter. A type that takes no parameters has no
 brackets: `arityMismatch`.
 :::
 
-:::readable MojoGrimoire.Comptime.sizeOf
-*Definition: sizes of arrays.* The size of an array may be any value of type
-`Int`, and two arrays have one type when the sizes have one normal form.
-:::
-
-:::readable MojoGrimoire.Comptime.conforms
-*Rule: the traits of a type.* `conforms_to(T, K & L)` holds when the type
-`T` has the traits `K` and `L`. For a type parameter this is known only when its
-bounds give the trait. Otherwise the answer is a condition that a claim or a
-`comptime if` may decide. For a struct with a condition the answer is the
-condition, and for a type that holds values it is that of their types
-(`traitParts`).
-:::
-
 ```pins
 MojoGrimoire.Comptime.madeImplicitly 10188024735085308621
 
-MojoGrimoire.Comptime.use 16836536577713785712
+MojoGrimoire.Comptime.use 15394449814084910132
 
 MojoGrimoire.Comptime.construct 2405171770962575543
 
@@ -83,9 +71,7 @@ MojoGrimoire.Comptime.constructOpen 11282416216689656830
 
 MojoGrimoire.Comptime.candidates 5230888744865368244
 
-MojoGrimoire.Comptime.Name.mentions 671269062050386370
-
-MojoGrimoire.Comptime.callOpen 561994794181014762
+MojoGrimoire.Comptime.callOpen 16638481196268213067
 
 MojoGrimoire.Comptime.methodOpen 6974649410969438477
 
@@ -93,13 +79,9 @@ MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 
 MojoGrimoire.Comptime.indexOf 2110815061670274996
 
-MojoGrimoire.Comptime.placeStep 17655003789651360770
-
-MojoGrimoire.Comptime.conforms 9873553976508323624
+MojoGrimoire.Comptime.placeStep 11986337974997431361
 
 MojoGrimoire.Comptime.argumentCost 14719018590250399318
 
 MojoGrimoire.Comptime.costsLess 5008383706239044703
-
-MojoGrimoire.Comptime.sizeOf 5558392393760718409
 ```

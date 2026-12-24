@@ -213,7 +213,8 @@ def callMethod (r : Reader) (x : Option Name) (m : Name) : M Unit := do
 /-- The struct `s` of the program with the parameters `params`, by its name
 there. Its other methods stand there once something calls them
 (`callMethod`), but for those that a trait promises or that the language calls,
-and those with parameters of their own (`requestMethod`). -/
+the cases of an `enum` or a `union` (#1810), and those with parameters of their
+own (`requestMethod`). -/
 def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M Name := do
   let key ← instanceKey s params
   if let some x := (← get).instances.lookup key then return x
@@ -247,8 +248,9 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
   let methods := sd.methods.zipIdx.filter fun (fd, k) =>
     kept k || plain fd.name ((sd.methods.take k).countP (·.name == fd.name))
   let known (m : Name) := !st.waiting.any fun (y, n, _) => y == x && n == m
+  let cases := (source.cases.filter (·.name == s)).flatMap fun t => t.cases.map (·.1)
   let (now, later) := methods.partition fun (fd, k) =>
-    (calledByLanguage fd.name || promised.contains fd.name) && (!kept k || known fd.name)
+    (calledByLanguage fd.name || promised.contains fd.name || cases.contains fd.name) && (!kept k || known fd.name)
   modify fun st => { st with uncalled := later.map (fun (fd, k) => (x, fd.name, k)) ++ st.uncalled }
   let tasks ← now.mapM fun (_, k) => installMethod r x k
   for t in tasks.reverse do
@@ -348,7 +350,9 @@ def drainFor (r : Reader) (e : Expr) : Nat → M Unit
     let st ← get
     -- A conversion calls an initializer that no text names.
     let converted := (st.out.structs.filter fun (sd : StructDecl) => !sd.implicitInits.isEmpty).map (·.name)
-    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted)
+    -- Nor does a case of an `enum`, which stands as a place, `E.a`, or as `.a`.
+    let cases := st.out.cases.flatMap fun t => t.name :: t.cases.map (·.1)
+    let names := mayCall st.out 1000 [] (Expr.callNames e ++ converted ++ cases)
     if st.reading.any (·.mayRun st.out names) then
       outside "a constant that needs the function that it stands in"
     let (now, later) := st.pending.partition (·.slot.mayRun st.out names)

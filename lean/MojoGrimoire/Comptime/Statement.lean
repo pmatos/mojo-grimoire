@@ -154,7 +154,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
       return { out := [], scope := { sc with names := ms ++ sc.names } }
     let t ← r.ty { sc with static := true, open_ := init.isSome } t
     let init_ := init
-    let init ← init.mapM (r.expr sc)
+    let init ← init.mapM (if t == .int then asInt r sc else r.expr sc)
     if isLiteralType t then
       let some e := init | outside "a variable of the type of a literal with no value"
       unless isValueOf e t do reject sc (.typeMismatch t .unknown)
@@ -197,7 +197,7 @@ def stmtStep (r : Reader) (sc : Scope) (s : Stmt) : M Read := do
   | .print es => do
     for e in es do if ← isNoValue r sc e then reject sc (.notPrintable .unknown)
     pure (simple (.print (← es.mapM (r.expr sc))))
-  | .ret e => do pure { simple (.ret (← e.mapM (r.expr sc))) with goesOn := false }
+  | .ret e => do pure { simple (.ret (← e.mapM (if sc.within.result == .int then asInt r sc else r.expr sc))) with goesOn := false }
   | .ifElse (.call "$at" [.int n, .call "$ctif" [c]]) a b => do
     let (chosen, others) ← chooseArm r sc (armsOf 10000 n.toNat c a b)
     let body ← r.block (sc.inside fun rest => .ifElse (.bool true) rest []) chosen

@@ -72,6 +72,17 @@ of the `i`th. -/
 def earlierNamed (ds : List FunDecl) (i : Nat) : Nat :=
   (ds.take i).countP fun fd => some fd.name == ds[i]?.map (·.name)
 
+/-- The cases of the type named `s`, if it has any. -/
+def casesOf (prog : Program) (s : Name) : List (Name × Bool) :=
+  ((prog.cases.find? (·.name == s)).map (·.cases)).getD []
+
+/-- The text of the case that the static method `fd` of `sd` makes. -/
+def caseDeclText (prog : Program) (sd : StructDecl) (fd : FunDecl) : String :=
+  let parens := ((casesOf prog sd.name).lookup fd.name).getD false
+  let values := fd.params.zipIdx.map fun (p, i) =>
+    (if p.name == payloadName (i + 1) then "" else p.name ++ ": ") ++ tyText p.ty
+  "case " ++ fd.name ++ (if parens then "(" ++ ", ".intercalate values ++ ")" else "")
+
 /-- The lines of a member of the struct `sd`. Its `__init__` comes after
 the ones it replaces, so that the parser keeps it, and its destructor
 prints each declaration it makes, `__deinit__` or `__del__`, or else
@@ -99,12 +110,14 @@ def memberLines (prog : Program) (sd : StructDecl) : Member → List String
     | none => []
   | .method i => match sd.methods[i]? with
     | some fd =>
+      if isMakerBody fd.body then line 1 (caseDeclText prog sd fd) else
       let earlier := earlierNamed sd.methods i
       let sig := signatureOf prog (signatureKey sd.name fd.name earlier)
       let ds := paramExtras prog (sd.name ++ "." ++ fd.name) earlier
       -- Of the methods of one name, some may be static: those without `self`.
       let mixed := (sd.statics.filter (· == fd.name)).length < (sd.methods.filter (·.name == fd.name)).length
-      (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) then line 1 "@staticmethod" else []) ++
+      (if sd.statics.contains fd.name && !(mixed && fd.params.head?.any (·.name == "self")) &&
+          !(casesOf prog sd.name).any (·.1 == fd.name) then line 1 "@staticmethod" else []) ++
       decoratorLines prog 1 (sd.name ++ "." ++ fd.name) earlier ++
       if sd.trait && sd.required.contains fd.name then
         (funLines 1 fd sig ds).take 1 ++ line 2 "..."
@@ -137,7 +150,9 @@ def structLines (prog : Program) (sd : StructDecl) (ms : List Member) : List Str
   let implicit := sd.implicitInits.contains (sd.earlierInits.length + sd.init.toList.length)
   let header := (if implicit then ["@fieldwise_init(\"implicit\")"]
       else if sd.fieldwiseInit then ["@fieldwise_init"] else []) ++
-    [(if sd.trait then "trait " else "struct ") ++ sd.name ++ bracketsText sig ++
+    [(if sd.trait then "trait " else match prog.cases.find? (·.name == sd.name) with
+        | some t => if t.union then "union " else "enum "
+        | none => "struct ") ++ sd.name ++ bracketsText sig ++
       (if sd.trait && !sd.conformances.isEmpty then "(" ++ ", ".intercalate sd.conformances ++ ")"
        else if sd.trait then "" else conformanceText sd sig.conditions) ++ claimsText sig ++ ":"]
   let consts (k : Nat) := (constTexts prog sd.name k ms.length).flatMap (line 1)
