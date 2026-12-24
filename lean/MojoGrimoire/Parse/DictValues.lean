@@ -145,7 +145,9 @@ def containsCall (prog : Program) (elements : List Ty → List (Expr × Option T
       some (.call (methodCallee (appliedName "Contains" [Print.tyText row, Print.tyText t]) "$of")
         [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   match ← materialized b.1 b.2 with
-  | .list t => search (.list t) t
+  | .list t =>
+    if isTextSpan t then pure (.call (stringCallee GatherOp.has.method) [borrowedTransfer b.1, borrowedTransfer a.1], some .bool)
+    else search (.list t) t
   | .array t n => search (.array t n) t
   | .string => pure (.call "$textIn" [borrowedTransfer a.1, borrowedTransfer b.1], some .bool)
   | .num _ => pure (.binary .eq a.1 b.1, some .bool)

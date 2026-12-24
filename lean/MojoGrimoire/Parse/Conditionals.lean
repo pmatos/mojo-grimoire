@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.Lowering
 import MojoGrimoire.Parse.Patterns
 import MojoGrimoire.Parse.TargetNames
 import MojoGrimoire.Parse.TextLoops
+import MojoGrimoire.Parse.ViewRoots
 
 /-!
 What a conditional expression does, as statements (#1753).
@@ -176,6 +177,12 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     if !fills sc.prog t m (if m == "__setitem__" then 2 else 1) then
       sc.emit (.decl (← hiddenName) (indexErrorType (.missingMethod .unknown m)) none)
     let h ← hiddenName
+    let env := (← get).env
+    if let some start := if t == .list textSpan then env.noViews sc.prog e else none then
+      sc.emit (.refDecl h start)
+      let _ ← sc.comprehend (fun es => do
+        sc.emit (.expr (.call (stringCallee GatherOp.put.method) (.place (.var h) :: es))); pure none) e
+      return .call (stringCallee GatherOp.made.method) [.place (.var h)]
     sc.emit (.decl h t (emptyValue t))
     let _ ← sc.comprehend (fun es => do sc.emit (.expr (.method (.var h) m es)); pure none) e
     sc.heldValue h
@@ -328,7 +335,7 @@ def BodyScope.comprehend (sc : BodyScope) (put : List Expr → LowerM (Option Ty
       let (source, t) := outer.env.loopSource sc.prog source
       let t := t.getD .unknown
       let (x, b) := outer.env.loopTuple sc.prog x source t b (parts ++ [.expr e])
-      outer.env.forLoop sc.prog x source t b
+      outer.env.loopOver sc.prog x source t b
     let wrong := if isUnpacked x then loopMisfit sc.prog loop.inner x parts else []
     set { env := loop.inner, done := [] : Lowering }
     parts.zipIdx.forM fun (s, k) => sc.emitBefore s (parts.drop (k + 1) ++ [.expr e])

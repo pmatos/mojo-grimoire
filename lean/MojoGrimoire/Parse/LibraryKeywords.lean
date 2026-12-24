@@ -72,19 +72,28 @@ def bindSplit (names : List (Option Name)) (values : List Expr) : Option (Name �
     return if isNone s then (splitMethod false true, [m]) else (splitMethod true true, [s, m])
   | _, _ => return (splitMethod false false, values)
 
+/-- What stands for `StaticString` called with bytes for the keyword `x`. -/
+def staticBytes (x : Name) : Name := "$static_" ++ x
+
 /-- The callee and the arguments of a call of `print` or `String`, `f`, whose
 arguments `values` are given by the names `names`: the arguments in the order
 of the text, after the layout that says which are `sep` and `end`. A
 literal `flush` changes nothing that a program sees, and any other is
 outside the subset, which none stands for. `String(unsafe_from_utf8=b)` is a
-conversion of the bytes `b` (#1820). -/
+conversion of the bytes `b`, and so is that of `StringSpan`, which takes no
+other keyword (#1820). -/
 def bindText (f : Name) (names : List (Option Name)) (values : List Expr) :
     Option (Name × List Expr) := do
+  if f == "StringSpan" || f == "StringSlice" then
+    let [some x] := names | return (noMatchName f, values)
+    return if decodeKeywords.contains x then (stringCallee (shownBytes x), values) else (noMatchName f, values)
+  if let ("StaticString", [some x], [e]) := (f, names, values) then
+    -- What the bytes of a variable are taken from, its type does not say.
+    guard (decodeKeywords.contains x && !(e matches .place _))
+    return (staticBytes x, values)
   guard (f == "print" || f == "String")
-  if let ("String", [some x], [e]) := (f, names, values) then
-    if decodeKeywords.contains x || x == "from_utf8_lossy" then
-      guard (x != "from_utf8_lossy" && !(e matches .list ..))
-      return (stringCallee (textFunctionName x), values)
+  if let ("String", [some x]) := (f, names) then
+    if decodeKeywords.contains x || x == lossyKeyword then return (stringCallee (textFunctionName x), values)
   let known := if f == "print" then ["sep", "end", "flush"] else ["sep", "end"]
   if let some x := names.findSome? fun n => n.filter (!known.contains ·) then
     return (if f == "print" then misboundCallee (.unexpected x) else noMatchName f, values)

@@ -36,14 +36,19 @@ def Arg.text (a : Arg) : EvalM String := do
 /-- What the operand of the operation `op` holds: a text, or the one that
 the bytes it views spell. Bytes that spell none have the message of an error
 when they are checked, and make a text that the model has no value for when
-they are not. -/
+they are not, or have marks in their place. -/
 def Arg.operand (op : StringOp) (a : Arg) : EvalM (Except String String) := do
-  let .text (.decode checked) := op | pure (.ok (← a.text))
+  let checked ← match op with
+    | .text (.decode checked) | .view (.decode checked) => pure (some checked)
+    | .text .decodeLossy => pure none
+    | _ => return .ok (← a.text)
   let .list es _ ← shownList (← a.read) | stuck "expected a view of bytes"
   let bytes ← es.toList.mapM fun
     | .num n => pure (n.toInt?.getD 0)
     | v => asInt v
-  match decodeUtf8 ⟨(bytes.map (·.toNat.toUInt8)).toArray⟩ with
+  let bytes : ByteArray := ⟨(bytes.map (·.toNat.toUInt8)).toArray⟩
+  let some checked := checked | return .ok (decodeLossily bytes)
+  match decodeUtf8 bytes with
   | .ok text => pure (.ok text)
   | .error i =>
     if checked then pure (.error s!"invalid UTF-8 at byte index {i}")
@@ -187,16 +192,35 @@ def textValue (op : TextOp) (text : String) (vs : List Value) : EvalM (Except St
   | .isBoundary, [i] =>
     let i ← asInt i
     pure (.ok (.bool (0 ≤ i && (splitBytes text.toList i.toNat).isSome)))
-  | .decode _, [] => pure (.ok (.string text))
+  | .decode _, [] | .decodeLossy, [] => pure (.ok (.string text))
   | .integer, [base] => pure ((integerOfText text (← asInt base)).map .int)
   | .float, [] => pure ((floatOfText text).map fun x => .ofNumber (.float x))
   | _, _ => stuck "unexpected arguments to an operation on text"
+
+/-- The value of the operation `op` on a list of views, the argument `self`. -/
+def gatherValue (op : GatherOp) (self : Arg) (rest : List Arg) : EvalM Value := do
+  match op, rest with
+  | .empty _, [] => pure (.list (.ofList []) 0)
+  | .made, [] => self.read
+  | .has, [view] =>
+    let .list es _ ← self.read | stuck "expected a list of views"
+    let text ← view.text
+    pure (.bool (es.toList.any fun
+      | .string t => t == text
+      | _ => false))
+  | .put, [view] =>
+    let some r := self.cell | stuck "a list of views without a location"
+    let .list es _ ← readRef r | stuck "expected a list of views"
+    writeRef r (.list (es.push (.string (← view.text))) (es.length + 1))
+    pure .none
+  | _, _ => stuck "unexpected arguments to an operation on a list of views"
 
 /-- Apply the selected operation with the `fuel` left. Return a
 conversion error as data until the call has released the arguments it
 borrowed. -/
 def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except String Value) := do
   let self :: rest := args | stuck "String operation without a receiver"
+  if let .gather op := op then return .ok (← gatherValue op self rest)
   let .ok text ← self.operand op | return (← self.operand op).map .string
   match op, rest with
   | .copy, [] => pure (.ok (.string text))
@@ -233,6 +257,9 @@ def stringValue (fuel : Nat) (op : StringOp) (args : List Arg) : EvalM (Except S
   | .format ts, args => stringFormat text ts args
   | .text op, args => do textValue op text (← args.mapM (·.read))
   | .pieces op lasting, args => do pure (.ok (← pieceValues op lasting text (← args.mapM (·.read))))
+  | .iter op, [] => iterValue op text fun rest => do
+    let some r := self.cell | stuck "an iterator without a location"
+    writeRef r (.string rest)
   | .view op, args => do pure (.ok (← viewValue op text (← args.mapM (·.read))))
   | _, _ => stuck "unexpected arguments to a String operation"
 

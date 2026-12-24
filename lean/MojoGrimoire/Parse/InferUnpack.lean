@@ -1,7 +1,7 @@
 import MojoGrimoire.Parse.InferStmt
 import MojoGrimoire.Parse.KeptTargets
 import MojoGrimoire.Core.Comprehension
-import MojoGrimoire.Parse.Iterators
+import MojoGrimoire.Parse.ViewTuples
 
 /-!
 What it means to take a tuple apart, from the types (#1332).
@@ -193,10 +193,12 @@ def unpackError (prog : Program) (ps : List Stmt) (e : Expr) (u : Ty) : List Stm
   | none => if isTupleTy u then [] else misfit
 
 /-- The value of the element that `e` names, which a pattern takes from the
-hidden variable `h`: moved out of a tuple of its own, and read otherwise. -/
+hidden variable `h`: moved out of a tuple of its own, and read otherwise, or
+from the variable that stands for it when there is no tuple (`sharedPart`). -/
 def takenPart (env : TyEnv) (h : Name) (k : Nat) : Expr × Bool :=
   let own := ownedUnpack h
   if (env.lookup own).isSome then (.transfer (.index (.var own) (.int k)), true)
+  else if (env.lookup (sharedPart h k)).isSome then (.place (.var (sharedPart h k)), false)
   else (unpackPart h k, false)
 
 /-- The hidden variable of the element `k` of the tuple `h`, when its name is
@@ -263,9 +265,21 @@ def holdTuple (prog : Program) (env : TyEnv) (h : Name) (t : Ty) (e : Expr) (res
         | e => e
       [.decl (ownedUnpack h) exp (some e)]
 
+/-- Whether the statement `s`, before the statements `rest`, starts a pattern
+with another number of names than the loop has parts for (`sharedPart`). -/
+def misfitsShared (env : TyEnv) (s : Stmt) (rest : List Stmt) : Bool :=
+  match stmtPart? s with
+  | some (h, 0) =>
+    let n := (partsOf h (s :: (patternSplit rest).1)).length
+    (env.lookup (sharedPart h 0)).isSome &&
+      ((env.lookup (sharedPart h (n - 1))).isNone || (env.lookup (sharedPart h n)).isSome)
+  | _ => false
+
 /-- The statements that the statement `s` of a pattern stands for, before
 the statements `rest`, if it is one; `held` as in `holdTuple`. -/
 def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (held : Bool) : Option (List Stmt) :=
+  if misfitsShared env s rest then
+    some [.decl (match s with | .decl x .. | .refDecl x _ => x | _ => unpackName ++ "!") .unknown none] else
   match s with
   | .decl x t (some e) =>
     let bound := do
@@ -293,7 +307,10 @@ def unpackStmt (prog : Program) (env : TyEnv) (s : Stmt) (rest : List Stmt) (hel
   | .refDecl x e =>
     (unpackPart? e).map fun (h, k) =>
       let (e, moved) := takenPart env h k
-      [.refDecl x (match e with
+      let part := sharedPart h k
+      if env.counters.contains part then
+        [.decl x .unknown (some (.method (.transferred (.var part)) "$takeFirst" []))]
+      else [.refDecl x (match e with
         | .transfer p => if moved then .place p else e
         | e => e)]
   | .discard e =>
@@ -345,7 +362,11 @@ def inferUnpack (prog : Program) (result : Ty) (env : TyEnv) (s : Stmt) (rest : 
   (unpackStmt prog env s rest held).map fun ss =>
     let (rev, env) := ss.foldl (init := ([], env)) fun (ss, env) st =>
       let (st', env) := inferSimpleStmt prog result env st
-      (st' :: ss, env)
+      (match st, st' with
+        -- A name that the loop owns, whose value is passed by value too.
+        | .decl _ _ (some e@(.method (.transferred (.var y)) _ [])), .decl x t _ =>
+          if env.counters.contains y then (.decl x t (some e)) :: ss else st' :: ss
+        | _, _ => st' :: ss, env)
     (rev.reverse, env)
 
 end MojoGrimoire.Parse

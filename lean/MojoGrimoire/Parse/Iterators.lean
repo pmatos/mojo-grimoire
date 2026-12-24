@@ -95,7 +95,7 @@ def TyEnv.valueLoop (env : TyEnv) (prog : Program) (x : Name) (source : Expr) (t
     if f == reversedArgument then
       let kept := "$iterable" ++ toString env.vars.length
       let loop := (env.push kept u).containerLoop prog x (.method (.var kept) (reversingMethod u) []) t false b
-      { loop with setup := .decl kept u (some a) :: loop.setup }
+      { loop with setup := (if isView u then .refDecl kept a else .decl kept u (some a)) :: loop.setup }
     else env.containerLoop prog x source t (env.refResult prog source) b
   | _ => env.containerLoop prog x source t (env.refResult prog source) b
 

@@ -102,6 +102,11 @@ def textWriterName (prog : Program) (m : Name) (args : List Expr) (ts : List (Op
 def ownText (r : Expr × Option Ty) : Expr × Option Ty :=
   if r.2.any isTextSpan then (.call "String" [r.1], some .string) else textOf r
 
+/-- The name of the operation that the method `m` of a receiver of the type `t`
+is, when that is an iterator over a text, which a place may have `held`. -/
+def iterMember? (t : Option Ty) (m : Name) (held := true) : Option Name :=
+  ((t.bind textIter?).bind (·.member held m)).map (·.method)
+
 /-- A method of a receiver of type `t`, a text, with arguments of the types
 `ts`. The copy
 of a literal is a literal of the same text, and a slice of one is as
@@ -115,7 +120,8 @@ def receiverCall (t : Option Ty) (m : Name) (receiver : Expr) (args : List Expr)
   let views := (ts.zipIdx 1).filterMap fun (u, i) => if u.any isTextSpan then some i else none
   let lasting (r : Expr × Option Ty) :=
     if r.2 == some textSpan then staticOf (.call "String" [r.1]) else r
-  let m := if textTy t && t != some .string && (PieceOp.ofMethod m).isSome then m ++ lastingMark else m
+  let m := if textTy t && t != some .string && ((PieceOp.ofMethod m).isSome || (IterOp.ofMethod m).isSome) then m ++ lastingMark
+    else (iterMember? t m (receiver matches .place _)).getD m
   match t, m, args with
   | some .string, "__hash__", [h] => (.call "$hash$String" [h, receiver], some .noneType)
   | some (.str s), _, _ =>
@@ -137,9 +143,9 @@ def unkeptPieces : Expr → Expr
   | e => e
 
 /-- Whether the method `m` of a receiver of the type `t` is an operation on
-its text. -/
+its text, or on an iterator over one. -/
 def textMethod (t : Option Ty) (m : Name) : Bool :=
-  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m
+  textTy t && !(StringOp.ofMethod m).any (·.onlyView) || viewsText t && onView m || (iterMember? t m).isSome
 
 /-- The subscript with the one index `i` of the receiver of the type `t`, a
 text: which unit it counts is not said. A view has no message for that. -/

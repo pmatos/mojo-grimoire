@@ -94,6 +94,25 @@ def pointerRun (t : Ty) (target : PointerTarget) (m : Name) (vs : List Value) (s
     binary op (.int (← target.order t other)) (.int 0) >>= fun v => pure (.value v)
   | _, _ => stuck s!"unknown method {m} of a pointer"
 
+/-- The name of the struct that holds the bytes of a text to which a pointer of
+a view leads, and of its field. The bytes have no address here, since a view
+does not tell where in its text it starts (#1820). -/
+def shownBytesName : Name := "$shownBytes"
+
+/-- The pointer that the method `m` of the value at `r`, of the type `t`, gives,
+when that is a view of a text or a `StaticString`: one to the first of the bytes
+that it shows, in a place of their own. A byte 0 follows those of a
+`StaticString`. -/
+def shownPointer (t : Option Ty) (m : Name) (r : Ref) : EvalM (Option Value) := do
+  if m != "unsafe_ptr" || !t.any fun t => t == staticText || isTextSpan t then return none
+  let (text, last) ← match ← readRef r with
+    | .string s => pure (s, ([] : List Nat))
+    | .struct _ [(_, .string s)] => pure (s, [0])
+    | _ => stuck "a view of a text that shows none"
+  let bytes := (text.toUTF8.toList.map (·.toNat) ++ last).map fun (b : Nat) => Value.num (.ofInt (.int .uint8) b)
+  let held ← alloc (.struct shownBytesName [(shownBytesName, .list (.ofList bytes) bytes.length)])
+  pure (some (.pointer (.place { held with path := held.path ++ [.field shownBytesName, .elem 0] })))
+
 /-- Calls the method `m` of the pointer to `target`, of type `t`, with the
 arguments that `load` gives for its parameters. -/
 def pointerCall (t : Option Ty) (target : PointerTarget) (m : Name) (args : List Expr)

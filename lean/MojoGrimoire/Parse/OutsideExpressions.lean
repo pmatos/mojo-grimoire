@@ -76,11 +76,13 @@ def TypedScope.memberOutside (sc : TypedScope) (receiver : Option Ty) (m : Name)
     if MojoGrimoire.Check.textMemberOutside false call m then some (outsideStringMember m) else none
   | .listIter (.struct "$text") _ =>
     if MojoGrimoire.Check.spanMemberOutside call m then some s!"the member `{m}` of a `StringSpan`" else none
+  | t@(.listIter (.struct _) (.view _)) =>
+    if (MojoGrimoire.Check.textIter? t).any (·.unmodelled m) then some s!"the member `{m}` of an iterator over a text" else none
   | .str _ =>
     if MojoGrimoire.Check.textMemberOutside true call m then some (outsideLiteralMember m) else none
   | .num _ => if unmodelledNumberMembers.contains m then some (outsideNumberMember m) else none
   | .struct "StaticString[]" =>
-    if MojoGrimoire.Check.textPointers.contains m then some s!"the member `{m}` of a `StaticString`" else none
+    if m == "unsafe_ptr_mut" then some s!"the member `{m}` of a `StaticString`" else none
   | .struct "Codepoint[]" =>
     if call && MojoGrimoire.Check.unmodelledCodepointMembers.contains m then some s!"the member `{m}` of a `Codepoint`"
     else none
@@ -177,6 +179,9 @@ def refBindingOutside (prog : Program) (env : TyEnv) : Expr → Option String
       if (t.bind rangeType?).isSome || (t.isSome && t == env.invalidRange) then none
       else some "a `ref` bound to the list a slice gives"
     else none
+  | .place (.deref x e) =>
+    if x.startsWith "$refView" && (env.leafTy prog e).any MojoGrimoire.Check.isTextIter then
+      some "a `ref` bound to an iterator over a text" else none
   | _ => none
 
 /-- Check a method from its receiver outwards, using the same signature
@@ -255,6 +260,18 @@ def TypedScope.heldTemplate (sc : TypedScope) (env : TyEnv) (argument : Bool) (e
         (root e).any fun x => es.any (root · == some x))
     | _ => false
 
+/-- A value that holds a view and is no list is outside the subset (#1820): the
+text that names its type hides what the view shows. -/
+def heldView (f : Name) : Option String :=
+  if !f.startsWith "$" && (f.splitOn "StringSpan[").length > 1 then some "a tuple or another value that holds a view" else none
+
+/-- An iterator over a text given to a function of the library that has no rule
+for it is outside the subset (#1820). -/
+def TyEnv.takesIterator (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Option String :=
+  if (callSig prog f) matches .error (.unknownVariable _) &&
+      args.any fun e => (env.leafTy prog e).any MojoGrimoire.Check.isTextIter then
+    some s!"an iterator over a text as an argument of `{f}`" else none
+
 mutual
 /-- The first construct outside the subset and the type of the place.
 Carry the type up the path as in `TyEnv.placeTy` so each access examines
@@ -268,7 +285,8 @@ def Place.typedOutside (sc : TypedScope) (env : TyEnv) : Place → Option String
       t.bind fun u => (MojoGrimoire.Check.fieldOf sc.prog u f).toOption)
   | .index p i =>
     let (found, t) := Place.typedOutside sc env p
-    (found <|> Expr.typedOutside sc env i, env.indexResult t)
+    (found <|> (if t.any MojoGrimoire.Check.isTextIter then some "a subscript of an iterator over a text" else none) <|>
+      Expr.typedOutside sc env i, env.indexResult t)
   | .transferred p =>
     let r := Place.typedOutside sc env p
     (if env.valueRooted sc.prog p then some outsideValueTransfer else r.1, r.2)
@@ -304,7 +322,7 @@ def Expr.typedOutside (sc : TypedScope) (env : TyEnv) : Expr → Option String
     let receiver := if MojoGrimoire.Check.stringLiteralCall f then Ty.str "" else .string
     let member := (MojoGrimoire.Check.stringMethod f).bind (sc.memberOutside (some receiver) · true)
     if !isTemplateValue f && sc.heldTemplate env (!isAppliedName f) args then some outsideTemplate else
-    (keywordName? f).map outsideKeyword <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
+    (keywordName? f).map outsideKeyword <|> heldView f <|> env.takesIterator sc.prog f args <|> indicesOutside f <|> iteratorOutside f <|> (if f == unnamedRepr then some outsideRepr else none) <|>
       turnsOutside (env.lookup (calleeName f)).isSome f <|>
       member <|> numberCallOutside sc.prog f args <|> env.rangeCallOutside sc.prog f args <|> Expr.listTypedOutside sc env args (sig.elim [] (·.params))
   | .method p m args =>

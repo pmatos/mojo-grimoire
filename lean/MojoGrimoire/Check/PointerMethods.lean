@@ -1,5 +1,6 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.PointerTypes
+import MojoGrimoire.Check.TextIters
 
 /-!
 The methods of a pointer (#1822), Mojo's `Pointer`: a small value that names
@@ -68,12 +69,22 @@ and those that its address is a multiple of, Mojo's `size_of[T]()` and
 `align_of[T]()` (#1903). -/
 def layoutMethods : List (Name × Name) := [("size_of", "$size"), ("align_of", "$align")]
 
+/-- The type of a pointer to a byte of a text, of the origin `o`. -/
+def bytePointer (kind : PointerKind) (o : PointerOrigin) : Ty :=
+  .listIter (.num (.int .uint8)) (.pointer kind o)
+
 /-- The signature of `unsafe_ptr` of a list, an array or a view of type `t`,
-which gives a pointer to its first element (#1903). -/
+which gives a pointer to its first element (#1903). That of a view of a text
+points to the first byte that it shows, which it may only read, and that of a
+`StaticString` to a byte that never dies (#1820). -/
 def elementsPointer (t : Ty) : Option Signature :=
   let sig (u : Ty) (steps : List OriginStep) : Option Signature :=
     some ⟨some ⟨.ref, pointedSelf, t⟩, [], pointerTo u pointedSelf steps, none, false⟩
+  if isTextIter t then none else
   match t with
+  | .listIter (.struct "$text") (.view _) =>
+    some ⟨some ⟨.ref, pointedSelf, t⟩, [], bytePointer .reading (.parts [⟨pointedSelf, []⟩]), none, false⟩
+  | .struct "StaticString[]" => some ⟨some ⟨.read, pointedSelf, t⟩, [], bytePointer .reading .static, none, false⟩
   | .list u => sig u [.element]
   | .array u _ | .listIter u (.view _) => sig u []
   | _ => none
@@ -83,7 +94,7 @@ byte (#1903). -/
 def textPointer (m : Name) : Option Signature :=
   let sig (conv : Conv) (kind : PointerKind) : Option Signature :=
     some ⟨some ⟨conv, pointedSelf, .string⟩, [],
-      .listIter (.num (.int .uint8)) (.pointer kind (.parts [⟨pointedSelf, []⟩])), none, false⟩
+      bytePointer kind (.parts [⟨pointedSelf, []⟩]), none, false⟩
   match m with
   | "unsafe_ptr" => sig .read .reading
   | "unsafe_ptr_mut" => sig .mutable .changing

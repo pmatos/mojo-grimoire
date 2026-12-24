@@ -1,7 +1,8 @@
 import MojoGrimoire.Check.MethodSignature
 import MojoGrimoire.Check.TextOps
 import MojoGrimoire.Check.TextArgCode
-import MojoGrimoire.Check.TextPieces
+import MojoGrimoire.Check.TextGather
+import MojoGrimoire.Check.TextIters
 import MojoGrimoire.Check.TextViewOps
 import MojoGrimoire.Core.StringFormat
 
@@ -58,6 +59,10 @@ inductive StringOp where
   /-- One of the operations that cut the text into a list of views, which are
   parts of what never dies when `lasting` (#1820). -/
   | pieces (op : PieceOp) (lasting : Bool)
+  /-- An operation on an iterator over the text (#1820). -/
+  | iter (op : IterOp)
+  /-- An operation on a list of views that a comprehension fills (#1820). -/
+  | gather (op : GatherOp)
 
 /-- The callee's method name of a writer of text `m`, `join` or
 `format`, called with arguments of the types `ts`: `m` and `$`, then the
@@ -106,7 +111,7 @@ def StringOp.ofMethod : Name → Option StringOp
   | "ascii_ljust" => some (.justify .left)
   | "ascii_center" => some (.justify .center)
   | "replace" => some .replace
-  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> pieces m <|> (BinOp.ofMethod m).map .compare
+  | m => textWriterOp m <|> (TextOp.ofMethod m).map .text <|> (ViewOp.ofMethod m).map .view <|> pieces m <|> (IterOp.ofMethod m).map .iter <|> (GatherOp.ofMethod m).map .gather <|> (BinOp.ofMethod m).map .compare
 where
   /-- The operation of the method name `m` that cuts the text. -/
   pieces (m : Name) : Option StringOp :=
@@ -121,15 +126,13 @@ for a list (#911). A name that String lacks stays `unknownAttribute`. -/
 def unmodelledStringMembers : List Name :=
   ["_add", "_add_ref", "_alloc", "append", "ascii_letters",
    "ASCII_LETTERS", "ascii_lowercase", "ASCII_LOWERCASE",
-   "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span", "bytes",
+   "ascii_uppercase", "ASCII_UPPERCASE", "as_c_string_span",
    "capacity_bytes", "_capacity_field", "_capacity_or_data",
-   "classify_niche", "_clear_nul_terminator", "codepoints",
-   "codepoint_slices", "codepoint_slices_reversed",
+   "classify_niche", "_clear_nul_terminator",
    "ConversionToPythonErrorType", "__deinit__", "digits", "DIGITS",
    "_drop_ref", "_flag_has_nul_terminator", "FLAG_HAS_NUL_TERMINATOR",
    "_flag_is_inline", "FLAG_IS_INLINE", "_flag_is_ref_counted",
-   "FLAG_IS_REF_COUNTED", "__fspath__", "grapheme_indices", "graphemes",
-   "graphemes_reversed", "__hash__", "_has_nul_terminator", "hex_digits",
+   "FLAG_IS_REF_COUNTED", "__fspath__", "grapheme_indices", "__hash__", "_has_nul_terminator", "hex_digits",
    "HEX_DIGITS", "_iadd", "__init__", "_inline_capacity",
    "INLINE_CAPACITY", "_inline_length_mask", "INLINE_LENGTH_MASK",
    "_inline_length_start", "INLINE_LENGTH_START", "_inline_string",
@@ -239,6 +242,7 @@ def literalModelled (m : Name) : Bool :=
   | none | some .append | some .replace => false
   | some (.text op) => op.onLiteral
   | some (.view (.remove _)) | some (.pieces .lines _) => false
+  | some (.iter op) => op.piece != "bytes"
   | some _ => true
 
 /-- The members of a literal, each probed on the pin, that the model
@@ -250,9 +254,7 @@ def unmodelledLiteralMembers : List Name :=
    "__unsafe_is_trivially_movable", "__unsafe_is_trivially_deinitable",
    "ConversionToPythonErrorType", "value", "to_python_object", "ptr",
    "as_c_string_span", "as_string_slice", "write_to",
-   "write_repr_to", "codepoint_slices",
-   "codepoint_slices_reversed", "codepoints", "graphemes",
-   "graphemes_reversed", "split"]
+   "write_repr_to", "split"]
 
 /-- Whether a literal declares the member `m`, modelled or not. -/
 def literalHasMember (m : Name) : Bool :=
@@ -340,6 +342,8 @@ def StringOp.signature (op : StringOp) : Signature :=
   let read : Param := ⟨.read, "self", .string⟩
   let other : Param := ⟨.read, "other", .string⟩
   let sig (ps : List Param) (r : Ty) : Signature := ⟨none, ps, r, none, false⟩
+  let lent : List Param × Ty × Bool → Signature
+    | (ps, r, shows) => { sig ps r with origin := if shows then some ["self"] else none }
   match op with
   | .copy | .upper | .lower => sig [read] .string
   | .byteLength | .toInt => sig [read] .int
@@ -359,7 +363,10 @@ def StringOp.signature (op : StringOp) : Signature :=
   | .format ts => sig (read :: ts.mapIdx fun i t => ⟨.read, s!"args{i}", t⟩) .string
   | .text op => sig ({ read with ty := op.operand } :: op.params.1) op.params.2
   | .view .bytes => { sig [{ read with conv := .ref }] byteSpan with origin := some ["self"] }
+  | .view (.decode _) => { sig [⟨.ref, "self", byteSpan⟩] textSpan with origin := some ["self"] }
   | .view op => { sig (read :: op.params) op.result with origin := some ["self"] }
+  | .iter op => lent op.params
+  | .gather op => lent op.params
   | .pieces op true => sig (read :: op.params) (.list (op.part true))
   | .pieces op false => { sig (read :: op.params) (.list (op.part false)) with origin := some ["self"] }
 
@@ -376,13 +383,15 @@ def stringSig (f : Name) : Option Signature := do
 
 /-- Whether the operation `op` can raise, on a `literal` or on any other
 text: a conversion to a number, also of a known text, `format`, whose
-template is checked before the program runs when it is a literal, and those
-of `TextOp.raises`. -/
+template is checked before the program runs when it is a literal, those
+of `TextOp.raises`, and the view of bytes that are checked. -/
 def StringOp.raises (op : StringOp) (literal : Bool) : Bool :=
   match op with
   | .toInt => true
   | .format _ => !literal
   | .text op => op.raises literal
+  | .view op => op == .decode true
+  | .iter op => op.raises
   | _ => false
 
 /-- Whether the operation `op` takes only a value of a literal type for

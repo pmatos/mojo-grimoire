@@ -86,12 +86,12 @@ def TyEnv.iteratorCall (prog : Program) (env : TyEnv) (f : Name) (rs : List (Exp
   | "map", [r, (g, some h)] => do
     let .fn (.cons _ _ u .nil) v false := h | none
     let r ← typed r
-    guard (iterated? prog r.2 == some u)
+    guard (iterated? prog r.2 == some u && !isView u)
     made [r] [typedArgument h g] fun _ => v
   | "filter", [r, (g, some h)] => do
     let .fn (.cons _ _ u .nil) .bool false := h | none
     let r ← typed r
-    guard (iterated? prog r.2 == some u)
+    guard (iterated? prog r.2 == some u && !isView u)
     made [r] [typedArgument h g] fun _ => u
   | "reversed", [(e, some t)] =>
     if let some r := rangeType? t then

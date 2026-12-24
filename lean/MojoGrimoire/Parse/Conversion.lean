@@ -7,6 +7,7 @@ import MojoGrimoire.Parse.SliceTypes
 import MojoGrimoire.Parse.Functions
 import MojoGrimoire.Parse.CaseValues
 import MojoGrimoire.Parse.TextFunctions
+import MojoGrimoire.Parse.TextIters
 import MojoGrimoire.Check.Generics
 
 /-!
@@ -70,11 +71,12 @@ hidden by a variable, and a declaration of the program takes precedence.
 `hash` and `repr` read a view as the text that it shows. -/
 def TyEnv.conversion (prog : Program) (env : TyEnv) (f : Name)
     (args : Thunk (List (Expr × Option Ty))) : Option (Expr × Option Ty) :=
-  let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args
+  let args := if f == "hash" || f == "repr" then args.map (·.map ownText) else args.map (walkedArgs prog f)
+  if let some r := iterFunction prog f args then some r else
   if let some r := vectorConversion prog f args then some r else
   if let some r := env.stringConversion prog f args <|> elementsConversion prog f args <|> sliceCreation prog f args then some r else
   if let some r := tupleConversion prog f args <|> optionalConversion prog f args <|> allocationConversion prog f args <|>
-      textConversion prog f args <|> codepointConversion prog f args <|> decodedText f args <|> atomicConversion prog f args <|>
+      textConversion prog f args <|> codepointConversion prog f args <|> env.decodedText prog f args <|> atomicConversion prog f args <|>
       hashConversion prog f args <|> textFunction prog f args <|> env.functionCall prog f args then some r else
   match numberCallee? prog f with
   | some t => if let some r := vectorToNumber f t args.get then some r else match args.get with

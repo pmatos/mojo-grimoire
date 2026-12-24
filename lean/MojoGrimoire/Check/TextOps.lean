@@ -19,7 +19,7 @@ number of its grapheme clusters; the number of its one codepoint; the text
 that shows it in ASCII; the integer or the `Float64` that it spells; whether
 it is made of line ends alone; whether a character starts at a byte of it; and
 the text that a view of bytes spells, which `checked` bytes that spell none
-make an error. -/
+make an error, or with a mark in the place of what spells none. -/
 inductive TextOp where
   | find (last : Bool) (static : Bool)
   | contains
@@ -33,15 +33,16 @@ inductive TextOp where
   | isNewline
   | isBoundary
   | decode (checked : Bool)
+  | decodeLossy
   deriving BEq
 
 /-- The name of the operation that the prelude's function `f` is on its first
 argument, as a method of a text that no program can write. -/
 def textFunctionName (f : Name) : Name := "$" ++ f
 
-/-- The keywords of the initializers of a text that take the bytes that spell
-it (`TextOp.decode`). -/
-def decodeKeywords : List Name := ["unsafe_from_utf8", "from_utf8"]
+/-- The keyword of the initializer of a `String` that puts a mark in the place
+of the bytes that spell no text (`TextOp.decodeLossy`). -/
+def lossyKeyword : Name := "from_utf8_lossy"
 
 /-- The operation of the method name `m`. -/
 def TextOp.ofMethod : Name → Option TextOp
@@ -59,11 +60,12 @@ def TextOp.ofMethod : Name → Option TextOp
   | "is_codepoint_boundary" => some .isBoundary
   | "$unsafe_from_utf8" => some (.decode false)
   | "$from_utf8" => some (.decode true)
+  | "$from_utf8_lossy" => some .decodeLossy
   | _ => none
 
 /-- The type of what the operation reads: a text, or the bytes of one. -/
 def TextOp.operand : TextOp → Ty
-  | .decode _ => byteSpan
+  | .decode _ | .decodeLossy => byteSpan
   | _ => .string
 
 /-- The parameters of the operation after the text that it reads, and its
@@ -74,7 +76,7 @@ def TextOp.params : TextOp → List Param × Ty
   | .isSpace | .isPrintable | .isNewline => ([], .bool)
   | .isBoundary => ([⟨.read, "index", .int⟩], .bool)
   | .countGraphemes | .ord => ([], .int)
-  | .ascii | .decode _ => ([], .string)
+  | .ascii | .decode _ | .decodeLossy => ([], .string)
   | .integer => ([⟨.read, "base", .int⟩], .int)
   | .float => ([], .num (.float .float64))
 

@@ -63,7 +63,8 @@ def TextBound.param (x : Name) : TextBound → List Param
 without the whitespace, or without the characters of an argument when
 `chars`, at its `left` end, its `right` end or both; without a prefix, or a
 suffix when `suffix`; the one part at a position; the part between two
-positions; and the view of its bytes. -/
+positions; the view of its bytes; and the text that a view of bytes spells,
+which `checked` bytes that spell none make an error. -/
 inductive ViewOp where
   | whole
   | strip (left right chars : Bool)
@@ -71,6 +72,7 @@ inductive ViewOp where
   | item (unit : TextUnit)
   | slice (unit : TextUnit) (start stop : TextBound)
   | bytes
+  | decode (checked : Bool)
   deriving BEq
 
 /-- The name of the operation that gives a view of a whole text, which no
@@ -88,6 +90,14 @@ def textItemMethod (unit : TextUnit) : Name := unit.name ++ "$at"
 def textSliceMethod (unit : TextUnit) (start stop : TextBound) : Name :=
   unit.name ++ "$" ++ String.ofList [start.mark, stop.mark]
 
+/-- The keywords of the initializers of a text that take the bytes that spell
+it (`TextOp.decode`, `ViewOp.decode`). -/
+def decodeKeywords : List Name := ["unsafe_from_utf8", "from_utf8"]
+
+/-- The name of the operation that makes a view of the text that bytes spell,
+given for the keyword `x` (`decodeKeywords`). -/
+def shownBytes (x : Name) : Name := "$span_" ++ x
+
 /-- The operation of the method name `m`. -/
 def ViewOp.ofMethod (m : Name) : Option ViewOp :=
   match m with
@@ -101,6 +111,8 @@ def ViewOp.ofMethod (m : Name) : Option ViewOp :=
   | "removeprefix" => some (.remove false)
   | "removesuffix" => some (.remove true)
   | "as_bytes" => some .bytes
+  | "$span_unsafe_from_utf8" => some (.decode false)
+  | "$span_from_utf8" => some (.decode true)
   | m => do
     let [x, how] := m.splitOn "$" | none
     let unit ← TextUnit.ofName x
@@ -110,7 +122,7 @@ def ViewOp.ofMethod (m : Name) : Option ViewOp :=
 
 /-- The parameters of the operation after the text. -/
 def ViewOp.params : ViewOp → List Param
-  | .whole | .bytes => []
+  | .whole | .bytes | .decode _ => []
   | .strip _ _ chars => if chars then [⟨.read, "chars", .string⟩] else []
   | .remove suffix => [⟨.read, if suffix then "suffix" else "prefix", .string⟩]
   | .item _ => [⟨.read, "idx", .int⟩]

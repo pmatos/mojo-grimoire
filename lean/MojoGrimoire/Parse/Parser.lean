@@ -215,17 +215,18 @@ def viewMut : P (Option ViewAccess) := do
   return some access
 
 /-- Reads the rest of a place in an origin, its fields and its elements at
-constant indices, which the origin of the whole stands for. -/
-def originPath : Nat → P Unit
+constant indices, which the origin of the whole stands for. The origin of a
+field that is a list or a text is not the one of its elements either. -/
+def originPath (inside : Bool) : Nat → P Unit
   | 0 => fail "an origin too long"
   | fuel + 1 => do
     if ← acceptSym "." then
-      let _ ← memberName
-      originPath fuel
+      originPath ((← memberName) == "origin") fuel
     else if ← acceptSym "[" then
       let .int _ ← next | fail "an origin with an index that is no constant"
       expectSym "]"
-      originPath fuel
+      originPath true fuel
+    else unless inside do fail "a view with the origin of a whole field"
 
 /-- Reads the places of `origin_of(…)`, after its `(` and up to its `)`,
 each as the name that it starts from. The origin of a whole variable is not
@@ -235,7 +236,7 @@ def originPlaces : Nat → P (List Name)
   | fuel + 1 => do
     let x ← name
     unless (← atSym ".") || (← atSym "[") do fail "a view with the origin of a whole variable"
-    originPath fuel
+    originPath false fuel
     if ← acceptSym "," then return x :: (← originPlaces fuel)
     expectSym ")"
     return [x]

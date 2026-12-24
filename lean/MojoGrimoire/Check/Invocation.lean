@@ -21,7 +21,8 @@ equality of texts, the conversion from bytes, every comparison of a view, and th
 that gives a view. -/
 def textFit (f : Name) : Fit :=
   match stringOp f with
-  | some (.text (.decode _)) => .init .string
+  | some (.text (.decode _)) | some (.text .decodeLossy) => .init .string
+  | some (.view (.decode _)) => .init textSpan
   | some (.pieces (.split ..) _) => .overload "split"
   | some (.view op) => (op.overloaded.map Fit.overload).getD .call
   | some op@(.compare c) =>
