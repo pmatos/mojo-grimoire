@@ -31,29 +31,29 @@ $`\mathtt{x.f\^}`.
 
 ```pins
 
-MojoGrimoire.Comptime.Part 0
+MojoGrimoire.Comptime.Part 3100857823797563611
 
-MojoGrimoire.Comptime.Place.isPart 0
+MojoGrimoire.Comptime.Place.isPart 13592391084119911816
 
-MojoGrimoire.Comptime.Place.partsRead 0
+MojoGrimoire.Comptime.Place.partsRead 5696715213989868544
 
-MojoGrimoire.Comptime.Expr.partsRead 0
+MojoGrimoire.Comptime.Expr.partsRead 8928277240308326791
 
-MojoGrimoire.Comptime.Expr.listPartsRead 0
+MojoGrimoire.Comptime.Expr.listPartsRead 2102202946167465072
 
-MojoGrimoire.Comptime.unset 0
+MojoGrimoire.Comptime.unset 9761682104109801729
 
-MojoGrimoire.Comptime.Stmt.partsFirst 0
+MojoGrimoire.Comptime.Stmt.partsFirst 7081513056104505943
 
-MojoGrimoire.Comptime.Stmt.blockPartsFirst 0
+MojoGrimoire.Comptime.Stmt.blockPartsFirst 13338668891392466674
 
-MojoGrimoire.Comptime.Place.opens 0
+MojoGrimoire.Comptime.Place.opens 12278855298529942941
 
-MojoGrimoire.Comptime.Expr.opens 0
+MojoGrimoire.Comptime.Expr.opens 13283999485455231790
 
-MojoGrimoire.Comptime.Expr.listOpens 0
+MojoGrimoire.Comptime.Expr.listOpens 11994219578795868245
 
-MojoGrimoire.Comptime.Stmt.opens 0
+MojoGrimoire.Comptime.Stmt.opens 12076759472067572341
 
-MojoGrimoire.Comptime.Stmt.blockOpens 0
+MojoGrimoire.Comptime.Stmt.blockOpens 18080161174638156286
 ```

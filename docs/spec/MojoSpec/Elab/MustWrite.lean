@@ -79,7 +79,7 @@ MojoGrimoire.Elab.isSlot_bind 11439814964924170321
 
 MojoGrimoire.Elab.mustWriteBlock_refDecl 17840778803969330955
 
-MojoGrimoire.Elab.mustWriteJoin 3444665410498322007
+MojoGrimoire.Elab.mustWriteJoin 12176776130342502621
 
 MojoGrimoire.Elab.mustWriteBlockJoin 14077317368891286749
 

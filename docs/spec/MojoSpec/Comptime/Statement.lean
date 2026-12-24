@@ -70,19 +70,19 @@ MojoGrimoire.Comptime.armsOf 12495596135554359949
 
 MojoGrimoire.Comptime.chooseArm 9401049110678183650
 
-MojoGrimoire.Comptime.othersOf 0
+MojoGrimoire.Comptime.othersOf 11116226522658610618
 
-MojoGrimoire.Comptime.Scope.partly 0
+MojoGrimoire.Comptime.Scope.partly 13946864816519379507
 
-MojoGrimoire.Comptime.partPlaces 0
+MojoGrimoire.Comptime.partPlaces 12531494928138800113
 
-MojoGrimoire.Comptime.Scope.variables 0
+MojoGrimoire.Comptime.Scope.variables 6925579432094107546
 
-MojoGrimoire.Comptime.raises 0
+MojoGrimoire.Comptime.raises 10219438926750336224
 
-MojoGrimoire.Comptime.someValue 0
+MojoGrimoire.Comptime.someValue 8042425567722177449
 
-MojoGrimoire.Comptime.usesOf 6871161286263643284
+MojoGrimoire.Comptime.usesOf 6389531954110426737
 
 MojoGrimoire.Comptime.neverTaken 14810521772872667915
 
@@ -94,7 +94,7 @@ MojoGrimoire.Comptime.roundsLoop 16890469355223250528
 
 MojoGrimoire.Comptime.Read 8005683075298439364
 
-MojoGrimoire.Comptime.stmtStep 4864419518959677872
+MojoGrimoire.Comptime.stmtStep 17378271261523317968
 
 MojoGrimoire.Comptime.computeRest 11754200822462816717
 
