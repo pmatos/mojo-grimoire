@@ -23,10 +23,14 @@ theorem runMain_of_body {prog : Program} {fd : FunDecl}
     (body : ∀ n (m : Machine), m.store = #[] →
       Executes (runBody prog n fd.origin.isSome [] fd.body) m returned)
     (fuel depth : Nat) : Allowed (runMain prog fuel depth) := by
+  have named : fd.name = "main" := by
+    simp only [findFun, show "main".startsWith "#" = false by decide +kernel, Bool.not_false, ite_true, Option.orElse_eq_orElse,
+      Option.orElse_eq_or, Option.or_none] at found
+    simpa using List.find?_some found
   have calls : ∀ m : Machine, m.store = #[] → Executes (callFun prog fuel fd []) m (fun _ _ => True) := by
     intro m empty
     apply callFun_of_body (bound := fun env store => env = [] ∧ store = #[])
-      (narrow := fun _ _ _ => trivial) fuel (by
+      (narrow := fun _ _ _ => trivial) fuel (by rw [named]; decide +kernel) (by
       rw [params]; rfl)
     · rw [params]
       exact Executes.pure ⟨rfl, empty⟩

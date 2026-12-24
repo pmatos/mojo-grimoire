@@ -157,7 +157,7 @@ theorem checkedListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) ∧
     s' = {s with vars := scalarLocal x (.list u) true :: s.vars, changes := s'.changes} := by
   obtain ⟨fresh, typed, state⟩ := checkedDecl
-    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) named (list_visible prog elem)
+    (Q := fun _ => ∀ e ∈ es, ScalarTypedAs prog (Strict s) s.vars e u) (errorEdges_quiet mode.quiet).2.2.2 named (list_visible prog elem)
     (list_declarable prog elem) rfl (by rintro _ ⟨⟩ _; rfl) (by
       rintro _ ⟨⟩
       exact checkedListInitValue mode fragment noTemps locals elem exprs avoid false) ok

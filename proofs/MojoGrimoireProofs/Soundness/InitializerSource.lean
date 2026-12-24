@@ -134,6 +134,12 @@ theorem InitializerSource.unguarded (source : InitializerSource prog name ps fre
   rw [(opArg_ordinary arg).block] at inner
   cases inner
 
+/-- The condition of an `if` or a loop is no test of an error's type. -/
+theorem InitializerSource.uncaught (source : InitializerSource prog name ps fresh e .bool) (ts : List Expr) :
+    e ≠ .call "$catch" ts := by
+  obtain ⟨P, arg, expr⟩ := source.operand
+  exact opExpr_uncaught (expr (.inr rfl)) ts
+
 /-- The target of an assignment does not change how a source is checked. -/
 theorem InitializerSource.mode (source : InitializerSource prog name ps fresh e t) (p : Place) :
     checkExprAs prog false e false (some p) = checkExpr prog e ∧

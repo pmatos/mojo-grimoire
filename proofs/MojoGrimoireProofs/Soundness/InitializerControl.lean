@@ -22,7 +22,8 @@ def afterBranches (a b : Check.State) (k : ChangeLog) : Check.State :=
 /-- The state in which the second block of an `if` starts, after the first
 one ended in the state `a`. -/
 def secondStart (t a : Check.State) (c : Expr) : Check.State :=
-  ({t with events := a.events, breaks := a.breaks, continues := a.continues, failures := a.failures, tries := a.tries} : Check.State).taking c false
+  {t.taking c false with
+    events := a.events, breaks := a.breaks, continues := a.continues, failures := a.failures, tries := a.tries}
 
 /-- Both blocks of an `if` start with the variables that the test leaves. -/
 theorem checkedIf (free : guardedHead c = false) (single : (c == casesHead) = false)
@@ -60,12 +61,12 @@ theorem checkedLoop (free : blockOwnExits body = false)
     (ok : (checkStmt prog fd (.whileLoop c body)).run s = .ok ((), last)) :
     ∃ t a, (checkCond prog c).run s = .ok ((), t) ∧
       (checkScope prog fd body).run (t.taking c true) = .ok ((), a) ∧
-      ((last = ({t with tries := a.tries, events := a.events} : Check.State).taking c false ∧
+      ((last = {({t with tries := a.tries} : Check.State).taking c false with events := a.events} ∧
         (a.live = true → s.vars.zipWith joinMay a.vars = s.vars)) ∨
         a.live = true ∧ ∃ u b, (checkCond prog c).run (loopHead s a) = .ok ((), u) ∧
           (checkScope prog fd body).run u = .ok ((), b) ∧
-          last = ({u with vars := if b.live then u.vars.zipWith joinMay b.vars else u.vars,
-                          tries := joinTries a.tries b.tries, events := a.events} : Check.State).taking c false) := by
+          last = {({u with vars := if b.live then u.vars.zipWith joinMay b.vars else u.vars,
+                           tries := joinTries a.tries b.tries} : Check.State).taking c false with events := a.events}) := by
   have get (t : Check.State) : (MonadState.get : CheckM State).run t = .ok (t, t) := rfl
   have setTo (a b : Check.State) : (set a : CheckM Unit).run b = .ok ((), a) := rfl
   rw [checkStmt, ite_eq_right_of_eq_false _ _ (show (blockOwnExits body = true) = False by simp [free]),

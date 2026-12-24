@@ -33,7 +33,7 @@ leaves each whole. The store only grows, and the call gives back a value
 of the function's result type, provided `fin` keeps the cells of `base`. -/
 theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : List Arg}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} (base : Array Value) (s : Machine)
-    (j : Nat) (mem : fd ∈ prog.funs)
+    (j : Nat) (gather : isGather fd.name = false) (mem : fd ∈ prog.funs)
     (calls : SafeCalls prog (j + 1)) (lenAs : as.length = fd.params.length)
     (typedAs : ∀ prm a, (prm, a) ∈ fd.params.zip as → ArgAt prog env s.store prm a)
     (distinct : (argLocs fd.params as).Nodup) (tempDistinct : (tempLocs as).Nodup)
@@ -54,7 +54,7 @@ theorem callFun_mut {prog : Program} {fd : FunDecl} {env passed : Env} {as : Lis
       (∀ q b, (q, b) ∈ fd.params.zip env' → BoundCell s.store fd.params as q b) ∧
       ∀ l ∈ tempLocs as, ∃ b ∈ env', b.2.ref = ⟨l, []⟩ ∧ b.2.owned = false)
     (returned := fun r store => Returns fd.result r ∧ Overwrites passed base store ∧
-      ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j (by
+      ∀ l ∈ tempLocs as, ∃ w ty, store[l]? = some w ∧ WholeValue prog ty w) j gather (by
       rw [List.find?_eq_none]; intro p mem; simp [noOut p mem])
   · exact bindParams_scalar (j - 1) s noOut lenAs typedAs (PlacesApart.ofRoots typedAs distinct) tempDistinct
       fun l hl b hb => Nat.ne_of_lt (Nat.lt_of_lt_of_le (allocated b hb) (above l hl))
@@ -135,7 +135,7 @@ theorem evalCall_returns {prog : Program} {vars f fd env m fuel} {args : List Ex
         | .arg a => exact fun r back made h => held.noBack r back made (congrArg Pending.arg h)
         | .load o | .copy o | .temp o | .literal o n | .move p | .mutLate _ _ => exact fun r back made h => by cases h
       rw [← tempLocs_map s.store] at tempNodup tempHigh
-      refine (callFun_mut m.store s j callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
+      refine (callFun_mut m.store s j callee.gather callee.mem calls lenAs (pendingValues_args (fun prm mem => (callee.params prm mem).imp_right structParam_ty) pending)
         distinct tempNodup (fun l mem => (named l mem).imp fun c h =>
           ⟨mem_named (mutBindings_sub env args fd.params c (mem_of_named h.1)) (by simpa using (List.mem_filter.mp h.1).2), h.2⟩) e0 (fun l mem => (tempHigh l mem).1)
         frame.allocated callee.noOut (fun p hp => notListParam (callee.params p hp))

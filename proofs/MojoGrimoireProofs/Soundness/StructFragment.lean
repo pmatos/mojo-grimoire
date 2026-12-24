@@ -141,10 +141,10 @@ def opFun (prog : Program) (fd : FunDecl) : Bool :=
 
 /-- A program whose functions are all functions of the fragment, in any
 number, beside structs that declare no destructor and that elaboration
-leaves as they are. -/
+leaves as they are. None names the type of its errors. -/
 def OpFunctions (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
-    ∀ fd ∈ prog.funs, opFun prog fd = true
+    (∀ fd ∈ prog.funs, opFun prog fd = true) ∧ PlainErrors prog
 
 /-- The initializer of a list declaration has the declared list type and
 its elements pass the operand grammar and list-use checks. -/

@@ -78,28 +78,35 @@ theorem bodyStates_initializer {prog : Program} {fd : FunDecl} {t : Ty} {ps : Li
     rfl
 
 /-- A statement that calls for no reference starts with an empty change
-history, where no error could have left the statement before. -/
+history, where no error could have left the statement before and an error can
+reach the handler around it. -/
 theorem prepareRefs_quiet (prog : Program) {stmt : Stmt} {s : State} (quiet : s.raising = false)
-    (calls : stmt.refCalls = []) :
+    (reached : s.phantom = false)     (calls : stmt.refCalls = []) :
     (prepareRefs prog stmt).run s = .ok ((), {s with changes := .empty}) := by
   have edge : (leaveEdge prog).run s = .ok ((), s) := by
     rw [leaveEdge, StateT.run_bind]
     show (if s.raising = true then _ else pure () : CheckM Unit).run s = _
     rw [quiet]
     rfl
-  rw [prepareRefs, StateT.run_bind, edge]
+  unfold prepareRefs
+  rw [StateT.run_bind, edge]
   simp only [calls]
-  rfl
+  cases stmt <;>
+    first
+      | rfl
+      | (show (if s.phantom = true then _ else _ : CheckM Unit).run s = _
+         rw [ite_eq_right_of_eq_false _ _ (show (s.phantom = true) = False by simp [reached])]
+         rfl)
 
 /-- The state after the first statement is the entry to the remaining block. -/
 theorem checkBlock_step {prog : Program} {fd : FunDecl} {stmt : Stmt}
-    {body : List Stmt} {s last : State} (quiet : s.raising = false) (calls : stmt.refCalls = [])
+    {body : List Stmt} {s last : State} (quiet : s.raising = false) (reached : s.phantom = false) (calls : stmt.refCalls = [])
     (ok : (checkBlock prog fd (stmt :: body)).run s = .ok ((), last)) :
     ∃ mid, (checkStmt prog fd stmt).run {s with changes := .empty} = .ok ((), mid) ∧
       (checkBlock prog fd body).run mid = .ok ((), last) := by
   rw [checkBlock_cons] at ok
   obtain ⟨⟨⟩, _, start, ok⟩ := CallInput.bind_success ok
-  rw [prepareRefs_quiet prog quiet calls] at start
+  rw [prepareRefs_quiet prog quiet reached calls] at start
   cases start
   obtain ⟨⟨⟩, mid, step, rest⟩ := CallInput.bind_success ok
   exact ⟨mid, step, rest⟩
@@ -107,11 +114,11 @@ theorem checkBlock_step {prog : Program} {fd : FunDecl} {stmt : Stmt}
 /-- At the head of a block a field assignment starts with an empty
 change history, then passes its final state to the rest of the block. -/
 theorem checkBlock_assignment {prog : Program} {fd : FunDecl} {p : Place} {e : Expr}
-    {body : List Stmt} {s last : State} (quiet : s.raising = false) (calls : (Stmt.assign p e).refCalls = [])
+    {body : List Stmt} {s last : State} (quiet : s.raising = false) (reached : s.phantom = false) (calls : (Stmt.assign p e).refCalls = [])
     (ok : (checkBlock prog fd (.assign p e :: body)).run s = .ok ((), last)) :
     ∃ mid, (checkSimple prog fd (.assign p e)).run {s with changes := .empty} = .ok ((), mid) ∧
       (checkBlock prog fd body).run mid = .ok ((), last) := by
-  obtain ⟨mid, step, rest⟩ := checkBlock_step quiet calls ok
+  obtain ⟨mid, step, rest⟩ := checkBlock_step quiet reached calls ok
   simp only [checkStmt] at step
   exact ⟨mid, step, rest⟩
 

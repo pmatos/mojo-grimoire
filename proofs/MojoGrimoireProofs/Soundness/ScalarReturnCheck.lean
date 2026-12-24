@@ -79,7 +79,7 @@ theorem checkedRetStmt {L R : List Name} {P : List (Name × Ty)} {prog : Program
     obtain ⟨eq, -⟩ := exitReads prog mid mid.changes () mid' exit
     cases last
     rw [eq]
-  have tries : s.tries = [] := (Prod.mk.inj mode.quiet).2
+  have tries : s.tries = [] := (errorEdges_quiet mode.quiet).2.1
   cases value with
   | none =>
     cases none : sig.result == .noneType with

@@ -43,13 +43,13 @@ are available at strictly smaller fuel. -/
 structure InitializerCalls (prog : Program) (name : Name) (fuel : Nat) : Prop where
   ordinary : OpFunctions prog → SafeCalls prog fuel
   recur : ∀ ⦃sd : StructDecl⦄ ⦃fd : FunDecl⦄, Check.Declares prog name sd →
-    sd.init = some fd → SafeInitializerBody prog sd fd fuel
+    sd.init = some fd → fd.name = "__init__" ∧ SafeInitializerBody prog sd fd fuel
 
 /-- Descending into a statement or expression preserves both allowances. -/
 theorem InitializerCalls.mono {prog : Program} {name : Name} {fuel k : Nat}
     (calls : InitializerCalls prog name fuel) (le : k ≤ fuel) : InitializerCalls prog name k :=
-  ⟨fun fragment => (calls.ordinary fragment).mono le, fun _ _ found init n lt =>
-    calls.recur found init n (Nat.lt_of_lt_of_le lt le)⟩
+  ⟨fun fragment => (calls.ordinary fragment).mono le, fun _ _ found init =>
+    ⟨(calls.recur found init).1, fun n lt => (calls.recur found init).2 n (Nat.lt_of_lt_of_le lt le)⟩⟩
 
 /-- A block runs from any compatible store, at any fuel at which
 ordinary functions and recursive constructions are safe with less fuel. -/

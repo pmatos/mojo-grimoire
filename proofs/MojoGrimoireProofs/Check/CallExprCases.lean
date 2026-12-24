@@ -107,8 +107,8 @@ theorem builtinCall_ordinary (prog : Program) {f : Name} (args : List Expr) (err
     | skip
   all_goals first
     | rfl
-    | exact absurd rfl other.2.2.2.2.2.2.2.2.2.2.2.2.1
-    | exact absurd rfl other.2.2.2.2.2.2.2.2.2.2.2.2.2
+    | exact absurd ordinary.standard (by decide +kernel)
+    | exact absurd ordinary.standard (by decide +kernel)
     | (simp only [rejectStringMethod, text]; done)
     | (simp only [rejectStringMethod, text]; split <;> first | rfl | simp_all)
 
@@ -183,8 +183,8 @@ theorem checkExprAs_call (prog : Program) (asRef : Bool) {f : Name} (args : List
       case h_1 => exact absurd rfl len
       case h_2 => exact absurd rfl len
       case h_3 => exact absurd rfl print
-      case h_4 => exact absurd rfl other.1
-      case h_5 => exact absurd rfl other.2.2.2.2.2.2.2.1
+      case h_4 => exact absurd ordinary.standard (by decide +kernel)
+      case h_5 => exact absurd ordinary.standard (by decide +kernel)
       case h_6 => rfl
 
 end MojoGrimoire.Check

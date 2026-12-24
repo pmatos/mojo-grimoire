@@ -102,6 +102,11 @@ theorem opExpr_unguarded {c : Expr} (h : opExpr prog P c = true) : guardedHead c
   · exact absurd (opArg_ordinary (opArg_of_expr h)).standard (by decide +kernel)
   · cases c <;> first | rfl | (simp [opExpr] at h; done)
 
+/-- A condition of the fragment is no test of an error's type. -/
+theorem opExpr_uncaught {c : Expr} (h : opExpr prog P c = true) (ts : List Expr) : c ≠ .call "$catch" ts := by
+  rintro rfl
+  exact absurd (opArg_ordinary (opArg_of_expr h)).standard (by decide +kernel)
+
 /-- An operator expression does not head the cases of a `match`. -/
 theorem opExpr_single {c : Expr} (h : opExpr prog P c = true) : (c == casesHead) = false :=
   Bool.eq_false_iff.mpr fun same => by

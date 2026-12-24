@@ -34,8 +34,8 @@ structure CheckedScalarBlock (prog : Program) (L R : List Name) (P : List (Name 
 finishes exactly when the branch statement does, and its writes are the
 statement's. The condition can take the values `b` and `d` for them. -/
 theorem keptBranch {L R : List Name} {P : List (Name × Ty)} {prog res c b d dead kept} {s exit kexit : Check.State}
-    (gone : CheckedScalarScope prog L R P res dead (s.taking c b) exit)
-    (stays : CheckedScalarScope prog L R P res kept (s.taking c d) kexit)
+    (gone : CheckedScalarScope prog L R P res dead (s.taken c b) exit)
+    (stays : CheckedScalarScope prog L R P res kept (s.taken c d) kexit)
     (never : exit.live = false) :
     kexit.live = (s.live && ((canTake c b && fallsBlock dead) || (canTake c d && fallsBlock kept))) ∧
       (kexit.live = true → ∀ x, scalarWritesBlock R x kept =
@@ -60,8 +60,8 @@ theorem keptBranch {L R : List Name} {P : List (Name × Ty)} {prog res c b d dea
 join. -/
 theorem branchOneDead {L R : List Name} {P : List (Name × Ty)} {prog res c yes no} {s left right : Check.State}
     (typed : ScalarTypedAs prog (Strict s) s.vars c .bool)
-    (one : CheckedScalarScope prog L R P res yes (s.taking c true) left)
-    (two : CheckedScalarScope prog L R P res no (s.taking c false) right) (deadL : left.live = false) :
+    (one : CheckedScalarScope prog L R P res yes (s.taken c true) left)
+    (two : CheckedScalarScope prog L R P res no (s.taken c false) right) (deadL : left.live = false) :
     CheckedScalarStmt prog L R P res (.ifElse c yes no) s right := by
   have kept := keptBranch one two deadL
   have names : right.live = true → right.vars.map VarState.name = s.vars.map VarState.name :=
@@ -69,15 +69,15 @@ theorem branchOneDead {L R : List Name} {P : List (Name × Ty)} {prog res c yes 
   refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (two.writes h).congr (kept.2 h)⟩, two.vars, kept.1,
     two.phase, two.quiet⟩
   have run := RunsStmt.branch (typed.strict strict)
-    (fun taken => (one.runs (strict.taking taken) deadL).dead right.vars false)
-    (fun taken => two.run (strict.taking taken)) (fun h => names (by simpa using h))
+    (fun taken => (one.runs (strict.taken taken) deadL).dead right.vars false)
+    (fun taken => two.run (strict.taken taken)) (fun h => names (by simpa using h))
   simpa using run
 
 /-- When the else branch never finishes, the join is the then branch's exit. -/
 theorem branchOtherDead {L R : List Name} {P : List (Name × Ty)} {prog res c yes no} {s left right : Check.State}
     (typed : ScalarTypedAs prog (Strict s) s.vars c .bool)
-    (one : CheckedScalarScope prog L R P res yes (s.taking c true) left)
-    (two : CheckedScalarScope prog L R P res no (s.taking c false) right) (deadR : right.live = false) :
+    (one : CheckedScalarScope prog L R P res yes (s.taken c true) left)
+    (two : CheckedScalarScope prog L R P res no (s.taken c false) right) (deadR : right.live = false) :
     CheckedScalarStmt prog L R P res (.ifElse c yes no) s left := by
   have kept := keptBranch two one deadR
   have names : left.live = true → left.vars.map VarState.name = s.vars.map VarState.name :=
@@ -85,8 +85,8 @@ theorem branchOtherDead {L R : List Name} {P : List (Name × Ty)} {prog res c ye
   refine ⟨fun strict => ?_, fun h => ⟨[], _, rfl, (one.writes h).congr fun x =>
       (kept.2 h x).trans (Bool.or_comm _ _)⟩, one.vars, kept.1.trans (by rw [Bool.or_comm]; rfl),
     one.phase, one.quiet⟩
-  have run := RunsStmt.branch (typed.strict strict) (fun taken => one.run (strict.taking taken))
-    (fun taken => (two.runs (strict.taking taken) deadR).dead left.vars false) (fun h => names (by simpa using h))
+  have run := RunsStmt.branch (typed.strict strict) (fun taken => one.run (strict.taken taken))
+    (fun taken => (two.runs (strict.taken taken) deadR).dead left.vars false) (fun h => names (by simpa using h))
   simpa using run
 
 /-- The check of what a join destroys on one side only reads the state. -/
@@ -108,6 +108,9 @@ theorem CheckedScalarStmt.events {L R : List Name} {P : List (Name × Ty)} {prog
     (e : List InstEvent) (b c d : Option LoopEdge) {ts : List Clause} (same : ts = s.tries) :
     CheckedScalarStmt prog L R P res stmt s {t with events := e, breaks := b, continues := c, failures := d, tries := ts} :=
   ⟨checked.run, checked.writes, checked.vars, checked.live, checked.phase,
-    Prod.ext (Prod.mk.inj checked.quiet).1 same⟩
+    by
+      have quiet := checked.quiet
+      simp only [errorEdges, Prod.mk.injEq] at quiet ⊢
+      exact ⟨quiet.1, same, quiet.2.2⟩⟩
 
 end MojoGrimoire.Soundness

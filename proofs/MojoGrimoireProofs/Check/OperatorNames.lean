@@ -83,7 +83,8 @@ theorem ordinary_of_plain {f : Name} (dollar : f.splitOn "$" = [f]) (dot : f.spl
       (misbinding? f).isNone && (missingInPlace f).isNone && (unmetMethod? f).isNone && !(f == setCall) &&
       !(f == inCall || f == notInCall) && !(f == chainMisfit) && !(f == fallsCall) && !f.startsWith "#" &&
       (stringMethod f).isNone &&
-      !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f) = true) : OrdinaryCallee f := by
+      !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f) = true) :
+    OrdinaryCallee f := by
   have inPlace : numInPlaceSig f = none := by simp [numInPlaceSig, numInPlaceOp, dollar]
   rw [← String.contains_char_eq] at bracket
   have noMethod : calleeMethod f = none := by

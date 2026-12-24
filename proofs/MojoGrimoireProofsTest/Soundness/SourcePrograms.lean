@@ -27,6 +27,9 @@ private def plainCalls (p : Program) : Bool := p.funs.all fun fd => sourceBlock 
 #guard Ended.program (elabProgram program)
 #guard runMain (elabProgram program) 100 == .finished ["42"]
 
+-- A function that names the type of its errors, and one that raises Mojo's `Error`.
+#guard !decide (PlainErrors { program with funs := program.funs.map ({ · with raises := .error .int }) })
+#guard decide (PlainErrors { program with funs := program.funs.map ({ · with raises := .plain }) })
 -- The model's own names, and a conversion.
 #guard !plainCalls (printing (.call "$is" [.int 1, .int 2]))
 #guard !plainCalls (printing (.call "#1,0#twice" [.int 1]))

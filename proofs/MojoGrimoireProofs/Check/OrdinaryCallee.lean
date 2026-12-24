@@ -44,11 +44,12 @@ theorem byValueIn_struct (prog : Program) (s : Name) :
 the internal name of such a call. -/
 def standardCall (f : Name) : Bool :=
   ["String", "range", "iter", "next", "Error", "$caught", "$raise", "$String$write", "$success",
-    "$leaving", "$broken", "$typeMissing", rangeMore, rangeNext].contains f
+    "$leaving", "$broken", "$typeMissing",
+    "$catch", "$throw", "$unhandled", "$noCommon", "$misraised", rangeMore, rangeNext].contains f
 
 /-- A callee that is no internal name of an operation of the model: not an
 operation on strings, numbers, hashes, tables or vectors, not a tuple, a
-set, a `None`, an `in` or an `is` call, not a chain of comparisons with no common type, not an operation of a pattern, not a call with a misbound keyword, not one whose arguments
+set, a `None`, an `in` or an `is` call, not what gathers the arguments of a `*xs`, not a chain of comparisons with no common type, not an operation of a pattern, not a call with a misbound keyword, not one whose arguments
 have turns, and not the head of a guarded block (`try`, `finally`, `match`). Nor is it a
 function of the standard library but `len` and `print` (`standardCall`). -/
 structure OrdinaryCallee (f : Name) : Prop where
@@ -75,6 +76,7 @@ structure OrdinaryCallee (f : Name) : Prop where
   standard : standardCall f = false
   block : (f == "$finally" || f == "$try" || f == "$cases") = false
   notLiteral : stringLiteralCall f = false
+  gather : isGather f = false
 
 /-- Whether `f` is no internal name of an operation of the model
 (`OrdinaryCallee`). -/
@@ -85,13 +87,13 @@ def ordinaryName (f : Name) : Bool :=
     !(f == inCall || f == notInCall) && !(f == chainMisfit) &&
     !(f == fallsCall) && (caseFault? f).isNone && !f.startsWith "#" &&
     (calleeMethod f).isNone && (stringMethod f).isNone &&
-    !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f
+    !standardCall f && !(f == "$finally" || f == "$try" || f == "$cases") && !stringLiteralCall f && !isGather f
 
 /-- A name of no internal operation is an ordinary callee. -/
 theorem ordinaryName_callee {f : Name} (h : ordinaryName f = true) : OrdinaryCallee f := by
   simp only [ordinaryName, Bool.and_eq_true, Bool.not_eq_true', Option.isNone_iff_eq_none] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩ := h
-  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, y, l, n, o, p, m, q⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨a, b⟩, c⟩, d⟩, ad⟩, e⟩, f⟩, g⟩, h⟩, i⟩, j⟩, k⟩, s⟩, w⟩, t⟩, x⟩, y⟩, l⟩, n⟩, o⟩, p⟩, m⟩, q⟩, r⟩ := h
+  exact ⟨a, b, c, d, ad, e, f, g, h, i, j, k, s, w, t, x, y, l, n, o, p, m, q, r⟩
 
 /-- Whether a unary operator is one of `-`, `+`, `~` and `not`, or the test of
 a condition: every one but the conversion to a named number type. -/
@@ -102,7 +104,7 @@ def noCast : UnOp → Bool
 /-- An ordinary callee has a name of no internal operation. -/
 theorem OrdinaryCallee.named {f : Name} (h : OrdinaryCallee f) : ordinaryName f = true := by
   simp only [ordinaryName, h.string, h.inPlace, h.library, h.tuple, h.address, h.none, h.vectorCall, h.isNone, h.isNotNone, h.bound, h.method,
-    h.met, h.set, h.within, h.chain, h.falls, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral]
+    h.met, h.set, h.within, h.chain, h.falls, h.fault, h.turns, h.noMethod, h.text, h.standard, h.block, h.notLiteral, h.gather]
   rfl
 
 /-- An ordinary callee is no operation on vectors. -/

@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Soundness.StatementRefs
 import MojoGrimoireProofs.Soundness.ScalarSimple
 import MojoGrimoireProofs.Soundness.ScalarControlEffect
 import MojoGrimoireProofs.Soundness.ScalarJoin
@@ -54,8 +55,11 @@ theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
   subst s0
   rw [bindOk _ (get _), bindOk _ (setTo _ _)] at rest
   obtain ⟨⟨⟩,s1,checkBody,rest⟩ := bind_ok rest
-  have first := bodyStep _ _ ((mode.changes c0).taking c true) locals checkBody
-  have tries1 : s1.tries = s.tries := (Prod.mk.inj first.quiet).2
+  have opened (t : Check.State) (same : t.phantom = s.phantom) (b : Bool) : t.taking c b = t.taken c b :=
+    State.taking_eq (same.trans (errorEdges_quiet mode.quiet).2.2.2) (opExpr_uncaught h) b
+  simp only [opened] at checkBody
+  have first := bodyStep _ _ ((mode.changes c0).taken c true) locals checkBody
+  have tries1 : s1.tries = s.tries := (Prod.mk.inj (Prod.mk.inj first.quiet).2).1
   have liveHead := first.live
   change s1.live = ((s.live && canTake c true) && fallsBlock body) at liveHead
   rw [bindOk _ (get s1)] at rest
@@ -66,16 +70,17 @@ theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
   cases live1 : s1.live with
   | false =>
     simp only [live1, Bool.false_and, Bool.false_eq_true, ite_false] at rest
-    change Except.ok (ε := CheckError) ((), ({s with changes := c0, tries := s1.tries, events := s1.events} :
-      State).taking c false) = _ at rest
+    change Except.ok (ε := CheckError) ((), {({s with changes := c0, tries := s1.tries} : State).taking c false with
+      events := s1.events}) = _ at rest
+    simp only [opened] at rest
     cases rest
     have dead : (s.live && canTake c true) = true → fallsBlock body = false := by
       intro h; rw [live1, h, Bool.true_and] at liveHead; exact liveHead.symm
-    refine ⟨fun strict => ?_, fun h => ?_, locals, rfl, rfl, by simp [errorEdges, State.taking, tries1]⟩
+    refine ⟨fun strict => ?_, fun h => ?_, locals, rfl, rfl, by simp [errorEdges, State.taken, tries1]⟩
     · change RunsStmt prog res s.vars s.vars (s.live && canTake c false) _
       rw [strict.1, Bool.true_and]
       exact RunsStmt.loop (.refl _) (typed.strict strict)
-        (fun taken => (first.runs (Strict.taking (s := {s with changes := c0}) strict taken) live1).dead s.vars false) (.refl _)
+        (fun taken => (first.runs (Strict.taken (s := {s with changes := c0}) strict taken) live1).dead s.vars false) (.refl _)
     · refine ⟨[], _, rfl, (ScalarChanges.unchanged _).congr fun x => ?_⟩
       have live : s.live = true := (Bool.and_eq_true_iff.mp h).1
       cases taken : canTake c true with
@@ -85,8 +90,8 @@ theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
     rw [live1] at liveHead
     obtain ⟨liveTaken, falls1⟩ := Bool.and_eq_true_iff.mp liveHead.symm
     obtain ⟨liveS, taken⟩ := Bool.and_eq_true_iff.mp liveTaken
-    have strictTaken (strict : Strict s) (k : ChangeLog) : Strict (({s with changes := k} : State).taking c true) :=
-      Strict.taking (s := {s with changes := k}) strict taken
+    have strictTaken (strict : Strict s) (k : ChangeLog) : Strict (({s with changes := k} : State).taken c true) :=
+      Strict.taken (s := {s with changes := k}) strict taken
     have bodyWrites : ∀ x, scalarWritesBlock R x body = scalarWrites R x (.whileLoop c body) := by
       intro x; simp [scalarWrites, falls1, taken]
     simp only [live1, Bool.true_and] at rest
@@ -94,11 +99,12 @@ theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
     change ((if (head != s) = true then _ else _) : CheckM Unit).run afterGuard = _ at rest
     by_cases same : (head == s) = true
     · simp only [bne, same, Bool.not_true, Bool.false_eq_true, ite_false] at rest
-      change Except.ok (ε := CheckError) ((), ({s with changes := c0, tries := s1.tries, events := s1.events} :
-        State).taking c false) = _ at rest
+      change Except.ok (ε := CheckError) ((), {({s with changes := c0, tries := s1.tries} : State).taking c false with
+        events := s1.events}) = _ at rest
+      simp only [opened] at rest
       cases rest
       have vars := eqVarsOfBeq same
-      refine ⟨fun strict => ?_, fun _ => ⟨[], _, rfl, ?_⟩, locals, rfl, rfl, by simp [errorEdges, State.taking, tries1]⟩
+      refine ⟨fun strict => ?_, fun _ => ⟨[], _, rfl, ?_⟩, locals, rfl, rfl, by simp [errorEdges, State.taken, tries1]⟩
       · change RunsStmt prog res s.vars s.vars (s.live && canTake c false) _
         rw [strict.1, Bool.true_and]
         exact scalarLoopOnce (typed.strict strict) (first.runs (strictTaken strict c0) live1) writes1 vars
@@ -119,19 +125,20 @@ theorem checkedWhileStmt {L R : List Name} {P : List (Name × Ty)} {prog sig res
       rw [bindOk _ (get _)] at rest
       obtain ⟨⟨⟩,s2,checked,rest⟩ := bind_ok rest
       have second := bodyStep _ s2 (headMode.changes k1) headVars checked
-      have tries2 : s2.tries = s.tries := (Prod.mk.inj second.quiet).2
+      have tries2 : s2.tries = s.tries := (Prod.mk.inj (Prod.mk.inj second.quiet).2).1
       rw [bindOk _ (get s2)] at rest
       have live2 : s2.live = true := by rw [second.live]; exact Bool.and_eq_true_iff.mpr ⟨liveS, falls1⟩
       simp only [live2, ite_true] at rest
       change Except.ok (ε := CheckError)
-        ((), ({head with changes := k1, vars := head.vars.zipWith joinMay s2.vars, tries := joinTries s1.tries s2.tries,
-                         events := s1.events} : State).taking c false) = _ at rest
+        ((), {({head with changes := k1, vars := head.vars.zipWith joinMay s2.vars,
+                          tries := joinTries s1.tries s2.tries} : State).taking c false with events := s1.events}) = _ at rest
+      simp only [opened, show head.phantom = s.phantom from rfl] at rest
       cases rest
       have writes2 := (second.writes live2).congr bodyWrites
       have writes := writes1.head.repeat writes2.head
-      have none : s.tries = [] := (Prod.mk.inj mode.quiet).2
+      have none : s.tries = [] := (errorEdges_quiet mode.quiet).2.1
       refine ⟨fun strict => ?_, fun _ => ⟨[], _, rfl, writes⟩, locals.ofLayout writes.layout, rfl, rfl,
-        by simp [errorEdges, State.taking, tries1, tries2, none, joinTries, head]⟩
+        by simp [errorEdges, State.taken, tries1, tries2, none, joinTries, head]⟩
       change RunsStmt prog res s.vars _ (s.live && canTake c false) _
       rw [strict.1, Bool.true_and]
       exact scalarLoopTwice writes1 (headTyped.strict strict) (second.runs strict live2) writes2

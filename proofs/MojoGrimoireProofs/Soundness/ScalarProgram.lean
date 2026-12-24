@@ -153,7 +153,7 @@ theorem OpFunctions.callee {prog : Program} (fragment : OpFunctions prog) {f : N
     (ordinary : OrdinaryCallee f) (free : structFree prog f = true) {fd : FunDecl} (found : findCallee prog f = some fd) :
     ScalarCallee prog f fd := by
   have mem := findCallee_mem ordinary free found
-  obtain ⟨params, -, origin, -⟩ := opFun_parts (fragment.2 fd mem)
+  obtain ⟨params, -, origin, -⟩ := opFun_parts (fragment.2.1 fd mem)
   exact ⟨ordinary, free, found, mem, params, origin⟩
 
 /-- In a program of the fragment, the signature of a call that runs no
@@ -170,7 +170,25 @@ theorem OpFunctions.signature {prog : Program} (fragment : OpFunctions prog) {f 
 `Int` or a `Bool`. -/
 theorem OpFunctions.result {prog : Program} (fragment : OpFunctions prog) {fd : FunDecl}
     (mem : fd ∈ prog.funs) : fd.result = .noneType ∨ fd.result = .int ∨ fd.result = .bool :=
-  (opFun_parts (fragment.2 fd mem)).2.2.2.1
+  (opFun_parts (fragment.2.1 fd mem)).2.2.2.1
+
+/-- The function that an ordinary call runs has the name that the call gives, so
+it gathers no arguments. -/
+theorem ScalarCallee.gather {prog : Program} {f : Name} {fd : FunDecl} (callee : ScalarCallee prog f fd) :
+    isGather fd.name = false := by
+  have found := callee.found
+  unfold findCallee at found
+  rw [callee.ordinary.noMethod] at found
+  split at found
+  · next g function =>
+    cases found
+    simp only [findFun, callee.ordinary.turns, Bool.not_false, ite_true, Option.orElse_eq_orElse, Option.orElse_eq_or,
+      Option.or_none] at function
+    have named : fd.name = f := by simpa using List.find?_some function
+    rw [named]
+    exact callee.ordinary.gather
+  · contradiction
+  · cases found
 
 /-- A function of the scalar fragment has no `out` parameter. -/
 theorem ScalarCallee.noOut {prog : Program} {f : Name} {fd : FunDecl} (callee : ScalarCallee prog f fd) :

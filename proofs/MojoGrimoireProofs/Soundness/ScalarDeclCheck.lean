@@ -59,7 +59,7 @@ initializer's check, if any, reads the state, has a fresh name and extends
 exactly the old checker state, but for the changes its initializer
 records. The initializer satisfies what its check gives. -/
 theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : Name} {t : Ty}
-    {init : Option Expr} {Q : Expr → Prop} (named : x ≠ "_") (visible : rejectTypeName prog t = pure ())
+    {init : Option Expr} {Q : Expr → Prop} (reached : s.phantom = false) (named : x ≠ "_") (visible : rejectTypeName prog t = pure ())
     (declarable : declarableTy prog t = true) (noIter : iteratorArray t = false)
     (access : ∀ e, init = some e → Q e → initialAccess (some e) = .owned)
     (value : ∀ e, init = some e → CheckReads (checkInitValue prog t e (checkExpr prog e)) s (fun _ => Q e))
@@ -105,7 +105,7 @@ theorem checkedDecl {prog : Program} {sig : FunDecl} {s s' : Check.State} {x : N
         simp only [noIter, Bool.false_eq_true, ite_false, pure_bind] at rest
         cases rest
         rw [state]
-        simp only
+        simp only [State.holding, reached, Bool.false_eq_true, ite_false, ite_self]
         split <;> first | (next eq => cases eq; cases owned; done) | rfl
 
 /-- A successful scalar declaration extends exactly the old checker state,
@@ -121,7 +121,7 @@ theorem checkedScalarDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
     (ok : (checkSimple prog sig (.decl x t init)).run s = .ok ((), s')) :
     (∀ v ∈ s.vars, v.name ≠ x) ∧ (∀ e, init = some e → ScalarTypedAs prog (Strict s) s.vars e t) ∧
     s' = {s with vars := scalarLocal x t init.isSome :: s.vars, changes := s'.changes} :=
-  checkedDecl named (scalar_visible prog scalar) (scalar_declarable prog scalar)
+  checkedDecl (errorEdges_quiet mode.quiet).2.2.2 named (scalar_visible prog scalar) (scalar_declarable prog scalar)
     (by rcases scalar with rfl | rfl <;> rfl) (fun e eq _ => initialAccess_scalar (expr e eq))
     (fun e eq => checkedScalarInitValue t mode fragment noTemps locals (expr e eq) (avoid e eq)) ok
 

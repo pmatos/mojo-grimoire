@@ -203,7 +203,7 @@ end
 
 /-- Every program in the public fragment is in the shared proof grammar. -/
 theorem ops {prog : Program} (h : StructFunctions.v1 prog) (source : SourceShape prog) : OpFunctions prog := by
-  refine ⟨h.1, fun fd mem => ?_⟩
+  refine ⟨h.1, fun fd mem => ?_, source.errors⟩
   have fn := h.2 fd mem
   have sameParam : structParam prog = Soundness.structParam prog := rfl
   have sameParams : structParams prog fd = Soundness.structParams prog fd := rfl

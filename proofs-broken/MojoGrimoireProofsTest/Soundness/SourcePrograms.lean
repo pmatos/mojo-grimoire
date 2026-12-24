@@ -24,7 +24,8 @@ example (source : program.IsSource) (accepted : checkProgram program = .ok ())
       members := by simp [program, printing]
       fields := by simp [program, printing]
       funs := calls
-      inits := by simp [program, printing] }
+      inits := by simp [program, printing]
+      errors := by simp [PlainErrors, namesNoError, program, printing] }
   exact ⟨fragment.written (p := ⟨program, source⟩) shape accepted fuel depth,
     fragment.elaborated (p := ⟨program, source⟩) shape accepted ends fuel depth⟩
 

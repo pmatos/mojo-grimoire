@@ -60,8 +60,9 @@ end
 
 /-- The conditions on a program beside the grammar of its fragment: its structs
 are plain ones, whose names and fields are no form of a type of the standard
-library, its calls name what a program can write, and no parameter of an
-initializer has the name of a struct. -/
+library, its calls name what a program can write, no parameter of an
+initializer has the name of a struct, and no function names the type of its
+errors. -/
 structure SourceShape (prog : Program) : Prop where
   plain : PlainStructs prog
   members : ∀ sd ∈ prog.structs, ownMembers sd.name = false
@@ -69,6 +70,7 @@ structure SourceShape (prog : Program) : Prop where
   funs : ∀ fd ∈ prog.funs, sourceBlock prog fd.body = true
   inits : ∀ sd ∈ prog.structs, ∀ fd, sd.init = some fd →
     sourceBlock prog fd.body = true ∧ ∀ p ∈ fd.params, findStruct prog p.name = none
+  errors : PlainErrors prog
 
 theorem sourceExprs_eq_all (prog : Program) (es : List Expr) : sourceExprs prog es = es.all (sourceExpr prog) := by
   induction es with

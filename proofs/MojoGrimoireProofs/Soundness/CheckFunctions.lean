@@ -56,7 +56,7 @@ phase checks the body of `fd` up to its final stage: its parameters, bound
 by their conventions, are its only locals. -/
 def funStart (prog : Program) (fd : FunDecl) (phase : Phase) : Check.State :=
   { vars := bodyStates prog fd, live := true, stale := [], changes := .empty, phase,
-    stage := .ends, resolved := resolvedInOrder prog, raises := fd.raises }
+    stage := .ends, resolved := resolvedInOrder prog, raises := fd.raises.written }
 
 /-- A successful check of a function that is no instance checked its
 signature, and its whole body from the frame of its parameters. What the
@@ -255,7 +255,7 @@ theorem checkTypes_fun {prog : Program} {missing : List Rejection}
           split at hr
           · obtain ⟨_, _, hr⟩ := except_bind hr
             split at hr
-            · next shape => exact finish (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp shape).1) hr
+            · next shape => exact finish (fun _ => List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp shape).1).1) hr
             · obtain ⟨_, bad, _⟩ := except_bind hr
               cases bad
           · next notMain => exact finish (fun h => absurd (by simp [h]) notMain) hr

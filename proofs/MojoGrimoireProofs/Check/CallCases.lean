@@ -114,9 +114,9 @@ and the body it instantiates, and gives its result. -/
 theorem finishCall_eq (prog : Program) (asRef late : Bool) {callee : Name} (sig : Signature) (args : List Expr)
     (marks : List (List Place × Nat)) (ordinary : OrdinaryCallee callee) :
     finishCall prog asRef late callee sig args marks = (do
-      checkRaises (match calleeStruct prog callee with
-        | some sd => sd.init.any (·.raises)
-        | none => (findCallee prog callee).any (·.raises))
+      checkCallee prog (match calleeStruct prog callee with
+        | some sd => sd.init
+        | none => findCallee prog callee)
       let loaded ← loadedArgs prog callee sig.params args
       let order := callLoadOrder prog callee sig.params
       recheckArgs prog loaded marks

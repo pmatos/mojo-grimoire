@@ -43,7 +43,7 @@ structure ReceiverFrame (name : Name) (ps : List Param) (s : Check.State) (v : V
   flow : s.phase = .flow
   ending : s.stage = .ends
   unique : (frameMark.1 :: "self" :: ps.map Param.name).Nodup
-  quiet : errorEdges s = (false, [])
+  quiet : errorEdges s = (false, [], builtinErrorType, false)
   views : ∀ p ∈ ps, (∀ u k, p.ty ≠ .listIter u (.view k)) ∧ holdsPointer p.ty = false
 
 variable {prog : Program} {name : Name} {ps : List Param} {s : Check.State} {v : VarState}

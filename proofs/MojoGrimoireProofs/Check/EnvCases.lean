@@ -123,6 +123,22 @@ structure PlainStructs (prog : Program) : Prop where
   noInits : ∀ sd ∈ prog.structs, sd.copyInit = none ∧ sd.moveInit = none
   known : ∀ sd ∈ prog.structs, ∀ f s, (f, .struct s) ∈ sd.fields → (findStruct prog s).isSome = true
 
+/-- Whether a function declared so names no type of errors: it raises none, or
+those of Mojo's `Error`. -/
+def namesNoError : Raising → Bool
+  | .error t => t == neverType
+  | _ => true
+
+/-- No function, initializer or method of the program names the type of its errors
+(`raises X`). -/
+def PlainErrors (prog : Program) : Prop :=
+  (∀ fd ∈ prog.funs, namesNoError fd.raises = true) ∧
+    ∀ sd ∈ prog.structs, sd.init.all (namesNoError ·.raises) = true ∧ ∀ fd ∈ sd.methods, namesNoError fd.raises = true
+
+instance (prog : Program) : Decidable (PlainErrors prog) := by
+  unfold PlainErrors
+  infer_instance
+
 /-- A program without generic functions has no instances of them. -/
 theorem PlainStructs.notInstance {prog : Program} (plain : PlainStructs prog) (f : Name) :
     isInstance prog f = false := by

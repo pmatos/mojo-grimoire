@@ -16,25 +16,76 @@ open MojoGrimoire.Core MojoGrimoire.Check
 
 namespace ScalarCheck
 
-/-- A call that may raise leaves its statement by the edge of its error, and
-with no clause of a `try` around it, that changes nothing. So what the
-checker does before the edge and after it reads the state. -/
-theorem raiseReads {α β : Type} {s : Check.State} {P : α → Prop} {Q : β → Prop} (quiet : errorEdges s = (false, []))
-    {prog : Program} (raises : Bool) {x : CheckM α} {f : α → CheckM β} (before : ∀ b, CheckReads x {s with raising := b} P)
+/-- An operation that may only mark its statement leaves it by the edge of its
+error, and with no clause of a `try` around it, that changes nothing. So what
+the checker does before the edge and after it reads the state. -/
+theorem markedReads {α β : Type} {s : Check.State} {P : α → Prop} {Q : β → Prop}
+    (quiet : errorEdges s = (false, [], builtinErrorType, false)) {prog : Program} {mark : CheckM Unit}
+    (marks : ∀ (c : ChangeLog) (u : Unit) (out : Check.State), mark.run {s with changes := c} = .ok (u, out) →
+      ∃ b, out = {s with changes := c, raising := b})
+    {x : CheckM α} {f : α → CheckM β} (before : ∀ b, CheckReads x {s with raising := b} P)
     (after : ∀ a, P a → CheckReads (f a) s Q) :
-    CheckReads (do checkRaises raises; let a ← x; leaveEdge prog; f a) s Q := by
-  obtain ⟨raising, tries⟩ := Prod.mk.inj quiet
+    CheckReads (do mark; let a ← x; leaveEdge prog; f a) s Q := by
+  obtain ⟨raising, tries, -, -⟩ := errorEdges_quiet quiet
   intro c b out ok
   obtain ⟨_, s1, first, ok⟩ := Check.CallInput.bind_success ok
   obtain ⟨a, s2, ran, ok⟩ := Check.CallInput.bind_success ok
   obtain ⟨u, s3, left, ok⟩ := Check.CallInput.bind_success ok
-  rw [Check.checkRaises_ok first] at ran
-  obtain ⟨kept, pa⟩ := before _ c a s2 ran
+  obtain ⟨b, marked⟩ := marks _ _ _ first
+  rw [marked] at ran
+  obtain ⟨kept, pa⟩ := before b c a s2 ran
   have clear : s2.tries = [] := by rw [kept]; exact tries
   have back : s3 = {s with changes := s2.changes} := by
     rw [Check.leaveEdge_ok clear left, kept, ← raising]
   rw [back] at ok
   exact after a pa s2.changes _ _ ok
+
+/-- A call of a function that names no type of errors may raise one, and reads the
+state too. -/
+theorem raiseReads {α β : Type} {s : Check.State} {P : α → Prop} {Q : β → Prop}
+    (quiet : errorEdges s = (false, [], builtinErrorType, false)) {prog : Program} {callee : Option FunDecl}
+    (plain : ∀ fd, callee = some fd → namesNoError fd.raises = true)
+    {x : CheckM α} {f : α → CheckM β} (before : ∀ b, CheckReads x {s with raising := b} P)
+    (after : ∀ a, P a → CheckReads (f a) s Q) :
+    CheckReads (do checkCallee prog callee; let a ← x; leaveEdge prog; f a) s Q :=
+  markedReads quiet (fun c _ _ ok => Check.checkCallee_ok (s := {s with changes := c}) (errorEdges_quiet quiet).2.2.1
+    (errorEdges_quiet quiet).2.2.2 plain ok) before after
+
+/-- An ordinary callee of a program whose functions name no type of errors names
+none itself. -/
+theorem calleeErrors {prog : Program} {f : Name} (plain : PlainErrors prog) (ordinary : OrdinaryCallee f) (fd : FunDecl)
+    (found : (match calleeStruct prog f with
+      | some sd => sd.init
+      | none => findCallee prog f) = some fd) : namesNoError fd.raises = true := by
+  split at found
+  · next sd struct =>
+    rw [ordinary.struct] at struct
+    unfold findStruct at struct
+    split at struct
+    · next first =>
+      cases struct
+      simpa [found] using (plain.2 _ (List.mem_of_find?_eq_some first)).1
+    · simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at struct
+      obtain ⟨k, _, decl, first, selected⟩ := struct
+      unfold StructDecl.variant at selected
+      split at selected
+      · next method =>
+        cases selected
+        cases found
+        exact (plain.2 _ (List.mem_of_find?_eq_some first)).2 _ (List.mem_of_find?_eq_some method)
+      · split at selected
+        · cases selected; cases found
+        · cases selected
+  · unfold findCallee at found
+    rw [ordinary.noMethod] at found
+    split at found
+    · next g function =>
+      cases found
+      simp only [findFun, ordinary.turns, Bool.not_false, ite_true, Option.orElse_eq_orElse, Option.orElse_eq_or,
+        Option.or_none] at function
+      exact plain.1 _ (List.mem_of_find?_eq_some function)
+    · contradiction
+    · cases found
 
 /-- An argument of the fragment calls no getter that waits. -/
 theorem scalarGetterCall {prog : Program} {P : List (Name × Ty)} {e : Expr} (h : opArg prog P e = true) :
@@ -213,7 +264,7 @@ theorem finishReads {prog : Program} {P : List (Name × Ty)} {s : Check.State} {
     Check.forM_checkArgLiteralDrops_other prog args noDrops, taken, List.forIn_nil,
     scalarBackDrops sig.params args noDrops fun a mem => (actualStill (all a mem)).1,
     Check.refResult_none prog asRef args origin]
-  refine raiseReads mode.quiet _ (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
+  refine raiseReads mode.quiet (calleeErrors fragment.2.2 ordinary) (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
   · rw [Check.recheckArgs_eq]
     exact CheckReads.bind (recheckLocsReads prog _ ks) fun _ _ => scalarRecheckLiterals prog _ args _ places
   apply CheckReads.bind (scalarChangedArgs (s := s) fragment sig.params args params places)

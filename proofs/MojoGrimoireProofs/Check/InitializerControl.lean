@@ -35,13 +35,14 @@ theorem checkScope_block (ok : (checkScope prog fd body).run s = .ok ((), last))
     simp [len, StateT.run_set, List.filter_eq_self.mpr] at done <;>
     cases done <;> rfl
 
-/-- Two live branches combine pending paths, while a loop head retains
-the pending paths from before the loop. -/
-theorem joinStates_live {a b : State} (left : a.live = true) (right : b.live = true) :
+/-- Two live branches that an error can reach combine pending paths, while a
+loop head retains the pending paths from before the loop. -/
+theorem joinStates_live {a b : State} (left : a.live = true) (right : b.live = true)
+    (reachedLeft : a.phantom = false) (reachedRight : b.phantom = false) :
     joinStates a b = {a with
       vars := a.vars.zipWith (fun v w => {joinMay v w with uninit := joinUninit v.uninit w.uninit}) b.vars
       stale := union a.stale b.stale} := by
-  simp [joinStates, left, right]
+  simp [joinStates, left, right, reachedLeft, reachedRight]
 
 /-- Only an arm that can reach the join contributes its pending paths. -/
 theorem joinStates_deadLeft {a b : State} (dead : a.live = false) : joinStates a b = b := by

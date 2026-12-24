@@ -54,13 +54,33 @@ theorem runBody_of_block {prog : Program} {refs : Bool} {env : Env} {body : List
       | outside _ => exact ⟨trivial, nofun⟩
       | error err => cases err <;> first | exact ⟨trivial, nofun⟩ | exact actual.1.elim
 
+/-- The type of the errors that a function raises has no effect on a body that
+raises none. -/
+theorem Executes.leaving {α : Type} {prog : Program} {fd : FunDecl} {call : FunDecl → List Arg → EvalM Result} {act : EvalM α}
+    {m : Machine} {post : α → Array Value → Prop} {ret : Result → Array Value → Prop} (exec : Executes act m post ret) :
+    Executes (leavingAs prog fd call act) m post ret := by
+  intro depth writable
+  unfold leavingAs
+  rw [runReadBind]
+  change ExecResult depth post ret ((tryCatch act _ : EvalM α).run {m with depth, deferred := []})
+  rw [runTryCatch]
+  have prior := exec depth writable
+  generalize act.run {m with depth, deferred := []} = res at prior ⊢
+  obtain ⟨r, s⟩ := res
+  cases r with
+  | ok a => exact prior
+  | error sig =>
+    cases sig with
+    | raised e => exact prior.1.elim
+    | _ => exact prior
+
 /-- Calling `fd` with the arguments `args` is safe when binding them, running
 the body from the variables they give, and then running `fin` on what it
 gives back are each safe at the fuel the call gives them. -/
 theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} {m : Machine} {bound : Env → Array Value → Prop}
     {returned : Result → Array Value → Prop} {post : Result → Array Value → Prop} (fuel : Nat)
-    (noOut : fd.params.find? (·.conv == .out) = none)
+    (gather : isGather fd.name = false) (noOut : fd.params.find? (·.conv == .out) = none)
     (bind : Executes (bindParams prog (fuel - 1) fd.params args) m bound)
     (body : ∀ n env (s : Machine), fuel = n + 1 → bound env s.store →
       Executes (runBody prog n fd.origin.isSome env fd.body) s returned)
@@ -73,12 +93,13 @@ theorem callFun_of_body {prog : Program} {fd : FunDecl} {args : List Arg}
   | succ n =>
     rw [callFun]
     apply Executes.nested 1
+    rw [ite_eq_right (by simp [gather])]
     unfold releasingBacks
     apply Executes.releasing
     apply bind.bind
     intro env s ok
     simp only [outResult_none noOut, pure_bind]
-    apply (body n env s rfl ok).releasing.bind
+    apply (body n env s rfl ok).leaving.releasing.bind
     intro r t done
     apply (finish n r t rfl done).bind
     intro _ u fin

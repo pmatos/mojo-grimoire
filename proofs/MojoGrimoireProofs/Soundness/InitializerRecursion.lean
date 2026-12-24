@@ -102,8 +102,8 @@ theorem ReceiverFrame.recursiveReplacement {name : Name} {s : Check.State} {v : 
         | zero => exact Executes.out _ _
         | succ k =>
           have smaller := calls.mono (show k ≤ fuel by omega)
-          exact evalInitializer ok structs callee found init signature params run
-            (smaller.ordinary fragment) (smaller.recur found init) locals
+          exact evalInitializer ok structs callee found init (smaller.recur found init).1 signature params run
+            (smaller.ordinary fragment) (smaller.recur found init).2 locals
     · rintro _ _ ⟨⟨w, rfl, typed⟩, grown⟩
       exact Executes.pure ⟨typed, grown.withoutReceiver slot ready⟩
 

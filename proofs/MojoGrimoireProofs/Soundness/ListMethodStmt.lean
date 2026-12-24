@@ -99,14 +99,14 @@ theorem ListMutation.evalLocal {prog : Program} {strict : Prop} {vars : List Var
 /-- A list variable may be declared before it receives a value. The
 declaration adds a fresh slot that starts uninitialized. -/
 theorem checkedBlankListDecl {prog : Program} {sig : FunDecl} {s s' : Check.State}
-    {x : Name} {u : Ty} {res : Ty} (named : x ≠ "_")
+    {x : Name} {u : Ty} {res : Ty} (reached : s.phantom = false) (named : x ≠ "_")
     (elem : u = .int ∨ u = .bool)
     (ok : (checkSimple prog sig (.decl x (.list u) none)).run s = .ok ((), s')) :
     (Strict s → RunsStmt prog res s.vars s'.vars true (.decl x (.list u) none)) ∧
       (∀ v ∈ s.vars, v.name ≠ x) ∧
       s' = {s with vars := scalarLocal x (.list u) false :: s.vars, changes := s'.changes} := by
   obtain ⟨fresh, _, state⟩ :=
-    checkedDecl (Q := fun _ => True) named (list_visible prog elem) (list_declarable prog elem) rfl
+    checkedDecl (Q := fun _ => True) reached named (list_visible prog elem) (list_declarable prog elem) rfl
       (by simp) (by simp) ok
   refine ⟨fun _ => ?_, fresh, state⟩
   rw [state]
@@ -115,7 +115,7 @@ theorem checkedBlankListDecl {prog : Program} {sig : FunDecl} {s s' : Check.Stat
 /-- A declaration initialized by a list method retains the mutation
 and binds a new local to the method's scalar result. -/
 theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.State}
-    {x recv name : Name} {args : List Expr} {t res : Ty} (named : x ≠ "_")
+    {x recv name : Name} {args : List Expr} {t res : Ty} (reached : s.phantom = false) (named : x ≠ "_")
     (scalar : t = .int ∨ t = .bool)
     (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
@@ -124,7 +124,7 @@ theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.St
       (∀ v ∈ s.vars, v.name ≠ x) ∧ s' = {s with vars := scalarLocal x t true :: s.vars, changes := s'.changes} := by
   have method := checkedListMutationInit t checked
   obtain ⟨fresh, init, state⟩ := checkedDecl (Q := fun e => ListMutation prog (Strict s) s.vars e t)
-    named (ScalarStmtCheck.scalar_visible prog scalar) (ScalarStmtCheck.scalar_declarable prog scalar)
+    reached named (ScalarStmtCheck.scalar_visible prog scalar) (ScalarStmtCheck.scalar_declarable prog scalar)
     (by rcases scalar with rfl | rfl <;> rfl) (by rintro _ ⟨⟩ typed; cases typed <;> rfl)
     (by rintro _ ⟨⟩; exact method) ok
   refine ⟨fun live => ?_, fresh, state⟩
@@ -142,11 +142,11 @@ theorem checkedListMutationDecl {prog : Program} {fd : FunDecl} {s s' : Check.St
 uninitialized list local. -/
 theorem checkedBlankListDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {L R : List Name} {P : List (Name × Ty)} {x : Name} {u res : Ty}
-    (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
+    (reached : s.phantom = false) (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
     (notP : P.lookup x = none) (inL : x ∈ L) (notR : x ∉ R) (elem : u = .int ∨ u = .bool)
     (ok : (checkSimple prog fd (.decl x (.list u) none)).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.decl x (.list u) none) s s' := by
-  obtain ⟨run, fresh, state⟩ := checkedBlankListDecl (res := res) named elem ok
+  obtain ⟨run, fresh, state⟩ := checkedBlankListDecl (res := res) reached named elem ok
   rw [state] at run ⊢
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.push fresh ordinary notP notR (.inr ⟨inL, u, rfl, elem⟩), by simp [falls], rfl, rfl⟩
@@ -158,13 +158,13 @@ theorem checkedBlankListDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.S
 result as a fresh local in the suffix's context. -/
 theorem checkedPopDeclStmt {prog : Program} {fd : FunDecl} {s s' : Check.State}
     {L R : List Name} {P : List (Name × Ty)} {x recv name : Name} {t res : Ty} {args : List Expr}
-    (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
+    (reached : s.phantom = false) (locals : ScalarVars L R P s.vars) (ordinary : isTempName x = false) (named : x ≠ "_")
     (notP : P.lookup x = none) (out : x ∉ L) (notR : x ∉ R) (scalar : t = .int ∨ t = .bool)
     (checked : CheckReads (checkExprAs prog false (.method (.var recv) name args)) (booked s ⟨s.slotted, s.slotFrom, false⟩)
       (ListMutation prog (Strict s) s.vars (.method (.var recv) name args)))
     (ok : (checkSimple prog fd (.decl x t (some (.method (.var recv) name args)))).run s = .ok ((), s')) :
     CheckedScalarStmt prog L R P res (.decl x t (some (.method (.var recv) name args))) s s' := by
-  obtain ⟨run, fresh, state⟩ := checkedListMutationDecl (res := res) named scalar checked ok
+  obtain ⟨run, fresh, state⟩ := checkedListMutationDecl (res := res) reached named scalar checked ok
   rw [state] at run ⊢
   refine ⟨fun strict => ?_, fun _ => BlockChanges.declare _ _,
     locals.declare fresh ordinary notP out notR scalar, by simp [falls], rfl, rfl⟩

@@ -88,7 +88,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
     | succ n => exact Executes.pure ⟨live, input.preserve safe (.refl _ _)⟩
   | ret tail ih =>
     intro s last v frame linked block
-    obtain ⟨mid, step, rest⟩ := Check.checkBlock_step (Prod.mk.inj frame.quiet).1 (by simp [Stmt.refCalls]) block
+    obtain ⟨mid, step, rest⟩ := Check.checkBlock_step (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2 (by simp [Stmt.refCalls]) block
     obtain ⟨final, t, exit⟩ := checkedBareReturn origin (frame.reset _).alone step
     generalize mid.changes = k at final
     subst mid
@@ -119,7 +119,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
         ordinary allArgs forwards fields)
   | @param fresh p e body mem mutableParam sc source tail ih =>
     intro s last v frame linked block
-    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment (Prod.mk.inj frame.quiet).1
+    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2
       (by simp [Stmt.refCalls, Place.refCalls, source.refs]) block
     obtain ⟨mode, noList, wrong⟩ := source.mode (.var p.name)
     have noView : isView p.ty = false := by
@@ -145,7 +145,7 @@ theorem InitializerWrites.valid (writes : InitializerWrites prog name ps fresh b
         (fun _ _ result => ⟨result.1, prior.trans result.2.1, result.2.2⟩) (fun _ _ => prior.exit)
   | @cons fresh p e t body path source tail ih =>
     intro s last v frame linked block
-    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment (Prod.mk.inj frame.quiet).1
+    obtain ⟨mid, step, later⟩ := Check.checkBlock_assignment (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2
       (by simp [Stmt.refCalls, source.refs,
         Untouched.plainPlace_refs p (Untouched.placeRoot_plain _ _ (placeRoot_of_fieldSteps path.steps))]) block
     have typed : pathTy prog v.ty p = some t := by rw [frame.typed]; exact path.typed
@@ -265,7 +265,7 @@ theorem safeInitializerWrites {sd : StructDecl} {params : List Param} {fuel : Na
         intro decl ctor selected chosen
         cases Option.some.inj (selected.symm.trans found)
         cases Option.some.inj (chosen.symm.trans init)
-        exact ih k lt (fun fragment => (ordinary fragment).mono (Nat.sub_le _ _))
+        exact ⟨named, ih k lt (fun fragment => (ordinary fragment).mono (Nat.sub_le _ _))⟩
       exact writes.run setting callee found init signature result origin rfl frame linked safe block
         (fun live => exit live writes.quiet.1) ⟨cells, away, slot, started, fun fresh => empty.trans fresh⟩ smaller _
     · intro k env state _ done
@@ -286,7 +286,7 @@ theorem evalInitializerWrites {sd : StructDecl} {params : List Param} {vars : Li
     Executes (evalCall prog (n + 1) env (.call sd.name args) [] [] [] false) m
       (fun r store => (∃ w, r = .value w ∧ WholeValue prog (.struct sd.name) w) ∧
         Overwrites env m.store store) :=
-  evalInitializer setting.ok setting.structs callee found init signature setting.params argsRun calls
+  evalInitializer setting.ok setting.structs callee found init named signature setting.params argsRun calls
     (safeInitializerWrites setting callee found init signature named
       (fun _ => calls.mono (Nat.sub_le _ _)) writes) frame
 

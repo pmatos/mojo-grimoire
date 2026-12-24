@@ -177,11 +177,11 @@ theorem initializerRuns {prog : Program} {vars : List VarState} {env : Env} {S :
     (init : sd.init = some fd) (eligible : initializerEligible prog sd fd = true)
     (arguments : ArgsRun prog vars env {fd with params := fd.params.tail} args) :
     CallRunsAt prog (.scalar prog) vars env S args (fun r => ∃ v, r = .value v ∧ WholeValue prog (.struct S) v) := by
-  obtain ⟨_, signature, each⟩ := initializerEligible_parts eligible
+  obtain ⟨named, signature, each⟩ := initializerEligible_parts eligible
   obtain rfl := found.name
   intro building k m calls frame
   have calls := SafeCalls.mono calls (Nat.le_succ k)
-  exact evalInitializer calls.accepted frame.structs ordinary found init signature each arguments
+  exact evalInitializer calls.accepted frame.structs ordinary found init named signature each arguments
     calls (calls.initializers ordinary found init eligible) frame
 
 end MojoGrimoire.Soundness

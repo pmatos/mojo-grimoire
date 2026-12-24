@@ -64,7 +64,7 @@ the same receiver and every temporary that held a struct. -/
 theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {params : List Param}
     {env : Env} {base : Array Value} {m : Machine} {args : List Arg} {blank : Value}
     {fin : Result → List Arg → EvalM Unit} {raised : List Arg → EvalM Unit} {fuel : Nat}
-    (ok : checkProgram prog = .ok ())
+    (ok : checkProgram prog = .ok ()) (isInit : fd.name = "__init__")
     (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (safe : SafeInitializerBody prog sd fd fuel)
     (entry : m.store[base.size]? = some blank)
@@ -88,6 +88,7 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   | succ n =>
     rw [callFun]
     apply Executes.nested 1
+    rw [ite_eq_right (by simp only [initReturns, isInit]; decide +kernel)]
     have head : (initReturns fd).params = ⟨.out, "self", .struct sd.name⟩ :: params := signature
     rw [head]
     unfold releasingBacks
@@ -98,7 +99,7 @@ theorem callInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
     have lt := (getElem?_eq_some_iff.mp entry).choose
     have slot := (bound.outside lt (by simp)).trans entry
     apply (safe n (Nat.lt_succ_self n) u rest base.size blank (by simpa [signature] using cells)
-      away slot (.blank shape) empty).releasing.bind
+      away slot (.blank shape) empty).leaving.releasing.bind
     rintro r t ⟨v, ready, body, borrowed⟩
     have whole := ready.whole ok
     have below := Nat.lt_of_lt_of_le lt bound.size
@@ -128,7 +129,8 @@ whole struct and can overwrite only the caller's scalar variables. -/
 theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {params : List Param}
     {vars : List VarState} {env : Env} {m : Machine} {args : List Expr} {n : Nat}
     (ok : checkProgram prog = .ok ()) (structs : PlainStructs prog) (ordinary : Check.OrdinaryCallee sd.name)
-    (found : Check.Declares prog sd.name sd) (init : sd.init = some fd) (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
+    (found : Check.Declares prog sd.name sd) (init : sd.init = some fd)
+    (isInit : fd.name = "__init__") (signature : fd.params = ⟨.out, "self", .struct sd.name⟩ :: params)
     (each : ∀ prm ∈ params, scalarParam prm = true ∨ structParam prog prm = true)
     (argsRun : ArgsRun prog vars env {fd with params} args)
     (calls : SafeCalls prog n) (safe : SafeInitializerBody prog sd fd n)
@@ -159,7 +161,7 @@ theorem evalInitializer {prog : Program} {sd : StructDecl} {fd : FunDecl} {param
   apply (dropEmptyRead prog n env s).bindExec
   have here : m.store.size < a.store.size := (getElem?_eq_some_iff.mp entry).choose
   have current := (grown.outside here (fun b hb => Nat.ne_of_lt (frame.allocated b hb))).trans entry
-  refine (callInitializer ok signature safe current shape empty (allocated.trans grown) ?_ ?_).bind ?_
+  refine (callInitializer ok isInit signature safe current shape empty (allocated.trans grown) ?_ ?_).bind ?_
   · have noOut : ∀ prm ∈ params, prm.conv ≠ .out := by
       intro prm mem
       have valid : ArgParam prog prm := (each prm mem).elim ArgParam.scalar ArgParam.struct

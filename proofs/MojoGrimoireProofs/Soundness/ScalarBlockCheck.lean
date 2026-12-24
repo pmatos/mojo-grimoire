@@ -50,25 +50,30 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
   subst s0
   rw [bindOk _ (get _), bindOk _ (setTo _ _)] at rest
   obtain ⟨⟨⟩,left,hy,rest⟩ := bind_ok rest
-  have one' := thenStep _ left ((mode.changes c0).taking c true) locals hy
-  have one : CheckedScalarScope prog L R P res yes (s.taking c true) left :=
+  have opened (t : Check.State) (same : t.phantom = s.phantom) (b : Bool) : t.taking c b = t.taken c b :=
+    State.taking_eq (same.trans (errorEdges_quiet mode.quiet).2.2.2) (opExpr_uncaught cond) b
+  simp only [opened] at hy
+  have one' := thenStep _ left ((mode.changes c0).taken c true) locals hy
+  have one : CheckedScalarScope prog L R P res yes (s.taken c true) left :=
     ⟨one'.run, one'.writes, one'.vars, one'.live, one'.phase, one'.quiet⟩
-  have triesL : left.tries = s.tries := (Prod.mk.inj one.quiet).2
-  let start := State.taking
+  have triesL : left.tries = s.tries := (Prod.mk.inj (Prod.mk.inj one.quiet).2).1
+  let start := State.taken
     {s with changes := c0, events := left.events, breaks := left.breaks, continues := left.continues, failures := left.failures, tries := left.tries}
     c false
-  have restore : (restoreKeeping (({s with changes := c0} : State).taking c false)).run left = .ok ((),start) := rfl
+  have restore : (restoreKeeping (({s with changes := c0} : State).taking c false)).run left = .ok ((),start) := by
+    simp only [opened]
+    rfl
   rw [bindOk _ (get left), bindOk _ restore] at rest
   obtain ⟨⟨⟩,right,hn,rest⟩ := bind_ok rest
-  have quietStart : errorEdges start = errorEdges s := by simp [start, errorEdges, State.taking, triesL]
+  have quietStart : errorEdges start = errorEdges s := by simp [start, errorEdges, State.taken, triesL]
   have two' := elseStep start right ⟨mode.phase, quietStart.trans mode.quiet⟩ locals hn
-  have two : CheckedScalarScope prog L R P res no (s.taking c false) right :=
+  have two : CheckedScalarScope prog L R P res no (s.taken c false) right :=
     ⟨two'.run, two'.writes, two'.vars, two'.live, two'.phase, two'.quiet.trans quietStart⟩
-  have triesR : right.tries = s.tries := (Prod.mk.inj two.quiet).2
+  have triesR : right.tries = s.tries := (Prod.mk.inj (Prod.mk.inj two.quiet).2).1
   rw [bindOk _ (get right)] at rest
   obtain ⟨⟨⟩,joined,ends,rest⟩ := bind_ok rest
   obtain ⟨eqJ, -⟩ := joinEndsReads prog left right right right.changes () joined ends
-  have two : CheckedScalarScope prog L R P res no (s.taking c false) joined := by
+  have two : CheckedScalarScope prog L R P res no (s.taken c false) joined := by
     rw [eqJ]
     exact ⟨two.run, two.writes, two.vars, two.live, two.phase, two.quiet⟩
   have triesR : joined.tries = s.tries := by rw [eqJ]; exact triesR
@@ -77,7 +82,10 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
     {joinStates left joined with
       events := joined.events, breaks := joined.breaks, continues := joined.continues, failures := joined.failures, tries := joined.tries}) = _ at rest
   cases rest
+  have reachedL : left.phantom = false := (errorEdges_quiet (one.quiet.trans mode.quiet)).2.2.2
+  have reachedR : joined.phantom = false := (errorEdges_quiet (two.quiet.trans mode.quiet)).2.2.2
   unfold joinStates
+  simp only [reachedL, reachedR, Bool.false_and, Bool.or_false]
   cases liveL : left.live with
   | false =>
     simp only [Bool.not_false, ite_true]
@@ -103,9 +111,12 @@ theorem checkedBranchStmt {L R : List Name} {P : List (Name × Ty)} {prog sig re
         intro x; simp [scalarWrites, takenY, takenN, fallsY, fallsN]
       have writes := ((one.writes liveL).branches (two.writes liveR)).congr same
       exact .ofScope locals through (fun strict => (scalarBranchEffects (typed.strict strict)
-        (one.runs (strict.taking takenY) liveL) (two.runs (strict.taking takenN) liveR) (one.writes liveL)
+        (one.runs (strict.taken takenY) liveL) (two.runs (strict.taken takenN) liveR) (one.writes liveL)
         (two.writes liveR)))
-        writes liveS.symm one.phase (Prod.ext (Prod.mk.inj one.quiet).1 triesR)
+        writes liveS.symm one.phase (by
+          have quiet := one.quiet
+          simp only [errorEdges, Prod.mk.injEq] at quiet ⊢
+          exact ⟨quiet.1, triesR, quiet.2.2.1, (errorEdges_quiet mode.quiet).2.2.2.symm⟩)
 
 mutual
 /-- A statement of the fragment holds no `break` or `continue`. -/
@@ -154,7 +165,7 @@ theorem checkedStmtRun {L R : List Name} {P : List (Name × Ty)} (stmt : Stmt) {
     · obtain ⟨u, es, rfl, rfl, elem, avoid, fields⟩ := opListInit_parts literal
       exact checkedListDeclStmt mode fragment locals source.decl_name discard notP named notR elem fields avoid ok
     · obtain ⟨u, rfl, rfl, elem⟩ := opBlankListDecl_parts blank
-      exact checkedBlankListDeclStmt locals source.decl_name discard notP named notR elem ok
+      exact checkedBlankListDeclStmt (errorEdges_quiet mode.quiet).2.2.2 locals source.decl_name discard notP named notR elem ok
     · cases init with
       | none =>
         exact checkedDeclStmt mode fragment locals source.decl_name discard notP out notR ty
@@ -164,7 +175,7 @@ theorem checkedStmtRun {L R : List Name} {P : List (Name × Ty)} (stmt : Stmt) {
         · exact checkedDeclStmt mode fragment locals source.decl_name discard notP out notR ty
             (by rintro _ ⟨⟩; exact plain.1) (by rintro _ ⟨⟩; exact plain.2) ok
         · obtain ⟨recv, args, rfl, -, -⟩ := opListPop_args pop
-          exact checkedPopDeclStmt locals source.decl_name discard notP out notR ty
+          exact checkedPopDeclStmt (errorEdges_quiet mode.quiet).2.2.2 locals source.decl_name discard notP out notR ty
             (checkedOpListPop (s := booked s _) ⟨mode.phase, mode.quiet⟩ fragment locals pop false) ok
   | .assign (.var x) e =>
     simp only [checkStmt] at ok
@@ -256,7 +267,7 @@ theorem checkedBlockRun {L R : List Name} {P : List (Name × Ty)} (body : List S
     obtain ⟨ss, sr⟩ := Bool.and_eq_true_iff.mp source
     let start := {s with changes := .empty}
     have clear : (prepareRefs prog stmt).run s = .ok ((), start) :=
-      prepareRefs_quiet prog (Prod.mk.inj mode.quiet).1 (opStmt_refs hs)
+      prepareRefs_quiet prog (errorEdges_quiet mode.quiet).1 (errorEdges_quiet mode.quiet).2.2.2 (opStmt_refs hs)
     rw [checkBlock, bindOk _ clear] at ok
     obtain ⟨⟨⟩,mid,one,tail⟩ := bind_ok ok
     have first := checkedStmtRun stmt (s := start) fragment origin params result ⟨mode.phase, mode.quiet⟩

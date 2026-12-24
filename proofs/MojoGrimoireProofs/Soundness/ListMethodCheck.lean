@@ -77,7 +77,8 @@ theorem methodCall_listReads {prog : Program} {s : Check.State} {x name : Name} 
       exact CheckReads.pure _ facts
   rintro ⟨k, ks⟩ ⟨init, typed⟩
   dsimp only
-  refine raiseReads (s := {s with slotFrom := s.deferred.size}) mode.quiet false (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
+  refine markedReads (s := {s with slotFrom := s.deferred.size}) mode.quiet
+    (fun _ _ _ ok => by cases ok; exact ⟨s.raising, rfl⟩) (P := fun _ => True) (fun b => ?_) fun _ _ => ?_
   · exact CheckReads.bind (recheckLocsReads prog _ (([.var x], k) :: ks)) fun _ _ =>
       scalarRecheckLiterals prog _ args _ places
   rw [changed, pure_bind]

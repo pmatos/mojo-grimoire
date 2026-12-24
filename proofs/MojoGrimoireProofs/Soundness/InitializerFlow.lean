@@ -68,7 +68,7 @@ theorem ReceiverFrame.record {t : Check.State} (frame : ReceiverFrame name ps s 
     frame.unique, quiet.trans frame.quiet, frame.views⟩
 
 /-- No clause is around the body, so none is after a statement of it. -/
-theorem ReceiverFrame.alone (frame : ReceiverFrame name ps s v) : s.tries = [] := (Prod.mk.inj frame.quiet).2
+theorem ReceiverFrame.alone (frame : ReceiverFrame name ps s v) : s.tries = [] := (errorEdges_quiet frame.quiet).2.1
 
 /-- Only arms reaching the join must leave the receiver ready there. -/
 theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {left right live : Bool}
@@ -81,10 +81,6 @@ theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {le
       (left = true → InitializerRuns prog name ps fresh v z live yes) ∧
       (right = true → InitializerRuns prog name ps fresh v z live no) := by
   subst live
-  have edges : ∀ {t : Check.State}, errorEdges {t with
-      events := b.events, breaks := b.breaks, continues := b.continues, failures := b.failures, tries := b.tries} = (t.raising, []) := by
-    intro t
-    simp [errorEdges, noFrame.alone]
   cases ha : a.live with
   | false =>
     rw [ha] at yesRun
@@ -109,7 +105,8 @@ theorem joinedReceivers {a b : Check.State} {l r : VarState} {k : ChangeLog} {le
       rw [hb] at noRun
       have ty := noFrame.typed.trans yesFrame.typed.symm
       unfold afterBranches
-      rw [joinStates_live (b := {b with changes := k}) ha hb, Bool.true_or]
+      rw [joinStates_live (b := {b with changes := k}) ha hb (errorEdges_quiet yesFrame.quiet).2.2.2
+        (errorEdges_quiet noFrame.quiet).2.2.2, Bool.true_or]
       refine ⟨ha, _, ?_, yesLinked.join noLinked ty,
         fun p mem => (mem_joinUninit mem).elim (yesPaths p) (noPaths p),
         fun h => (yesRun h).weaken (fun _ => PendingWithin.ready (fun _ mem => joinUninit_covers_left mem))
@@ -137,15 +134,19 @@ theorem ValidInitializer.branch (setting : InitializerSetting prog ps)
     ValidInitializer prog fd name ps fresh (.ifElse c yes no :: tail) := by
   intro s last v frame linked block
   obtain ⟨guard, head⟩ := condition.unguarded
-  obtain ⟨mid, step, rest⟩ := checkBlock_step (Prod.mk.inj frame.quiet).1 (by simp [Stmt.refCalls, condition.refs]) block
+  obtain ⟨mid, step, rest⟩ := checkBlock_step (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2 (by simp [Stmt.refCalls, condition.refs]) block
   obtain ⟨t, a, b, k, test, y, n, rfl⟩ := checkedIf guard (notCases head) step
   obtain ⟨same, cond⟩ := condition.condition setting.ok setting.fragment setting.structs setting.params (frame.reset _) test
   generalize t.changes = c0 at same
   subst t
+  have opened (t : Check.State) (same : t.phantom = s.phantom) (b : Bool) : t.taking c b = t.taken c b :=
+    State.taking_eq (same.trans (errorEdges_quiet frame.quiet).2.2.2) condition.uncaught b
+  simp only [opened] at y
+  simp only [secondStart, opened] at n
   obtain ⟨liveYes, l, yesFrame, yesLinked, yesPaths, yesRun⟩ := left.scoped
     (by exact frame.record rfl rfl rfl rfl) linked y
   obtain ⟨liveNo, r, noFrame, noLinked, noPaths, noRun⟩ := right.scoped (v := v)
-    (by exact frame.record rfl rfl rfl (by simp [secondStart, errorEdges, State.taking, yesFrame.alone, frame.alone])) linked n
+    (by exact frame.record rfl rfl rfl (by simp [errorEdges, State.taken, yesFrame.alone, frame.alone])) linked n
   change a.live = ((s.live && canTake c true) && fallsBlock yes) at liveYes
   change b.live = ((s.live && canTake c false) && fallsBlock no) at liveNo
   have either : (a.live || b.live) = (s.live && falls (.ifElse c yes no)) := by
@@ -176,11 +177,14 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
     (later : ValidInitializer prog fd name ps false tail) :
     ValidInitializer prog fd name ps fresh (.whileLoop c body :: tail) := by
   intro s last v frame linked block
-  obtain ⟨mid, step, rest⟩ := checkBlock_step (Prod.mk.inj frame.quiet).1 (by simp [Stmt.refCalls, condition.refs]) block
+  obtain ⟨mid, step, rest⟩ := checkBlock_step (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2 (by simp [Stmt.refCalls, condition.refs]) block
   obtain ⟨t, a, test, first, endState⟩ := checkedLoop free step
   obtain ⟨same, cond⟩ := condition.condition setting.ok setting.fragment setting.structs setting.params (frame.reset _) test
   generalize t.changes = c0 at same
   subst t
+  have opened (t : Check.State) (same : t.phantom = s.phantom) (b : Bool) : t.taking c b = t.taken c b :=
+    State.taking_eq (same.trans (errorEdges_quiet frame.quiet).2.2.2) condition.uncaught b
+  simp only [opened] at first
   obtain ⟨liveBody, l, firstFrame, firstLinked, within, run⟩ := inner.scoped (v := v)
     (by exact frame.record rfl rfl rfl rfl) linked first
   change a.live = ((s.live && canTake c true) && fallsBlock body) at liveBody
@@ -189,8 +193,10 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
       (ReceiverMayEnd prog w → ReceiverMayEnd prog z) ∧
       (ReceiverMayEnd prog z → ReceiverMayEnd prog v) ∧
       ((s.live && canTake c true) = true → InitializerRuns prog name ps false z z a.live (initBody [] body)) := by
-    rcases endState with ⟨rfl, stable⟩ | ⟨active, u, b, again, second, rfl⟩
-    · refine ⟨rfl, v, v, frame.record rfl rfl rfl (by simp [errorEdges, State.taking, firstFrame.alone, frame.alone]),
+    rcases endState with ⟨left, stable⟩ | ⟨active, u, b, again, second, left⟩
+    · simp only [opened] at left
+      subst left
+      refine ⟨rfl, v, v, frame.record rfl rfl rfl (by simp [errorEdges, State.taken, firstFrame.alone, frame.alone]),
         linked, rfl, rfl, id, id, fun taken => ?_⟩
       have run := run taken
       cases active : a.live with
@@ -208,6 +214,8 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
     obtain ⟨same, -⟩ := condition.condition setting.ok setting.fragment setting.structs setting.params headFrame again
     generalize u.changes = c1 at same
     subst u
+    simp only [opened, show ∀ x, (loopHead x a).phantom = x.phantom from fun _ => rfl] at left
+    subst left
     obtain ⟨liveAgain, r, secondFrame, secondLinked, cover, rerun⟩ := inner.scoped (v := joinMay v l)
       (by exact headFrame.record rfl rfl rfl rfl) joined second
     change b.live = (s.live && fallsBlock body) at liveAgain
@@ -217,11 +225,11 @@ theorem ValidInitializer.loop (setting : InitializerSetting prog ps)
     have liveB : b.live = true := by rw [liveAgain, alive, falls]; rfl
     refine ⟨rfl, joinMay (joinMay v l) r, joinMay v l, ⟨?_, headFrame.named, headFrame.typed, headFrame.out,
         headFrame.flow, headFrame.ending, headFrame.unique,
-        by simp [errorEdges, State.taking, firstFrame.alone, secondFrame.alone, joinTries, loopHead,
-          (Prod.mk.inj frame.quiet).1], headFrame.views⟩,
+        by simp [errorEdges, State.taken, firstFrame.alone, secondFrame.alone, joinTries, loopHead,
+          (errorEdges_quiet frame.quiet).1, (errorEdges_quiet frame.quiet).2.2], headFrame.views⟩,
       joined.joinMay secondLinked secondTy, rfl, rfl, mayEnd_loop_left (w := r) joined,
       mayEnd_loop_left (w := l) linked, fun _ => ?_⟩
-    · simpa only [State.taking, liveB, headFrame.vars, secondFrame.vars, ite_true] using
+    · simpa only [State.taken, liveB, headFrame.vars, secondFrame.vars, ite_true] using
         loop_last (ps.reverse.map paramState) (joinMay v l) r
     by_cases permit : ReceiverMayEnd prog (joinMay v l)
     · exact ((run taken).start (z := joinMay v l) rfl (fun _ => permit)).weaken (fun _ => within.ready)

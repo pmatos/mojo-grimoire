@@ -1,3 +1,4 @@
+import MojoGrimoireProofs.Check.ErrorEdges
 import MojoGrimoireProofs.Soundness.ScalarRead
 import MojoGrimoireProofs.Check.PlaceCases
 import MojoGrimoireProofs.Check.RefWrites
@@ -16,14 +17,21 @@ the flow phase. -/
 def Strict (s : Check.State) : Prop := s.live = true ∧ s.phase = .flow
 
 /-- What the checker holds of the errors that leave a statement: whether one
-could have left it so far, and the clauses around it that would handle one. -/
-abbrev errorEdges (s : Check.State) : Bool × List Clause := (s.raising, s.tries)
+could have left it so far, the clauses around it that would handle one, the type
+of the last one, and whether the statement is in a handler that none reaches. -/
+abbrev errorEdges (s : Check.State) : Bool × List Clause × Ty × Bool := (s.raising, s.tries, s.errorKind, s.phantom)
+
+/-- The parts of what the checker holds of errors where none could have left the
+statement, no `try` is around it, and it is in no handler. -/
+theorem errorEdges_quiet {s : Check.State} (h : errorEdges s = (false, [], builtinErrorType, false)) :
+    s.raising = false ∧ s.tries = [] ∧ s.errorKind = builtinErrorType ∧ s.phantom = false := by
+  simpa using h
 
 /-- A state of the ordinary type or flow phase, where no error could have left
 the statement so far, and no clause of a `try` is around it. -/
 structure ScalarMode (s : Check.State) : Prop where
   phase : s.phase = .flow ∨ s.phase = .type
-  quiet : errorEdges s = (false, [])
+  quiet : errorEdges s = (false, [], builtinErrorType, false)
 
 /-- The mode of a state does not depend on the changes it records. -/
 theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : ChangeLog) :
@@ -32,14 +40,14 @@ theorem ScalarMode.changes {s : Check.State} (mode : ScalarMode s) (c : ChangeLo
 
 /-- A state from which a literal condition rules an edge out is in the same
 mode. -/
-theorem ScalarMode.taking {s : Check.State} (mode : ScalarMode s) (c : Expr) (b : Bool) :
-    ScalarMode (s.taking c b) :=
+theorem ScalarMode.taken {s : Check.State} (mode : ScalarMode s) (c : Expr) (b : Bool) :
+    ScalarMode (s.taken c b) :=
   ⟨mode.phase, mode.quiet⟩
 
 /-- The checker still validates ownership on an edge that can be taken. -/
-theorem Strict.taking {s : Check.State} (strict : Strict s) {c : Expr} {b : Bool} (taken : canTake c b = true) :
-    Strict (s.taking c b) :=
-  ⟨by simp [State.taking, strict.1, taken], strict.2⟩
+theorem Strict.taken {s : Check.State} (strict : Strict s) {c : Expr} {b : Bool} (taken : canTake c b = true) :
+    Strict (s.taken c b) :=
+  ⟨by simp [State.taken, strict.1, taken], strict.2⟩
 
 /-- A reference bound with `ref` of a checked function whose list
 variables are `L`, whose references are `R` and whose struct parameters

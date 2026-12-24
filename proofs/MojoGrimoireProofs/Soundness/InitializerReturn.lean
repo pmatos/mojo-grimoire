@@ -63,7 +63,7 @@ theorem ValidInitializer.replace {tail : List Stmt} {again : Bool} (setting : In
         (Strict s → actual = .struct name → ReplacementValue prog name ps fresh v.uninit e))) :
     ValidInitializer prog fd name ps fresh (.ret (some e) :: tail) := by
   intro s last v frame linked block
-  obtain ⟨mid, step, rest⟩ := checkBlock_step (Prod.mk.inj frame.quiet).1 (by simp [Stmt.refCalls, refs]) block
+  obtain ⟨mid, step, rest⟩ := checkBlock_step (errorEdges_quiet frame.quiet).1 (errorEdges_quiet frame.quiet).2.2.2 (by simp [Stmt.refCalls, refs]) block
   obtain ⟨t, assign, leave⟩ := checkedValueReturn signature result origin step
   obtain ⟨-, ⟨-, value⟩, updated, c, u, ended⟩ := assignedDirect (p := .var "self") (steps := []) (u := v.ty)
     (frame.reset _).found (by simp [frame.out]) (by simp [frame.out]) (by rw [frame.typed]; rfl) rfl rfl

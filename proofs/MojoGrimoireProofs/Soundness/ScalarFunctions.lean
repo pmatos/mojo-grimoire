@@ -143,8 +143,8 @@ theorem opBodyRuns (p : SourceProgram) (fragment : OpFunctions p.core)
     (calls : SafeCalls p.core fuel) :
     Executes (runBody p.core fuel fd.origin.isSome env fd.body) m
       (fun r store => Returns fd.result r ∧ Confined env env m.store store ∧ Borrowed p.core env store) := by
-  obtain ⟨params, out, origin, resultTy, body⟩ := opFun_parts (fragment.2 fd mem)
-  have refs := opFun_refs (fragment.2 fd mem)
+  obtain ⟨params, out, origin, resultTy, body⟩ := opFun_parts (fragment.2.1 fd mem)
+  have refs := opFun_refs (fragment.2.1 fd mem)
   have argParams : ∀ prm ∈ fd.params, ArgParam p.core prm := fun prm hp =>
     (params prm hp).elim ArgParam.scalar ArgParam.struct
   have result : ValueTy fd.result := by rcases resultTy with h | h | h <;> simp [ValueTy, h]
