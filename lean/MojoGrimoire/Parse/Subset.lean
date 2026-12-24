@@ -46,8 +46,6 @@ outside the subset:
   (#452). The naming decision is #452's, which leaves the application
   unmodelled until its own issue reads it, and the compiler's message
   "'List' has no free parameters" has no class in the model;
-- a function inside a function, a `lambda`, and a function type that is not
-  `thin`, until they run (#937);
 - a compile-time member of a value, until compile-time parameters are
   modelled, by the ruling of 2026-12-11 on #977.
 - a member of `List` or of an array whose types the model lacks
@@ -311,8 +309,8 @@ def comptimeLine (prog : Program) (ds : List Declared) (toks : List Token) : Opt
   let after := (toks.map (·.tok)).drop 1 ++ [.newline]
   let first := (toks.zip (before.zip after)).find? fun (t, b, a) => !names b &&
     (t.tok == .ident "comptime" || ((t.tok == .ident "materialize" || t.tok == .ident "conforms_to") && calls a))
-  first.map (·.1.line) <|> computedDefaultLine prog ds <|> openVectorLine toks <|>
-    if Comptime.usesComptime prog then some 1 else none
+  nestedLine 0 false .newline toks <|> first.map (·.1.line) <|> computedDefaultLine prog ds <|>
+    openVectorLine toks <|> if Comptime.usesComptime prog then some 1 else none
 
 /-- The program of the subset that `raw` is, as parsed from the tokens `toks`
 with `bodies` and `declared` (`parseTokens`), and with the declarations of the
@@ -321,12 +319,11 @@ the subset (`programOutside`). The separate checks of type applications and
 declarations retain their priority on a tie. A program with compile-time code
 is first replaced by the one without it that runs as it does
 (`MojoGrimoire.Comptime.expand`); a construct outside the subset is then
-reported where such code first stands. A function inside a function is outside
-the subset wherever it stands (`nestedLine`). -/
+reported where such code first stands. Functions inside functions are replaced
+there too. -/
 def subsetProgram (toks : List Token) (raw : Program) (bodies : List (Declared × List Nat))
     (declared : List Declared) : Except ReadError Program := do
-  let nested := (nestedLine 0 false .newline toks).map fun line => (⟨line, outsideNested⟩ : Outside)
-  if let some o := Outside.first nested (outsideCases toks) then throw (.outside o)
+  if let some o := outsideCases toks then throw (.outside o)
   let names (p : Program) := p.structs.map (·.name) ++ p.funs.map (·.name)
   let own := names raw
   let (raw, bodies) := withInput toks raw bodies

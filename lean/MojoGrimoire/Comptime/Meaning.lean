@@ -114,7 +114,9 @@ def applied (r : Reader) (sc : Scope) (m : Meaning) (args : List BracketArg) : M
 /-- What the name `x` with no brackets is, if that is known at compile time,
 where `sc` holds the names in scope. A constant is not computed. -/
 def headOf (r : Reader) (sc : Scope) (x : Name) : M (Option Meaning) := do
-  if let some m := sc.names.lookup x then return some m
+  if let some m := sc.names.lookup x then
+    let .nested g := m | return some m
+    return some (← if (← candidates g).any fun (_, _, sig) => sig == {} then functionValue r g else pure (.family g))
   if let some m ← constantOf none "" [] x then return some m
   let p := (← get).source
   if let some sd := p.structs.find? (·.name == x) then
@@ -182,7 +184,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
           | none => reject sc (.unknownAttribute h k)
         | none, _ => pure none
   | .field q k => match ← r.known sc q with
-    | some .dynamic | none =>
+    | some .dynamic | some (.held _) | none =>
       if !(k == "dtype" || k == "length" || (← isMemberName k)) then pure none else
       match ← typeOf sc (.place (← r.place { sc with static := false } q)) with
       | some t => memberMeaning r sc (.type t) k
@@ -229,7 +231,7 @@ def meaningStep (r : Reader) (sc : Scope) (t : Ty) (e : Expr) : M Meaning := do
   | .place p => match ← r.known sc p with
     | some m@(.value _ u) => if t == .unknown || t == u then return m
     | some m@(.family _) => return m
-    | some .dynamic => reject sc (dynamicError (placeRoot p))
+    | some .dynamic | some (.held _) => reject sc (dynamicError (placeRoot p))
     | _ => match p with
       | .var x => if preludeTraits.contains x then return .traits [x]
       | _ => pure ()
@@ -241,6 +243,7 @@ def tyStep (r : Reader) (sc : Scope) (t : Ty) : M Ty := do
   match t with
   | .struct s =>
     if s.startsWith "$" then return t
+    if isFunctionTrait s then reject sc (.typeMismatch t .unknown)
     match ← r.known sc (.var s) with
     | some (.type t) => pure t
     | some (.family _) => if sc.open_ then pure .unknown else reject sc (.invalidType t)

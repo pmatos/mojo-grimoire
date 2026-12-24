@@ -6,7 +6,6 @@
     "atomics/dtype": 1906,
     "atomics/fence": 1906,
     "atomics/fencerel": 1906,
-    "atomics/gen": 1906,
     "atomics/kw": 1906,
     "atomics/len": 1906,
     "atomics/lit_arr": 1906,
