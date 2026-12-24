@@ -43,6 +43,12 @@ own initializers and the synthesized one. -/
 def initCopy (sd : StructDecl) (base : Name) (k n : Nat) : Name :=
   overloadName base ((sd.earlierInits.length + 1) * (n + 1) + 1 + k)
 
+/-- A number for the names `keys` of the arguments that a call gives an initializer's
+`**k`, of its own and larger than any number of arguments, so that the copy for them
+can have a name as those for `*xs` have (`initCopy`). -/
+def keysNumber (keys : List Name) : Nat :=
+  ("*" ++ ",".intercalate keys).foldl (fun n c => n * 1114112 + c.toNat) 1
+
 /-- The initializers that a construction of the struct `sd` chooses among,
 like a free call (#1405), in the order written and then the one that
 `@fieldwise_init` synthesizes: each gives the struct. The last written one

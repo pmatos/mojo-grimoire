@@ -117,40 +117,53 @@ that do everything of rules 1 to 4 (`random2_*`), and all agree.
 
 ### `var **k: X`
 
-10. `k` is a `StringDict[X]` that the function owns, with the keywords as
-    keys in the order of the text (`kw_basic`, `kw_order`). `var` must be
-    written, and `**k` comes last. `k["a"]` raises a `DictKeyError` for a
-    missing key (`kw_missing`). It has `find`, `pop`, `items`, `values`,
-    `in`, `len`, a loop over the keys and `print`, but no `get`.
+10. **What `k` is.** `k` is a `StringDict[X]` that the function owns, with the keywords
+    as keys in the order of the text (`kw_basic`, `kw_order`). `var` must be
+    written, and `**k` comes last. Signatures and
+    expressions can name the type only after `from std.collections import StringDict`
+    (`km_new*`, `km_ret`). It is a dictionary from
+    `String` with fewer members: `k[x]`, `pop`, `popitem`, `find`, `in`, `len`, loops over
+    it, `keys()`, `values()` and `items()`, `copy()` and printing. It has no `get`,
+    `update`, `clear`, `==`, `|` or truth value (`ko_*`). `k["a"]` raises a
+    `DictKeyError` for a missing key (`kw_missing`). The hash of a key is FNV-1a on its
+    UTF-8 bytes, which decides the order of the deaths (`kx_*`).
 
-11. It takes every keyword that no parameter took, *and* one whose parameter
-    a positional argument has filled: `f(1, a=4)` for
+11. **Binding.** `k` takes every keyword that no parameter took, *and* one whose
+    parameter a positional argument has filled: `f(1, a=4)` for
     `def f(a: Int, var **k: Int)` gives `a` 1 and `k` one entry
-    (`kw_twice`, `kw_fixed`; `issue-1740.json`).
+    (`kw_twice`, `kw_fixed`; `issue-1740.json`). It can stand beside `*xs`, in methods,
+    initializers, `__call__` and generic functions (`km_*`, `kc_*`). In
+    `[X: K](var **k: X)` the first of its arguments fixes `X`.
 
-12. Each value is moved twice on its way into the dictionary, and a place is
-    copied first (`kw_MV`, `kw_T_place`). The dictionary dies as one value,
-    after its last use (`kw_T*`). `f(**k^)` passes it on (`kw_fwd`), and
-    without `^` it would be a copy, which it does not allow (`kw_fwd2`).
+12. **Moves and deaths.** The arguments for `**k` are evaluated in the order of the
+    text and converted as others are. Then the body begins: for each in turn, the value
+    moves into an entry, and the entry into the table (`kw_MV`). A place is copied first
+    (`kw_T_place`). The dictionary dies as one value, after its last use (`kw_T*`), or at
+    the start if the body never uses it, before the parameters to its left.
+
+13. **Passing on.** `f(**d^)` gives a whole `StringDict[X]`. No other keyword for `**k`
+    may stand beside it, it fills no other parameter, and without `^` it would be an
+    implicit copy, which the type does not allow (`kw_fwd*`, `kc_fwd*`, `ua_*`). A `Dict`
+    or a literal cannot be used so (`kc_dict*`, `ua_wrong*`).
 
 ## Errors
 
-`*e` in a call that cannot take it has the class `badUnpack`: for fixed
+`*e` or `**e` in a call that cannot take it has the class `badUnpack`: for fixed
 parameters, beside other arguments for `*ys`, and in `print(*xs)`
 (`sp_unp_*`). With several declarations of the name, and for a construction, it
 is `noMatchingInit`.
 
 These rejections are part of the rule but not recorded. The first three are
 errors of the declaration's text, which the model gives as syntax errors
-(recorded in `tests/parse/`). `**k` waits for its part of the model.
+(recorded in `tests/parse/`), and so are those of `**k`.
 
 | Program | Compiler's message | Class |
 | --- | --- | --- |
 | `*a: Int, *b: Int`; `*a: Int, *, b: Int` | cannot have two '*' markers in the same argument list | syntax error |
 | `*a: Int = 3`; `*self` | variadic arguments must not have defaults; 'self' argument must not be variadic | syntax error |
 | `out *a: Int`; `ref *a: Int` | 'out' convention must not be variadic; TODO: variadic isn't supported with 'ref' convention yet | syntax error |
-| `**k: Int` | variadic keyword arguments only support the 'var' convention | `badVariadic` |
-| `var **k: Int, b: Int` | '**' marker must be at end of argument list | `badVariadic` |
+| `**k: Int` | variadic keyword arguments only support the 'var' convention | syntax error |
+| `var **k: Int, b: Int` | '**' marker must be at end of argument list | syntax error |
 | `*a: *Int`; `a: *Ts` | pack argument type list must reference a variadic list; variadic unpacking with '*' requires a variadic argument | syntax error |
 | `[*ns: Int, *Ts: K]`; `[*Ts: K = Int]` | cannot have two '*' markers in the same parameter list; variadic arguments must not have defaults | syntax error |
 | an argument whose type lacks the pack's trait | an element of 'a' with type 'M' does not conform to trait 'Writable' | `typeMismatch` |
@@ -177,17 +190,22 @@ passing on, `pk_` packs, `ge_` generic functions, `vp_` values in brackets,
 `in_` special methods, `tr_` traits, `fv_` function values, `nf_` nested
 functions, `co_` the order of conversions, `us_` larger programs, `rt_`
 returning elements, `ex_` overlap of arguments, `er_`
-declarations, `lt_` deaths, `kw_` `**k`, `pr_` printing, `random_` generated
+declarations, `lt_` deaths, `kw_` `**k`, with `kd_` its declarations, `km_` and `kc_`
+calls, `ko_` what `k` can do, `ua_` passing `**k^` on, `kx_`, `ke_` and `cv` its moves and deaths, `ub_`
+and `rc_` calls of values by name, `rs_` `repr(k)`, `pr_` printing, `random_` generated
 calls, `random2_` and `random3_` generated programs, the last with packs, `sb_`
 values and types passed on in brackets, `co_lit_` a conversion beside a copy.
 
 ## Status
 
-Steps 1 to 3 of #1917 are done, and rules 1 to 9 are modelled
+Steps 1 to 3 of #1917 are done, and rules 1 to 13 are modelled
 ([design](../../../docs/decisions/semantics-variadics.md)). [behind.json](behind.json)
 lists the probes on which the model disagrees, by cause:
 
-- `**k`, rules 10 to 12 (`kw_*`);
+- of `**k`: a function with it as a value (`km_fval`), a call of it for a constant, which is an error (`kc_ctime`), its private
+  members (`ko__insert`, `ko_dictkw`), `enumerate(k)` and `List(k.keys())` (`ko_enumerate`,
+  `ko_listk`), a dictionary literal for `Dict[String, X]` with an unknown `X` (`ub_infer*`), and the class of
+  some errors;
 - all the arguments of a pack given on as one value (`pk_a_pass`), the text
   of a tuple's type among the types of a pack
   (`pk_b_list`), `S[]` before a static method (`sb_b4`), and `in` or `List(…)` on

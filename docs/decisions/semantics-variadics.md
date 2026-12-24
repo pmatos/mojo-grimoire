@@ -138,7 +138,25 @@ A conversion by an `@implicit` initializer is found by inference, which runs aft
 pass. The model says that it does not cover a struct that has such an initializer with
 parameters in brackets.
 
+## Arguments by other names, `var **k: X`
+
+Such a function becomes one with a last parameter `var k: StringDict[X]`. This is what
+the call `f(**d^)` runs (`Parse.takingDictionary`). A call that gives arguments for `**k`
+runs a copy of the function made for their names, `f**a,b`, with one parameter for each
+of them, after the others. The body of the copy begins by building `k` and moving these
+parameters into it (`Parse.withKeys`). So conversions, copies, moves and deaths are those
+of ordinary parameters and of an ordinary dictionary. The names of the copies come
+from all the calls of the program (`Parse.programCalls`).
+
+The alternative was to build the dictionary in the caller. But then the arguments
+would be stored before a call that the choice among overloads has not made yet, and
+the errors would name a call of a dictionary's method.
+
+`StringDict[X]` is the dictionary type of the library's Mojo text with another hash
+(`Core.Hasher.ofKeyword`), which is known exactly, so that the entries die in the right
+order.
+
 ## What is left
 
-`**k`, a function with `*xs` as a value, and a pack passed on as one value. The
+A function with `*xs` or `**k` as a value, and a pack passed on as one value. The
 [status](../../tests/sweep/variadics/README.md#status) lists the probes.

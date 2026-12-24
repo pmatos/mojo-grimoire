@@ -259,7 +259,7 @@ def methodSig (prog : Program) (t : Ty) (m : Name) (n : Nat) : Except CheckError
       if isNoMatchName m then throw (.noMatchingMethod (markedBaseName m))
       if isAmbiguousName m then throw (.ambiguousCall (markedBaseName m))
       if constrainedLookup t m then throw (.violatedConstraint t m)
-      if isLibraryName s && m == "get" then throw (.noMatchingMethod m)
+      if isLibraryName s && m == "get" && !isKeywordDictTy t then throw (.noMatchingMethod m)
       if m != "copy" || (fieldTy sd m).isSome then throw (.unknownAttribute (typeName t) m)
       if copyingOf prog t == .none then throw (uncopyable t)
       pure (copySig t)

@@ -51,7 +51,7 @@ MojoGrimoire.Parse.overloadKind 3920820879573277029
 
 MojoGrimoire.Parse.Declared.ty 12690012221527187714
 
-MojoGrimoire.Parse.Declared.signature 6032824457257622550
+MojoGrimoire.Parse.Declared.signature 12390395722254055443
 
 MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 

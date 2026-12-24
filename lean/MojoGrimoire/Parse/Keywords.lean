@@ -119,7 +119,7 @@ def bindTo (prog : Program) (env : TyEnv) (cs : List Callee) (names : List (Opti
       (bindArgs (c.params.map (·.2)) names).toOption.map (c, ·)
     let self := fun (c : Callee) => receiver.toList.filterMap fun r =>
       (c.cand.fd.params.find? (·.conv != .out)).map (·, r)
-    let given := binding.map fun (c, filled) => (c.cand, packRank c.size, c.brackets, self c ++
+    let given := binding.map fun (c, filled) => (c.cand, { xs := c.size, keywords := c.keywords }, c.brackets, self c ++
       (c.params.zip filled).filterMap fun ((prm, f), i) => match i with
         | some i => (known.get[i]?).map fun a => (prm, { a with inMemory := c.generic.contains f.name })
         | none => some (prm, defaultArg prm))
@@ -174,7 +174,8 @@ def bindValueCall (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) :
       let (f, vs) := boundTo prog env "" (formals.zip filled) values
       if (calleeTurns f).1.isEmpty then .callValue t c vs else .callValue t c args
     | .error why => .call (misboundCallee why) (c :: values)
-  | _ => .callValue .unknown c args
+  | some _ => .callValue .unknown c values
+  | none => .callValue .unknown c args
 
 /-- The construction `S(copy=e)` or `S(move=e)` of a value of the struct
 `sd` from another: the copy or the transfer of the place `e` (#1594). -/
@@ -247,6 +248,31 @@ def bindMethod (prog : Program) (env : TyEnv) (p : Place) (m : Name) (args : Lis
           fun (g, vs) => .method p g vs)
     | none => .method p m values
 
+/-- The call `c(args)` of a value of a struct with a `__call__`, whose own calls are
+bound: that of the method with `c` as its receiver, if a name or a default value binds
+its arguments. Any other call of a value is as `bindValueCall` gives it. -/
+def bindCalled (prog : Program) (env : TyEnv) (c : Expr) (args : List Expr) : Expr :=
+  let t? := (inferExpr prog env .unknown c).2
+  match t?, declaredMethod prog t? "__call__" with
+  | some t@(.struct s), some (_, fd) =>
+    let receiver : Name := "$called"
+    match bindMethod prog (env.push receiver t) (.var receiver) "__call__" args with
+    | .method _ "__call__" vs =>
+      let formals := (formalParams prog (s ++ ".__call__") fd.params).drop 1
+      if !bindsValue formals vs.length then .callValue .unknown c vs else
+      match bindArgs (formals.map (·.2)) (vs.map fun _ => none) with
+      | .ok filled =>
+        let (g, vs) := boundTo prog env "__call__" (formals.zip filled) vs
+        let (ts, g) := calleeTurns g
+        .call (boundCallee (turnedCallee (turnsAfter 1 ts) (methodCallee s g))) (c :: vs)
+      | .error _ => .callValue .unknown c vs
+    | .method _ m vs => .call (match boundName? m with
+      | some g => boundCallee (methodCallee s g)
+      | none => if m.startsWith "$" then m else methodCallee s m) (c :: vs)
+    | .call g (_ :: vs) => .call g (c :: vs)
+    | _ => .callValue .unknown c args
+  | _, _ => bindValueCall prog env c args
+
 /-- The call of `f` with the arguments `args`, whose own calls are bound. A
 callee that nothing declares takes the values alone, and the checker
 reports it. A function of the standard library keeps the keywords, which
@@ -272,7 +298,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
   | some (.fn ps _ _) => single (valueFormals ps)
   | some t => match declaredMethod prog (some t) "__call__" with
     | some (s, fd) =>
-      if fd.params.any (isPack ·.name) then bindMethod prog env (.var f) "__call__" args else
+      if fd.params.any (isPack ·.name) || ((prog.markers.lookup (s ++ ".__call__")).bind (·.keywords)).isSome then bindMethod prog env (.var f) "__call__" args else
         single ((formalParams prog (s ++ ".__call__") fd.params).drop 1)
     | none => .call f values
   | none =>
@@ -292,6 +318,7 @@ def bindCall (prog : Program) (env : TyEnv) (f : Name) (args : List Expr) : Expr
       if cs.isEmpty then
         if !builtinName prog f && !(importedFunctions.contains f && prog.imported.contains f) then .call f values else
         if plain then (env.templateWriter f args).getD (.call f args) else
+        if f == "print" && names.contains (some keywordsMark) then .call (misboundCallee .extra) values else
         if f == "print" && names.contains (some "file") then (printToFile prog env names values).getD (.call f args) else
           ((bindText f names values <|> env.library? prog (libraryFunction f) f names values).elim
             (.call f args) fun (g, vs) => (env.templateWriter g vs).getD (.call g vs))

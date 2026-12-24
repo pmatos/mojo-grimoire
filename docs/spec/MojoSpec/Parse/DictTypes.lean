@@ -23,6 +23,11 @@ implicitly. The types of its pairs and of what its methods give are declared
 with it.
 :::
 
+:::readable MojoGrimoire.Parse.keywordDictMethods MojoGrimoire.Parse.keywordDictDecl
+*Definition: the declaration of `StringDict[V]`.* It has the members of `Dict[String, V]` that
+the section above gives to it, and its own way to hash a key.
+:::
+
 :::readable MojoGrimoire.Parse.setDecl MojoGrimoire.Parse.setLiteralDecl
 *Definition: the declaration of `Set[T]`.* It has the members that the
 section above gives to every set, and those that take another set only when
@@ -44,7 +49,6 @@ of $`x` count.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.keyTy 14265593682279689883
 
 MojoGrimoire.Parse.entryDecl 18277633850210968665
@@ -68,4 +72,8 @@ MojoGrimoire.Parse.countedDecl 7864122418494775641
 MojoGrimoire.Parse.counterDecl 15823164116906290487
 
 MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
+
+MojoGrimoire.Parse.keywordDictMethods 15535415926924062819
+
+MojoGrimoire.Parse.keywordDictDecl 4500465634992578831
 ```

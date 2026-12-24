@@ -18,10 +18,27 @@ def packName (x : Name) : Name := "*" ++ x
 
 /-- The name that the parameter `x` was written with, if it takes any number of
 arguments (`packName`). -/
-def packOf? (x : Name) : Option Name := if x.startsWith "*" then some (x.drop 1).toString else none
+def packOf? (x : Name) : Option Name :=
+  if x.startsWith "*" && !x.startsWith "**" then some (x.drop 1).toString else none
+
+/-- The start of the name of the parameter `**k`, and the name of the argument
+`**e` of a call. -/
+def keywordsMark : Name := "**"
+
+/-- The name that the parameter `x` was written with, if it takes the arguments
+given by a name that no other parameter has, `var **x: X`. -/
+def keywordsOf? (x : Name) : Option Name :=
+  if x.startsWith keywordsMark then some (x.drop 2).toString else none
 
 /-- The name of the parameter `x` in the body of its function. -/
-def bareName (x : Name) : Name := (packOf? x).getD x
+def bareName (x : Name) : Name := ((packOf? x).orElse fun _ => keywordsOf? x).getD x
+
+/-- The name of the copy of the function `f` for calls that give its `**k` the
+arguments named `keys`. -/
+def keywordsCopy (f : Name) (keys : List Name) : Name := f ++ keywordsMark ++ ",".intercalate keys
+
+/-- The parameter of such a copy that takes the argument named `key`. -/
+def keywordSlot (k key : Name) : Name := k ++ "=" ++ key
 
 /-- The name of the copy of the function `f` that takes `n` arguments for its
 `*xs`, or, where `f` is `xs`, of the parameter that takes the one at `n`. -/
@@ -29,7 +46,7 @@ def packCopy (f : Name) (n : Nat) : Name := f ++ "*" ++ toString n
 
 /-- Whether the parameter `x` of a copy stands for one of the arguments of `*xs`
 (`packCopy`). Such a one is destroyed whatever its type. -/
-def standsForPack (x : Name) : Bool := x.contains '*'
+def standsForPack (x : Name) : Bool := x.contains '*' && (keywordsOf? x).isNone
 
 /-- The parameters `ps`, whose names `name` gives, of the copy of a function, with
 those that stand for `*xs` before the others but the receiver: a call converts
@@ -47,7 +64,7 @@ def packWritten {α : Type} (name : α → Name) (i : Nat) (ps : List α) : List
 
 /-- Whether the parameter `x` is `*xs`, or stands for it in the copy for one
 argument, which keeps the name of the function. -/
-def isPack (x : Name) : Bool := x.startsWith "*" || x.endsWith "*0"
+def isPack (x : Name) : Bool := (packOf? x).isSome || x.endsWith "*0"
 
 /-- The type of the parameter `*a: *Ts`, whose arguments have the types that `*Ts`
 stands for, one each. -/

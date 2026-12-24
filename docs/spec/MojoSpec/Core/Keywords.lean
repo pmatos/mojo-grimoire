@@ -26,7 +26,8 @@ name.
 `*`. Every parameter after `*` takes an argument by its name alone. With them
 stand the facts of a declaration that has parameters in brackets, for the choice
 among overloads: their number, which parameters have the type that one of them
-gives, and how many arguments stand for `*a: *Ts`.
+gives, how many arguments stand for `*a: *Ts`, and the type of the values that `**k`
+takes.
 :::
 
 :::readable MojoGrimoire.Core.keywordPrefix MojoGrimoire.Core.keywordArg MojoGrimoire.Core.keywordName? MojoGrimoire.Core.splitKeyword
@@ -64,7 +65,7 @@ the call names, after the others, and with their names.
 :::
 
 ```pins
-MojoGrimoire.Core.Markers 1134883301373573409
+MojoGrimoire.Core.Markers 1156028465151055
 
 MojoGrimoire.Core.Markers.keywordOnly 15329264047479022142
 

@@ -46,9 +46,14 @@ def notInCall : Name := "$notin"
 literal. -/
 def literalMethod : Name := "$literal"
 
+/-- Whether `t` is the type of a function's `**k`, `StringDict[X]` (#1917). -/
+def isKeywordDictTy : Ty → Bool
+  | .struct s => s.startsWith "StringDict[" && s.endsWith "]"
+  | _ => false
+
 /-- Whether `t` is a type of dictionaries. -/
 def isDictTy : Ty → Bool
-  | .struct s => s.startsWith "Dict[" && s.endsWith "]"
+  | .struct s => s.startsWith "Dict[" && s.endsWith "]" || isKeywordDictTy (.struct s)
   | _ => false
 
 /-- Whether `t` is a type of counters, which are dictionaries to `Int` with

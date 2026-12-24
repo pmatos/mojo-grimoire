@@ -35,7 +35,6 @@ variable.
 :::
 
 ```pins
-
 MojoGrimoire.Comptime.valueText 8498185033785839905
 
 MojoGrimoire.Comptime.printedName 13469802899791905555
@@ -44,7 +43,7 @@ MojoGrimoire.Comptime.libraryTypeText 13524512528593891099
 
 MojoGrimoire.Comptime.writesNoName 469397283117725036
 
-MojoGrimoire.Comptime.withLibraryTypes 14993769590102050849
+MojoGrimoire.Comptime.withLibraryTypes 15766580019170066824
 
 MojoGrimoire.Comptime.meetsBound 16541443976790885697
 ```

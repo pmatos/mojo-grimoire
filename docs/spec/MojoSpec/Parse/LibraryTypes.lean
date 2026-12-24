@@ -26,8 +26,9 @@ of. It converts to no other type, and can be neither printed nor tested.
 :::
 
 ```pins
-MojoGrimoire.Parse.libraryDecl 7449116799854626332
+MojoGrimoire.Parse.libraryDecl 10369504296670957040
 
-MojoGrimoire.Parse.libraryParts 11989241106086003852
+MojoGrimoire.Parse.libraryParts 16363178832480416213
+
 MojoGrimoire.Parse.neverDecl 1127061108502249636
 ```

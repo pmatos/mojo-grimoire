@@ -75,6 +75,12 @@ the bytes with the first one lowest:
 The two parts overlap where the string is shorter than both together.
 :::
 
+:::readable MojoGrimoire.Core.Hasher.ofKeyword
+*Names of arguments.* A `StringDict` finds its keys by another hash, FNV-1a: it starts at
+14695981039346656037, and for each byte of UTF-8 takes the exclusive or with it and then
+multiplies by 1099511628211.
+:::
+
 :::readable MojoGrimoire.Core.Hasher.elements
 *Sets.* A set gives one word, the exclusive or of the hashes of its
 elements, each made by a hasher of its own. So the order of the elements
@@ -82,7 +88,6 @@ does not matter. An empty set gives the word 0.
 :::
 
 ```pins
-
 MojoGrimoire.Core.foldedProduct 7874138447592382636
 
 MojoGrimoire.Core.rotatedLeft 18158015137778241840
@@ -116,4 +121,6 @@ MojoGrimoire.Core.Hasher.bytesAt 14339661764892684132
 MojoGrimoire.Core.Hasher.text 10207887505103268945
 
 MojoGrimoire.Core.Hasher.elements 17687437127020029001
+
+MojoGrimoire.Core.Hasher.ofKeyword 17824334752328297060
 ```

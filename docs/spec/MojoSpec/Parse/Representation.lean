@@ -29,7 +29,7 @@ of the file `main.mojo`.
 `Set[T, Hasher=H]`, where `H` is the name of the function that hashes the keys.
 Inside the name of another type they are `Dict[K, V, H]` and `Set[T, H]`, where
 `H` also says the module that declares it. Two types deep or more, so do `Dict` and
-`Set` themselves.
+`Set` themselves. The dictionary of a `**k` is `StringDict[V]`, with its module at that depth.
 :::
 
 :::readable MojoGrimoire.Parse.reprVectorSource MojoGrimoire.Parse.reprPlainSource MojoGrimoire.Parse.reprStaticSource MojoGrimoire.Parse.reprErrorSource MojoGrimoire.Parse.reprListSource MojoGrimoire.Parse.reprOptionalSource MojoGrimoire.Parse.reprVariantSource MojoGrimoire.Parse.reprPartsSource MojoGrimoire.Parse.reprTableSource MojoGrimoire.Parse.reprOwnSource
@@ -83,7 +83,7 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 :::
 
 ```pins
-MojoGrimoire.Parse.structText 11160709093259507934
+MojoGrimoire.Parse.structText 5871038727644622580
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -99,7 +99,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 10503465541184759689
+MojoGrimoire.Parse.reprSource 2263547657714822312
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -114,9 +114,14 @@ MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 MojoGrimoire.Parse.packHead 15315667468061630206
 
 MojoGrimoire.Parse.reprCasesSource 2464382716465288174
+
 MojoGrimoire.Parse.hashBuilderText 16462957466411959587
+
 MojoGrimoire.Parse.tableText 11849677309812516536
+
 MojoGrimoire.Parse.reprTableSource 16632246050062268892
+
 MojoGrimoire.Parse.reprVariantSource 8962372369459232483
+
 MojoGrimoire.Parse.reprCounterSource 5901452408632408615
 ```
