@@ -42,8 +42,8 @@ parameter, whether `5` is an `X` is asked only of a call that leaves `a` out.
 *Rule: structs and methods that are reached.* A struct is reached when
 reached code names its type with all its parameters known. Its destructor, its
 initializers and the methods that the language calls by an operator, or that a
-trait promises, come with it; any other method is reached when something calls
-it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
+trait promises, come with it, and so do the cases of an `enum` or a `union`; any
+other method is reached when something calls it. The struct writes itself under the name that says its parameters. So a method of `P[n]` that gives a `P[n + 1]` does no harm until it is
 called.
 :::
 
@@ -78,7 +78,7 @@ MojoGrimoire.Comptime.installMethod 4433525380204262610
 
 MojoGrimoire.Comptime.callMethod 2245902677910792094
 
-MojoGrimoire.Comptime.requestStruct 1085240999857384754
+MojoGrimoire.Comptime.requestStruct 10365835643235537035
 
 MojoGrimoire.Comptime.requestMethod 3751971237169762981
 
@@ -90,7 +90,7 @@ MojoGrimoire.Comptime.mayCall 2684821139519972312
 
 MojoGrimoire.Comptime.Slot.mayRun 3863575423728255131
 
-MojoGrimoire.Comptime.drainFor 1959489068271116203
+MojoGrimoire.Comptime.drainFor 13548279519738447845
 
 MojoGrimoire.Comptime.defaultValue 11903944133940832853
 

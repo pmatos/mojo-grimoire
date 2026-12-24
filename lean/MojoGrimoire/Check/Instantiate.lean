@@ -260,9 +260,10 @@ def instStmt (prog : Program) (fd : FunDecl) : Stmt → CheckM InstExits
       let no ← instBlock prog fd b
       endScope prog before.vars.length
       return no
+    let cases := c == casesHead
     let guard := guardedHead c
     let catches := c == .call "$try" []
-    let test ← if guard then pure none else instCond prog fd c
+    let test ← if guard || cases then pure none else instCond prog fd c
     let before ← get
     let optional := catches && leavingBody a
     if catches then modify fun s => { s with raises := true }

@@ -185,7 +185,8 @@ decorators of each declaration that Mojo's syntax does not keep with it, under i
 name, or `S.m` for a method, and the functions of the standard library that
 it imports. A program with code of compile time also has the
 signature in brackets of each declaration whose parameters there are more than
-bounded types, and its constants, which run no code of their own. It runs by
+bounded types, and its constants, which run no code of their own. A program
+says which of its structs stand for an `enum` or a `union`, with their cases. It runs by
 calling the function $`\mathsf{main}`. Two programs are equal when all of these
 are. A program may also carry tables of its names, which say nothing more, and
 all tables are equal.

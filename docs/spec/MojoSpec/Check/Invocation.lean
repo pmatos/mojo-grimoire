@@ -133,7 +133,7 @@ MojoGrimoire.Check.checkLayout 15620758898923091229
 
 MojoGrimoire.Check.finishText 6851062190722572689
 
-MojoGrimoire.Check.textFit 12782033979770992851
+MojoGrimoire.Check.textFit 12106243445648178871
 
 MojoGrimoire.Check.checkTextPosition 16105608507232970966
 ```
