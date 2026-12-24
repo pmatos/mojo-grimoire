@@ -26,6 +26,12 @@ gives. A statement that prints calls `print`. A name that stands
 for a value is told apart from one that is called.
 :::
 
+:::readable MojoGrimoire.Parse.methodValueMark MojoGrimoire.Parse.destructorName
+*Definition: methods among these names.* A method that stands as a function value has a
+name that no program can write. The destructor of a struct is `__deinit__`, and naming it
+as a member, as in `x^.__deinit__()`, counts as a call of it.
+:::
+
 ```pins
 MojoGrimoire.Parse.Place.callNames 7887177171513562703
 
@@ -42,4 +48,8 @@ MojoGrimoire.Parse.Ty.structNames 3902472229289980742
 MojoGrimoire.Parse.FnParams.structNames 17090262890851030719
 
 MojoGrimoire.Parse.namedValue 6364224630858686277
+
+MojoGrimoire.Parse.methodValueMark 12260118351819403827
+
+MojoGrimoire.Parse.destructorName 1184053550795589864
 ```
