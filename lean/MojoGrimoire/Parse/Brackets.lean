@@ -107,7 +107,8 @@ def bracketArgs (value : P Expr) (type : P Ty) : Nat → P (List BracketArg)
 
 /-- The generic types of the library that a file names only once it imports
 them. -/
-def importedGenerics : List Name := ["Set", "DictEntry", "Variant", "StaticTuple", "IndexList"]
+def importedGenerics : List Name := ["Set", "DictEntry", "Variant", "StaticTuple", "IndexList", "Counter", "CountTuple", "Deque",
+  "LinkedList", "BinaryHeap", "BitSet"]
 
 /-- What the name `s` before brackets begins the text of. In a file that does
 not import it, `DictEntry[K, V]` is the type named `DictEntry [K, V]`, which

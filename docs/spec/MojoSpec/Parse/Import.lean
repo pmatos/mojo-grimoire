@@ -21,7 +21,9 @@ $$`\begin{array}{lcl}
 
 An import stands among the declarations of a file. It may name `Hasher`,
 `Hashable` and `hash` of the module `std.hash`, `Dict`, `List`, `Optional` and `Set` of
-`std.collections`, and `DictEntry` of `std.collections.dict`. `Variant`,
+`std.collections`, and `DictEntry` of `std.collections.dict`. `BinaryHeap`, `BitSet`, `Counter`,
+`Deque` and `LinkedList` come from `std.collections` too, `Counter` with `CountTuple` also from its module `counter`,
+and `Deque` from `deque`. `Variant`,
 `StaticTuple`, `IndexList` and `Index` come from `std.utils`, or from its modules
 `variant`, `static_tuple` and `index`.
 `std.hash.hash`, `std.hash.hasher`, `std.collections.dict`, `std.collections.set` and

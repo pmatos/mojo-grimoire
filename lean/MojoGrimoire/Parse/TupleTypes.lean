@@ -36,6 +36,11 @@ def elementTy (prog : Program) : Ty → Bool
   | t@(.fn ..) => (appliedGeneric? (match t with | .fn _ r _ => r | t => t)).isNone && validTy prog t
   | _ => false
 
+/-- Whether values of the type `t` are ordered by `<`. -/
+def ordered (prog : Program) : Ty → Bool
+  | .noneType => false
+  | t => conformsTo prog t "Comparable"
+
 /-- Whether `t` is a type such as one of tuples that `declareTuple` has not
 declared yet. -/
 def undeclaredIn (prog : Program) (t : Ty) : Bool :=
@@ -65,8 +70,12 @@ def Ty.withTuples (prog : Program) : Ty → Ty
       | none => .fn ps r effect
     else if let (some "IndexList", [n]) := (appliedGeneric? r, ps.types) then
       (typeNumber? n).elim (.fn ps r effect) fun k => .struct (indexListName k)
+    else if let (some "BitSet", [n]) := (appliedGeneric? r, ps.types) then
+      (typeNumber? n).elim (.fn ps r effect) fun k => .struct (appliedName "BitSet" [toString k])
     else if let some g := (appliedGeneric? r).filter fun g => libraryTakes g ps.types.length && ps.types.all (elementTy prog) then
-      if ["Dict", "DictEntry", "Set"].contains g && !(ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
+      if ["Dict", "DictEntry", "Set", "Counter"].contains g && !(ps.types.head?.any fun k => undeclaredIn prog k || keyTy prog k) then hiddenTy "$indexType"
+      else if g == "BinaryHeap" && !(ps.types.head?.any fun k => undeclaredIn prog k || ordered prog k && copyingOf prog k != .none) then
+        hiddenTy "$indexType"
       else .struct (appliedName g (ps.types.map Print.tyText))
     else .fn ps (Ty.withTuples prog r) effect
   | t => t
@@ -137,11 +146,6 @@ def tupleWriter (s : Name) (n : Nat) : FunDecl :=
   let parts := parts ++ [.str (if n == 0 then "()" else if n == 1 then ",)" else ")")]
   ⟨"write_to", [⟨.read, "self", .struct s⟩, ⟨.mutable, "w", .string⟩], .noneType,
     [.expr (.method (.var "w") "write" parts)], none, false⟩
-
-/-- Whether values of the type `t` are ordered by `<`. -/
-def ordered (prog : Program) : Ty → Bool
-  | .noneType => false
-  | t => conformsTo prog t "Comparable"
 
 /-- The struct of the tuples named `s`, whose elements have the types
 `ts`. -/

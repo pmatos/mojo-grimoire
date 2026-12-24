@@ -21,6 +21,11 @@ be unrecognized.
   an assignment to a part of an element, `t[0].x = 1`, an `element_type`, and
   the hash. `StaticTuple[T, n]()` for an element that is no number and no `Bool`
   ([#2060](https://github.com/pmatos/mojo-grimoire/issues/2060)).
+- Of a deque and a linked list the method `deinit_with`. A reference to an element of a linked list or
+  of a heap stays usable after the collection has changed, which is an error in Mojo. `Counter(xs)` of an array.
+  Of `BitSet` the method `test_range`, the constructor from a vector, `truncate_set_bits`, and
+  a size below 0
+  ([#2061](https://github.com/pmatos/mojo-grimoire/issues/2061)).
 - The methods `reverse` and `concat` of a tuple
   ([#1332](https://github.com/pmatos/mojo-grimoire/issues/1332)).
 - The methods `map` and `copied` of an optional value, and a `for` loop

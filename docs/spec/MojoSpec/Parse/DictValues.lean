@@ -19,6 +19,10 @@ cannot be that of a key, and one that cannot be copied leave the literal
 without a type, which is `noMatchingInit`.
 :::
 
+:::readable MojoGrimoire.Parse.counterKey?
+*Definition: the keys of a counter.* They have the type that the first field of its pairs has.
+:::
+
 :::readable MojoGrimoire.Parse.setType? MojoGrimoire.Parse.setValue MojoGrimoire.Parse.setCreation MojoGrimoire.Parse.setOfType?
 *Rule: making a set.* A set is made of values of the type of its elements,
 which must be copied. `Set[T](xs)` of one list or array holds the elements of

@@ -1,6 +1,7 @@
 import MojoGrimoire.Check.Printable
 import MojoGrimoire.Check.StructResolution
 import MojoGrimoire.Core.Dict
+import MojoGrimoire.Parse.CounterSource
 import MojoGrimoire.Parse.DictSource
 import MojoGrimoire.Parse.SetSource
 import MojoGrimoire.Parse.HashTypes
@@ -60,6 +61,39 @@ def dictDecl (prog : Program) (s : Name) (k v : Ty) : Option StructDecl := do
     copying := if copies then .explicit else .none
     conformances := ["Movable", "Deinitable", "Sized", "Boolable", "Defaultable"] ++
       (if equal then ["Equatable"] else []) ++ (if writes then ["Writable"] else []) }
+
+/-- The name of the type of a key of the type `k` or its count. -/
+def heldCountName (k : Ty) : Name := appliedName "Variant" [Print.tyText k, "Int"]
+
+/-- The types that the declaration of a counter of keys of the type `k` names. -/
+def counterParts (k : Ty) : List Name := appliedName "CountTuple" [Print.tyText k] :: dictParts k .int
+
+/-- The struct of a key of the type `k` with its count, named `s`. -/
+def countedDecl (prog : Program) (s : Name) (k : Ty) : Option StructDecl := do
+  let sd ← fromSource [("K", k), ("Counted", .struct s), ("Held", .struct (heldCountName k))] [] countedSource
+  pure { sd with copying := if copyingOf prog k != .none then .explicit else .none
+                 conformances := ["Movable", "Deinitable"] }
+
+/-- The struct of the counters of keys of the type `k`, named `s`: that of the
+dictionaries to `Int`, whose methods those of a counter replace. The keys
+can always be copied. -/
+def counterDecl (prog : Program) (s : Name) (k : Ty) : Option StructDecl := do
+  guard (copyingOf prog k != .none)
+  let dict ← dictDecl prog s k .int
+  let σ := [("K", k), ("Pairs", .struct s), ("Entry", .struct (appliedName "DictEntry" [Print.tyText k, "Int"])), ("Counted", .struct (appliedName "CountTuple" [Print.tyText k])),
+    ("Maybe", .struct (optionalName "Int"))]
+  let read := fromSource σ [("KEY", errorTyText k)]
+  let own ← joined ((read counterSource).toList ++ (if printable prog k then (read writtenCounterSource).toList else []))
+  let kept := dict.methods.filter fun fd => !own.methods.any (·.name == fd.name)
+  pure { dict with methods := kept ++ own.methods, statics := dict.statics ++ own.statics }
+
+/-- The struct, named `s`, whose static method makes the counter of `n` keys
+of the type `k`, which it copies. -/
+def counterLiteralDecl (s : Name) (k : Ty) (n : Nat) : Option StructDecl :=
+  let names := (List.range n).map fun i => s!"e{i}"
+  fromSource [("K", k), ("Pairs", .struct (appliedName "Counter" [Print.tyText k])), ("Literal", .struct s)]
+    [("PARAMETERS", ", ".intercalate (names.map (· ++ ": K"))),
+     ("BODY", String.join (names.map fun x => s!"        result._raise({x}, 1)\n"))] counterLiteralSource
 
 /-- The struct of the sets of elements of the type `t`, named `s`. -/
 def setDecl (prog : Program) (s : Name) (t : Ty) : Option StructDecl := do

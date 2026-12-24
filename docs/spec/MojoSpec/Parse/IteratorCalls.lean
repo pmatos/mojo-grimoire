@@ -25,6 +25,11 @@ three lists, `zip(a, b^, c^)` is `ambiguousCall`, and with four
 is `implicitCopy` when its type cannot be copied so.
 :::
 
+:::readable MojoGrimoire.Parse.walkedEntries
+*Rule: a deque or a linked list.* An iterator function other than `reversed` walks the elements of a deque or a linked list as
+it walks those of a list.
+:::
+
 :::readable MojoGrimoire.Parse.TyEnv.iteratorCall
 *Rule: the arguments.*
 

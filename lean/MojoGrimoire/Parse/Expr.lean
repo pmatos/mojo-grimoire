@@ -319,6 +319,14 @@ def primary (fuel : Nat) : P Term :=
         let _ ← next
         expectSym "("
         return .expr (.call (noMatchName x) ((← argList n).map (splitKeyword · |>.2)))
+      if x == "Counter" && (← appliesHere x) && (← peek2) == some (.sym "(") then
+        let _ ← next
+        expectSym "("
+        return .expr (.call counterCall (← exprList n ")"))
+      if (x == "Deque" || x == "LinkedList") && (← appliesHere x) && (← peek2) == some (.sym "(") then
+        let _ ← next
+        expectSym "("
+        return .expr (← collectionValue x none (← argList n))
       if x == "Index" && (← get).imports.contains x && !(← get).locals.contains x && (← peek2) == some (.sym "(") then
         let _ ← next
         expectSym "("
@@ -327,10 +335,11 @@ def primary (fuel : Nat) : P Term :=
       if (← appliesHere x) && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t ← annotation n
         if ← atVariantType then return .expr (typeValue t)
-        if (x == "StaticTuple" || x == "IndexList") && (← atSym ".") then return .place (.var (Print.tyText t))
+        if memberTypes.contains x && (← atSym ".") then return .place (.var (Print.tyText t))
         expectSym "("
         if x == "StaticTuple" || x == "IndexList" then return .expr (.list t (← staticValues (← argList n)))
         if x == "Variant" then return .expr (.list t (← variantValues (← argList n)))
+        if collectionNames.contains x then return .expr (← collectionValue x t (← argList n))
         return .expr (.list t (← exprList n ")"))
       if (Check.pointerNames.lookup x).isSome && (← peek2) == some (.sym "[") && !(← get).locals.contains x then
         let t := pointerApplied (← annotation n)

@@ -46,6 +46,12 @@ of the file `main.mojo`.
   `write_to` of its own.
 :::
 
+:::readable MojoGrimoire.Parse.reprCounterSource
+*Rule: `repr` of the other collections.* `repr` of a counter is the name of its type, then in parentheses its pairs
+in braces, the greatest count first. A deque and a linked list are represented as a list is, and a `BitSet[n]` by the text that
+`print` writes, in parentheses after the name.
+:::
+
 :::readable MojoGrimoire.Parse.reprSource MojoGrimoire.Parse.reprDecl MojoGrimoire.Parse.representable MojoGrimoire.Parse.unnamedRepr
 *Definition: the declarations of `repr`.* A program declares `repr` once for
 each type of a value that it calls it with, and for the types of the parts of

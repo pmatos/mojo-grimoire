@@ -5,7 +5,7 @@ import MojoSpecSite.ReadableElab
 open Verso.Genre Manual
 open MojoSpecSite
 
-#doc (Manual) "Loops over dictionaries and sets" =>
+#doc (Manual) "Loops over dictionaries, sets and deques" =>
 
 :::moduleDocs
 :::
@@ -15,7 +15,9 @@ open MojoSpecSite
 keys, one over `d.values()` the values, and one over `d.items()` the pairs,
 whose parts are `key` and `value`. `reversed` of any of them goes backwards.
 `d.take_items()` moves the pairs out of $`d`. A loop over a set visits its
-elements, and does not go backwards.
+elements, and does not go backwards. A loop over a counter visits what one over a dictionary does.
+One over a deque or a linked list visits the elements in order, and backwards for `reversed(d)` of a
+deque and `d.__reversed__()` of a linked list.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.borrowedDictLoop

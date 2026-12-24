@@ -31,6 +31,12 @@ and one whose elements can be written is written. It is never copied
 implicitly. A set literal of $`n` elements calls a function that takes them.
 :::
 
+:::readable MojoGrimoire.Parse.heldCountName MojoGrimoire.Parse.counterParts MojoGrimoire.Parse.countedDecl MojoGrimoire.Parse.counterDecl MojoGrimoire.Parse.counterLiteralDecl
+*Definition: the declaration of `Counter[K]`.* It has the members of `Dict[K, Int]`, except where a counter has
+its own of the same name. The keys must be copied. `CountTuple[K]`, a key with its count, is declared with
+it. A counter of $`n` keys given one by one calls a function that takes them.
+:::
+
 :::readable MojoGrimoire.Parse.containsDecl
 *Definition: a search.* `x in xs` on a list, an array or a tuple calls a
 function that compares $`x` with the elements. Of a tuple, those of the type

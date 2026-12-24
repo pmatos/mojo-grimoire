@@ -17,7 +17,9 @@ destroy the other.
 :::
 
 :::readable MojoGrimoire.Parse.dictSource
-*Rule: what every dictionary has.*
+*Rule: what every dictionary has.* A key and its value move into a pair, and the pair into the
+dictionary. A pair that is taken out moves once. When the
+table is built anew, every pair in it moves twice, in the order of the places.
 
 - `d[k] = v` stores a pair. Where $`k` is a key already, the new key and
   value replace the old ones, and otherwise the pair goes to the slot that

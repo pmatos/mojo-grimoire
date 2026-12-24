@@ -31,7 +31,8 @@ type may have members after its brackets, as in `Box[Int].T`.
 
 :::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
 *Rule: types that need an import.* `Set[K]` is a type of sets,
-`Variant[A, B]` one of variants, `StaticTuple[T, 3]` and `IndexList[3]` one of static tuples, and
+`Variant[A, B]` one of variants, `StaticTuple[T, 3]` and `IndexList[3]` one of static tuples,
+`Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and `BitSet[n]` are collections, and
 `DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
 imports the name. In any other file it is a type of that name that the
 program declares, or none, although the program may have such values. The

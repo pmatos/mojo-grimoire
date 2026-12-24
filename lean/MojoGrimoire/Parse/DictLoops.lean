@@ -1,8 +1,8 @@
-import MojoGrimoire.Parse.DictValues
+import MojoGrimoire.Parse.Deques
 import MojoGrimoire.Parse.Loops
 
 /-!
-Loops over dictionaries and sets (#1770).
+Loops over dictionaries and sets (#1770), and over deques and linked lists (#2061).
 
 A loop visits the pairs in the order in which their keys were first stored,
 or backwards for `reversed`. Over a place it borrows the collection, and
@@ -62,7 +62,10 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
   if let some u := setType? prog t then
     guard (part == .keys)
     return (u, none)
-  let (k, v) ← dictTypes? prog t
+  if let some u := sequenceType? prog t then
+    guard (part == .keys)
+    return (u, none)
+  let (k, v) ← dictTypes? prog t <|> (counterKey? prog t).map (·, .int)
   let .list entry ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
   pure (match part with
     | .keys => (k, some "key")
@@ -71,9 +74,9 @@ def visited? (prog : Program) (t : Ty) (part : DictPart) : Option (Ty × Option 
 
 /-- The loop over the borrowed collection `p` of the type `t`, which visits
 `elem`, the field `field` of each pair. Each round finds the next element by
-its position. -/
+its position, among those that the table orders if the collection is `tabled`. -/
 def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place) (elem : Ty)
-    (field : Option Name) (back : Bool) (b : LoopBinding) : ForLoop :=
+    (field : Option Name) (back tabled : Bool) (b : LoopBinding) : ForLoop :=
   let cursor := "$cursor" ++ toString env.vars.length
   let entries := Place.field p entriesField
   let n := Expr.call "len" [.place entries]
@@ -82,7 +85,8 @@ def TyEnv.borrowedDictLoop (env : TyEnv) (prog : Program) (x : Name) (p : Place)
     else ([n], RangeForm.zero)
   let range := (RangeType.mk form .int).ty
   let outer := env.push cursor range
-  let position := Expr.call "$tableAt" [.place (.field p tableField), .call rangeNext [.place (.var cursor)]]
+  let next := Expr.call rangeNext [.place (.var cursor)]
+  let position := if tabled then .call "$tableAt" [.place (.field p tableField), next] else next
   let entry := Place.index entries position
   let place := match field with
     | some f => Place.field entry f
@@ -148,13 +152,17 @@ expression. A collection whose elements cannot be copied can only be moved
 from. -/
 def TyEnv.dictLoop? (env : TyEnv) (prog : Program) (infer : Expr → Expr × Option Ty) (x : Name)
     (source : Expr) (b : LoopBinding) : Option ForLoop := do
+  -- A linked list goes backwards only by the name of the method.
+  let (source, reversedCall) := match source with
+    | .method p "__reversed__" [] => (Expr.call "reversed" [.place p], true)
+    | e => (e, false)
   let ⟨source, part, back, takes⟩ := dictTraversal? source
   let (source, t) := infer source
   let t ← t
   let (elem, field) ← visited? prog t part
-  guard (!back || isDictTy t)
+  guard (!back || isDictTy t || isDequeTy t || part == .keys && isSequenceTy t && reversedCall)
   let borrowed (env : TyEnv) (p : Place) : ForLoop :=
-    let loop := env.borrowedDictLoop prog x p elem field back b
+    let loop := env.borrowedDictLoop prog x p elem field back (!isSequenceTy t) b
     if copyingOf prog t == .none then { loop with setup := .discard (.method p "copy" []) :: loop.setup }
     else loop
   let name := "$items" ++ toString env.vars.length

@@ -32,12 +32,26 @@ such call, of the elements, and so is `Set(…)`.
 another, which stands for `not (a in b)`.
 :::
 
-:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
+:::readable MojoGrimoire.Core.isCounterTy MojoGrimoire.Core.counterCall MojoGrimoire.Core.isDequeTy MojoGrimoire.Core.isSequenceTy MojoGrimoire.Core.isBitSetTy MojoGrimoire.Core.dequeCall MojoGrimoire.Core.linkedListCall MojoGrimoire.Core.heldDequeCall
+*Definition: the types of the other collections.* `Counter[K]`, `Deque[T]`, `LinkedList[T]`, `BinaryHeap[T]` and
+`BitSet[n]` are types of the same kind. A counter holds what a dictionary to
+`Int` does, and each of the others a list of its elements. `Counter(…)`, `Deque(…)` and
+`LinkedList(…)` without a type are calls until the arguments have given it.
+:::
+
+:::readable MojoGrimoire.Core.sizeKeywords MojoGrimoire.Core.makerNames MojoGrimoire.Core.keywordMaker?
+*Definition: arguments that only a keyword gives.* A deque takes `capacity`, `min_capacity`,
+`maxlen` and `shrink`, and before them the list `elements`. A heap takes
+`capacity`, and `BitSet[n]` another such set, `resized_from`. Those that are left out
+have the values 64, 64, no limit, `True` and 0.
+:::
+
+:::readable MojoGrimoire.Core.copyingLookups MojoGrimoire.Core.copyingSets MojoGrimoire.Core.copyingDeques MojoGrimoire.Core.constrainedLookup MojoGrimoire.Core.constrainedMethod
 *Rule: methods that need copies.* `find`, `update`, `|`, `|=`, `==` and `!=`
 copy or compare the pairs of a dictionary. One whose keys or values cannot
 be copied does not have them, and calling one is a `violatedConstraint`, as is
 a comparison of tuples whose elements lack it, or `==` and `!=` of variants. The same holds for every method
-of a set that takes another set, even when it copies nothing.
+of a set that takes another set, even when it copies nothing, and for `peek`, `peekleft`, `+` and `*` of a deque.
 :::
 
 ```pins

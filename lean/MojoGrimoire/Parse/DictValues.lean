@@ -24,6 +24,13 @@ def dictTypes? (prog : Program) (t : Ty) : Option (Ty × Ty) := do
   let sd ← findStruct prog entry
   pure (← sd.fields.lookup "key", ← sd.fields.lookup "value")
 
+/-- The type of the keys of the counters of the type `t`, if the program
+declares it. -/
+def counterKey? (prog : Program) (t : Ty) : Option Ty := do
+  guard (isCounterTy t)
+  let .list (.struct entry) ← (findStruct prog (typeName t)).bind (·.fields.lookup entriesField) | none
+  (← findStruct prog entry).fields.lookup "key"
+
 /-- Whether the inferred values `rs` fit the types `ts` in order: each has
 that type, or becomes a value of it as an argument does. -/
 def TyEnv.fitAll (prog : Program) (env : TyEnv) (ts : List Ty) (rs : List (Expr × Option Ty)) : Bool :=

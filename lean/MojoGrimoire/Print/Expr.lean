@@ -167,6 +167,9 @@ def exprText (ctx : Nat) : Expr → String
           else if f == notInCall then " not in " else " is not ") ++ exprText r b)
     else if f == tupleCall then "(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == setCall then "{" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ "}"
+    else if f == counterCall then "Counter(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == dequeCall then "Deque(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
+    else if f == linkedListCall then "LinkedList(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == setTypeCall then "Set(" ++ exprText 0 a ++ ", " ++ exprText 0 b ++ ")"
     else if f == indicesCall then exprText 0 a ++ ", " ++ exprText 0 b
     else if f == dictCall then pairsText [exprText 0 a, exprText 0 b]
@@ -189,6 +192,11 @@ def exprText (ctx : Nat) : Expr → String
     if f == tupleCall then "(" ++ argsText args ++ (if args.length == 1 then ",)" else ")")
     else if let some x := keywordName? f then x ++ "=" ++ argsText args
     else if f == setCall then "{" ++ argsText args ++ "}"
+    else if f == counterCall then "Counter(" ++ argsText args ++ ")"
+    else if f == dequeCall then "Deque(" ++ argsText args ++ ")"
+    else if f == linkedListCall then "LinkedList(" ++ argsText args ++ ")"
+    else if let some (t, names) := keywordMaker? f then
+      t ++ "(" ++ ", ".intercalate ((names.zip (argTexts args)).map fun (x, e) => x ++ "=" ++ e) ++ ")"
     else if f == setTypeCall then "Set(" ++ argsText args ++ ")"
     else if f == indicesCall then argsText args
     else if f == dictCall then pairsText (argTexts args)

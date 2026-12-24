@@ -32,6 +32,18 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
     else if isVariantName s && depth ≥ 1 then
       some (namedInModule depth "std.utils.variant" "Variant" ++ "[<unprintable>, {}]")
+    else if isBitSetTy (.struct s) then do
+      let [n] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"BitSet[{← typeNumber? n}]"
+    else if isSequenceTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"{(genericOf? s).getD ""}[{← typeText (structText prog fuel) 1 k}]"
+    else if isCounterTy (.struct s) then do
+      let [k] ← appliedArguments prog s | none
+      guard (depth == 0)
+      pure s!"Counter[{← typeText (structText prog fuel) 1 k}]"
     else if isIndexListName s then do
       let [n] ← appliedArguments prog s | none
       let n ← typeNumber? n
@@ -142,6 +154,20 @@ def F(x: T) -> String:
     return w
 "
 
+/-- `repr` of a counter whose type is named `head`: its pairs, the greatest
+count first. -/
+def reprCounterSource (head : String) : String := s!"
+def F(x: T) -> String:
+    var ranks = x._ranked()
+    var w = String(\"{head}(\" + \"{'{'}\")
+    for i in range(len(ranks)):
+        if i != 0:
+            w.write(\", \")
+        w.write(R0(x._entries[ranks[i]].key), \": Int(\", x._entries[ranks[i]].value, \")\")
+    w.write(\"{'}'})\")
+    return w
+"
+
 /-- The text of `repr` for a value of the type `t`, and what its names stand
 for beside `F` and `T`. -/
 def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) := do
@@ -157,7 +183,10 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
     else if isOptionalName s then pure (reprOptionalSource head, parts (← appliedArguments prog s))
     else if let some ts := variantTypes? prog t then
       pure (reprVariantSource head ts.length, parts ts)
-    else if isIndexListName s then pure (s!"
+    else if isSequenceTy t then
+      pure ((reprListSource head).replace "x[" "x._entries[", parts (← appliedArguments prog s))
+    else if isCounterTy t then pure (reprCounterSource head, parts (← appliedArguments prog s))
+    else if isIndexListName s || isBitSetTy t then pure (s!"
 def F(x: T) -> String:
     return \"{head}(\" + String(x) + \")\"
 ", [])

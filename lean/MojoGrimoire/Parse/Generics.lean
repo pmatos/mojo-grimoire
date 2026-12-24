@@ -262,7 +262,7 @@ mutual
 /-- The names of the functions that the place `p` calls, and of the structs
 in the types written there. -/
 def Place.callNames : Place → List Name
-  | .var _ => []
+  | .var x => if isLibraryName x then [x] else []
   | .field p _ | .transferred p => Place.callNames p
   | .index p i => Place.callNames p ++ Expr.callNames i
   | .deref _ e => Expr.callNames e

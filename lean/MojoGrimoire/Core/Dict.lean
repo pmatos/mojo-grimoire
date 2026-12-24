@@ -51,6 +51,65 @@ def isDictTy : Ty → Bool
   | .struct s => s.startsWith "Dict[" && s.endsWith "]"
   | _ => false
 
+/-- Whether `t` is a type of counters, which are dictionaries to `Int` with
+other operators (#2061). -/
+def isCounterTy : Ty → Bool
+  | .struct s => genericOf? s == some "Counter"
+  | _ => false
+
+/-- The callee of `Counter(x, y)`, a counter whose type its arguments give. -/
+def counterCall : Name := "$Counter"
+
+/-- Whether `t` is a type of deques (#2061). -/
+def isDequeTy : Ty → Bool
+  | .struct s => genericOf? s == some "Deque"
+  | _ => false
+
+/-- Whether `t` is a type of deques or of linked lists, whose elements one list
+holds in order (#2061). -/
+def isSequenceTy : Ty → Bool
+  | .struct s => genericOf? s == some "Deque" || genericOf? s == some "LinkedList"
+  | _ => false
+
+/-- Whether `t` is a type of sets of small numbers (#2061). -/
+def isBitSetTy : Ty → Bool
+  | .struct s => genericOf? s == some "BitSet"
+  | _ => false
+
+/-- The callee of `Deque(x, y)`, a deque whose type its arguments give. -/
+def dequeCall : Name := "$Deque"
+
+/-- The callee of `LinkedList(x, y)`, a linked list whose type its arguments
+give. -/
+def linkedListCall : Name := "$LinkedList"
+
+/-- The callee of `Deque(elements=xs)`, a deque whose type a list gives. -/
+def heldDequeCall : Name := "$DequeOf"
+
+/-- The names of the arguments of a deque, a heap or a set of small numbers
+made by keywords, with the values of those that are left out. -/
+def sizeKeywords (g : Name) : List (Name × Expr) :=
+  if g == "Deque" then [("capacity", .int 64), ("min_capacity", .int 64), ("maxlen", .int (-1)), ("shrink", .bool true)]
+  else if g == "BinaryHeap" then [("capacity", .int 0)] else []
+
+/-- The names of the arguments that the static method `m` of the generic type
+`g` takes by keyword, in order, if it makes a value of them: `$sized` those of
+`sizeKeywords`, `$holding` a list before them, and `$from` the entries of a
+set of small numbers. -/
+def makerNames (g m : Name) : Option (List Name) :=
+  let sizes := (sizeKeywords g).map (·.1)
+  if m == "$sized" then some sizes else if m == "$holding" then some ("elements" :: sizes)
+  else if m == "$from" && g == "BitSet" then some ["resized_from"] else none
+
+/-- What the callee `f` makes of arguments given by keyword: the text of the
+type, and the names of the arguments in order. -/
+def keywordMaker? (f : Name) : Option (String × List Name) := do
+  if f == heldDequeCall then return ("Deque", ← makerNames "Deque" "$holding")
+  let (s, m, _) ← calleeMethod f
+  let g ← genericOf? s
+  guard (["Deque", "BinaryHeap", "BitSet"].contains g)
+  pure (s, ← makerNames g m)
+
 /-- The methods of a dictionary that copy or compare its pairs. -/
 def copyingLookups : List Name :=
   ["find", "update", "__or__", "__ior__", "__eq__", "__ne__"]
@@ -63,11 +122,16 @@ def copyingSets : List Name :=
    "__ior__", "__iand__", "__isub__", "__ixor__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__",
    "__ge__", "issubset", "issuperset", "isdisjoint"]
 
-/-- Whether the type `t` is one of dictionaries or of sets that has the
-method `m` only when what it holds can be copied. -/
+/-- The methods of a deque that copy its elements. -/
+def copyingDeques : List Name :=
+  ["peek", "peekleft", "__add__", "__iadd__", "__mul__", "__imul__"]
+
+/-- Whether the type `t` is one of dictionaries, of sets or of deques that has
+the method `m` only when what it holds can be copied. -/
 def constrainedLookup (t : Ty) (m : Name) : Bool :=
   match t with
   | .struct s => s.startsWith "Dict[" && copyingLookups.contains m || s.startsWith "Set[" && copyingSets.contains m
+    || s.startsWith "Deque[" && copyingDeques.contains m
   | _ => false
 
 /-- Whether the type `t` has the method `m` only with a constraint on what it

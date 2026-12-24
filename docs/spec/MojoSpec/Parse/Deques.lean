@@ -1,0 +1,20 @@
+import VersoManual
+import MojoGrimoire.Parse.Deques
+import MojoSpecSite.ReadableElab
+
+open Verso.Genre Manual
+open MojoSpecSite
+
+#doc (Manual) "Making deques and linked lists" =>
+
+:::moduleDocs
+:::
+
+:::readable MojoGrimoire.Parse.sequenceOf MojoGrimoire.Parse.sequenceCall?
+*Rule: the elements.* `Deque[T](a, b, …)` and `LinkedList[T](a, b, …)` move each
+value in, once it is a $`T`. Without `[T]` the first value gives the type. A value that does not convert
+leaves no matching initializer. A literal `[a, b, …]` where such a type is expected makes the same. `Deque(elements=xs)` takes a list, which gives the type too.
+:::
+
+```pins
+```

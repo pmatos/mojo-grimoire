@@ -14,6 +14,11 @@ open MojoSpecSite
 The library function `range` gives a value whose type follows its
 arguments. A local declaration of the same name takes precedence.
 
+:::readable MojoGrimoire.Parse.sequenceType? MojoGrimoire.Parse.dequeEntries
+*Rule: a subscript of a deque.* `d[i]` is a reference to an element, as for a list. A
+negative constant is an error, and another index that is out of range stops the program.
+:::
+
 :::readable MojoGrimoire.Parse.InferredPlace MojoGrimoire.Parse.TyEnv.rangeRead MojoGrimoire.Parse.InferredPlace.read (pin := MojoGrimoire.Parse.TyEnv.indexInfo) (pin := MojoGrimoire.Check.subscriptType) (pin := MojoGrimoire.Check.bindsSourceName) (pin := MojoGrimoire.Check.typeNameError) (pin := MojoGrimoire.Parse.TyEnv.collectionType)
 *Subscripts.* For a range `r`, the expression `r[i]` reads
 `r.__getitem__(i)`, even where a reference is expected. The type

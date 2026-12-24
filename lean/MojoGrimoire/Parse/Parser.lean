@@ -366,7 +366,7 @@ def ty (value : P Expr) (argument : Name → P Ty → P Ty) : Nat → P Ty
           let (t, p) ← pointerArgs kind (typeArgument <$> ty value argument fuel) fuel
           return p.getD (appliedTy "Pointer" [t])
       if ← appliesHere s then
-        if (s == "StaticTuple" || s == "IndexList") && (← atSym "[") then
+        if (s == "StaticTuple" || s == "IndexList" || s == "BitSet") && (← atSym "[") then
           -- A number of elements that is no literal is read as an expression.
           match (do let _ ← next; typeArgs value argument fuel "]").run (← get) with
           | .ok (ts, st) => if ts.getLast?.any (·.hidden.isSome) then set st; return appliedTy s ts

@@ -60,7 +60,8 @@ def matchTy (st : State) : Nat → Ty → Ty → Found → Found
       | some ("StaticTuple", [.brackets [(_, t), (_, k)]]), u => match writtenArguments "StaticTuple" u with
         | [t', k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) (matchArg st n t (.type t') f)
         | _ => f
-      | some ("IndexList", [.brackets [(_, k)]]), u => match writtenArguments "IndexList" u with
+      | some ("IndexList", [.brackets [(_, k)]]), u | some ("BitSet", [.brackets [(_, k)]]), u =>
+        match writtenArguments (if s.startsWith "BitSet" then "BitSet" else "IndexList") u with
         | [k'] => matchArg st n k (.value (st.sizeValue ((typeNumber? k').getD 0)) .int) f
         | _ => f
       | some (h, [.brackets args]), .struct i => match st.structs.lookup i with

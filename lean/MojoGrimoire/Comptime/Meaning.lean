@@ -230,7 +230,7 @@ def knownStep (r : Reader) (sc : Scope) (p : Place) : M (Option Meaning) := do
               | some k => pure k.toNat
               | none => sizeOf e
             pure (some (Meaning.type (appliedTy h [t, literalTy k]), rest))
-          | "IndexList", [(_, n)] => do
+          | "IndexList", [(_, n)] | "BitSet", [(_, n)] => do
             let .value e _ ← r.meaning { sc with static := true } .int n | reject sc (.typeMismatch .int .unknown)
             let k ← match (plainNorm e).int? with
               | some k => pure k.toNat

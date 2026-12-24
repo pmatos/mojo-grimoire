@@ -1,3 +1,4 @@
+import MojoGrimoire.Parse.Range
 import MojoGrimoire.Parse.Hashing
 import MojoGrimoire.Parse.Iterators
 import MojoGrimoire.Parse.Binary
@@ -60,6 +61,13 @@ def TyEnv.ownsIterable (prog : Program) (env : TyEnv) : Expr × Ty → Bool
   | (e, t) => match iteratorElement? prog t with
     | some (owns, _) => owns
     | none => !((rangeType? t).isSome || t matches .listIter .. || isView t || e matches .place _ || env.refResult prog e)
+
+/-- The argument `r` of an iterator function, or, for the place of a deque or a
+linked list, the list that holds its elements (#2061). -/
+def walkedEntries (prog : Program) (r : Expr × Option Ty) : Expr × Option Ty :=
+  match r.1, r.2.bind (sequenceType? prog) with
+  | .place p, some u => (.place (.field p entriesField), some (.list u))
+  | _, _ => r
 
 /-- The call of the iterator function `f`, or of `reversed`, on the inferred
 arguments `rs`, when a declaration takes them; `count` gives the number that

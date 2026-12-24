@@ -1,3 +1,4 @@
+import MojoGrimoire.Print.Type
 import MojoGrimoire.Check.PreludeAttributes
 import MojoGrimoire.Parse.Operators
 import MojoGrimoire.Parse.RefCalls
@@ -58,6 +59,35 @@ one value may be given by its name, `fill`. No initializer has another name. -/
 def staticValues (args : List Expr) : P (List Expr) := do
   let (names, values) := (args.map splitKeyword).unzip
   pure (if names.all (·.isNone) || names == [some "fill"] then values else [.call (noMatchName "StaticTuple") values])
+
+/-- The generic types that `collectionValue` makes. -/
+def collectionNames : List Name := ["Deque", "LinkedList", "BinaryHeap", "BitSet"]
+
+/-- The generic types of which a file may name a member: `Counter[Int].fromkeys`. -/
+def memberTypes : List Name := ["StaticTuple", "IndexList", "Counter"] ++ collectionNames
+
+/-- What the arguments `args` make of the type `t`, an application of the
+generic type `g` of deques, linked lists, heaps or sets of small numbers, or
+of the type of `g` that they give: a value of these elements, or one by the
+keywords of `makerNames` (#2061). The list of `elements` is no literal, whose
+type nothing would give. -/
+def collectionValue (g : Name) (t : Option Ty) (args : List Expr) : P Expr := do
+  let (names, values) := (args.map splitKeyword).unzip
+  let other := Expr.call (noMatchName g) values
+  let made (m : Name) := (t.map fun t => methodCallee (Print.tyText t) m).getD heldDequeCall
+  if names.all (·.isNone) then
+    return match t with
+      | some t => if args.isEmpty || g == "Deque" || g == "LinkedList" then .list t values else other
+      | none => if args.isEmpty then other else .call (if g == "Deque" then dequeCall else linkedListCall) values
+  let given := (names.map (·.getD "")).zip values
+  if let ("BitSet", some _, [("resized_from", .place p)]) := (g, t, given) then
+    return .call (made "$from") [.place p]
+  let sizes := sizeKeywords g
+  let elements := given.lookup "elements"
+  let known := given.all fun (x, _) => (g == "Deque" && x == "elements") || (sizes.lookup x).isSome
+  if !known || elements.any (· matches .list ..) || t.isNone && elements.isNone then return other
+  let sizes := sizes.map fun (x, e) => (given.lookup x).getD e
+  pure (elements.elim (.call (made "$sized") sizes) fun e => .call (made "$holding") (e :: sizes))
 
 /-- Whether, after the name `List`, a field of it is next that the model
 reads: a name that `List` lacks, or a member of `List` that an assignment,

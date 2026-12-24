@@ -55,7 +55,13 @@ def memberPlace (prog : Program) (p : Place) (t : Option Ty) (f : Name) : Inferr
   let owner := t <|> match p with
     | .var x => some (.struct x)
     | _ => none
+  -- The names of the fields of a key with its count are those that the library hides.
+  if (f == "_value" || f == "_count") && (t matches some (.struct _)) && t.any (fun t => genericOf? (typeName t) == some "CountTuple") then
+    ⟨.field p ("$" ++ f.drop 1), t.bind fun t => (fieldOf prog t ("$" ++ f.drop 1)).toOption, false⟩ else
   if let (some (.array _ n), "length") := (t, f) then ⟨.deref "$refItem" (.int n), some .int, false⟩ else
+  if f == "default_capacity" && owner.any isDequeTy then ⟨.deref "$refItem" (.int 64), some .int, false⟩ else
+  let numbers := owner.bind fun t => if isBitSetTy t then (((typeName t).drop "BitSet[".length).dropEnd 1).toNat? else none
+  if let (some n, "size") := (numbers, f) then ⟨.deref "$refItem" (.int n), some .int, false⟩ else
   match owner.bind (staticTuple? prog), f with
   | some (_, n), "size" => ⟨.deref "$refItem" (.int n), some .int, false⟩
   | _, _ => ⟨.field p f, t.bind (fun t => (fieldOf prog t f).toOption), false⟩
