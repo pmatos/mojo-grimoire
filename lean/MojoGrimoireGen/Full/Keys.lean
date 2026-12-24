@@ -52,6 +52,17 @@ def keyExpr : Expr → Keyed Expr
     let a ← keyExpr a
     let c ← keyExpr c
     pure (.call "$if" [c, a, ← keyExpr b])
+  -- The parser reads the element of `[e for x in xs if c]` once to find the
+  -- clauses, and again after them.
+  | .call "$comp" [.call f [x, xs, .call "$when" [c, .call "$each" [e]]]] => do
+    let _ ← keyExpr e
+    let xs ← keyExpr xs
+    let c ← keyExpr c
+    pure (.call "$comp" [.call f [x, xs, .call "$when" [c, .call "$each" [← keyExpr e]]]])
+  | .call "$comp" [.call f [x, xs, .call "$each" [e]]] => do
+    let _ ← keyExpr e
+    let xs ← keyExpr xs
+    pure (.call "$comp" [.call f [x, xs, .call "$each" [← keyExpr e]]])
   | .call "+=" [.place p, e] => do
     let p ← keyPlace p
     pure (.call "+=" [.place p, ← keyExpr e])
