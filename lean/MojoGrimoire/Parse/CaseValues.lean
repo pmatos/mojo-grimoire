@@ -36,6 +36,8 @@ def expectedCase (prog : Program) (exp : Ty) (f : Name) (args : List Expr)
   if f != caseOfExpected true && f != caseOfExpected false then none else
   some <| match exp, args with
     | .struct s, .str c :: _ =>
+      -- A type of a number stays as it is written: the model has no values of `DType` (#1813).
+      if f == caseOfExpected false && s == "DType" && (findStruct prog s).isNone then (.call f args, none) else
       let made := if f == caseOfExpected false then caseOfEnum prog exp c else do
         let sd ← findStruct prog s
         guard (sd.statics.contains c)

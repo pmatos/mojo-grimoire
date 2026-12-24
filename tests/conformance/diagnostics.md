@@ -2,11 +2,13 @@
 
 [`diagnostics.json`](diagnostics.json) maps the compiler's first error
 to a class of the model's `CheckError`. The first matching pattern wins.
-The patterns of one feature may stand in a file of their own, tried
-before it, as [`diagnostics-patterns.json`](diagnostics-patterns.json) for
-`match`, `enum` and `union` (#1810), and
-[`diagnostics-closures.json`](diagnostics-closures.json) for capture lists
-(#937).
+A topic with many messages has a file of its own, `diagnostics-TOPIC.json`, such
+as [`diagnostics-lifecycle.json`](diagnostics-lifecycle.json),
+[`diagnostics-patterns.json`](diagnostics-patterns.json) for `match`, `enum` and
+`union` (#1810), or [`diagnostics-closures.json`](diagnostics-closures.json) for
+capture lists (#937). Its patterns match
+whole messages and come before those of `diagnostics.json`, so that each file
+stays within the size budget.
 When instantiation fails, the first error includes the note naming the
 failed constraint.
 
@@ -258,6 +260,11 @@ Two other errors concern how much of a value has been initialized.
   for ancestor trait 'K'”, “ancestor trait 'K' is reached via multiple
   inheritance paths with different constraints” and “trait 'K' appears
   multiple times in the conformance list with different constraints”.
+- The messages about `not K` in a list of traits, about `@explicit_destroy`,
+  and about a field that stops a move constructor from being made are on
+  the page of [trait classes](../../docs/decisions/conformance-classes-traits.md)
+  (#2051). “value abandoned without being explicitly destroyed: …”, for a
+  value that no variable holds, is `missingExplicitDestruction` too.
 - “expected 1 arguments, but this call has 2 arguments”, of `type_of`, and
   “missing required keyword-only parameter” give `arityMismatch` (#1946,
   #1947).

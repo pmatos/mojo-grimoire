@@ -22,6 +22,8 @@ that is expected where they stand: that of a declared variable, a parameter, a
 result, or the left operand of an operator, whose right operand they are.
 Where no type is expected the program is rejected with `caseWithoutType`, and
 where the type has no such case with `unknownAttribute`.
+A type of a number that is written so, as `.uint32` where a `DType` is
+expected, is outside the model: it has no values of `DType`.
 :::
 
 ```pins
@@ -30,7 +32,7 @@ MojoGrimoire.Parse.casesOf? 7021417753564075047
 
 MojoGrimoire.Parse.caseOfEnum 6294685713929921134
 
-MojoGrimoire.Parse.expectedCase 7848241508524450517
+MojoGrimoire.Parse.expectedCase 15875137097357191217
 
 MojoGrimoire.Parse.besideCase 9269502561253074534
 ```

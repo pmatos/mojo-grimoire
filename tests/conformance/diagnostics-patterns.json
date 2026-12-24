@@ -98,10 +98,6 @@
       "class": "invalidCase"
     },
     {
-      "pattern": "^trivial types must not declare explicit copy constructors; they are trivially copyable$",
-      "class": "invalidCase"
-    },
-    {
       "pattern": "^labeled payloads in union cases are not supported; use positional types, e\\.g\\. '.*'$",
       "class": "invalidCase"
     },
