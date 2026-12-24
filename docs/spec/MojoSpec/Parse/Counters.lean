@@ -22,4 +22,10 @@ of counters, or of deques and linked lists, whichever $`T` is.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.counterOf 3927978555647578439
+
+MojoGrimoire.Parse.counterCall? 1696022122461739113
+
+MojoGrimoire.Parse.libraryCreation? 16037588482958615944
 ```

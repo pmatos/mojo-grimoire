@@ -136,6 +136,8 @@ replaces. `byte_length()`, named with the size $`k` of an element, gives
 the number of elements times $`k`, wrapped to an $`\mathsf{Int}`. An index out of the list, or a length out of range, stops the
 program with an index out of bounds. A slice runs as a strided slice (`stridedSlice`). Any other method runs as for
 `append` and `pop`.
+The hidden `$take(i)` and `$put(i, v)` do what `pop(i)` and `insert(i, v)` do, without
+running the move initializer of an element.
 A copy that a method adds to the list is made by the copy initializer of the
 element.
 :::
@@ -174,7 +176,7 @@ MojoGrimoire.Interp.elementsEqual 9391821137548418686
 
 MojoGrimoire.Interp.listArgs 4914360506276527144
 
-MojoGrimoire.Interp.listMethodRun 7207321615160503428
+MojoGrimoire.Interp.listMethodRun 7653250061415304068
 
 
 MojoGrimoire.Interp.newLength 8366484751166757212

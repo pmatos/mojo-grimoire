@@ -63,7 +63,7 @@ MojoGrimoire.Check.boundRangeMethod 10186734423764809593
 
 MojoGrimoire.Check.rangeMethodBuilder 11554001467787138864
 
-MojoGrimoire.Parse.TyEnv.rangeRead 3539918410896382460
+MojoGrimoire.Parse.TyEnv.rangeRead 17425948607662589289
 
 MojoGrimoire.Parse.TyEnv.rangeAnnotation 409479243432182676
 
@@ -90,4 +90,8 @@ MojoGrimoire.Parse.TyEnv.collectionType 16432851208522736244
 MojoGrimoire.Parse.sizeOf_name_pos 7187730299064532334
 
 MojoGrimoire.Parse.sizeOf_expr_pos 18232738722171236386
+
+MojoGrimoire.Parse.sequenceType? 13301431750545738326
+
+MojoGrimoire.Parse.dequeEntries 9994622563342470797
 ```

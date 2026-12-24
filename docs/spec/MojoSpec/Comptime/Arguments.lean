@@ -15,7 +15,7 @@ open MojoSpecSite
 types of its arguments: the declared type of each parameter is laid beside the
 type of its argument, and a parameter `T` or `n` in brackets that stands alone
 takes what is beside it. `Array[T, n]` beside `Array[Int, 3]` gives `T` and `n`,
-and so do `StaticTuple[T, n]` and `IndexList[n]` beside one of these types.
+and so do `StaticTuple[T, n]`, `IndexList[n]` and `BitSet[n]` beside one of these types.
 Nothing is solved: `P[n + 1]` beside `P[4]` gives nothing for `n`. The first
 argument that gives a parameter a value decides.
 :::
@@ -74,7 +74,7 @@ MojoGrimoire.Comptime.paramName 3362934714494985796
 
 MojoGrimoire.Comptime.State.sizeValue 10861970484254347486
 
-MojoGrimoire.Comptime.matchTy 2553678973383787672
+MojoGrimoire.Comptime.matchTy 4738034171086936117
 
 MojoGrimoire.Comptime.matchAll 5624205009082076937
 

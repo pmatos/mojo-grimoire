@@ -59,6 +59,7 @@ $$`\begin{array}{lcl}
  & \mid & \mathsf{List}[\mathit{type}] \mid \mathsf{Array}[\mathit{type}, n] \mid \mathsf{List} \mid \mathsf{Array} \\
  & \mid & \mathsf{Tuple}[\mathit{type}^*] \mid \mathsf{Optional}[\mathit{type}] \mid (\mathit{type}^*) \\
  & \mid & \mathsf{Dict}[\mathit{type}, \mathit{type}] \mid \mathsf{DictEntry}[\mathit{type}, \mathit{type}] \mid \mathsf{Set}[\mathit{type}] \\
+ & \mid & \mathsf{BitSet}[n] \\
  & \mid & \mathsf{Span}[\mathit{type}, \mathit{origin}] \mid n \\
  & \mid & \mathit{name} \mid \mathit{name}~\mathit{args}~(.x \mid \mathit{args})^* \\
  & \mid & \mathsf{def}(\mathit{fparam}^*)~\mathit{effects}~(\to \mathit{type})^? \\
@@ -145,7 +146,7 @@ MojoGrimoire.Parse.nonDiscardName 9265006656993616539
 
 MojoGrimoire.Parse.namedType 13104479324144579048
 
-MojoGrimoire.Parse.ty 16781708982849407164
+MojoGrimoire.Parse.ty 12301841124429320863
 
 MojoGrimoire.Parse.typeArgument 2682898168490991389
 

@@ -70,7 +70,7 @@ MojoGrimoire.Core.literalMethod 8295479410554209327
 
 MojoGrimoire.Core.copyingLookups 12769608295199296786
 
-MojoGrimoire.Core.constrainedLookup 2917328499212536434
+MojoGrimoire.Core.constrainedLookup 8888530128193964462
 
 MojoGrimoire.Core.constrainedMethod 1297664749843614001
 
@@ -85,4 +85,28 @@ MojoGrimoire.Core.inCall 13370227648203675311
 MojoGrimoire.Core.notInCall 12362436597748203830
 
 MojoGrimoire.Core.copyingSets 7250365542094946706
+
+MojoGrimoire.Core.isCounterTy 3852670328561720581
+
+MojoGrimoire.Core.counterCall 1097850571597027378
+
+MojoGrimoire.Core.isDequeTy 9490519687883689695
+
+MojoGrimoire.Core.isSequenceTy 1523954987971935208
+
+MojoGrimoire.Core.isBitSetTy 10243151636417788269
+
+MojoGrimoire.Core.dequeCall 5205626357834926310
+
+MojoGrimoire.Core.linkedListCall 10184252962306837332
+
+MojoGrimoire.Core.heldDequeCall 7437847561174009453
+
+MojoGrimoire.Core.sizeKeywords 3064856882929918489
+
+MojoGrimoire.Core.makerNames 2582523570554484240
+
+MojoGrimoire.Core.keywordMaker? 9234933305124341674
+
+MojoGrimoire.Core.copyingDeques 11168248475860437673
 ```

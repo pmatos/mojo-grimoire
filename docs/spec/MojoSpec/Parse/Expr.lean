@@ -130,6 +130,8 @@ name of its parameter are the arguments of a declaration with parameters
 (`appliedPlace`); a single value there is an index until the declarations
 are known.
 The type of a pointer, called, makes a pointer: `Pointer[Int, o](to=x)`.
+`Counter(…)`, `Deque(…)` and `LinkedList(…)` without a type, once imported, are calls that inference gives a type, and
+`Deque[Int](…)` is made of its arguments by `collectionValue`.
 :::
 
 ```pins
@@ -149,7 +151,7 @@ MojoGrimoire.Parse.chain 18446642175696825289
 
 MojoGrimoire.Parse.trailers 9238825742248257944
 
-MojoGrimoire.Parse.primary 6778408009033189959
+MojoGrimoire.Parse.primary 17972404338700411023
 
 MojoGrimoire.Parse.exprList 9371572756956909137
 

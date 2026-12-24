@@ -85,4 +85,6 @@ MojoGrimoire.Parse.setLiteral 11038208396328345573
 MojoGrimoire.Parse.bracesValue 14970301538037312811
 
 MojoGrimoire.Parse.containsCall 5576906247611436148
+
+MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

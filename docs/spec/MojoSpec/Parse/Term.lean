@@ -80,4 +80,10 @@ MojoGrimoire.Parse.atVariantType 1739162804754270839
 MojoGrimoire.Parse.variantValues 1941355561996219395
 
 MojoGrimoire.Parse.staticValues 6523938117059805805
+
+MojoGrimoire.Parse.collectionNames 16238285633441767516
+
+MojoGrimoire.Parse.memberTypes 8959211450393929506
+
+MojoGrimoire.Parse.collectionValue 847671420334486558
 ```

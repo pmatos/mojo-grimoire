@@ -52,4 +52,12 @@ count first.
 :::
 
 ```pins
+
+MojoGrimoire.Parse.countedSource 12472367453284335280
+
+MojoGrimoire.Parse.counterSource 15514164913774874930
+
+MojoGrimoire.Parse.counterLiteralSource 17437040209712016657
+
+MojoGrimoire.Parse.writtenCounterSource 6583430486139686061
 ```

@@ -22,4 +22,14 @@ of a heap have an order and can be copied. Neither type is copied implicitly, an
 :::
 
 ```pins
+
+MojoGrimoire.Parse.sequenceDecl 13978106802437569553
+
+MojoGrimoire.Parse.dequeDecl 994795695400470441
+
+MojoGrimoire.Parse.linkedListDecl 4097025420945047351
+
+MojoGrimoire.Parse.heapDecl 1596804823144844057
+
+MojoGrimoire.Parse.bitSetDecl 18412526949566608107
 ```

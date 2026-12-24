@@ -61,7 +61,7 @@ name above has no representation here.
 
 ```pins
 
-MojoGrimoire.Parse.structText 12617381323136585855
+MojoGrimoire.Parse.structText 16786977502689895361
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -77,7 +77,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 8822457916186963721
+MojoGrimoire.Parse.reprSource 5200639388136068901
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 
@@ -90,4 +90,6 @@ MojoGrimoire.Parse.reprVectorSource 37854401401453033
 MojoGrimoire.Parse.reprStaticSource 4459629514084798443
 
 MojoGrimoire.Parse.reprVariantSource 8962372369459232483
+
+MojoGrimoire.Parse.reprCounterSource 5901452408632408615
 ```

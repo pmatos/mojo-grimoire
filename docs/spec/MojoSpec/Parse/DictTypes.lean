@@ -60,4 +60,14 @@ MojoGrimoire.Parse.setDecl 10931477188540772782
 MojoGrimoire.Parse.setLiteralDecl 10361706525462959135
 
 MojoGrimoire.Parse.containsDecl 12066350041695859838
+
+MojoGrimoire.Parse.heldCountName 12771404528916944702
+
+MojoGrimoire.Parse.counterParts 13145806054125322305
+
+MojoGrimoire.Parse.countedDecl 7864122418494775641
+
+MojoGrimoire.Parse.counterDecl 15823164116906290487
+
+MojoGrimoire.Parse.counterLiteralDecl 16004587335683755
 ```

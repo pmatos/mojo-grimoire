@@ -17,4 +17,8 @@ leaves no matching initializer. A literal `[a, b, …]` where such a type is exp
 :::
 
 ```pins
+
+MojoGrimoire.Parse.sequenceOf 6634457715654727221
+
+MojoGrimoire.Parse.sequenceCall? 9732159741054005854
 ```

@@ -21,7 +21,8 @@ for as many indices as it has arguments.
 
 :::readable MojoGrimoire.Parse.memberPlace
 *Rule: the number of elements.* `t.size` of a static tuple, `StaticTuple[T, n].size`
-and `a.length` of an array are the number of elements, a constant.
+and `a.length` of an array are the number of elements, a constant. So is `b.size` of a `BitSet[n]`, which is $`n`,
+and `Deque[T].default_capacity`, which is 64. The fields `_value` and `_count` of a `CountTuple[K]` are its key and its count.
 :::
 
 :::readable MojoGrimoire.Parse.staticCall?
@@ -37,7 +38,7 @@ MojoGrimoire.Parse.emptyElement? 3220151143671746153
 
 MojoGrimoire.Parse.staticCreation? 6199511363952715720
 
-MojoGrimoire.Parse.memberPlace 14022661198812572025
+MojoGrimoire.Parse.memberPlace 14873692809722075844
 
 MojoGrimoire.Parse.staticCall? 7411711056632602675
 ```
