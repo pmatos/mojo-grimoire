@@ -73,7 +73,7 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
    `Q[1][2]` (`pa_partial_under*`). It may use names around it and those
    declared later (`pa_local_param`, `pa_member*`, `pa_undecl_later`), is
    checked when nothing uses it (`pa_unused_*`, `pa_ann_bad`), is not
-   overloaded (`pa_overload`), and may not name itself (`pa_rec`).
+   overloaded (`pa_overload`), and may not name itself.
    A use of it equals its value, for unknown arguments too (`pa_same*`).
    Where a type is expected the bare name has its parameters inferred
    (`pa_default_all_bare`, `pa_infer`); as a value it needs brackets
@@ -103,7 +103,7 @@ The probes use `P[a: Int, b: Int]`, `D[a: Int, b: Int = 7]`,
       `ar_simd_int*`, `ar_open_convert*`, `ar_list_bare`).
     - It holds for every kind of function and argument: methods, `__init__`,
       operators, nested functions, `mut`, `var`, `ref`, `*xs`, by name
-      (`ar_method`, `ar_static`, `ar_init`, `ar_op`, `ar_closure`, `ar_mut`,
+      (`ar_method`, `ar_static`, `ar_init`, `ar_closure`, `ar_mut`,
       `ar_var*`, `ar_ref*`, `ar_variadic`, `ar_kwarg`). A method of a trait may
       write it in one form and the struct in another (`ar_trait_impl*`).
       `self` may not have such a type (`ar_self_typed*`), and in a struct `S`
