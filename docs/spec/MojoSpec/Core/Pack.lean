@@ -10,12 +10,18 @@ open MojoSpecSite
 :::moduleDocs
 :::
 
-The names of `*xs`, and of the copies of a function that has it.
+The names of `*xs` and `**k`, and of the copies of a function that has one.
 
 :::readable MojoGrimoire.Core.packName MojoGrimoire.Core.packOf? MojoGrimoire.Core.bareName MojoGrimoire.Core.packCopy MojoGrimoire.Core.standsForPack MojoGrimoire.Core.isPack
 *Notation: a copy for each number of arguments.* A function `f` with `*xs`
 stands for the functions `f*0`, `f*1`, `f*2` and so on, where `f*n` has the $`n`
 parameters `xs*0` to `xs*(n-1)` in the place of `*xs`.
+:::
+
+:::readable MojoGrimoire.Core.keywordsMark MojoGrimoire.Core.keywordsOf? MojoGrimoire.Core.keywordsCopy MojoGrimoire.Core.keywordSlot
+*Notation: a copy for each list of names.* A function `f` with `**k` stands for the
+functions `f**`, `f**a`, `f**a,b` and so on. `f**a,b` has the parameters `k=a` and `k=b` in
+the place of `**k`.
 :::
 
 :::readable MojoGrimoire.Core.packFirst MojoGrimoire.Core.packWritten
@@ -46,15 +52,15 @@ that refer to all the arguments as one array and to one of them, of the type of
 ```pins
 MojoGrimoire.Core.packName 5327705738439532417
 
-MojoGrimoire.Core.packOf? 3093698749349895946
+MojoGrimoire.Core.packOf? 4405895769986287550
 
-MojoGrimoire.Core.bareName 4777630226613079453
+MojoGrimoire.Core.bareName 9905722731920043695
 
 MojoGrimoire.Core.packCopy 17382308228421048027
 
-MojoGrimoire.Core.standsForPack 601980567633389730
+MojoGrimoire.Core.standsForPack 6848530806666308876
 
-MojoGrimoire.Core.isPack 8571401206382355792
+MojoGrimoire.Core.isPack 16321634686748497815
 
 MojoGrimoire.Core.packFirst 9364333919272035215
 
@@ -77,4 +83,12 @@ MojoGrimoire.Core.packTy 8158246071796452033
 MojoGrimoire.Core.packTyName? 17205862736417845753
 
 MojoGrimoire.Core.packSlot 5083834548287444863
+
+MojoGrimoire.Core.keywordsMark 12840234602277006663
+
+MojoGrimoire.Core.keywordsOf? 13185082364159550847
+
+MojoGrimoire.Core.keywordsCopy 18286205697371888596
+
+MojoGrimoire.Core.keywordSlot 7682238368389708932
 ```

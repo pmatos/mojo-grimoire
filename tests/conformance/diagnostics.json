@@ -96,7 +96,7 @@
     {"pattern": "^'.*' value has no attribute '.*'$", "class": "unknownAttribute"},
     {"pattern": "^'.*' has no attributes$", "class": "unknownAttribute"},
     {"pattern": "^invalid call to '.*': value passed to '.*' cannot be converted from type value '.*' to an instance of '.*'; did you mean to instantiate '.*'\\?$", "class": "typeMismatch"},
-    {"pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|list literal|initializer list or set literal) to (ref )?'.*'$", "class": "typeMismatch"},
+    {"pattern": "^invalid (call to '.*'|indirect call): value (passed to '.*' )?cannot be converted from ('.*'|(list|dictionary) literal|initializer list or set literal) to (ref )?'.*'$", "class": "typeMismatch"},
     {"pattern": "^invalid call to '__getitem__': value passed to '(idx|key)' cannot be converted from slice literal to '(I|Int)'(, argument type '(ContiguousSlice|Slice)' does not conform to trait 'Indexer')?$", "class": "typeMismatch"},
     {"pattern": "^invalid (call to '.*'|indirect call): (unpack is only|(cannot|invalid) unpack|kwargs unpack|combining a) .*(variadic|kwargs).*$", "class": "badUnpack"},
     {"pattern": "^invalid call to '.*': l-value of type '.*' cannot be converted to reference of type '.*'$", "class": "typeMismatch"},

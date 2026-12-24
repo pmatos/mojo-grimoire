@@ -1,5 +1,5 @@
 import MojoGrimoire.Check.LibraryNames
-import MojoGrimoire.Parse.Callees
+import MojoGrimoire.Parse.CallShapes
 import MojoGrimoire.Parse.Generics
 import MojoGrimoire.Parse.LateLiterals
 import MojoGrimoire.Parse.Representation
@@ -33,7 +33,7 @@ structure PackDecl where
 
 /-- The name that calls of `d` have: that of the struct for an initializer. -/
 def PackDecl.called (d : PackDecl) : Name :=
-  if initName d.fd.name then d.owner.getD "" else baseName d.fd.name
+  if initName d.fd.name then d.owner.getD "" else baseName ((d.fd.name.splitOn keywordsMark).headD "")
 
 /-- The number of parameters before `*xs`. -/
 def PackDecl.before (d : PackDecl) : Nat :=
@@ -67,9 +67,6 @@ def packPlace : FunDecl :=
 `Int`, while an array has other indices too. -/
 def packIndex : FunDecl :=
   { name := "$index", params := [⟨.read, "idx", .int⟩], result := .int, body := [.ret (some (.place (.var "idx")))] }
-
-/-- The name of the function that the callee `f` names, without type arguments. -/
-def calledName (f : Name) : Name := (decodeInstance f).elim f (·.1)
 
 /-- What stands for `*e` in a call of `f` that cannot take it: no declaration
 fits when `f` has several, as every type has initializers. -/

@@ -19,13 +19,14 @@ when the Lean changes under it.
 
 A call binds its arguments to the parameters of the declaration that it runs, or of each of several.
 
-:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
+:::readable MojoGrimoire.Parse.Callee MojoGrimoire.Parse.formalParams MojoGrimoire.Parse.computedValue MojoGrimoire.Parse.marked MojoGrimoire.Parse.onDeclared MojoGrimoire.Parse.Callee.spreadPack MojoGrimoire.Parse.Callee.spread MojoGrimoire.Parse.Callee.packFirst
 *Definition: the parameters that a call sees.* A declaration has its parameters
 with their kinds and default values. A call that gives each argument by
 position needs binding when a declaration it may run has a keyword-only
-parameter, a parameter `*xs`, arguments for `*a: *Ts`, parameters in brackets, or a default value that is no literal, or, among
+parameter, a parameter `*xs` or `**k`, arguments for `*a: *Ts`, parameters in brackets, or a default value that is no literal, or, among
 overloads, any default value. `*xs` takes the arguments by position that are left
-when the parameters before it have theirs, and stands for as many parameters.
+when the parameters before it have theirs, and stands for as many parameters. `**k`
+does the same with the arguments given by other names.
 :::
 
 :::readable MojoGrimoire.Parse.funCallees MojoGrimoire.Parse.methodCallees MojoGrimoire.Parse.viewCallees MojoGrimoire.Parse.initCallees
@@ -37,11 +38,11 @@ method that is not static comes before every other argument.
 :::
 
 ```pins
-MojoGrimoire.Parse.Callee 2432317655027178568
+MojoGrimoire.Parse.Callee 7445134333403788140
 
-MojoGrimoire.Parse.formalParams 15365301328466641238
+MojoGrimoire.Parse.formalParams 16003541989995627599
 
-MojoGrimoire.Parse.marked 1597195120370303453
+MojoGrimoire.Parse.marked 16672704268649250000
 
 MojoGrimoire.Parse.funCallees 3095134327148630867
 
@@ -49,11 +50,15 @@ MojoGrimoire.Parse.methodCallees 18319437925884166611
 
 MojoGrimoire.Parse.viewCallees 4279885200588883929
 
-MojoGrimoire.Parse.initCallees 10805457391207572803
+MojoGrimoire.Parse.initCallees 16540439676453424418
 
 MojoGrimoire.Parse.computedValue 14423657968909081613
 
-MojoGrimoire.Parse.Callee.spread 8989853539497340908
+MojoGrimoire.Parse.Callee.spread 5053954793306074730
 
 MojoGrimoire.Parse.Callee.packFirst 6874174503541211217
+
+MojoGrimoire.Parse.onDeclared 8193509183163086013
+
+MojoGrimoire.Parse.Callee.spreadPack 18121293286068735540
 ```

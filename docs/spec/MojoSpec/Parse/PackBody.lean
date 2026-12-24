@@ -53,7 +53,7 @@ def f(var *xs: A):
 ```
 :::
 
-:::readable MojoGrimoire.Parse.calledName MojoGrimoire.Parse.misusedUnpack MojoGrimoire.Parse.unpackIn MojoGrimoire.Parse.Pack.spread MojoGrimoire.Parse.Pack.unpacked
+:::readable MojoGrimoire.Parse.misusedUnpack MojoGrimoire.Parse.unpackIn MojoGrimoire.Parse.Pack.spread MojoGrimoire.Parse.Pack.unpacked
 *Rule: `*e` in a call.* `g(*xs)` gives all the elements of `xs` to the `*ys` of
 `g`, which must have the convention and the type of `*xs`; any other `e` there is
 a `typeMismatch`. Fixed parameters before `*ys` take the arguments before `*xs`,
@@ -65,7 +65,7 @@ other arguments for `*ys`, or in a call of a function that takes no `*ys`, is
 ```pins
 MojoGrimoire.Parse.PackDecl 7590138974035245119
 
-MojoGrimoire.Parse.PackDecl.called 7175154627811574258
+MojoGrimoire.Parse.PackDecl.called 6317622741406697767
 
 MojoGrimoire.Parse.PackDecl.before 14542294492288192252
 
@@ -108,8 +108,6 @@ MojoGrimoire.Parse.Pack.shown 16708129045228172619
 MojoGrimoire.Parse.Pack.block 2566977461916539787
 
 MojoGrimoire.Parse.Pack.loopBody 17357189404834547491
-
-MojoGrimoire.Parse.calledName 8836022164801661726
 
 MojoGrimoire.Parse.misusedUnpack 10026213959974906794
 

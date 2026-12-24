@@ -51,7 +51,7 @@ and not to those of the function that the value holds.
 the library gives its parameters.
 :::
 
-:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod
+:::readable MojoGrimoire.Parse.bindCall MojoGrimoire.Parse.bindMethod MojoGrimoire.Parse.bindCalled
 *Rule: the calls that bind.* A call of a function, a construction, a call of a
 method on a value or on its struct, and a call of a function value bind their
 arguments. A method called on its struct takes its receiver as an argument like
@@ -61,7 +61,8 @@ program gives the name `Pointer` another meaning. A call that writes to a file
 writes one text (`writeText?`, `printToFile`).
 `Allocation(unsafe_owned_ptr=p, layout=l)` takes memory back.
 A call of a variable whose `__call__` takes
-`*xs` is a call of that method.
+`*xs` or `**k` is a call of that method, and so is a call of any other value of
+such a struct that gives an argument by name or leaves one out.
 :::
 
 :::readable MojoGrimoire.Parse.copyOrMove
@@ -74,7 +75,7 @@ MojoGrimoire.Parse.valueFormals 6668176122797691294
 
 MojoGrimoire.Parse.Bound 16240598620702269294
 
-MojoGrimoire.Parse.bindTo 5311643446678764307
+MojoGrimoire.Parse.bindTo 9018829401255772328
 
 MojoGrimoire.Parse.Bound.ofCall 8079788377375426644
 
@@ -90,7 +91,7 @@ MojoGrimoire.Parse.boundTo 8413639262114859384
 
 MojoGrimoire.Parse.copyOrMove 8840956952347378022
 
-MojoGrimoire.Parse.bindCall 6120685721802079498
+MojoGrimoire.Parse.bindCall 1843238809269539177
 
 MojoGrimoire.Parse.TyEnv.library? 11453340376405990329
 
@@ -100,5 +101,7 @@ MojoGrimoire.Parse.fieldFormals 12124479058673480172
 
 MojoGrimoire.Parse.bindsValue 5527565460325080314
 
-MojoGrimoire.Parse.bindValueCall 3517453747382333958
+MojoGrimoire.Parse.bindValueCall 3425837097351954175
+
+MojoGrimoire.Parse.bindCalled 12654932895626925009
 ```

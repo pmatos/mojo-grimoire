@@ -69,13 +69,15 @@ structure Candidate where
   name : Name
   fd : FunDecl
 
-/-- How well a candidate fits a call: the implicit conversions it needs,
-whether it takes any number of arguments, `*xs` (`packRank`), the convention mismatches of its arguments, and its number of bound
-parameters. -/
+/-- How well a candidate fits a call: the implicit conversions it needs, among
+which count its parameters `*xs` and `**k` when none of them takes an argument;
+whether one of them does (`Given.rank`); the convention mismatches of its arguments;
+whether it has a `*xs`; and its number of bound parameters. -/
 structure Score where
   conversions : Nat
   pack : Nat := 0
   mismatches : Nat
+  star : Nat := 0
   bindings : Nat
   deriving DecidableEq, Repr
 
@@ -184,16 +186,16 @@ convention mismatches, and the candidate's bound parameters. A method's
 receiver is its first argument. -/
 def candidateScore (prog : Program) (args : List ResArg) (c : Candidate) : Option Score :=
   (scoreArgs prog (funSig c.fd false).params args).map fun (conv, mism) =>
-    ⟨conv, 0, mism, boundCount c.fd⟩
+    ⟨conv, 0, mism, 0, boundCount c.fd⟩
 
 /-- Whether the score `s` is strictly better than `t`: fewer implicit
-conversions, then no `*xs`, or one with an argument (`packRank`), then fewer convention mismatches, then fewer bound
-parameters. -/
+conversions, then no argument for `*xs` or `**k`, then fewer convention
+mismatches, then no `*xs`, then fewer bound parameters. -/
 def Score.better (s t : Score) : Bool :=
   s.conversions < t.conversions ||
     (s.conversions == t.conversions && (s.pack < t.pack || s.pack == t.pack &&
-      (s.mismatches < t.mismatches ||
-        (s.mismatches == t.mismatches && s.bindings < t.bindings))))
+      (s.mismatches < t.mismatches || s.mismatches == t.mismatches &&
+        (s.star < t.star || s.star == t.star && s.bindings < t.bindings))))
 
 /-- The candidate a call runs among those that fit it, each with its score:
 the one that fits best (`Score.better`), none when none fits, and none of
@@ -209,23 +211,32 @@ def pickScored (scored : List (Candidate × Score)) : Pick :=
 def pickOverload (prog : Program) (args : List ResArg) (cands : List Candidate) : Pick :=
   pickScored (cands.filterMap fun c => (candidateScore prog args c).map (c, ·))
 
-/-- Where a candidate ranks by its parameter `*xs`, which takes `n` arguments: after
-one that has none, and last if the call gives it no argument (#1917). -/
-def packRank (n : Option Nat) : Nat := n.elim 0 fun n => if n == 0 then 2 else 1
+/-- What a call gives a candidate's parameters that take any number of arguments: how many it gives
+`*xs`, and how many `**k`; none for one that the candidate does not have (#1917). -/
+structure Given where
+  xs : Option Nat := none
+  keywords : Option Nat := none
+
+/-- Whether such a parameter takes an argument, as 0 or 1. -/
+def Given.rank (g : Given) : Nat := min 1 (g.xs.getD 0 + g.keywords.getD 0)
+
+/-- The number of such parameters when none takes an argument. Each counts as a conversion. -/
+def Given.empty (g : Given) : Nat :=
+  if g.rank == 1 then 0 else [g.xs, g.keywords].countP (·.isSome)
 
 /-- What a call knows of the default value that the parameter `p` takes when no
 argument fills it: it costs what a variable that may not change would. -/
 def defaultArg (p : Param) : ResArg := { ty := some p.ty, form := .place false }
 
-/-- The candidate a call runs among `cands`, each with its rank (`packRank`), the
+/-- The candidate a call runs among `cands`, each with what the call gives its `*xs` and `**k`, the
 number of its parameters in brackets (`Markers.brackets`), its other
 parameters, and the argument that fills each, or its default value
 (`defaultArg`, #1740). The number of these does not count. -/
-def pickBound (prog : Program) (cands : List (Candidate × Nat × Nat × List (Param × ResArg))) : Pick :=
-  pickScored (cands.filterMap fun (c, rank, brackets, given) =>
+def pickBound (prog : Program) (cands : List (Candidate × Given × Nat × List (Param × ResArg))) : Pick :=
+  pickScored (cands.filterMap fun (c, any, brackets, given) =>
     let (ps, args) := given.unzip
     (scoreArgs prog ps args).map fun (conv, mism) =>
-      (c, ⟨conv, rank, mism, brackets + originBindings ps⟩))
+      (c, ⟨conv + any.empty, any.rank, mism, if any.xs.isSome then 1 else 0, brackets + originBindings ps⟩))
 
 /-- The declarations among `ds` of the name `base`, each with its internal
 name, when they are an overload set the model renamed: one of them is

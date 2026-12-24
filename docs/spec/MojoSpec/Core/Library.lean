@@ -132,8 +132,9 @@ MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 14009881508335769254
-MojoGrimoire.Core.isLibraryName 9134774204532716985
+MojoGrimoire.Core.libraryGenerics 1850151627467260655
+
+MojoGrimoire.Core.isLibraryName 18341960782866354022
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -170,6 +171,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
 MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
+
 MojoGrimoire.Core.assertCall 16067737951693089794
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024
@@ -195,11 +197,18 @@ MojoGrimoire.Core.isTest 10894566438596775665
 MojoGrimoire.Core.isElif 14162504190089326645
 
 MojoGrimoire.Core.exitFunctions 12784107724853559328
+
 MojoGrimoire.Core.environmentFunctions 4721056029018407674
+
 MojoGrimoire.Core.clockFunctions 13843615247964427736
+
 MojoGrimoire.Core.adviceFunctions 1607128552720472008
+
 MojoGrimoire.Core.atomicOperations 13395633593276958654
+
 MojoGrimoire.Core.pointedForm 13107164597756899862
+
 MojoGrimoire.Core.staticMark 13492627046145836087
+
 MojoGrimoire.Core.libraryTakes 12623007816853997502
 ```

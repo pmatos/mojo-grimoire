@@ -36,7 +36,8 @@ too; the program records the values with the function. The parameters of a
 `*xs: T` takes any number of arguments. A list of parameters has one `*` at most,
 alone or before a name, and only keyword arguments fill the parameters after it.
 `*xs` has no default value, is not `self`, and is `imm`, `mut` or `var`: `ref *xs`
-and `out *xs` are syntax errors.
+and `out *xs` are syntax errors. `var **k: T` takes the arguments given by other names.
+It is the last parameter and `var`, and has no default value.
 :::
 
 :::readable MojoGrimoire.Parse.marker
@@ -47,13 +48,13 @@ or end with `*`.
 :::
 
 ```pins
-MojoGrimoire.Parse.conv 1486768932477380311
+MojoGrimoire.Parse.conv 14001180501247976811
 
-MojoGrimoire.Parse.params 7517498785638061443
+MojoGrimoire.Parse.params 11811016119465123059
 
 MojoGrimoire.Parse.originNames 13566624076364807269
 
 MojoGrimoire.Parse.marker 7921185387501102432
 
-MojoGrimoire.Parse.paramName 11737151778689127474
+MojoGrimoire.Parse.paramName 15947305709109362317
 ```

@@ -3,7 +3,7 @@ import MojoGrimoire.Parse.ConditionalStmts
 import MojoGrimoire.Parse.Matching
 import MojoGrimoire.Parse.Overloads
 import MojoGrimoire.Parse.Shadows
-import MojoGrimoire.Parse.Packs
+import MojoGrimoire.Parse.KeywordPacks
 import MojoGrimoire.Parse.BorrowedArgs
 import MojoGrimoire.Parse.InferRounds
 import MojoGrimoire.Parse.InputSource
@@ -202,9 +202,9 @@ def inferStruct (prog : Program) (resolved : List Name) (sd : StructDecl) : Stru
 names (`renameOverloads`), then with the methods of traits
 (`supplyTraitMethods`) and each comparison default (`supplyComparisons`)
 supplied, and with a copy of each function with `*xs` for each number of
-arguments (`withPacks`), so that each declaration of one name stands alone. -/
+arguments, and of each with `**k` for the names of those (`withPacks`, `withKeywords`), so that each declaration of one name stands alone. -/
 def supplied (prog : Program) : Program :=
-  withPacks (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog))))
+  withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads prog)))))
 
 /-- Infers inside every declaration of a program (`supplied`), so that
 each call of an overloaded name names the declaration it runs. The structs that the declarations

@@ -322,7 +322,7 @@ declaration in `Program.defaults`. -/
 def filledBy (p : Program) (key : Name) (ps : List Param) (args : List Expr) :
     Except Misbinding (List (Ty × Expr)) := do
   let (names, values) := (args.map splitKeyword).unzip
-  let params := spreadFormals names (formalParams p key ps)
+  let params := spreadKeywords names (spreadFormals names (formalParams p key ps))
   let filled ← bindArgs (params.map (·.2)) names
   pure ((params.zip filled).filterMap fun ((q, _), i) => (i.bind (values[·]?)).map (q.ty, ·))
 
@@ -373,7 +373,7 @@ def inferDefaults (r : Reader) (key : Name) (ps : List Param) (outer : List (Nam
   let source := (← get).source
   let some ds := source.defaults.lookup key | return f
   let names := args.map (splitKeyword · |>.1)
-  let params := spreadFormals names (formalParams source key ps)
+  let params := spreadKeywords names (spreadFormals names (formalParams source key ps))
   let .ok taken := bindArgs (params.map (·.2)) names | return f
   let mut f := f
   for ((q, _), i) in params.zip taken do

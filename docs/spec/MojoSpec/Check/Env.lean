@@ -220,7 +220,7 @@ MojoGrimoire.Check.lateGetter 9655625791494604006
 
 MojoGrimoire.Check.callSig 9181452774549476312
 
-MojoGrimoire.Check.methodSig 1691843187558503450
+MojoGrimoire.Check.methodSig 10472824553504934753
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 

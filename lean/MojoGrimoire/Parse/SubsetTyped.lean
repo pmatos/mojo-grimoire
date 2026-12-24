@@ -262,6 +262,7 @@ end
 /-- The function `fd` with each `*xs: X` read as a list of `X`, which
 holds the same elements for this walk (#1917). -/
 def FunDecl.packsAsLists (fd : FunDecl) : FunDecl :=
+  let fd := takingDictionary fd
   let xs := fd.params.filterMap (packOf? ·.name)
   if xs.isEmpty then fd else
     { fd with body := packLoops xs fd.body, params := fd.params.map fun p =>
@@ -294,8 +295,8 @@ destructor in that order, as declared, with the lines of its
 statements. -/
 def typedOutsideSubset (raw : Program)
     (bodies : List (Declared × List Nat)) : Option (Nat × TypedExclusion) :=
-  let prog := withPacks (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads
-    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1))))
+  let prog := withPacks (withKeywords (supplyComparisons (supplyTraitMethods (renameInits (renameOverloads
+    (inferWithTuples (unshadow (resolveSelf (markHidden raw)))).1)))))
   let resolved := MojoGrimoire.Check.resolvedInOrder prog
   bodies.findSome? fun (d, lines) => d.typedOutside raw prog resolved lines
 

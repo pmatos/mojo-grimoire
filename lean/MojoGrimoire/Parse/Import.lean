@@ -27,11 +27,11 @@ def mathConstants : List (Name × Decimal) :=
 /-- The names that a file may import, by module. -/
 def importable : List (String × List Name) :=
   [("std.atomic", ["Atomic"]),
-    ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set"]), ("std.collections.set", ["Set"]),
+    ("std.collections", ["BinaryHeap", "BitSet", "Counter", "Deque", "Dict", "LinkedList", "List", "Optional", "Set", "StringDict"]), ("std.collections.set", ["Set"]),
     ("std.collections.counter", ["Counter", "CountTuple"]), ("std.collections.deque", ["Deque"]),
     ("std.utils", ["Index", "IndexList", "StaticTuple", "Variant"]), ("std.utils.variant", ["Variant"]),
     ("std.utils.static_tuple", ["StaticTuple"]), ("std.utils.index", ["Index", "IndexList"]),
-   ("std.collections.dict", ["Dict", "DictEntry"]),
+   ("std.collections.dict", ["Dict", "DictEntry", "StringDict"]),
    ("std.collections.optional", ["Optional"]),
    ("std.ffi", externalCall :: foreignTypes.map (·.1)),
    ("std.hash", ["Hashable", "Hasher", "hash"]),

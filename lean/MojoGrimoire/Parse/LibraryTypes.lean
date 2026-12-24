@@ -35,6 +35,7 @@ def libraryDecl (prog : Program) (s : Name) (ts : List Ty) : Option StructDecl :
   | some "ArcCell", [t] => sharedCellDecl prog s t
   | some "Layout", [t] => layoutDecl t
   | some "Allocation", [t] => allocationDecl prog t
+  | some "StringDict", [v] => keywordDictDecl prog s v
   | some "Set", [t] => setDecl prog s t
   | some "Contains", [row, t] => containsDecl prog s row t
   | some "SetLiteral", [.array t n] => setLiteralDecl s t n
@@ -65,6 +66,7 @@ def libraryParts (s : Name) (ts : List Ty) : List Name :=
   | some "Dict", [k, v] => dictParts k v
   | some "ArcPointer", [t] => [hasherName, appliedName sharedCell [Print.tyText t]]
   | some "Allocation", [t] => [appliedName layoutOwner [Print.tyText t]]
+  | some "StringDict", [v] => dictParts .string v
   | some "Set", [t] => [hasherName, optionalName (Print.tyText t)]
   | some "SetLiteral", [.array t _] => [appliedName "Set" [Print.tyText t]]
   | some "IndexList", [n] => ((typeNumber? n).map (staticTupleName "Int")).toList

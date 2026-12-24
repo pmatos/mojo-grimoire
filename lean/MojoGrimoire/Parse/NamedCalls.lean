@@ -25,7 +25,9 @@ def TyEnv.copyOf (env : TyEnv) (prog : Program) (p : Place) (t : Option Ty) : Ex
       (.method p "copy" [], none)
   | none =>
     match t.bind fun t => declaredMethod prog (some t) "copy" with
-    | some (_, fd) => (.method p "copy" [], some fd.result)
+    | some (s, fd) => (match p with
+      | .deref _ e@(.call ..) => .call (methodCallee s "copy") [e]
+      | _ => .method p "copy" [], some fd.result)
     | none => (.copy p, t)
 
 /-- The call `S.m(…)` of the method `m` of the struct `sd`, named `s`, as a

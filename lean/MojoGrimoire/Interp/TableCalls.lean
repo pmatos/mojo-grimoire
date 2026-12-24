@@ -81,6 +81,7 @@ def tableResult (f : Name) (args : List Value) : Option Value :=
   | "$tableHash", [.list vs _, .int k] =>
     let t := table vs
     some (.int ((((t.slots[slotAt t k.toNat]?).bind fun | .full h _ => some (ofWord h) | _ => none).getD 0)))
+  | "$keywordHash", [.string s] => some (.int (ofWord (Hasher.ofKeyword s)))
   | "$textIn", [.string a, .string b] => some (.bool (a.isEmpty || (b.splitOn a).length != 1))
   | _, _ => none
 

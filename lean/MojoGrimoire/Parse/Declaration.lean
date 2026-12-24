@@ -36,7 +36,7 @@ gives an argument (#1740), and which takes any number of them (#1917). -/
 def Declared.signature (d : Declared) : List (Ty × Conv × Option Name) :=
   (d.decl.params.zipIdx.filter (·.1.conv != .out)).map fun (p, i) =>
     (d.ty p.ty, overloadKind p.conv,
-      if d.markers.keywordOnly i then some p.name else if isPack p.name then some "*" else none)
+      if d.markers.keywordOnly i then some p.name else if isPack p.name then some "*" else (keywordsOf? p.name).map fun _ => keywordsMark)
 
 /-- Whether the declarations `a` and `b` are of one name in one scope. -/
 def Declared.sameName (a b : Declared) : Bool :=

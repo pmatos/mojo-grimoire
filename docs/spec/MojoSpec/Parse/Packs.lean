@@ -24,7 +24,7 @@ calls it or not. A function cannot return a reference to an element of `xs`.
 element is a use of them all.
 :::
 
-:::readable MojoGrimoire.Parse.valueName MojoGrimoire.Parse.Place.callSizes MojoGrimoire.Parse.Expr.callSizes MojoGrimoire.Parse.Expr.listCallSizes MojoGrimoire.Parse.Stmt.callSizes MojoGrimoire.Parse.Stmt.blockCallSizes MojoGrimoire.Parse.programCallSizes MojoGrimoire.Parse.PackDecl.sizes MojoGrimoire.Parse.PackDecl.copyName
+:::readable MojoGrimoire.Parse.PackDecl.sizes MojoGrimoire.Parse.PackDecl.copyName
 *Notation: numbers of arguments.* The numbers $`n` for which a program needs a
 copy are those of its calls, of its subscripts, and of the bodies of the copies.
 :::
@@ -53,20 +53,6 @@ MojoGrimoire.Parse.PackDecl.single 10550900412012135904
 MojoGrimoire.Parse.packGather 8927533080140907162
 
 MojoGrimoire.Parse.packElement 1582926292193824475
-
-MojoGrimoire.Parse.valueName 15718218737395964160
-
-MojoGrimoire.Parse.Place.callSizes 10204315480770309695
-
-MojoGrimoire.Parse.Expr.callSizes 6902858322471769473
-
-MojoGrimoire.Parse.Expr.listCallSizes 12525890317460671471
-
-MojoGrimoire.Parse.Stmt.callSizes 788692963359704286
-
-MojoGrimoire.Parse.Stmt.blockCallSizes 9022258727847377082
-
-MojoGrimoire.Parse.programCallSizes 6271208661772156112
 
 MojoGrimoire.Parse.PackDecl.sizes 18071784378237556536
 
