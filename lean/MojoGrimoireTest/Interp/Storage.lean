@@ -45,7 +45,7 @@ the end of a value of its type does nothing. -/
 
 /-- The elements that end one by one at the end of `s`. -/
 private def ended (s : Storage Value) : Array String :=
-  ((endElements (fun v => emit v.show) s).run ⟨#[], #[], 0, .pure [], none, [], none⟩).2.output
+  ((endElements (fun v => emit v.show) s).run ⟨#[], #[], 0, .pure [], none, [], none, {}⟩).2.output
 
 #guard ended long == #["0"]
 #guard ended (ints []) == #[]
