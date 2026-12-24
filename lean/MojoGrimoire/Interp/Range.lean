@@ -128,12 +128,12 @@ def advanceRange (slot : Ref) : EvalM Value := do
   match state with
   | .integers (.repeating value) => pure (integerValue t.kind value)
   | .integers (.finite r) =>
-    let some (next, setIdx) := r.advance? t.kind (.live t.form) | throw (.raised "StopIteration")
+    let some (next, setIdx) := r.advance? t.kind (.live t.form) | throw (raiseText "StopIteration")
     writePosition slot t next
     if setIdx then writeIdx slot 1
     pure (integerValue t.kind r.start)
   | .floats r i =>
-    unless ← floatRangeHasNext r i do throw (.raised "StopIteration")
+    unless ← floatRangeHasNext r i do throw (raiseText "StopIteration")
     writeIdx slot (wrap (i + 1))
     pure (.num (.float (r.element i)))
 

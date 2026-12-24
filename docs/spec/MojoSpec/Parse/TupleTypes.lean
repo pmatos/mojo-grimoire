@@ -82,7 +82,7 @@ MojoGrimoire.Parse.namesTuples 9217875235653978446
 
 MojoGrimoire.Parse.appliedArguments 3174070851634484443
 
-MojoGrimoire.Parse.programTuples 10112494401455085214
+MojoGrimoire.Parse.programTuples 17675328373890919509
 
 MojoGrimoire.Parse.declareTuple 317243684101075279
 
@@ -93,5 +93,6 @@ MojoGrimoire.Parse.tuplePart 3580742161669009174
 MojoGrimoire.Parse.tupleComparison 7677090338647023350
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
+
 MojoGrimoire.Parse.undeclaredIn 15711901627822426281
 ```

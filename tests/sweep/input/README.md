@@ -183,9 +183,7 @@ input and use arguments, and predicted their output. It was right on
    directory of the run, `/dev/stdin` with it. Permissions and links do not
    exist in the model. A line of input that is not UTF-8, and a move in a
    directory, are outside too.
-6. A constant whose value asks for a file or for the arguments, or prints to
-   `stderr`, is outside the subset (the probes `ct_value_*` of point 12).
-7. **Left out of any probe:** the text of `argv()[0]`, which depends on where
+6. **Left out of any probe:** the text of `argv()[0]`, which depends on where
    the program was built.
 
 ## Errors with no class yet

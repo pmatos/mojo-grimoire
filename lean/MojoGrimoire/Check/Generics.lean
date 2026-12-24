@@ -23,8 +23,10 @@ open MojoGrimoire.Core
 
 /-- The name of the archetype of the type parameter `t` of the generic
 function `g`: an identifier of the parameter and the function, as any
-type's name is; a generic method `S.m` gives `S_m`. -/
-def archetypeName (g t : Name) : Name := "_" ++ t ++ "_" ++ g.replace "." "_"
+type's name is; a generic method `S.m` gives `S_m`, and a copy of a function
+for a number of arguments (`packCopy`) a name with that number. -/
+def archetypeName (g t : Name) : Name :=
+  "_" ++ t ++ "_" ++ ((g.replace "." "_").replace "*" "_star_").replace "$gather " "_gather_"
 
 /-- The declaration of the generic function `g`: a function of the
 program, or for `S.m`, a generic method, the method `m` of the struct `S`,
@@ -82,13 +84,14 @@ def boolTraits : List Name :=
 
 /-- The traits of the prelude that `String` conforms to. -/
 def stringTraits : List Name :=
-  ["Movable", "Copyable", "Deinitable", "Writable", "Stringable", "Representable",
+  ["Movable", "Copyable", "ImplicitlyCopyable", "Deinitable", "Writable", "Stringable", "Representable",
    "Equatable", "Comparable", "Hashable", "Boolable", "Defaultable", "KeyElement"]
 
 /-- Whether a value of type `t` meets the bound `k`: every type meets
 `AnyType`; a struct or an archetype the traits it names and those they
 inherit, and `Copyable` or `ImplicitlyCopyable` when its values are copied
-so, and a struct also `Movable` and `Deinitable`; a number, `Bool`, `String` and `NoneType` the prelude's
+so, and a struct also `Movable` and `Deinitable`, and `RegisterPassable` with
+`TrivialRegisterPassable`; a number, `Bool`, `String` and `NoneType` the prelude's
 traits they conform to, and a list those that its elements give it. -/
 def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
   k == "AnyType" || match t with
@@ -99,7 +102,7 @@ def conformsTo (prog : Program) (t : Ty) (k : Name) : Bool :=
     | some sd => !sd.trait &&
       ((boundNames prog (prog.structs.length + 1) sd.conformances).contains k ||
         (k == "Copyable" && sd.copying != .none) || (k == "ImplicitlyCopyable" && sd.copying == .implicit) ||
-        (!sd.archetype && (k == "Movable" || k == "Deinitable")))
+        (!sd.archetype && (k == "Movable" || k == "Deinitable" || k == "RegisterPassable" && sd.registerPassable)))
     | none => false
   | .list u | .array u _ =>
     ["Movable", "Deinitable", "Sized", "Iterable"].contains k ||

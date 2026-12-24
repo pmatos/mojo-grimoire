@@ -81,7 +81,7 @@ def checkBody (prog : Program) (_strict : Bool) (phase : Phase) (stage : Stage) 
   checkOrigin prog fd (Thunk.mk fun _ => owner.any fun s => resolvesBefore prog (s, fd.name))
   let start : State :=
     { vars := bodyStates prog fd ++ openStates fd, live := true, stale := [], changes := .empty, phase,
-      stage, resolved, raises := fd.raises }
+      stage, resolved, raises := fd.raises.written }
   let (missing, s) ← (do
       checkBlock prog fd fd.body
       if let some k := exitOutside fd.body then return some (CheckError.notInLoop k.keyword)
