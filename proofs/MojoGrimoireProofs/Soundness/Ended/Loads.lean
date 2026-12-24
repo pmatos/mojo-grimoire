@@ -226,7 +226,7 @@ theorem detLoad {O : Operand} {w : Value} (r : Readable S.store O w) :
   · simp only [loadOperand]; exact Det.nested 1 (Det.pure )
   · simp only [loadOperand]
     refine Det.nested 1 ((has.read f true).det.bind ?_)
-    simp only [f.copied]; exact Det.pure
+    exact detCopied w prog
 
 omit [NoCopies prog] in
 /-- Reading an element that is gone. -/
@@ -282,8 +282,7 @@ theorem triLoad {l : Option Late} {o O : Operand} {g : Held} (sc : Scope s.store
           refine Own.nested 1 (P := fun w' s' => w' = w ∧ s' = s) ?_
           refine ((has.cell same).read fw true).own.and fun w st eq => ?_
           obtain ⟨rfl, eq⟩ := eq
-          simp only [fw.copied]
-          exact .pure ⟨rfl, eq⟩
+          exact (sureCopied _ _ _ _).own.weaken fun _ _ ⟨e, e'⟩ => ⟨e, e'.trans eq⟩
       have readable : Readable S.store (.loc r) w := ⟨fw, .inr ⟨_, rfl, has⟩⟩
       rcases o' with rfl | ⟨rfl, e⟩
       · simp only [loadOperand]

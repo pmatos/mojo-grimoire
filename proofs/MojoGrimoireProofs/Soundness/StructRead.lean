@@ -111,6 +111,15 @@ theorem placeRef_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     simp only [placeRef]
     exact ReadOnly.nested 1 ((fieldsPart lookup m p steps u n path h).bind (ReadOnly.pure _ m))
 
+/-- A scalar has no memory of its own that a copy would need anew. -/
+theorem ownScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (m : Machine) : ReadOnly (ownMemory w) m w := by
+  intro depth
+  left
+  unfold ownMemory
+  rw [runReadBind, runGet]
+  simp only [show w.apart partDepth = w by cases typed <;> rfl, ite_self]
+  rfl
+
 /-- The copy of a scalar is the scalar, whatever copy initializers the
 program declares. -/
 theorem copiedScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (prog : Program) (fuel : Nat) (ev : Evaluators)
@@ -118,14 +127,14 @@ theorem copiedScalar {t : Ty} {w : Value} (typed : ScalarValue t w) (prog : Prog
   unfold copied
   split
   · cases fuel <;> cases typed <;> exact ReadOnly.pure _ _
-  · exact ReadOnly.pure _ _
+  · exact ownScalar typed m
 
 /-- Reading a scalar at a field path needs the value of that
 field only. The rest of the struct may be under construction. -/
 theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Place}
     {steps : List Step} {t u : Ty} {m : Machine} {c w : Value} (lookup : env.lookup x = some b)
     (held : partAt m.store b.ref = some c) (typed : FieldPath prog b.ty steps t) (path : fieldSteps p = some (x, steps))
-    (part : c.get steps = some w) (sw : ScalarValue u w)
+    (part : c.part steps = some w) (sw : ScalarValue u w)
     (fuel : Nat) : Gives (evalExpr prog fuel env (.place p)) m (ScalarValue u) := by
   obtain ⟨cell, slot, inner⟩ := Option.bind_eq_some_iff.mp held
   cases fuel with
@@ -133,7 +142,7 @@ theorem fieldValue {prog : Program} {env : Env} {x : Name} {b : Binding} {p : Pl
   | succ n =>
     refine ⟨w, sw, ReadOnly.nested 1 ((fieldsResult lookup m p steps n typed path).bind ?_)⟩
     have read := readPart (r := {b.ref with path := b.ref.path ++ steps}) slot
-      (by simp [Value.get_append, inner, part]) sw
+      (by simp [Value.part_append, inner, part]) sw
     exact read.bind (copiedScalar sw prog n _ m)
 
 mutual
@@ -173,7 +182,7 @@ theorem destroyTemp {prog : Program} (noDeinit : NoDeinit prog) {t : Ty} {m : Ma
       (fun _ store => store = m.store.set! loc v.blank) := by
   unfold destroyRef
   refine (inspectRoot slot).bindExec ?_
-  simp only [Bool.false_and, Bool.false_eq_true, ite_false]
+  simp only [Ref.throughBytes, List.any_nil, Bool.or_self, Bool.false_and, Bool.false_eq_true, ite_false]
   refine (writeRoot slot v.blank).bind fun _ s stored => ?_
   exact (destroyWhole noDeinit whole fuel s).executes.weaken fun _ _ ⟨_, same⟩ => same ▸ stored
 

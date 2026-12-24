@@ -185,10 +185,12 @@ theorem simEnds {n : Nat} (E : ∀ m < n, ExprOk q m) {p : Place} {pre early pos
   refine ((Has.after f₁.scope k' look wi has').read (S := { s' with store := st }) f true).own.and fun v st' ⟨e, e'⟩ => ?_
   subst e
   cases (congrArg St.store e' : st' = st)
-  simp only [f.copied, pure_bind]
+  refine (sureCopied (S := { s' with store := st }) _ _ _ _).own.and fun v' st' ⟨e, e'⟩ => ?_
+  subst e
+  cases (congrArg St.store e' : st' = st)
   refine (ownDropAll (s := { s' with store := st }) f₁.scope ds' m).and fun _ st f₂ => ?_
   have f₃ := f₁.trans f₂
-  exact .pure ⟨f₃.good good rfl rfl, x, g, b, r, v, is, look, wi, rfl, rfl, has', f, mv.trans f₃.moves⟩
+  exact .pure ⟨f₃.good good rfl rfl, x, g, b, r, v', is, look, wi, rfl, rfl, has', f, mv.trans f₃.moves⟩
 
 omit [NoCopies q] in
 /-- The other run reads the place that it located. -/
@@ -240,24 +242,66 @@ theorem Sim.unnest {x : EvalM α} {y : Nat → EvalM β} {Q : Post α β} (sim :
     obtain ⟨r | r, M'⟩ := p <;> cases e
     exact ⟨_, rfl, same⟩
 
-theorem copied_none (prog : Program) [no : NoCopies prog] (n : Nat) (ev : Evaluators) : copied prog n ev = Pure.pure := by
-  funext v; simp [Interp.copied, no.none]
+/-- A copy that the other run gives memory of its own is the value itself. -/
+theorem Sim.owning {x : EvalM α} {y : Nat → EvalM Value} {Q : Post α Value} (sim : Sim t T x y s S Q) :
+    Sim t T x (fun N => y N >>= ownMemory) s S Q := by
+  have := sim.bind (f := Pure.pure) (g := fun _ => ownMemory) (Q' := Q) fun a b s' S' g q =>
+    Sim.apart (P := fun a' s'' => a' = a ∧ s'' = s') (.pure ⟨rfl, rfl⟩) (sureOwn b).det fun a st ⟨e, e'⟩ => by
+      rw [e, e']; exact ⟨g, q⟩
+  simpa only [bind_pure] using this
+
+theorem Sim.owningLeft {x : EvalM Value} {y : Nat → EvalM β} {Q : Post Value β} (sim : Sim t T x y s S Q) :
+    Sim t T (x >>= ownMemory) y s S Q :=
+  sim.thenLeft fun a _ _ _ g q => (sureOwn a).own.weaken fun _ _ ⟨e, e'⟩ => by rw [e, e']; exact ⟨g, q⟩
+
+theorem run_owning {y : EvalM Value} {m : Machine} : ((y >>= ownMemory).run m).2 = (y.run m).2 ∧
+    match (y.run m).1 with
+      | .error e => ((y >>= ownMemory).run m).1 = .error e
+      | .ok v => ((y >>= ownMemory).run m).1 = .ok (if (y.run m).2.book.entries.isEmpty then v else v.apart partDepth) := by
+  rw [runReadBind]
+  generalize y.run m = p
+  obtain ⟨r | v, M⟩ := p <;> exact ⟨rfl, rfl⟩
+
+theorem Sim.owned {x : EvalM α} {y : Nat → EvalM Value} {Q : Post α Value} (sim : Sim t T x (fun N => y N >>= ownMemory) s S Q) :
+    Sim t T x y s S Q := by
+  have back {N D : Nat} {p : Except Signal Value × Machine} (e : (y N >>= ownMemory).run (S.at T D) = p)
+      (quiet : ∀ v, p.1 = .ok v → p.2.book.entries = #[]) : (y N).run (S.at T D) = p := by
+    obtain ⟨state, is⟩ := run_owning (y := y N) (m := S.at T D)
+    rw [e] at state is
+    generalize (y N).run (S.at T D) = p' at state is
+    obtain ⟨r, M⟩ := p
+    obtain ⟨r' | v, M'⟩ := p' <;> cases state
+    · cases is; rfl
+    · cases is
+      have := quiet _ rfl
+      simp only at this
+      simp [this]
+  intro d
+  obtain ⟨K, sim⟩ := sim d
+  refine ⟨K, ?_⟩
+  generalize x.run (s.at t d) = p at sim ⊢
+  cases sim with
+  | fuel => exact .fuel
+  | stuck h => exact .stuck fun N D hN hD => (h N D hN hD).imp fun _ h => h.imp fun _ e => back e nofun
+  | @ok a b s S' g q h => exact .ok g q fun N D hN hD => back (h N D hN hD) fun _ _ => S'.quiet.entries
+  | returned _ q => cases q
+  | hard k h => exact .hard k fun N D hN hD => (h N D hN hD).imp fun _ ⟨e, same⟩ => ⟨back e (by intro _ e; cases e), same⟩
 
 /-- A program with no copy initializer reads a place as it is. -/
 theorem evalExpr_place {prog : Program} [NoCopies prog] (n : Nat) (env : Env) (p : Place) (st : Bool) :
-    evalExpr prog (n + 1) env (.place p) st = nested 1 (readAt prog n env p) := by
-  simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer, readAt, copied_none, bind_pure]
+    evalExpr prog (n + 1) env (.place p) st = nested 1 (readAt prog n env p >>= ownMemory) := by
+  simp only [evalExpr, explicitBuiltinCopy, Expr.asTransfer, readAt, copied_own, bind_assoc]
 
 theorem Sim.placeLeft {prog : Program} [NoCopies prog] {p : Place} {x : EvalM α} {Q : Post α Value} {st : Bool}
     (sim : Sim t T x (fun N => evalExpr prog N env (.place p) st) s S Q) : Sim t T x (fun N => readAt prog N env p) s S Q := by
   have := sim.up
   simp only [evalExpr_place] at this
-  exact this.unnest
+  exact this.unnest.owned
 
 theorem Sim.placeRight {prog : Program} [NoCopies prog] {p : Place} {x : EvalM α} {Q : Post α Value} (st : Bool)
     (sim : Sim t T x (fun N => readAt prog N env p) s S Q) : Sim t T x (fun N => evalExpr prog N env (.place p) st) s S Q := by
   refine Sim.succ ?_
   simp only [evalExpr_place]
-  exact sim.rightNested 1
+  exact sim.owning.rightNested 1
 
 end MojoGrimoire.Soundness.Ended

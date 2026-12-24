@@ -17,6 +17,12 @@ theorem Flat.readValue (f : Flat v) : Interp.readValue v = Pure.pure v := by
 theorem listMethod_cases {m : Name} {k : Nat} (is : listMethod m k = true) : m = "append" ∧ k = 1 ∨ m = "pop" ∧ k ≤ 1 := by
   simpa only [listMethod, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] using is
 
+theorem Flat.refilled {es made : Storage Value} {cap size : Nat} (f : Flat (.list made size)) : Flat (.refilled es cap made size) := by
+  obtain ⟨counted, all⟩ := Flat.list.mp f
+  have same (b : Nat) : ({ made with buffer := b } : Storage Value).toList = made.toList := by
+    rw [Storage.toList_eq, Storage.toList_eq]; rfl
+  exact Flat.list.mpr ⟨by unfold Storage.Counted; rw [same]; exact counted, by rw [same]; exact all⟩
+
 /-- `append` and `pop` stop the run, or write another list to the variable and give a value with no parts. -/
 theorem listMethodOn_flat {es : Storage Value} {cap : Nat} {m : Name} {vs : List Value} (is : listMethod m vs.length = true)
     (f : Flat (.list es cap)) (flat : ∀ v ∈ vs, Flat v) :
@@ -27,7 +33,7 @@ theorem listMethodOn_flat {es : Storage Value} {cap : Nat} {m : Name} {vs : List
   rcases listMethod_cases is with ⟨rfl, len⟩ | ⟨rfl, len⟩
   · match vs, len with
     | [v], _ =>
-      refine .inr ⟨.none, _, flat_none, Flat.keptList (Flat.list.mpr ⟨counted.push v, ?_⟩), fun r => rfl⟩
+      refine .inr ⟨.none, _, flat_none, Flat.keptList (Flat.refilled (Flat.list.mpr ⟨counted.push v, ?_⟩)), fun r => rfl⟩
       intro w hw
       rw [Storage.toList_push, List.mem_append, List.mem_singleton] at hw
       rcases hw with hw | rfl
@@ -51,7 +57,7 @@ theorem listMethodOn_flat {es : Storage Value} {cap : Nat} {m : Name} {vs : List
         · cases e : es[i.toNat]? with
           | none => exact .inl ⟨.indexOutOfBounds, fun r => by simp only [listMethodOn, int, position, inside, ite_true, pure_bind, e]⟩
           | some v =>
-            refine .inr ⟨v, .list (.ofList (es.toList.eraseIdx i.toNat)) cap, one e, Flat.keptList (Flat.list.mpr ⟨.ofList _, fun w hw => ?_⟩), fun r => ?_⟩
+            refine .inr ⟨v, .refilled es cap (.ofList (es.toList.eraseIdx i.toNat)), one e, Flat.keptList (Flat.refilled (Flat.list.mpr ⟨.ofList _, fun w hw => ?_⟩)), fun r => ?_⟩
             · rw [Storage.toList_ofList] at hw
               obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hw
               exact (all u (List.mem_of_mem_eraseIdx hu)).narrow
@@ -77,15 +83,15 @@ theorem listMethodRun_eq {equal : Bool → Ty → Side → Side → EvalM Bool} 
 /-- What a call of `append` or `pop` does. -/
 theorem listCall_eq {equal : Bool → Ty → Side → Side → EvalM Bool} {ty : Option Ty} {operand : Expr → EvalM Operand} {load : Operand → EvalM Value}
     {getter : GetterCall} {drop : Value → EvalM Unit} {before : EvalM Unit} {finish : EvalM Value → EvalM Unit} {fuel : Nat} {r : Ref}
-    {m : Name} {args : List Expr} (is : listMethod m args.length = true) :
-    listCall equal ty operand (loadResult load getter) drop Pure.pure none before finish fuel r m args = (do
+    {m : Name} {args : List Expr} {copy : Value → EvalM Value} (is : listMethod m args.length = true) :
+    listCall equal ty operand (loadResult load getter) drop copy none before finish fuel r m args = (do
       let ss ← loadFirst (fun o : Expr × Operand => listArgRank m o.1 o.2) (fun o => do
         match ← loadResult load getter o.2 with
-        | .ref r => do Pure.pure ((none, ← readRef r), none)
+        | .ref r => do Pure.pure ((none, ← copy (← readRef r)), none)
         | .value v => Pure.pure ((none, v), none))
         (← args.mapM fun e => do Pure.pure (e, ← listOperand operand false e))
       before
-      let res ← dropOnRaise drop (Thunk.mk fun _ => ss.filterMap (·.2)) (listMethodRun equal drop Pure.pure fuel (Interp.seqElem (ty.getD .unknown)) r m
+      let res ← dropOnRaise drop (Thunk.mk fun _ => ss.filterMap (·.2)) (listMethodRun equal drop copy fuel (Interp.seqElem (ty.getD .unknown)) r m
         ((ss.map (·.1)).map (·.2)) (ss.map (·.1)))
       finish (Pure.pure res.owned)
       (ss.filterMap (·.2)).forM drop
