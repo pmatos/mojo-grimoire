@@ -50,6 +50,7 @@ def fillPointer (t u : Ty) : Ty :=
   match pointerTy? t, pointerTy? u with
   | some (a, k, .open), some (b, l, o) =>
     .listIter (if a == .unknown then b else a) (.pointer (if k == .inferred then l else k) o)
+  | some (.unknown, k, o), some (b, l, _) => .listIter b (.pointer (if k == .inferred then l else k) o)
   | _, _ => t
 
 /-- The type `t` with what each pointer in it says replaced as `f` gives. -/
@@ -79,7 +80,7 @@ writing `t` before it: a conversion that may widen the origin and give up
 changing at once. -/
 def pointerGiven (t u : Ty) : Bool :=
   match pointerTy? t, pointerTy? u with
-  | some (a, k, o), some (b, l, q) => a == b && originWithin q o && k.join l == k
+  | some (a, k, o), some (b, l, q) => (a == b || b == .unknown) && originWithin q o && k.join l == k
   | _, _ => false
 
 /-- Whether a pointer that `k` and `a` describe converts to one that `l` and

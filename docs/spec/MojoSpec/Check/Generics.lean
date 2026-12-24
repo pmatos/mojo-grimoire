@@ -55,7 +55,8 @@ its elements are. A `String` is not `Sized`.
 unless its bound gives `Movable`, `Copyable` or `ImplicitlyCopyable`, which
 inherit it, and lacks `Deinitable` unless its bound gives `Deinitable`:
 `ImplicitlyCopyable & Writable` may be copied and moved but not destroyed.
-A concrete type lacks neither.
+A concrete type lacks neither, except memory that must be given away
+(`givenAway`), which lacks `Deinitable`.
 :::
 
 :::readable MojoGrimoire.Check.tyKey MojoGrimoire.Check.typeArgTy
@@ -145,7 +146,7 @@ MojoGrimoire.Check.genericCall 5834910334502993227
 
 MojoGrimoire.Check.isInstance 16177255312522433915
 
-MojoGrimoire.Check.lacksBound 9795321030270075125
+MojoGrimoire.Check.lacksBound 195717194534011874
 
 MojoGrimoire.Check.genericDecl 1651596830610867641
 

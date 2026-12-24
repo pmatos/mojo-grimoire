@@ -81,8 +81,9 @@ out of its place and back (`assignsSelf`, `storeSelf`).
 :::readable MojoGrimoire.Interp.constructWith
 *Definition: a construction.* A struct with `__init__` is built in a
 location holding the struct with blank fields, passed as `out self`
-before the arguments; a struct with no initializer, such as a
-`@fieldwise_init` one, is built from its arguments, each field then moved
+before the arguments. The value then moves out of that location, and an address
+of a list that `__init__` kept leads to the list where it goes. A struct with
+no initializer, such as a `@fieldwise_init` one, is built from its arguments, each field then moved
 into place. The arguments are read in the order of the parameters
 (`calleeTurns`), and the places that die before the call die after that.
 :::
@@ -103,7 +104,8 @@ that die before the call. What the call made is released when the method
 returns, and when it raises. The two steps of `sort` move one element of a
 list or an array where it is, by its move initializer, and exchange two
 elements, whose moves are steps of their own. An element that a loop made
-itself gets its name with no move.
+itself gets its name with no move. `unsafe_ptr()` gives a pointer to the
+first element of a list, an array or a view, or to the first byte of a String.
 
 A method takes its receiver from the first input, skipping a leading
 result. It gets that input by reference, or a copy for a `var self` and,
@@ -127,7 +129,7 @@ The call `Pointer(to=p)` locates `p` and gives a pointer to that location.
 ```pins
 MojoGrimoire.Interp.returnedValue 13161800933990519744
 
-MojoGrimoire.Interp.constructWith 5725929931068599329
+MojoGrimoire.Interp.constructWith 7053381364737498996
 
 MojoGrimoire.Interp.Evaluators 13943641692117090341
 
@@ -135,14 +137,13 @@ MojoGrimoire.Interp.Evaluators.outOfFuel 3056552365601257337
 
 MojoGrimoire.Interp.runInit 11149306946885941843
 
-MojoGrimoire.Interp.copyValue 17475176193215827803
+MojoGrimoire.Interp.copyValue 5999401902853916537
 
 MojoGrimoire.Interp.moveValue 14976493914889382762
 
-
 MojoGrimoire.Interp.ownsInits 12209250645464173319
 
-MojoGrimoire.Interp.copied 12001803358986319875
+MojoGrimoire.Interp.copied 9297705843824337253
 
 MojoGrimoire.Interp.moved 8318165709871160556
 
@@ -152,8 +153,7 @@ MojoGrimoire.Interp.movedFrom 3375919770168247085
 
 MojoGrimoire.Interp.fieldsMoved 10649689848483075032
 
-MojoGrimoire.Interp.methodCallWith 70930431564272413
-
+MojoGrimoire.Interp.methodCallWith 7928861572224844792
 
 MojoGrimoire.Interp.heldAtTop 10647843968818232493
 
@@ -163,6 +163,7 @@ MojoGrimoire.Interp.storeMoved 842547079569826183
 
 MojoGrimoire.Interp.storeSelf 11444926723967677388
 
-MojoGrimoire.Interp.listFrom 328513674043462736
+MojoGrimoire.Interp.listFrom 17329251770426598402
 
+MojoGrimoire.Interp.listFrom 17329251770426598402
 ```

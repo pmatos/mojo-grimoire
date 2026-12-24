@@ -1,5 +1,6 @@
 import MojoGrimoire.Interp.VectorCalls
 import MojoGrimoire.Interp.Loop
+import MojoGrimoire.Interp.Pointer
 import MojoGrimoire.Interp.String
 import MojoGrimoire.Interp.HashCalls
 import MojoGrimoire.Interp.NumberCalls
@@ -144,6 +145,7 @@ def builtinResult (fuel : Nat) (env : Env) (f : Name) (args : List Expr)
     if f == "$raise" then throw (.raised msg)
     pure (.value (.error msg))
   | "$none", _ => finish .none
+  | "$fromAddress", [a] => finish (.pointer (.address (addressWord (← asInt (← read a)))))
   | "len", [a] => finish (← lenOf (read a))
   | "iter", [a] => finish (← read a)
   | "next", [a] => finish (← advanceRange (← reference a))

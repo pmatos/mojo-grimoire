@@ -97,8 +97,15 @@ for each, and `String` a string literal alone, so no form of `String` matches a
 String there. `sep` is checked before `end`, and both after the values.
 :::
 
+:::readable MojoGrimoire.Check.checkPointerAccess
+*Rule: pointers among printed values.* Two arguments of `print` or `String` that
+reach one place are `argumentExclusivity` when one of them is a pointer that can
+change it. So neither `print(p, p)` nor `print(p, a)` is valid for a pointer `p`
+that can change its target `a`.
+:::
+
 ```pins
-MojoGrimoire.Check.checkInvocation 17964860943291512082
+MojoGrimoire.Check.checkInvocation 9491644536755948401
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 
@@ -124,14 +131,15 @@ MojoGrimoire.Check.noneValue 16719045069707091507
 
 MojoGrimoire.Check.literalResult 13567937575185194898
 
-
 MojoGrimoire.Check.checkWriters 1423773812322231888
 
 MojoGrimoire.Check.tupleIndexError 12100855453900809343
 
 MojoGrimoire.Check.checkLayout 15620758898923091229
 
-MojoGrimoire.Check.finishText 6851062190722572689
+MojoGrimoire.Check.finishText 12158624286981649117
+
+MojoGrimoire.Check.checkPointerAccess 12698320904240562592
 
 MojoGrimoire.Check.textFit 12106243445648178871
 

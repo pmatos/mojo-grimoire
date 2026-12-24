@@ -27,12 +27,14 @@ module `std.atomic`, `Hasher`,
 `std.collections.optional`, which declare all of these but `List`, may stand
 for them. It may also name the functions of `std.math`, `std.testing`,
 `std.bit`, `std.sys`, `std.os` and `std.time` that the section on types of the
-library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast` and
-`pack_bits` of `std.memory`, the names of `std.ffi` that the section on C
+library lists, the constants `pi`, `tau` and `e` of `std.math`, `bitcast`,
+`pack_bits`, `ArcPointer`, `Allocation`, `Layout`, `alloc` and `dealloc` of
+`std.memory`, the names of `std.ffi` that the section on C
 functions lists, and the questions about the build of `std.sys`, which the
 chapter on compile-time code describes. Those stand in inner modules of
-`std.sys` too, `exit` in `std.sys.terminate` and `prefetch` in
-`std.sys.intrinsics`. For files and input it may name
+`std.sys` too, `exit` in `std.sys.terminate`, `prefetch` in
+`std.sys.intrinsics`, and `size_of` and `align_of` in `std.sys.info`. For files
+and input it may name
 `Path` of `std.pathlib`, `stdout`, `stderr` and `argv` of `std.sys`, `argv` of
 `std.sys.arg`, the functions of `std.os` and `std.os.path` that the section on
 changing files lists, and `SEEK_SET`, `SEEK_CUR` and `SEEK_END` of `std.os`. A
@@ -67,14 +69,13 @@ struct, a trait or a function with the name of an import is a `duplicate`.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.moduleName 545347457191048276
 
 MojoGrimoire.Parse.importedNames 11512217280378091206
 
 MojoGrimoire.Parse.importLine 4322857148484111931
 
-MojoGrimoire.Parse.importable 17189664757851482964
+MojoGrimoire.Parse.importable 4046057740352710284
 
 MojoGrimoire.Parse.importsOf 4390795571547344663
 

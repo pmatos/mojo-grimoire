@@ -248,7 +248,7 @@ def requestStruct (r : Reader) (s : Name) (params : List (Name × Meaning)) : M 
     if fd.name == "__init__" then addTask ⟨.replaced i k, fd, bodyNames fd names, []⟩
   if let some fd := sd.init.map self then addTask ⟨.init i, fd, bodyNames fd names, []⟩
   for key in declaredKeys source do
-    if key.startsWith (s ++ ".") then
+    if key == s || key.startsWith (s ++ ".") then
       copyDefaults r key (x ++ (key.drop s.length).toString) (defaultParams source key).1 names
   pure x
 

@@ -41,6 +41,7 @@ expects does not count.
 - `sort` takes a list or an array in a place that can change. Its elements
   are `Copyable`, and `Comparable` unless a function follows, which takes two
   of them by `read`, gives a `Bool` and does not raise.
+- `alloc` takes a `Layout` and `dealloc` an `Allocation` (`memoryCall`).
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.mathCall MojoGrimoire.Parse.divisorOfNone MojoGrimoire.Parse.TyEnv.assertCall
@@ -78,12 +79,12 @@ function of its name.
 :::readable MojoGrimoire.Parse.typedFunctions MojoGrimoire.Parse.explicitFunction
 *Rule: a type written in brackets.* `max[T](x, y)`, and `min`, `abs`,
 `divmod`, `swap`, `any`, `all` and `repr` in the same way, name the type of all the arguments,
-which convert to it. Anything but a type in the brackets is
+which convert to it. In `alloc[T](l)` and `dealloc[T](a)` it is that of the values in
+memory. Anything but a type in the brackets is
 `noMatchingInit`, and so are brackets after any other function here.
 :::
 
 ```pins
-
 MojoGrimoire.Parse.argumentFor 5366040928508031086
 
 MojoGrimoire.Parse.callFor 5274875007899077902
@@ -98,7 +99,7 @@ MojoGrimoire.Parse.ordersValues 5415034510323915957
 
 MojoGrimoire.Parse.TyEnv.sortCall 9703955462182232727
 
-MojoGrimoire.Parse.TyEnv.fittingCall 18433395772580944429
+MojoGrimoire.Parse.TyEnv.fittingCall 8697504297085987430
 
 MojoGrimoire.Parse.TyEnv.functionCall 13244484702605142031
 
@@ -112,9 +113,9 @@ MojoGrimoire.Parse.divisorOfNone 15316396465839799412
 
 MojoGrimoire.Parse.TyEnv.assertCall 7393234117476530364
 
-MojoGrimoire.Parse.typedFunctions 680957925873325401
+MojoGrimoire.Parse.typedFunctions 9568448048458081072
 
-MojoGrimoire.Parse.explicitFunction 13461322825855784299
+MojoGrimoire.Parse.explicitFunction 12247441639002621388
 
 MojoGrimoire.Parse.TyEnv.systemCall 11275664781200166810
 ```

@@ -1,13 +1,11 @@
 {
   "note": "Probes of tests/sweep/atomics/ on which the model is behind the compiler, each with the number of its feature's issue; read with tests/sweep/behind.json (docs/decisions/process-rule-loop.md#the-probe-guard).",
   "behind": {
-    "atomics/arc": 1906,
     "atomics/copym": 1906,
     "atomics/cx_weak": 1906,
     "atomics/dtype": 1906,
     "atomics/fence": 1906,
     "atomics/fencerel": 1906,
-    "atomics/fieldptr": 1906,
     "atomics/gen": 1906,
     "atomics/kw": 1906,
     "atomics/len": 1906,
@@ -24,7 +22,6 @@
     "atomics/ordunused": 1906,
     "atomics/ordvals": 1906,
     "atomics/scope": 1906,
-    "atomics/st_addr": 1906,
     "atomics/st_noT": 1906,
     "atomics/storeacqrel": 1906,
     "atomics/tmpadd": 1906,

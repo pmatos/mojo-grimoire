@@ -24,7 +24,8 @@ that a value holds include those in the elements of a list or an array.
 *Definition: a type that leaves out the origin.* `Pointer[T]` and
 `Pointer[T, _]` take the origin from the pointer that the value is made of.
 They also take from it whether the pointer can change its target, unless the
-name `MutPointer` or `ImmPointer` or an argument `mut=` says so.
+name `MutPointer` or `ImmPointer` or an argument `mut=` says so. The type of a
+cast that only names an origin takes the type of the target from the pointer.
 :::
 
 :::readable MojoGrimoire.Check.originWithin MojoGrimoire.Check.originConverts MojoGrimoire.Check.pointerConverts
@@ -60,7 +61,8 @@ parameter bind it once.
 
 :::readable MojoGrimoire.Check.pointerGiven
 *Rule: a pointer type before its arguments.* `ImmPointer[T, o](to=x)` may do
-both at once: it may name more places than $`x` and give up changing it.
+both at once: it may name more places than $`x` and give up changing it. An
+address fits every type of target.
 :::
 
 :::readable MojoGrimoire.Check.pointerMismatch
@@ -91,7 +93,7 @@ MojoGrimoire.Check.mapOrigins 8724729315821873393
 
 MojoGrimoire.Check.leavesOrigin 16753214561254797880
 
-MojoGrimoire.Check.fillPointer 15058288455976111962
+MojoGrimoire.Check.fillPointer 15350415543520984168
 
 MojoGrimoire.Check.originWithin 7312808519601649271
 
@@ -99,7 +101,7 @@ MojoGrimoire.Check.originConverts 13214463402252703036
 
 MojoGrimoire.Check.pointerConverts 5196339153858999306
 
-MojoGrimoire.Check.pointerGiven 12538930596027882324
+MojoGrimoire.Check.pointerGiven 6217098650750568959
 
 MojoGrimoire.Check.pointerMismatch 8764981985643965570
 

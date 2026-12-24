@@ -92,9 +92,8 @@ literal alone on the line after a field or a case, when no
 `;` ends that member, is its docstring, and a `;` that starts the
 line after it continues the member's line (`memberDocstring`). Every other
 string literal in a body, alone on its line or not, is a syntax error,
-"bare expressions must not appear within structs".
-A field whose type names the places that a pointer may point to is outside the
-subset.
+"bare expressions must not appear within structs". A field whose type names
+the places that a pointer may point to is outside the subset.
 :::
 
 :::readable MojoGrimoire.Parse.traitMembers MojoGrimoire.Parse.traitDecl MojoGrimoire.Parse.takeMemberGenerics MojoGrimoire.Parse.addStruct MojoGrimoire.Parse.addFun MojoGrimoire.Parse.declaration MojoGrimoire.Parse.decls MojoGrimoire.Parse.parseTokens MojoGrimoire.Parse.parseLines MojoGrimoire.Parse.parseRaw
@@ -156,7 +155,7 @@ MojoGrimoire.Parse.addStruct 17789646104589206210
 
 MojoGrimoire.Parse.addFun 12292532358679489644
 
-MojoGrimoire.Parse.decls 11512519043732973363
+MojoGrimoire.Parse.decls 16692900632285877164
 
 MojoGrimoire.Parse.parseLines 10106175752027009632
 

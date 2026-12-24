@@ -27,6 +27,18 @@ return. It has such a name too, so that a struct of the program that is called
 `Never` is another type.
 :::
 
+:::readable MojoGrimoire.Core.sharedOwner MojoGrimoire.Core.sharedCell MojoGrimoire.Core.isSharedOwner MojoGrimoire.Core.allocationOwner MojoGrimoire.Core.layoutOwner MojoGrimoire.Core.importedOwners
+*Definition: the types of memory.* `ArcPointer[T]`, `Allocation[T]` and `Layout[T]`
+are types of the same kind, which a program must import from `std.memory`. So
+is the type of what the owners of one value share, which no program can name.
+:::
+
+:::readable MojoGrimoire.Core.holdsAllocation MojoGrimoire.Core.givenAway
+*Rule: values that must be given away.* An `Allocation` cannot be destroyed, so
+its end without `dealloc` or `unsafe_leak` is a `missingExplicitDestruction`. The
+same holds for a list, an array or another type of the library that holds one.
+:::
+
 :::readable MojoGrimoire.Core.functionName MojoGrimoire.Core.assertCall MojoGrimoire.Core.libraryFunctions MojoGrimoire.Core.libraryHelpers MojoGrimoire.Core.libraryFunction?
 *Definition: the functions of the prelude.* `min`, `max`, `abs`, `round`,
 `divmod`, `pow`, `swap`, `any`, `all`, `hex`, `bin`, `oct`, `repr`, `sort`
@@ -60,14 +72,15 @@ array, with no move. The method that does so has a name that no program can
 write.
 :::
 
-:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions
+:::readable MojoGrimoire.Core.mathFunctions MojoGrimoire.Core.assertFunctions MojoGrimoire.Core.bitFunctions MojoGrimoire.Core.turnFunctions MojoGrimoire.Core.exitFunctions MojoGrimoire.Core.adviceFunctions MojoGrimoire.Core.environmentFunctions MojoGrimoire.Core.clockFunctions MojoGrimoire.Core.allocationFunctions MojoGrimoire.Core.importedFunctions MojoGrimoire.Core.memoryFunctions MojoGrimoire.Core.layoutFunctions
 *Definition: the functions that a program must import.* These functions of
-the modules `std.math`, `std.testing`, `std.bit` and `std.sys` are declared by a
-text in the same way. Those of `std.os` on the environment and those of
-`std.time` on the clock are operations on what surrounds the run. `bitcast` and
-`pack_bits` of `std.memory` are operations on vectors. A program has
-all of these only when it imports them, and may otherwise use their names for
-its own.
+the modules `std.math`, `std.testing`, `std.bit` and `std.sys`, and `alloc` and
+`dealloc` of `std.memory`, are declared by a text in the same way. Those of
+`std.os` on the environment and those of `std.time` on the clock are operations
+on what surrounds the run. `bitcast` and `pack_bits` of `std.memory` are
+operations on vectors, and `size_of` and `align_of` of `std.sys` read the layout
+of a type. A program has all of these only when it imports them, and may
+otherwise use their names for its own.
 :::
 
 :::readable MojoGrimoire.Core.atomicOperations MojoGrimoire.Core.pointedForm MojoGrimoire.Core.staticMark
@@ -83,14 +96,33 @@ The second runs instructions of the machine, which are outside this semantics.
 :::
 
 ```pins
+MojoGrimoire.Core.allocationFunctions 3202307890462707762
+
+MojoGrimoire.Core.sharedOwner 13355331676748593801
+
+MojoGrimoire.Core.sharedCell 13183659370214309767
+
+MojoGrimoire.Core.isSharedOwner 5546435579847496954
+
+MojoGrimoire.Core.allocationOwner 8067863882414091260
+
+MojoGrimoire.Core.layoutOwner 4892513132804461087
+
+MojoGrimoire.Core.importedOwners 6952177396526681743
+
+MojoGrimoire.Core.holdsAllocation 17636907340420072618
+
+MojoGrimoire.Core.givenAway 8821763000015172781
+
+MojoGrimoire.Core.memoryFunctions 8886345776948814665
 
 MojoGrimoire.Core.appliedName 17271882989180540959
 
 MojoGrimoire.Core.genericOf? 2268654049951151835
 
-MojoGrimoire.Core.libraryGenerics 18680301933467898
+MojoGrimoire.Core.libraryGenerics 16940381739927116655
 
-MojoGrimoire.Core.isLibraryName 7837540370184716289
+MojoGrimoire.Core.isLibraryName 5878319338077418095
 
 MojoGrimoire.Core.hasherName 5916206096141227314
 
@@ -106,12 +138,11 @@ MojoGrimoire.Core.mathFunctions 14738869062811582049
 
 MojoGrimoire.Core.assertFunctions 11500708095502669173
 
-MojoGrimoire.Core.importedFunctions 7219863868272045069
-
-MojoGrimoire.Core.memoryFunctions 8886345776948814665
+MojoGrimoire.Core.importedFunctions 2715871517647784855
 
 MojoGrimoire.Core.libraryArity 11155486246883507168
 
+MojoGrimoire.Core.layoutFunctions 10669106610835638716
 MojoGrimoire.Core.buildFunctions 5713101325181437345
 
 MojoGrimoire.Core.machineFunctions 2698753973557923797
@@ -126,6 +157,7 @@ MojoGrimoire.Core.toArrayName 8006171911842678374
 
 MojoGrimoire.Core.toArrayLength? 18328235065641151669
 
+MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
 MojoGrimoire.Core.assertCall 16067737951693089794
 
 MojoGrimoire.Core.bitFunctions 17851657688214610024
@@ -139,7 +171,6 @@ MojoGrimoire.Core.exitFunctions 12784107724853559328
 MojoGrimoire.Core.environmentFunctions 4721056029018407674
 
 MojoGrimoire.Core.clockFunctions 13843615247964427736
-MojoGrimoire.Core.hiddenFileTypes 1249634594843702852
 
 MojoGrimoire.Core.adviceFunctions 1607128552720472008
 

@@ -13,7 +13,8 @@ open MojoSpecSite
 :::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.reprHead
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
-inside the name of another type it is `Tuple[<unprintable>, {}]`. A struct of
+inside the name of another type it is `Tuple[<unprintable>, {}]`. A shared owner
+is `ArcPointer[T]`. A struct of
 the program has its own name, with the values of its parameters if it has any:
 `Box[Int]` is `Box[SIMD[DType.int, 1]]`. Two types deep or more, that name
 starts with the name of its file, as in `List[List[main.P]]` for a struct `P`
@@ -68,7 +69,7 @@ what the case holds in the parentheses, such as `U.b(Int(2), 'x')`.
 
 ```pins
 
-MojoGrimoire.Parse.structText 14916116300449990545
+MojoGrimoire.Parse.structText 16089926265457551898
 
 MojoGrimoire.Parse.reprHead 5083755999734564691
 
@@ -84,7 +85,7 @@ MojoGrimoire.Parse.reprPartsSource 12601811385039099886
 
 MojoGrimoire.Parse.reprOwnSource 9946395123558087716
 
-MojoGrimoire.Parse.reprSource 89823385508751583
+MojoGrimoire.Parse.reprSource 13841948645863040967
 
 MojoGrimoire.Parse.reprDecl 2648634728270350728
 

@@ -62,6 +62,7 @@ def originText (kind : PointerKind) : PointerOrigin → String
     else if steps.getLast? == some .origin then originPartText ⟨x, steps⟩
     else s!"origin_of({originPartText ⟨x, steps⟩})"
   | .parts ps => s!"origin_of({", ".intercalate (ps.map originPartText)})"
+
 /-- An effect as Mojo writes it, after a space. -/
 def effectText : Effect → String
   | .plain => ""

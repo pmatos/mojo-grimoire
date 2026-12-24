@@ -277,6 +277,19 @@ def misfit (g : Name) (k n : Nat) : Misbinding → CheckError
   | .unexpected x => .unexpectedKeyword x
   | _ => .arityMismatch g k n
 
+/-- The name of the method `m` of the library with `brackets` after it, in which
+the constants of the scope `sc` have their values: `v.slice[K]()` for `K` = 2
+is `v.slice[2]()`. -/
+def libraryName (r : Reader) (sc : Scope) (m : Name) (brackets : List BracketArg) : M Name := do
+  if brackets.isEmpty then return m
+  let args ← brackets.mapM fun (x, e) => do
+    let e ← if e matches .place (.field (.var "DType") _) then pure e else
+      match ← r.meaning { sc with static := true } .unknown e with
+      | .value e _ => pure e
+      | _ => pure e
+    pure (x.elim "" (· ++ "=") ++ Print.exprText 0 e)
+  pure s!"{m}[{", ".intercalate args}]"
+
 /-- What the arguments of a call, which stand in the scope `sc` beside the
 types of the parameters that they fill, tell of the parameters in brackets
 that these types name. -/

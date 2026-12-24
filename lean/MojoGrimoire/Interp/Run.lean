@@ -48,7 +48,7 @@ that it leaves. -/
 def runMainIn (prog : Program) (system : System) (fuel : Nat) (depth : Nat := maxDepth)
     (parts : List String → List String := printedLines) : Outcome × System :=
   let m : Machine :=
-    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system⟩
+    ⟨#[], #[], depth, Thunk.mk fun _ => trivialStructs prog.structs, none, [], some system, .ofStructs prog.structs prog.decorators⟩
   match findFun prog "main" with
   | none => (.failed (.stuck "no main") [], system)
   | some fd =>

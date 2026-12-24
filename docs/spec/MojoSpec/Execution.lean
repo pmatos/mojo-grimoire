@@ -27,6 +27,12 @@ import MojoSpec.Interp.ListMoves
 import MojoSpec.Interp.Slices
 import MojoSpec.Interp.View
 import MojoSpec.Interp.ViewMethods
+import MojoSpec.Interp.Window
+import MojoSpec.Interp.AddressBook
+import MojoSpec.Interp.Address
+import MojoSpec.Interp.PointerTarget
+import MojoSpec.Interp.Reserved
+import MojoSpec.Interp.Memory
 import MojoSpec.Interp.Pointer
 import MojoSpec.Interp.RefIndices
 import MojoSpec.Interp.Prepare
@@ -106,6 +112,18 @@ explicit, step by step: what it prints, and how the run ends.
 {includeReadable "." MojoGrimoire.Interp.View "Views" MojoSpec.Interp.View (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.ViewMethods "What the methods of a view do" MojoSpec.Interp.ViewMethods (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Window "Bytes at another type" MojoSpec.Interp.Window (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.AddressBook "The address book" MojoSpec.Interp.AddressBook (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Address "From places to addresses and back" MojoSpec.Interp.Address (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.PointerTarget "What a pointer points to" MojoSpec.Interp.PointerTarget (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Reserved "Memory from the system" MojoSpec.Interp.Reserved (level := 1)}
+
+{includeReadable "." MojoGrimoire.Interp.Memory "Memory as bytes" MojoSpec.Interp.Memory (level := 1)}
 
 {includeReadable "." MojoGrimoire.Interp.Pointer "Pointers" MojoSpec.Interp.Pointer (level := 1)}
 

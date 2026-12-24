@@ -52,7 +52,7 @@ The explicit empty main, declared `raises` or not, has a permitted outcome for e
 :::
 
 ```pins
-MojoGrimoire.Soundness.Allowed 133817099302023142
+MojoGrimoire.Soundness.Allowed 13483310632045352407
 
 MojoGrimoire.Soundness.SoundOn 15021271102352277875
 

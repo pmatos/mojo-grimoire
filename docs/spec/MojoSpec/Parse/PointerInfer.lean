@@ -23,6 +23,14 @@ name bound with `ref` stands for the places that it is bound to.
 Otherwise a hidden variable holds the value of `e`, and the pointer points to
 that. Any other arguments fit no initializer, `noMatchingInit`. A program's own
 declaration or variable of the name `Pointer` hides the library's type.
+`Pointer[T, o](unsafe_from_address=n)` makes a pointer of an address. Without an
+origin in the type it fits no initializer.
+:::
+
+:::readable MojoGrimoire.Parse.viewMade?
+*Rule: a view of what a pointer points to.* `Span(unsafe_ptr=p, length=n)` makes a view of the $`n` values
+from the target of the pointer `p` on. A program's own declaration or variable of the name `Span`
+hides the library's.
 :::
 
 :::readable MojoGrimoire.Parse.TyEnv.settle MojoGrimoire.Parse.TyEnv.givenAs
@@ -43,15 +51,17 @@ MojoGrimoire.Parse.TyEnv.locate 10225962393179547293
 
 MojoGrimoire.Parse.pointerMade 14902998576299473584
 
-MojoGrimoire.Parse.pointerCreation? 2510326995380615639
+MojoGrimoire.Parse.pointerCreation? 5252668630060889863
 
-MojoGrimoire.Parse.typedArguments 9540650330006724060
+MojoGrimoire.Parse.typedArguments 3499954763982152687
 
-MojoGrimoire.Parse.TyEnv.settle 2166847070122451087
+MojoGrimoire.Parse.TyEnv.settle 12706033925103352784
 
 MojoGrimoire.Parse.TyEnv.givenAs 775532989968680067
 
 MojoGrimoire.Parse.offsetPlaceOf 1355005870397756579
 
 MojoGrimoire.Parse.TyEnv.pointerOperation 6099313455711016159
+
+MojoGrimoire.Parse.viewMade? 6650192605868917998
 ```

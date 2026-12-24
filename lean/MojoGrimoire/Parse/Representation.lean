@@ -44,9 +44,11 @@ def structText (prog : Program) : Nat → Nat → Name → Option String
     if isVectorName s then some s else
     if isTupleName s && depth ≥ 1 then
       some (namedInModule depth "std.builtin.tuple" "Tuple" ++ "[<unprintable>, {}]")
-    else if isTupleName s || isOptionalName s then do
+    else if isTupleName s || isOptionalName s || genericOf? s == some sharedOwner then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
-      let g := if isTupleName s then "Tuple" else namedInModule depth "std.collections.optional" "Optional"
+      let g := if isTupleName s then "Tuple"
+        else if isOptionalName s then namedInModule depth "std.collections.optional" "Optional"
+        else namedInModule depth "std.memory.arc_pointer" sharedOwner
       pure s!"{g}[{", ".intercalate args}]"
     else if genericOf? s == some "Dict" || genericOf? s == some "Set" then do
       let args ← (← appliedArguments prog s).mapM (typeText (structText prog fuel) (depth + 1))
@@ -185,6 +187,8 @@ def reprSource (prog : Program) (t : Ty) : Option (String × List (Name × Ty)) 
       pure (reprTableSource head "R0(x._entries[j].key), \": \", R1(x._entries[j].value)", parts (← appliedArguments prog s))
     else if genericOf? s == some "Set" then
       pure (reprTableSource head "R0(x._entries[j])", parts (← appliedArguments prog s))
+    else if genericOf? s == some sharedOwner then
+      pure (reprPartsSource head [("", "[]")] "", parts (← appliedArguments prog s))
     else if isTupleName s then
       let ts ← appliedArguments prog s
       pure (reprPartsSource head ((List.range ts.length).map fun k => ("", s!"[{k}]")) (if ts.length == 1 then "," else ""),

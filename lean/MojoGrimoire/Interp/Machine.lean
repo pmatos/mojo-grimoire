@@ -1,6 +1,6 @@
 import MojoGrimoire.Core.Range
 import MojoGrimoire.Core.System
-import MojoGrimoire.Interp.Value
+import MojoGrimoire.Interp.AddressBook
 import MojoGrimoire.Check.Cycles
 import MojoGrimoire.Check.Places
 
@@ -72,6 +72,9 @@ inductive RunError where
   | outOfFuel
   | indexOutOfBounds
   | negativePower
+  /-- A program used an address where no value is, or no longer (#1903). The
+  compiler gives such a program no defined result. -/
+  | noValueAt (address : Nat) (what : String)
   | raised (message : String)
   /-- `exit(code)` (#1906). -/
   | exited (code : Int)
@@ -115,6 +118,8 @@ structure Machine where
   /-- What surrounds the run; code that runs at compile time has nothing
   around it (#1907). -/
   system : Option System
+  /-- Which address belongs to which place (#1903). -/
+  book : AddressBook
 
 /-- The monad of the interpreter. The machine survives an error, so that a
 failed run still shows what it printed. -/
@@ -199,6 +204,19 @@ copied, and a run that allocates `n` locations takes time linear in `n`. -/
 def alloc (v : Value) : EvalM Ref :=
   modifyGet fun m => (⟨m.store.size, []⟩, { m with store := m.store.push v })
 
+/-- Keeps the type `t` of the location `loc` when it is that of a list or an
+array, whose value does not tell which it is, nor of what (#1903). -/
+def noteArray (loc : Nat) (t : Ty) : EvalM Unit :=
+  if t matches .array .. | .list _ then
+    modify fun m => { m with book := { m.book with arrays := m.book.arrays.insert loc t } }
+  else pure ()
+
+/-- A new location holding `v`, a value of the type `t`. -/
+def allocAs (t : Ty) (v : Value) : EvalM Ref := do
+  let r ← alloc v
+  noteArray r.loc t
+  pure r
+
 /-- An old element reference can outlive a raw change of length.
 The slot it names may now be beyond the initialized prefix. -/
 def missingPart {α : Type} (r : Ref) : EvalM α :=
@@ -217,33 +235,34 @@ def readValue (v : Value) : EvalM Value := do
   unless v.initialized do stuck "reading an uninitialized or destroyed value"
   pure v
 
+/-- Whether `r` lies in memory with a number of places, such as that of
+`alloc`, that is still there. A place in it may hold no value yet (#1822). -/
+def inMemory (r : Ref) : EvalM Bool := do
+  let m ← get
+  pure (m.book.arrays[r.loc]? matches some (.array ..) && m.store[r.loc]? matches some (.list ..))
+
+/-- Stops the run when the location of `r` has an address: a pointer made of
+that address has led to a value that is gone (#1903). Memory of the program's
+own may hold no value yet, which stops it too. -/
+def goneAt (r : Ref) : EvalM Unit := do
+  let book := (← get).book
+  if let some e := book.places[r.loc]?.bind (book.entries[·]?) then
+    fail (.noValueAt e.start "the value there is gone")
+  if ← inMemory r then throw (.outside "reading memory that holds no value")
+
 /-- Reads the value reached by `r`. An operation on a list's storage,
 such as locating an index, only needs the list itself to be present. -/
 def readRef (r : Ref) (elements := true) : EvalM Value := do
   let v ← inspectRef r
+  if v matches .uninit && r.throughBytes then throw (.outside "reading bytes that no number has")
   if !elements && v matches .list .. then return v
+  unless v.initialized do goneAt r
   readValue v
-
-/-- What a call of the function `fd` gives, from what its body returned and
-the variables it started with: the value left in its `out` parameter, an
-initializer's `self` included, which the body may have returned nothing
-about, or else what it returned. -/
-def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
-  | r => match fd.params.find? (·.conv == .out) with
-    | some p => match bound.lookup p.name with
-      | some b => do pure (.value (← readRef b.ref))
-      | none => pure r
-    | none => pure r
-
-/-- A call of a function with no `out` parameter gives what its body
-returned. -/
-theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
-    (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
-  simp [outResult, h]
 
 /-- Replaces the value at the reference `r` by `w`, in place, as `alloc`
 does. -/
 def writeRef (r : Ref) (w : Value) : EvalM Unit := do
+  if (← get).book.readOnly.contains r.loc then throw (.outside "a write to memory that is only to be read")
   let some v := (← get).store[r.loc]? | stuck "no such location"
   let some v' := v.set r.path w | do
     if r.path.getLast? matches some (.listLength _) then fail .indexOutOfBounds
@@ -256,6 +275,24 @@ def take (r : Ref) : EvalM Value := do
   let v ← readRef r
   writeRef r v.blank
   pure v
+
+/-- What a call of the function `fd` gives, from what its body returned and
+the variables it started with: the value left in its `out` parameter, an
+initializer's `self` included, which the body may have returned nothing
+about, or else what it returned. The value moves out of the parameter, but for
+`self`, which the construction takes. -/
+def outResult (_prog : Program) (fd : FunDecl) (bound : Env) : Result → EvalM Result
+  | r => match fd.params.find? (·.conv == .out) with
+    | some p => match bound.lookup p.name with
+      | some b => do pure (.value (← if p.name == "self" then readRef b.ref else take b.ref))
+      | none => pure r
+    | none => pure r
+
+/-- A call of a function with no `out` parameter gives what its body
+returned. -/
+theorem outResult_none {prog : Program} {fd : FunDecl} {bound : Env} {r : Result}
+    (h : fd.params.find? (·.conv == .out) = none) : outResult prog fd bound r = pure r := by
+  simp [outResult, h]
 
 /-- Does an operation on what surrounds the run, and gives its result or its
 error. Code that runs at compile time leaves the subset. -/
@@ -286,7 +323,7 @@ by `ifPresent`, skips a slot that holds nothing. A partial value is
 still passed to `destroy` to report the ownership error. -/
 def destroyRef (r : Ref) (destroy : Value → EvalM Unit) (ifPresent := false) : EvalM Unit := do
   let v ← inspectRef r
-  if ifPresent && v.empty then return
+  if (ifPresent || r.throughBytes) && v.empty then return
   writeRef r v.blank
   destroy v
 

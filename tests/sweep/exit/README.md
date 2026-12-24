@@ -53,6 +53,8 @@ This rule explains the recorded result of every probe in this folder.
      of a `deinit self` and a `mut` parameter (`deinitpart`, `mutfield`).
    - Of a `self` with fields still to be set, the fields that are set die
      together at the last use of any of them (`init2`, `init3`, `initquit`).
+   - Memory from `alloc` stays too: a path that ends with `exit` need not give
+     it away, any other path must (`memory_1.cases.json`).
 
 `abort` (`std.os`) has the type `Never` too. It ends the program by a signal
 and writes the place of the call in the source file, so it is not recorded.

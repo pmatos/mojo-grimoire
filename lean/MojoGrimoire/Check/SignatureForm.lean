@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Pattern
 import MojoGrimoire.Check.Errors
 
 /-!
@@ -58,5 +59,14 @@ def funSig (fd : FunDecl) (method : Bool) : Signature :=
   match result with
   | some out => ⟨self, ps, out.ty, none, false⟩
   | none => ⟨self, ps, fd.result, fd.origin, false⟩
+
+/-- The error that a program with the fault is rejected for. -/
+def _root_.MojoGrimoire.Core.CaseFault.error : CaseFault → CheckError
+  | .pattern what => .invalidPattern what
+  | .member t x => .unknownAttribute t x
+  | .value x => .valueAsType x
+  | .type x => .invalidType (.struct x)
+  | .untyped => .caseWithoutType
+  | .unreferable => .escapingReference "ref"
 
 end MojoGrimoire.Check

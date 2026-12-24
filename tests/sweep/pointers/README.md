@@ -227,9 +227,10 @@ Steps 1 to 3 of the loop are done: 1,086 probes in the three folders are
 recorded at both of the suite's compiler settings, and the rule explains each
 result.
 
-Step 4, the model, is done for the pointers that `Pointer(to=p)` makes. The
+Step 4, the model, is done for the pointers that `Pointer(to=p)`, `unsafe_ptr`
+and an address make ([layout](../layout/README.md#status)). The
 programs that it does not cover are in the folders' `behind.json` under #1822.
 Most of those here and in `origins/` only share their declarations with
-`OwnedPointer` or `ArcPointer`. The others are about raw addresses, pointers in
+`OwnedPointer` or `ArcPointer`. The others are about `alloc`, pointers in
 tuples, optional values and struct fields, structs with origin parameters, and
 origins of any value (Appendix A of the specification).

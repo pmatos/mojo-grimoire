@@ -85,7 +85,7 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
   let generic := source.structs.any fun sd =>
     (signature? source (sd.name ++ "." ++ m)).isSome || (signature? source (sd.name ++ "." ++ m ++ "#1")).isSome
   let finish (x : Name) (q : Place) (args : List Expr) : M Expr := do
-    let m' ← if generic then methodOpen r sc x m brackets args else pure m
+    let m' ← if generic then methodOpen r sc x m brackets args else libraryName r sc m brackets
     callMethod r (if x.isEmpty then none else some x) m
     pure (.method q m' args)
   match ← r.known sc p with
@@ -97,7 +97,8 @@ def methodCall (r : Reader) (sc : Scope) (p : Place) (m : Name) (brackets : List
       | .value (.place (.var g)) _ => pure (.call g args)
       | k => use sc m k
     | none, .struct x => finish x (.var x) (← withTraitValues r p m (pure (some t)) args)
-    | none, t => pure (.method (.var (Print.tyText t)) m args)
+    | none, t => pure (if m == danglingName && args.isEmpty && isPointer t then danglingPointer t else
+      .method (.var (Print.tyText t)) m args)
   | _ =>
     let q ← r.place sc p
     if (← get).checking && ["join", "interleave", "split", "deinterleave"].contains m then

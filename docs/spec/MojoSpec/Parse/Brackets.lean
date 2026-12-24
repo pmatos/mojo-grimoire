@@ -32,7 +32,8 @@ type may have members after its brackets, as in `Box[Int].T`.
 :::readable MojoGrimoire.Parse.importedGenerics MojoGrimoire.Parse.ownName MojoGrimoire.Parse.spelledNames MojoGrimoire.Parse.appliesIn MojoGrimoire.Parse.textState
 *Rule: types that need an import.* `Set[K]` is a type of sets, and
 `DictEntry[K, V]` the type of the pairs of a dictionary, only in a file that
-imports the name, and so is `Atomic[T]` a type of atomic values. In any other file it is a type of that name that the
+imports the name. So are `ArcPointer[T]`, `Allocation[T]` and `Layout[T]` the
+types of memory, and `Atomic[T]` a type of atomic values. In any other file it is a type of that name that the
 program declares, or none, although the program may have such values. The
 same holds for a name inside the brackets of another, as in `Box[Set[Int]]`.
 Where the text of a name is read again, what it applies tells which of these
@@ -77,11 +78,11 @@ MojoGrimoire.Parse.bracketText 4286239752796132433
 
 MojoGrimoire.Parse.typeSuffix 17172943196781717624
 
-MojoGrimoire.Parse.appliedPlace 9138655932295184386
+MojoGrimoire.Parse.appliedPlace 2024586159931282788
 
 MojoGrimoire.Parse.called 11689167315280487961
 
-MojoGrimoire.Parse.importedGenerics 118214471333400336
+MojoGrimoire.Parse.importedGenerics 992939974340151881
 
 MojoGrimoire.Parse.spelledNames 8864213504672124606
 

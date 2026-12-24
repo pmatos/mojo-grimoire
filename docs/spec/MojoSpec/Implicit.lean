@@ -8,8 +8,12 @@ import MojoSpec.Parse.VectorTypes
 import MojoSpec.Parse.OptionalTypes
 import MojoSpec.Parse.Library
 import MojoSpec.Parse.HashTypes
+import MojoSpec.Parse.AllocationCalls
+import MojoSpec.Parse.AllocationSource
+import MojoSpec.Parse.ArcSource
 import MojoSpec.Parse.AtomicSource
 import MojoSpec.Parse.DictSource
+import MojoSpec.Parse.LayoutArguments
 import MojoSpec.Parse.DictTypes
 import MojoSpec.Parse.SetSource
 import MojoSpec.Parse.LibraryTypes
@@ -123,6 +127,14 @@ explicit, so that the later chapters see only programs that write them out.
 {includeReadable "." MojoGrimoire.Parse.Library "Types written in Mojo" MojoSpec.Parse.Library (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.HashTypes "The types of hashers" MojoSpec.Parse.HashTypes (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.ArcSource "Shared owners" MojoSpec.Parse.ArcSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AllocationSource "Memory of the program's own" MojoSpec.Parse.AllocationSource (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.LayoutArguments "The size of memory" MojoSpec.Parse.LayoutArguments (level := 1)}
+
+{includeReadable "." MojoGrimoire.Parse.AllocationCalls "Asking for memory" MojoSpec.Parse.AllocationCalls (level := 1)}
 
 {includeReadable "." MojoGrimoire.Parse.DictSource "The methods of dictionaries" MojoSpec.Parse.DictSource (level := 1)}
 
