@@ -68,7 +68,7 @@ inductive Operand where
   | val (v : Value)
   | getter (fd : FunDecl) (args : List Pending) (pre early post : List Place)
   | intElem (base : Operand) (index : Operand) (pre early post : List Place)
-  | literal (os : List Operand) (drops : List Place)
+  | literal (os : List Operand) (ty : Option Ty) (drops : List Place)
   | moved (r : Ref) (named : Bool)
   | last (r : Ref) (drops : List Place)
 
@@ -100,7 +100,7 @@ subscript read late passed `mut`, whose second read destroys them
 def Operand.undropped : Operand → Operand
   | .getter fd args _ _ _ => .getter fd (Pending.undroppedAll args) [] [] []
   | .intElem base i _ _ _ => .intElem base.undropped i.undropped [] [] []
-  | .literal os _ => .literal (Operand.undroppedAll os) []
+  | .literal os t _ => .literal (Operand.undroppedAll os) t []
   | .last r _ => .loc r
   | o => o
 
@@ -186,9 +186,11 @@ def Pending.rank : Pending → Nat
   | .move _ => 3
 
 /-- When the operand `o` of the field of type `t` of a `@fieldwise_init`
-construction is read: like an argument, which the field copies if
-`MojoGrimoire.Check.copiedField` holds. -/
-def fieldRank (prog : Program) (trivial : Thunk (List Name)) (o : Operand) (t : Ty) : Nat :=
+construction of the struct `s` is read: like an argument, which the field
+copies if `MojoGrimoire.Check.copiedField` holds. In a tuple, a variable moved
+at its last use is read in its turn among the copies. -/
+def fieldRank (prog : Program) (trivial : Thunk (List Name)) (s : Name) (o : Operand) (t : Ty) : Nat :=
+  if isTupleName s && o matches .moved _ true then 1 else
   if copiedField prog trivial t then o.copyRank else o.rank
 
 /-- Reads `xs` with `load`, by `rank`, each rank in order: Mojo calls the
@@ -258,6 +260,12 @@ def literalValue (move : Value → EvalM Value) (load : Operand → EvalM Value)
     let v ← load o
     if o matches .moved _ true then move v else pure v) os
   pure (.packed (← vs.mapM fun v => move v.narrow))
+
+/-- The operand of the hidden list of an optional value: a variable at its last
+use moves into it once, as into a `var` parameter. -/
+def Operand.held : Operand → Operand
+  | .literal os t drops => .literal (os.map fun | .moved r _ => .moved r false | o => o) t drops
+  | o => o
 
 /-- The getter, its arguments and its drops, of the operand `e` when it is
 a subscript read late (`MojoGrimoire.Check.lateGetter`), wrapped or not

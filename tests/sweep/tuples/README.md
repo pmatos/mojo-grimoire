@@ -177,7 +177,8 @@ an element of a list does, and unpacking has rules of its own.
    - **A nested literal of places** is built with the operands around it,
      once every call among them is done, while one that holds a value is
      built in its turn: in `f(a[0], (b[0], c[0]))` the copy of `a[0]`
-     comes first, and in `f(a[0], (b[0], mk()))` last (`z_*`).
+     comes first, and in `f(a[0], (b[0], mk()))` last (`z_*`), by the rule of
+     [argument-order](../argument-order/README.md).
 7. **Operations.** `len`; `==`, `!=`, `<`, `<=`, `>` and `>=`, element by
    element from the first, between tuples of one type (`g_eq*`, `g_lt*`,
    `typeMismatch` otherwise); `in`, which looks at the elements of the

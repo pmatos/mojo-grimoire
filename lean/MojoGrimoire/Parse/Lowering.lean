@@ -49,6 +49,13 @@ def asBlock (m : LowerM Unit) : LowerM (List Stmt) := do
 /-- A name for a hidden variable, which no other in scope has. -/
 def hiddenName : LowerM Name := do pure (condMark ++ toString (← get).env.vars.length)
 
+/-- A name for a hidden variable that stands for a `var` parameter. -/
+def turnName : LowerM Name := do pure (turnMark ++ toString (← get).env.vars.length)
+
+/-- A name for a hidden variable that holds the element `e` of a literal. -/
+def elementName (e : Expr) : LowerM Name := do
+  if e matches .place _ then pure (elementMark ++ toString (← get).env.vars.length) else hiddenName
+
 /-- The value of the hidden variable `h`, moved out of it, or read when its
 type is passed by value. -/
 def BodyScope.heldValue (sc : BodyScope) (h : Name) : LowerM Expr := do

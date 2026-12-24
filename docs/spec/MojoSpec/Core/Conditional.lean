@@ -33,6 +33,14 @@ takes the value from there. The value is no storage: no reference can name
 it and no assignment can change it.
 :::
 
+:::readable MojoGrimoire.Core.turnMark MojoGrimoire.Core.elementMark
+*Definition: an operand taken in its turn.* An argument that a call copies or
+moves before it makes a later one goes to a hidden variable that stands for
+the `var` parameter, so the call does not move it again. An element of a
+literal that is read before a later one is made goes to a hidden variable of
+its own.
+:::
+
 :::readable MojoGrimoire.Core.pickMark MojoGrimoire.Core.pickName MojoGrimoire.Core.pickArg?
 *Definition: the choice between two places.* `$pick[T](c, a, b)` is a
 reference to the place `a` of the type `T` when `c` holds, and to the place

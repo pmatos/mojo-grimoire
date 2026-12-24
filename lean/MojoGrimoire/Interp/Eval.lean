@@ -1,3 +1,4 @@
+import MojoGrimoire.Core.Conditional
 import MojoGrimoire.Interp.Builtins
 import MojoGrimoire.Interp.Invert
 import MojoGrimoire.Interp.ListMethods
@@ -105,8 +106,8 @@ def evalExpr (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing := f
     | .list .int [e] | .list (.listIter ..) [e] => evalExpr prog n env e
     | .list t es => do
       let os ← operandsReleasing (evalOperand prog n env · (standing && (t matches .list _ | .array ..))) es
-      literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os
-    | .listInit _ [a] => listFrom prog n (evaluators prog n env) a
+      literalValue (movedElement prog n (evaluators prog n env) (literalTy prog env (.list t es))) (loadOperand prog n env) os
+    | .listInit t [a] => listFrom prog n (evaluators prog n env) a (some t)
     | .funRef f => pure (.fn f)
     | e => do match ← evalResult prog n env e (standing := standing) with
       | .ref r => copied prog n (evaluators prog n env) (← readRef r)
@@ -162,7 +163,7 @@ def evalOperand (prog : Program) (fuel : Nat) (env : Env) (e : Expr) (standing :
       | none =>
         let literal es drops := do
           let os ← operandsReleasing (evalOperand prog n env · standing) es
-          standingOperand standing (loadOperand prog n env) (.literal os drops)
+          standingOperand standing (loadOperand prog n env) (.literal os (literalTy prog env e) drops)
         match e with
         | .list (.listIter ..) _ | .withDrops (.list (.listIter ..) _) .. | .withDrops (.list .int _) .. => do pure (.ofResult (← evalResult prog n env e))
         | .withDrops (.withDrops a [] [] d) [] [] (_ :: _) => evalOperand prog n env a >>= lastCopy (dropAll prog n env) d
@@ -177,7 +178,7 @@ def loadOperand (prog : Program) (fuel : Nat) (env : Env) (o : Operand) : EvalM 
   | n + 1 => nested 1 <| match o with
     | .loc r => do copied prog n (evaluators prog n env) (← readRef r)
     | .val v => pure v
-    | .literal os drops => literalValue (moved prog n (evaluators prog n env)) (loadOperand prog n env) os <* dropAll prog n env drops
+    | .literal os t drops => literalValue (movedElement prog n (evaluators prog n env) t) (loadOperand prog n env) os <* dropAll prog n env drops
     | .moved r _ => take r
     | .last r drops => loadOperand prog n env (.loc r) <* dropAll prog n env drops
     | .getter fd args pre early post => do
@@ -330,11 +331,13 @@ def execStmt (prog : Program) (fuel : Nat) (refs : Bool) (env : Env) (s : Stmt) 
     | .pass => pure env
     | .decl x t init =>
       if x == "_" then discardDeclWith (placeResult prog n env) (evalResult prog n env · false true) (destroy prog n) env init
-      else declareWith (fun e => do movedFrom prog n (evaluators prog n env) e (← evalExpr prog n env e true))
+      else declareWith (fun e => do
+          let v ← evalExpr prog n env e true
+          if x.startsWith turnMark then pure v else movedFrom prog n (evaluators prog n env) env e v)
         (blankOf prog n t) env x t init
     | .refDecl x e => do pure ((x, ⟨← evalRef prog n env e, false, refTy prog env e, true, none⟩) :: env)
     | .assign p e => do
-      if assignsSelf p e then storeSelf prog n (evaluators prog n env) (← placeRef prog n env p)
+      if assignsSelf p e then storeSelf prog n (evaluators prog n env) (placeTy prog env p) (← placeRef prog n env p)
       else
         assignTo prog env (placeRef prog n env) (evalOperand prog n env)
           (loadOperand prog n env) (evalExpr prog n env) (evalExpr prog n env · true)

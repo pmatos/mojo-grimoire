@@ -58,8 +58,11 @@ def Expr.splits (prog : Program) (env : TyEnv) : Expr → Bool
   | .place p | .transfer p | .copy p => Place.splits prog env p
   | .call "$if" [c, a, b] => (env.picked prog a b).isNone || Expr.splits prog env c
   | .call "$chain" _ | .call "$assign" _ | .call "$listcomp" _ => true
-  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.pointsToValue prog (.call f es)
-  | .list _ es | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es
+  | .call f es => Expr.listSplits prog env es || env.waits prog (.call f es) || env.pointsToValue prog (.call f es) ||
+      f == tupleCall && seesTurns prog && env.elementsTurn prog es true
+  | .list _ es => Expr.listSplits prog env es || env.gettersWait prog es ||
+      seesTurns prog && env.elementsTurn prog es true
+  | .listInit _ es => Expr.listSplits prog env es || env.gettersWait prog es
   | .method p m es => Place.splits prog env p || Expr.listSplits prog env es || env.waits prog (.method p m es) ||
       env.pointsToValue prog (.method p m es)
   | .callValue _ c es => Expr.splits prog env c || Expr.listSplits prog env es
@@ -172,11 +175,14 @@ def BodyScope.lower (sc : BodyScope) (exp : Ty) : Expr → LowerM Expr
     let _ ← sc.comprehend (fun e => do sc.emit (.expr (.method (.var h) "append" [e])); pure none) e
     sc.heldValue h
   | .call f es => do
-    let es ← sc.lowerAll (if f == tupleCall then elementsOf sc.prog exp es.length else []) es
-    sc.lowerCall f es
+    if f == tupleCall then
+      let ts := elementsOf sc.prog exp es.length
+      return ← sc.lowerCall f (← sc.elementTurns ts (← sc.lowerAll ts es))
+    sc.lowerCall f (← sc.lowerAll [] es)
   | .list t es => do
-    let es ← sc.lowerAll (elementsOf sc.prog (if t == .unknown then exp else t) es.length) es
-    pure (.list t (← sc.beforeGetters es))
+    let ts := elementsOf sc.prog (if t == .unknown then exp else t) es.length
+    let es ← sc.lowerAll ts es
+    pure (.list t (← sc.elementTurns ts (← sc.beforeGetters es)))
   | .listInit t es => do pure (.listInit t (← sc.beforeGetters (← sc.lowerAll [] es)))
   | .place p => do pure (.place (← sc.lowerPlace p))
   | .transfer p => do pure (.transfer (← sc.lowerPlace p))
@@ -329,7 +335,9 @@ def BodyScope.lowerAll (sc : BodyScope) (exps : List Ty) : List Expr → LowerM 
   | [] => pure []
   | e :: es => do
     let x ← sc.lower (exps.headD .unknown) e
-    let x ← if Expr.listSplits sc.prog (← get).env es then sc.hoist x else pure x
+    let t := exps.headD .unknown
+    let x ← if !Expr.listSplits sc.prog (← get).env es then pure x
+      else if t == .unknown then sc.hoist x else sc.hoistMade t x
     pure (x :: (← sc.lowerAll exps.tail es))
   termination_by es => sizeOf es
 end

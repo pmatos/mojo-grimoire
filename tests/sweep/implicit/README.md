@@ -81,7 +81,9 @@ call: they are all evaluated before the first of them is converted
    its own conversions before the outer one starts (`ord_nested*`), and
    the two operands of an operator are the arguments of its method
    (`ord_plus`). An element of a list, an array or a tuple is converted as
-   soon as it is evaluated (`ord_list*`, `ord_tuple`). So is each operand
+   soon as it is evaluated (`ord_list*`, `ord_tuple`), but for a list that is
+   an argument itself ([argument-order](../argument-order/README.md), which
+   also says when lists and tuples are built). So is each operand
    of `and` and `or`, whose calls are separate (`and`).
 
 6. **What is passed.** The conversion makes a new value.

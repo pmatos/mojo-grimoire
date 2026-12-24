@@ -29,14 +29,16 @@ and with none left each of them stops the run with
 $`\mathsf{outOfFuel}`.
 :::
 
-:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.listFrom
+:::readable MojoGrimoire.Interp.copyValue MojoGrimoire.Interp.moveValue MojoGrimoire.Interp.ownsInits MojoGrimoire.Interp.copied MojoGrimoire.Interp.moved MojoGrimoire.Interp.movedElement MojoGrimoire.Interp.literalTy MojoGrimoire.Interp.listFrom
 *Rule: copying and moving a value.* A copy of a struct that declares a
 copy initializer runs it, with `copy` borrowing the value copied: the
 source is left as it was. A move of a struct that declares a move
 initializer runs it, with `move` taking the value moved, so that its
 destructor does not run. A struct with no initializer of its own copies
 or moves each field in turn, and a list copies each element, so that a
-field or an element with an initializer of its own runs it. In a
+field or an element with an initializer of its own runs it. An array holds its
+elements itself, and an optional value what it has, so a move of one moves each
+value in it. A list moves as a whole, and nothing in it moves. In a
 program that declares no such initializer, a copy or a move is the value
 itself.
 A view is copied as it is. A list made from the elements of another value
@@ -82,7 +84,9 @@ location holding the struct with blank fields, passed as `out self`
 before the arguments; a struct with no initializer, such as a
 `@fieldwise_init` one, is built from its arguments, each field then moved
 into place. The arguments are read in the order of the parameters
-(`calleeTurns`), and the places that die before the call die after that.
+(`calleeTurns`), and the places that die before the call die after that. A
+tuple takes a variable at its last use as a list literal does: the value moves
+out of the variable, and then into the tuple.
 :::
 
 :::readable MojoGrimoire.Interp.returnedValue

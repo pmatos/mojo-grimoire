@@ -19,7 +19,7 @@ literal owns only the temporaries its elements have already made, oldest
 first. Do not load a place or run a pending getter during unwinding. -/
 def searchTemps : Operand → List Value
   | .val v => [v]
-  | .literal os _ => os.flatMap searchTemps
+  | .literal os _ _ => os.flatMap searchTemps
   | _ => []
 
 /-- Leaves `v` to die once the parameters of the function where the error
@@ -165,19 +165,19 @@ where
 
 /-- Evaluate the operands of a fieldwise initializer in order and load
 them by field rank, and by their `turns`, in whose order `sd` has its fields
-(`calleeStruct`). Narrow the values as they enter the struct. A getter
+(`calleeStruct`). `load` reads one for a field of the type given. Narrow the values as they enter the struct. A getter
 whose field takes no copy is called with `call`, as a call's is. -/
 def fieldwiseValue (prog : Program) (sd : StructDecl) (operand : Expr → EvalM Operand)
-    (load : Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
+    (load : Ty → Operand → EvalM Value) (destroy : Value → EvalM Unit) (args : List Expr)
     (call : GetterCall) (turns : List Nat) : EvalM Value := do
   let os ← operandsReleasing operand args
   let trivial := (← get).trivial
   let ranked := os.zipWith (fun o (_, t) =>
-    (o, fieldRank prog trivial o t, Check.copiedField prog trivial t)) sd.fields
-  let vs ← loadOrRelease (·.2.1) (load ·.1) (fun _ => destroy)
+    (o, fieldRank prog trivial sd.name o t, Check.copiedField prog trivial t, t)) sd.fields
+  let vs ← loadOrRelease (·.2.1) (fun x => load x.2.2.2 x.1) (fun _ => destroy)
     (fun x => (searchTemps x.1).reverse.forM destroy) ranked turns
     (stage := fun x => do
-      if x.2.2 = true then pure none else pure ((← stageWith call x.1).map (·, 2, false)))
+      if x.2.2.1 then pure none else pure ((← stageWith call x.1).map (·, 2, false, x.2.2.2)))
   pure (.struct sd.name (inTurn turns (sd.fields.zip vs) |>.map fun ((x, _), v) => (x, v.narrow)))
 
 end MojoGrimoire.Interp

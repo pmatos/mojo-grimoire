@@ -42,7 +42,16 @@ turn, a subscript `s[i]` calls its getter, a field `s[i].f` calls the getter
 and refers to the field, a `var` parameter copies a place, and a literal is
 made. The fields are read last, when the operation runs. A literal takes its
 elements in the same two steps: the places and the getters in their turn, and
-then the fields of what the getters gave.
+then the fields of what the getters gave. What a call takes before a later argument that is
+made in its turn is taken in the same way.
+:::
+
+:::readable MojoGrimoire.Parse.BodyScope.hoistMade MojoGrimoire.Parse.BodyScope.hoistArgs MojoGrimoire.Parse.BodyScope.elementTurns
+*Rule: what is made in the first round.* A tuple that is no tuple of places is
+made as soon as its elements are evaluated, and so is one that stands in a list
+literal. A list literal that is an element of a literal whose type is known is
+made at the same time. The elements of a literal that come before one made in
+its turn are read before that.
 :::
 
 :::readable MojoGrimoire.Parse.BodyScope.twoUses

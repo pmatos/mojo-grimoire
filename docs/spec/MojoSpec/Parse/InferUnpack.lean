@@ -23,7 +23,8 @@ as what is declared.
 *Definition: a value read as a place.* A place is read where it is, except a
 subscript of a struct that has a getter by value and no setter, which makes
 a value. A tuple literal holds only places when each of its elements is a
-place, or such a literal.
+place, or such a literal. An element that was read before another one was made
+still counts as a place.
 :::
 
 :::readable MojoGrimoire.Parse.Stmt.reads MojoGrimoire.Parse.Expr.reads MojoGrimoire.Parse.Expr.listReads MojoGrimoire.Parse.Place.reads

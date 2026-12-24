@@ -29,6 +29,15 @@ def typedRefCall : Name := "$typed"
 conditionals, and what a statement evaluates before one. -/
 def condMark : Name := "$cond"
 
+/-- The start of the names of the hidden variables that stand for the `var`
+parameters of a call, which an argument is copied or moved into in its turn
+among the others. -/
+def turnMark : Name := condMark ++ "="
+
+/-- The start of the names of the hidden variables that hold a place, copied or
+moved, which is an element of a literal read before another is made. -/
+def elementMark : Name := condMark ++ "#"
+
 /-- Whether the place `p` stands for the value that a hidden variable holds
 (`condMark`), moved out of it: a value, and no storage that a reference can
 name or an assignment change. -/

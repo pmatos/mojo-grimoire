@@ -253,9 +253,8 @@ a syntax error, by cause:
   the parameters (`va_order*`);
 - a parameter `*xs` (`vr_*`), a name in backticks with a space
   (`nm_quoted_space`), and a default value other than a literal (`df_*`);
-- constructs of other features: `assert`, a result `ref[a, b]`, `Int(copy=x)`
-  and a `var` argument copied before a later one converts
-  (`cv_conv_order`, #1753).
+- constructs of other features: `assert`, a result `ref[a, b]` and
+  `Int(copy=x)`.
 
 Some differ for a reason that needs no keyword: `lb_array_init`
 (`Array[T, n](fill)`), `va_literal_merge` (a literal of functions whose types

@@ -1,0 +1,109 @@
+struct T(ImplicitlyCopyable):
+    var n: Int
+
+    def __init__(out self, n: Int):
+        print("new", n)
+        self.n = n
+
+    def __init__(out self, *, copy: Self):
+        print("copy", copy.n)
+        self.n = copy.n + 100
+
+    def __init__(out self, *, deinit move: Self):
+        print("move", move.n)
+        self.n = move.n
+
+    def __deinit__(deinit self):
+        print("del", self.n)
+
+
+struct C(ImplicitlyCopyable):
+    var n: Int
+
+    @implicit
+    def __init__(out self, n: Int):
+        print("conv", n)
+        self.n = n
+
+    def __deinit__(deinit self):
+        print("cdel", self.n)
+
+
+def mk(n: Int) -> T:
+    return T(n)
+
+
+def e(n: Int) -> Int:
+    print("e", n)
+    return n
+
+
+struct K:
+    var n: Int
+
+    def __init__(out self):
+        self.n = 0
+
+    def m(self, var x: T, c: C):
+        print("m", x.n, c.n)
+
+    def __add__(self, c: C) -> Int:
+        return c.n
+
+
+def vlc(var x: T, y: List[C]):
+    print("vlc", x.n, y[0].n)
+
+
+def lcv(y: List[C], var x: T):
+    print("lcv", x.n, y[0].n)
+
+
+def lcc(y: List[C], x: C):
+    print("lcc", x.n, y[0].n)
+
+
+def clc(x: C, y: List[C]):
+    print("clc", x.n, y[0].n)
+
+
+def lov(y: List[Optional[T]], var x: T):
+    print("lov", x.n, y[0].value().n)
+
+
+def lll(var x: T, y: List[List[T]]):
+    print("lll", x.n, y[0][0].n)
+
+
+def llt(var x: T, y: List[Tuple[T, T]]):
+    print("llt", x.n, y[0][0].n)
+
+
+def alo(var x: T, y: Array[Optional[T], 2]):
+    print("alo", x.n, y[0].value().n)
+
+
+struct S(Movable):
+    var x: T
+    var y: List[Optional[T]]
+
+    def __init__(out self, var x: T, var y: List[Optional[T]]):
+        print("S")
+        self.x = x^
+        self.y = y^
+
+    def m(self, var x: T, y: List[C]):
+        print("S.m", x.n, y[0].n)
+
+
+def main():
+    var a = T(1)
+    var b = T(2)
+    var c = T(3)
+    var d = T(4)
+    var n = 5
+    var k = K()
+    print("go", k.n)
+#each
+    $body
+#end

@@ -143,6 +143,7 @@ def placesOnly (prog : Program) (env : TyEnv) : List Expr → Bool
 /-- Whether `e` is a place or a tuple literal of places. -/
 def placeOrPlaces (prog : Program) (env : TyEnv) : Expr → Bool
   | .call "$tuple" es => placesOnly prog env es
+  | .transfer (.var h) => h.startsWith elementMark
   | e => readsPlace prog env e || env.refResult prog (inferExpr prog env .unknown e).1
 end
 

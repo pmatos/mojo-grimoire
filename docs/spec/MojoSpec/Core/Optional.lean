@@ -18,14 +18,15 @@ of optional values, of vectors, of dictionaries, of their pairs and of sets, tho
 hashers, `Slice` and `StaticString` are declared by the programs that use them.
 :::
 
-:::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.insideHidden MojoGrimoire.Core.heldBy
+:::readable MojoGrimoire.Core.heldField MojoGrimoire.Core.heldPlace MojoGrimoire.Core.referent MojoGrimoire.Core.insideHidden MojoGrimoire.Core.heldBy MojoGrimoire.Core.heldInside
 *Definition: what an optional value holds.* An `Optional[T]` holds a list of at most
 one value of the type $`T`, which no program can name. What it holds is a
 place, the element of that list, and the reference that a method of the
 optional value returns points there. For a dictionary the reference points
 to the value of one of its pairs. Such a place lies in a part of the struct
 that its user cannot name (`insideHidden`). An optional value can be copied when
-what it holds can. The lanes of a vector are held in the same way.
+what it holds can. It holds the value itself, as an array of one element does
+(`heldInside`), so a move of the optional value moves what it holds. The lanes of a vector are held in the same way.
 :::
 
 :::readable MojoGrimoire.Core.isCall MojoGrimoire.Core.isNotCall

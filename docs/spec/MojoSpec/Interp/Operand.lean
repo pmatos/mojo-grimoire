@@ -144,13 +144,14 @@ hold what it reads. Those die right after the copy, or at once when the
 operand is a value already.
 :::
 
-:::readable MojoGrimoire.Interp.literalValue
+:::readable MojoGrimoire.Interp.literalValue MojoGrimoire.Interp.Operand.held
 *Rule: the elements of a literal move into it.* The elements of a list or
 array literal are read in order: a place is copied, and a variable at its
 last use moves. A place written `x^` is read after all of these, without a
 move. Then each element moves into the literal, the first one first,
 wherever the literal stands: in a declaration, an argument or another
-literal.
+literal. A value goes into an optional one as into a `var` parameter: a variable
+at its last use moves there once.
 :::
 
 :::readable MojoGrimoire.Interp.Operand.literalRank MojoGrimoire.Interp.Operand.rank MojoGrimoire.Interp.Operand.copyRank MojoGrimoire.Interp.literalValues MojoGrimoire.Interp.Pending.rank MojoGrimoire.Interp.fieldRank MojoGrimoire.Interp.loadFirst MojoGrimoire.Interp.GetterCall MojoGrimoire.Interp.stageWith MojoGrimoire.Interp.loadPair
@@ -158,7 +159,8 @@ literal.
 three rounds, each in order. The first has the subscripts read late,
 whose getters Mojo calls then, the literals, which are built then, and
 the copies into `var` parameters and into the struct fields of a
-`@fieldwise_init` construction that `copiedField` selects. The second has the other operands, and
+`@fieldwise_init` construction that `copiedField` selects. In a tuple, a variable at its last use
+is read in this round too. The second has the other operands, and
 the third the places that transfers move. In a call of a reflected
 operator each round starts with the right operand. So in `f([a], w[i])` the literal
 is built before the getter of `w` is called, and in `f(w[i], [a])` after
