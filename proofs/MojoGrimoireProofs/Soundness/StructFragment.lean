@@ -144,7 +144,7 @@ number, beside structs that declare no destructor and that elaboration
 leaves as they are. None names the type of its errors. -/
 def OpFunctions (prog : Program) : Prop :=
   (∀ sd ∈ prog.structs, declaresDestructor sd = false ∧ elabStruct prog sd = sd) ∧
-    (∀ fd ∈ prog.funs, opFun prog fd = true) ∧ PlainErrors prog
+    (∀ fd ∈ prog.funs, opFun prog fd = true) ∧ PlainErrors prog ∧ PlainOrigins prog
 
 /-- The initializer of a list declaration has the declared list type and
 its elements pass the operand grammar and list-use checks. -/

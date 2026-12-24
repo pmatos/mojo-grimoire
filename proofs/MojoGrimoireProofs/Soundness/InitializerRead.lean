@@ -62,11 +62,11 @@ theorem ReceiverFrame.read (frame : ReceiverFrame name ps s v)
 /-- At every fuel, reading such a field returns a whole scalar or
 exhausts the evaluation budget. -/
 theorem readReceiverField {m : Machine} {loc : Nat} {val : Value} {pending : List Path}
-    (ok : checkProgram prog = .ok ()) (path : ReceiverField prog name p t) (scalar : t = .int ∨ t = .bool)
-    (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) pending val)
+    (ok : checkProgram prog = .ok ()) (structs : PlainStructs prog) (path : ReceiverField prog name p t)
+    (scalar : t = .int ∨ t = .bool) (slot : m.store[loc]? = some val) (ready : ReceiverPathReady prog (.struct name) pending val)
     (filled : initialized pending (splitPlace p).2 = true) (rest : Env) (fuel : Nat) :
     Gives (evalExpr prog fuel (receiverEnv name loc rest) (.place p)) m (WholeValue prog t) := by
-  obtain ⟨w, part, whole⟩ := ready.read ok path.declared filled
+  obtain ⟨w, part, whole⟩ := ready.read ok structs path.declared filled
   have lookup : (receiverEnv name loc rest).lookup "self" =
       some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩ := rfl
   obtain ⟨v, sv, read⟩ := fieldValue (prog := prog) (m := m) lookup

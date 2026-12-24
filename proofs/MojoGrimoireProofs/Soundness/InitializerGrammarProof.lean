@@ -90,7 +90,11 @@ theorem initializerSource_parts (structs : PlainStructs prog)
     exact .read (initializerField_parts other.2) other.1
   · simp only [Bool.and_eq_true, beq_iff_eq, Option.any_eq_true, Option.isNone_iff_eq_none] at other
     obtain ⟨⟨⟨rfl, rfl⟩, unbound⟩, sd, found, ⟨⟨fieldwise, len⟩, each⟩⟩ := other
-    exact .construct (sd := sd) (structs.declares found) unbound fieldwise len fun a u mem =>
+    have own := ends_of_own (by
+      have parts := fieldwise
+      simp only [fieldwiseStruct, Bool.and_eq_true, Bool.not_eq_true'] at parts
+      exact parts.1.1.1.2.2)
+    exact .construct (sd := sd) (structs.declares found own) unbound fieldwise len fun a u mem =>
       initializerAtom_parts (List.all_eq_true.mp each (a, u) mem)
   · cases other
 

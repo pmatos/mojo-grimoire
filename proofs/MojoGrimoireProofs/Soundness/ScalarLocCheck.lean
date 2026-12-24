@@ -26,18 +26,22 @@ def CallShape (a : Access) : Prop :=
 
 /-- In an ordinary frame the local classification identifies each
 borrowed struct. During construction each forwarded place supplies its
-own read-only root, and no field goes directly to a mutable parameter. -/
+own read-only root, and no field goes directly to a mutable parameter. A
+variable that the table names has the type that the table gives. -/
 structure CallVars (prog : Program) (P : List (Name × Ty)) (vars : List VarState)
     (args : List Expr) (params : List Param) : Prop where
   shape : ∀ v ∈ vars, CallShape v.access
   varOrigins : RefFacts.VarOrigins vars
   fields : ∀ a prm, (a, prm) ∈ args.zip params → ReadOnlyRoot P vars a ∨
     opArg prog P a = true ∧ (prm.conv = .mutable → ∀ q f, a ≠ .place (.field q f))
+  roots : ∀ x t v, P.lookup x = some t → vars.find? (·.name == x) = some v → v.ty = t
 
 theorem LocalVars.calls {L R P vars prog args params} (locals : LocalVars L R P vars) :
     CallVars prog P vars args params :=
   ⟨fun _ mem => (locals.shape mem).imp_left ScalarAccess.notAlias, locals.varOrigins,
-    fun _ _ _ => .inl locals.readOnlyRoot⟩
+    fun _ _ _ => .inl locals.readOnlyRoot, fun x _ v named found => by
+      have name : v.name = x := eq_of_beq (List.find?_some (p := fun v : VarState => v.name == x) found)
+      exact (locals.struct (List.mem_of_find?_eq_some found) (by rwa [name])).1⟩
 
 /-- Among variables of such shapes, one that is not known to be no
 reference is a reference into a whole variable. -/

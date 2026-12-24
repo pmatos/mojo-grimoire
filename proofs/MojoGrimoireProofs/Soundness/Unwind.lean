@@ -35,11 +35,11 @@ theorem Executes.forEach {α : Type} {act : α → EvalM Unit} {held : Array Val
 
 /-- Changing the memory first is running the rest in the changed memory. -/
 theorem runModifyBind {α : Type} (f : Machine → Machine) (next : PUnit → EvalM α) (m : Machine) :
-    ((modify f : EvalM PUnit) >>= next).run m = (next ⟨⟩).run (f m) := rfl
+    ((modify f : EvalM PUnit) >>= next).solo m = (next ⟨⟩).solo (f m) := rfl
 
 /-- Reading the memory first hands it to the rest. -/
 theorem runGetBind {α : Type} (next : Machine → EvalM α) (m : Machine) :
-    ((get : EvalM Machine) >>= next).run m = (next m).run m := rfl
+    ((get : EvalM Machine) >>= next).solo m = (next m).solo m := rfl
 
 /-- A statement that ends goes on to the next one. One that returns destroys
 the variables first, from the memory that the `return` left: each parameter,
@@ -54,10 +54,11 @@ theorem Executes.unwindStep {env : Env} {release : Env → EvalM Unit} {destroy 
   intro depth writable
   unfold Interp.unwindStep
   rw [runReadBind]
-  change ExecResult depth post ret' ((tryCatch step _ : EvalM Env).run {m with depth, deferred := []})
+  change ExecResult depth post ret' ((tryCatch step _ : EvalM Env).solo {m with depth, deferred := []})
   rw [runTryCatch]
+  case exits => exact fun _ => rfl
   have prior := run depth writable
-  generalize step.run {m with depth, deferred := []} = res at prior ⊢
+  generalize step.solo {m with depth, deferred := []} = res at prior ⊢
   obtain ⟨r, t⟩ := res
   cases r with
   | ok a => exact prior
@@ -68,12 +69,12 @@ theorem Executes.unwindStep {env : Env} {release : Env → EvalM Unit} {destroy 
       obtain ⟨⟨empty, held⟩, kept⟩ := prior
       let u : Machine := {t with depth := depth, raisedAt := none}
       simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, bind_pure_unit, runModifyBind, runGetBind]
-      change ExecResult depth post ret' ((_ : EvalM Env).run u)
+      change ExecResult depth post ret' ((_ : EvalM Env).solo u)
       have first := (Executes.forEach (act := fun b => release [b]) (held := ret r) (unwindOrder env).2.reverse
         (fun b mem => params r b (List.mem_reverse.mp mem))
         u held).run empty (kept trivial)
       rw [runReadBind]
-      generalize ((unwindOrder env).2.reverse.forM fun b => release [b]).run u = res at first ⊢
+      generalize ((unwindOrder env).2.reverse.forM fun b => release [b]).solo u = res at first ⊢
       obtain ⟨r1, v⟩ := res
       cases r1 with
       | error sig =>
@@ -85,11 +86,11 @@ theorem Executes.unwindStep {env : Env} {release : Env → EvalM Unit} {destroy 
       | ok =>
         obtain ⟨⟨same, clear, writes⟩, between⟩ := first
         simp only [runModifyBind, runGetBind, clear]
-        change ExecResult depth post ret' ((release (unwindOrder env).1 >>= fun _ => throw (.returned r) : EvalM Env).run
+        change ExecResult depth post ret' ((release (unwindOrder env).1 >>= fun _ => throw (.returned r) : EvalM Env).solo
           {v with deferred := []})
         have second := (locals r {v with deferred := []} between).run rfl writes
         rw [runReadBind]
-        generalize (release (unwindOrder env).1).run {v with deferred := []} = res at second ⊢
+        generalize (release (unwindOrder env).1).solo {v with deferred := []} = res at second ⊢
         obtain ⟨r2, w⟩ := res
         cases r2 with
         | error sig =>

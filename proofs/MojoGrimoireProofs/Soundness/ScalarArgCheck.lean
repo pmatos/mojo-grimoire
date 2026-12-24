@@ -21,14 +21,39 @@ namespace ScalarCheck
 /-- A type whose values convert to no other type: no text, function or view,
 nor a number of another type than `Int`. -/
 def fixedTy (t : Ty) : Bool :=
-  t matches .int | .bool | .noneType | .list _ | .struct _
+  match t with
+  | .int | .bool | .noneType | .list _ => true
+  | .struct _ => !holdsPointer t
+  | _ => false
+
+/-- A type that points to nothing converts to none that does, nor the other
+way round, and neither does a struct whose name has no origins. -/
+theorem pointerConverts_none {t target : Ty} (none : pointerTy? t = none ∨ pointerTy? target = none)
+    (held : ∀ s, t = .struct s → (heldParts s).2.isEmpty = true) : pointerConverts t target = false := by
+  unfold pointerConverts
+  split
+  · rename_i left right
+    rcases none with h | h
+    · rw [h] at left; cases left
+    · rw [h] at right; cases right
+  · split
+    · simp [held _ rfl]
+    · rfl
+  · rfl
 
 /-- No value of such a type converts. -/
 theorem fixedTy_converts {t target : Ty} (fixed : fixedTy t = true) (fit : Fit) :
     converts t target = false ∧ nameConverts t target = false ∧ numberIndex fit target t = false := by
+  have pointer : pointerConverts t target = false := pointerConverts_none (.inl (by
+      unfold fixedTy at fixed; split at fixed <;> first | rfl | contradiction))
+    (by rintro s rfl; simpa [fixedTy, holdsPointer] using fixed)
   unfold fixedTy at fixed
   split at fixed
-  all_goals first | contradiction | simp [converts, fnConverts, viewConverts, pointerConverts, pointerTy?, nameConverts, numberIndex, Ty.isNum]
+  case h_5 S =>
+    cases target <;> simp [converts, fnConverts, viewConverts, pointer, nameConverts, numberIndex, Ty.isNum]
+  all_goals first
+    | contradiction
+    | simp [converts, fnConverts, viewConverts, pointer, nameConverts, numberIndex, Ty.isNum]
 
 theorem fixedTy_value {t : Ty} (value : ValueTy t) : fixedTy t = true := by
   rcases value with rfl | rfl | rfl <;> rfl
@@ -38,7 +63,7 @@ theorem typed_fixed {prog : Program} {strict : Prop} {vars : List VarState} {e :
     (typed : ScalarTypedAs prog strict vars e t) : fixedTy t = true := by
   have value : NotConstruct prog e → ValueTy t := typed.valueTy
   cases typed with
-  | construct | initializer => rfl
+  | construct found | initializer found => simp only [fixedTy, holdsPointer_struct found.2, Bool.not_false]
   | call _ _ result => exact fixedTy_value result
   | len | lenList | print => rfl
   | int | bool | var | refVar | elem | unary | binary | short | field =>
@@ -53,7 +78,15 @@ theorem expectBool {s : Check.State} (t : Ty) : CheckReads (expect .bool t) s (f
     simp only [beq_self_eq_true, Bool.true_or, ite_true]
     exact CheckReads.pure _ trivial
   · have ne : (Ty.bool == t) = false := by simpa using h
-    have none : converts t .bool = false := by cases t <;> simp [converts, fnConverts, viewConverts, pointerConverts, pointerTy?]
+    have pointer : pointerConverts t .bool = false := by
+      unfold pointerConverts
+      split
+      · rename_i right; cases right
+      · split
+        · contradiction
+        · rfl
+      · rfl
+    have none : converts t .bool = false := by cases t <;> simp [converts, fnConverts, viewConverts, pointer]
     simp only [ne, none, Bool.or_false, Bool.false_eq_true, ite_false]
     exact CheckReads.fail _
 

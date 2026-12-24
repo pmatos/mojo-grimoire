@@ -12,31 +12,33 @@ variable {t T : Thunk (List Name)} {s S s' S' : St} {v : Value} {h h' h'' : Held
   {α β : Type}
 
 theorem run_unwind {release : Env → EvalM Unit} {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit} {st : Stmt}
-    {rest : List Stmt} {step : EvalM Env} {d d' : Nat} {r : Result} (e : step.run (s.at t d) = (.error (.returned r), s'.at t d')) :
-    (unwindStep env release destroy drop st rest step).run (s.at t d) = (do
+    {rest : List Stmt} {step : EvalM Env} {d d' : Nat} {r : Result} (e : step.solo (s.at t d) = (.error (.returned r), s'.at t d')) :
+    (unwindStep env release destroy drop st rest step).solo (s.at t d) = (do
       (unwindOrder env).2.reverse.forM fun b => release [b]
       let later := (← get).deferred
       modify ({ · with deferred := [] })
       later.forM destroy
       release (unwindOrder env).1
-      throw (.returned r) : EvalM Env).run (s'.at t d) := by
+      throw (.returned r) : EvalM Env).solo (s'.at t d) := by
   unfold unwindStep
   rw [runReadBind]
-  change (tryCatch step _ : EvalM Env).run (s.at t d) = _
+  change (tryCatch step _ : EvalM Env).solo (s.at t d) = _
   rw [runTryCatch, e]
+  case exits => exact fun _ => rfl
   simp only []
   simp only [Bool.false_and, Bool.false_eq_true, ite_false, bind_pure_unit]
   rfl
 
 theorem run_unwind_other {release : Env → EvalM Unit} {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit} {st : Stmt}
-    {rest : List Stmt} {step : EvalM Env} {m : Machine} (no : ∀ r m', step.run m ≠ (.error (.returned r), m'))
-    (no' : ∀ r u m', step.run m ≠ (.error (.raised r u), m')) :
-    (unwindStep env release destroy drop st rest step).run m = step.run m := by
+    {rest : List Stmt} {step : EvalM Env} {m : Machine} (no : ∀ r m', step.solo m ≠ (.error (.returned r), m'))
+    (no' : ∀ r u m', step.solo m ≠ (.error (.raised r u), m')) :
+    (unwindStep env release destroy drop st rest step).solo m = step.solo m := by
   unfold unwindStep
   rw [runReadBind]
-  change (tryCatch step _ : EvalM Env).run m = _
+  change (tryCatch step _ : EvalM Env).solo m = _
   rw [runTryCatch]
-  generalize step.run m = p at no no' ⊢
+  case exits => exact fun _ => rfl
+  generalize step.solo m = p at no no' ⊢
   obtain ⟨r, m'⟩ := p
   cases r with
   | ok a => rfl
@@ -48,9 +50,9 @@ theorem run_unwind_other {release : Env → EvalM Unit} {destroy : Value → Eva
 
 /-- A step that no `return` and no error of the program ends is all that runs. -/
 theorem run_unwind_else {release : Env → EvalM Unit} {destroy : Value → EvalM Unit} {drop : List Place → EvalM Unit}
-    {st : Stmt} {rest : List Stmt} {step : EvalM Env} {m : Machine} {p : Except Signal Env × Machine} (e : step.run m = p)
+    {st : Stmt} {rest : List Stmt} {step : EvalM Env} {m : Machine} {p : Except Signal Env × Machine} (e : step.solo m = p)
     (no : ∀ r m', p ≠ (.error (.returned r), m')) (no' : ∀ r u m', p ≠ (.error (.raised r u), m')) :
-    (unwindStep env release destroy drop st rest step).run m = p := by
+    (unwindStep env release destroy drop st rest step).solo m = p := by
   subst e
   exact run_unwind_other no no'
 
@@ -137,7 +139,7 @@ theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {dro
       (fun N => unwindStep env (destroyOwned prog N) (destroy prog N) (drop' N) st' rest' (step' N)) s S Q R' := by
   intro d
   obtain ⟨K, run⟩ := sim d
-  generalize e : step.run (s.at t d) = p at run
+  generalize e : step.solo (s.at t d) = p at run
   cases run with
   | fuel => rw [run_unwind_else e (by intro _ _ h; cases h) (by intro _ _ _ h; cases h)]; exact ⟨0, .fuel⟩
   | stuck run =>
@@ -162,7 +164,7 @@ theorem Sim.unwind {step : EvalM Env} {step' : Nat → EvalM Env} {n : Nat} {dro
         modify ({ · with deferred := [] })
         later.forM (destroy prog n)
         destroyOwned prog n (unwindOrder env).1
-        throw (.returned r) : EvalM Env).run m = (cleanup prog n env >>= fun _ => (throw (.returned r) : EvalM Env)).run m := by
+        throw (.returned r) : EvalM Env).solo m = (cleanup prog n env >>= fun _ => (throw (.returned r) : EvalM Env)).solo m := by
       unfold cleanup
       simp only [bind_assoc]
     rw [both, runReadBind]

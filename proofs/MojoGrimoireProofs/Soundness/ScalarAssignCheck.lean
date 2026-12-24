@@ -60,7 +60,7 @@ theorem assignmentValueReads {prog : Program} {s : Check.State} {p : Place} {e :
 theorem plainTarget {L R : List Name} {P : List (Name × Ty)} {vars : List VarState} {v : VarState}
     (locals : LocalVars L R P vars) (mem : v ∈ vars) :
     isView v.ty = false ∧ isIterator v.ty = false := by
-  rcases locals v mem with ⟨-, -, ⟨-, ⟨-, h | h⟩ | ⟨-, _, h, rfl | rfl⟩⟩ | ⟨-, -, _, h⟩⟩ | ⟨-, -, -, h | h, -⟩ <;>
+  rcases locals v mem with ⟨-, -, ⟨-, ⟨-, h | h⟩ | ⟨-, _, h, rfl | rfl⟩⟩ | ⟨-, -, _, h, -⟩⟩ | ⟨-, -, -, h | h, -⟩ <;>
     rw [h] <;> exact ⟨rfl, rfl⟩
 
 /-- An assignment whose target is a variable in scope runs its remaining

@@ -74,7 +74,7 @@ theorem ValidInitializer.replace {tail : List Stmt} {again : Bool} (setting : In
   generalize mid.changes = k at final
   subst mid
   obtain ⟨dead, w, lastFrame, lastLinked, paths, -⟩ := later
-    (by exact filled.record rfl rfl rfl rfl) (assigned_linked setting.ok linked (q := []) trivial) rest
+    (by exact filled.record rfl rfl rfl rfl) (assigned_linked setting.ok setting.structs.named linked (q := []) trivial) rest
   have dead : last.live = false := by rw [dead]; rfl
   refine ⟨by rw [dead, fallsBlock, falls]; simp, w, lastFrame, lastLinked,
     PendingWithin.trans (fun _ mem => initPart_covered mem) paths, fun live => ?_⟩
@@ -147,11 +147,11 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
   rcases source with rfl | mem
   · apply (copyVarReads (prog := prog) frame.found (by simp [frame.out]) (by simp [frame.out])).weaken
     rintro _ ⟨rfl, filled⟩
-    refine ⟨by rw [frame.typed]; rfl, fun strict _ => ?_⟩
+    refine ⟨by rw [frame.typed]; simp [ScalarCheck.fixedTy, frame.bare], fun strict _ => ?_⟩
     have filled := filled strict
     intro store rest loc val input fuel calls state left ended same n _
     simp [aliasesSelf, exprReads, placeReads] at same
-    obtain ⟨w, get, whole⟩ := input.ready.read (path := []) ok .nil filled
+    obtain ⟨w, get, whole⟩ := input.ready.read (path := []) ok structs .nil filled
     cases get
     have lookup : (receiverEnv name loc rest).lookup "self" =
         some ⟨⟨loc, []⟩, false, .struct name, false, some .out⟩ := rfl
@@ -159,7 +159,7 @@ theorem ReceiverFrame.copyReplacement (ok : checkProgram prog = .ok ()) (structs
   · apply (copyVarReads (prog := prog) (frame.param mem) (Check.paramState_notAlias _ (frame.views _ mem).1)
       (by simp [paramState])).weaken
     rintro _ ⟨rfl, -⟩
-    refine ⟨by rw [paramState_ty]; rfl, fun _ _ => ?_⟩
+    refine ⟨by rw [paramState_ty]; simp [ScalarCheck.fixedTy, frame.bare], fun _ _ => ?_⟩
     intro store rest loc val input fuel calls state left ended same n _
     have cells : ParamCells prog ps state.store rest := by
       rw [same]

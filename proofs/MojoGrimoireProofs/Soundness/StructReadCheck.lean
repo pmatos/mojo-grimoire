@@ -29,7 +29,7 @@ theorem pathTy_field {prog : Program} {t u : Ty} {q : Place} {f : Name}
     · next plain =>
       obtain ⟨sd, found, declared⟩ := Option.bind_eq_some_iff.mp h
       simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at plain
-      exact ⟨s, sd, typed, found, declared, plain⟩
+      exact ⟨s, sd, typed, ⟨found, ends_of_own plain.1⟩, declared, plain⟩
   · cases h
 
 /-- A declared field of a struct with no members of its own is a member of
@@ -38,8 +38,8 @@ theorem memberTy_declared {prog : Program} {s f : Name} {sd : StructDecl} {u : T
     (declared : declaredTy sd f = some u) (own : ownMembers s = false) :
     memberTy prog f (.struct s) = .ok u := by
   simp only [ownMembers, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at own
-  replace own := own.1
-  have field := Check.fieldOf_found found.found (Check.fieldTy_declared declared)
+  replace own := own.1.1
+  have field := Check.fieldOf_found found.found (Check.fieldTy_declared declared) (declaredTy_some.mp declared).2
   unfold memberTy
   split
   · next eq => cases eq

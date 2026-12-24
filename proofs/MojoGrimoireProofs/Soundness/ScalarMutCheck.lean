@@ -78,7 +78,7 @@ theorem recheckIntElemArgsReads (prog : Program) {P : List (Name × Ty)} (s : Ch
 /-- A variable passed `mut` is located at the variable it reaches. -/
 theorem passedVar (prog : Program) (s : Check.State) (x : Name) (whole : Check.RefFacts.VarOrigins s.vars)
     (shapes : ∀ v ∈ s.vars, CallShape v.access) :
-    CheckReads (passedPlace prog .mutable (.var x)) s (· = mutLoc s.vars x) := by
+    CheckReads (Check.passedPlace prog .mutable (.var x)) s (· = mutLoc s.vars x) := by
   by_cases plain : PlainVar s.vars x
   · exact CheckReads.ofRun (fun c => Check.RefFacts.passedPlace_plainVar (s := {s with changes := c}) prog .mutable plain)
       (by simp [mutLoc, PlainVar.root plain])

@@ -132,9 +132,9 @@ theorem Sim.trivially {α β : Type} {f : Machine → EvalM α} {y : Nat → Mac
     Sim t T (do f (← get)) (fun N => do y N (← get)) s S Q := fun d => by
   obtain ⟨K, sim⟩ := sim d
   refine ⟨K, ?_⟩
-  have run {α : Type} (f : Machine → EvalM α) (m : Machine) : (do f (← get)).run m = (f m).run m := by rw [runReadBind]; rfl
+  have run {α : Type} (f : Machine → EvalM α) (m : Machine) : (do f (← get)).solo m = (f m).solo m := by rw [runReadBind]; rfl
   rw [run, left _ rfl]
-  generalize x.run (s.at t d) = p at sim ⊢
+  generalize x.solo (s.at t d) = p at sim ⊢
   cases sim with
   | fuel => exact .fuel
   | stuck h => exact .stuck fun N D hN hD => by rw [run, right _ _ rfl]; exact h N D hN hD

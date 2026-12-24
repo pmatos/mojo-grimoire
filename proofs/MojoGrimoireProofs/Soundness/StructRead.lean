@@ -72,7 +72,7 @@ theorem interpTy_fields {prog : Program} {env : Env} {x : Name} {b : Binding} (l
     | field found declared tail =>
       cases tail
       simp [Interp.placeTy, interpTy_fields lookup q inner _ hq first,
-        fieldOf_found found.found (fieldTy_declared declared), Except.toOption]
+        fieldOf_found found.found (fieldTy_declared declared) (declaredTy_some.mp declared).2, Except.toOption]
   | .index .., _, _, h, _ | .transferred _, _, _, h, _ | .deref .., _, _, h, _ => by simp [fieldSteps] at h
 
 /-- One step of evaluating a place of fields: it gives a reference to its

@@ -48,8 +48,8 @@ theorem passedByValue_struct {prog : Program} {prm : Param} (h : structParam pro
   refine ⟨?_, conv⟩
   split at ty
   · rename_i s hs
-    simp only [Option.any_eq_true] at ty
-    obtain ⟨sd, found, reg⟩ := ty
+    simp only [Bool.and_eq_true, Option.any_eq_true] at ty
+    obtain ⟨-, sd, found, reg⟩ := ty
     rw [Check.passedByValue_read prog conv, hs, Check.byValueIn_struct, Check.dataStruct_found found]
     simpa using reg
   · cases ty
@@ -69,7 +69,8 @@ theorem ArgParam.scalar {prog : Program} {prm : Param} (h : scalarParam prm = tr
   simpa using byRef
 
 theorem ArgParam.struct {prog : Program} {prm : Param} (h : structParam prog prm = true) : ArgParam prog prm :=
-  ⟨.inl (passedByValue_struct h).2, fun _ => .inr h, by obtain ⟨S, ty⟩ := structParam_ty h; rw [ty]; exact ⟨rfl, rfl⟩⟩
+  ⟨.inl (passedByValue_struct h).2, fun _ => .inr h, by
+    obtain ⟨S, ty, own⟩ := structParam_own h; rw [ty]; exact ⟨rfl, holdsPointer_struct own⟩⟩
 
 /-- A scalar or a struct parameter holds no pointer. -/
 theorem plainParam {prog : Program} {prm : Param} (h : scalarParam prm = true ∨ structParam prog prm = true) :

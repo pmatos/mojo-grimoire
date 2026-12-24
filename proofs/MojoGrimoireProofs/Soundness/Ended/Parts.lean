@@ -86,7 +86,7 @@ theorem Has.read {r : Ref} (h : Has S.store r w) (f : Flat w) (el : Bool) : Sure
   h.readWhole f.initialized el
 
 theorem Lacks.read {r : Ref} (h : Lacks S.store r) (el : Bool) (D : Nat) :
-    (liftM (readRef r el) : EvalM Value).run (S.at T D) = (.error (.error .indexOutOfBounds), S.at T D) := by
+    (liftM (readRef r el) : EvalM Value).solo (S.at T D) = (.error (.error .indexOutOfBounds), S.at T D) := by
   obtain ⟨v, j, cell, path, part⟩ := h
   have state : (get : StepM Machine).run (S.at T D) = (.ok (S.at T D), S.at T D) := rfl
   unfold readRef inspectRef
@@ -98,14 +98,14 @@ theorem Lacks.read {r : Ref} (h : Lacks S.store r) (el : Bool) (D : Nat) :
 /-- Where an index leads in a variable that holds `v`: the same place in both runs, or the same error. -/
 theorem indexed {b : Binding} (path : b.ref.path = []) (h : Kept v) (k : Int) : ∃ res : Except Signal Result,
     (∀ (T : Thunk (List Name)) (S : St) (D : Nat), S.store[b.ref.loc]? = some v →
-      (indexedRef (.ref b.ref) k).run (S.at T D) = (res, S.at T D)) ∧ (∀ e, res = .error e → Hard e) ∧
+      (indexedRef (.ref b.ref) k).solo (S.at T D) = (res, S.at T D)) ∧ (∀ e, res = .error e → Hard e) ∧
     ∀ a, res = .ok a → ∃ r w, a = .ref r ∧ Within r b ∧ v.get r.path = some w ∧ Flat w := by
   have read (T : Thunk (List Name)) (S : St) (D : Nat) (cell : S.store[b.ref.loc]? = some v) :
-      (indexedRef (.ref b.ref) k).run (S.at T D) = ((do
+      (indexedRef (.ref b.ref) k).solo (S.at T D) = ((do
         match v with
         | .list es _ => do pure (.ref { b.ref with path := b.ref.path ++ [.elem (← position es.length k)] })
         | .int _ => do let _ ← position 1 k; pure (.ref b.ref)
-        | _ => stuck "index into a value that is not a sequence" : EvalM Result)).run (S.at T D) := by
+        | _ => stuck "index into a value that is not a sequence" : EvalM Result)).solo (S.at T D) := by
     unfold indexedRef
     rw [runReadBind]
     simp only [Result.read, Has.read (.whole path cell) h.1 false D]

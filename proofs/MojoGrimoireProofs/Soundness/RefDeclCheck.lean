@@ -49,7 +49,8 @@ theorem refShapes_var {prog : Program} {s : Check.State} {y : Name} {w : VarStat
   unfold refShapes
   dsimp only
   rw [bindOk _ places]
-  simp only [List.forIn_cons, List.forIn_nil, bind_assoc]
+  have noLoop : Check.loopedOver? (.var y) = none := rfl
+  simp only [noLoop, pure_bind, List.forIn_cons, List.forIn_nil, bind_assoc]
   rw [bindOk _ shapes]
   rfl
 

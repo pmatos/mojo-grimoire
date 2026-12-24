@@ -178,7 +178,7 @@ end
 meets the conditions of `SourceShape` is a program of this fragment. -/
 theorem ListFunctions.v1.ops {prog : Program} (h : ListFunctions.v1 prog)
     (source : SourceShape prog) : OpFunctions prog := by
-  refine ⟨h.1, fun fd mem => ?_, source.errors⟩
+  refine ⟨h.1, fun fd mem => ?_, source.errors, source.origins⟩
   obtain ⟨list, free⟩ := h.2 fd mem
   obtain ⟨params, out, origin, body⟩ := listFun_parts list
   have none := structParams_scalar (prog := prog) params

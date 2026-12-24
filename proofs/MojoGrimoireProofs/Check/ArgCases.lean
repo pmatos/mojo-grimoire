@@ -85,7 +85,7 @@ theorem passPlace_mutable (prog : Program) (fit : Fit) (callee : Name) (t : Ty) 
     passPlace prog fit callee .mutable t p = (do
       let u ← readPassed prog callee p
       requireMutableArg prog p fit
-      expectBound fit t u) := rfl
+      expectBound prog fit t u) := rfl
 
 /-- A place through the element of an `Int` passed `mut` or `ref` is read
 as a temporary: initialized with the parameter's type, and mutable, and

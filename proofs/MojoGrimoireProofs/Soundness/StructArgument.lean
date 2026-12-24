@@ -73,6 +73,7 @@ the state when its own check does, and has the parameter's type. -/
 theorem placeArgument {prog : Program} {s : Check.State} {p : Place} {Q : Ty → Prop} {prm : Param}
     (conv : prm.conv = .read ∨ prm.conv = .owned) (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee)
     (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) (plain : holdsPointer prm.ty = false)
+    (known : (∀ u, prm.ty ≠ .struct u) ∨ PlainPlace prog s p)
     (fixed : ∀ t, Q t → fixedTy t = true)
     (value : CheckReads (checkExprAs prog (prm.conv == .read) (.place p)) s Q) :
     CheckReads (checkArg prog fit callee prm load (.place p) rest) s (fun _ => Q prm.ty) := by
@@ -86,7 +87,8 @@ theorem placeArgument {prog : Program} {s : Check.State} {p : Place} {Q : Ty →
     obtain ⟨c, x, t⟩ := prm
     rcases conv with c | c <;> cases c
     · simp only [Check.passPlace_read, bind_assoc]
-      exact passedPlace (fun t s r h => failsFirst (Check.expectArg_pointer h plain) s r) direct
+      exact passedPlaceKnown (known.imp_left fun noStruct t s r h =>
+        failsFirst (Check.expectArg_pointer h plain noStruct) s r) direct
     · rw [show (Conv.owned == Conv.read) = false from rfl, Check.checkExprAs_place, Check.usePlace_false] at direct
       simp only [Check.passPlace_owned, bind_assoc] at direct ⊢
       exact direct
@@ -114,7 +116,8 @@ theorem requireMutableArg_direct (prog : Program) {p : Place} (fit : Fit) (notIn
 theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State}
     {q : Place} {f : Name} {prm : Param} (root : ReadOnlyRoot P s.vars (.place (.field q f)))
     (h : fieldRead prog P (.field q f) = true) (conv : prm.conv = .mutable)
-    (plain : holdsPointer prm.ty = false) (fit : Fit) (callee : Name) (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) :
+    (plain : holdsPointer prm.ty = false) (known : (∀ u, prm.ty ≠ .struct u) ∨ PlainPlace prog s (.field q f))
+    (fit : Fit) (callee : Name) (load : ArgLoad) (rest : Option (CheckError → CheckM Unit)) :
     CheckReads (checkArg prog fit callee prm load (.place (.field q f)) rest) s (fun _ => False) := by
   obtain ⟨x, -, -, steps, -, path, -⟩ := fieldRead_parts h
   rw [Check.checkArg_place]
@@ -124,18 +127,28 @@ theorem mutableFieldArgument {prog : Program} {P : List (Name × Ty)} {s : Check
   rw [Check.passPlaceArg_bound _ _ _ _ _ (by rw [conv]; rfl)]
   simp only [Check.intElemBool_field, pure_bind, Bool.false_eq_true, ite_false, conv, Check.passPlace_mutable,
     requireMutableArg_direct prog fit (p := .field q f) (by simp) (by simp), bind_assoc]
-  apply passedReads fun t s r h => failsNext (fun _ => failsFirst (Check.expectBound_pointer h plain)) s r
+  apply passedKnown (known.imp_left fun noStruct t s r h =>
+    failsNext (fun _ => failsFirst (Check.expectBound_pointer h plain noStruct)) s r)
   apply CheckReads.bind (Check.usePlace_true prog _ ▸ fieldTyped (Strict s) root.readable h true)
   intro t _
   exact CheckReads.bind (fieldNotMutable root h fit) fun _ f => f.elim
 
+/-- No scalar type is one that text is written to. -/
+theorem scalarNoWriter (prog : Program) {t : Ty} (value : ValueTy t) : conformsTo prog t "Writer" = false := by
+  have other : ("Writer" == "KeyElement") = false := by decide
+  rcases value with rfl | rfl | rfl <;>
+    simp [conformsTo, conformsToOne, other, isTypeValueTy, intTraits, boolTraits]
+
 /-- A value bound to a `mut` parameter has the parameter's type. -/
-theorem expectBoundSame {s : Check.State} (fit : Fit) (target t : Ty) (value : ValueTy t) :
-    CheckReads (expectBound fit target t) s (fun _ => t = target) := by
+theorem expectBoundSame {s : Check.State} (prog : Program) (fit : Fit) (target t : Ty) (value : ValueTy t) :
+    CheckReads (expectBound prog fit target t) s (fun _ => t = target) := by
   unfold expectBound
   split
   · rename_i same
     refine CheckReads.pure _ ?_
+    replace same := (Bool.or_eq_true_iff.mp same).resolve_right fun writer => by
+      rw [scalarNoWriter prog value, Bool.and_false] at writer
+      cases writer
     rcases value with rfl | rfl | rfl <;> cases target <;> simp_all [sameShape]
   · split
     · exact CheckReads.fail _
@@ -163,7 +176,8 @@ The argument of a `mut` parameter is a variable. -/
 theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State} {b : Expr}
     {prm : Param} (fragment : OpFunctions prog) (h : opArg prog P b = true)
     (mutableField : prm.conv = .mutable → ∀ q f, b = .place (.field q f) → ReadOnlyRoot P s.vars b)
-    (param : ArgParam prog prm) (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee) (load : ArgLoad)
+    (param : ArgParam prog prm) (known : ∀ p, b = .place p → (∀ u, prm.ty ≠ .struct u) ∨ PlainPlace prog s p)
+    (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee) (load : ArgLoad)
     (noElemMut : prm.conv = .mutable → ∀ p i, b ≠ .place (.index p i))
     (value : ∀ k ref, CheckReads (checkExprAs prog ref b) (booked s k) (ScalarTypedAs prog (Strict s) s.vars b))
     (rest : Option (CheckError → CheckM Unit)) :
@@ -187,19 +201,20 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
           requireMutableArg_direct prog fit (p := .var x) (by simp) (by simp), bind_assoc]
         have read := here true
         rw [scalarCheckVariableRead] at read
-        apply passedReads fun t s r h => failsNext (fun _ => failsFirst (Check.expectBound_pointer h param.2.2.2)) s r
+        apply passedKnown ((known _ rfl).imp_left fun noStruct t s r h =>
+          failsNext (fun _ => failsFirst (Check.expectBound_pointer h param.2.2.2 noStruct)) s r)
         apply CheckReads.bind read
         intro t typed
         apply CheckReads.bind (requireMutableReads (.var x) fit s)
         intro _ change
-        apply CheckReads.bind (expectBoundSame fit prm.ty t (typed.valueTy fun _ _ eq => by cases eq))
+        apply CheckReads.bind (expectBoundSame prog fit prm.ty t (typed.valueTy fun _ _ eq => by cases eq))
         rintro _ rfl
         apply CheckReads.bind (markReads s)
         intro k _
         exact CheckReads.pure _ ⟨typed, fun _ => ⟨x, rfl⟩, fun _ y eq => by cases eq; exact change⟩
       | field q f =>
         have field : fieldRead prog P (.field q f) = true := by simpa [opArg, opExpr] using h
-        exact (mutableFieldArgument (mutableField isMut q f rfl) field isMut param.2.2.2 fit callee load rest).weaken
+        exact (mutableFieldArgument (mutableField isMut q f rfl) field isMut param.2.2.2 (known _ rfl) fit callee load rest).weaken
           fun _ never => never.elim
       | index q i => exact (noElemMut isMut q i rfl).elim
       | transferred q => simp [opArg, opExpr, fieldRead] at h
@@ -215,7 +230,7 @@ theorem scalarArgument {prog : Program} {P : List (Name × Ty)} {s : Check.State
         (fun _ => ScalarTypedAs prog (Strict s) s.vars b prm.ty) := by
       by_cases isPlace : ∃ p, b = .place p
       · obtain ⟨p, rfl⟩ := isPlace
-        exact placeArgument conv' fit ordinary load rest param.2.2.2 (fun _ => typed_fixed) (here _)
+        exact placeArgument conv' fit ordinary load rest param.2.2.2 (known _ rfl) (fun _ => typed_fixed) (here _)
       · exact nonPlaceArgument h (fun p e => isPlace ⟨p, e⟩) conv' fit ordinary load rest value
     exact typed.weaken fun _ typed => ⟨typed, fun m => absurd m isMut, fun m => absurd m isMut⟩
 
@@ -257,6 +272,7 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
     (fragment : OpFunctions prog) (locals : LocalVars L R P s.vars)
     (fit : Fit) {callee : Name} (ordinary : OrdinaryCallee callee) (load : ArgLoad) (kept : load ≠ .assigned)
     (n m : Nat) (params : List Param) (args : List Expr) (paramsOk : ∀ prm ∈ params, ArgParam prog prm)
+    (noStruct : ∀ prm ∈ params, ∀ u, prm.ty ≠ .struct u)
     (fields : ∀ a ∈ args, opArg prog P a = true) (noElemMut : NoMutableElement args params)
     (value : ∀ a ∈ args, ∀ k ref, CheckReads (checkExprAs prog ref a) (booked s k)
       (ScalarTypedAs prog (Strict s) s.vars a)) :
@@ -268,7 +284,7 @@ theorem scalarArguments {prog : Program} {L R : List Name} {P : List (Name × Ty
     fun a prm mem rest => ?_
   have ha := (List.of_mem_zip mem).1
   exact scalarArgument fragment (fields _ ha) (fun _ _ _ _ => locals.readOnlyRoot)
-    (paramsOk _ (List.of_mem_zip mem).2) fit ordinary load (noElemMut _ _ mem) (value _ ha) rest
+    (paramsOk _ (List.of_mem_zip mem).2) (fun _ _ => .inl (noStruct _ (List.of_mem_zip mem).2)) fit ordinary load (noElemMut _ _ mem) (value _ ha) rest
 
 end ScalarCheck
 

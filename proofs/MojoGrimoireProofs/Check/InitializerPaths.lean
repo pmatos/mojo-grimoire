@@ -35,13 +35,13 @@ theorem fieldName_of_declared {ds : List (Name × Ty)} {f : Name} {u : Ty}
 theorem fieldName_of_typedField {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty}
     (found : Declares prog s sd) (typed : declaredTy sd f = some u) :
     f ∈ fieldNames prog (.struct s) := by
-  simpa [fieldNames, dataStruct_found found.found] using fieldName_of_declared typed
+  simpa [fieldNames, dataStruct_found found.found] using fieldName_of_declared (declaredTy_some.mp typed).1
 
 /-- Traversing one known field uses its declared type. -/
 theorem partTy_single_field {prog : Program} {s f : Name} {sd : StructDecl} {u : Ty}
     (found : Declares prog s sd) (typed : declaredTy sd f = some u) :
     partTy prog (.struct s) [f] = u := by
-  simp [partTy, fieldOf_found found.found (fieldTy_declared typed)]
+  simp [partTy, fieldOf_found found.found (fieldTy_declared typed) (declaredTy_some.mp typed).2]
 
 /-- The type of a part is found one field at a time. -/
 theorem partTy_step (prog : Program) (t : Ty) (f : Name) (rest : Path) :

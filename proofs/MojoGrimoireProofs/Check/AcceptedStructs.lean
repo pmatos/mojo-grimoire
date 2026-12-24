@@ -1,5 +1,6 @@
 import MojoGrimoireProofs.Check.ElaborationSignatureValidity
 import MojoGrimoireProofs.Check.ElaborationEntry
+import MojoGrimoireProofs.Check.CheckResult
 import MojoGrimoire.Check.TypePhase
 import MojoGrimoire.Elab.Elaborate
 
@@ -13,80 +14,6 @@ distinct names and declarable types of its fields.
 namespace MojoGrimoire.Check.StructsAccepted
 
 open MojoGrimoire.Core MojoGrimoire.Elab
-
-variable {ε α β σ : Type}
-
-/-- If the check succeeds, then its result satisfies `P`. -/
-def Ok (x : Except ε α) (P : α → Prop) : Prop := ∀ a, x = .ok a → P a
-
-theorem Ok.bind {x : Except ε α} {f : α → Except ε β} {P : α → Prop} {Q : β → Prop} (first : Ok x P)
-    (rest : ∀ a, P a → Ok (f a) Q) : Ok (x >>= f) Q := by
-  intro b run
-  cases x with
-  | error e => cases run
-  | ok a => exact rest a (first a rfl) b run
-
-theorem Ok.any (x : Except ε α) : Ok x fun _ => True := fun _ _ => trivial
-
-theorem Ok.pure {P : α → Prop} {a : α} (h : P a) : Ok (Pure.pure a : Except ε α) P := by
-  intro b run
-  cases run
-  exact h
-
-theorem Ok.fail {P : α → Prop} (e : ε) : Ok (throw e : Except ε α) P := fun _ run => nomatch run
-
-theorem Ok.failBind {P : β → Prop} (e : ε) (f : α → Except ε β) : Ok ((throw e : Except ε α) >>= f) P :=
-  fun _ run => nomatch run
-
-theorem Ok.ite {c : Prop} [Decidable c] {x y : Except ε α} {P : α → Prop} (yes : c → Ok x P) (no : ¬ c → Ok y P) :
-    Ok (if c then x else y) P := by
-  split
-  · exact yes ‹_›
-  · exact no ‹_›
-
-theorem Ok.mapError {ε' : Type} {x : Except ε α} {f : ε → ε'} {P : α → Prop} (h : Ok x P) : Ok (x.mapError f) P := by
-  intro a run
-  cases x with
-  | error e => cases run
-  | ok b => cases run; exact h _ rfl
-
-theorem Ok.weaken {x : Except ε α} {P Q : α → Prop} (h : Ok x P) (w : ∀ a, P a → Q a) : Ok x Q :=
-  fun a run => w a (h a run)
-
-/-- A loop keeps what each step keeps. -/
-theorem Ok.forIn {P : σ → Prop} {f : α → σ → Except ε (ForInStep σ)}
-    (step : ∀ a b, P b → Ok (f a b) fun r => P r.value) : ∀ (xs : List α) {init : σ}, P init → Ok (forIn xs init f) P
-  | [], _, h => by rw [List.forIn_nil]; exact Ok.pure h
-  | x :: rest, _, h => by
-    rw [List.forIn_cons]
-    refine Ok.bind (step x _ h) fun r hr => ?_
-    cases r with
-    | done c => exact Ok.pure hr
-    | yield c => exact Ok.forIn step rest hr
-
-/-- A loop that never stops early establishes `D` of each member, when a
-later step does not undo it. -/
-theorem Ok.forIn_each {P : σ → Prop} {D : α → σ → Prop} {f : α → σ → Except ε (ForInStep σ)}
-    (step : ∀ a b, P b → Ok (f a b) fun r => ∃ c, r = .yield c ∧ P c ∧ D a c ∧ ∀ a', D a' b → D a' c) :
-    ∀ (xs : List α) {init : σ}, P init →
-      Ok (ForIn.forIn xs init f) fun out => P out ∧ (∀ a ∈ xs, D a out) ∧ ∀ a', D a' init → D a' out
-  | [], _, h => by rw [List.forIn_nil]; exact Ok.pure ⟨h, by simp, fun _ d => d⟩
-  | x :: rest, _, h => by
-    rw [List.forIn_cons]
-    refine Ok.bind (step x _ h) fun r hr => ?_
-    obtain ⟨c, rfl, pc, dx, keep⟩ := hr
-    refine (Ok.forIn_each step rest pc).weaken fun out ⟨po, all, later⟩ => ⟨po, ?_, fun a' d => later a' (keep a' d)⟩
-    intro a mem
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact later _ dx
-    · exact all a mem
-
-theorem Ok.foldlM {P : σ → Prop} {f : σ → α → Except ε σ} (step : ∀ b a, P b → Ok (f b a) P) :
-    ∀ (xs : List α) {init : σ}, P init → Ok (xs.foldlM f init) P
-  | [], _, h => Ok.pure h
-  | x :: rest, _, h => by
-    rw [List.foldlM_cons]
-    exact Ok.bind (step _ x h) fun _ hb => Ok.foldlM step rest hb
 
 /-- What the resolution of a struct requires of its fields. -/
 def Fine (p : Program) (sd : StructDecl) : Prop :=
@@ -266,15 +193,16 @@ theorem fileNames_ok (p : Program) : Ok (checkFileNames p) fun _ => (p.structs.m
   exact Ok.bind (fun u h => EntryPreservation.distinct_of_check _ (by cases u; exact h)) fun _ distinct _ _ => distinct
 
 /-- The structs of a program that passes the type phase have distinct
-names, and each is resolved. -/
+names, and each whose name names no origins is resolved. -/
 theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
     Ok (checkTypes p strict resolved) fun _ => (p.structs.map (·.name)).Nodup ∧
-      ∀ i ms sd, Decl.struct i ms ∈ typeOrder p → p.structs[i]? = some sd →
+      ∀ i ms sd, Decl.struct i ms ∈ typeOrder p → p.structs[i]? = some sd → sd.name.endsWith "}" = false →
         ∃ sd', findStruct p sd.name = some sd' ∧ Fine p sd' := by
   unfold checkTypes
   dsimp only
   refine Ok.bind (Ok.mapError (fileNames_ok p)) fun _ distinct => ?_
-  let D (d : Decl) (b : Acc) : Prop := ∀ i ms sd, d = .struct i ms → p.structs[i]? = some sd → sd.name ∈ b.2.2.2.1
+  let D (d : Decl) (b : Acc) : Prop := ∀ i ms sd, d = .struct i ms → p.structs[i]? = some sd →
+    sd.name.endsWith "}" = false → sd.name ∈ b.2.2.2.1
   refine Ok.bind (Ok.forIn_each (P := fun b : Acc => Resolved p [] [] b.2.2.2.1) (D := D) ?_ _
     ⟨List.nil_subset _, nofun⟩) fun out ⟨kept, all, _⟩ => ?_
   · rintro d ⟨missing0, seen, declared0, started, inMain0⟩ h
@@ -282,7 +210,7 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
     have done {c : Acc} (kept : Resolved p [] started c.2.2.2.1) (dx : D d c) :
         ∃ c', ForInStep.yield c = .yield c' ∧ Resolved p [] [] c'.2.2.2.1 ∧ D d c' ∧
           ∀ a', D a' (missing0, seen, declared0, started, inMain0) → D a' c' :=
-      ⟨c, rfl, ⟨List.nil_subset _, kept.2⟩, dx, fun a' d i ms sd eq at_ => kept.1 (d i ms sd eq at_)⟩
+      ⟨c, rfl, ⟨List.nil_subset _, kept.2⟩, dx, fun a' d i ms sd eq at_ own => kept.1 (d i ms sd eq at_ own)⟩
     dsimp only
     cases d with
     | func i =>
@@ -299,14 +227,14 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
       have placed {out : List Name} {sd : StructDecl} (at_ : p.structs[i]? = some sd)
           (has : ∀ s, some sd.name = some s → (findStruct p s).isSome → s ∈ out) (m n k l) :
           D (.struct i ms) (m, n, k, out, l) := by
-        rintro i' ms' sd' ⟨⟩ found
+        rintro i' ms' sd' ⟨⟩ found own
         cases Option.some.inj (at_.symm.trans found)
         refine has _ rfl ?_
         obtain ⟨other, first⟩ := Option.isSome_iff_exists.mp
           (List.find?_isSome.mpr ⟨sd, List.mem_of_getElem? at_, by simp⟩ : (p.structs.find? (·.name == sd.name)).isSome)
-        simp only [findStruct, first, Option.isSome_some]
+        simp only [findStruct, heldStruct_own own, first, Option.isSome_some]
       have absent (none : ∀ sd, p.structs[i]? = some sd → False) (b : Acc) : D (.struct i ms) b := by
-        rintro i' ms' sd' ⟨⟩ found
+        rintro i' ms' sd' ⟨⟩ found _
         exact (none _ found).elim
       dsimp only
       have root (sd : StructDecl) := resolveReached_ok (some sd.name) here
@@ -321,8 +249,8 @@ theorem checkTypes_ok (p : Program) (strict : Bool) (resolved : List Name) :
         · next sd at_ => exact Ok.bind (root sd) fun out ⟨kept, has⟩ => Ok.pure (done kept (placed at_ has _ _ _ _))
         · next none => exact Ok.pure (done here (absent none _))
       refine Ok.ite (fun _ => Ok.bind (Ok.any _) fun _ _ => last _ _ _) (fun _ => last _ _ _)
-  · refine (Ok.any _).weaken fun _ _ => ⟨distinct, fun i ms sd mem at_ => ?_⟩
-    exact (kept.2 _ (all _ mem i ms sd rfl at_)).resolve_left (by simp)
+  · refine (Ok.any _).weaken fun _ _ => ⟨distinct, fun i ms sd mem at_ own => ?_⟩
+    exact (kept.2 _ (all _ mem i ms sd rfl at_ own)).resolve_left (by simp)
 
 /-- An accepted program passes the type phase. -/
 theorem accepted_types {p : Program} (ok : checkProgram p = .ok ()) : ∃ missing, checkTypes p false = .ok missing := by
@@ -369,16 +297,16 @@ theorem find_unique (structs : List StructDecl) (distinct : (structs.map (·.nam
     · have ne : a.name ≠ sd.name := fun eq => fresh (List.mem_map.mpr ⟨sd, later, eq.symm⟩)
       simp [ne, ih tail later]
 
-/-- In an accepted program a struct's name finds it, its fields have
+/-- In an accepted program the name of a struct that names no origins finds it, its fields have
 distinct names, and their types are declarable. -/
-theorem accepted_struct {p : Program} (ok : checkProgram p = .ok ()) {sd : StructDecl} (mem : sd ∈ p.structs) :
-    findStruct p sd.name = some sd ∧ Fine p sd := by
+theorem accepted_struct {p : Program} (ok : checkProgram p = .ok ()) {sd : StructDecl}
+    (own : sd.name.endsWith "}" = false) (mem : sd ∈ p.structs) : findStruct p sd.name = some sd ∧ Fine p sd := by
   obtain ⟨missing, typed⟩ := accepted_types ok
   obtain ⟨names, resolved⟩ := checkTypes_ok p false _ missing typed
-  have found : findStruct p sd.name = some sd := by simp only [findStruct, find_unique _ names sd mem]
+  have found : findStruct p sd.name = some sd := by simp only [findStruct, heldStruct_own own, find_unique _ names sd mem]
   obtain ⟨i, at_⟩ := List.mem_iff_getElem?.mp mem
   obtain ⟨ms, sched⟩ := schedule_struct p i sd at_
-  obtain ⟨sd', found', fine⟩ := resolved i ms sd ((typeOrder_perm p).mem_iff.mpr sched) at_
+  obtain ⟨sd', found', fine⟩ := resolved i ms sd ((typeOrder_perm p).mem_iff.mpr sched) at_ own
   rw [found] at found'
   cases found'
   exact ⟨found, fine⟩
