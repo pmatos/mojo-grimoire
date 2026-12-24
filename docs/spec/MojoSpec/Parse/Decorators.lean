@@ -19,7 +19,7 @@ pins their fingerprint; the build fails when the Lean changes under it.
 The syntax of decorators, which stand before a function, a method, a struct, a
 trait, a constant or a field.
 
-:::readable MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.levelArgs MojoGrimoire.Parse.outsideDecorators MojoGrimoire.Parse.decorators
+:::readable MojoGrimoire.Parse.argNames MojoGrimoire.Parse.argInt MojoGrimoire.Parse.argEnds MojoGrimoire.Parse.decoratorArg MojoGrimoire.Parse.decoratorArgs MojoGrimoire.Parse.levelArgs MojoGrimoire.Parse.decorators
 *Definition: decorators.*
 
 $$`\begin{array}{lcl}
@@ -60,9 +60,7 @@ MojoGrimoire.Parse.decoratorArg 5175433635054980280
 
 MojoGrimoire.Parse.decoratorArgs 16026052137392105641
 
-MojoGrimoire.Parse.outsideDecorators 11305828269153957572
-
-MojoGrimoire.Parse.decorators 5076698019393558056
+MojoGrimoire.Parse.decorators 6499170050058415506
 
 MojoGrimoire.Parse.takeDecorator 13348595560306549417
 
@@ -80,5 +78,5 @@ MojoGrimoire.Parse.argInt 13857569303279939489
 
 MojoGrimoire.Parse.argEnds 8318146617462139718
 
-MojoGrimoire.Parse.levelArgs 11480398366041378768
+MojoGrimoire.Parse.levelArgs 864809717345497033
 ```

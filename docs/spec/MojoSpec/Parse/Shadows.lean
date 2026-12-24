@@ -90,7 +90,7 @@ MojoGrimoire.Parse.Scopes.find? 14761417084567470056
 
 MojoGrimoire.Parse.Scopes.resolve 8010973383506837084
 
-MojoGrimoire.Parse.Scopes.declare 15283973133407707861
+MojoGrimoire.Parse.Scopes.declare 10694092317441340522
 
 MojoGrimoire.Parse.Place.unshadow 397290505026681528
 

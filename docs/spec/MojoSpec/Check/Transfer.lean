@@ -94,7 +94,7 @@ parameter that `p^` is passed to is looked at.
 :::
 
 ```pins
-MojoGrimoire.Check.requireOwnOrigin 12614958907056094560
+MojoGrimoire.Check.requireOwnOrigin 2322444719589992844
 
 MojoGrimoire.Check.requireImplicitCopy 1763402909695428831
 
@@ -106,7 +106,7 @@ MojoGrimoire.Check.noOwnOrigin 5970196264549616832
 
 MojoGrimoire.Check.requireMovable 3657763920387788076
 
-MojoGrimoire.Check.requireTransferable 5889438203635303419
+MojoGrimoire.Check.requireTransferable 4544466626350061205
 
 MojoGrimoire.Check.touchedAfterMove 14094494737293033502
 

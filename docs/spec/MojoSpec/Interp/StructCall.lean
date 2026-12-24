@@ -57,7 +57,8 @@ parameter takes its argument where it is, with no move. Each field of a fieldwis
 moves into the struct, after the places that die at the construction,
 from the parameter that took it. A `for` over a list it owns moves each
 element out of the list into the loop's variable. A case of a `match` moves each
-part that it takes, but not the whole value, which only gets another name.
+part that it takes, but not the whole value, which only gets another name. A
+pattern in `[…]` takes a variable where it is: `[a, b] = xs^` does not move `xs`.
 :::
 
 :::readable MojoGrimoire.Interp.refersAtTop MojoGrimoire.Interp.heldAtTop MojoGrimoire.Interp.heldAtTop.given MojoGrimoire.Interp.storeMoved MojoGrimoire.Interp.endHeld MojoGrimoire.Interp.storeSelf
@@ -168,7 +169,7 @@ MojoGrimoire.Interp.movedFrom 7547423013609794865
 
 MojoGrimoire.Interp.fieldsMoved 14873679296101328821
 
-MojoGrimoire.Interp.methodCallWith 2063177793915455368
+MojoGrimoire.Interp.methodCallWith 15739656961951991810
 
 MojoGrimoire.Interp.heldAtTop 8383093634292865755
 
@@ -184,7 +185,7 @@ MojoGrimoire.Interp.movedElement 13628736097365009839
 
 MojoGrimoire.Interp.literalOf 12492027251311778131
 
-MojoGrimoire.Interp.bound 11634590901432452502
+MojoGrimoire.Interp.bound 1035815154708659123
 
 MojoGrimoire.Interp.endHeld 12911813657951304750
 

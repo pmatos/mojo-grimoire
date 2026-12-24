@@ -85,13 +85,13 @@ body names as a value and a struct's destructor that it names.
 :::
 
 ```pins
-MojoGrimoire.Parse.construct 18361201536860781275
+MojoGrimoire.Parse.construct 21162827445563567
 
 MojoGrimoire.Parse.takesWriter 1235845147642101878
 
 MojoGrimoire.Parse.writesToAny 11488736267813682546
 
-MojoGrimoire.Parse.instanceOf 6153134234391131104
+MojoGrimoire.Parse.instanceOf 3533211490298559241
 
 MojoGrimoire.Parse.Place.mapIn 12986724277117548330
 
@@ -113,7 +113,7 @@ MojoGrimoire.Parse.renameCall 3367039457025626862
 
 MojoGrimoire.Parse.boundMethods 2109914333914403581
 
-MojoGrimoire.Parse.archetype 6882479537361405624
+MojoGrimoire.Parse.archetype 526690057715942328
 
 MojoGrimoire.Parse.withArchetypesOf 1328301127575163583
 

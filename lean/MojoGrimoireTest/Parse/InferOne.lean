@@ -11,7 +11,7 @@ namespace MojoGrimoireTest.Parse.InferOne
 open MojoGrimoire.Core MojoGrimoire.Parse MojoGrimoire.Comptime
 
 /-- Whether each function of the program `ls`, put after its declarations
-with the name `valueName`, is inferred the same way among the declarations
+with the name `askedVariable`, is inferred the same way among the declarations
 made ready once, as `Ready.infer` hands them on, as in the whole program. -/
 private def agrees (ls : List String) : Bool := Id.run do
   let .ok raw := parseRaw ("\n".intercalate ls) | return false
@@ -46,10 +46,10 @@ private def growing (ls : List String) (restarts : Bool := false) : Bool := Id.r
     let some r' := if restarts || (r.grown now).isSome then some (r.follow now) else none | return false
     r := r'
     for fd in raw.funs do
-      let fd := { fd with name := MojoGrimoire.Comptime.valueName }
+      let fd := { fd with name := askedVariable }
       let one := (r.infer fd).1
       let whole := inferRaw { now with funs := now.funs ++ [fd] }
-      unless whole.funs.find? (·.name == MojoGrimoire.Comptime.valueName) == some one do return false
+      unless whole.funs.find? (·.name == askedVariable) == some one do return false
       -- The types that one function needs stay for the next.
       r := (r.infer fd).2
   return true

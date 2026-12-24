@@ -55,9 +55,9 @@ MojoGrimoire.Parse.Declared.signature 12390395722254055443
 
 MojoGrimoire.Parse.Declared.sameName 15269363276070746720
 
-MojoGrimoire.Parse.Declared.selfValid 14529750715034672750
+MojoGrimoire.Parse.Declared.selfValid 10119171801389163273
 
-MojoGrimoire.Parse.Declared.valid 624390804763465035
+MojoGrimoire.Parse.Declared.valid 18206894933010753921
 
 MojoGrimoire.Check.operatorArity 4946874952744500260
 

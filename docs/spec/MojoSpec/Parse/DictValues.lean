@@ -67,7 +67,7 @@ MojoGrimoire.Parse.dictTypes? 12027233280921246451
 
 MojoGrimoire.Parse.TyEnv.fitAll 18181397456606838831
 
-MojoGrimoire.Parse.dictLiteral 5191314149010395913
+MojoGrimoire.Parse.dictLiteral 8475626998440195094
 
 MojoGrimoire.Parse.appliedCreation 16163615790856639393
 
@@ -89,7 +89,7 @@ MojoGrimoire.Parse.initParams? 9132498068821464384
 
 MojoGrimoire.Parse.setLiteral 14465016731147412017
 
-MojoGrimoire.Parse.containsCall 659388521209734759
+MojoGrimoire.Parse.containsCall 15749712963644652748
 
 MojoGrimoire.Parse.counterKey? 769670091716018275
 ```

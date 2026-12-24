@@ -39,7 +39,7 @@ MojoGrimoire.Comptime.copyDefaults 9508198144043172299
 
 MojoGrimoire.Comptime.namedByDefaults 902360849212135256
 
-MojoGrimoire.Comptime.stub 6674090262189457108
+MojoGrimoire.Comptime.stub 6907713663182330848
 
 MojoGrimoire.Comptime.memberSite 16428253076119984982
 ```

@@ -73,7 +73,7 @@ MojoGrimoire.Comptime.use 11380519914983409812
 
 MojoGrimoire.Comptime.callOpen 12901916455756562839
 
-MojoGrimoire.Comptime.methodOpen 11087554096589572533
+MojoGrimoire.Comptime.methodOpen 11097169922631093408
 
 MojoGrimoire.Comptime.heldPlaceOf 9519380888181032709
 

@@ -27,9 +27,9 @@ for a value is told apart from one that is called.
 :::
 
 ```pins
-MojoGrimoire.Parse.Place.callNames 11487682155317027959
+MojoGrimoire.Parse.Place.callNames 7887177171513562703
 
-MojoGrimoire.Parse.Expr.callNames 12844384159391593110
+MojoGrimoire.Parse.Expr.callNames 1793938514747079591
 
 MojoGrimoire.Parse.Expr.listCallNames 3638063698436451606
 

@@ -36,13 +36,13 @@ not, whichever a call on a value of the struct itself runs.
 ```pins
 MojoGrimoire.Comptime.traitGives 3785093060603504028
 
-MojoGrimoire.Comptime.mixesStatic 1000000
+MojoGrimoire.Comptime.mixesStatic 6952704636535166683
 
-MojoGrimoire.Comptime.viaTraitName 1000000
+MojoGrimoire.Comptime.viaTraitName 1498520722923136330
 
 MojoGrimoire.Comptime.filledFrom 3603307059324128900
 
-MojoGrimoire.Comptime.withTraitValues 11294616691080692227
+MojoGrimoire.Comptime.withTraitValues 8015309539540180660
 
 MojoGrimoire.Comptime.fitsTwo 9350815492837373265
 ```

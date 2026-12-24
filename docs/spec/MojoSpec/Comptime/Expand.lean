@@ -74,9 +74,9 @@ MojoGrimoire.Comptime.withStrings 2785512689537897519
 
 MojoGrimoire.Comptime.checkDeclared 11744005028225198928
 
-MojoGrimoire.Comptime.declaredTypeError 6303937463643915991
+MojoGrimoire.Comptime.declaredTypeError 2059200929591910536
 
-MojoGrimoire.Comptime.expand 9037494299572041087
+MojoGrimoire.Comptime.expand 9256844461542279422
 
 MojoGrimoire.Comptime.mapTypes 10970208769829465614
 
@@ -86,7 +86,7 @@ MojoGrimoire.Comptime.writtenByFields 16398501932247684334
 
 MojoGrimoire.Comptime.lackingWhere 16287916202285805945
 
-MojoGrimoire.Comptime.hidesDefault 34080716154646095
+MojoGrimoire.Comptime.hidesDefault 6051419641741936593
 
 MojoGrimoire.Comptime.checkedState 14628986222308969496
 ```

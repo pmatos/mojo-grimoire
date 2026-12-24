@@ -59,7 +59,7 @@ MojoGrimoire.Comptime.declaredMembers 1930256010434872395
 
 MojoGrimoire.Comptime.pairedParams 15365954988295086025
 
-MojoGrimoire.Comptime.declaredRequirements 6181158514240023579
+MojoGrimoire.Comptime.declaredRequirements 9890212118860043264
 
 MojoGrimoire.Comptime.memberKind 17918644917542164974
 

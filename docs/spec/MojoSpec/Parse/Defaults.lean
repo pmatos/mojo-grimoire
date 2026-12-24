@@ -56,11 +56,11 @@ of its first one.
 
 ```pins
 
-MojoGrimoire.Parse.comparisonDefaults 4106006135179774143
+MojoGrimoire.Parse.comparisonDefaults 4178681077280864874
 
 MojoGrimoire.Parse.withDefaults 712182239554573119
 
-MojoGrimoire.Parse.supplyComparisons 5728195215152346540
+MojoGrimoire.Parse.supplyComparisons 8276720929071545259
 
 MojoGrimoire.Parse.TyEnv.operatorTarget 8691498264333035162
 

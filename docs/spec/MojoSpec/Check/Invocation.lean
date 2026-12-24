@@ -126,7 +126,7 @@ MojoGrimoire.Check.requireMutableArg 81686143620044043
 
 MojoGrimoire.Check.checkExclusive 1201852846908256652
 
-MojoGrimoire.Check.checkInvocation 3088732432037274851
+MojoGrimoire.Check.checkInvocation 12209724330990744395
 
 MojoGrimoire.Check.callOrder 8785426352198096248
 

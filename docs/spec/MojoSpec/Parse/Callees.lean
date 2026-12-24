@@ -63,9 +63,9 @@ MojoGrimoire.Parse.formalParams 16003541989995627599
 
 MojoGrimoire.Parse.marked 16672704268649250000
 
-MojoGrimoire.Parse.funCallees 3095134327148630867
+MojoGrimoire.Parse.funCallees 12195300917816633222
 
-MojoGrimoire.Parse.methodCallees 2674387695801276528
+MojoGrimoire.Parse.methodCallees 12893045392879961489
 
 MojoGrimoire.Parse.viewCallees 11700231691068077770
 
@@ -73,13 +73,13 @@ MojoGrimoire.Parse.initCallees 16540439676453424418
 
 MojoGrimoire.Parse.computedValue 14423657968909081613
 
-MojoGrimoire.Parse.Callee.spread 5053954793306074730
+MojoGrimoire.Parse.Callee.spread 11066277895808283819
 
 MojoGrimoire.Parse.Callee.packFirst 6874174503541211217
 
 MojoGrimoire.Parse.onDeclared 8193509183163086013
 
-MojoGrimoire.Parse.Callee.spreadPack 18121293286068735540
+MojoGrimoire.Parse.Callee.spreadPack 16490052412200579969
 
 MojoGrimoire.Parse.throughValue 12032849623448828833
 

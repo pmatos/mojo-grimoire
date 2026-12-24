@@ -137,9 +137,9 @@ MojoGrimoire.Check.decodeInstance 3883752148705129132
 
 MojoGrimoire.Check.boundNames 6625604062220603604
 
-MojoGrimoire.Check.conformsTo 14748166376044751086
+MojoGrimoire.Check.conformsTo 17445265297683852369
 
-MojoGrimoire.Check.conformsTo.meets 2150290485796508714
+MojoGrimoire.Check.conformsTo.meets 9233978035089465986
 
 MojoGrimoire.Check.isArchetype 17180173998674508891
 
@@ -183,7 +183,7 @@ MojoGrimoire.Check.ownTraits 3147627028983206089
 
 MojoGrimoire.Check.typeTextTy 15249924115222325508
 
-MojoGrimoire.Check.typeNameTy 342476938732280691
+MojoGrimoire.Check.typeNameTy 6725672960068211749
 
 MojoGrimoire.Check.typeNameTy.preludeTy 2916100994385751074
 ```

@@ -176,9 +176,9 @@ mismatches both by one.
 ```pins
 MojoGrimoire.Check.ArgForm 4183105274622544309
 
-MojoGrimoire.Check.ResArg 7945711644427635085
+MojoGrimoire.Check.ResArg 1317570749051561842
 
-MojoGrimoire.Check.Score 12790110220868604659
+MojoGrimoire.Check.Score 6738584205347346156
 
 MojoGrimoire.Check.Candidate 10374754656856043411
 
@@ -192,9 +192,9 @@ MojoGrimoire.Check.argMismatches 10219278838135045814
 
 MojoGrimoire.Check.scoreArgs 16252764819555951612
 
-MojoGrimoire.Check.candidateScore 10576606499128670253
+MojoGrimoire.Check.candidateScore 6776434648988628650
 
-MojoGrimoire.Check.Score.better 9770978769494367860
+MojoGrimoire.Check.Score.better 7043370091093243970
 
 MojoGrimoire.Check.pickOverload 14734856778276408007
 
@@ -202,7 +202,7 @@ MojoGrimoire.Check.candidatesIn 2898524308185117587
 
 MojoGrimoire.Check.funCandidates 7047399105977546629
 
-MojoGrimoire.Check.methodCandidates 2865778846487842382
+MojoGrimoire.Check.methodCandidates 6433642566042341230
 
 MojoGrimoire.Check.ResArg.madeTemporary 3122842139801702111
 
@@ -210,7 +210,7 @@ MojoGrimoire.Check.convertedMismatches 13201703556818313764
 
 MojoGrimoire.Check.pickScored 10930904929023155116
 
-MojoGrimoire.Check.pickBound 10874308486390467197
+MojoGrimoire.Check.pickBound 4384016067025951885
 
 MojoGrimoire.Check.displaces 8913110319966086103
 

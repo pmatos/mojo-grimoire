@@ -39,5 +39,5 @@ MojoGrimoire.Check.cannotEndPart 16604848654402558483
 
 MojoGrimoire.Check.checkPartEnd 14370700314392928892
 
-MojoGrimoire.Check.checkDeath 14866595333885300351
+MojoGrimoire.Check.checkDeath 16000769132420048925
 ```

@@ -79,15 +79,15 @@ a place that may change. When it conforms to `Iterable`, `iter(r)` is
 ```pins
 MojoGrimoire.Parse.bindBinary 16431434603628863863
 
-MojoGrimoire.Parse.bindPlace 8851776076523283917
+MojoGrimoire.Parse.bindPlace 5953038359572777232
 
-MojoGrimoire.Parse.bindExpr 128097707377829121
+MojoGrimoire.Parse.bindExpr 9090611933021156751
 
 MojoGrimoire.Parse.bindCalled 17745970495781031896
 
 MojoGrimoire.Parse.bindList 106387392243689538
 
-MojoGrimoire.Parse.bindCalls 15009900602422334884
+MojoGrimoire.Parse.bindCalls 15085776828174431927
 
 MojoGrimoire.Parse.bindsIndex 7989490347005198210
 
@@ -101,7 +101,7 @@ MojoGrimoire.Parse.turnCall 16316931514190888672
 
 MojoGrimoire.Parse.bindTurn 17708959770519871421
 
-MojoGrimoire.Parse.bindGiven 8377987311622749971
+MojoGrimoire.Parse.bindGiven 9140001103614025800
 
 MojoGrimoire.Parse.bindMade 15226003764492189797
 

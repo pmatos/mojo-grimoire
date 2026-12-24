@@ -118,7 +118,7 @@ method, and recorded with it once the method is read.
 
 ```pins
 
-MojoGrimoire.Parse.funDecl 16097128813885834417
+MojoGrimoire.Parse.funDecl 8016850959859872434
 
 MojoGrimoire.Parse.sharedParams 1086528929780609681
 
@@ -130,7 +130,7 @@ MojoGrimoire.Parse.checkImplicit 15466481973213147702
 
 MojoGrimoire.Parse.takeOrigins 4007202715278478917
 
-MojoGrimoire.Parse.receiverFirst 11165314355397636386
+MojoGrimoire.Parse.receiverFirst 14137160256349256647
 
 MojoGrimoire.Parse.raising 1212513667881140219
 

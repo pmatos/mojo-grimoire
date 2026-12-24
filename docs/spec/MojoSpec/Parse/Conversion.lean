@@ -82,15 +82,15 @@ MojoGrimoire.Parse.TyEnv.numberConversion 6122780638823083510
 
 MojoGrimoire.Core.Number.ofInt 17370661741731741587
 
-MojoGrimoire.Parse.TyEnv.conversion 15263291068658153931
+MojoGrimoire.Parse.TyEnv.conversion 11917996415965474433
 
 MojoGrimoire.Parse.numberCallee? 10889856087594581514
 
-MojoGrimoire.Parse.TyEnv.typeMember 16026780466023081876
+MojoGrimoire.Parse.TyEnv.typeMember 2872430794021583769
 
 MojoGrimoire.Parse.numberBound 2317873488837550321
 
-MojoGrimoire.Parse.elementsConversion 14184066902100918293
+MojoGrimoire.Parse.elementsConversion 5733783172460259647
 
 MojoGrimoire.Parse.TyEnv.errorOfValues 923725861094762842
 

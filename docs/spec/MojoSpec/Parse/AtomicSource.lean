@@ -70,7 +70,7 @@ call of these methods fits: each is `noMatchingMethod`.
 
 MojoGrimoire.Parse.atomicSource 484701310430377172
 
-MojoGrimoire.Parse.atomicDecl 13063471293366567718
+MojoGrimoire.Parse.atomicDecl 4386523756242041519
 
 MojoGrimoire.Parse.atomicNumberSource 5056319174781536938
 

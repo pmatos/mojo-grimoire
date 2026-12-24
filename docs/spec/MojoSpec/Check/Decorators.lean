@@ -100,7 +100,7 @@ MojoGrimoire.Check.Decorated 13283336215887437021
 
 MojoGrimoire.Check.argCount 810996435851972939
 
-MojoGrimoire.Check.knownDecorators 10240181129694227958
+MojoGrimoire.Check.knownDecorators 9867664410929258548
 
 MojoGrimoire.Check.checkDeprecated 17121643070000614716
 
@@ -110,7 +110,7 @@ MojoGrimoire.Check.checkFunctionDecorator 6684400813210419746
 
 MojoGrimoire.Check.checkStructDecorator 9456885645109286898
 
-MojoGrimoire.Check.checkDecorators 446365770607488941
+MojoGrimoire.Check.checkDecorators 9945162416010407902
 
 MojoGrimoire.Check.checkUnknownDecorators 11775973683222836563
 

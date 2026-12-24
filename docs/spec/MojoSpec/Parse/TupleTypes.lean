@@ -36,7 +36,7 @@ comma after it, `(7,)`, and the empty tuple is `()`. There is an empty piece
 after the first parenthesis and another before what follows the last element.
 :::
 
-:::readable MojoGrimoire.Parse.structText MojoGrimoire.Parse.argumentText
+:::readable MojoGrimoire.Parse.structText
 *Rule: the names of tuples, optional values and structs.* An optional value
 is `Optional[T]`. A tuple is `Tuple[T, U]` with the types of its elements, but
 inside the name of another type it is `Tuple[<unprintable>, {}]`, and so for a
@@ -124,7 +124,7 @@ its elements.
 
 ```pins
 
-MojoGrimoire.Parse.tupleDecl 447329769434500295
+MojoGrimoire.Parse.tupleDecl 9892169148695384087
 
 MojoGrimoire.Parse.ordered 5909451493399574037
 
@@ -132,11 +132,11 @@ MojoGrimoire.Parse.tupleEquality 14746945021260389601
 
 MojoGrimoire.Parse.tupleOrder 4713019183683452646
 
-MojoGrimoire.Parse.tupleWriter 5840571217721222666
+MojoGrimoire.Parse.tupleWriter 9293986706815566267
 
 MojoGrimoire.Parse.elementTy 10918267772702486850
 
-MojoGrimoire.Parse.Ty.withTuples 13157018250625022033
+MojoGrimoire.Parse.Ty.withTuples 18088999257061565746
 
 MojoGrimoire.Parse.FnParams.withTuples 4713355159486892981
 
@@ -148,7 +148,7 @@ MojoGrimoire.Parse.appliedArguments 16100233940435319173
 
 MojoGrimoire.Parse.programTuples 6012371407408022634
 
-MojoGrimoire.Parse.declareTuple 9409316895748201911
+MojoGrimoire.Parse.declareTuple 3829985811116208612
 
 MojoGrimoire.Parse.writtenTuples 12946784319694470705
 
@@ -158,9 +158,7 @@ MojoGrimoire.Parse.tupleComparison 7362675288113613462
 
 MojoGrimoire.Parse.staticCall 16161573606102691999
 
-MojoGrimoire.Parse.structText 5778380375522469913
-
-MojoGrimoire.Parse.argumentText 6764655002317384077
+MojoGrimoire.Parse.structText 1509501771630592524
 
 MojoGrimoire.Parse.tableText 11849677309812516536
 

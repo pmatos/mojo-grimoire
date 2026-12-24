@@ -31,7 +31,7 @@ write of it reads, so a later change of a hole's variable shows.
 :::
 
 ```pins
-MojoGrimoire.Parse.staticSource 7629842428202584969
+MojoGrimoire.Parse.staticSource 4955102766430129861
 
 MojoGrimoire.Parse.staticDecl 16688951777459488098
 

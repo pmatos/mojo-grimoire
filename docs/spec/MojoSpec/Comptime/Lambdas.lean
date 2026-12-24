@@ -38,5 +38,5 @@ MojoGrimoire.Comptime.withLambdas 3317945890540339202
 
 MojoGrimoire.Comptime.calleesOf 3130030537423448151
 
-MojoGrimoire.Comptime.methodsOf 7106894086152585599
+MojoGrimoire.Comptime.methodsOf 16665890604818181127
 ```

@@ -24,7 +24,7 @@ instead.
 :::
 
 ```pins
-MojoGrimoire.Check.bitCopyType 5359255004501245550
+MojoGrimoire.Check.bitCopyType 13304255487370208874
 
 MojoGrimoire.Check.bitCopyStructs 1994276349281940360
 

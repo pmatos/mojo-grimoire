@@ -71,9 +71,9 @@ MojoGrimoire.Check.checkReplaced 2122142527212561029
 
 MojoGrimoire.Check.checkReplaced_steps 4845752403557340343
 
-MojoGrimoire.Check.checkDrop 2899591729250499239
+MojoGrimoire.Check.checkDrop 17156529578435041345
 
-MojoGrimoire.Check.checkDrop_steps 1766668640732699742
+MojoGrimoire.Check.checkDrop_steps 3280317795799610817
 
 MojoGrimoire.Check.locateReads 10121853138258278728
 

@@ -92,7 +92,7 @@ MojoGrimoire.Check.Evaluated.typeOf 492055305132076016
 
 MojoGrimoire.Check.Evaluated.operates 17491297035222848831
 
-MojoGrimoire.Check.signatureOnly 3205846308246774834
+MojoGrimoire.Check.signatureOnly 7283396713294570727
 
 MojoGrimoire.Check.steadyVectorOp 3410273665297946674
 

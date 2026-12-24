@@ -70,11 +70,11 @@ MojoGrimoire.Comptime.valueOf 15489646729635910200
 
 MojoGrimoire.Comptime.headOf 11487119198390308102
 
-MojoGrimoire.Comptime.knownStep 11960399970301122670
+MojoGrimoire.Comptime.knownStep 3237485278438466314
 
 MojoGrimoire.Comptime.memberMeaning 6200275018119354452
 
-MojoGrimoire.Comptime.meaningStep 3420674251849047363
+MojoGrimoire.Comptime.meaningStep 9357807455700299095
 
 MojoGrimoire.Comptime.tyStep 7826957257418261046
 

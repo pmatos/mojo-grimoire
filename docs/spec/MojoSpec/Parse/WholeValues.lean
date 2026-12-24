@@ -27,7 +27,7 @@ nothing. An assignment through a
 
 ```pins
 
-MojoGrimoire.Parse.TyEnv.wholeValue? 2154093216876398770
+MojoGrimoire.Parse.TyEnv.wholeValue? 6309985178786866424
 
 MojoGrimoire.Parse.movedValue 14708054743219392446
 

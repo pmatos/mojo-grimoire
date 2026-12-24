@@ -211,9 +211,9 @@ MojoGrimoire.Check.asCallee 10398533134286054982
 
 MojoGrimoire.Check.findCallee 1962455056942122304
 
-MojoGrimoire.Check.callSig 14537363284812142409
+MojoGrimoire.Check.callSig 11230274237022499691
 
-MojoGrimoire.Check.methodSig 11798443148205191512
+MojoGrimoire.Check.methodSig 4653345353707195924
 
 MojoGrimoire.Check.copyingOf 13673754321095276180
 
@@ -229,7 +229,7 @@ MojoGrimoire.Check.passedByValue 13758453338398645254
 
 MojoGrimoire.Check.consumedReceiver 11345334166942879245
 
-MojoGrimoire.Check.equatable 16337252764494340866
+MojoGrimoire.Check.equatable 15858053759609861004
 
 MojoGrimoire.Check.fieldEquality 380827224997432843
 

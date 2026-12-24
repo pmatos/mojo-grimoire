@@ -80,9 +80,9 @@ MojoGrimoire.Check.optionalOf 14875989876811454261
 
 MojoGrimoire.Check.openedTy 12342330464025684655
 
-MojoGrimoire.Check.tupleTypes? 3105195587257595286
+MojoGrimoire.Check.tupleTypes? 4732159732248835067
 
-MojoGrimoire.Check.heldTy? 17553294136030221065
+MojoGrimoire.Check.heldTy? 4059339871497852316
 
 MojoGrimoire.Check.variantTypes? 6001181936901989265
 ```

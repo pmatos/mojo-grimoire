@@ -94,11 +94,11 @@ MojoGrimoire.Comptime.declScope 9991891437438598929
 
 MojoGrimoire.Comptime.constMeanings 12430836975494899880
 
-MojoGrimoire.Comptime.constantOf 3501079796765900053
+MojoGrimoire.Comptime.constantOf 11349673168106351850
 
 MojoGrimoire.Comptime.force 8457803810505065450
 
-MojoGrimoire.Comptime.memberOf 13563154313877572830
+MojoGrimoire.Comptime.memberOf 16028227444949239675
 
 MojoGrimoire.Comptime.isMemberName 3036078977370244805
 
